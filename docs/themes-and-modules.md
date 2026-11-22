@@ -1,6 +1,6 @@
 # Themes and modules
 
-[Documentation overview](README.md)
+[Architecture overview](README.md)
 
 Pressprout should support installable runtime themes and an explicit extension contract. Public themes use Go `html/template`. The administration interface uses React and TypeScript. A site operator can install a theme without rebuilding Go. Executable Go extensions enter through a custom application build in v1. Declarative packages can be installed at runtime.
 
@@ -8,7 +8,7 @@ The manifests, helper names, APIs and paths in this document illustrate the prop
 
 ## Runtime theme packages
 
-Use a versioned manifest, ordinary template files, translation catalogs and static assets. Package installation validates paths, size limits, checksums, compatibility and declared dependencies before making a package available. Reject absolute paths, traversal, escaping symlinks and archive collisions. An installed release is immutable. A change creates a new release and generation.
+Use a versioned manifest, ordinary template files, translation catalogs and static assets. Package installation validates paths, size limits, checksums, compatibility and declared dependencies before making a package available. Reject absolute paths, traversal, escaping symlinks and archive collisions. Read an installed release through a directory-rooted handle such as Go's `os.Root`, so a template or asset lookup cannot resolve outside it. An installed release is immutable. A change creates a new release and generation. [Go `os.Root`](https://pkg.go.dev/os#Root)
 
 ```text
 themes/
@@ -18,7 +18,9 @@ themes/
     templates/index.html
     templates/single.html
     templates/single-resource.html
+    templates/archive.html
     templates/archive-resource.html
+    templates/404.html
     partials/navigation.html
     partials/resource-card.html
     blocks/core-rich-text.html
@@ -105,7 +107,9 @@ Preview uses the same public renderer with a scoped, expiring authorization gran
 
 ### Caching, failure and provenance
 
-Cache anonymous public HTML by site, locale, normalized route, publication/dependency versions, theme generation and style generation. Include any other actual output dimension, or exclude that response from shared caching. Preview, personalized, private and debug responses bypass shared HTML caches. Check current publication and access status before serving cached content so unpublishing does not depend only on asynchronous invalidation.
+Theme generation and style generation are part of every rendered-HTML cache key. Activating or rolling back a theme changes the key of every page at once, and the previous entries stop matching. Compiled template sets are cached per theme generation and entry layout. A helper, query block or module contribution declares the dependency scope it reads. Include any other real output dimension in the key, or exclude that response from caching. Preview, personalized, private and debug responses bypass the anonymous cache.
+
+Activation leaves the HTML cache cold. Miss collapsing and the render cap bound that load. Because the key includes the theme generation, an operator can also render the most requested routes with the candidate generation before switching. The full key, the gate that precedes every hit and the HTTP policy are specified in [Caching](platform-services.md#caching).
 
 Activation validation failure leaves the current generation active. Render into a bounded buffer before sending success headers so execution failures can return a complete error response. Never fall back from a private or missing revision to another visible revision as an error-recovery shortcut. A known-good theme rollback is an operator action and must not silently change publication state.
 
@@ -115,10 +119,10 @@ An authorized debug panel records candidate order, each package searched, select
 
 The host recognizes two extension classes in v1.
 
-* Declarative packages register schema definitions, field groups, layouts, translation catalogs and validated configuration. They cannot execute arbitrary server code. Embedded executable browser assets change their trust classification.
-* Trusted Go modules register through an explicit function in a custom build. They share the application's process and privileges. Capability declarations make service use reviewable, but cannot sandbox malicious native code.
+- Declarative packages register schema definitions, field groups, layouts, translation catalogs and validated configuration. They cannot execute arbitrary server code. Embedded executable browser assets change their trust classification.
+- Trusted Go modules register through an explicit function in a custom build. They share the application's process and privileges. Capability declarations make service use reviewable, but cannot sandbox malicious native code.
 
-The host owns content identity, publication transactions, physical identifier allocation, routing, permissions, HTML head composition and credential references. Modules own their registered names, migration history and declared data. They must use host services for content, media, downloads and mail rather than bypassing their invariants. Module-owned tables use a host-allocated prefix and retain a registered owner. Core's SEO, forms and mail features should use the same public registration surfaces to reveal gaps before promising external stability.
+The host owns content identity, publication transactions, physical identifier allocation, routing, permissions, HTML head composition and credential references. Modules own their registered names, migration history and declared data. They must use host services for content, media, downloads and mail rather than bypassing their invariants. Module-owned tables use a host-allocated prefix and retain a registered owner. A module migration has to run on every certified engine and reach its tables through that prefix, so one raw SQL file is not enough. Each module's history lives in its own migrations table. Settle the format with the first module: one script per engine family, or a schema description the host turns into DDL. Core's SEO, forms and mail features should use the same public registration surfaces to reveal gaps before promising external stability.
 
 ### Versions, registration and dependencies
 
@@ -126,16 +130,17 @@ Keep package version, host extension API version, schema version and event paylo
 
 Names such as `library.reading-time` belong to the registered `library` namespace. Reserve `core` and enforce each package owner's namespace. Labels can change without changing durable identity. Ownership transfer and published-name changes require an explicit migration, not a new display label. Admin bundles, permissions, routes, translation keys, jobs and event consumers all have namespaced identities.
 
-This example illustrates the registration interface.
+The manifest is the only declaration. A compiled module embeds it and binds Go handlers to the IDs it declares. The host rejects a declared consumer, renderer or validator that has no handler, and a handler that has no declaration. This example illustrates the registration interface.
 
 ```go
+//go:embed module.json schema locales migrations admin
+var files embed.FS
+
 func Register(r Registry) error {
     // The host starts workers after it accepts the registry and applies migrations.
-    return r.Module(Descriptor{
-        ID: "library.resource-tools", Version: "1.0.0", API: "^1.0.0",
-        Fields: resourceFields,
-        Blocks: resourceBlocks,
-        Consumers: publishedConsumers,
+    return r.Module(files, Handlers{
+        Consumers: map[string]Consumer{"library.resource-tools.project": projectPublished},
+        Renderers: map[string]BlockRenderer{"library.resource-summary": renderSummary},
     })
 }
 ```
@@ -158,11 +163,13 @@ Synchronous validation and transformation hooks run in a deterministic order wit
   "revision": 7,
   "publication_generation": 12,
   "type": "resource",
-  "locale": "uk"
+  "locale": "uk",
+  "visibility": "public",
+  "occurred_at": "2026-03-14T09:30:00.000000Z"
 }
 ```
 
-Identifiers in the payload are illustrative application-generated UUIDs. `publication_generation` is a monotonic counter scoped to the site and content identity. Increment it in every committed public-state transition, including publish, republish, rollback publication and unpublish. A revision identifies content bytes, while this counter orders public-state changes even when an older revision becomes public again. An unpublish event carries the new generation and an explicit unpublished state rather than inventing a new article revision.
+Identifiers in the payload are illustrative application-generated UUIDs. `publication_generation` is the monotonic per-item counter stored on `content_items`. Increment it in every committed public-state transition, including publish, republish, rollback publication and unpublish. A revision identifies content bytes, while this counter orders public-state changes even when an older revision becomes public again. An unpublish event carries the new generation and an explicit unpublished state rather than inventing a new article revision. A visibility change arrives as `content.published` with the same revision, a higher generation and the new `visibility`.
 
 Delivery is at least once. A consumer deduplicates by site, its stable namespaced consumer ID and event ID, and loads the named `(content_id, revision)` rather than whichever revision is newest. Keep consumer identity stable across compatible package upgrades so retries retain their completion history. Version an incompatible consumer contract explicitly and define its replay plan. Jobs carry the original event and correlation ID. Lease expiration, retry with backoff, bounded attempts, a visible failed queue and authorized replay are host responsibilities.
 
@@ -208,7 +215,7 @@ library.resource-tools/
   locales/en.json
   locales/uk.json
   admin/resource-summary.js
-  migrations/001-create-projection.sql
+  migrations/001-create-projection/
   register.go
   published.go
 ```
@@ -232,11 +239,11 @@ This is a trusted Go module built into the application. The admin bundle also re
 
 The reading-time field is a bounded positive integer with a localized label and per-locale value. The resource-summary block stores a resource content ID plus display choices. Its renderer loads only public, authorized presentation data. The host supplies a link to any protected download, whose grant still passes through the download service. Field and block versions remain independent of module version.
 
-On `content.published`, consumer `library.resource-tools.project` ignores non-`resource` types, reads the exact revision and derives a text summary and reading-time estimate using a versioned algorithm. It writes a module-owned projection keyed by site, content ID, revision and algorithm version. In the same local transaction it records completion and conditionally advances its public pointer using `publication_generation`. The projection caches derived information and never mutates the immutable article revision. For locale `uk`, it uses the Ukrainian text of that revision. An explicit editor override stored in the revision wins over the estimate.
+On `content.published`, consumer `library.resource-tools.project` ignores non-`resource` types, treats a visibility other than public as a withdrawal, reads the exact revision and derives a text summary and reading-time estimate using a versioned algorithm. It writes a module-owned projection keyed by site, content ID, revision and algorithm version. In the same local transaction it records completion and conditionally advances its public pointer using `publication_generation`. The projection caches derived information and never mutates the immutable article revision. For locale `uk`, it uses the Ukrainian text of that revision. An explicit editor override stored in the revision wins over the estimate.
 
-The presentation loader joins the projection for the requested revision. If it is pending or failed, omit the estimate or compute a bounded deterministic fallback. Never show another revision's number. Cache identity includes the projection version when the estimate appears, and a completed projection invalidates dependent output. A duplicate event reuses the completion record. Failed projection work is retryable and visible in diagnostics. Publication remains committed.
+The presentation loader joins the projection for the requested revision. If it is pending or failed, omit the estimate or compute a bounded deterministic fallback. Never show another revision's number. The module registers a dependency scope for its projection and advances it when a projection completes, so the pages that show the estimate stop matching their cached output. A duplicate event reuses the completion record. Failed projection work is retryable and visible in diagnostics. Publication remains committed.
 
-The same consumer subscribes to unpublish transitions and records their generation without exposing a projection. If publication generation 12 selects revision 7 and unpublish generation 13 arrives first, delayed generation 12 cannot restore the public pointer. If generation 14 republishes revision 7, the worker may reuse its existing revision-7 projection. Restoring a historical snapshot into a new draft gives it a new revision ID and requires a new projection when published. Every public read still checks current effective publication and read authorization, including before a cache hit, while asynchronous projections catch up.
+The same consumer subscribes to unpublish transitions and records their generation without exposing a projection. If publication generation 12 selects revision 7 and unpublish generation 13 arrives first, delayed generation 12 cannot restore the public pointer. If generation 14 republishes revision 7, the worker may reuse its existing revision-7 projection. Restoring a historical snapshot into a new draft gives it a new revision number and requires a new projection when published. Every public read still checks current effective publication and read authorization, including before a cache hit, while asynchronous projections catch up.
 
 If the referenced resource is unpublished or inaccessible, the summary renderer omits its protected details. Disabling the module preserves stored fields and block attributes, disables the consumer, and applies the declared unavailable-block fallback. Re-enabling can replay or rebuild projections for current published revisions. Upgrading the estimate algorithm creates new projection versions and switches after backfill. Purging projections is recoverable from content. Purging editor field values is a separate destructive operation.
 

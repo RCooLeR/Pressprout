@@ -1,6 +1,6 @@
 # Pressprout architecture
 
-Pressprout is a proposed self-hosted publishing system written in Go. A site owner defines content types and custom fields, an editor publishes independently in each language, and a designer installs a theme without rebuilding the server. A single installation runs against MySQL, MariaDB, or PostgreSQL. Each post type owns two physical tables for its article revisions and metadata.
+Pressprout is a proposed self-hosted publishing system written in Go. A site owner defines content types and custom fields, an editor publishes independently in each language, and a designer installs a theme without rebuilding the server. A single installation runs against MySQL, MariaDB, or PostgreSQL. Each content type owns two physical tables for its article revisions and metadata.
 
 This specification defines the intended behavior before implementation. The first release target is one site per installation. Database versions, package formats and interfaces described here are design targets until their acceptance scenarios pass.
 
@@ -8,11 +8,12 @@ This specification defines the intended behavior before implementation. The firs
 
 | Document | Question it answers |
 | --- | --- |
-| [Storage and database portability](storage.md) | Where does each value live, how do cross-type queries work, and how does a failed schema change resume? |
-| [Authoring and publishing](publishing.md) | What happens to content, fields, permissions, routes and translations from draft through publication? |
-| [Custom themes and modules](themes-and-modules.md) | What can a designer install, what can a module extend, and who is trusted to do each? |
-| [Platform services and operations](platform-services.md) | How are downloads, mail, jobs, request diagnostics, updates and recovery delivered? |
-| [WordPress compatibility and delivery](compatibility.md) | Which capabilities belong in the product, which data can be imported, and what proves the first release works? |
+| [Storage architecture](storage.md) | Where does each value live, how do cross-type queries work, and how does a failed schema change resume? |
+| [Publishing and editorial contracts](publishing.md) | What happens to content, fields, permissions, routes and translations from draft through publication? |
+| [Themes and modules](themes-and-modules.md) | What can a designer install, what can a module extend, and who is trusted to do each? |
+| [Platform services and operations](platform-services.md) | How are downloads, mail, jobs, caching, request diagnostics, updates and recovery delivered? |
+| [WordPress compatibility and release scope](compatibility.md) | Which capabilities belong in the product, which data can be imported, and what proves the first release works? |
+| [Implementation roadmap](roadmap.md) | In which order is it built, what closes each stage, and which decisions are due when? |
 
 ## Deployment and request flow
 
@@ -46,28 +47,49 @@ Use one Go module and one executable named `pressprout`. Keep the initial implem
 
 | Owner | Responsibilities and contract |
 | --- | --- |
-| `cmd/pressprout`, `internal/app` | Configuration, dependency construction, module registration, HTTP and worker lifecycle. Only this composition layer selects a database driver, storage backend or mail transport. |
+| `cmd/pressprout`, `internal/app`, `internal/config` | Commands and signals, validated configuration, dependency construction, module registration, HTTP and worker lifecycle. Only this composition layer selects a database driver, storage backend or mail transport. |
 | `internal/content` | Content types, versioned field schemas, immutable article revisions, block documents, taxonomy and relationships. Returns typed values with explicit absence and validation errors. |
 | `internal/publishing` | Schedules, public revision selection, canonical routes and redirects, publication transactions and visible listing projections. Calls the access policy and content services. |
 | `internal/access` | Principals, sessions, roles, capabilities, site grants and ownership rules. Supplies both single-object decisions and equivalent restrictions for list queries. |
-| `internal/rendering` | Theme loading, template lookup, presentation models, asset generations and page rendering. Consumes authorized content in batches. |
+| `internal/rendering` | Theme loading, template lookup, presentation models, asset generations and page rendering. Owns the compiled template sets and the anonymous HTML cache. Consumes authorized content in batches. |
 | `internal/media`, `internal/downloads` | Media owns blobs, versions and variants. Downloads owns packages, delivery grants and quotas. Other packages reference stable IDs. |
 | `internal/jobs`, `internal/mail`, `internal/diagnostics` | Durable work, transport routing and request instrumentation. Each has an independent retention policy and permission boundary. |
+| `internal/i18n`, `internal/importer` | Locale tags, matching and message catalogs for the admin, themes and modules. The importer maps external exports through the content and publishing services and owns its identity map and checkpoints. |
 | `internal/seo`, `internal/forms` | Bundled product modules. SEO composes metadata from published routes and content. Forms validate declared fields and invoke named, authorized actions. |
 | `internal/storage`, `internal/httpapi` | Storage implements repository and transaction interfaces with SQL. HTTP translates requests, sessions and domain results into responses. Transport handlers must go through the application services. |
 
 Consumer packages own small interfaces for the operations they need. Keep the connection pool, dialect selection and SQL inside storage. The publish service coordinates work against a single transaction supplied by storage. A module contributes through host registration or versioned events. Explicit registration at startup makes module order and failures visible. Expose a public SDK package only when its types and compatibility rules are ready for third-party builds.
+
+Dependencies point inward. Transport code (HTTP handlers, commands, workers) calls application services, services call domain packages, and only the storage and integration adapters touch SQL, the file store or the network. Time, ID generation, the file store and every outbound transport are injected interfaces. Named failure points sit at the steps the acceptance scenarios interrupt: between provisioning steps, after an outbox claim and after an external send. The behavior suite can therefore stop the clock, end a worker at a chosen step and drop an SMTP acknowledgment without a real outage.
+
+### Repository and build
+
+```text
+cmd/pressprout/                  commands, signals, one call into internal/app
+internal/                        the packages in the table above, plus buildinfo
+internal/storage/migrations/     embedded .up.sql and .down.sql core migrations, one set per engine family
+admin/                           React and TypeScript admin as its own npm package; dist/ is embedded
+themes/starter/                  reference parent theme with its validation fixtures
+testdata/                        the bilingual resource library and WordPress import samples
+docs/                            this specification
+```
+
+A release build runs the admin package's build and then compiles one static binary with the version stamped into `internal/buildinfo`. A container image wraps the same binary and uses its `healthcheck` command.
 
 ## Technology decisions
 
 | Decision | Choice and rationale | Reconsider when |
 | --- | --- | --- |
 | HTTP and distribution | Supported Go toolchain, standard HTTP handlers and embedded assets. Use chi for grouped routes and middleware. Start with a single process and allow a worker-only role for installations that need it. [chi](https://github.com/go-chi/chi) | Worker load, availability or scaling measurements justify independent process instances. |
-| Persistence | Use `database/sql`, pgx's standard-library adapter for PostgreSQL, and go-sql-driver/mysql for MySQL and MariaDB. Use Goose for versioned application migrations. Site-defined types require a separate resumable provisioner. Explicit SQL lets reviewers inspect query plans on all three engines. [Go database access](https://go.dev/doc/database/) · [pgx](https://github.com/jackc/pgx) · [MySQL driver](https://github.com/go-sql-driver/mysql) · [Goose](https://github.com/pressly/goose) | A subset of fixed queries becomes repetitive enough to justify code generation. Keep the runtime type provisioner independent. |
+| Persistence | Use `database/sql`, pgx's standard-library adapter for PostgreSQL, and go-sql-driver/mysql for MySQL and MariaDB. Use golang-migrate for versioned application migrations: embedded `.up.sql` and `.down.sql` files, one history table for the core and one per module. Backfills and site-defined types are not migration files. They run as separate journaled, resumable steps. Explicit SQL lets reviewers inspect query plans on all three engines. [Go database access](https://go.dev/doc/database/) · [pgx](https://github.com/jackc/pgx) · [MySQL driver](https://github.com/go-sql-driver/mysql) · [golang-migrate](https://github.com/golang-migrate/migrate) | A subset of fixed queries becomes repetitive enough to justify code generation. Keep the runtime type provisioner independent. |
 | Public themes | Use Go `html/template` with a CMS-defined hierarchy for operator-installed packages. Templates can load at runtime and the engine escapes substitutions for their output context. [Go HTML templates](https://pkg.go.dev/html/template) | The designer trial demonstrates that native inheritance or macros materially reduce duplicated layouts. Compare Scriggo on the same theme. |
 | Admin and document format | Use React and TypeScript for the admin. A native versioned block tree describes page composition. Use Tiptap for rich text within a block. Validate and render supported nodes in Go. [Tiptap persistence](https://tiptap.dev/docs/editor/core-concepts/persistence) | Lossless editing of specific Gutenberg blocks becomes a release requirement. Trial the standalone WordPress editor against the same import fixtures. [WordPress custom editor](https://developer.wordpress.org/block-editor/how-to-guides/platform/custom-block-editor/) |
 | Extensions | Installable declarative packages for schemas and themes, explicit compiled Go registration for trusted behavior. Capability-scoped WebAssembly is a future option. Go shared plugins couple the build environments of the host and plugin. [Go plugin constraints](https://pkg.go.dev/plugin) · [wazero](https://wazero.io/docs/) | A named feature needs third-party executable installation independently of a host build. |
-| State and integrations | SQL is authoritative for editorial and delivery decisions. File bytes belong in private storage. Start with database-backed search, a SQL outbox and an optional local render cache. | A measured workload needs external search, multiple worker processes, object storage, or a shared cache. Each adapter must preserve visibility and recovery semantics. |
+| Process and telemetry | urfave/cli commands with environment sources feed one validated configuration, and secrets come from `*_FILE` options. zerolog writes structured logs, Prometheus metrics use a dedicated registry and OpenTelemetry spans are an optional export. [Operator interface](platform-services.md#operator-interface-and-configuration) · [urfave/cli](https://github.com/urfave/cli) · [zerolog](https://github.com/rs/zerolog) · [Prometheus client](https://pkg.go.dev/github.com/prometheus/client_golang/prometheus) | An operator needs to change at runtime something that is configuration today. It then becomes a setting in SQL. |
+| API contract | Versioned REST described by one OpenAPI document, with problem-details errors. The admin is its first client and gets no private endpoints. [REST outcomes](publishing.md#rest-outcomes) | A consumer needs a query shape REST cannot serve within its declared bounds. |
+| Languages | Use `x/text/language` for locale tags and matching and go-i18n for admin, theme and module message catalogs with plural rules. Editorial translations are content items in SQL. [Go language matching](https://pkg.go.dev/golang.org/x/text/language) · [go-i18n](https://github.com/nicksnyder/go-i18n) | A catalog format that theme authors already use proves easier to maintain in the designer trial. |
+| State and integrations | SQL is authoritative for editorial and delivery decisions. File bytes belong in private storage. Start with database-backed search and a SQL outbox. | A measured workload needs external search, multiple worker processes or object storage. Each adapter must preserve visibility and recovery semantics. |
+| Caching | In-process, byte-bounded caches keyed by immutable identity and generation. Every hit is checked against SQL first, so a commit takes effect without an invalidation message. `singleflight` collapses concurrent misses. [Caching contract](platform-services.md#caching) · [singleflight](https://pkg.go.dev/golang.org/x/sync/singleflight) | Measured re-rendering across instances justifies a shared cache, or a measured hit ratio justifies tracking individual dependencies. |
 
 ## System-wide invariants
 
@@ -76,8 +98,26 @@ Consumer packages own small interfaces for the operations they need. Keep the co
 3. Every shared resource has a site scope. A domain is resolved from configured site settings before constructing absolute URLs. The initial deployment supports one site. Network-wide administration and tenant isolation require their own release criteria.
 4. Values accepted through the admin, REST, a form, a worker or an import receive the same schema validation and access checks. Role names group capabilities. The action, site, object, locale and workflow state determine effective access.
 5. An operation that sends mail, invokes an external integration or rebuilds an external index records durable intent inside the originating transaction. Each consumer handles retries. An audit record, an outbox message and a debug trace have different readers and retention requirements.
-6. The product may serve from its cache only after checking current access and visibility. Public caches outside Pressprout require a purge or bounded-staleness contract. Deploy paths that promise immediate revocation behind an authorization-aware origin or gateway.
+6. The product may serve from its cache only after checking current access and visibility. Cache keys embed publication and dependency generations, so the transaction that changes public state also retires the entries that depended on it. Public caches outside Pressprout require a purge or bounded-staleness contract. Deploy paths that promise immediate revocation behind an authorization-aware origin or gateway.
 7. Each supported database must pass the same behavioral contract. Identical query text, native ranking, locale-specific sort orders and query plans are separate backend concerns.
+8. A secret is referenced and never stored. Configuration and SQL hold the name or path of a credential. Logs, traces, events, exports and the content backup never contain its value.
+
+## Trust boundaries
+
+Each party is trusted for one thing. The last column names what holds the line, and the linked documents give the details.
+
+| Party | Trusted to | Not trusted to | Held by |
+| --- | --- | --- | --- |
+| Visitor | Read published public content | See a draft, a private item or a file without a grant | The published view, the access gate, download grants |
+| Form submitter | Create a submission through declared fields | Run a privileged action or publish | The form's declared authority, rate and size limits |
+| Editor, translator, publisher | Act within granted capabilities, locale and workflow state | Exceed them through REST, a command or a worker | Capability checks at service entry points |
+| Designer | Change permitted style tokens and preview a theme | Install or activate a package, or add scripts | Schema-validated tokens and a separate operator capability |
+| Theme author | Decide the HTML, CSS and scripts visitors receive | Query SQL, reach the network or read beyond the presentation model | Operator-only installation, reviewed helpers, a separate preview origin |
+| Declarative package | Register schemas, layouts and catalogs | Execute server code | Validation at installation |
+| Compiled Go module | Run in process with the application's privileges | Nothing can be withheld, since native code cannot be sandboxed | The operator's custom build; declared capabilities make its use reviewable |
+| Operator | Install, configure, migrate and restore | Act without a record | Host access and the audit trail |
+| External provider | Receive the minimum data its job needs | Decide publication or access, or be assumed to have accepted a message | The outbox, idempotency keys and signature checks |
+| Imported content | Be stored as data | Execute as shortcodes, PHP or scripts | The sanitizer, mapped renderers and quarantine of unresolved data |
 
 ## First end-to-end site
 

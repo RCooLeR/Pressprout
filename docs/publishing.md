@@ -1,8 +1,8 @@
 # Publishing and editorial contracts
 
-This document defines the editorial contract for the first bilingual resource library. Admin screens, REST handlers, importers, CLI commands and scheduled workers call the same application services.
-
 [Architecture overview](README.md)
+
+This document defines the editorial contract for the first bilingual resource library. Admin screens, REST handlers, importers, CLI commands and scheduled workers call the same application services.
 
 ## Identity, revisions and composable state
 
@@ -20,7 +20,7 @@ Do not represent the workflow with one mutually exclusive status. An item can si
 | Publication generation | A durable monotonic `publication_generation` on `content_items`, advanced for every public-state change and retained through withdrawals. |
 | Concurrency version | A monotonically changing token for mutable item state, including publication and schedule changes. |
 
-Saving a draft creates a complete immutable revision after authorization and schema validation. It never mutates the published snapshot. Autosaves can use retained draft snapshots with an explicit retention policy. They cannot replace another editor's accepted changes. Writes carry an expected concurrency version. A stale write fails with the current version and enough authorized information to reconcile. It does not silently overwrite data.
+Saving a draft creates a complete immutable revision after authorization and schema validation. It never mutates the published snapshot. The only operation that alters a stored revision is the audited redaction of [personal data](platform-services.md#personal-data). Autosaves can use retained draft snapshots with an explicit retention policy. They cannot replace another editor's accepted changes. Writes carry an expected concurrency version. A stale write fails with the current version and enough authorized information to reconcile. It does not silently overwrite data.
 
 Restoring historical content creates a new draft revision from that snapshot. It retains provenance and must validate against its retained schema or pass a documented migration. Publishing that restored draft is a separate authorized action. Restoring from trash does not automatically republish or reactivate an old schedule.
 
@@ -48,8 +48,8 @@ Publication accepts an exact revision and expected item version. The service com
 
 1. Locks or conditionally updates the relevant item and schedule state, rechecks authorization and validates the retained schema and required references.
 2. Claims the normalized canonical path in `routes`, whose uniqueness scope includes the site and host. A conflicting claim aborts the entire operation.
-3. Advances `content_items.publication_generation`, switches the published revision and updates `published_items`, canonical route ownership, relevant redirects, public taxonomy facts and publication/dependency generations.
-4. Records the audit entry and inserts a versioned `content.published` event in the transaction outbox, identifying the content, locale, revision and event ID.
+3. Advances `content_items.publication_generation`, switches the published revision in `published_items`, and updates canonical route ownership, relevant redirects, public taxonomy facts and the [dependency generations](platform-services.md#caching) the change affects.
+4. Records the audit entry and inserts a versioned `content.published` event in the transaction outbox, identifying the content, locale, revision, visibility, publication generation and event ID.
 
 No public reader may combine the new article with old metadata, listing facts or canonical route state. Public reads join `published_items` for the committed revision and generation, and related field queries join `(content_id, revision)`. Multi-statement reads use a consistent snapshot, or capture the revision and generation and verify the current generation and access policy before serving the assembled response. A changed generation requires a retry or withdrawal response. Route changes check alias conflicts and redirect loops. They never overwrite another item's route.
 
@@ -57,7 +57,9 @@ A schedule names its exact revision and a UTC due instant, while the editor disp
 
 Outbox consumers handle cache invalidation, search indexing, mail and webhooks after commit. Delivery can repeat, so consumers deduplicate by event ID and retain retry state. Local projections apply events idempotently. External effects can still repeat after an ambiguous acknowledgment unless the remote system enforces the same idempotency key. Record that ambiguity rather than promising exactly-once delivery. No external integration calls occur inside the publication transaction. SQL traffic may use a network connection. See the [transactional outbox pattern](https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html).
 
-Unpublish atomically advances the durable publication generation, removes public eligibility, listing membership and canonical delivery, records the audit transition and emits durable invalidation work. It retains revisions and file versions. The site must define whether an old URL returns 404, 410 or an explicitly configured redirect. It must not continue delivering stale protected content while waiting for a worker. Trash performs the same public withdrawal and cancels schedules as part of its transition.
+Unpublish atomically advances the durable publication generation and the affected dependency generations, removes public eligibility, listing membership and canonical delivery, records the audit transition and inserts a `content.unpublished` event that carries the new generation. It retains revisions and file versions. The site must define whether an old URL returns 404, 410 or an explicitly configured redirect. It must not continue delivering stale protected content while waiting for a worker. Trash performs the same public withdrawal and cancels schedules as part of its transition.
+
+A visibility change keeps the published revision, advances the generation and emits `content.published` again with the new `visibility`. A consumer that serves anonymous readers treats any visibility other than public as a withdrawal. Every public-state transition therefore produces exactly one of the two events, and no consumer has to infer a transition from a missing one.
 
 ## Authorization and private preview
 
@@ -83,6 +85,8 @@ The prototype should exercise the following policy assignments. A person can hol
 
 The API exposes the same transitions and invariants as the editor. Exact endpoint spelling is an API-design task. These outcomes are required. Use a documented conditional-write token such as an ETag with `If-Match`, and never reinterpret a failed condition as an unconditional write.
 
+Endpoints live under a versioned prefix such as `/api/v1` and are described by one OpenAPI document. Contract tests and the admin's typed client are checked against that document, and a breaking change needs a new prefix. Lists use keyset cursors with a clamped page size. Errors are problem details with a stable `type` and, for validation, the field and row paths. [OpenAPI](https://spec.openapis.org/oas/latest.html) · [Problem details, RFC 9457](https://www.rfc-editor.org/rfc/rfc9457.html)
+
 | Operation or failure | Required outcome |
 |---|---|
 | Create or save draft | Return content ID, new revision, schema version and current concurrency token. Creation returns 201, an accepted synchronous update 200. |
@@ -94,27 +98,29 @@ The API exposes the same transitions and invariants as the editor. Exact endpoin
 | Create schedule | Return the schedule identity, generation, exact revision and due instant. Distinguish registration from completed publication. |
 | Anonymous or invalid credentials | 401 where authentication is required. |
 | Authenticated but forbidden | 403, or consistently concealed 404 for objects whose existence must remain private. |
+| Rate or size limit exceeded | 429 with `Retry-After`, or 413 for an oversized body. The limit applies before any work is done. |
 | Public content lookup | Return only published eligible snapshots. Missing or withdrawn content follows the configured 404/410/redirect policy. |
+| Conditional public read | 304 only after the visibility gate, against a validator derived from the current generations. A withdrawn item gets its configured 404/410/redirect and never 304. |
 
-Responses never serialize forbidden fields. Collection counts and error details must not disclose private object existence. Mutating cookie-authenticated requests require CSRF protection. Publish retries use a documented request identifier or conditional transition result, so a lost response can be reconciled without publishing an unintended later draft. HTTP semantics follow [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110). The required-precondition response is defined in [RFC 6585](https://www.rfc-editor.org/rfc/rfc6585).
+Responses never serialize forbidden fields. Collection counts and error details must not disclose private object existence. Mutating cookie-authenticated requests require CSRF protection. Publish retries use a documented request identifier or conditional transition result, so a lost response can be reconciled without publishing an unintended later draft. HTTP semantics follow [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html). The required-precondition response is defined in [RFC 6585](https://www.rfc-editor.org/rfc/rfc6585.html).
 
 ## Routes, SEO and cache correctness
 
 Generate permalink segments from a declared site/locale policy and keep display titles independent. Use the same path validator at publish, import and request resolution. Decode and validate path segments once, normalize Unicode to NFC, preserve the canonical spelling and compare normalized keys by byte value. Give generated slugs a deterministic casing policy. Reject ambiguous separators, invalid encodings and reserved admin/asset paths before writing routes. The v1 reference site uses a locale prefix, omits trailing slashes except at the site root, and registers previous paths explicitly when slugs change. A move of a hierarchical page must either reserve affected descendant paths together or fail with a visible conflict.
 
-For SEO fields, apply site defaults, content-type defaults and then explicit localized revision overrides. Register module contributions by a stable key. The head composer owns the single canonical link, robots directive and identity of each JSON-LD node. A contribution that conflicts with a reserved key must fail validation. A theme places the composed head in its base layout. Template validation and the theme fixtures check that it is present exactly once.
-
 `routes` resolves the site, locale and content identity. A join to `published_items` supplies the public revision and generation. `published_items` supplies public archive and feed facts without scanning every type table. Public search and relationship resolution independently verify each target's visibility.
 
-A single head composer owns canonical URLs, robots directives, social metadata, breadcrumbs and the connected JSON-LD graph. It resolves defaults and per-locale overrides from the published snapshot. Sitemaps exclude drafts, private and noindex items. Language alternates contain only eligible published translations, with reciprocal and self references where applicable. Publishing or withdrawing one locale updates dependencies for affected siblings. See [Google localized URL guidance](https://developers.google.com/search/docs/specialty/international/localized-versions).
+A single head composer owns the canonical link, robots directive, social metadata and the identity of each node in the connected JSON-LD graph, which includes breadcrumbs once that feature ships. It applies site defaults, content-type defaults and then the explicit localized overrides of the published snapshot. Modules register contributions by a stable key, and a contribution that conflicts with a reserved key fails validation. A theme places the composed head in its base layout. Template validation and the theme fixtures check that it is present exactly once.
 
-Anonymous HTML cache keys include site, locale, normalized route, theme generation and relevant publication/dependency generations. Authenticated, personalized, private, preview and debug output is excluded. Delayed invalidation must not expose withdrawn content. Every delivery path applies an immediate authoritative generation and access gate before any cache hit is served. An external CDN that cannot enforce this gate needs a delivery policy that meets the same withdrawal guarantee before it is enabled. Protected files are never cached as anonymous public assets.
+Sitemaps exclude drafts, private and noindex items. Language alternates contain only eligible published translations, with reciprocal and self references where applicable. Publishing or withdrawing one locale advances the `alternates` generation of its translation group, so sibling pages stop matching their cached output. See [Google localized URL guidance](https://developers.google.com/search/docs/specialty/international/localized-versions).
+
+Publication is what moves the cache. The transaction that changes public state advances the item's publication generation and the dependency generations for the listings, alternates and menus it affects, so every cached page that read them stops matching at commit. Every delivery path reads the current generations and access policy before it serves a cache hit. Withdrawn content is therefore never exposed while an invalidation worker is delayed. Authenticated, personalized, private, preview and debug output never enters the anonymous cache, and protected files are never cached as public assets. An external CDN serves public HTML only under the strict revalidating policy or under a bounded delay the operator has accepted. Keys, the gate, dependency scopes and HTTP policy are specified in [Caching](platform-services.md#caching).
 
 ## Bilingual resource acceptance scenario
 
 Create a resource type with title, native body blocks, an ordered related-resources repeater, translated summary, shared document identity and a protected PDF attachment. English and Ukrainian items share a `translation_group_id` and initially publish revision 3. The PDF is an immutable private file version, served through an authorized download service. Knowing its storage path grants no access.
 
-The initial public paths are `/en/resources/field-guide` and `/uk/resources/polovyi-posibnyk`. An English translator saves revision 4 with a new title, slug and PDF version while Ukrainian remains at revision 3. A publisher previews English revision 4 and schedules that exact revision. The translator then saves revision 5. At the scheduled instant, revision 4 publishes at `/en/resources/revised-field-guide`. Revision 5 remains a draft. Its new canonical route, public listing, SEO and file reference become visible together. The old English path redirects according to the route-change policy. The Ukrainian path remains unchanged. Restoring revision 3 creates revision 6 as a draft before a publisher chooses to publish it.
+The initial public paths are `/en/resources/field-guide` and `/uk/resources/polovyi-posibnyk`. An English translator saves revision 4 with a new title, slug and PDF version while Ukrainian remains at revision 3. A publisher previews English revision 4 and schedules that exact revision. The translator then saves revision 5. At the scheduled instant, revision 4 publishes at `/en/resources/revised-field-guide`. Its new canonical route, public listing, SEO and file reference become visible together. Revision 5 remains a draft. The old English path redirects according to the route-change policy. The Ukrainian path remains unchanged. Restoring revision 3 creates revision 6 as a draft before a publisher chooses to publish it.
 
 Acceptance requires the following evidence.
 
@@ -126,4 +132,5 @@ Acceptance requires the following evidence.
 - A worker restart after commit can repeat outbox delivery without repeating local projection effects. External integrations demonstrate deduplication where supported and expose ambiguous delivery where it is not. No response mixes article and metadata revisions.
 - A draft, preview or unauthorized file URL never enters public cache, sitemap or language alternates. File range requests recheck or reuse an authorized bounded grant according to the download policy.
 - Unpublish and permission revocation block delivery despite delayed cache/index workers. Restoring history neither resurrects a schedule nor bypasses current access policy.
+- A second instance that holds the page warm stops serving it on the first request after withdrawal, and a conditional request with the old validator does not receive 304. A menu edit and a sibling-locale publication each change the cached pages that declared that scope. A page that declared neither keeps its entry.
 - The same behavior holds on each supported database engine. These are release acceptance criteria, not recorded test results.
