@@ -1,0 +1,577 @@
+package storage
+
+import (
+	"bytes"
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"slices"
+
+	"github.com/google/uuid"
+)
+
+type preparedContentPromotion struct {
+	item     ContentPromotionItem
+	target   ContentPromotionTarget
+	entry    ContentPackageEntry
+	document ContentPromotionDocument
+	linked   bool
+}
+
+func validateContentPromotion(in ContentPromotionInput) error {
+	if in.SiteID == uuid.Nil || in.ActorID == uuid.Nil || len(in.Targets) != len(in.Package.Entries) {
+		return ErrInvalid
+	}
+	if err := validateContentPackage(in.Package); err != nil {
+		return err
+	}
+	seen := make(map[uuid.UUID]bool, len(in.Targets))
+	for _, entry := range in.Package.Entries {
+		seen[entry.ContentID] = true
+	}
+	for _, target := range in.Targets {
+		if target.TypeID == uuid.Nil || !seen[target.SourceContentID] || len(target.Choices) > 1024 ||
+			(target.Path != "" && in.HostID == uuid.Nil) {
+			return ErrInvalid
+		}
+		delete(seen, target.SourceContentID)
+		if !target.Mappings.valid() {
+			return ErrInvalid
+		}
+		locale, err := normalizeLocale(target.Locale)
+		if err != nil || locale != target.Locale {
+			return ErrInvalid
+		}
+		for path, choice := range target.Choices {
+			if len(path) == 0 || len(path) > 100 || !portableText(path) || (choice != "local" && choice != "source") {
+				return ErrInvalid
+			}
+		}
+	}
+	return nil
+}
+
+func (s *Store) PlanContentPromotion(ctx context.Context, in ContentPromotionInput) (ContentPromotionPlan, error) {
+	if err := validateContentPromotion(in); err != nil {
+		return ContentPromotionPlan{}, err
+	}
+	var plan ContentPromotionPlan
+	err := s.runWrite(ctx, func(tx *sql.Tx) error {
+		grant, err := s.promotionGrant(ctx, tx, in.SiteID, in.ActorID)
+		if err != nil {
+			return err
+		}
+		plan, _, err = s.prepareContentPromotion(ctx, tx, in, grant)
+		return err
+	})
+	if err != nil {
+		return ContentPromotionPlan{}, err
+	}
+	return plan, nil
+}
+
+func (s *Store) prepareContentPromotion(ctx context.Context, tx *sql.Tx, in ContentPromotionInput, grant UserGrant) (ContentPromotionPlan, []preparedContentPromotion, error) {
+	targets := make(map[uuid.UUID]ContentPromotionTarget, len(in.Targets))
+	for _, target := range in.Targets {
+		targets[target.SourceContentID] = target
+	}
+	entries := slices.Clone(in.Package.Entries)
+	slices.SortFunc(entries, func(a, b ContentPackageEntry) int { return bytes.Compare(a.ContentID[:], b.ContentID[:]) })
+	work := make([]preparedContentPromotion, 0, len(entries))
+	plan := ContentPromotionPlan{Entries: make([]ContentPromotionItem, 0, len(entries))}
+	used := make(map[uuid.UUID]int, len(entries))
+	routes := make(map[string]int, len(entries))
+	for _, entry := range entries {
+		prepared, err := s.prepareContentPromotionItem(ctx, tx, in, grant, entry, targets[entry.ContentID])
+		if err != nil {
+			return ContentPromotionPlan{}, nil, err
+		}
+		if prior, exists := used[prepared.item.ContentID]; exists {
+			work[prior].item.Conflicts = append(work[prior].item.Conflicts, "duplicate_destination")
+			prepared.item.Conflicts = append(prepared.item.Conflicts, "duplicate_destination")
+		}
+		used[prepared.item.ContentID] = len(work)
+		if target := prepared.target; target.Path != "" {
+			if path, err := normalizePath(target.Path); err == nil && localeRoute(path, target.Locale) {
+				if prior, exists := routes[path]; exists {
+					work[prior].item.Conflicts = append(work[prior].item.Conflicts, "duplicate_proposed_route")
+					prepared.item.Conflicts = append(prepared.item.Conflicts, "duplicate_proposed_route")
+				}
+				routes[path] = len(work)
+			}
+		}
+		work = append(work, prepared)
+	}
+	for _, entry := range work {
+		plan.Entries = append(plan.Entries, entry.item)
+	}
+	digest, err := promotionDigest(struct {
+		Input   ContentPromotionInput
+		Entries []ContentPromotionItem
+	}{in, plan.Entries})
+	plan.Fingerprint = digest
+	return plan, work, err
+}
+
+func (s *Store) prepareContentPromotionItem(ctx context.Context, tx *sql.Tx, in ContentPromotionInput, grant UserGrant, entry ContentPackageEntry, target ContentPromotionTarget) (preparedContentPromotion, error) {
+	work := preparedContentPromotion{entry: entry, target: target}
+	item := &work.item
+	item.SourceContentID, item.SourceRevision = entry.ContentID, entry.Revision
+	var linkedID uuid.UUID
+	var baseline, overrides []byte
+	var detached bool
+	err := tx.QueryRowContext(ctx, s.bind(`SELECT target_content_id,source_revision,source_document,override_paths,detached FROM content_promotion_links
+		WHERE site_id=? AND source_site_id=? AND source_content_id=? FOR UPDATE`),
+		s.id(in.SiteID), s.id(in.Package.SourceSiteID), s.id(entry.ContentID)).Scan(&linkedID, &item.BaseRevision, &baseline, &overrides, &detached)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return work, err
+	}
+	work.linked = err == nil
+	item.ContentID = target.ContentID
+	if work.linked {
+		if target.ContentID != uuid.Nil && target.ContentID != linkedID {
+			item.Conflicts = append(item.Conflicts, "different_linked_destination")
+		}
+		item.ContentID = linkedID
+	}
+	if item.ContentID == uuid.Nil {
+		item.ContentID = uuid.NewSHA1(in.SiteID, []byte("content-promotion:"+in.Package.SourceSiteID.String()+":"+entry.ContentID.String()))
+	}
+	if !grant.Allows("content.edit", target.Locale, item.ContentID) || !grant.Allows("content.read_draft", target.Locale, item.ContentID) {
+		return work, ErrPromotionForbidden
+	}
+	if !in.signed && work.linked {
+		subscribed, err := s.hasSyndicationSubscription(ctx, tx, in.SiteID, item.ContentID)
+		if err != nil {
+			return work, err
+		}
+		if subscribed {
+			item.Conflicts = append(item.Conflicts, "signed_syndication_subscription")
+			return work, nil
+		}
+	}
+	if detached {
+		item.Conflicts = append(item.Conflicts, "destination_link_detached")
+	}
+	if err := s.lockActiveDraftType(ctx, tx, in.SiteID, target.TypeID); err != nil {
+		if errors.Is(err, ErrNotFound) {
+			item.Conflicts = append(item.Conflicts, "destination_schema_missing")
+			return work, nil
+		}
+		return work, err
+	}
+	var namespace, typeKey string
+	err = tx.QueryRowContext(ctx, s.bind("SELECT namespace,api_key FROM content_types WHERE site_id=? AND type_id=?"),
+		s.id(in.SiteID), s.id(target.TypeID)).Scan(&namespace, &typeKey)
+	if err != nil {
+		return work, err
+	}
+	version, fields, _, err := s.draftSchema(ctx, tx, target.TypeID, uuid.Nil, 0)
+	if err != nil {
+		return work, err
+	}
+	hidden := HiddenEditorialFields(fields, grant.Role)
+	if promotionHasProtectedValues(hidden, entry.Document.Values) ||
+		(entry.Base != nil && promotionHasProtectedValues(hidden, entry.Base.Values)) {
+		return work, ErrPromotionForbidden
+	}
+	restricted := restrictedEditFields(fields, grant.Role)
+	item.SchemaVersion = version
+	schema, err := promotionDigest(fields)
+	if err != nil {
+		return work, err
+	}
+	if namespace != entry.Namespace || typeKey != entry.TypeKey || schema != entry.SchemaDigest {
+		item.Conflicts = append(item.Conflicts, "incompatible_destination_schema")
+	}
+	if err = s.checkContentPromotionRoute(ctx, tx, in, target, item); err != nil {
+		return work, err
+	}
+	t, err := s.lockPublicationVersion(ctx, tx, PublicationChange{SiteID: in.SiteID, ContentID: item.ContentID, ActorID: in.ActorID}, true)
+	if errors.Is(err, ErrNotFound) {
+		// Explicit IDs always refer to existing articles. A source link is
+		// never implicitly moved or recreated after its target disappears.
+		if target.ContentID != uuid.Nil || work.linked {
+			item.Conflicts = append(item.Conflicts, "destination_article_missing")
+			return work, nil
+		}
+		if !grant.Allows("content.edit", target.Locale, uuid.Nil) {
+			return work, ErrPromotionForbidden
+		}
+		if err := s.preparePromotionReferences(ctx, tx, in, grant, &work, fields, uuid.Nil); err != nil {
+			return work, err
+		}
+		entry = work.entry
+		item.Action, work.document = "create", entry.Document
+		if promotionHasProtectedValues(restricted, entry.Document.Values) {
+			return work, ErrPromotionForbidden
+		}
+		if _, err := normalizePromotionDocument(entry.Document); err != nil {
+			item.Conflicts = append(item.Conflicts, "invalid_source_document")
+		}
+		if _, err := validateValues(fields, entry.Document.Values); err != nil {
+			item.Conflicts = append(item.Conflicts, "incompatible_field_values")
+		}
+		if len(target.Choices) != 0 {
+			item.Conflicts = append(item.Conflicts, "choices_require_existing_draft")
+		}
+		return work, nil
+	}
+	if err != nil {
+		return work, err
+	}
+	if !grant.Allows("content.edit", t.locale, item.ContentID) || !grant.Allows("content.read_draft", t.locale, item.ContentID) {
+		return work, ErrPromotionForbidden
+	}
+	item.CurrentRevision, item.CurrentVersion = t.draftRevision, t.ExpectedVersion
+	item.Action = "update"
+	if t.typeID != target.TypeID || t.locale != target.Locale || t.trashed || (target.ContentID == uuid.Nil && !work.linked) {
+		item.Conflicts = append(item.Conflicts, "destination_article_identity")
+		return work, nil
+	}
+	var priorSource uuid.UUID
+	err = tx.QueryRowContext(ctx, s.bind("SELECT source_content_id FROM content_promotion_links WHERE site_id=? AND target_content_id=?"),
+		s.id(in.SiteID), s.id(item.ContentID)).Scan(&priorSource)
+	if err == nil && !work.linked {
+		item.Conflicts = append(item.Conflicts, "destination_already_linked")
+	} else if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return work, err
+	}
+	if err := s.preparePromotionReferences(ctx, tx, in, grant, &work, fields, item.ContentID); err != nil {
+		return work, err
+	}
+	entry = work.entry
+	if len(item.Conflicts) > 0 {
+		return work, nil
+	}
+	local, err := s.readRevision(ctx, tx, item.ContentID, t.typeID, t.draftRevision)
+	if err != nil {
+		return work, err
+	}
+	if promotionHasProtectedValues(hidden, local.Values) {
+		return work, ErrPromotionForbidden
+	}
+	incoming, err := normalizePromotionDocument(entry.Document)
+	if err != nil {
+		item.Conflicts = append(item.Conflicts, "invalid_source_document")
+		return work, nil
+	}
+	base := entry.Base
+	if work.linked {
+		base = new(ContentPromotionDocument)
+		if err = json.Unmarshal(baseline, base); err != nil {
+			return work, err
+		}
+		if promotionHasProtectedValues(hidden, base.Values) {
+			return work, ErrPromotionForbidden
+		}
+		if incoming.Assignments == nil {
+			incoming.Assignments = base.Assignments
+			work.entry.Document.Assignments = base.Assignments
+		} else if base.Assignments == nil {
+			base.Assignments = &ContentPromotionAssignments{}
+		}
+		if entry.Revision < item.BaseRevision || (entry.Revision == item.BaseRevision &&
+			!bytes.Equal(rawPromotionValue(incoming), rawPromotionValue(*base))) {
+			item.Conflicts = append(item.Conflicts, "stale_or_changed_source_revision")
+			return work, nil
+		}
+	} else if entry.BaseRevision != 0 {
+		item.BaseRevision = entry.BaseRevision
+	}
+	currentDocument := promotionDocument(local)
+	if incoming.Assignments != nil || (base != nil && base.Assignments != nil) {
+		currentDocument, err = s.promotionDocumentWithAssignments(ctx, tx, in.SiteID, local)
+		if err != nil {
+			return work, err
+		}
+	}
+	current, err := normalizePromotionDocument(currentDocument)
+	if err != nil {
+		return work, err
+	}
+	if base == nil {
+		if !bytes.Equal(rawPromotionValue(incoming), rawPromotionValue(current)) {
+			item.Conflicts = append(item.Conflicts, "source_base_revision_required")
+			return work, nil
+		}
+		base = &current
+	}
+	before, err := normalizePromotionDocument(*base)
+	if err != nil {
+		item.Conflicts = append(item.Conflicts, "invalid_source_base")
+		return work, nil
+	}
+	for _, document := range []ContentPromotionDocument{before, incoming, current} {
+		if _, err := validateValues(fields, document.Values); err != nil {
+			item.Conflicts = append(item.Conflicts, "incompatible_field_values")
+			return work, nil
+		}
+	}
+	var priorOverrides []string
+	if work.linked {
+		if err := json.Unmarshal(overrides, &priorOverrides); err != nil {
+			return work, err
+		}
+		forbiddenPaths := promotionHiddenPaths(fields, hidden)
+		if slices.ContainsFunc(priorOverrides, func(path string) bool { return forbiddenPaths[path] }) {
+			return work, ErrPromotionForbidden
+		}
+	}
+	merge := contentPromotionMerge{choices: target.Choices, used: make(map[string]bool), inherited: make(map[string]bool)}
+	for _, path := range priorOverrides {
+		merge.inherited[path] = true
+	}
+	work.document, err = merge.documents(before, incoming, current, fields)
+	if err != nil {
+		return work, err
+	}
+	item.Changes = merge.changes
+	slices.Sort(merge.overrides)
+	item.LocalOverridePaths = merge.overrides
+	item.Conflicts = append(item.Conflicts, merge.conflicts...)
+	if _, err := normalizePromotionDocument(work.document); err != nil {
+		item.Conflicts = append(item.Conflicts, "merged_document_invalid")
+	}
+	if _, err := validateValues(fields, work.document.Values); err != nil {
+		item.Conflicts = append(item.Conflicts, "merged_field_values_invalid")
+	} else if err := checkPromotionFieldEdits(fields, grant.Role, restricted, local.Values, work.document.Values); err != nil {
+		return work, err
+	}
+	if bytes.Equal(rawPromotionValue(work.document), rawPromotionValue(current)) {
+		item.Action = "unchanged"
+	}
+	return work, nil
+}
+
+// A full transfer may neither omit a read-only occurrence nor advance its
+// baseline as if an unauthorized edit had been accepted by the draft writer.
+func checkPromotionFieldEdits(fields []FieldDefinition, role string, restricted map[uuid.UUID]bool, prior, submitted []FieldValue) error {
+	if len(restricted) == 0 {
+		return nil
+	}
+	protected := make(map[uuid.UUID]FieldValue)
+	for _, value := range prior {
+		if restricted[value.FieldID] {
+			protected[value.ID] = value
+		}
+	}
+	for _, value := range submitted {
+		if restricted[value.FieldID] {
+			before, ok := protected[value.ID]
+			if !ok || !sameRestrictedFieldValue(before, value) {
+				return ErrPromotionForbidden
+			}
+			delete(protected, value.ID)
+		}
+	}
+	if len(protected) != 0 {
+		return ErrPromotionForbidden
+	}
+	_, err := mergeEditableFieldValues(fields, role, prior, submitted)
+	if errors.Is(err, ErrForbidden) {
+		return ErrPromotionForbidden
+	}
+	return err
+}
+
+func (s *Store) checkContentPromotionRoute(ctx context.Context, tx *sql.Tx, in ContentPromotionInput, target ContentPromotionTarget, item *ContentPromotionItem) error {
+	if target.Path == "" {
+		return nil
+	}
+	path, err := normalizePath(target.Path)
+	if err != nil || !localeRoute(path, target.Locale) {
+		item.Conflicts = append(item.Conflicts, "invalid_destination_route")
+		return nil
+	}
+	var owner uuid.UUID
+	err = tx.QueryRowContext(ctx, s.bind("SELECT content_id FROM routes WHERE site_id=? AND host_id=? AND normalized_path=?"),
+		s.id(in.SiteID), s.id(in.HostID), path).Scan(&owner)
+	if err == nil && owner != item.ContentID {
+		item.Conflicts = append(item.Conflicts, "destination_route_claimed")
+	} else if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	return nil
+}
+
+// ApplyContentPromotion checks a reviewed plan again and applies every draft
+// and source baseline in one transaction. It never changes the live selection.
+func (s *Store) ApplyContentPromotion(ctx context.Context, in ContentPromotionInput, requestID uuid.UUID, expected string) (ContentPromotionReceipt, error) {
+	if requestID == uuid.Nil || !promotionHash(expected) {
+		return ContentPromotionReceipt{}, ErrInvalid
+	}
+	if err := validateContentPromotion(in); err != nil {
+		return ContentPromotionReceipt{}, err
+	}
+	fingerprint, err := promotionDigest(struct {
+		Input ContentPromotionInput
+		Plan  string
+	}{in, expected})
+	if err != nil {
+		return ContentPromotionReceipt{}, err
+	}
+	var receipt ContentPromotionReceipt
+	err = s.runWrite(ctx, func(tx *sql.Tx) error {
+		grant, err := s.promotionGrant(ctx, tx, in.SiteID, in.ActorID)
+		if err != nil {
+			return err
+		}
+		prior, exists, err := s.contentPromotionReceipt(ctx, tx, in, requestID, fingerprint, grant)
+		if err != nil {
+			return err
+		}
+		if exists {
+			receipt = prior
+			return nil
+		}
+		plan, work, err := s.prepareContentPromotion(ctx, tx, in, grant)
+		if err != nil {
+			return err
+		}
+		if plan.Fingerprint != expected {
+			return ErrPromotionPrecondition
+		}
+		for _, item := range plan.Entries {
+			if len(item.Conflicts) > 0 {
+				return ErrPromotionConflict
+			}
+		}
+		receipt = ContentPromotionReceipt{Fingerprint: expected, Entries: make([]ContentPromotionDraft, 0, len(work))}
+		for _, entry := range work {
+			draft, err := s.applyContentPromotionDraft(ctx, tx, in, grant, entry)
+			if err != nil {
+				return err
+			}
+			receipt.Entries = append(receipt.Entries, draft)
+		}
+		_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO content_promotion_receipts(site_id,request_id,fingerprint,actor_id,receipt)
+			VALUES (?,?,?,?,?)`), s.id(in.SiteID), s.id(requestID), fingerprint, s.id(in.ActorID), string(rawPromotionValue(receipt)))
+		if uniqueViolation(err) {
+			return ErrConflict
+		}
+		return err
+	})
+	if err != nil {
+		return ContentPromotionReceipt{}, err
+	}
+	return receipt, nil
+}
+
+func (s *Store) contentPromotionReceipt(ctx context.Context, tx *sql.Tx, in ContentPromotionInput, requestID uuid.UUID, fingerprint string, grant UserGrant) (ContentPromotionReceipt, bool, error) {
+	var prior ContentPromotionReceipt
+	var actor uuid.UUID
+	var digest string
+	var raw []byte
+	err := tx.QueryRowContext(ctx, s.bind("SELECT actor_id,fingerprint,receipt FROM content_promotion_receipts WHERE site_id=? AND request_id=?"),
+		s.id(in.SiteID), s.id(requestID)).Scan(&actor, &digest, &raw)
+	if errors.Is(err, sql.ErrNoRows) {
+		return prior, false, nil
+	}
+	if err != nil {
+		return prior, false, err
+	}
+	if actor != in.ActorID || digest != fingerprint {
+		return prior, false, ErrConflict
+	}
+	if err = json.Unmarshal(raw, &prior); err != nil {
+		return prior, false, err
+	}
+	for _, draft := range prior.Entries {
+		var locale string
+		err = tx.QueryRowContext(ctx, s.bind("SELECT locale FROM content_items WHERE site_id=? AND content_id=? AND trashed=FALSE"),
+			s.id(in.SiteID), s.id(draft.ContentID)).Scan(&locale)
+		if errors.Is(err, sql.ErrNoRows) || (err == nil && (!grant.Allows("content.edit", locale, draft.ContentID) ||
+			!grant.Allows("content.read_draft", locale, draft.ContentID))) {
+			return ContentPromotionReceipt{}, false, ErrPromotionForbidden
+		}
+		if err != nil {
+			return ContentPromotionReceipt{}, false, err
+		}
+	}
+	return prior, true, nil
+}
+
+func (s *Store) applyContentPromotionDraft(ctx context.Context, tx *sql.Tx, in ContentPromotionInput, grant UserGrant, work preparedContentPromotion) (ContentPromotionDraft, error) {
+	item, target, doc := work.item, work.target, work.document
+	receipt := ContentPromotionDraft{SourceContentID: work.entry.ContentID, ContentID: item.ContentID, Revision: item.CurrentRevision, Version: item.CurrentVersion}
+	var result Snapshot
+	var err error
+	var featuredImage *uuid.UUID
+	var terms []uuid.UUID
+	if assignments := doc.Assignments; assignments != nil {
+		featuredImage = assignments.FeaturedImage
+		if featuredImage == nil {
+			featuredImage = new(uuid.UUID)
+		}
+		terms = make([]uuid.UUID, 0, len(assignments.Terms))
+		for _, term := range assignments.Terms {
+			terms = append(terms, term.ID)
+		}
+	}
+	scope := &EditorialScope{SiteID: in.SiteID, ContentID: grant.ObjectID, Locale: grant.Locale}
+	privateMedia := grant.Allows("site.operate", "", uuid.Nil)
+	switch item.Action {
+	case "create":
+		body, err := prepareRevisionBody(doc.Body)
+		if err != nil {
+			return receipt, err
+		}
+		draft := CreateDraftInput{SiteID: in.SiteID, TypeID: target.TypeID, ContentID: item.ContentID, OwnerID: in.ActorID, EditorID: in.ActorID,
+			Locale: target.Locale, Title: doc.Title, Slug: doc.Slug, Body: doc.Body, Values: doc.Values, FieldEditRole: grant.Role,
+			FeaturedImageVersionID: featuredImage, TermIDs: terms, ReferenceScope: scope}
+		if err = s.prepareDraftReferences(ctx, tx, draftReferenceWrite{site: in.SiteID, typeID: target.TypeID, content: item.ContentID,
+			locale: target.Locale, scope: scope, allowPrivateMedia: privateMedia, values: doc.Values, featuredImage: featuredImage, inlineImages: body.images}); err != nil {
+			return receipt, err
+		}
+		result, err = s.createDraftFrom(ctx, tx, draft, body, nil)
+		if err != nil {
+			return receipt, err
+		}
+	case "update":
+		draft := SaveDraftInput{ContentID: item.ContentID, TypeID: target.TypeID, EditorID: in.ActorID, ExpectedVersion: item.CurrentVersion,
+			Title: doc.Title, Slug: doc.Slug, Body: doc.Body, Values: doc.Values, FieldEditRole: grant.Role,
+			FeaturedImageVersionID: featuredImage, TermIDs: terms, ReferenceScope: scope}
+		data, err := validatedJSON(doc.Body)
+		if err != nil {
+			return receipt, err
+		}
+		body, err := s.prepareSavedRevisionBody(ctx, tx, draft, data)
+		if err != nil {
+			return receipt, err
+		}
+		if err = s.prepareDraftReferences(ctx, tx, draftReferenceWrite{typeID: target.TypeID, content: item.ContentID, source: item.ContentID,
+			expectedVersion: item.CurrentVersion, scope: scope, allowPrivateMedia: privateMedia, values: doc.Values, featuredImage: featuredImage, inlineImages: body.images}); err != nil {
+			return receipt, err
+		}
+		result, err = s.saveDraftWithEdition(ctx, tx, draft, body, uuid.Nil, false)
+		if err != nil {
+			return receipt, err
+		}
+	case "unchanged":
+	default:
+		return receipt, ErrInvalid
+	}
+	if result.Revision != 0 {
+		receipt.Revision, receipt.Version = result.Revision, result.Version
+	}
+	baseline, err := normalizePromotionDocument(work.entry.Document)
+	if err != nil {
+		return receipt, err
+	}
+	args := []any{s.id(in.SiteID), s.id(in.Package.SourceSiteID), s.id(work.entry.ContentID)}
+	if work.linked {
+		_, err = tx.ExecContext(ctx, s.bind(`UPDATE content_promotion_links SET source_revision=?,source_document=?,override_paths=?
+			WHERE site_id=? AND source_site_id=? AND source_content_id=?`),
+			append([]any{work.entry.Revision, string(rawPromotionValue(baseline)), string(rawPromotionValue(item.LocalOverridePaths))}, args...)...)
+	} else {
+		_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO content_promotion_links
+			(site_id,source_site_id,source_content_id,target_content_id,source_revision,source_document,override_paths) VALUES (?,?,?,?,?,?,?)`),
+			append(args, s.id(item.ContentID), work.entry.Revision, string(rawPromotionValue(baseline)), string(rawPromotionValue(item.LocalOverridePaths)))...)
+	}
+	if uniqueViolation(err) {
+		return receipt, ErrConflict
+	}
+	return receipt, err
+}

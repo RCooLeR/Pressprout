@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="{{.Locale}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {{.Head}}
+</head>
+<body>
+  {{template "primary-navigation" .}}
+  <main>
+    <h1>{{.Content.Title}}</h1>
+    {{with .Archive}}{{if and .ShowTagline .Tagline}}<p>{{.Tagline}}</p>{{end}}
+    {{if .Translations}}<nav aria-label="{{.TranslationsLabel}}"><ul>{{range .Translations}}<li>
+      {{if eq .Locale $.Locale}}<span aria-current="page" lang="{{.Locale}}">{{.Label}} ({{.Locale}})</span>
+      {{else}}<a href="{{.URL}}" hreflang="{{.Locale}}" lang="{{.Locale}}">{{.Label}} ({{.Locale}})</a>{{end}}
+    </li>{{end}}</ul></nav>{{end}}
+    {{if .SearchURL}}<p><a href="{{.SearchURL}}">{{.SearchLabel}}</a></p>{{end}}
+    {{if .Items}}<ul>{{range .Items}}<li{{if .Sticky}} class="sticky"{{end}}><a href="{{.URL}}">{{.Title}}</a>{{if .Sticky}} <span>{{$.Archive.StickyLabel}}</span>{{end}}{{if $.Archive.RecentComments}}
+      <time datetime="{{.PublishedAt.Format "2006-01-02T15:04:05Z07:00"}}">{{.PublishedAt.Format "2006-01-02"}}</time>
+      {{end}}{{with .Excerpt}}<p>{{.}}</p>{{end}}</li>{{end}}</ul>
+    {{else if .EmptyLabel}}<p>{{.EmptyLabel}}</p>{{end}}
+    {{if .Next}}<a rel="next" href="{{.Next}}">{{.NextLabel}}</a>{{end}}
+    {{end}}
+  </main>
+  {{with .Archive}}
+  {{if or .RSS .Atom .CommentFeeds}}<footer>
+    {{if .RSS}}<a href="{{.RSS}}">RSS</a>{{end}}
+    {{if .Atom}}<a href="{{.Atom}}">Atom</a>{{end}}
+    {{range .CommentFeeds}}<a href="{{.URL}}">{{.Label}}</a>{{end}}
+  </footer>{{end}}
+  {{end}}
+</body>
+</html>

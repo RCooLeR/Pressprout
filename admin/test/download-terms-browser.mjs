@@ -1,0 +1,115 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {fileURLToPath} from "node:url";
+import {build} from "esbuild";
+import {chromium} from "playwright";
+
+test("operators create packages with terms and retain unsaved edits while reviewing version history", {timeout:60_000}, async () => {
+  const {outputFiles} = await build({entryPoints:[fileURLToPath(new URL("../src/main.tsx", import.meta.url))],
+    bundle:true, platform:"browser", format:"esm", write:false, jsx:"automatic"});
+  const origin = "http://desk.localhost";
+  const id = number => `00000000-0000-4000-8000-${String(number).padStart(12,"0")}`;
+  const packageID = id(1);
+  const termsPath = `/api/v1/downloads/packages/${packageID}/terms`;
+  let created, createdBody, current;
+  const history = new Map([[0,{version:0,text:"",acceptances:0}]]);
+  const calls = [];
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    const page = await browser.newPage({locale:"en-US"});
+    await page.route(origin+"/**", async route => {
+      const request = route.request();
+      const url = new URL(request.url());
+      const method = request.method();
+      const json = (payload, status=200) => route.fulfill({json:payload,status});
+      if (url.pathname === "/admin/") return route.fulfill({contentType:"text/html",
+        body:'<!doctype html><div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script>'});
+      if (url.pathname === "/bundle.js") return route.fulfill({contentType:"application/javascript",body:outputFiles[0].text});
+      if (url.pathname === "/api/v1/session") return json({username:"operator",role:"admin",site_id:id(2),user_id:id(3),
+        public_origin:"https://public.example",can_edit:true,can_operate:true});
+      if (url.pathname === "/api/v1/media/files") return json({items:[{file_id:id(4),version_id:id(5),
+        name:"guide.pdf",bytes:1024,detected_type:"application/pdf",editorial:false}]});
+      if (url.pathname === "/api/v1/media/packages" && method === "POST") {
+        created = request.postDataJSON();
+        createdBody = request.postData();
+        current = {version:1,text:created.terms,acceptances:7};
+        history.set(current.version,current);
+        return json({package_id:packageID},201);
+      }
+      if (url.pathname === "/api/v1/downloads/packages") return route.fulfill({contentType:"application/json",
+        body:`{"items":[{"package_id":"${packageID}","label":"guide.pdf","grant_quota":9007199254740997,
+          "grants_issued":0,"revoked":false,"download_limit":17}]}`});
+      if (url.pathname === termsPath) {
+        const version = url.searchParams.get("version");
+        if (method === "GET") {
+          calls.push(version);
+          return json(version === null ? current : history.get(Number(version)));
+        }
+        const attempted = request.postDataJSON().text;
+        calls.push({tag:request.headers()["if-match"],text:attempted});
+        if (request.headers()["if-match"] !== `"${current.version}"`) return json({title:"Stale"},412);
+        current = {version:current.version+1,text:attempted,acceptances:0};
+        history.set(current.version,current);
+        return json(current);
+      }
+      return json({items:[],layouts:[]});
+    });
+    page.setDefaultTimeout(6_000);
+    const button = (name, scope=page) => scope.getByRole("button",{name,exact:true});
+    await page.goto(origin+"/admin/");
+    await button("Media").click();
+    await button("Prepare download package").click();
+    const create = button("Create package");
+    const input = page.getByRole("textbox",{name:"Download terms (optional)",exact:true});
+    await input.fill("ї".repeat(8192)+"a");
+    assert.equal(await create.isDisabled(),true);
+    await input.fill("Follow the field guide.\nKeep a copy.");
+    const quota = page.getByRole("textbox",{name:"Grant quota",exact:true});
+    await quota.fill("9223372036854775808");
+    assert.equal(await create.isDisabled(),true);
+    await quota.fill("9007199254740997");
+    await page.getByRole("textbox",{name:"Download limit per grant",exact:true}).fill("17");
+    await page.getByRole("textbox",{name:"Download limit per account",exact:true}).fill("0");
+    await create.click();
+    await page.getByRole("status").filter({hasText:packageID}).waitFor();
+    assert.deepEqual({...created,quota:undefined},{version_id:id(5),label:"guide.pdf",terms:"Follow the field guide.\nKeep a copy.",quota:undefined,download_limit:17});
+    assert.match(createdBody,/"quota":9007199254740997[,}]/);
+
+    await button("Downloads").click();
+    const row = page.getByRole("row").filter({hasText:packageID});
+    await row.getByRole("cell",{name:"9,007,199,254,740,997",exact:true}).waitFor();
+    await row.getByRole("cell",{name:"Unlimited",exact:true}).waitFor();
+    await button("guide.pdf").click();
+    const editor = page.getByRole("region",{name:/Download terms|Умови завантаження/});
+    const text = editor.getByRole("textbox",{name:/^Download terms$|^Умови завантаження$/});
+    assert.equal(await text.inputValue(),created.terms);
+    await editor.getByText("Acceptance is required before downloading.",{exact:true}).waitFor();
+    await text.fill("My unsaved terms\nSecond paragraph.");
+    await button("Refresh packages").click();
+    assert.equal(await text.inputValue(),"My unsaved terms\nSecond paragraph.");
+    await page.getByRole("combobox",{name:"Interface language",exact:true}).selectOption("uk");
+    assert.equal(await text.inputValue(),"My unsaved terms\nSecond paragraph.");
+    current = {version:2,text:"Another operator’s terms.",acceptances:2};
+    history.set(2,current);
+    await button("Зберегти умови",editor).click();
+    await editor.getByRole("alert").filter({hasText:"Ваші правки залишилися"}).waitFor();
+    await button("Переглянути останні збережені умови",editor).click();
+    await editor.getByText("Another operator’s terms.",{exact:true}).waitFor();
+    assert.equal(await text.inputValue(),"My unsaved terms\nSecond paragraph.");
+    await button("Залишити мої правки",editor).click();
+    await button("Зберегти умови",editor).click();
+    await editor.getByRole("status").filter({hasText:"Умови завантаження збережено."}).waitFor();
+    await editor.getByText("Історія умов",{exact:true}).click();
+    await button("Попередня версія",editor).click();
+    await editor.getByText("Another operator’s terms.",{exact:true}).waitFor();
+    await button("Попередня версія",editor).click();
+    const historic = editor.locator("details");
+    await historic.getByText("Версія 1",{exact:true}).waitFor();
+    assert.equal(await historic.getByText("Прийняття умов",{exact:true}).locator("xpath=following-sibling::dd").textContent(),"7");
+    await text.fill("");
+    await button("Зберегти умови",editor).click();
+    await editor.getByText("Для завантаження не потрібно приймати умови.",{exact:true}).waitFor();
+    assert.deepEqual(calls,[null,{tag:'"1"',text:"My unsaved terms\nSecond paragraph."},null,
+      {tag:'"2"',text:"My unsaved terms\nSecond paragraph."},"2","1",{tag:'"3"',text:""}]);
+  } finally {await browser.close();}
+});

@@ -1,0 +1,10 @@
+{
+  "id": "pressprout.archive-demo-child",
+  "version": "1.1.0",
+  "theme_api": "^1.0.0",
+  "parent": {
+    "id": "pressprout.archive-demo",
+    "version": "1.1.0"
+  },
+  "entrypoints": ["taxonomy-category"]
+}

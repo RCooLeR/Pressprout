@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:wp="http://wordpress.org/export/1.2/" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+<channel>
+  <title>Synthetic nested ACF fixture</title>
+  <language>en</language>
+  <wp:wxr_version>1.2</wp:wxr_version>
+  <item>
+    <title>Nested field fixture</title>
+    <content:encoded><![CDATA[<p>Synthetic editorial body</p>]]></content:encoded>
+    <wp:post_id>901</wp:post_id>
+    <wp:post_type>post</wp:post_type>
+    <wp:status>draft</wp:status>
+    <wp:post_name>nested-fixture</wp:post_name>
+    <wp:postmeta><wp:meta_key>sections</wp:meta_key><wp:meta_value><![CDATA[a:2:{i:0;s:7:"feature";i:1;s:6:"notice";}]]></wp:meta_value></wp:postmeta>
+    <wp:postmeta><wp:meta_key>_sections</wp:meta_key><wp:meta_value>field_sections</wp:meta_value></wp:postmeta>
+    <wp:postmeta><wp:meta_key>sections_0_caption</wp:meta_key><wp:meta_value>Feature caption</wp:meta_value></wp:postmeta>
+    <wp:postmeta><wp:meta_key>_sections_0_caption</wp:meta_key><wp:meta_value>field_caption</wp:meta_value></wp:postmeta>
+    <wp:postmeta><wp:meta_key>sections_0_entries</wp:meta_key><wp:meta_value>2</wp:meta_value></wp:postmeta>
+    <wp:postmeta><wp:meta_key>_sections_0_entries</wp:meta_key><wp:meta_value>field_entries</wp:meta_value></wp:postmeta>
+    <wp:postmeta><wp:meta_key>sections_0_entries_0_details</wp:meta_key><wp:meta_value></wp:meta_value></wp:postmeta>
+    <wp:postmeta><wp:meta_key>_sections_0_entries_0_details</wp:meta_key><wp:meta_value>field_details</wp:meta_value></wp:postmeta>
+    <wp:postmeta><wp:meta_key>sections_0_entries_0_details_score</wp:meta_key><wp:meta_value>1234.567890123456</wp:meta_value></wp:postmeta>
+    <wp:postmeta><wp:meta_key>_sections_0_entries_0_details_score</wp:meta_key><wp:meta_value>field_score</wp:meta_value></wp:postmeta>
+    <wp:postmeta><wp:meta_key>sections_0_entries_0_details_visible</wp:meta_key><wp:meta_value>1</wp:meta_value></wp:postmeta>
+    <wp:postmeta><wp:meta_key>_sections_0_entries_0_details_visible</wp:meta_key><wp:meta_value>field_visible</wp:meta_value></wp:postmeta>
+    <wp:postmeta><wp:meta_key>sections_0_entries_0_details_related</wp:meta_key><wp:meta_value><![CDATA[a:1:{i:0;s:2:"47";}]]></wp:meta_value></wp:postmeta>
+    <wp:postmeta><wp:meta_key>_sections_0_entries_0_details_related</wp:meta_key><wp:meta_value>field_related</wp:meta_value></wp:postmeta>
+    <wp:postmeta><wp:meta_key>sections_0_entries_1_details_score</wp:meta_key><wp:meta_value>7.5</wp:meta_value></wp:postmeta>
+    <wp:postmeta><wp:meta_key>sections_0_entries_1_details_visible</wp:meta_key><wp:meta_value>0</wp:meta_value></wp:postmeta>
+    <wp:postmeta><wp:meta_key>sections_1_headline</wp:meta_key><wp:meta_value>Notice text</wp:meta_value></wp:postmeta>
+    <wp:postmeta><wp:meta_key>sections_1_tone</wp:meta_key><wp:meta_value>warning</wp:meta_value></wp:postmeta>
+  </item>
+</channel>
+</rss>

@@ -1,0 +1,50 @@
+{{define "article-blocks"}}{{range .}}
+        {{if .Image}}
+          <figure id="{{.ID}}">
+            <img src="{{.Image.URL}}" alt="{{.Alt}}" width="{{.Image.Width}}" height="{{.Image.Height}}" loading="lazy" decoding="async" style="max-width:100%;height:auto">
+            {{if .Caption}}<figcaption>{{.Caption}}</figcaption>{{end}}
+          </figure>
+        {{else if eq .Type "field-row"}}{{if .FieldRowHTML}}<div id="{{.ID}}">{{.FieldRowHTML}}</div>{{end}}
+        {{else if .URL}}<p id="{{.ID}}"><a href="{{.URL}}">{{.Text}}</a></p>
+        {{else if .List}}{{template "article-list" .List}}
+        {{else if eq .Type "rich-text"}}
+          {{if .Blockquote}}<blockquote id="{{.ID}}">{{template "article-rich-paragraphs" .Paragraphs}}</blockquote>
+          {{else}}<div id="{{.ID}}">{{template "article-rich-paragraphs" .Paragraphs}}</div>{{end}}
+        {{else if eq .Level 2}}<h2{{if .ID}} id="{{.ID}}"{{end}}>{{template "article-heading-text" .}}</h2>
+        {{else if eq .Level 3}}<h3 id="{{.ID}}">{{template "article-heading-text" .}}</h3>
+        {{else if eq .Level 4}}<h4 id="{{.ID}}">{{template "article-heading-text" .}}</h4>
+        {{else if eq .Level 5}}<h5 id="{{.ID}}">{{template "article-heading-text" .}}</h5>
+        {{else if eq .Level 6}}<h6 id="{{.ID}}">{{template "article-heading-text" .}}</h6>
+        {{else}}<p{{if .ID}} id="{{.ID}}"{{end}}>{{.Text}}</p>{{end}}
+      {{end}}{{end}}
+{{define "article-heading-text"}}{{if .Paragraphs}}{{with index .Paragraphs 0}}{{template "article-inline-runs" .Runs}}{{end}}{{else}}{{.Text}}{{end}}{{end}}
+{{define "article-rich-paragraphs"}}{{range .}}<p>{{template "article-inline-runs" .Runs}}</p>{{end}}{{end}}
+{{define "article-list" -}}
+  {{if .Ordered}}<ol{{if .ID}} id="{{.ID}}"{{end}}{{if .Start}} start="{{.Start}}"{{end}}{{if .Reversed}} reversed{{end}}{{if .Type}} type="{{.Type}}"{{end}}>{{else}}<ul{{if .ID}} id="{{.ID}}"{{end}}>{{end -}}
+  {{range .Items}}<li id="{{.ID}}">{{template "article-inline-runs" .Runs}}{{if .List}}{{template "article-list" .List}}{{end}}</li>{{end -}}
+  {{if .Ordered}}</ol>{{else}}</ul>{{end -}}
+{{end}}
+{{define "article-inline-runs" -}}
+  {{range $link, $runs := linkRuns . -}}
+    {{if $link.Href}}<a href="{{$link.Href}}"{{if $link.Target}} target="{{$link.Target}}"{{end}}{{if $link.Rel}} rel="{{$link.Rel}}"{{end}}>{{end -}}
+    {{range $runs}}{{template "rich-text-run" .}}{{end -}}
+    {{if $link.Href}}</a>{{end -}}
+  {{end -}}
+{{end}}
+{{define "rich-text-run" -}}
+  {{if .Break -}}
+    <br>
+  {{- else -}}
+    {{if .Bold}}<strong>{{end -}}
+    {{if .Italic}}<em>{{end -}}
+    {{if .Strike}}<s>{{end -}}
+    {{if .Code}}<code>{{end -}}
+    {{if .Superscript}}<sup>{{else if .Subscript}}<sub>{{end -}}
+    {{.Text -}}
+    {{if .Superscript}}</sup>{{else if .Subscript}}</sub>{{end -}}
+    {{if .Code}}</code>{{end -}}
+    {{if .Strike}}</s>{{end -}}
+    {{if .Italic}}</em>{{end -}}
+    {{if .Bold}}</strong>{{end -}}
+  {{end -}}
+{{end}}

@@ -1,0 +1,6 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{{if .Head}}{{.Head}}{{else}}<title>{{.Content.Title}}</title>
+  {{if .CanonicalURL}}<link rel="canonical" href="{{.CanonicalURL}}">{{end}}
+{{end}}
+<link rel="stylesheet" href="{{asset "reading-css"}}">

@@ -1,0 +1,190 @@
+package app
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"slices"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/urfave/cli/v3"
+
+	"pressprout/internal/httpserver"
+	"pressprout/internal/semantic"
+	"pressprout/internal/storage"
+)
+
+type searchObservation struct {
+	Mode      string                    `json:"mode"`
+	Paths     []string                  `json:"paths"`
+	Score     semantic.SearchQueryScore `json:"score"`
+	ElapsedUS int64                     `json:"elapsed_us"`
+}
+
+type evaluatedSearchCase struct {
+	Number  int                `json:"case"`
+	Locale  string             `json:"locale"`
+	Keyword searchObservation  `json:"keyword"`
+	Ranked  *searchObservation `json:"ranked"`
+}
+
+type searchModeSummary struct {
+	semantic.SearchScoreSummary
+	P95Microseconds *int64 `json:"p95_us"`
+}
+
+type searchComparison struct {
+	Keyword       searchModeSummary `json:"keyword"`
+	PairedKeyword searchModeSummary `json:"paired_keyword"`
+	Hybrid        searchModeSummary `json:"hybrid"`
+	Fallbacks     int               `json:"fallbacks"`
+}
+
+type searchEvaluationReport struct {
+	SiteID           uuid.UUID                   `json:"site_id"`
+	HostID           uuid.UUID                   `json:"host_id"`
+	Cutoff           int                         `json:"cutoff"`
+	VectorConfigured bool                        `json:"vector_configured"`
+	VectorEngine     string                      `json:"vector_engine,omitempty"`
+	ModelDigest      string                      `json:"model_digest,omitempty"`
+	Dimensions       int                         `json:"dimensions,omitempty"`
+	MaxDistance      *float64                    `json:"max_distance,omitempty"`
+	Cases            []evaluatedSearchCase       `json:"cases"`
+	Summary          searchComparison            `json:"summary"`
+	Locales          map[string]searchComparison `json:"locales"`
+}
+
+func runSearchEvaluation(ctx context.Context, c *cli.Command, output io.Writer) error {
+	if c.NArg() != 0 {
+		return errors.New("search evaluate accepts named flags only")
+	}
+	file, err := os.Open(c.String("judgments-file"))
+	if err != nil {
+		return errors.New("could not open search judgment file")
+	}
+	defer file.Close()
+	judgments, err := semantic.ReadSearchJudgments(file)
+	if err != nil {
+		return err
+	}
+	store, err := openCommandStore(ctx, c)
+	if err != nil {
+		return err
+	}
+	defer store.Close()
+	if err := store.CheckSchema(ctx); err != nil {
+		return err
+	}
+	epoch, err := store.RuntimeEpoch(ctx)
+	if err != nil {
+		return err
+	}
+	site, host, err := publicationIdentity(ctx, c, store)
+	if err != nil {
+		return err
+	}
+	search, index, err := configuredSearch(c, store, epoch)
+	if err != nil {
+		return err
+	}
+	report := searchEvaluationReport{SiteID: site, HostID: host, Cutoff: semantic.SearchEvaluationLimit,
+		VectorConfigured: index != nil, Locales: make(map[string]searchComparison)}
+	if index != nil {
+		defer index.Close()
+		distance := c.Float64("search-max-distance")
+		report.VectorEngine, report.ModelDigest = c.String("search-vector-engine"), c.String("search-model-digest")
+		report.Dimensions, report.MaxDistance = c.Int("search-dimensions"), &distance
+	}
+	locales := make(map[string][]evaluatedSearchCase)
+	// Evaluate the same first page the public handler requests. Reducing its
+	// limit to the scoring cutoff would also shrink the hybrid candidate pool.
+	for i, judgment := range judgments {
+		q := storage.ArchiveQuery{SiteID: site, HostID: host, Locale: judgment.Locale, Limit: httpserver.DefaultSearchPageSize + 1}
+		start := time.Now()
+		items, err := store.SearchPublished(ctx, q, judgment.Query)
+		if err != nil {
+			return evaluationReadError(ctx, i+1, "keyword")
+		}
+		row := evaluatedSearchCase{Number: i + 1, Locale: judgment.Locale,
+			Keyword: observeSearch("keyword", judgment, items, time.Since(start))}
+		if search != nil {
+			q.Limit = httpserver.DefaultSearchPageSize
+			start = time.Now()
+			items, usedVector, err := search.SearchHybrid(ctx, q, judgment.Query)
+			if err != nil {
+				return evaluationReadError(ctx, i+1, "ranked")
+			}
+			mode := "keyword_fallback"
+			if usedVector {
+				mode = "hybrid"
+			}
+			obs := observeSearch(mode, judgment, items, time.Since(start))
+			row.Ranked = &obs
+		}
+		report.Cases = append(report.Cases, row)
+		locales[judgment.Locale] = append(locales[judgment.Locale], row)
+	}
+	// Emit a single complete document. A database failure halfway through the
+	// input must not leave an apparently successful report for a shorter run.
+	report.Summary = compareSearchCases(report.Cases)
+	for locale, cases := range locales {
+		report.Locales[locale] = compareSearchCases(cases)
+	}
+	return json.NewEncoder(output).Encode(report)
+}
+
+func evaluationReadError(ctx context.Context, number int, mode string) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	return fmt.Errorf("%s retrieval failed at search judgment %d", mode, number)
+}
+
+func observeSearch(mode string, judgment semantic.SearchJudgment, items []storage.PublishedItem, elapsed time.Duration) searchObservation {
+	paths := make([]string, min(len(items), semantic.SearchEvaluationLimit))
+	for i := range paths {
+		paths[i] = items[i].Path
+	}
+	return searchObservation{Mode: mode, Paths: paths, Score: semantic.ScoreSearchResults(judgment.RelevantPaths, paths), ElapsedUS: elapsed.Microseconds()}
+}
+
+func compareSearchCases(cases []evaluatedSearchCase) searchComparison {
+	var all, paired, hybrid []searchObservation
+	var result searchComparison
+	for _, row := range cases {
+		all = append(all, row.Keyword)
+		if row.Ranked == nil {
+			continue
+		}
+		if row.Ranked.Mode == "keyword_fallback" {
+			result.Fallbacks++
+			continue
+		}
+		// Both sides of the comparison must cover exactly the same judgments.
+		// A partial outage in one language could otherwise skew the baseline.
+		paired = append(paired, row.Keyword)
+		hybrid = append(hybrid, *row.Ranked)
+	}
+	result.Keyword = summarizeSearchMode(all)
+	result.PairedKeyword = summarizeSearchMode(paired)
+	result.Hybrid = summarizeSearchMode(hybrid)
+	return result
+}
+
+func summarizeSearchMode(observations []searchObservation) searchModeSummary {
+	scores := make([]semantic.SearchQueryScore, len(observations))
+	timings := make([]int64, len(observations))
+	for i, obs := range observations {
+		scores[i], timings[i] = obs.Score, obs.ElapsedUS
+	}
+	summary := searchModeSummary{SearchScoreSummary: semantic.SummarizeSearchScores(scores)}
+	if len(timings) > 0 {
+		slices.Sort(timings)
+		summary.P95Microseconds = &timings[(95*len(timings)+99)/100-1]
+	}
+	return summary
+}

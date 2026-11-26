@@ -1,0 +1,283 @@
+package preview
+
+import (
+	"context"
+	"crypto/sha256"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+
+	"pressprout/internal/content"
+	"pressprout/internal/rendering"
+	"pressprout/internal/storage"
+	"pressprout/internal/themes"
+)
+
+type previewFixture struct {
+	target    storage.PreviewTarget
+	state     storage.ThemeState
+	grant     storage.PreviewGrant
+	profile   storage.SiteProfile
+	menu      func(uuid.UUID, uuid.UUID, string, string) ([]content.NavigationLink, error)
+	featured  *storage.PreviewFeaturedImage
+	pageReads int
+}
+
+func (f *previewFixture) PreviewGalleryRendition(context.Context, uuid.UUID, [32]byte, uuid.UUID, time.Time) (storage.PreviewFeaturedAsset, error) {
+	return storage.PreviewFeaturedAsset{}, storage.ErrNotFound
+}
+
+func (f *previewFixture) PreviewInlineRendition(_ context.Context, _ uuid.UUID, _ [32]byte, _ uuid.UUID, _ time.Time) (storage.PreviewFeaturedAsset, error) {
+	return storage.PreviewFeaturedAsset{}, storage.ErrNotFound
+}
+
+func (f *previewFixture) PreviewTarget(_ context.Context, siteID uuid.UUID, _ [32]byte, _ uuid.UUID, _ int64, _ time.Time) (storage.PreviewTarget, error) {
+	if f.target.User.SiteID != siteID {
+		return storage.PreviewTarget{}, storage.ErrNotFound
+	}
+	return f.target, nil
+}
+
+func (f *previewFixture) CreatePreview(_ context.Context, grant storage.PreviewGrant, _ time.Time) error {
+	f.grant = grant
+	return nil
+}
+
+func (f *previewFixture) PreviewPage(_ context.Context, siteID, _ uuid.UUID, digest [32]byte, now time.Time) (storage.PreviewPage, error) {
+	f.pageReads++
+	if f.grant.SiteID != siteID || f.grant.TokenDigest != digest || !f.grant.ExpiresAt.After(now) {
+		return storage.PreviewPage{}, storage.ErrNotFound
+	}
+	return storage.PreviewPage{
+		SiteProfile: f.profile,
+		ContentID:   f.grant.ContentID, User: f.target.User, Locale: f.target.Locale, Title: "<Draft>",
+		TypeKey: "resource", Revision: f.grant.Revision, Theme: f.grant.Theme, FeaturedImage: f.featured,
+		Body: []byte(`[{"type":"paragraph","text":"Private text"}]`),
+	}, nil
+}
+
+func (f *previewFixture) PreviewFeaturedRendition(_ context.Context, siteID uuid.UUID, digest [32]byte, version uuid.UUID, now time.Time) (storage.PreviewFeaturedAsset, error) {
+	if f.grant.SiteID != siteID || f.grant.TokenDigest != digest || !f.grant.ExpiresAt.After(now) ||
+		f.featured == nil || f.featured.VersionID != version {
+		return storage.PreviewFeaturedAsset{}, storage.ErrNotFound
+	}
+	return storage.PreviewFeaturedAsset{
+		ContentID: f.grant.ContentID, User: f.target.User, Locale: f.target.Locale, Rendition: f.featured.Rendition,
+	}, nil
+}
+
+func (f *previewFixture) RevokePreview(_ context.Context, siteID uuid.UUID, session [32]byte, contentID, id uuid.UUID) error {
+	if f.grant.SiteID == siteID && f.grant.SessionDigest == session && f.grant.ContentID == contentID && f.grant.ID == id {
+		f.grant = storage.PreviewGrant{}
+	}
+	return nil
+}
+
+func (f *previewFixture) ThemeStatus(context.Context, uuid.UUID) (storage.ThemeState, error) {
+	return f.state, nil
+}
+
+func (f *previewFixture) PublicNavigation(_ context.Context, site, host uuid.UUID, locale, key string) ([]content.NavigationLink, error) {
+	if f.menu == nil {
+		return nil, nil
+	}
+	return f.menu(site, host, locale, key)
+}
+
+func TestPreviewLinkAndPrivateResponse(t *testing.T) {
+	service, fixture := fixtureService(t)
+	fixture.profile = storage.SiteProfile{SiteTitle: "Preview & <edition>", Tagline: "Pinned tagline"}
+	ctx := context.Background()
+	contentID := uuid.New()
+	sessionBytes := [32]byte{1, 2, 3}
+	session := tokenCodec.EncodeToString(sessionBytes[:])
+	link, err := service.Issue(ctx, session, Request{ContentID: contentID, Revision: 3})
+	if err != nil {
+		t.Fatal(err)
+	}
+	address, err := url.Parse(link.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	token := strings.TrimPrefix(address.Path, linkPrefix)
+	digest, ok := tokenDigest(token)
+	if !ok || address.Host != service.origin.Host || address.RawQuery != "" || address.Fragment != "" ||
+		digest != fixture.grant.TokenDigest || fixture.grant.SessionDigest != sha256.Sum256(sessionBytes[:]) || fixture.grant.HostID != service.hostID ||
+		fixture.grant.Revision != 3 || !link.ExpiresAt.Equal(fixture.target.SessionExpiry) {
+		t.Fatalf("unexpected grant and link metadata")
+	}
+	handler := service.Handler()
+	res := httptest.NewRecorder()
+	handler.ServeHTTP(res, httptest.NewRequest(http.MethodGet, link.URL, nil))
+	if res.Code != http.StatusOK || !strings.Contains(res.Body.String(), "<h1>&lt;Draft&gt;</h1>") ||
+		!strings.Contains(res.Body.String(), "Preview &amp; &lt;edition&gt;") || !strings.Contains(res.Body.String(), "Pinned tagline") ||
+		!strings.Contains(res.Body.String(), "Private text") || strings.Contains(res.Body.String(), token) ||
+		res.Header().Get("Cache-Control") != "private, no-store" || res.Header().Get("Referrer-Policy") != "no-referrer" ||
+		!strings.Contains(res.Header().Get("Content-Security-Policy"), "script-src 'none'") ||
+		!strings.Contains(res.Header().Get("X-Robots-Tag"), "noindex") || res.Header().Get("ETag") != "" {
+		t.Fatalf("unexpected private preview response: %d %v", res.Code, res.Header())
+	}
+	for _, field := range []string{`"datePublished"`, `"dateModified"`, `application/ld+json`, `og:site_name`} {
+		if strings.Contains(res.Body.String(), field) {
+			t.Fatalf("private preview exposed public metadata %q", field)
+		}
+	}
+	for _, invalid := range []string{
+		"https://admin.example.test" + address.Path, link.URL + "?any=1",
+		service.origin.String() + linkPrefix + strings.Replace(token, token[:1], "%41", 1),
+	} {
+		res := httptest.NewRecorder()
+		handler.ServeHTTP(res, httptest.NewRequest(http.MethodGet, invalid, nil))
+		if res.Code != http.StatusNotFound {
+			t.Errorf("expected invalid route to return 404, got %d", res.Code)
+		}
+	}
+	if err := service.Revoke(ctx, session, contentID, link.ID); err != nil {
+		t.Fatal(err)
+	}
+	res = httptest.NewRecorder()
+	handler.ServeHTTP(res, httptest.NewRequest(http.MethodGet, link.URL, nil))
+	if res.Code != http.StatusNotFound {
+		t.Fatalf("revoked link returned %d", res.Code)
+	}
+}
+
+func TestPreviewPinsManagedThemeAndRechecksGrant(t *testing.T) {
+	service, fixture := fixtureService(t)
+	var err error
+	service.themes, err = themes.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := service.themes.Install(filepath.Join("..", "..", "themes", "starter")); err != nil {
+		t.Fatal(err)
+	}
+	active, err := service.themes.Install(filepath.Join("..", "..", "themes", "starter-child"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	fixture.state = storage.ThemeState{Generation: 1, Active: &active.Reference}
+	contentID := uuid.New()
+	session := tokenCodec.EncodeToString(make([]byte, 32))
+	ctx := context.Background()
+	link, err := service.Issue(ctx, session, Request{ContentID: contentID, Revision: 7})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if fixture.grant.Theme == nil || *fixture.grant.Theme != active.Reference || fixture.grant.ThemeGeneration != 1 {
+		t.Fatalf("did not pin active release: %+v", fixture.grant)
+	}
+	fixture.state = storage.ThemeState{Generation: 2}
+	res := httptest.NewRecorder()
+	service.Handler().ServeHTTP(res, httptest.NewRequest(http.MethodGet, link.URL, nil))
+	if res.Code != http.StatusOK || !strings.Contains(res.Body.String(), `<main class="resource">`) {
+		t.Fatalf("theme activation changed an existing preview: %d", res.Code)
+	}
+	fixture.target.User.Locale = "uk"
+	res = httptest.NewRecorder()
+	service.Handler().ServeHTTP(res, httptest.NewRequest(http.MethodGet, link.URL, nil))
+	if res.Code != http.StatusNotFound {
+		t.Fatalf("preview ignored changed locale grant: %d", res.Code)
+	}
+	if _, err := service.Issue(ctx, session, Request{ContentID: contentID, Revision: 8}); !errors.Is(err, ErrForbidden) {
+		t.Fatalf("issued link outside the grant: %v", err)
+	}
+}
+
+func fixtureService(t *testing.T) (*Service, *previewFixture) {
+	t.Helper()
+	builtIn, err := rendering.Load("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	site := uuid.New()
+	now := time.Now().UTC().Truncate(time.Microsecond)
+	fixture := &previewFixture{target: storage.PreviewTarget{
+		User:   storage.SiteUser{SiteID: site, UserID: uuid.New(), UserGrant: storage.UserGrant{Role: "editor"}},
+		Locale: "en", SessionExpiry: now.Add(time.Minute),
+	}}
+	service := &Service{
+		siteID: site, hostID: uuid.New(), origin: url.URL{Scheme: "https", Host: "preview.example.test"}, builtIn: builtIn, store: fixture,
+		publicOrigin: url.URL{Scheme: "https", Host: "public.example.test:8443"},
+		now:          func() time.Time { return now },
+	}
+	return service, fixture
+}
+
+func TestPreviewUsesSelectedMenuOnPublicOrigin(t *testing.T) {
+	service, fixture := fixtureService(t)
+	var err error
+	service.themes, err = themes.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	root := filepath.Join("..", "..")
+	selected, err := service.themes.Install(filepath.Join(root, "testdata", "theme-navigation"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	noMenu, err := service.themes.Install(filepath.Join(root, "themes", "starter"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	calls := 0
+	key := "trail-menu"
+	fixture.menu = func(site, host uuid.UUID, locale, receivedKey string) ([]content.NavigationLink, error) {
+		calls++
+		if site != service.siteID || host != service.hostID || locale != "en" || receivedKey != key {
+			t.Errorf("preview queried an incorrect navigation scope")
+		}
+		return []content.NavigationLink{{
+			Label: "Guide", URL: "/en/guide", Children: []content.NavigationLink{
+				{Label: "Nested", URL: "/en/%D0%A2%D0%B5%D1%81%D1%82?q=1#map"}, {Label: "Within this page", URL: "#details"}},
+		}, {Label: "Sections", Group: true, Children: []content.NavigationLink{{Label: "Top", URL: "#", NewTab: true, Rel: "friend", Title: "Top link"}}},
+			{Label: "Empty group", Group: true, Children: []content.NavigationLink{{Label: "Bad child", URL: "//unsafe.example"}}},
+			{Label: "External", URL: "https://elsewhere.example/guide"}, {Label: "Bad", URL: "//unsafe.example"}}, nil
+	}
+	ctx := t.Context()
+	var secret [32]byte
+	session := tokenCodec.EncodeToString(secret[:])
+	req := Request{ContentID: uuid.New(), Revision: 1}
+	issue := func(theme *storage.ThemeReference) Link {
+		t.Helper()
+		fixture.state = storage.ThemeState{Generation: 1, Active: theme}
+		link, err := service.Issue(ctx, session, req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return link
+	}
+	get := func(link Link) *httptest.ResponseRecorder {
+		res := httptest.NewRecorder()
+		service.Handler().ServeHTTP(res, httptest.NewRequest(http.MethodGet, link.URL, nil))
+		return res
+	}
+	link := issue(&selected.Reference)
+	fixture.state.Active = &noMenu.Reference
+	res := get(link)
+	if res.Code != http.StatusOK || calls != 1 || !strings.Contains(res.Body.String(), `href="https://public.example.test:8443/en/guide"`) ||
+		strings.Contains(res.Body.String(), service.origin.Host) || strings.Contains(res.Body.String(), "unsafe.example") ||
+		!strings.Contains(res.Body.String(), `<span>Sections</span>`) || !strings.Contains(res.Body.String(), `href="#" target="_blank" rel="friend noopener" title="Top link"`) ||
+		strings.Contains(res.Body.String(), "Empty group") ||
+		res.Header().Get("Referrer-Policy") != "no-referrer" {
+		t.Fatalf("pinned menu response differed from expected public scope: %d (calls %d)", res.Code, calls)
+	}
+	if res := get(issue(&noMenu.Reference)); res.Code != http.StatusOK || calls != 1 {
+		t.Fatalf("unconfigured template queried navigation: %d (calls %d)", res.Code, calls)
+	}
+	key = "primary"
+	res = get(issue(nil))
+	if res.Code != http.StatusOK || calls != 2 ||
+		!strings.Contains(res.Body.String(), `href="https://public.example.test:8443/en/%D0%A2%D0%B5%D1%81%D1%82?q=1#map"`) ||
+		!strings.Contains(res.Body.String(), `href="#details"`) ||
+		!strings.Contains(res.Body.String(), `href="https://elsewhere.example/guide"`) {
+		t.Fatalf("built-in nested navigation was unavailable: %d (calls %d)", res.Code, calls)
+	}
+}

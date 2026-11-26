@@ -1,0 +1,273 @@
+package storage
+
+import (
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"database/sql"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"slices"
+	"strings"
+	"time"
+	"unicode"
+	"unicode/utf8"
+
+	"github.com/google/uuid"
+)
+
+const MaxCampaignMembers = 20
+
+type CampaignAction struct {
+	ContentID                     uuid.UUID  `json:"content_id"`
+	ExpectedVersion               int64      `json:"expected_version"`
+	Revision                      int64      `json:"revision"`
+	Path                          string     `json:"path,omitempty"`
+	Visibility                    string     `json:"visibility,omitempty"`
+	DueAt                         time.Time  `json:"due_at"`
+	EndAt                         *time.Time `json:"end_at,omitempty"`
+	Timezone                      string     `json:"timezone"`
+	Action                        string     `json:"action"`
+	ExpectedGeneration            int64      `json:"expected_generation"`
+	ExpectedPublicRevision        int64      `json:"expected_public_revision,omitempty"`
+	ExpectedPublicationGeneration int64      `json:"expected_publication_generation,omitempty"`
+}
+
+func (action CampaignAction) schedule(site, host, actor uuid.UUID) ScheduleInput {
+	return ScheduleInput{
+		PublishInput: PublishInput{
+			PublicationChange: PublicationChange{SiteID: site, ContentID: action.ContentID, ActorID: actor, ExpectedVersion: action.ExpectedVersion},
+			HostID:            host, Revision: action.Revision, Path: action.Path, Visibility: action.Visibility,
+		},
+		DueAt: action.DueAt, EndAt: action.EndAt, Timezone: action.Timezone, Action: action.Action,
+		ExpectedGeneration: action.ExpectedGeneration, ExpectedPublicRevision: action.ExpectedPublicRevision,
+		ExpectedPublicationGeneration: action.ExpectedPublicationGeneration,
+		campaignLaunch:                action.Action == "" || action.Action == "publish",
+	}
+}
+
+type CampaignProposal struct {
+	ID      uuid.UUID        `json:"campaign_id"`
+	Title   string           `json:"title"`
+	Actions []CampaignAction `json:"actions"`
+}
+
+type CampaignSummary struct {
+	ID           uuid.UUID  `json:"campaign_id"`
+	Title        string     `json:"title"`
+	ProposerID   uuid.UUID  `json:"proposer_id"`
+	ProposedAt   time.Time  `json:"proposed_at"`
+	PublisherID  *uuid.UUID `json:"publisher_id,omitempty"`
+	AuthorizedAt *time.Time `json:"authorized_at,omitempty"`
+}
+
+type CampaignMember struct {
+	CampaignAction
+	Locale string `json:"locale"`
+	Title  string `json:"title"`
+}
+
+type CampaignSchedule struct {
+	ContentID  uuid.UUID `json:"content_id"`
+	ScheduleID uuid.UUID `json:"schedule_id"`
+	Generation int64     `json:"generation"`
+}
+
+type EditorialCampaign struct {
+	CampaignSummary
+	hostID  uuid.UUID
+	Members []CampaignMember   `json:"members"`
+	Receipt []CampaignSchedule `json:"receipt,omitempty"`
+}
+
+func (s *Store) ProposeCampaign(ctx context.Context, site, host, actor uuid.UUID, proposal CampaignProposal) (EditorialCampaign, error) {
+	proposal.Title = strings.TrimSpace(proposal.Title)
+	if site == uuid.Nil || host == uuid.Nil || actor == uuid.Nil || proposal.ID == uuid.Nil ||
+		proposal.Title == "" || !utf8.ValidString(proposal.Title) || utf8.RuneCountInString(proposal.Title) > 255 ||
+		strings.IndexFunc(proposal.Title, unicode.IsControl) >= 0 || len(proposal.Actions) < 2 || len(proposal.Actions) > MaxCampaignMembers {
+		return EditorialCampaign{}, ErrInvalid
+	}
+	proposal.Actions = slices.Clone(proposal.Actions)
+	slices.SortFunc(proposal.Actions, func(a, b CampaignAction) int { return bytes.Compare(a.ContentID[:], b.ContentID[:]) })
+	for i := 1; i < len(proposal.Actions); i++ {
+		if proposal.Actions[i-1].ContentID == proposal.Actions[i].ContentID {
+			return EditorialCampaign{}, ErrInvalid
+		}
+	}
+	raw, err := json.Marshal(proposal)
+	if err != nil {
+		return EditorialCampaign{}, ErrInvalid
+	}
+	digest := sha256.Sum256(append(host[:], raw...))
+	fingerprint := hex.EncodeToString(digest[:])
+	var result EditorialCampaign
+	err = s.runWrite(ctx, func(tx *sql.Tx) error {
+		grant, err := s.lockSiteUserGrant(ctx, tx, site, actor)
+		if err != nil {
+			return err
+		}
+		result, err = s.campaignProposalReplay(ctx, tx, site, actor, proposal.ID, fingerprint, grant)
+		if !errors.Is(err, ErrNotFound) {
+			return err
+		}
+		result = EditorialCampaign{hostID: host, CampaignSummary: CampaignSummary{ID: proposal.ID, Title: proposal.Title,
+			ProposerID: actor, ProposedAt: s.now().UTC().Truncate(time.Microsecond)}}
+		if _, err = tx.ExecContext(ctx, s.bind(`INSERT INTO editorial_campaigns
+			(site_id,campaign_id,host_id,proposer_id,title,fingerprint,proposed_at) VALUES (?,?,?,?,?,?,?)`),
+			s.id(site), s.id(proposal.ID), s.id(host), s.id(actor), proposal.Title, fingerprint, result.ProposedAt); err != nil {
+			return err
+		}
+		for _, action := range proposal.Actions {
+			member, err := s.campaignMember(ctx, tx, site, host, actor, grant, action)
+			if err != nil {
+				return err
+			}
+			raw, err := json.Marshal(member.CampaignAction)
+			if err != nil {
+				return err
+			}
+			if _, err := tx.ExecContext(ctx, s.bind(`INSERT INTO editorial_campaign_members
+				(site_id,campaign_id,content_id,locale,title,intent) VALUES (?,?,?,?,?,?)`),
+				s.id(site), s.id(proposal.ID), s.id(action.ContentID), member.Locale, member.Title, string(raw)); err != nil {
+				return err
+			}
+			result.Members = append(result.Members, member)
+		}
+		return nil
+	})
+	if uniqueViolation(err) {
+		err = s.runWrite(ctx, func(tx *sql.Tx) error {
+			grant, err := s.lockSiteUserGrant(ctx, tx, site, actor)
+			if err == nil {
+				result, err = s.campaignProposalReplay(ctx, tx, site, actor, proposal.ID, fingerprint, grant)
+			}
+			return err
+		})
+	}
+	if err != nil {
+		return EditorialCampaign{}, err
+	}
+	return result, nil
+}
+
+func (s *Store) campaignMember(ctx context.Context, tx *sql.Tx, site, host, actor uuid.UUID, grant UserGrant, action CampaignAction) (CampaignMember, error) {
+	member := CampaignMember{CampaignAction: action}
+	input := action.schedule(site, host, actor)
+	if err := s.normalizeSchedule(&input); err != nil {
+		return member, err
+	}
+	var version int64
+	err := tx.QueryRowContext(ctx, s.bind(`SELECT i.locale,a.title,i.concurrency_version FROM content_items i
+		JOIN content_types t ON t.site_id=i.site_id AND t.type_id=i.type_id AND t.provisioning_state='active'
+		JOIN article_revisions a ON a.content_id=i.content_id AND a.type_id=i.type_id AND a.revision=?
+		WHERE i.site_id=? AND i.content_id=? AND i.type_id<>? AND i.trashed=FALSE`),
+		input.Revision, s.id(site), s.id(action.ContentID), s.id(SectionTypeID(site))).Scan(&member.Locale, &member.Title, &version)
+	if errors.Is(err, sql.ErrNoRows) {
+		return member, ErrNotFound
+	}
+	if err != nil {
+		return member, err
+	}
+	if !grant.Allows("content.edit", member.Locale, member.ContentID) {
+		return member, ErrNotFound
+	}
+	if input.ExpectedVersion != version {
+		return member, ErrConflict
+	}
+	if input.Action != "withdraw" && !localeRoute(input.Path, member.Locale) {
+		return member, ErrInvalid
+	}
+	member.DueAt, member.EndAt, member.Timezone = input.DueAt, input.EndAt, input.Timezone
+	member.Revision, member.Path, member.Action = input.Revision, input.Path, input.Action
+	return member, nil
+}
+
+func (s *Store) campaignProposalReplay(ctx context.Context, tx *sql.Tx, site, actor, campaign uuid.UUID, fingerprint string, grant UserGrant) (EditorialCampaign, error) {
+	if !grant.Allows("content.edit", grant.Locale, grant.ObjectID) {
+		return EditorialCampaign{}, ErrScheduleForbidden
+	}
+	var proposer uuid.UUID
+	var saved string
+	scope := EditorialScope{SiteID: site, Locale: grant.Locale, ContentID: grant.ObjectID}
+	where, args := s.campaignVisibility(scope)
+	err := tx.QueryRowContext(ctx, s.bind("SELECT c.proposer_id,c.fingerprint FROM editorial_campaigns c WHERE "+where+" AND c.campaign_id=?"),
+		append(args, s.id(campaign))...).Scan(&proposer, &saved)
+	if errors.Is(err, sql.ErrNoRows) {
+		return EditorialCampaign{}, ErrNotFound
+	}
+	if err != nil {
+		return EditorialCampaign{}, err
+	}
+	if proposer != actor || saved != fingerprint {
+		return EditorialCampaign{}, ErrConflict
+	}
+	return s.readCampaign(ctx, tx, scope, campaign, "")
+}
+
+// AuthorizeCampaign records the same schedule receipt on every successful retry.
+// All schedule rows and the receipt commit together.
+func (s *Store) AuthorizeCampaign(ctx context.Context, scope EditorialScope, host, actor, campaign uuid.UUID) (EditorialCampaign, error) {
+	if scope.SiteID == uuid.Nil || host == uuid.Nil || actor == uuid.Nil || campaign == uuid.Nil {
+		return EditorialCampaign{}, ErrInvalid
+	}
+	var out EditorialCampaign
+	err := s.runWrite(ctx, func(tx *sql.Tx) error {
+		result, err := s.readCampaign(ctx, tx, scope, campaign, " FOR UPDATE")
+		if err != nil {
+			return err
+		}
+		if result.hostID != host {
+			return ErrNotFound
+		}
+		prior := make([]PublicationSchedule, len(result.Members))
+		if result.AuthorizedAt == nil {
+			for i, member := range result.Members {
+				prior[i], err = s.scheduleBase(ctx, tx, scope.SiteID, member.ContentID)
+				if err != nil {
+					return err
+				}
+			}
+		}
+		grant, err := s.lockScheduleGrant(ctx, tx, scope.SiteID, actor)
+		if err != nil {
+			return err
+		}
+		for _, member := range result.Members {
+			if !grant.AllowsPublication(member.Locale, member.ContentID) {
+				return ErrScheduleForbidden
+			}
+		}
+		if result.AuthorizedAt != nil {
+			out = result
+			return nil
+		}
+		for i, member := range result.Members {
+			in := member.schedule(scope.SiteID, host, actor)
+			if err := s.normalizeSchedule(&in); err != nil {
+				return err
+			}
+			pending, err := s.schedulePublication(ctx, tx, in, prior[i], grant)
+			if err != nil {
+				return err
+			}
+			result.Receipt = append(result.Receipt, CampaignSchedule{ContentID: member.ContentID, ScheduleID: pending.ID, Generation: pending.Generation})
+		}
+		raw, err := json.Marshal(result.Receipt)
+		if err != nil {
+			return err
+		}
+		now := s.now().UTC().Truncate(time.Microsecond)
+		if _, err = tx.ExecContext(ctx, s.bind(`UPDATE editorial_campaigns SET publisher_id=?,authorized_at=?,receipt=?
+			WHERE site_id=? AND campaign_id=?`), s.id(actor), now, string(raw), s.id(scope.SiteID), s.id(campaign)); err != nil {
+			return err
+		}
+		result.PublisherID, result.AuthorizedAt = &actor, &now
+		out = result
+		return nil
+	})
+	if err != nil {
+		return EditorialCampaign{}, err
+	}
+	return out, nil
+}

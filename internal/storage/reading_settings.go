@@ -1,0 +1,378 @@
+package storage
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"math"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+
+	"pressprout/internal/diagnostics"
+)
+
+// HomepageLocale optionally pins an article identity as the locale homepage.
+// Without a target the locale serves its latest articles archive.
+type HomepageLocale struct {
+	SiteProfile
+	Locale      string     `json:"locale"`
+	ContentID   *uuid.UUID `json:"content_id,omitempty"`
+	PostsPageID *uuid.UUID `json:"posts_page_id,omitempty"`
+}
+
+type ReadingSettings struct {
+	Version       int64            `json:"version"`
+	DefaultLocale string           `json:"default_locale"`
+	Locales       []HomepageLocale `json:"locales"`
+	PostsPerPage  int              `json:"posts_per_page"`
+	FeedItems     int              `json:"feed_items"`
+	FeedContent   string           `json:"feed_content"`
+}
+
+const (
+	maxHomepageLocales  = 32
+	defaultPostsPerPage = 20
+	maxPostsPerPage     = 100
+)
+
+func defaultReadingSettings() ReadingSettings {
+	return ReadingSettings{DefaultLocale: "en", Locales: []HomepageLocale{{Locale: "en"}}, PostsPerPage: defaultPostsPerPage,
+		FeedItems: defaultFeedItems, FeedContent: FeedContentLinks}
+}
+
+func (s *Store) ReadingSettings(ctx context.Context, site, host uuid.UUID) (ReadingSettings, error) {
+	if site == uuid.Nil || host == uuid.Nil {
+		return ReadingSettings{}, ErrInvalid
+	}
+	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
+	if err != nil {
+		return ReadingSettings{}, err
+	}
+	defer tx.Rollback()
+	settings, err := s.readReadingSettings(ctx, tx, site, host, false)
+	if err != nil {
+		return ReadingSettings{}, err
+	}
+	if err := s.readPostsPageAssignments(ctx, tx, site, host, &settings); err != nil {
+		return ReadingSettings{}, err
+	}
+	if err := s.readSiteProfiles(ctx, tx, site, host, &settings); err != nil {
+		return ReadingSettings{}, err
+	}
+	return settings, tx.Commit()
+}
+
+// SetReadingSettings replaces the complete locale configuration at one
+// version. A previously selected page can be retained after it is withdrawn.
+func (s *Store) SetReadingSettings(ctx context.Context, site, host uuid.UUID, expected int64, input ReadingSettings) (ReadingSettings, error) {
+	if site == uuid.Nil || host == uuid.Nil || expected < 0 || expected == math.MaxInt64 {
+		return ReadingSettings{}, ErrInvalid
+	}
+	// Existing storage callers that predate the page-size setting omit it.
+	if input.PostsPerPage == 0 {
+		input.PostsPerPage = defaultPostsPerPage
+	}
+	if input.FeedItems == 0 {
+		input.FeedItems = defaultFeedItems
+	}
+	if input.FeedContent == "" {
+		input.FeedContent = FeedContentLinks
+	}
+	if err := input.validate(); err != nil {
+		return ReadingSettings{}, err
+	}
+	homepages := make([]HomepageLocale, len(input.Locales))
+	for index, entry := range input.Locales {
+		homepages[index] = HomepageLocale{Locale: entry.Locale, ContentID: entry.ContentID}
+	}
+	raw, err := json.Marshal(homepages)
+	if err != nil {
+		return ReadingSettings{}, err
+	}
+	var result ReadingSettings
+	err = s.runWrite(ctx, func(tx *sql.Tx) error {
+		current, err := s.readReadingSettings(ctx, tx, site, host, true)
+		if err != nil {
+			return err
+		}
+		if current.Version != expected {
+			return ErrConflict
+		}
+		if err := s.readPostsPageAssignments(ctx, tx, site, host, &current); err != nil {
+			return err
+		}
+		if err := s.readSiteProfiles(ctx, tx, site, host, &current); err != nil {
+			return err
+		}
+		if current.Version != 0 && current.sameSelection(input) {
+			result = current
+			return nil
+		}
+		if err := s.validateHomepageSelections(ctx, tx, site, host, current, input); err != nil {
+			return err
+		}
+		if err := s.validatePostsPageSelections(ctx, tx, site, host, current, input); err != nil {
+			return err
+		}
+		if expected == 0 {
+			_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO reading_settings
+				(site_id,host_id,version,default_locale,locales,posts_per_page,feed_items,feed_content) VALUES (?,?,1,?,?,?,?,?)`),
+				s.id(site), s.id(host), input.DefaultLocale, string(raw), input.PostsPerPage, input.FeedItems, input.FeedContent)
+			if uniqueViolation(err) {
+				return ErrConflict
+			}
+		} else {
+			_, err = tx.ExecContext(ctx, s.bind(`UPDATE reading_settings SET version=version+1,default_locale=?,locales=?,posts_per_page=?,
+				feed_items=?,feed_content=? WHERE site_id=? AND host_id=?`),
+				input.DefaultLocale, string(raw), input.PostsPerPage, input.FeedItems, input.FeedContent, s.id(site), s.id(host))
+		}
+		if err != nil {
+			return err
+		}
+		if err := s.writePostsPageAssignments(ctx, tx, site, host, current, input); err != nil {
+			return err
+		}
+		if err := s.writeSiteProfiles(ctx, tx, site, host, current, input); err != nil {
+			return err
+		}
+		input.Version = expected + 1
+		result = input
+		return nil
+	})
+	if err != nil {
+		return ReadingSettings{}, err
+	}
+	return result, nil
+}
+
+func (s *Store) readReadingSettings(ctx context.Context, q rowQueryer, site, host uuid.UUID, lock bool) (ReadingSettings, error) {
+	query := "SELECT version,default_locale,locales,posts_per_page,feed_items,feed_content FROM reading_settings WHERE site_id=? AND host_id=?"
+	if lock {
+		query += " FOR UPDATE"
+	}
+	defer diagnostics.SQL(ctx, "reading_settings", query, time.Now())
+	var settings ReadingSettings
+	var raw []byte
+	err := q.QueryRowContext(ctx, s.bind(query), s.id(site), s.id(host)).Scan(
+		&settings.Version, &settings.DefaultLocale, &raw, &settings.PostsPerPage, &settings.FeedItems, &settings.FeedContent)
+	if errors.Is(err, sql.ErrNoRows) {
+		return defaultReadingSettings(), nil
+	}
+	if err != nil {
+		return ReadingSettings{}, err
+	}
+	return decodeReadingSettings(settings, raw)
+}
+
+func decodeReadingSettings(result ReadingSettings, raw []byte) (ReadingSettings, error) {
+	if result.Version <= 0 || json.Unmarshal(raw, &result.Locales) != nil || result.validate() != nil {
+		return ReadingSettings{}, errors.New("stored reading settings are invalid")
+	}
+	for _, entry := range result.Locales {
+		if entry.PostsPageID != nil {
+			return ReadingSettings{}, errors.New("stored posts page must use the normalized assignment")
+		}
+		if entry.SiteProfile != (SiteProfile{}) {
+			return ReadingSettings{}, errors.New("stored site profile must use the normalized record")
+		}
+	}
+	return result, nil
+}
+
+func (settings ReadingSettings) validate() error {
+	if !validFeedSettings(settings.FeedItems, settings.FeedContent) {
+		return fmt.Errorf("%w: feed items must be 1 to %d and content must be links, excerpt, or full", ErrInvalid, maxFeedItems)
+	}
+	if settings.PostsPerPage < 1 || settings.PostsPerPage > maxPostsPerPage {
+		return fmt.Errorf("%w: posts per page must be between 1 and %d", ErrInvalid, maxPostsPerPage)
+	}
+	if len(settings.Locales) < 1 || len(settings.Locales) > maxHomepageLocales {
+		return fmt.Errorf("%w: reading settings require 1 to %d locales", ErrInvalid, maxHomepageLocales)
+	}
+	seen := make(map[string]bool, len(settings.Locales))
+	for _, entry := range settings.Locales {
+		canonical, err := CanonicalLocale(entry.Locale)
+		if err != nil || canonical != entry.Locale || seen[canonical] {
+			return fmt.Errorf("%w: reading settings require distinct canonical locales", ErrInvalid)
+		}
+		if entry.ContentID != nil && *entry.ContentID == uuid.Nil {
+			return fmt.Errorf("%w: homepage article ID must be nonzero", ErrInvalid)
+		}
+		if entry.PostsPageID != nil && (*entry.PostsPageID == uuid.Nil || *entry.PostsPageID == entry.target()) {
+			return fmt.Errorf("%w: the posts page must be a distinct, nonzero article ID", ErrInvalid)
+		}
+		if err := entry.SiteProfile.validate(); err != nil {
+			return err
+		}
+		seen[canonical] = true
+	}
+	if !seen[settings.DefaultLocale] {
+		return fmt.Errorf("%w: the default locale must occur in the reading locales", ErrInvalid)
+	}
+	return nil
+}
+
+func (settings ReadingSettings) sameSelection(other ReadingSettings) bool {
+	if settings.FeedItems != other.FeedItems || settings.FeedContent != other.FeedContent {
+		return false
+	}
+	if settings.DefaultLocale != other.DefaultLocale || settings.PostsPerPage != other.PostsPerPage || len(settings.Locales) != len(other.Locales) {
+		return false
+	}
+	for index, entry := range settings.Locales {
+		candidate := other.Locales[index]
+		if entry.Locale != candidate.Locale || entry.target() != candidate.target() || entry.postsTarget() != candidate.postsTarget() ||
+			entry.SiteProfile != candidate.SiteProfile {
+			return false
+		}
+	}
+	return true
+}
+
+func (entry HomepageLocale) target() uuid.UUID {
+	if entry.ContentID == nil {
+		return uuid.Nil
+	}
+	return *entry.ContentID
+}
+
+func (s *Store) validateHomepageSelections(ctx context.Context, tx *sql.Tx, site, host uuid.UUID, current, input ReadingSettings) error {
+	prior := make(map[string]uuid.UUID, len(current.Locales))
+	for _, entry := range current.Locales {
+		prior[entry.Locale] = entry.target()
+	}
+	var selected []HomepageLocale
+	for _, entry := range input.Locales {
+		if id := entry.target(); id != uuid.Nil && id != prior[entry.Locale] {
+			selected = append(selected, entry)
+		}
+	}
+	paths, err := s.homepagePaths(ctx, tx, site, host, selected, false)
+	if err != nil {
+		return err
+	}
+	for _, entry := range selected {
+		if paths[entry.Locale] == "" {
+			return fmt.Errorf("%w: each new homepage must be a current public article on this host and locale", ErrInvalid)
+		}
+	}
+	return nil
+}
+
+// PublicHomepages returns only currently public canonical routes. The settings
+// and route reads share one snapshot and never load article bodies.
+func (s *Store) PublicHomepages(ctx context.Context, site, host uuid.UUID) (string, map[string]string, error) {
+	if site == uuid.Nil || host == uuid.Nil {
+		return "", nil, ErrInvalid
+	}
+	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
+	if err != nil {
+		return "", nil, err
+	}
+	defer tx.Rollback()
+	settings, err := s.readReadingSettings(ctx, tx, site, host, false)
+	if err != nil {
+		return "", nil, err
+	}
+	paths, err := s.homepagePaths(ctx, tx, site, host, settings.Locales, false)
+	if err != nil {
+		return "", nil, err
+	}
+	if err := tx.Commit(); err != nil {
+		return "", nil, err
+	}
+	return settings.DefaultLocale, paths, nil
+}
+
+func (s *Store) homepagePaths(ctx context.Context, tx *sql.Tx, site, host uuid.UUID, entries []HomepageLocale, pagesOnly bool) (map[string]string, error) {
+	paths := make(map[string]string, len(entries))
+	targets := make(map[string]uuid.UUID, len(entries))
+	args := []any{s.id(site), s.id(host), s.id(SectionTypeID(site))}
+	for _, entry := range entries {
+		paths[entry.Locale] = ""
+		if id := entry.target(); id != uuid.Nil {
+			targets[entry.Locale] = id
+			args = append(args, s.id(id))
+		}
+	}
+	if len(targets) == 0 {
+		return paths, nil
+	}
+	const currentHomepages = `SELECT p.content_id,p.locale,p.canonical_path FROM published_items p
+		JOIN content_items i ON i.site_id=p.site_id AND i.content_id=p.content_id
+			AND i.publication_generation=p.publication_generation AND i.trashed=FALSE
+		JOIN content_types t ON t.site_id=p.site_id AND t.type_id=p.type_id AND t.provisioning_state='active'
+		JOIN article_revisions a ON a.content_id=p.content_id AND a.type_id=p.type_id AND a.revision=p.revision
+		JOIN routes r ON r.site_id=p.site_id AND r.host_id=p.host_id AND r.normalized_path=p.canonical_path
+			AND r.content_id=p.content_id AND r.kind='canonical'
+		WHERE p.site_id=? AND p.host_id=? AND p.type_id<>? AND p.visibility='public' AND p.content_id IN (`
+	query := currentHomepages + strings.Repeat("?,", len(targets)-1) + "?)"
+	if pagesOnly {
+		query += " AND " + exactCorePageSQL
+	}
+	defer diagnostics.SQL(ctx, "homepage_public_targets", query, time.Now())
+	rows, err := tx.QueryContext(ctx, s.bind(query), args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id uuid.UUID
+		var locale, path string
+		if err := rows.Scan(&id, &locale, &path); err != nil {
+			return nil, err
+		}
+		if canonical, err := normalizePath(path); id == targets[locale] && canonical == path && err == nil && localeRoute(path, locale) {
+			paths[locale] = path
+		}
+	}
+	return paths, rows.Err()
+}
+
+// VerifyReadingSettings validates restored configuration. A selection may be
+// intentionally retained while its publication is unavailable.
+func (s *Store) VerifyReadingSettings(ctx context.Context) error {
+	rows, err := s.db.QueryContext(ctx, `SELECT r.site_id,r.host_id,r.version,r.default_locale,r.locales,r.posts_per_page,r.feed_items,r.feed_content,
+		pp.locale,pp.content_id,i.site_id,i.locale,t.namespace,t.api_key
+		FROM reading_settings r LEFT JOIN reading_posts_pages pp ON pp.site_id=r.site_id AND pp.host_id=r.host_id
+		LEFT JOIN content_items i ON i.content_id=pp.content_id
+		LEFT JOIN content_types t ON t.site_id=i.site_id AND t.type_id=i.type_id`)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var site, host uuid.UUID
+		var settings ReadingSettings
+		var raw []byte
+		var assignmentLocale, itemLocale, namespace, key sql.NullString
+		var assignment, itemSite uuid.NullUUID
+		if err := rows.Scan(&site, &host, &settings.Version, &settings.DefaultLocale, &raw, &settings.PostsPerPage, &settings.FeedItems, &settings.FeedContent, &assignmentLocale, &assignment,
+			&itemSite, &itemLocale, &namespace, &key); err != nil {
+			return err
+		}
+		if site == uuid.Nil || host == uuid.Nil {
+			return errors.New("stored reading settings scope is invalid")
+		}
+		settings, err = decodeReadingSettings(settings, raw)
+		if err != nil {
+			return err
+		}
+		if assignmentLocale.Valid {
+			if err := settings.attachPostsPage(assignmentLocale.String, assignment.UUID); err != nil {
+				return err
+			}
+			if itemSite.Valid && (itemSite.UUID != site || itemLocale.String != assignmentLocale.String || namespace.String != "core" || key.String != "page") {
+				return errors.New("stored posts page identity does not match its site, locale, and core Page type")
+			}
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	return s.verifySiteProfiles(ctx)
+}

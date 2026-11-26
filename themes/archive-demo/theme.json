@@ -1,0 +1,6 @@
+{
+  "id": "pressprout.archive-demo",
+  "version": "1.1.0",
+  "theme_api": "^1.0.0",
+  "entrypoints": ["archive", "archive-resource", "taxonomy-category-field-notes", "404"]
+}

@@ -1,0 +1,15 @@
+<ul>{{range .}}
+  <li>{{template "partials/link.html" .}}
+    {{with .Children}}<ul>{{range .}}
+      <li>{{template "partials/link.html" .}}
+        {{with .Children}}<ul>{{range .}}
+          <li>{{template "partials/link.html" .}}
+            {{with .Children}}<ul>{{range .}}
+              <li>{{template "partials/link.html" .}}</li>
+            {{end}}</ul>{{end}}
+          </li>
+        {{end}}</ul>{{end}}
+      </li>
+    {{end}}</ul>{{end}}
+  </li>
+{{end}}</ul>

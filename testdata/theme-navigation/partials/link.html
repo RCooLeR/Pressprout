@@ -1,0 +1,1 @@
+{{if .Group}}<span>{{.Label}}</span>{{else}}<a href="{{.URL}}"{{if .NewTab}} target="_blank"{{end}}{{with .LinkRel}} rel="{{.}}"{{end}}{{with .Title}} title="{{.}}"{{end}}>{{.Label}}</a>{{end}}

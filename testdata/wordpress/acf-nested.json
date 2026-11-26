@@ -1,0 +1,53 @@
+[
+  {
+    "key": "group_synthetic_sections",
+    "fields": [
+      {
+        "key": "field_sections",
+        "name": "sections",
+        "type": "flexible_content",
+        "layouts": {
+          "layout_feature": {
+            "key": "layout_feature",
+            "name": "feature",
+            "max": "1",
+            "sub_fields": [
+              {"key": "field_caption", "name": "caption", "type": "text", "default_value": "Default field caption"},
+              {
+                "key": "field_entries",
+                "name": "entries",
+                "type": "repeater",
+                "sub_fields": [
+                  {
+                    "key": "field_details",
+                    "name": "details",
+                    "type": "group",
+                    "sub_fields": [
+                      {"key": "field_tab_measure", "label": "Measurement", "type": "tab", "placement": "left"},
+                      {"key": "field_score", "name": "score", "type": "number"},
+                      {"key": "field_tab_display", "label": "Display", "type": "tab"},
+                      {"key": "field_visible", "name": "visible", "type": "true_false", "default_value": 1},
+                      {"key": "field_tags", "name": "tags", "type": "checkbox", "choices": {"trail": "Trail", "weather": "Weather"}, "default_value": ["trail"]},
+                      {"key": "field_tab_notes", "label": "Field notes", "type": "tab"},
+                      {"key": "field_note", "name": "note", "type": "text", "conditional_logic": [[{"field": "field_visible", "operator": "==", "value": "1"}]]},
+                      {"key": "field_related", "name": "related", "type": "relationship"}
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "layout_notice": {
+            "key": "layout_notice",
+            "name": "notice",
+            "min": 1,
+            "sub_fields": [
+              {"key": "field_headline", "name": "headline", "type": "textarea"},
+              {"key": "field_tone", "name": "tone", "type": "select", "choices": {"info": "Information", "warning": "Warning", "alert": "Alert"}, "default_value": "retired-tone"}
+            ]
+          }
+        }
+      }
+    ]
+  }
+]

@@ -1,0 +1,3 @@
+-- require_empty_content_syndication_subscriptions
+DROP TABLE content_syndication_subscriptions;
+

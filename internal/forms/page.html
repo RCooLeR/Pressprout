@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="{{.Locale}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Title}}</title>
+  {{if .ID}}<script src="{{.ScriptPath}}" defer></script>{{end}}
+  <style>
+    :root { color-scheme: light dark; font: 100%/1.55 system-ui, sans-serif; }
+    main { max-width: 36rem; margin: clamp(2rem, 10vh, 6rem) auto; padding-inline: 1.25rem; }
+    h1 { font-size: clamp(1.9rem, 5vw, 2.8rem); line-height: 1.15; }
+    label { display: block; margin-bottom: 1rem; font-weight: 600; }
+    input:not([type="hidden"]), select { display: block; width: 100%; box-sizing: border-box; padding: .5rem; margin-top: .25rem; font: inherit; }
+    button { padding: .55rem 1.1rem; font: inherit; }
+    fieldset { border: 0; padding: 0; margin: 0; min-inline-size: 0; }
+    [role="alert"] { border-inline-start: .25rem solid currentColor; padding-inline-start: .75rem; }
+    code { overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>{{.Title}}</h1>
+    {{if .Problem}}<p role="alert">{{.Text .Problem}}</p>{{end}}
+    {{if .Receipt}}
+      <p>{{.Text "Your response was received."}}</p>
+      <p>{{.Text "Receipt"}} <code>{{.Receipt}}</code></p>
+      <a href="{{.Path}}">{{.Text "Submit another response"}}</a>
+    {{else if .Restart}}
+      <a href="{{.Path}}">{{.Text "Start a new response"}}</a>
+    {{else}}
+      <p data-problem role="alert" tabindex="-1" hidden></p>
+      <p data-status role="status" tabindex="-1" hidden></p>
+      <div data-receipt hidden>
+        <p tabindex="-1">{{.Text "Your response was received."}}</p>
+        <p>{{.Text "Receipt"}} <code></code></p>
+        <a href="{{.Path}}">{{.Text "Submit another response"}}</a>
+      </div>
+      <a data-restart href="{{.Path}}" hidden>{{.Text "Start a new response"}}</a>
+      <form method="post" action="{{.Path}}"
+            data-sending="{{.Text "Sending response…"}}"
+            data-retry="{{.Text "Retry response"}}"
+            data-uncertain="{{.Text "Delivery could not be confirmed. Retry this response or use standard submission."}}"
+            data-unavailable="{{.Text "The form is no longer available."}}"
+            data-rejected="{{.Text "The response could not be sent. Check the values and try again."}}">
+        <input type="hidden" name="submission_id" value="{{.ID}}">
+        <input type="hidden" name="version" value="{{.Version}}">
+        <fieldset>
+        {{range .Controls}}
+          <label for="f-{{.Name}}">{{.Label}}{{if .Required}} ({{$.Text "required"}}){{else if .Conditional}} ({{$.Text "required for some answers"}}){{end}}
+            {{if .Options}}
+              <select id="f-{{.Name}}" name="{{.Name}}{{if .Multiple}}[]{{end}}"{{if .Multiple}} multiple{{end}}{{if .Required}} required{{end}}>
+                {{if not .Multiple}}<option value=""{{if .HasEmptyChoice}} disabled{{end}}{{if not .HasSelection}} selected{{end}}>{{$.Text "Select an answer"}}</option>{{end}}
+                {{range .Options}}<option value="{{.Value}}"{{if .Selected}} selected{{end}}>{{.Label}}</option>{{end}}
+              </select>
+            {{else if eq .Kind "boolean"}}
+              <select id="f-{{.Name}}" name="{{.Name}}"{{if .Required}} required{{end}}>
+                <option value="">{{$.Text "Select an answer"}}</option>
+                <option value="true"{{if eq .Value "true"}} selected{{end}}>{{$.Text "Yes"}}</option>
+                <option value="false"{{if eq .Value "false"}} selected{{end}}>{{$.Text "No"}}</option>
+              </select>
+            {{else if eq .Kind "date"}}
+              <input type="date" id="f-{{.Name}}" name="{{.Name}}" value="{{.Value}}"{{if .Required}} required{{end}}>
+            {{else if eq .Kind "integer"}}
+              <input type="text" inputmode="numeric" maxlength="20" pattern="-?[0-9]+" id="f-{{.Name}}" name="{{.Name}}" value="{{.Value}}"{{if .Required}} required{{end}}>
+            {{else if eq .Kind "decimal"}}
+              <input type="text" inputmode="decimal" maxlength="40" pattern="-?(0|[1-9][0-9]{0,25})(\.[0-9]{1,12})?" id="f-{{.Name}}" name="{{.Name}}" value="{{.Value}}"{{if .Required}} required{{end}}>
+            {{else if eq .Kind "color"}}
+              <input type="text" placeholder="#336699" pattern="#[0-9A-Fa-f]{6}" id="f-{{.Name}}" name="{{.Name}}" value="{{.Value}}"{{if .Required}} required{{end}}>
+            {{else}}
+              <input type="text" maxlength="{{.Limit}}" id="f-{{.Name}}" name="{{.Name}}" value="{{.Value}}"{{if .Required}} required{{end}}>
+            {{end}}
+          </label>
+        {{end}}
+        </fieldset>
+        <button type="submit">{{.Text "Submit response"}}</button>
+        <button type="button" data-standard hidden>{{.Text "Use standard submission"}}</button>
+      </form>
+    {{end}}
+  </main>
+</body>
+</html>

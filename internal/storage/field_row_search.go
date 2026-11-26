@@ -1,0 +1,197 @@
+package storage
+
+import (
+	"bytes"
+	"context"
+	"database/sql"
+	"errors"
+	"strings"
+	"unicode/utf8"
+
+	"github.com/google/uuid"
+
+	"pressprout/internal/content"
+)
+
+const maxPlacedSearchBytes = 32 << 10
+
+func searchableFieldDefinition(field FieldDefinition, fields map[uuid.UUID]FieldDefinition) bool {
+	if !field.Public || field.Kind != "text" || (field.TextEditor != "" && field.TextEditor != "textarea") {
+		return false
+	}
+	for depth := 0; field.ParentID != uuid.Nil && depth < MaxNestingDepth; depth++ {
+		parent, found := fields[field.ParentID]
+		if !found || parent.Kind != "container" {
+			return false
+		}
+		if parent.ParentID == uuid.Nil {
+			return parent.OneLayout && field.Layout == "layout"
+		}
+		field = parent
+	}
+	return false
+}
+
+func fieldSearchEnabled(fields []FieldDefinition) bool {
+	for _, field := range fields {
+		if field.Searchable {
+			return true
+		}
+	}
+	return false
+}
+
+func fieldSearchBindings(body []byte) map[content.FieldRowBinding]bool {
+	if !bytes.Contains(body, []byte(`"field_row_blocks"`)) {
+		return nil
+	}
+	bindings := make(map[content.FieldRowBinding]bool)
+	for _, block := range content.PublicBlocks(body) {
+		if block.FieldRow != nil {
+			bindings[*block.FieldRow] = true
+		}
+	}
+	return bindings
+}
+
+// Project only opted-in prose from the selected, revision-local root rows.
+// Values are validated and traversed in editorial order before projection.
+func fieldRowSearchText(bindings map[content.FieldRowBinding]bool, retained, active []FieldDefinition, values []FieldValue) string {
+	if len(bindings) == 0 || !fieldSearchEnabled(retained) || !fieldSearchEnabled(active) {
+		return ""
+	}
+	visible := visibleThemeFields(retained, active)
+	for _, field := range active {
+		if field.Conditions != "" || field.HideWhenRestricted || visible[field.ID].Conditions != "" ||
+			visible[field.ID].HideWhenRestricted {
+			delete(visible, field.ID)
+		}
+	}
+	layouts := visibleFlexibleLayouts(visible, active)
+	current := make(map[uuid.UUID]bool)
+	for _, field := range active {
+		if field.Searchable {
+			current[field.ID] = true
+		}
+	}
+	roots := make(map[uuid.UUID]bool)
+	parents := make(map[uuid.UUID]bool)
+	var text strings.Builder
+	for _, value := range values {
+		field, allowed := visible[value.FieldID]
+		if !allowed {
+			continue
+		}
+		if value.ParentID == nil {
+			if def := layouts[value.FieldID]; def.OneLayout && def.ParentID == uuid.Nil && value.RowID != nil &&
+				bindings[content.FieldRowBinding{FieldID: value.FieldID, RowID: *value.RowID}] {
+				roots[value.ID] = true
+			}
+			continue
+		}
+		if roots[*value.ParentID] && layouts[value.FieldID].ID != uuid.Nil && value.State == "container" {
+			parents[value.ID] = true
+			continue
+		}
+		if !parents[*value.ParentID] {
+			continue
+		}
+		if value.State == "container" {
+			parents[value.ID] = true
+		}
+		if value.Text == nil || !field.Searchable || !current[value.FieldID] {
+			continue
+		}
+		prose := strings.TrimSpace(*value.Text)
+		if prose == "" {
+			continue
+		}
+		remaining := maxPlacedSearchBytes - text.Len()
+		if text.Len() > 0 && remaining > 0 {
+			text.WriteByte('\n')
+			remaining--
+		}
+		if len(prose) > remaining {
+			for remaining > 0 && !utf8.RuneStart(prose[remaining]) {
+				remaining--
+			}
+			text.WriteString(prose[:remaining])
+			break
+		}
+		text.WriteString(prose)
+	}
+	return text.String()
+}
+
+func (s *Store) projectPublicationFieldSearch(ctx context.Context, tx *sql.Tx, item PublishedItem, policy int64,
+	snapshot Snapshot, body []byte, retained, active []FieldDefinition, loadedValues bool) (placedFieldSearch, error) {
+	bindings := fieldSearchBindings(body)
+	if len(bindings) == 0 {
+		return placedFieldSearch{}, nil
+	}
+	var err error
+	if snapshot.SchemaVersion != policy && !loadedValues {
+		retained, err = s.retainedSchema(ctx, tx, item.TypeID, snapshot.SchemaVersion)
+		if err != nil {
+			return placedFieldSearch{}, err
+		}
+	}
+	if !fieldSearchEnabled(retained) {
+		return placedFieldSearch{}, nil
+	}
+	var values []FieldValue
+	if loadedValues {
+		values, err = validateValues(retained, snapshot.Values)
+	} else {
+		values, err = s.revisionThemeValues(ctx, tx, item, retained, "public_field_row_search_values")
+	}
+	if err != nil {
+		return placedFieldSearch{}, err
+	}
+	return placedFieldSearch{policy: policy, text: fieldRowSearchText(bindings, retained, active, values)}, nil
+}
+
+// Called in bounded batches under the type lock, after switching policy.
+// Until each document's stamp catches up, its old field text is ineligible.
+func (s *Store) refreshPlacedFieldSearch(ctx context.Context, tx *sql.Tx, typeID, contentID uuid.UUID, policy int64,
+	active []FieldDefinition, retained map[int64][]FieldDefinition) error {
+	item := PublishedItem{ContentID: contentID, TypeID: typeID}
+	var body []byte
+	var schema, previousPolicy int64
+	err := tx.QueryRowContext(ctx, s.bind(`SELECT p.title,p.revision,p.publication_generation,a.body,a.schema_version,d.field_policy_version
+		FROM published_items p
+		JOIN article_revisions a ON a.content_id=p.content_id AND a.revision=p.revision AND a.type_id=p.type_id
+		JOIN content_search_documents d ON d.content_id=p.content_id AND d.scope='public'
+			AND d.revision=p.revision AND d.publication_generation=p.publication_generation
+		WHERE p.content_id=? AND p.type_id=? AND p.visibility='public'`), s.id(contentID), s.id(typeID)).
+		Scan(&item.Title, &item.Revision, &item.Generation, &body, &schema, &previousPolicy)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	var placed placedFieldSearch
+	bindings := fieldSearchBindings(body)
+	if len(bindings) > 0 && fieldSearchEnabled(active) {
+		fields, present := retained[schema]
+		if !present {
+			fields, err = s.retainedSchema(ctx, tx, typeID, schema)
+			if err != nil {
+				return err
+			}
+			retained[schema] = fields
+		}
+		if fieldSearchEnabled(fields) {
+			values, err := s.revisionThemeValues(ctx, tx, item, fields, "rebuild_field_row_search_values")
+			if err != nil {
+				return err
+			}
+			placed = placedFieldSearch{policy: policy, text: fieldRowSearchText(bindings, fields, active, values)}
+		}
+	}
+	if previousPolicy == 0 && placed.policy == 0 {
+		return nil
+	}
+	return s.writePublicSearchDocument(ctx, tx, item, body, placed)
+}

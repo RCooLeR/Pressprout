@@ -1,0 +1,289 @@
+package app
+
+import (
+	"context"
+	"crypto/sha256"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"net/url"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/urfave/cli/v3"
+
+	"pressprout/internal/diagnostics"
+	"pressprout/internal/httpserver"
+	"pressprout/internal/storage"
+)
+
+func newsPublicationFlag() *cli.StringFlag {
+	return &cli.StringFlag{Name: "news-publication-name", Usage: "Enable the Google News sitemap for core Posts under this publication name",
+		Sources: cli.EnvVars("PRESSPROUT_NEWS_PUBLICATION_NAME")}
+}
+
+func serveCommand(output io.Writer) *cli.Command {
+	return &cli.Command{
+		Name: "serve", Usage: "Serve published pages and a separate operations endpoint",
+		Flags: append([]cli.Flag{
+			installedSiteFlag(), publicationHostFlag(),
+			&cli.StringFlag{Name: "public-origin", Usage: "Public origin used for host matching and canonical URLs", Value: "http://localhost:8080", Sources: cli.EnvVars("PRESSPROUT_PUBLIC_ORIGIN")},
+			&cli.StringFlag{Name: "search-fallback-locale", Usage: "Offer a link to search this language when another edition returns no articles", Sources: cli.EnvVars("PRESSPROUT_SEARCH_FALLBACK_LOCALE")},
+			&cli.StringFlag{Name: "content-fallback-locale", Usage: "Enable the article language picker and select a fallback published edition", Sources: cli.EnvVars("PRESSPROUT_CONTENT_FALLBACK_LOCALE")},
+			&cli.StringFlag{Name: "listen", Usage: "Public HTTP listen address", Value: "127.0.0.1:8080", Sources: cli.EnvVars("PRESSPROUT_LISTEN")},
+			&cli.StringFlag{Name: "ops-listen", Usage: "Operations HTTP listen address", Value: "127.0.0.1:8081", Sources: cli.EnvVars("PRESSPROUT_OPS_LISTEN")},
+			&cli.StringSliceFlag{Name: "trusted-proxy", Usage: "Proxy address or CIDR trusted to append X-Forwarded-For, repeat for each proxy network", Sources: cli.EnvVars("PRESSPROUT_TRUSTED_PROXIES")},
+			&cli.StringFlag{Name: "theme-dir", Usage: "Directory containing a trusted local theme", Sources: cli.EnvVars("PRESSPROUT_THEME_DIR")},
+			themesDirFlag(),
+			privateFilesDirFlag(),
+			downloadMirrorFlag(),
+			&cli.StringFlag{Name: "cache-epoch", Usage: "Installation tag for public cache keys", Sources: cli.EnvVars("PRESSPROUT_CACHE_EPOCH")},
+			&cli.Uint64Flag{Name: "trace-every", Value: 16, Usage: "Record one public trace per N requests, or zero to disable", Sources: cli.EnvVars("PRESSPROUT_TRACE_EVERY")},
+			&cli.IntFlag{Name: "trace-capacity", Value: diagnostics.DefaultCapacity, Usage: "Maximum sampled requests retained per instance", Sources: cli.EnvVars("PRESSPROUT_TRACE_CAPACITY")},
+			&cli.DurationFlag{Name: "trace-retention", Value: diagnostics.DefaultRetention, Usage: "How long a sampled request can be retrieved", Sources: cli.EnvVars("PRESSPROUT_TRACE_RETENTION")},
+			&cli.BoolFlag{Name: "not-found-monitor", Usage: "Count missing public article paths for the site's 404 report", Sources: cli.EnvVars("PRESSPROUT_NOT_FOUND_MONITOR")},
+			&cli.StringFlag{Name: "ai-text-model", Usage: "Locally installed Ollama model for editorial suggestions", Sources: cli.EnvVars("PRESSPROUT_AI_TEXT_MODEL")},
+			&cli.BoolFlag{Name: "editorial-mcp", Usage: "Allow editors to connect an external MCP client to a saved article", Sources: cli.EnvVars("PRESSPROUT_EDITORIAL_MCP")},
+			&cli.StringFlag{Name: "ai-ollama-origin", Usage: "Loopback HTTP origin of the local Ollama server", Sources: cli.EnvVars("PRESSPROUT_AI_OLLAMA_ORIGIN")},
+			&cli.StringSliceFlag{Name: "ai-role", Usage: "Site role permitted to request editorial suggestions, repeat for each role", Sources: cli.EnvVars("PRESSPROUT_AI_ROLES")},
+			&cli.StringFlag{Name: "ai-image-model-file", Usage: "JSON model recipe and component selections for the local image generator", Sources: cli.EnvVars("PRESSPROUT_AI_IMAGE_MODEL_FILE")},
+			&cli.StringFlag{Name: "ai-image-provider-id", Usage: "Stable UUID identifying the image daemon shared by this site's workers", Sources: cli.EnvVars("PRESSPROUT_AI_IMAGE_PROVIDER_ID")},
+			&cli.StringFlag{Name: "ai-image-origin", Usage: "Loopback HTTP origin of stable-diffusion.cpp (default http://127.0.0.1:1234)", Sources: cli.EnvVars("PRESSPROUT_AI_IMAGE_ORIGIN")},
+			&cli.IntFlag{Name: "ai-image-daily-limit", Usage: "Maximum new image requests per site per UTC day", Value: 10, Sources: cli.EnvVars("PRESSPROUT_AI_IMAGE_DAILY_LIMIT")},
+			&cli.BoolFlag{Name: "wordpress-comment-feeds", Usage: "Redirect the standard WordPress site comment RSS URLs to Pressprout", Sources: cli.EnvVars("PRESSPROUT_WORDPRESS_COMMENT_FEEDS")},
+			&cli.StringFlag{Name: "wordpress-feed-source", Usage: "Serve the imported WordPress main RSS2 and Atom subscriptions for this source key", Sources: cli.EnvVars("PRESSPROUT_WORDPRESS_FEED_SOURCE")},
+			wordPressEventFeedSourceFlag(), wordPressEventFeedBaseFlag(),
+			newsPublicationFlag(),
+			patternRedirectsFlag(),
+			&cli.StringFlag{Name: "wordpress-feed-base", Usage: "Original WordPress site path for article subscriptions (defaults to /)", Sources: cli.EnvVars("PRESSPROUT_WORDPRESS_FEED_BASE")},
+			&cli.StringFlag{Name: "admin-origin", Usage: "Dedicated editor hostname on the public listener", Sources: cli.EnvVars("PRESSPROUT_ADMIN_ORIGIN")},
+			&cli.StringFlag{Name: "oidc-config-file", Usage: "Private JSON settings for the desk's optional OpenID Connect provider", Sources: cli.EnvVars("PRESSPROUT_OIDC_CONFIG_FILE")},
+			accountRecoveryKeyFlag(),
+			&cli.StringFlag{Name: "account-recovery-from", Usage: "Sender mailbox for password reset emails", Sources: cli.EnvVars("PRESSPROUT_ACCOUNT_RECOVERY_FROM")},
+			&cli.StringFlag{Name: "preview-origin", Usage: "Dedicated host for private draft previews", Sources: cli.EnvVars("PRESSPROUT_PREVIEW_ORIGIN")},
+		}, searchFlags()...),
+		Action: func(ctx context.Context, c *cli.Command) error {
+			capacity, retention := c.Int("trace-capacity"), c.Duration("trace-retention")
+			if capacity < 1 || capacity > diagnostics.MaxCapacity {
+				return fmt.Errorf("trace-capacity must be between 1 and %d", diagnostics.MaxCapacity)
+			}
+			if retention <= 0 {
+				return errors.New("trace-retention must be positive")
+			}
+			if c.String("listen") == "" || c.String("ops-listen") == "" {
+				return errors.New("listen and ops-listen must each specify a TCP address")
+			}
+			proxies, err := httpserver.ParseTrustedProxies(c.StringSlice("trusted-proxy"))
+			if err != nil {
+				return err
+			}
+			recoveryFrom := c.String("account-recovery-from")
+			if c.IsSet("account-recovery-from") || c.IsSet("account-recovery-key-file") {
+				if !c.IsSet("account-recovery-key-file") || !storage.ValidMailAddress(recoveryFrom) || c.String("admin-origin") == "" {
+					return errors.New("account recovery requires admin-origin, account-recovery-key-file and a valid account-recovery-from mailbox")
+				}
+			}
+			recoveryKey, err := accountRecoveryKey(c)
+			if err != nil {
+				return err
+			}
+			store, err := openCommandStore(ctx, c)
+			if err != nil {
+				return err
+			}
+			defer store.Close()
+			epoch, err := store.RuntimeEpoch(ctx)
+			if err != nil {
+				return err
+			}
+			if err = store.CheckSchema(ctx); err != nil {
+				return err
+			}
+			siteID, hostID, err := publicationIdentity(ctx, c, store)
+			if err != nil {
+				return err
+			}
+			registry := commandRegistry(c)
+			if err = checkActiveModules(ctx, store, registry); err != nil {
+				return err
+			}
+			ready := func(ctx context.Context) error {
+				if err := store.CheckReady(ctx); err != nil {
+					return err
+				}
+				plans, err := activeModulePlans(ctx, store, registry)
+				if err != nil {
+					return err
+				}
+				return store.CheckModuleHistory(ctx, plans)
+			}
+			cacheTag := c.String("cache-epoch")
+			if epoch != uuid.Nil {
+				// Operator rotations and the destination's permanent restore epoch
+				// must both participate in validators on every service instance.
+				if len(cacheTag) > 128 {
+					return errors.New("cache epoch exceeds 128 bytes")
+				}
+				cacheTag = fmt.Sprintf("%x", sha256.Sum256([]byte(epoch.String()+"/"+cacheTag)))
+			}
+			var recorder *httpserver.NotFoundRecorder
+			if c.Bool("not-found-monitor") {
+				recorder = httpserver.NewNotFoundRecorder(store)
+			}
+			images, err := configuredImageGeneration(c, store, siteID)
+			if err != nil {
+				return err
+			}
+			search, index, err := configuredSearch(c, store, epoch)
+			if err != nil {
+				return err
+			}
+			if index != nil {
+				defer index.Close()
+			}
+			mirror, err := configuredDownloadMirror(c)
+			if err != nil {
+				return err
+			}
+			public, err := newSiteHandler(ctx, siteID, hostID, store, registry, siteConfig{public: c.String("public-origin"), admin: c.String("admin-origin"), hybridSearch: search,
+				searchFallbackLocale:  c.String("search-fallback-locale"),
+				contentFallbackLocale: c.String("content-fallback-locale"),
+				newsPublicationName:   c.String("news-publication-name"), patternRedirects: c.Bool("pattern-redirects"),
+				preview: c.String("preview-origin"), themeDir: c.String("theme-dir"), themesDir: c.String("themes-dir"), privateFiles: c.String("private-files-dir"),
+				downloadMirror: mirror, cacheEpoch: cacheTag, traceEvery: c.Uint64("trace-every"), traceCapacity: capacity, traceRetention: retention, notFoundRecorder: recorder,
+				wordpressCommentFeeds: c.Bool("wordpress-comment-feeds"), aiModel: c.String("ai-text-model"),
+				wordpressFeedSource: c.String("wordpress-feed-source"), wordpressFeedBase: c.String("wordpress-feed-base"),
+				wordpressEventFeedSource: c.String("wordpress-event-feed-source"), wordpressEventFeedBase: c.String("wordpress-event-feed-base"),
+				aiOrigin: c.String("ai-ollama-origin"), aiRoles: c.StringSlice("ai-role"), imageGeneration: images, externalEditorial: c.Bool("editorial-mcp"),
+				recoveryKey: recoveryKey, recoveryFrom: recoveryFrom, oidcFile: c.String("oidc-config-file")})
+			if err != nil {
+				return err
+			}
+			public = proxies.Handler(public)
+			var config net.ListenConfig
+			pub, err := config.Listen(ctx, "tcp", c.String("listen"))
+			if err != nil {
+				return fmt.Errorf("listen for public HTTP: %w", err)
+			}
+			defer pub.Close()
+			ops, err := config.Listen(ctx, "tcp", c.String("ops-listen"))
+			if err != nil {
+				return fmt.Errorf("listen for operations HTTP: %w", err)
+			}
+			defer ops.Close()
+			if _, err = fmt.Fprintf(output, "Public HTTP listening on %s\nOperations HTTP listening on %s\n", pub.Addr(), ops.Addr()); err != nil {
+				return err
+			}
+			if images != nil {
+				// The worker may have an acknowledgement to persist during shutdown.
+				// Join it before closing the shared database connection.
+				work, stop := context.WithCancel(ctx)
+				done := make(chan struct{})
+				go func() { defer close(done); images.Run(work) }()
+				defer func() { stop(); <-done }()
+			}
+			if recorder == nil {
+				return runServers(ctx, pub, public, ops, operationsHandler(ready))
+			}
+			// Requests draining after a shutdown signal can still return a 404.
+			// Keep the recorder alive until the HTTP servers finish, and the store
+			// open until the final batch has reached the database.
+			recording, stopRecording := context.WithCancel(context.WithoutCancel(ctx))
+			flushed := make(chan error, 1)
+			go func() { flushed <- recorder.Run(recording) }()
+			serveErr := runServers(ctx, pub, public, ops, operationsHandler(ready))
+			stopRecording()
+			return errors.Join(serveErr, <-flushed)
+		},
+	}
+}
+
+func operationsHandler(ready func(context.Context) error) http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		if r.Method == http.MethodGet {
+			io.WriteString(w, "ok\n")
+		}
+	})
+	mux.HandleFunc("GET /readyz", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+		defer cancel()
+		if err := ready(ctx); err != nil {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			if r.Method == http.MethodGet {
+				io.WriteString(w, "not ready\n")
+			}
+			return
+		}
+		if r.Method == http.MethodGet {
+			io.WriteString(w, "ready\n")
+		}
+	})
+	return mux
+}
+
+func runServers(ctx context.Context, public net.Listener, pages http.Handler, ops net.Listener, health http.Handler) error {
+	server := func(handler http.Handler) *http.Server {
+		return &http.Server{Handler: handler, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second,
+			WriteTimeout: 30 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 32 << 10}
+	}
+	site, probes := server(pages), server(health)
+	stopped := make(chan error, 2)
+	go func() { stopped <- site.Serve(public) }()
+	go func() { stopped <- probes.Serve(ops) }()
+
+	var cause error
+	select {
+	case <-ctx.Done():
+	case cause = <-stopped:
+	}
+	drain, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	drained := make(chan error, 2)
+	for _, srv := range []*http.Server{site, probes} {
+		go func() {
+			err := srv.Shutdown(drain)
+			if err != nil {
+				err = errors.Join(err, srv.Close())
+			}
+			drained <- err
+		}()
+	}
+	return errors.Join(cause, <-drained, <-drained)
+}
+
+func healthcheckCommand(output io.Writer) *cli.Command {
+	return &cli.Command{
+		Name: "healthcheck", Usage: "Probe the running instance's readiness endpoint",
+		Flags: []cli.Flag{
+			&cli.StringFlag{Name: "url", Usage: "Readiness URL", Value: "http://127.0.0.1:8081/readyz", Sources: cli.EnvVars("PRESSPROUT_READINESS_URL")},
+		},
+		Action: func(ctx context.Context, c *cli.Command) error {
+			address, err := url.Parse(c.String("url"))
+			if err != nil || (address.Scheme != "http" && address.Scheme != "https") || address.Hostname() == "" || address.User != nil || address.Fragment != "" {
+				return errors.New("invalid readiness URL")
+			}
+			req, err := http.NewRequestWithContext(ctx, http.MethodGet, address.String(), nil)
+			if err != nil {
+				return errors.New("invalid readiness request")
+			}
+			client := &http.Client{Timeout: 4 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+			res, err := client.Do(req)
+			if err != nil {
+				return errors.New("readiness endpoint unavailable")
+			}
+			defer res.Body.Close()
+			if res.StatusCode != http.StatusOK {
+				return fmt.Errorf("readiness endpoint returned HTTP %d", res.StatusCode)
+			}
+			_, err = fmt.Fprintln(output, "Ready.")
+			return err
+		},
+	}
+}

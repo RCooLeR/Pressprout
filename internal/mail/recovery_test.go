@@ -1,0 +1,157 @@
+package mail
+
+import (
+	"context"
+	"net"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+
+	"pressprout/internal/storage"
+)
+
+func TestRecoveryMailEncryption(t *testing.T) {
+	key := fixtureRecoveryKey(t, "a5")
+	intent := storage.MailIntent{SiteID: uuid.New(), Action: RecoveryAction, From: "sender@example.test", To: "recipient@example.test"}
+	const body = "Reset link with test-only secret"
+	var err error
+	intent.Body, err = key.Seal(intent.SiteID, intent.From, intent.To, body)
+	if err != nil || strings.Contains(intent.Body, body) {
+		t.Fatal("expected sealed recovery mail")
+	}
+	second, err := key.Seal(intent.SiteID, intent.From, intent.To, body)
+	if err != nil || second == intent.Body {
+		t.Fatal("expected distinct envelopes for the same recovery mail")
+	}
+	if got, err := key.open(intent); err != nil || got != body {
+		t.Fatal("could not recover authenticated message")
+	}
+	for _, change := range []func(*storage.MailIntent){
+		func(in *storage.MailIntent) { in.SiteID = uuid.New() },
+		func(in *storage.MailIntent) { in.From = "other@example.test" },
+		func(in *storage.MailIntent) { in.To = "other@example.test" },
+		func(in *storage.MailIntent) { in.Action = "operator" },
+		func(in *storage.MailIntent) { in.Body += "%" },
+	} {
+		other := intent
+		change(&other)
+		if got, err := key.open(other); err == nil || got != "" {
+			t.Fatal("opened a modified recovery envelope")
+		}
+	}
+	if got, err := fixtureRecoveryKey(t, "3c").open(intent); err == nil || got != "" {
+		t.Fatal("opened recovery mail with the wrong key")
+	}
+}
+
+func TestRecoveryMailRejectsBeforeDialing(t *testing.T) {
+	key := fixtureRecoveryKey(t, "a5")
+	intent := storage.MailIntent{SiteID: uuid.New(), Action: RecoveryAction, From: "sender@example.test", To: "recipient@example.test"}
+	var err error
+	intent.Body, err = key.Seal(intent.SiteID, intent.From, intent.To, "Reset link with test-only secret")
+	if err != nil {
+		t.Fatal(err)
+	}
+	listener, err := net.ListenTCP("tcp4", &net.TCPAddr{IP: net.IPv4(127, 0, 0, 1)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer listener.Close()
+	config := SMTPConfig{Address: listener.Addr().String(), Mode: "plain", AllowLocalPlaintext: true}
+	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Second)
+	defer cancel()
+	for _, test := range []struct {
+		key         *RecoveryKey
+		action      string
+		state, code string
+	}{
+		{nil, RecoveryAction, "transient", "recovery_key_unavailable"},
+		{fixtureRecoveryKey(t, "3c"), RecoveryAction, "transient", "recovery_key_unavailable"},
+		{key, "operator", "failed", "recovery_envelope_mismatch"},
+	} {
+		config.RecoveryKey, intent.Action = test.key, test.action
+		smtp, err := NewSMTP(config)
+		if err != nil {
+			t.Fatal(err)
+		}
+		result, err := smtp.send(ctx, storage.MailClaim{Intent: intent}, func(context.Context) error {
+			t.Fatal("unreadable recovery mail reached the submission marker")
+			return nil
+		})
+		if err != nil || result != (outcome{test.state, test.code}) {
+			t.Fatalf("unexpected recovery delivery result %+v, %v", result, err)
+		}
+	}
+	if err = listener.SetDeadline(time.Now().Add(50 * time.Millisecond)); err != nil {
+		t.Fatal(err)
+	}
+	if conn, err := listener.Accept(); err == nil {
+		conn.Close()
+		t.Fatal("unreadable recovery mail caused an SMTP connection")
+	}
+}
+
+func TestSMTPDeliversAuthenticatedRecoveryBody(t *testing.T) {
+	key := fixtureRecoveryKey(t, "a5")
+	intent := storage.MailIntent{SiteID: uuid.New(), Action: RecoveryAction, From: "sender@example.test", To: "recipient@example.test", Subject: "A welcome"}
+	var err error
+	intent.Body, err = key.Seal(intent.SiteID, intent.From, intent.To, "Plain text.\n.\nTail")
+	if err != nil {
+		t.Fatal(err)
+	}
+	listener, err := net.Listen("tcp4", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer listener.Close()
+	config := SMTPConfig{Address: listener.Addr().String(), Mode: "plain", AllowLocalPlaintext: true, RecoveryKey: key}
+	smtp, err := NewSMTP(config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var marker atomic.Bool
+	server := make(chan error, 1)
+	go func() { server <- acceptSMTPFixture(listener, "250 OK", "250 Queued", &marker) }()
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	status := storage.MailStatus{ID: uuid.New(), CreatedAt: time.Now().UTC()}
+	result, err := smtp.send(ctx, storage.MailClaim{MailStatus: status, Intent: intent}, func(context.Context) error {
+		marker.Store(true)
+		return nil
+	})
+	if err != nil || result != (outcome{"accepted", "smtp_250"}) {
+		t.Fatalf("recovery delivery result %+v, %v", result, err)
+	}
+	if err = <-server; err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestRecoveryMailKeyFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "key")
+	const fixture = "KEY-FILE-CONTENTS"
+	if err := os.WriteFile(path, []byte(fixture), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := LoadRecoveryKey(path); err == nil || strings.Contains(err.Error(), fixture) || strings.Contains(err.Error(), path) {
+		t.Fatal("expected a redacted key format error")
+	}
+}
+
+func fixtureRecoveryKey(t *testing.T, hexByte string) *RecoveryKey {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "key")
+	if err := os.WriteFile(path, []byte(strings.Repeat(hexByte, 32)+"\r\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	key, err := LoadRecoveryKey(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return key
+}

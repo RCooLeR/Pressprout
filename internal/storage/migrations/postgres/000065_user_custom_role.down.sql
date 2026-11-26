@@ -1,0 +1,1 @@
+ALTER TABLE site_users ALTER COLUMN role SET NOT NULL, DROP COLUMN custom_role;

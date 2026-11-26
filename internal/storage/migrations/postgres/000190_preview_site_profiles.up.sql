@@ -1,0 +1,3 @@
+ALTER TABLE preview_grants
+    ADD COLUMN site_title VARCHAR(120) NOT NULL DEFAULT '',
+    ADD COLUMN tagline VARCHAR(280) NOT NULL DEFAULT '';

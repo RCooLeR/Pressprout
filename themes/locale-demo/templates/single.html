@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="{{.Locale}}">
+<head>
+  <meta charset="utf-8">
+  {{if .Head}}{{.Head}}{{else}}<title>{{.Content.Title}}</title>{{end}}
+  <link rel="stylesheet" href="{{asset "reading-css"}}">
+</head>
+<body>
+  <main>
+    <article>
+      <h1>{{.Content.Title}}</h1>
+      <p>{{t .Locale "library.welcome" .Content.Title}}</p>
+      <p>{{t .Locale "library.revisions" .Content.Revision}}</p>
+      {{range .Content.Blocks}}<p>{{.Text}}</p>{{end}}
+    </article>
+    <footer>{{t .Locale "library.credits"}}</footer>
+  </main>
+</body>
+</html>

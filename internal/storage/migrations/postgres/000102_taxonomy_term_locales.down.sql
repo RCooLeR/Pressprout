@@ -1,0 +1,1 @@
+DROP INDEX taxonomy_localizations_term_locale_idx;

@@ -1,0 +1,310 @@
+package storage
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+
+	"pressprout/internal/content"
+	"pressprout/internal/diagnostics"
+)
+
+// PublicRenderGate is the complete set of mutable pointers used by the current
+// public renderer. It is comparable so the cache can test exact snapshots.
+type PublicRenderGate struct {
+	SiteProfile
+	Item                                    PublishedItem
+	TypeKey, TypeNamespace, TypeLabel       string
+	LayoutKey                               string
+	NavigationKey                           string
+	NavigationGeneration                    int64
+	TranslationGroupID                      uuid.UUID
+	FeaturedImageVersionID                  uuid.UUID
+	FeaturedImageWidth, FeaturedImageHeight int
+	InlineImagesGeneration                  int64
+	GalleryImagesGeneration                 int64
+	ArticleLinksGeneration                  int64
+	ModuleFieldsGeneration                  int64
+	ModuleFieldPackages                     string // Sorted active release generations for this type.
+	SchemaVersion                           int64
+	FieldPolicyVersion                      int64 // Current schema policy can revoke fields on older revisions.
+	NoIndex, Redirect, HasDiscussion        bool
+	IsPostsPage                             bool
+	RedirectStatus                          int
+	AlternatesGeneration                    int64
+	SettingsGeneration                      int64
+	ThemeGeneration                         int64
+	Theme                                   ThemeReference
+}
+
+const publicGateSQL = `SELECT p.content_id,p.type_id,p.site_id,p.host_id,p.locale,p.title,p.canonical_path,
+	p.revision,p.publication_generation,p.published_at,COALESCE(p.updated_at,p.published_at),t.api_key,t.namespace,t.label,r.kind,a.schema_version,t.active_schema_version,p.noindex,i.translation_group_id,
+	COALESCE(theme.generation,0),COALESCE(theme.theme_id,''),COALESCE(theme.theme_version,''),COALESCE(theme.release_digest,''),COALESCE(a.layout_key,''),
+	cover.version_id,COALESCE(cover.width,0),COALESCE(cover.height,0),
+	CASE WHEN r.kind='canonical' AND EXISTS (
+		SELECT 1 FROM revision_inline_images im WHERE im.content_id=p.content_id AND im.revision=p.revision AND im.site_id=p.site_id
+	) THEN COALESCE((
+		SELECT g.generation FROM dependency_generations g WHERE g.site_id=p.site_id AND g.scope='inline-images' AND g.scope_key=''
+	),0) ELSE 0 END,
+	CASE WHEN r.kind='redirect' THEN r.redirect_status ELSE 0 END,
+	CASE WHEN r.kind='canonical' AND a.has_public_article_links THEN COALESCE((
+		SELECT g.generation FROM dependency_generations g WHERE g.site_id=p.site_id AND g.scope='content' AND g.scope_key=p.locale
+	),0) ELSE 0 END,
+	(r.kind='canonical' AND ` + publicDiscussionEligible + `),
+	CASE WHEN r.kind='canonical' AND EXISTS (
+		SELECT 1 FROM revision_gallery_images g WHERE g.content_id=p.content_id AND g.revision=p.revision AND g.site_id=p.site_id
+	) THEN COALESCE((
+		SELECT d.generation FROM dependency_generations d WHERE d.site_id=p.site_id AND d.scope='inline-images' AND d.scope_key=''
+	),0) ELSE 0 END,
+	(r.kind='canonical' AND i.trashed=FALSE AND i.publication_generation=p.publication_generation AND ` + exactCorePageSQL + ` AND EXISTS (
+		SELECT 1 FROM reading_posts_pages pp WHERE pp.site_id=p.site_id AND pp.host_id=p.host_id
+			AND pp.locale=p.locale AND pp.content_id=p.content_id
+	)),COALESCE(sp.site_title,''),COALESCE(sp.tagline,'')
+	FROM routes r
+	JOIN published_items p ON p.content_id=r.content_id AND p.site_id=r.site_id AND p.host_id=r.host_id
+	JOIN routes c ON c.site_id=p.site_id AND c.host_id=p.host_id AND c.normalized_path=p.canonical_path
+		AND c.content_id=p.content_id AND c.kind='canonical'
+	JOIN content_types t ON t.type_id=p.type_id AND t.site_id=p.site_id AND t.provisioning_state='active'
+	JOIN article_revisions a ON a.content_id=p.content_id AND a.type_id=p.type_id AND a.revision=p.revision
+	JOIN content_items i ON i.site_id=p.site_id AND i.content_id=p.content_id
+	LEFT JOIN reading_site_profiles sp ON r.kind='canonical' AND sp.site_id=p.site_id AND sp.host_id=p.host_id AND sp.locale=p.locale
+	LEFT JOIN public_featured_media cover ON r.kind='canonical' AND cover.site_id=p.site_id AND cover.version_id=a.featured_image_version_id
+	LEFT JOIN theme_activations theme ON theme.site_id=p.site_id AND theme.generation=(
+		SELECT MAX(current_theme.generation) FROM theme_activations current_theme WHERE current_theme.site_id=p.site_id
+	)
+	WHERE r.site_id=? AND r.host_id=? AND r.normalized_path=? AND p.visibility='public'
+		AND (r.kind='redirect' OR (r.kind='canonical' AND r.normalized_path=c.normalized_path))`
+
+const renderDependenciesSQL = `SELECT scope,generation FROM dependency_generations
+	WHERE site_id=? AND scope='alternates' AND scope_key=?
+	UNION ALL SELECT scope,generation FROM dependency_generations
+	WHERE site_id=? AND scope='settings' AND scope_key=''`
+
+const renderBodyFrom = ` FROM article_revisions a
+	LEFT JOIN site_seo_settings seo ON seo.site_id=? WHERE a.content_id=? AND a.revision=? AND a.type_id=?`
+
+// PublicGate checks public eligibility and returns generation pointers in two
+// indexed reads of one snapshot. It never loads the article body or renders.
+func (s *Store) PublicGate(ctx context.Context, siteID, hostID uuid.UUID, escapedPath string) (PublicRenderGate, error) {
+	gate, _, err := s.ReadArticleRender(ctx, siteID, hostID, escapedPath, false, nil)
+	return gate, err
+}
+
+// ReadPublicRender loads the body, public fields and alternates in the same
+// snapshot as the gate. A caller must use that gate as the only valid cache key.
+func (s *Store) ReadPublicRender(ctx context.Context, siteID, hostID uuid.UUID, escapedPath string) (PublicRenderGate, PublicPage, error) {
+	return s.ReadArticleRender(ctx, siteID, hostID, escapedPath, true, nil)
+}
+
+// NavigationSelector returns the menu declared by the pinned article template.
+// It only needs the immutable theme, type, article ID and assigned layout.
+type NavigationSelector func(context.Context, PublicRenderGate) (string, error)
+
+// ReadArticleRender checks route ownership and the selected menu generation in
+// one snapshot. Only a cold render needs the menu tree and its target routes.
+func (s *Store) ReadArticleRender(ctx context.Context, siteID, hostID uuid.UUID, escapedPath string, load bool, menu NavigationSelector) (PublicRenderGate, PublicPage, error) {
+	return s.readArticleRender(ctx, siteID, hostID, escapedPath, load, menu, false)
+}
+
+// ReadHTTPArticleRender lets public HTTP dispatch a selected posts page
+// without loading its ordinary article body or rendering dependencies.
+func (s *Store) ReadHTTPArticleRender(ctx context.Context, siteID, hostID uuid.UUID, escapedPath string, load bool, menu NavigationSelector) (PublicRenderGate, PublicPage, error) {
+	return s.readArticleRender(ctx, siteID, hostID, escapedPath, load, menu, true)
+}
+
+func (s *Store) readArticleRender(ctx context.Context, siteID, hostID uuid.UUID, escapedPath string, load bool, menu NavigationSelector, postsMetadataOnly bool) (PublicRenderGate, PublicPage, error) {
+	if siteID == uuid.Nil || hostID == uuid.Nil {
+		return PublicRenderGate{}, PublicPage{}, ErrInvalid
+	}
+	path, err := normalizePath(escapedPath)
+	if err != nil {
+		return PublicRenderGate{}, PublicPage{}, err
+	}
+	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
+	if err != nil {
+		return PublicRenderGate{}, PublicPage{}, err
+	}
+	defer tx.Rollback()
+	gate, err := s.readPublicGate(ctx, tx, siteID, hostID, path, menu, postsMetadataOnly)
+	if err != nil {
+		return PublicRenderGate{}, PublicPage{}, err
+	}
+	var page PublicPage
+	if load {
+		if postsMetadataOnly && gate.IsPostsPage {
+			page = publicPageFromGate(gate)
+		} else {
+			page, err = s.loadPublicRender(ctx, tx, gate)
+			if err != nil {
+				return PublicRenderGate{}, PublicPage{}, err
+			}
+		}
+	}
+	return gate, page, tx.Commit()
+}
+
+func (s *Store) readPublicGate(ctx context.Context, tx *sql.Tx, siteID, hostID uuid.UUID, path string, menu NavigationSelector, postsMetadataOnly bool) (PublicRenderGate, error) {
+	var gate PublicRenderGate
+	var kind string
+	var featuredImage uuid.NullUUID
+	p := &gate.Item
+	started := time.Now()
+	err := tx.QueryRowContext(ctx, s.bind(publicGateSQL), s.id(siteID), s.id(hostID), path).
+		Scan(&p.ContentID, &p.TypeID, &p.SiteID, &p.HostID, &p.Locale, &p.Title, &p.Path, &p.Revision,
+			&p.Generation, &p.PublishedAt, &p.UpdatedAt, &gate.TypeKey, &gate.TypeNamespace, &gate.TypeLabel, &kind, &gate.SchemaVersion, &gate.FieldPolicyVersion, &gate.NoIndex, &gate.TranslationGroupID,
+			&gate.ThemeGeneration, &gate.Theme.ID, &gate.Theme.Version, &gate.Theme.Digest, &gate.LayoutKey, &featuredImage,
+			&gate.FeaturedImageWidth, &gate.FeaturedImageHeight, &gate.InlineImagesGeneration, &gate.RedirectStatus, &gate.ArticleLinksGeneration, &gate.HasDiscussion, &gate.GalleryImagesGeneration, &gate.IsPostsPage,
+			&gate.SiteTitle, &gate.Tagline)
+	diagnostics.SQL(ctx, "public_route_gate", publicGateSQL, started)
+	if errors.Is(err, sql.ErrNoRows) {
+		return PublicRenderGate{}, ErrNotFound
+	}
+	if err != nil {
+		return PublicRenderGate{}, err
+	}
+	gate.Redirect = kind == "redirect"
+	gate.FeaturedImageVersionID = featuredImage.UUID
+	// Normalize the SQL timestamp for key equality across pooled connections.
+	p.PublishedAt = p.PublishedAt.UTC()
+	p.UpdatedAt = p.UpdatedAt.UTC()
+	if gate.Redirect || postsMetadataOnly && gate.IsPostsPage {
+		return gate, nil
+	}
+	query := renderDependenciesSQL
+	args := []any{s.id(siteID), gate.TranslationGroupID.String(), s.id(siteID)}
+	if plan := s.projectionType(gate.TypeKey); plan != nil {
+		query += ` UNION ALL SELECT scope,generation FROM dependency_generations
+			WHERE site_id=? AND scope='module-projection' AND scope_key=? UNION ALL ` + plan.stateSQL
+		args = append(args, s.id(siteID), p.ContentID.String())
+		args = append(args, plan.args...)
+	}
+	if menu != nil {
+		gate.NavigationKey, err = menu(ctx, gate)
+		if err != nil {
+			return PublicRenderGate{}, err
+		}
+		if gate.NavigationKey != "" {
+			if !content.ValidNavigationKey(gate.NavigationKey) {
+				return PublicRenderGate{}, ErrInvalid
+			}
+			query += ` UNION ALL SELECT scope,generation FROM dependency_generations WHERE site_id=? AND scope='navigation' AND scope_key=?`
+			args = append(args, s.id(siteID), navigationScopeKey(p.Locale, gate.NavigationKey))
+		}
+	}
+	started = time.Now()
+	rows, err := tx.QueryContext(ctx, s.bind(query), args...)
+	defer diagnostics.SQL(ctx, "public_render_dependencies", query, started)
+	if err != nil {
+		return PublicRenderGate{}, err
+	}
+	defer rows.Close()
+	var active []string
+	for rows.Next() {
+		var scope string
+		var version int64
+		if err := rows.Scan(&scope, &version); err != nil {
+			return PublicRenderGate{}, err
+		}
+		switch scope {
+		case "alternates":
+			gate.AlternatesGeneration = version
+		case "settings":
+			gate.SettingsGeneration = version
+		case "navigation":
+			gate.NavigationGeneration = version
+		case "module-projection":
+			gate.ModuleFieldsGeneration = version
+		default:
+			// Module IDs are qualified names, disjoint from the core scopes.
+			active = append(active, scope+"="+strconv.FormatInt(version, 10))
+		}
+	}
+	slices.Sort(active)
+	gate.ModuleFieldPackages = strings.Join(active, ",")
+	return gate, rows.Err()
+}
+
+func publicPageFromGate(gate PublicRenderGate) PublicPage {
+	return PublicPage{
+		PublishedArticle: PublishedArticle{PublishedItem: gate.Item, SchemaVersion: gate.SchemaVersion},
+		TypeKey:          gate.TypeKey, TypeNamespace: gate.TypeNamespace, TypeLabel: gate.TypeLabel,
+		LayoutKey: gate.LayoutKey, NoIndex: gate.NoIndex, Redirect: gate.Redirect, RedirectStatus: gate.RedirectStatus,
+		HasDiscussion: gate.HasDiscussion, IsPostsPage: gate.IsPostsPage, SiteProfile: gate.SiteProfile,
+	}
+}
+
+func (s *Store) loadPublicRender(ctx context.Context, tx *sql.Tx, gate PublicRenderGate) (PublicPage, error) {
+	page := publicPageFromGate(gate)
+	if gate.Redirect {
+		return page, nil
+	}
+	if gate.FeaturedImageVersionID != uuid.Nil {
+		page.FeaturedImageVersionID = &gate.FeaturedImageVersionID
+		page.FeaturedImageWidth, page.FeaturedImageHeight = gate.FeaturedImageWidth, gate.FeaturedImageHeight
+	}
+	p := gate.Item
+	if gate.InlineImagesGeneration != 0 {
+		var err error
+		page.InlineImages, err = s.loadInlineRenditions(ctx, tx, p.SiteID, p.ContentID, p.Revision)
+		if err != nil {
+			return PublicPage{}, err
+		}
+	}
+	started := time.Now()
+	var body, defaults []byte
+	var overrides sql.NullString
+	query := "SELECT a.body,seo.definition"
+	columns := []any{&body, &defaults}
+	if gate.ModuleFieldPackages != "" {
+		query += ",a.module_overrides"
+		columns = append(columns, &overrides)
+	}
+	query += renderBodyFrom
+	err := tx.QueryRowContext(ctx, s.bind(query), s.id(p.SiteID), s.id(p.ContentID), p.Revision, s.id(p.TypeID)).Scan(columns...)
+	diagnostics.SQL(ctx, "public_revision_body", query, started)
+	if err != nil {
+		return PublicPage{}, err
+	}
+	page.Body, err = s.expandSections(ctx, tx, sectionRead{site: p.SiteID, locale: p.Locale, approveOnly: true, includeRetired: true}, p.ContentID, body)
+	if err != nil {
+		return PublicPage{}, err
+	}
+	if gate.ModuleFieldPackages != "" {
+		active := map[string]bool{}
+		for key := range strings.SplitSeq(gate.ModuleFieldPackages, ",") {
+			id, _, _ := strings.Cut(key, "=")
+			active[id] = true
+		}
+		page.ModuleFields, err = s.moduleFieldValues(ctx, tx, p, s.projectionType(gate.TypeKey), active, overrides)
+		if err != nil {
+			return PublicPage{}, err
+		}
+	}
+	page.SEOSettings, err = decodeSiteSEO(defaults)
+	if err != nil {
+		return PublicPage{}, err
+	}
+	page.Fields, err = s.loadThemeFields(ctx, tx, gate)
+	if err != nil {
+		return PublicPage{}, err
+	}
+	if !page.NoIndex {
+		page.Alternates, err = s.languageAlternates(ctx, tx, p.SiteID, p.HostID, gate.TranslationGroupID)
+		if err != nil {
+			return PublicPage{}, err
+		}
+	}
+	if gate.NavigationGeneration != 0 {
+		page.Navigation, err = s.navigationLinks(ctx, tx, p.SiteID, p.HostID, p.Locale, gate.NavigationKey)
+		if err != nil {
+			return PublicPage{}, err
+		}
+	}
+	return page, nil
+}

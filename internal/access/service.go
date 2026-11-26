@@ -1,0 +1,296 @@
+// Package access authenticates site-local accounts and evaluates editorial grants.
+package access
+
+import (
+	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
+	"errors"
+	"net/netip"
+	"regexp"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+	"golang.org/x/text/language"
+
+	"pressprout/internal/federationidentity"
+	"pressprout/internal/storage"
+)
+
+var (
+	ErrCredentials = errors.New("invalid credentials")
+	ErrRateLimited = errors.New("too many sign-in attempts")
+	ErrPassword    = errors.New("password must contain at least 15 characters and at most 1024 UTF-8 bytes")
+	rawBase64      = base64.RawURLEncoding.Strict()
+)
+
+// RateLimitError indicates when another sign-in attempt can be made.
+type RateLimitError struct{ RetryAfter time.Duration }
+
+func (*RateLimitError) Error() string { return ErrRateLimited.Error() }
+func (*RateLimitError) Unwrap() error { return ErrRateLimited }
+
+// Role groups related site or editorial capabilities.
+type Role string
+
+const (
+	Admin      Role = "admin"
+	Editor     Role = "editor"
+	Translator Role = "translator"
+	Publisher  Role = "publisher"
+)
+
+// Capability is an application action authorized for an authenticated principal.
+type Capability string
+
+const (
+	ReadDraft          Capability = "content.read_draft"
+	Edit               Capability = "content.edit"
+	Preview            Capability = "content.preview"
+	Publish            Capability = "content.publish"
+	Operate            Capability = "site.operate"
+	ManageThemes       Capability = "site.manage_themes"
+	ModerateDiscussion Capability = "discussion.moderate"
+	ReviewForms        Capability = "forms.review"
+)
+
+// Principal identifies the account and its current grant on one site.
+type Principal struct {
+	UserID, SiteID uuid.UUID
+	Username       string
+	Role           Role
+	Locale         string
+	ContentID      uuid.UUID
+	Capabilities   storage.RoleCapabilities
+}
+
+// Allows reports whether this principal's grant authorizes an operation on the
+// supplied locale and object. Callers must resolve both from the target within
+// the authenticated site before calling this method.
+func (p Principal) Allows(capability Capability, locale string, contentID uuid.UUID) bool {
+	if p.UserID == uuid.Nil || p.SiteID == uuid.Nil {
+		return false
+	}
+	return (storage.UserGrant{Role: string(p.Role), Locale: p.Locale, ObjectID: p.ContentID, Capabilities: p.Capabilities}).
+		Allows(string(capability), locale, contentID)
+}
+
+// Session is a new bearer credential shown once when sign-in succeeds.
+type Session struct {
+	Token     string
+	ExpiresAt time.Time
+}
+
+const (
+	sessionLifetime = 8 * time.Hour
+	signInWindow    = 15 * time.Minute
+	accountAttempts = 10
+	sourceAttempts  = 40
+)
+
+var usernamePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$`)
+
+// Service manages local users, short-lived sessions and sign-in attempts.
+type Service struct {
+	store     *storage.Store
+	now       func() time.Time
+	hashSlots chan struct{}
+}
+
+// New constructs the identity service for a schema-ready store.
+func New(store *storage.Store) *Service {
+	return &Service{store: store, now: time.Now, hashSlots: make(chan struct{}, 4)}
+}
+
+// SignIn verifies a password and issues a fresh site-local session. The optional
+// client key is the direct client's network address, with or without a port.
+func (s *Service) SignIn(ctx context.Context, siteID uuid.UUID, username, password string, clientKey ...string) (Session, error) {
+	if siteID == uuid.Nil || !ValidUsername(username) || len(password) > maxPasswordBytes || len(clientKey) > 1 {
+		return Session{}, ErrCredentials
+	}
+	username = strings.ToLower(username)
+	now := s.now().UTC()
+	var buckets []storage.SignInBucket
+	if len(clientKey) == 1 {
+		// Reserve the source bucket first so one address cannot create unlimited
+		// account buckets by rotating attempted usernames.
+		source := clientAddress(clientKey[0])
+		buckets = append(buckets, storage.SignInBucket{Digest: storage.SignInBucketDigest(siteID, "source", source), Limit: sourceAttempts})
+	}
+	buckets = append(buckets, storage.SignInBucket{Digest: storage.SignInBucketDigest(siteID, "account", username), Limit: accountAttempts})
+	wait, err := s.store.ReserveSignIn(ctx, siteID, now, signInWindow, buckets...)
+	if err != nil {
+		return Session{}, err
+	}
+	if wait > 0 {
+		return Session{}, &RateLimitError{RetryAfter: wait}
+	}
+	account, err := s.store.SiteUserCredential(ctx, siteID, username)
+	if err != nil && !errors.Is(err, storage.ErrNotFound) {
+		return Session{}, err
+	}
+	select {
+	case s.hashSlots <- struct{}{}:
+	case <-ctx.Done():
+		return Session{}, ctx.Err()
+	}
+	matches := PasswordMatches(account.Verifier, password)
+	<-s.hashSlots
+	if !matches || err != nil {
+		return Session{}, ErrCredentials
+	}
+	return s.issueSession(func(digest [sha256.Size]byte, expires time.Time) error {
+		return s.store.CreateUserSession(ctx, siteID, account.UserID, account.Version, digest, expires)
+	})
+}
+
+// SignInFederated issues a site session for a verified provider identity. The
+// caller must have authenticated the issuer and subject before calling it.
+func (s *Service) SignInFederated(ctx context.Context, siteID uuid.UUID, issuer, subject string) (Session, error) {
+	if siteID == uuid.Nil || !federationidentity.ValidIssuer(issuer) || !federationidentity.ValidSubject(subject) {
+		return Session{}, ErrCredentials
+	}
+	return s.issueSession(func(digest [sha256.Size]byte, expires time.Time) error {
+		return s.store.CreateFederatedSession(ctx, siteID, issuer, subject, digest, expires)
+	})
+}
+
+func clientAddress(value string) string {
+	if endpoint, err := netip.ParseAddrPort(value); err == nil {
+		return endpoint.Addr().Unmap().WithZone("").String()
+	}
+	if address, err := netip.ParseAddr(value); err == nil {
+		return address.Unmap().WithZone("").String()
+	}
+	return ""
+}
+
+func (s *Service) issueSession(save func([sha256.Size]byte, time.Time) error) (Session, error) {
+	var random [sha256.Size]byte
+	if _, err := rand.Read(random[:]); err != nil {
+		return Session{}, err
+	}
+	expires := s.now().UTC().Add(sessionLifetime).Truncate(time.Microsecond)
+	err := save(sha256.Sum256(random[:]), expires)
+	if errors.Is(err, storage.ErrNotFound) {
+		return Session{}, ErrCredentials
+	}
+	if err != nil {
+		return Session{}, err
+	}
+	return Session{Token: rawBase64.EncodeToString(random[:]), ExpiresAt: expires}, nil
+}
+
+// Authenticate resolves a session and returns its current site grant.
+func (s *Service) Authenticate(ctx context.Context, siteID uuid.UUID, token string) (Principal, error) {
+	digest, ok := tokenDigest(token)
+	if siteID == uuid.Nil || !ok {
+		return Principal{}, ErrCredentials
+	}
+	user, err := s.store.UserForSession(ctx, siteID, digest, s.now().UTC())
+	if errors.Is(err, storage.ErrNotFound) {
+		return Principal{}, ErrCredentials
+	}
+	if err != nil {
+		return Principal{}, err
+	}
+	return Principal{UserID: user.UserID, SiteID: user.SiteID, Username: user.Username,
+		Role: Role(user.Role), Locale: user.Locale, ContentID: user.ObjectID, Capabilities: user.Capabilities}, nil
+}
+
+// Revoke invalidates a bearer session. Repeated requests are safe.
+func (s *Service) Revoke(ctx context.Context, siteID uuid.UUID, token string) error {
+	digest, ok := tokenDigest(token)
+	if siteID == uuid.Nil || !ok {
+		return nil
+	}
+	return s.store.RevokeUserSession(ctx, siteID, digest)
+}
+
+func tokenDigest(token string) ([32]byte, bool) {
+	if len(token) != rawBase64.EncodedLen(sha256.Size) {
+		return [32]byte{}, false
+	}
+	random, err := rawBase64.DecodeString(token)
+	return sha256.Sum256(random), err == nil && len(random) == sha256.Size
+}
+
+// CreateUser registers an account with an initial password and editorial grant.
+// Trusted local operators may require it to be the site's first account.
+func (s *Service) CreateUser(ctx context.Context, siteID uuid.UUID, username, password string, role Role, locale string, object uuid.UUID, bootstrap bool) (uuid.UUID, error) {
+	grant, err := userGrant(siteID, username, role, locale, object)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	verifier, err := NewPasswordVerifier(password)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	return s.store.CreateSiteUser(ctx, siteID, strings.ToLower(username), verifier, grant, bootstrap)
+}
+
+// ChangeGrant changes an account's effective authorization and expires its sessions.
+func (s *Service) ChangeGrant(ctx context.Context, siteID uuid.UUID, username string, role Role, locale string, object uuid.UUID) error {
+	grant, err := userGrant(siteID, username, role, locale, object)
+	if err != nil {
+		return err
+	}
+	return s.store.ChangeSiteUserGrant(ctx, siteID, strings.ToLower(username), grant)
+}
+
+// RecoverUser sets a replacement password and expires the account's sessions.
+func (s *Service) RecoverUser(ctx context.Context, siteID uuid.UUID, username, password string) error {
+	if siteID == uuid.Nil || !ValidUsername(username) {
+		return storage.ErrInvalid
+	}
+	verifier, err := NewPasswordVerifier(password)
+	if err != nil {
+		return err
+	}
+	return s.store.RecoverSiteUser(ctx, siteID, strings.ToLower(username), verifier)
+}
+
+func userGrant(siteID uuid.UUID, username string, role Role, locale string, object uuid.UUID) (storage.UserGrant, error) {
+	if siteID == uuid.Nil || !ValidUsername(username) {
+		return storage.UserGrant{}, storage.ErrInvalid
+	}
+	return ParseUserGrant(role, locale, object)
+}
+
+// ValidUsername reports whether a site account name has the supported syntax.
+func ValidUsername(username string) bool { return usernamePattern.MatchString(username) }
+
+// ParseUserGrant validates the role and scope syntax and canonicalizes the locale.
+// The store validates site-specific role and object references.
+func ParseUserGrant(role Role, locale string, object uuid.UUID) (storage.UserGrant, error) {
+	if len(locale) > 64 {
+		return storage.UserGrant{}, storage.ErrInvalid
+	}
+	if locale != "" {
+		tag, err := language.Parse(locale)
+		if err != nil || tag == language.Und {
+			return storage.UserGrant{}, storage.ErrInvalid
+		}
+		// Content is stored with canonical BCP 47 tags. Use the same spelling
+		// in the grant so SQL list predicates and per-item checks agree.
+		locale = tag.String()
+	}
+	switch role {
+	case Admin:
+		if locale != "" || object != uuid.Nil {
+			return storage.UserGrant{}, storage.ErrInvalid
+		}
+	case Translator:
+		if locale == "" {
+			return storage.UserGrant{}, storage.ErrInvalid
+		}
+	case Editor, Publisher:
+	default:
+		if !storage.IsCustomRole(string(role)) {
+			return storage.UserGrant{}, storage.ErrInvalid
+		}
+	}
+	return storage.UserGrant{Role: string(role), Locale: locale, ObjectID: object}, nil
+}

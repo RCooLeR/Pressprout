@@ -1,0 +1,11 @@
+{
+  "source_key": "navigation-taxonomy-fixture",
+  "types": {
+    "page": {"type_id": "019ac000-0000-7000-8000-000000000007", "locale": "en"}
+  },
+  "taxonomies": {
+    "category": {"kind": "category", "locales": {"uk-UA": {"notes": "019ac000-0000-7000-8000-000000000501"}}},
+    "post_tag": {"kind": "tag", "locales": {"uk-UA": {"notes": "019ac000-0000-7000-8000-000000000502"}}},
+    "region": {"kind": "tag", "locales": {"uk-UA": {"notes": "019ac000-0000-7000-8000-000000000503"}}}
+  }
+}

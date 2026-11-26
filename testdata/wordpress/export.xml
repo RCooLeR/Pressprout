@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"
+  xmlns:excerpt="http://wordpress.org/export/1.2/excerpt/"
+  xmlns:content="http://purl.org/rss/1.0/modules/content/"
+  xmlns:dc="http://purl.org/dc/elements/1.1/"
+  xmlns:wp="http://wordpress.org/export/1.2/">
+  <channel>
+    <title>Offline library fixture</title>
+    <language>en-US</language>
+    <wp:wxr_version>1.2</wp:wxr_version>
+    <wp:author><wp:author_login>fixture-author</wp:author_login></wp:author>
+    <wp:category><wp:category_nicename>news</wp:category_nicename></wp:category>
+    <item>
+      <title>Library opening</title>
+      <link>https://wordpress.invalid/old/library-opening</link>
+      <dc:creator>fixture-author</dc:creator>
+      <wp:post_id>100</wp:post_id>
+      <wp:post_date_gmt>2026-01-02 10:00:00</wp:post_date_gmt>
+      <wp:post_name>library-opening</wp:post_name>
+      <wp:post_type>post</wp:post_type>
+      <wp:status>publish</wp:status>
+      <category domain="category" nicename="news">News</category>
+      <content:encoded><![CDATA[<!-- wp:heading --><h2>Opening &amp; hours</h2><!-- /wp:heading -->
+<!-- wp:paragraph --><p>&lt;script&gt; is plain text.</p><!-- /wp:paragraph -->
+<!-- wp:plugin/live-widget /-->[old_widget id="13"]<script>alert("inert")</script>]]></content:encoded>
+      <wp:postmeta><wp:meta_key>publication_year</wp:meta_key><wp:meta_value>2026</wp:meta_value></wp:postmeta>
+      <wp:postmeta><wp:meta_key>_publication_year</wp:meta_key><wp:meta_value>field_year</wp:meta_value></wp:postmeta>
+      <wp:postmeta><wp:meta_key>_yoast_wpseo_title</wp:meta_key><wp:meta_value>Unmigrated SEO override</wp:meta_value></wp:postmeta>
+      <wp:comment><wp:comment_id>204</wp:comment_id><wp:comment_content>Unsupported comment</wp:comment_content></wp:comment>
+    </item>
+    <item>
+      <title>Відкриття бібліотеки</title>
+      <wp:post_id>101</wp:post_id>
+      <wp:post_name>vidkryttia</wp:post_name>
+      <wp:post_type>page</wp:post_type>
+      <wp:status>draft</wp:status>
+      <content:encoded><![CDATA[<p>Бібліотека працює щодня.</p>]]></content:encoded>
+    </item>
+    <item>
+      <title>Protected catalog</title>
+      <wp:post_id>102</wp:post_id>
+      <wp:post_name>catalog</wp:post_name>
+      <wp:post_type>book</wp:post_type>
+      <wp:status>publish</wp:status>
+      <wp:post_password>synthetic-unimported-source-password</wp:post_password>
+      <content:encoded><![CDATA[<p>Source access grants do not transfer.</p>]]></content:encoded>
+    </item>
+    <item>
+      <title>Reference photograph</title>
+      <wp:post_id>103</wp:post_id>
+      <wp:post_type>attachment</wp:post_type>
+      <wp:status>inherit</wp:status>
+      <wp:attachment_url>https://wordpress.invalid/uploads/photograph.jpg</wp:attachment_url>
+    </item>
+  </channel>
+</rss>

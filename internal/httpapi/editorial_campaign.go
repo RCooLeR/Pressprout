@@ -1,0 +1,128 @@
+package httpapi
+
+import (
+	"net/http"
+	"net/url"
+
+	"github.com/google/uuid"
+
+	"pressprout/internal/access"
+	"pressprout/internal/storage"
+)
+
+func campaignAccess(w http.ResponseWriter, p access.Principal, capability access.Capability) bool {
+	if p.Allows(capability, p.Locale, p.ContentID) {
+		return true
+	}
+	problem(w, http.StatusForbidden, "forbidden", "This account lacks permission for this campaign action.")
+	return false
+}
+
+func (a *API) editorialCampaigns(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	if !campaignAccess(w, p, access.ReadDraft) {
+		return
+	}
+	var after uuid.UUID
+	if r.URL.RawQuery != "" {
+		q, err := url.ParseQuery(r.URL.RawQuery)
+		if err == nil && len(q) == 1 && len(q["after"]) == 1 {
+			after, err = uuid.Parse(q.Get("after"))
+		}
+		if err != nil || after == uuid.Nil {
+			failure(w, storage.ErrInvalid)
+			return
+		}
+	}
+	const pageSize = 20
+	items, err := a.store.EditorialCampaigns(r.Context(), scope(p), after, pageSize+1)
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	response := struct {
+		Items []storage.CampaignSummary `json:"items"`
+		Next  string                    `json:"next,omitempty"`
+	}{Items: items}
+	if len(items) > pageSize {
+		response.Items, response.Next = items[:pageSize], items[pageSize-1].ID.String()
+	}
+	writeJSON(w, http.StatusOK, response)
+}
+
+func (a *API) proposeEditorialCampaign(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	if !campaignAccess(w, p, access.Edit) {
+		return
+	}
+	var proposal storage.CampaignProposal
+	if !decode(w, r, &proposal, 48<<10) {
+		return
+	}
+	result, err := a.store.ProposeCampaign(r.Context(), p.SiteID, a.hostID, p.UserID, proposal)
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, result)
+}
+
+func (a *API) editorialCampaign(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	if !campaignAccess(w, p, access.ReadDraft) {
+		return
+	}
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	result, err := a.store.EditorialCampaign(r.Context(), scope(p), id)
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, result)
+}
+
+func (a *API) authorizeEditorialCampaign(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	if !campaignAccess(w, p, access.Publish) {
+		return
+	}
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	result, err := a.store.AuthorizeCampaign(r.Context(), scope(p), a.hostID, p.UserID, id)
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, result)
+}
+
+func (a *API) campaignArticle(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	status, ok := a.target(w, r, p)
+	if !ok {
+		return
+	}
+	if !p.Allows(access.Edit, status.Locale, status.ContentID) || status.TypeID == storage.SectionTypeID(p.SiteID) {
+		failure(w, storage.ErrNotFound)
+		return
+	}
+	generation, err := a.store.PublicationScheduleGeneration(r.Context(), p.SiteID, status.ContentID)
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	items, err := a.store.EditorialArticleSummaries(r.Context(), scope(p), []uuid.UUID{status.ContentID})
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	if len(items) != 1 {
+		failure(w, storage.ErrNotFound)
+		return
+	}
+	writeJSON(w, http.StatusOK, struct {
+		storage.ContentStatus
+		ScheduleGeneration int64  `json:"schedule_generation"`
+		Title              string `json:"title"`
+	}{status, generation, items[0].Title})
+}

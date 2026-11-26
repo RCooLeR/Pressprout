@@ -1,0 +1,2 @@
+-- require_empty_download_package_passwords
+DROP TABLE download_package_passwords;

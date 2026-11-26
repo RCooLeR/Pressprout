@@ -1,0 +1,120 @@
+package storage
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+
+	"github.com/google/uuid"
+)
+
+const featuredRenditionMembership = `f.site_id=p.site_id AND f.version_id=a.featured_image_version_id`
+const featuredRenditionJoin = `JOIN public_featured_media f ON ` + featuredRenditionMembership
+
+// FeaturedRendition describes the re-encoded public JPEG. Its checksum names
+// a private-store blob. Public delivery requires the publication query below.
+type FeaturedRendition struct {
+	Checksum      string
+	Size          int64
+	Width, Height int
+}
+
+// FeaturedImageSource returns the site-scoped blob metadata needed by the
+// operator's rendition job, independent of its current editorial visibility.
+func (s *Store) FeaturedImageSource(ctx context.Context, site, version uuid.UUID) (PrivateFileVersion, error) {
+	return s.PrivateFileBlob(ctx, site, version)
+}
+
+// PrivateFileBlob finds the immutable blob digest and size for a scoped version.
+func (s *Store) PrivateFileBlob(ctx context.Context, site, version uuid.UUID) (PrivateFileVersion, error) {
+	if site == uuid.Nil || version == uuid.Nil {
+		return PrivateFileVersion{}, ErrInvalid
+	}
+	source := PrivateFileVersion{ID: version}
+	err := s.db.QueryRowContext(ctx, s.bind(`SELECT checksum,byte_length,detected_type FROM private_file_versions
+		WHERE site_id=? AND version_id=?`), s.id(site), s.id(version)).Scan(&source.Checksum, &source.Size, &source.ContentType)
+	if errors.Is(err, sql.ErrNoRows) {
+		return PrivateFileVersion{}, ErrNotFound
+	}
+	return source, err
+}
+
+// SetFeaturedRendition serializes approval and revocation on an immutable
+// source row. The public gate and the binary route both consult the same row
+// in public_featured_media, so a withdrawal is visible at the next request.
+func (s *Store) SetFeaturedRendition(ctx context.Context, site, version uuid.UUID, rendition *FeaturedRendition) error {
+	return s.setImageRendition(ctx, site, version, rendition, "public_featured_media")
+}
+
+// SetInlineRendition controls consent for inline delivery independently of cover consent.
+func (s *Store) SetInlineRendition(ctx context.Context, site, version uuid.UUID, rendition *FeaturedRendition) error {
+	return s.setImageRendition(ctx, site, version, rendition, "public_inline_media")
+}
+
+func (s *Store) setImageRendition(ctx context.Context, site, version uuid.UUID, rendition *FeaturedRendition, table string) error {
+	if site == uuid.Nil || version == uuid.Nil || (rendition != nil && (!downloadDigest(rendition.Checksum) || rendition.Size < 1 || rendition.Width < 1 || rendition.Height < 1)) {
+		return ErrInvalid
+	}
+	return s.runWrite(ctx, func(tx *sql.Tx) error {
+		var detected string
+		err := tx.QueryRowContext(ctx, s.bind(`SELECT detected_type FROM private_file_versions WHERE site_id=? AND version_id=? FOR UPDATE`), s.id(site), s.id(version)).Scan(&detected)
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrNotFound
+		}
+		if err != nil {
+			return err
+		}
+		if rendition != nil && !IsEditorialImage(detected) {
+			return ErrInvalid
+		}
+		rows, err := tx.ExecContext(ctx, s.bind(`DELETE FROM `+table+` WHERE site_id=? AND version_id=?`), s.id(site), s.id(version))
+		if err != nil {
+			return err
+		}
+		if rendition != nil {
+			_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO `+table+` (site_id,version_id,checksum,byte_length,width,height)
+				VALUES (?,?,?,?,?,?)`), s.id(site), s.id(version), rendition.Checksum, rendition.Size, rendition.Width, rendition.Height)
+			if err != nil {
+				return err
+			}
+		}
+		if table != "public_inline_media" {
+			return nil
+		}
+		if rendition == nil {
+			removed, err := rows.RowsAffected()
+			if err != nil || removed == 0 {
+				return err
+			}
+		}
+		return s.advanceInlineImagesGeneration(ctx, tx, site)
+	})
+}
+
+func (s *Store) advanceInlineImagesGeneration(ctx context.Context, tx *sql.Tx, site uuid.UUID) error {
+	query := "INSERT INTO dependency_generations(site_id,scope,scope_key,generation) VALUES (?,'inline-images','',1)"
+	if s.engine == PostgreSQL {
+		query += " ON CONFLICT(site_id,scope,scope_key) DO UPDATE SET generation=dependency_generations.generation+1"
+	} else {
+		query += " ON DUPLICATE KEY UPDATE generation=generation+1"
+	}
+	_, err := tx.ExecContext(ctx, s.bind(query), s.id(site))
+	return err
+}
+
+// PublishedFeaturedRendition scopes access to one article on its current
+// canonical host. Knowing a source UUID or an old cover URL grants no access.
+func (s *Store) PublishedFeaturedRendition(ctx context.Context, site, host, article, version uuid.UUID) (FeaturedRendition, error) {
+	if site == uuid.Nil || host == uuid.Nil || article == uuid.Nil || version == uuid.Nil {
+		return FeaturedRendition{}, ErrInvalid
+	}
+	var out FeaturedRendition
+	err := s.db.QueryRowContext(ctx, s.bind(`SELECT f.checksum,f.byte_length,f.width,f.height FROM published_items p`+
+		canonicalPublicationJoins+" "+featuredRenditionJoin+`
+		WHERE p.site_id=? AND p.host_id=? AND p.content_id=? AND f.version_id=? AND p.visibility='public'`),
+		s.id(site), s.id(host), s.id(article), s.id(version)).Scan(&out.Checksum, &out.Size, &out.Width, &out.Height)
+	if errors.Is(err, sql.ErrNoRows) {
+		return FeaturedRendition{}, ErrNotFound
+	}
+	return out, err
+}

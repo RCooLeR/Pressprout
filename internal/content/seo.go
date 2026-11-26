@@ -1,0 +1,157 @@
+package content
+
+import (
+	"bytes"
+	"encoding/json"
+	"encoding/json/jsontext"
+	jsonv2 "encoding/json/v2"
+	"fmt"
+	"strings"
+	"unicode"
+	"unicode/utf8"
+)
+
+// SEO contains localized metadata overrides within a native revision.
+type SEO struct {
+	Title              string `json:"title,omitempty"`
+	Description        string `json:"description,omitempty"`
+	SocialTitle        string `json:"social_title,omitempty"`
+	SocialDescription  string `json:"social_description,omitempty"`
+	TwitterTitle       string `json:"twitter_title,omitempty"`
+	TwitterDescription string `json:"twitter_description,omitempty"`
+	NoIndex            bool   `json:"noindex,omitempty"`
+	NoFollow           bool   `json:"nofollow,omitempty"`
+	NoArchive          bool   `json:"noarchive,omitempty"`
+	NoSnippet          bool   `json:"nosnippet,omitempty"`
+	NoImageIndex       bool   `json:"noimageindex,omitempty"`
+	NoTranslate        bool   `json:"notranslate,omitempty"`
+	MaxSnippet         *int   `json:"max_snippet,omitempty"`
+	MaxVideoPreview    *int   `json:"max_video_preview,omitempty"`
+	MaxImagePreview    string `json:"max_image_preview,omitempty"`
+}
+
+// ReadSEO reads SEO overrides from a version 1 native revision. Historical
+// metadata that fails validation can still contribute valid crawler restrictions.
+func ReadSEO(raw json.RawMessage) SEO {
+	if trimmed := bytes.TrimSpace(raw); len(trimmed) == 0 || trimmed[0] != '{' {
+		return SEO{}
+	}
+	var fields struct {
+		Format  json.RawMessage `json:"format"`
+		Version json.RawMessage `json:"version"`
+		SEO     json.RawMessage `json:"seo"`
+	}
+	// Validate the document while skipping unrelated values in place. Match
+	// header names exactly and retain the last value on historical duplicate
+	// keys, even when an earlier encoding has the wrong type.
+	if err := jsonv2.Unmarshal(raw, &fields, jsontext.AllowDuplicateNames(true), jsontext.AllowInvalidUTF8(true)); err != nil {
+		return SEO{}
+	}
+	var format string
+	var version int
+	if json.Unmarshal(fields.Format, &format) != nil || format != documentFormat ||
+		json.Unmarshal(fields.Version, &version) != nil || version != 1 {
+		return SEO{}
+	}
+	value, err := parseSEO(fields.SEO)
+	if err != nil {
+		value.Title, value.Description = "", ""
+		value.SocialTitle, value.SocialDescription = "", ""
+		value.TwitterTitle, value.TwitterDescription = "", ""
+	}
+	return value
+}
+
+func parseSEO(raw json.RawMessage) (SEO, error) {
+	if len(raw) == 0 {
+		return SEO{}, nil
+	}
+	var fields map[string]json.RawMessage
+	if err := decodeObject(raw, &fields); err != nil {
+		return SEO{}, fmt.Errorf("seo: expected an object")
+	}
+	var result SEO
+	var firstError error
+	invalid := func(key, expectation string) {
+		if firstError == nil {
+			firstError = fmt.Errorf("seo.%s: expected %s", key, expectation)
+		}
+	}
+	// Keep checking after the first error so historical revisions can still
+	// retain every well-formed restriction in the same metadata object.
+	for _, field := range []struct {
+		key   string
+		value *string
+		limit int
+	}{
+		{"title", &result.Title, 256}, {"description", &result.Description, 512},
+		{"social_title", &result.SocialTitle, 256}, {"social_description", &result.SocialDescription, 512},
+		{"twitter_title", &result.TwitterTitle, 256}, {"twitter_description", &result.TwitterDescription, 512},
+	} {
+		if value, found := fields[field.key]; found {
+			if !seoText(value, field.value, field.limit) {
+				invalid(field.key, fmt.Sprintf("plain text up to %d UTF-8 bytes", field.limit))
+			}
+			delete(fields, field.key)
+		}
+	}
+	for _, field := range []struct {
+		key   string
+		value *bool
+	}{
+		{"noindex", &result.NoIndex}, {"nofollow", &result.NoFollow}, {"noarchive", &result.NoArchive},
+		{"nosnippet", &result.NoSnippet}, {"noimageindex", &result.NoImageIndex}, {"notranslate", &result.NoTranslate},
+	} {
+		if raw, found := fields[field.key]; found {
+			switch string(raw) {
+			case "true":
+				*field.value = true
+			case "false":
+			default:
+				invalid(field.key, "a boolean")
+			}
+			delete(fields, field.key)
+		}
+	}
+	for _, field := range []struct {
+		key   string
+		value **int
+	}{
+		{"max_snippet", &result.MaxSnippet}, {"max_video_preview", &result.MaxVideoPreview},
+	} {
+		if raw, found := fields[field.key]; found {
+			var number *int32
+			if json.Unmarshal(raw, &number) != nil || number == nil || *number < -1 {
+				invalid(field.key, "an integer from -1 through 2147483647")
+			} else {
+				value := int(*number)
+				*field.value = &value
+			}
+			delete(fields, field.key)
+		}
+	}
+	if raw, found := fields["max_image_preview"]; found {
+		var size string
+		if err := jsonv2.Unmarshal(raw, &size); err == nil && (size == "none" || size == "standard" || size == "large") {
+			result.MaxImagePreview = size
+		} else {
+			invalid("max_image_preview", "none, standard, or large")
+		}
+		delete(fields, "max_image_preview")
+	}
+	if firstError == nil && len(fields) != 0 {
+		firstError = fmt.Errorf("seo: unrecognized metadata field")
+	}
+	return result, firstError
+}
+
+func seoText(raw json.RawMessage, dst *string, limit int) bool {
+	raw = bytes.TrimSpace(raw)
+	return len(raw) > 0 && raw[0] == '"' && jsonv2.Unmarshal(raw, dst) == nil &&
+		ValidSEOText(*dst, limit)
+}
+
+// ValidSEOText reports whether a value meets the native metadata text contract.
+func ValidSEOText(value string, maxBytes int) bool {
+	return len(value) <= maxBytes && utf8.ValidString(value) && strings.IndexFunc(value, unicode.IsControl) == -1
+}

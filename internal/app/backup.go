@@ -1,0 +1,306 @@
+package app
+
+import (
+	"cmp"
+	"context"
+	"crypto/sha256"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"slices"
+
+	"github.com/google/uuid"
+	"github.com/urfave/cli/v3"
+
+	"pressprout/internal/backup"
+	"pressprout/internal/storage"
+	"pressprout/pkg/extension"
+)
+
+func backupCommand(output io.Writer) *cli.Command {
+	return &cli.Command{
+		Name: "backup", Usage: "Back up the installation database, private blobs and installed themes into a new directory",
+		Flags: []cli.Flag{installedSiteFlag(), &cli.StringFlag{Name: "output", Required: true, Usage: "New backup directory"},
+			privateFilesDirFlag(), themesDirFlag()},
+		Action: func(ctx context.Context, c *cli.Command) error {
+			if c.NArg() != 0 {
+				return errors.New("backup accepts flags only")
+			}
+			site, err := optionalUUID(c, "site-id")
+			if err != nil {
+				return err
+			}
+			engine, dsn, err := databaseConfig(c)
+			if err != nil {
+				return err
+			}
+			if err = backup.CheckNativeTools(engine, dsn, false); err != nil {
+				return err
+			}
+			store, err := storage.Open(ctx, engine, dsn)
+			if err != nil {
+				return err
+			}
+			defer store.Close()
+			if err = store.CheckReady(ctx); err != nil {
+				return err
+			}
+			site, err = store.BackupSiteID(ctx, site)
+			if err != nil {
+				return err
+			}
+			private, themes := c.String("private-files-dir"), c.String("themes-dir")
+			registry := commandRegistry(c)
+			if err = verifyBackupData(ctx, store, registry, private, themes); err != nil {
+				return err
+			}
+			inventory, _, err := backupModules(registry)
+			if err != nil {
+				return err
+			}
+			err = backup.Create(ctx, c.String("output"), private, themes, site, engine, inventory, func(w io.Writer) error {
+				return backup.DumpDatabase(ctx, engine, dsn, w)
+			})
+			if err != nil {
+				return err
+			}
+			_, err = fmt.Fprintln(output, "Backup complete.")
+			return err
+		},
+	}
+}
+
+func restoreCommand(output io.Writer) *cli.Command {
+	assetFlag := func() cli.Flag {
+		return &cli.StringFlag{Name: "assets-dir", Required: true, Usage: "Restore root for private blobs and installed themes"}
+	}
+	return &cli.Command{
+		Name: "restore", Usage: "Restore a trusted backup into an empty database and new asset directory",
+		// Parent flags are checked in the action so the finish subcommand can
+		// run from the restored database and files without the original bundle.
+		Flags: []cli.Flag{&cli.StringFlag{Name: "input", Usage: "Backup directory"}, &cli.StringFlag{Name: "assets-dir", Usage: "New restore directory"}},
+		Action: func(ctx context.Context, c *cli.Command) error {
+			if c.NArg() != 0 || c.String("input") == "" || c.String("assets-dir") == "" {
+				return errors.New("restore requires --input and --assets-dir")
+			}
+			return restoreBundle(ctx, c, output)
+		},
+		Commands: []*cli.Command{{
+			Name: "finish", Usage: "Recheck restored data and release serving and workers from maintenance",
+			Flags: []cli.Flag{installedSiteFlag(), assetFlag()},
+			Action: func(ctx context.Context, c *cli.Command) error {
+				if c.NArg() != 0 {
+					return errors.New("restore finish accepts flags only")
+				}
+				site, err := optionalUUID(c, "site-id")
+				if err != nil {
+					return err
+				}
+				store, err := openCommandStore(ctx, c)
+				if err != nil {
+					return err
+				}
+				defer store.Close()
+				site, err = store.BackupSiteID(ctx, site)
+				if err != nil {
+					return err
+				}
+				registry := commandRegistry(c)
+				_, digest, err := backupModules(registry)
+				if err != nil {
+					return err
+				}
+				epoch, err := store.FinishRestore(ctx, site, digest, func() error {
+					return verifyRestore(ctx, store, registry, c.String("assets-dir"))
+				})
+				if err != nil {
+					return err
+				}
+				_, err = fmt.Fprintf(output, "Restored installation ready. Cache epoch %s.\n", epoch)
+				return err
+			},
+		}},
+	}
+}
+
+func restoreBundle(ctx context.Context, c *cli.Command, output io.Writer) error {
+	bundle, err := backup.Open(ctx, c.String("input"))
+	if err != nil {
+		return err
+	}
+	engine, dsn, err := databaseConfig(c)
+	if err != nil {
+		return err
+	}
+	if engine != bundle.Engine {
+		return errors.New("backup engine differs from the destination engine")
+	}
+	if err = backup.CheckNativeTools(engine, dsn, true); err != nil {
+		return err
+	}
+	registry := commandRegistry(c)
+	inventory, digest, err := backupModules(registry)
+	if err != nil {
+		return err
+	}
+	if !slices.Equal(inventory, bundle.Modules) {
+		return errors.New("backup requires a matching compiled module inventory")
+	}
+	store, err := storage.Open(ctx, engine, dsn)
+	if err != nil {
+		return err
+	}
+	defer store.Close()
+	root := c.String("assets-dir")
+	var dump *os.File
+	err = store.RestoreIntoEmpty(ctx, bundle.SiteID, digest, func() error {
+		var stageErr error
+		dump, stageErr = bundle.Stage(ctx, root)
+		return stageErr
+	}, func() error {
+		restoreErr := backup.RestoreDatabase(ctx, engine, dsn, dump)
+		// The database copy can contain private data. Remove the staging
+		// copy before the installation becomes eligible to leave maintenance.
+		closeErr := discardStagedDump(dump)
+		dump = nil
+		if err := errors.Join(restoreErr, closeErr); err != nil {
+			return err
+		}
+		if err := verifyRestore(ctx, store, registry, root); err != nil {
+			return err
+		}
+		if _, err := store.BackupSiteID(ctx, bundle.SiteID); err != nil {
+			return err
+		}
+		// An external client may still hold a token issued by the source. A
+		// restored installation requires the editor to share its draft anew.
+		if err := store.PurgeEditorialMCP(ctx); err != nil {
+			return fmt.Errorf("discard restored editorial connections: %w", err)
+		}
+		// The snapshot can predate a sign-out or mailbox change. Require a
+		// fresh sign-in and recovery enrollment on the restored installation.
+		if err := store.ClearRestoredAccountAccess(ctx); err != nil {
+			return fmt.Errorf("discard restored sessions and account recovery: %w", err)
+		}
+		// A relay may have accepted mail on the source since this snapshot.
+		// Place uncertain work on hold once, before an operator can reconcile it.
+		if err := store.HoldRestoredMail(ctx); err != nil {
+			return err
+		}
+		// Work still queued in the snapshot may since have reached the image
+		// daemon on the source installation.
+		return store.HoldRestoredImageJobs(ctx)
+	})
+	if dump != nil {
+		err = errors.Join(err, discardStagedDump(dump))
+	}
+	if err != nil {
+		return err
+	}
+	_, err = fmt.Fprintf(output, "Restored site %s is in maintenance. Inspect held mail with mail list --state unknown, reconcile pending deliveries, then run restore finish. Unfinished image requests are held for review in Media after serving resumes.\n", bundle.SiteID)
+	return err
+}
+
+func discardStagedDump(f *os.File) error {
+	name := f.Name()
+	closeErr := f.Close()
+	return errors.Join(closeErr, os.Remove(name))
+}
+
+func verifyRestore(ctx context.Context, s *storage.Store, registry *extension.Registry, dir string) error {
+	if err := s.CheckSchema(ctx); err != nil {
+		return err
+	}
+	private, themes := filepath.Join(dir, backup.PrivateDirectory), filepath.Join(dir, backup.ThemesDirectory)
+	for _, name := range []string{private, themes} {
+		info, err := os.Lstat(name)
+		if err != nil || !info.IsDir() {
+			return errors.New("restored private and theme directories are required")
+		}
+	}
+	return verifyBackupData(ctx, s, registry, private, themes)
+}
+
+func verifyBackupData(ctx context.Context, s *storage.Store, registry *extension.Registry, private, themes string) error {
+	if err := s.VerifyReadingSettings(ctx); err != nil {
+		return err
+	}
+	if err := s.VerifyNetworkDirectory(ctx); err != nil {
+		return err
+	}
+	if err := s.VerifySiteOptionPages(ctx); err != nil {
+		return err
+	}
+	if err := s.VerifyTaxonomyFields(ctx); err != nil {
+		return err
+	}
+	if err := s.VerifyUserFields(ctx); err != nil {
+		return err
+	}
+	if err := s.VerifyFormNotifications(ctx); err != nil {
+		return err
+	}
+	if err := s.VerifyPatternRedirects(ctx); err != nil {
+		return err
+	}
+	if err := s.VerifyWordPressListCheckpoints(ctx); err != nil {
+		return err
+	}
+	if err := s.VerifyWordPressSEOFocusCheckpoints(ctx); err != nil {
+		return err
+	}
+	if err := s.VerifyDownloadTerms(ctx); err != nil {
+		return err
+	}
+	if err := s.VerifyDownloadTransferLimits(ctx); err != nil {
+		return err
+	}
+	if err := s.VerifyDownloadPackagePasswords(ctx); err != nil {
+		return err
+	}
+	if err := checkActiveModules(ctx, s, registry); err != nil {
+		return err
+	}
+	if err := s.VerifyContentSelections(ctx); err != nil {
+		return err
+	}
+	if err := s.VerifyMailState(ctx); err != nil {
+		return err
+	}
+	if err := s.VerifyPasswordRecovery(ctx); err != nil {
+		return err
+	}
+	var after uuid.UUID
+	for {
+		sites, err := s.ArtifactSitePage(ctx, after)
+		if err != nil || len(sites) == 0 {
+			return err
+		}
+		for _, site := range sites {
+			report, err := verifySiteAssets(ctx, s, site, private, themes)
+			if err != nil {
+				return err
+			}
+			if report.failed() {
+				return fmt.Errorf("backup verification found missing, corrupt or unreadable assets for site %s", site)
+			}
+		}
+		after = sites[len(sites)-1]
+	}
+}
+
+// Module code ships in the binary. Its compiled manifests travel in the
+// backup so restore can check the runtime against the recovered module data.
+func backupModules(registry *extension.Registry) ([]backup.Module, [32]byte, error) {
+	packages := registry.Packages()
+	result := make([]backup.Module, 0, len(packages))
+	for _, pkg := range packages {
+		result = append(result, backup.Module{ID: pkg.ID, Version: pkg.Version, SHA256: pkg.Digest})
+	}
+	slices.SortFunc(result, func(a, b backup.Module) int { return cmp.Compare(a.ID, b.ID) })
+	raw, err := json.Marshal(result)
+	return result, sha256.Sum256(raw), err
+}

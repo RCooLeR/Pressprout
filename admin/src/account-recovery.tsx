@@ -1,0 +1,126 @@
+import {useEffect, useState} from "react";
+import type {FormEvent} from "react";
+import {api, APIError} from "./api";
+import {accountMessages} from "./account-messages";
+import type {AccountMessage} from "./account-messages";
+import {useDeskLanguage, useMessages} from "./desk-language";
+
+type ResetLink = {token: string} | {token: null};
+
+export function takeResetLink(): ResetLink | null {
+  const {hash, pathname, search} = window.location;
+  if (hash !== "#reset-password" && !hash.startsWith("#reset-password=")) return null;
+  window.history.replaceState(window.history.state, "", pathname + search);
+  const token = /^#reset-password=([A-Za-z0-9_-]{42}[AEIMQUYcgkosw048])$/.exec(hash)?.[1];
+  return {token: token ?? null};
+}
+
+export function useRecoveryEnabled(active: boolean) {
+  const [enabled, setEnabled] = useState(false);
+  useEffect(() => {
+    if (!active) return;
+    const request = new AbortController();
+    api<{enabled: boolean}>("/account-recovery", "GET", undefined, undefined, request.signal)
+      .then(result => { if (!request.signal.aborted) setEnabled(result.enabled === true); })
+      .catch(() => { if (!request.signal.aborted) setEnabled(false); });
+    return () => request.abort();
+  }, [active]);
+  return enabled;
+}
+
+export function RecoveryRequest({username, close}: {username: string; close: () => void}) {
+  const {locale} = useDeskLanguage();
+  const t = useMessages(accountMessages);
+  const [value, setValue] = useState(username);
+  const [busy, setBusy] = useState(false);
+  const [accepted, setAccepted] = useState(false);
+  const [problem, setProblem] = useState<AccountMessage | "">("");
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (busy || accepted || !value.trim()) return;
+    setBusy(true);
+    setProblem("");
+    try {
+      await api("/account-recovery/request", "POST", {username: value.trim()}, undefined, undefined, {acceptLanguage: locale});
+      setValue("");
+      setAccepted(true);
+    } catch (error) {
+      const status = error instanceof APIError ? error.status : 0;
+      if (status === 429) setProblem("Too many recovery requests. Wait a while and try again.");
+      else if (status === 404) setProblem("Password recovery is unavailable. Contact the site operator to recover access.");
+      else setProblem("The recovery request could not be sent. Try again later.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return <form className="ps-panel" onSubmit={event => void submit(event)}>
+    <h1>{t("Reset your password")}</h1>
+    {problem && <p role="alert" className="ps-notice">{t(problem)}</p>}
+    {accepted
+      ? <p role="status" className="ps-notice ps-success">{t("If this account can receive password reset email, a link will be sent.")}</p>
+      : <>
+        <label>{t("Username")}<input autoComplete="username" autoCapitalize="none" required value={value}
+          onChange={event => setValue(event.target.value)} /></label>
+        <button className="ps-primary" type="submit" disabled={busy || !value.trim()}>
+          {t(busy ? "Sending…" : "Send reset link")}
+        </button>
+      </>}
+    <button className="ps-quiet" type="button" disabled={busy} onClick={close}>{t("Back to sign in")}</button>
+  </form>;
+}
+
+export function ResetPassword({link, close, complete}: {link: ResetLink; close: () => void; complete: () => void}) {
+  const {locale} = useDeskLanguage();
+  const t = useMessages(accountMessages);
+  const [password, setPassword] = useState("");
+  const [confirmation, setConfirmation] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [invalid, setInvalid] = useState(link.token === null);
+  const [problem, setProblem] = useState<AccountMessage | "">("");
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (busy || !link.token || invalid) return;
+    if (password !== confirmation) {
+      setProblem("The passwords do not match.");
+      return;
+    }
+    setBusy(true);
+    setProblem("");
+    try {
+      await api("/account-recovery/reset", "POST", {token: link.token, password}, undefined, undefined, {acceptLanguage: locale});
+      complete();
+    } catch (error) {
+      const status = error instanceof APIError ? error.status : 0;
+      if (status === 400) {
+        setInvalid(true);
+        setPassword("");
+        setConfirmation("");
+      } else if (status === 422) {
+        setProblem("Use at least 15 characters and at most 1024 UTF-8 bytes.");
+      } else if (status === 429) {
+        setProblem("Too many attempts. Wait a while and try again.");
+      } else if (status === 404) {
+        setProblem("Password recovery is unavailable. Contact the site operator to recover access.");
+      } else {
+        setProblem("The password could not be reset. Try again later.");
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+  return <form className="ps-panel" onSubmit={event => void submit(event)}>
+    <h1>{t("Choose a new password")}</h1>
+    {invalid
+      ? <p role="alert" className="ps-notice">{t("This reset link is invalid or has expired. Request a new link from the sign-in page.")}</p>
+      : <>
+        <p className="ps-muted" id="ps-reset-password-help">{t("Use at least 15 characters and at most 1024 UTF-8 bytes.")}</p>
+        {problem && <p role="alert" className="ps-notice">{t(problem)}</p>}
+        <label>{t("New password")}<input type="password" autoComplete="new-password" required value={password}
+          aria-describedby="ps-reset-password-help" onChange={event => setPassword(event.target.value)} /></label>
+        <label>{t("Confirm new password")}<input type="password" autoComplete="new-password" required value={confirmation}
+          onChange={event => setConfirmation(event.target.value)} /></label>
+        <button className="ps-primary" type="submit" disabled={busy}>{t(busy ? "Resetting…" : "Reset password")}</button>
+      </>}
+    <button className="ps-quiet" type="button" disabled={busy} onClick={close}>{t("Back to publishing desk")}</button>
+  </form>;
+}

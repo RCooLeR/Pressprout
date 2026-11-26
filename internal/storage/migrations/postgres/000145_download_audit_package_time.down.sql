@@ -1,0 +1,1 @@
+DROP INDEX download_audit_package_time_idx;

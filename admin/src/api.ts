@@ -1,0 +1,124 @@
+export class APIError extends Error {
+  constructor(public readonly status: number, message: string, public readonly payload?: unknown) { super(message); }
+}
+
+// JSON field values may carry decimals and integers outside JavaScript's exact
+// range. Keep their original literals so an unrelated draft edit preserves them.
+class ExactNumber {
+  constructor(private readonly literal: string) {}
+  toString() { return this.literal; }
+}
+
+export type JSONInteger = number | ExactNumber;
+
+const tokenPattern = /"(?:[^"\\]|\\[\s\S])*"|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/g;
+const exactLiteral = (token: string) => !token.startsWith('"') &&
+  (!Number.isSafeInteger(Number(token)) || String(Number(token)) !== token);
+
+export function parseJSON(text: string): unknown {
+  // Validate before rewriting tokens so malformed input cannot become valid.
+  const checked = JSON.parse(text);
+  const tokens = Array.from(text.matchAll(tokenPattern), ([token]) => token);
+  if (!tokens.some(exactLiteral)) return checked;
+  // Pick a marker absent from decoded strings, including escaped equivalents.
+  let prefix = "~pressprout-number~";
+  const strings = tokens.filter(token => token.startsWith('"')).map(token => JSON.parse(token) as string);
+  while (strings.some(value => value.startsWith(prefix))) prefix += "~";
+  const rewritten = text.replace(tokenPattern, token => exactLiteral(token) ? JSON.stringify(prefix + token) : token);
+  return JSON.parse(rewritten, (_key, value: unknown) =>
+    typeof value === "string" && value.startsWith(prefix) ? new ExactNumber(value.slice(prefix.length)) : value);
+}
+
+export function writeJSON(value: unknown, pretty = false, depth = 0): string {
+  return serializeJSON(value, pretty, depth, false);
+}
+
+/** Stable object-property ordering for content guards; array order and exact numbers stay intact. */
+export function canonicalJSON(value: unknown): string {
+  return serializeJSON(value, false, 0, true);
+}
+
+function serializeJSON(value: unknown, pretty: boolean, depth: number, canonical: boolean): string {
+  if (value instanceof ExactNumber) return value.toString();
+  const indent = pretty ? `\n${"  ".repeat(depth + 1)}` : "";
+  const close = pretty ? `\n${"  ".repeat(depth)}` : "";
+  const wrap = (open: string, entries: string[], end: string) => entries.length ? `${open}${indent}${entries.join(`,${indent}`)}${close}${end}` : open + end;
+  if (Array.isArray(value)) return wrap("[", value.map(item => serializeJSON(item, pretty, depth + 1, canonical)), "]");
+  if (typeof value === "object" && value !== null) {
+    const entries = Object.entries(value).filter(([, child]) => child !== undefined);
+    if (canonical) entries.sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0);
+    return wrap("{", entries.map(([key, child]) =>
+      `${JSON.stringify(key)}:${pretty ? " " : ""}${serializeJSON(child, pretty, depth + 1, canonical)}`), "}");
+  }
+  return JSON.stringify(value) ?? "null";
+}
+
+export async function api<T>(path: string, method = "GET", body?: unknown, version?: JSONInteger | string, signal?: AbortSignal, options?: {acceptLanguage?: string}): Promise<T> {
+  const headers = new Headers({Accept: "application/json"});
+  if (options?.acceptLanguage) headers.set("Accept-Language", options.acceptLanguage);
+  if (body !== undefined) headers.set("Content-Type", "application/json");
+  if (version !== undefined) headers.set("If-Match", `"${version}"`);
+  const response = await fetch(`/api/v1${path}`, {method, headers, credentials: "same-origin", body: body === undefined ? undefined : writeJSON(body), signal});
+  const raw = await response.text();
+  let payload: unknown = null;
+  if (raw) {
+    try { payload = parseJSON(raw); }
+    catch (error) { if (response.ok) throw error; }
+  }
+  if (!response.ok) {
+    const problem = payload as {detail?: string; title?: string} | null;
+    throw new APIError(response.status, problem?.detail ?? problem?.title ?? `Request failed (${response.status}).`, payload);
+  }
+  return payload as T;
+}
+
+export function errorText(error: unknown) { return error instanceof Error ? error.message : "The request could not be completed."; }
+
+export interface Session {
+  username: string; role: string; public_origin: string; locale?: string; content_id?: string;
+  ai_assistance?: boolean;
+  ai_composition?: boolean;
+  ai_image_generation?: boolean;
+  ai_media_suggestions?: boolean;
+  ai_insertions?: boolean;
+  ai_writing_guides?: boolean;
+  external_editorial?: boolean;
+  can_manage_writing_guides?: boolean;
+  can_list_theme_releases?: boolean;
+  can_preview?: boolean;
+  can_manage_themes?: boolean;
+  can_manage_network?: boolean;
+  site_id?: string; user_id?: string;
+  can_edit: boolean; can_publish: boolean; can_operate: boolean; can_moderate_discussion: boolean;
+  can_review_media_rights?: boolean;
+  can_review_forms?: boolean;
+}
+export interface ContentType {type_id: string; key: string; label: string;}
+export interface ArticleLinkSummary {content_id: string; type_id: string; locale: string; title: string;}
+export interface MediaVersion {
+  file_id: string; version_id: string; name: string; bytes: number; detected_type: string; created_at?: string; editorial: boolean;
+  featured_rendition?: boolean; inline_rendition?: boolean;
+}
+export type ReferenceEditor = "article" | "image" | "file";
+export interface ArticleSummary extends ArticleLinkSummary {
+  type_key?: string;
+  version: number; draft_revision: number; published_revision?: number; generation?: number; visibility?: string; path?: string;
+  trashed?: boolean;
+}
+export interface WordPressAttribution {author_id?: string; published_at?: string;}
+export interface Article extends ArticleSummary {slug: string; body: unknown; values: unknown; schema_version: number; shared_edition_id?: string; term_ids?: string[]; layout_key?: string; featured_image_version_id?: string | null; wordpress_attribution?: WordPressAttribution; module_overrides?: Record<string, number>; publication_event_id?: string;}
+export interface ArticleLayout {key: string; label: string;}
+export interface ThemeRelease {id: string; version: string; digest: string;}
+export interface ThemeSelection {generation: JSONInteger; active: ThemeRelease | null; previous: ThemeRelease | null; actor_id?: string;}
+export interface NotFoundReport {
+  enabled: boolean;
+  items: {path: string; hits: number; last_seen: string}[];
+}
+export interface FieldPredicate {field_id: string; operator: "==" | "!=" | "==empty" | "!=empty" | "unchecked"; value?: string;}
+export type FieldConditions = FieldPredicate[][];
+export type EditorDefault = string | boolean | string[];
+export interface ConditionalFieldDefault {when: FieldConditions; value: EditorDefault;}
+export interface FieldTab {group_id: string; id: string; label: string; placement: "top" | "left";}
+export interface Field {id: string; key: string; label?: string; kind: string; parent_id?: string; layout?: string; required?: boolean; min_rows?: number; max_rows?: number; layout_min_rows?: number; layout_max_rows?: number; max_length?: number; filterable?: boolean; public?: boolean; searchable?: boolean; one_layout?: boolean; translation_policy?: string; choices?: {value: string; label: string}[]; choice_list?: boolean; conditions?: FieldConditions; text_editor?: "textarea" | "code" | "html_source" | "color"; reference_editor?: ReferenceEditor; reference_list?: boolean; editor_tab?: FieldTab; edit_roles?: string[]; hide_when_restricted?: boolean; editor_default?: EditorDefault; conditional_defaults?: ConditionalFieldDefault[];}
+export interface Definition {site_id: string; type_id: string; namespace: string; key: string; label: string; fields: Field[];}
+export interface TypeSchema {version: number; definition: Definition; field_access?: {restricted_structure?: string[]; hidden?: boolean};}

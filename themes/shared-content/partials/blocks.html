@@ -1,0 +1,11 @@
+{{range .}}
+  {{if eq .Type "heading"}}
+    <h2>{{.Text}}</h2>
+  {{else if eq .Type "rich-text"}}
+    {{range .Paragraphs}}
+      <p>{{range .Runs}}{{if .Break}}<br>{{else if .Href}}<a href="{{.Href}}">{{.Text}}</a>{{else}}{{.Text}}{{end}}{{end}}</p>
+    {{end}}
+  {{else}}
+    <p>{{.Text}}</p>
+  {{end}}
+{{end}}

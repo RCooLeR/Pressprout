@@ -1,0 +1,2 @@
+-- require_no_wordpress_revision_attribution
+DROP TABLE wordpress_revision_attribution;

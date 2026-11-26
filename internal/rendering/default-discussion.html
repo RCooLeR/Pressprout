@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="{{.Locale}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{t .Locale "discussion.title"}} · {{.Discussion.Title}}</title>
+  <link rel="canonical" href="{{.CanonicalURL}}">
+  {{with .Discussion.FeedURL}}<link rel="alternate" type="application/rss+xml" href="{{.}}" title="{{t $.Locale "discussion.feed"}}">{{end}}
+  <style>
+    :root { color-scheme: light dark; font-family: Georgia, serif; }
+    main { max-width: 42rem; margin-inline: auto; padding: clamp(1.25rem, 5vw, 3rem); overflow-wrap: anywhere; }
+    h1 { font-size: clamp(2.25rem, 5vw, 3.5rem); }
+    ol { padding-inline-start: 1.75rem; }
+    li { padding-block: 1rem; border-block-start: 1px solid currentColor; }
+    .discussion-body { white-space: pre-wrap; line-height: 1.55; }
+    form { display: grid; gap: .75rem; margin-block: 1rem; }
+    label { display: grid; gap: .3rem; }
+    input, textarea, button { box-sizing: border-box; font: inherit; }
+    textarea { resize: vertical; }
+    button { justify-self: start; }
+  </style>
+</head>
+<body>
+  {{template "primary-navigation" .}}
+  <main>
+    <p><a href="{{.Discussion.ArticleURL}}">{{t .Locale "discussion.back"}}</a></p>
+    {{with .Discussion.ThreadURL}}<p><a href="{{.}}">{{t $.Locale "discussion.thread"}}</a></p>{{end}}
+    <h1>{{t .Locale "discussion.title"}}</h1>
+    <p>{{.Discussion.Title}}</p>
+    {{with .Discussion.FeedURL}}<p><a href="{{.}}">{{t $.Locale "discussion.feed"}}</a></p>{{end}}
+    {{if .Discussion.Submitted}}<p role="status">{{t .Locale "discussion.pending"}}</p>{{end}}
+    {{with .Discussion.Problem}}<p role="alert">{{.}}</p>{{end}}
+    {{with .Discussion.Restart}}<p><a href="{{.}}">{{t $.Locale "discussion.restart"}}</a></p>{{end}}
+    {{with .Discussion.RetryForm}}{{template "discussion-form" .}}{{end}}
+    {{if not .Discussion.Open}}<p>{{t .Locale "discussion.closed"}}</p>{{end}}
+    {{if .Discussion.Items}}
+    <ol>
+      {{range .Discussion.Items}}
+      <li id="comment-{{.ID}}">
+        <strong>{{if .AuthorName}}{{.AuthorName}}{{else}}{{t $.Locale "discussion.author"}}{{end}}</strong>
+        {{if eq .Kind "pingback"}} · {{t $.Locale "discussion.pingback"}}{{else if eq .Kind "trackback"}} · {{t $.Locale "discussion.trackback"}}{{end}}
+        · <time datetime="{{.CreatedAt.Format "2006-01-02T15:04:05Z07:00"}}">{{.CreatedAt.Format "2006-01-02 15:04 MST"}}</time>
+        {{with .URL}} · <a href="{{.}}">{{t $.Locale "discussion.permalink"}}</a>{{end}}
+        {{if .ParentID}}
+        <p>{{if .ParentAuthor}}{{t $.Locale "discussion.reply" .ParentAuthor}}{{else}}{{t $.Locale "discussion.reply" (t $.Locale "discussion.author")}}{{end}}</p>
+        {{end}}
+        <p class="discussion-body">{{.Body}}</p>
+        {{if .ReplyForm}}
+        <details>
+          <summary>{{if .AuthorName}}{{t $.Locale "discussion.respond" .AuthorName}}{{else}}{{t $.Locale "discussion.respond" (t $.Locale "discussion.author")}}{{end}}</summary>
+          {{template "discussion-form" .ReplyForm}}
+        </details>
+        {{end}}
+      </li>
+      {{end}}
+    </ol>
+    {{else}}<p>{{t .Locale "discussion.empty"}}</p>{{end}}
+    {{with .Discussion.Next}}<p><a href="{{.}}" rel="next">{{t $.Locale "discussion.more"}}</a></p>{{end}}
+    {{with .Discussion.Form}}
+    <section aria-labelledby="comment-form-title">
+      <h2 id="comment-form-title">{{t $.Locale "discussion.leave-comment"}}</h2>
+      {{template "discussion-form" .}}
+    </section>
+    {{end}}
+  </main>
+</body>
+</html>
+{{define "discussion-form"}}
+<form method="post" action="{{.Action}}">
+  <input type="hidden" name="request_id" value="{{.RequestID}}">
+  <input type="hidden" name="parent_id" value="{{.ParentID}}">
+  <label>{{t .Locale "discussion.display-name"}}
+    <input name="author_name" value="{{.AuthorName}}" maxlength="{{.AuthorNameLimit}}" required>
+  </label>
+  <label>{{t .Locale "discussion.comment"}}
+    <textarea name="body" rows="5" maxlength="{{.BodyLimit}}" required>{{.Body}}</textarea>
+  </label>
+  <button type="submit">{{t .Locale "discussion.submit"}}</button>
+</form>
+{{end}}

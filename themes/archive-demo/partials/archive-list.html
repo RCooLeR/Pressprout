@@ -1,0 +1,15 @@
+<h1>{{.Title}}</h1>
+{{if .SearchURL}}<p><a href="{{.SearchURL}}">{{.SearchLabel}}</a></p>{{end}}
+{{if .Items}}
+  <ul>{{range .Items}}<li><a href="{{.URL}}">{{.Title}}</a>{{if $.RecentComments}}
+    <time datetime="{{.PublishedAt.Format "2006-01-02T15:04:05Z07:00"}}">{{.PublishedAt.Format "2006-01-02"}}</time>
+    {{if .Excerpt}}<p>{{.Excerpt}}</p>{{end}}{{end}}</li>{{end}}</ul>
+{{else}}
+  <p>{{.EmptyLabel}}</p>
+{{end}}
+{{if .Next}}<a href="{{.Next}}" rel="next">{{.NextLabel}}</a>{{end}}
+{{if or .RSS .Atom .CommentFeeds}}<footer>
+  {{if .RSS}}<a href="{{.RSS}}">RSS</a>{{end}}
+  {{if .Atom}}<a href="{{.Atom}}">Atom</a>{{end}}
+  {{range .CommentFeeds}}<a href="{{.URL}}">{{.Label}}</a>{{end}}
+</footer>{{end}}

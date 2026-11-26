@@ -1,0 +1,3 @@
+ALTER TABLE site_roles
+DROP CONSTRAINT site_roles_capabilities,
+ADD CONSTRAINT site_roles_theme_capabilities CHECK (capabilities BETWEEN 0 AND 63 AND (capabilities=0 OR MOD(capabilities,2)=1));

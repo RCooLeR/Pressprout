@@ -1,0 +1,6 @@
+{{if and (ne "@HEADER@" "hidden") (or (and .SiteTitle (ne .SiteTitle .Content.Title)) (and (eq "@HEADER@" "title-tagline") .Tagline))}}
+<header class="site-header">
+  {{if and .SiteTitle (ne .SiteTitle .Content.Title)}}<p><strong>{{.SiteTitle}}</strong></p>{{end}}
+  {{if and (eq "@HEADER@" "title-tagline") .Tagline}}<p>{{.Tagline}}</p>{{end}}
+</header>
+{{end}}

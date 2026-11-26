@@ -1,0 +1,34 @@
+{
+  "id": "library.resource-tools",
+  "version": "1.3.0",
+  "extension_api": "^1.0.0",
+  "kind": "trusted-go",
+  "dependencies": {"core.content": "^1.0.0"},
+  "capabilities": ["content.read-published", "audit.record", "module.storage"],
+  "actions": [
+    {
+      "id": "library.resource-tools.reading-time",
+      "permission": "site.operate",
+      "content_type": "resource"
+    }
+  ],
+  "consumers": [
+    {
+      "id": "library.resource-tools.project",
+      "events": ["content.published", "content.unpublished"],
+      "version": 1,
+      "content_type": "resource",
+      "projection_version": 1,
+      "projection_storage": "owned",
+      "theme_field": {"id": "library.reading-time", "property": "minutes", "label": "Reading time (minutes)"}
+    }
+  ],
+  "migrations": ["001-create-projection", "002-import-legacy-projection"],
+  "blocks": [
+    {
+      "id": "library.resource-summary",
+      "version": 1,
+      "target_type": "resource"
+    }
+  ]
+}

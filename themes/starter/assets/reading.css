@@ -1,0 +1,23 @@
+:root {
+  color-scheme: light dark;
+  font-family: Georgia, serif;
+  color: #283027;
+  background: #fbfaf4;
+}
+
+body { margin: 0; }
+
+main {
+  max-width: 42rem;
+  margin-inline: auto;
+  padding: clamp(2.5rem, 9vw, 7rem) clamp(1.25rem, 5vw, 3rem);
+  overflow-wrap: anywhere;
+}
+
+h1 { font-size: clamp(2.4rem, 7vw, 4.5rem); line-height: 1.08; }
+p { font-size: 1.15rem; line-height: 1.7; }
+.resource { border-block-start: .3rem solid #77885f; }
+
+@media (prefers-color-scheme: dark) {
+  :root { color: #f1f3e8; background: #293225; }
+}

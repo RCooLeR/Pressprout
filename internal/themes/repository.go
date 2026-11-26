@@ -1,0 +1,312 @@
+package themes
+
+import (
+	"errors"
+	"fmt"
+	"maps"
+	"os"
+	"path"
+	"path/filepath"
+	"slices"
+	"strings"
+
+	"pressprout/internal/i18n"
+	"pressprout/internal/rendering"
+)
+
+const maxInheritance = 4
+
+// Repository holds installed releases under its directory.
+type Repository struct {
+	dir string
+}
+
+type snapshot struct {
+	release       Release
+	entries       map[string]string
+	owners        map[string]string
+	partials      map[string]string
+	partialOwners map[string]string
+	packages      []string
+	urls          map[string]string
+	catalogs      i18n.Catalogs
+	files         map[string][]byte
+}
+
+// Open selects a trusted operator-managed package directory.
+func Open(dir string) (*Repository, error) {
+	if dir == "" {
+		return nil, errors.New("theme repository directory is required")
+	}
+	name, err := filepath.Abs(dir)
+	if err != nil {
+		return nil, err
+	}
+	return &Repository{dir: name}, nil
+}
+
+// Install validates and publishes a release. Reinstalling identical bytes is safe.
+func (r *Repository) Install(source string) (Release, error) {
+	input, err := os.OpenRoot(source)
+	if err != nil {
+		return Release{}, err
+	}
+	defer input.Close()
+	files, err := readPackage(input)
+	if err != nil {
+		return Release{}, err
+	}
+	return r.installPackage(files)
+}
+
+func (r *Repository) installPackage(files map[string][]byte) (Release, error) {
+	m, err := parseManifest(files)
+	if err != nil {
+		return Release{}, err
+	}
+	if err := os.MkdirAll(r.dir, 0o750); err != nil {
+		return Release{}, err
+	}
+	root, err := os.OpenRoot(r.dir)
+	if err != nil {
+		return Release{}, err
+	}
+	defer root.Close()
+	s, err := buildSnapshot(root, m, files, map[identity]bool{m.identity: true})
+	if err != nil {
+		return Release{}, err
+	}
+	if _, err = s.compile(); err != nil {
+		return Release{}, fmt.Errorf("validate theme templates: %w", err)
+	}
+	if err := r.writeRelease(root, s); err != nil {
+		return Release{}, err
+	}
+	return s.release, nil
+}
+
+// Validate checks installed bytes, exact dependencies and template compilation.
+func (r *Repository) Validate(ref Reference) (Release, error) {
+	s, err := r.snapshot(ref)
+	if err != nil {
+		return Release{}, err
+	}
+	if _, err := s.compile(); err != nil {
+		return Release{}, err
+	}
+	return s.release, nil
+}
+
+// Load compiles an installed release for anonymous page rendering.
+func (r *Repository) Load(ref Reference) (*rendering.Renderer, error) {
+	s, err := r.snapshot(ref)
+	if err != nil {
+		return nil, err
+	}
+	return s.compile()
+}
+
+func (s snapshot) compile() (*rendering.Renderer, error) {
+	return rendering.LoadLocalizedTheme(s.entries, s.partials, s.urls, s.release.DefaultLocale, s.catalogs, rendering.ThemeOptions{
+		Owners: s.owners, Layouts: s.release.Layouts, Navigation: s.release.Navigation,
+		PartialOwners: s.partialOwners, Packages: s.packages,
+	})
+}
+
+func (r *Repository) snapshot(ref Reference) (snapshot, error) {
+	if !validIdentity(ref.ID, ref.Version) || (ref.Digest != "" && !digestPattern.MatchString(ref.Digest)) {
+		return snapshot{}, errors.New("invalid theme release reference")
+	}
+	root, err := os.OpenRoot(r.dir)
+	if err != nil {
+		return snapshot{}, err
+	}
+	defer root.Close()
+	return loadInstalled(root, identity{ID: ref.ID, Version: ref.Version}, ref.Digest, make(map[identity]bool))
+}
+
+func loadInstalled(root *os.Root, id identity, digest string, chain map[identity]bool) (snapshot, error) {
+	if chain[id] {
+		return snapshot{}, fmt.Errorf("theme inheritance cycle at %s %s", id.ID, id.Version)
+	}
+	if len(chain) >= maxInheritance {
+		return snapshot{}, fmt.Errorf("theme inheritance exceeds %d releases", maxInheritance)
+	}
+	chain[id] = true
+	defer delete(chain, id)
+
+	releaseDir, err := root.OpenRoot(filepath.Join(id.ID, id.Version))
+	if err != nil {
+		return snapshot{}, fmt.Errorf("open installed theme %s %s: %w", id.ID, id.Version, err)
+	}
+	defer releaseDir.Close()
+	body, err := releaseDir.OpenRoot("package")
+	if err != nil {
+		return snapshot{}, err
+	}
+	defer body.Close()
+	expected, err := readFile(releaseDir, "digest", 64)
+	if err != nil {
+		return snapshot{}, err
+	}
+	if !digestPattern.Match(expected) || (digest != "" && digest != string(expected)) {
+		return snapshot{}, errors.New("installed theme does not match the release digest")
+	}
+	// Check the reference before reading package bodies, including for requests
+	// to public asset URLs that carry an arbitrary digest.
+	files, err := readPackage(body)
+	if err != nil {
+		return snapshot{}, err
+	}
+	m, err := parseManifest(files)
+	if err != nil {
+		return snapshot{}, err
+	}
+	if m.identity != id {
+		return snapshot{}, errors.New("installed theme identity does not match the requested release")
+	}
+	s, err := buildSnapshot(root, m, files, chain)
+	if err != nil {
+		return snapshot{}, err
+	}
+	if s.release.Digest != string(expected) {
+		return snapshot{}, fmt.Errorf("installed theme %s %s failed integrity verification", id.ID, id.Version)
+	}
+	return s, nil
+}
+
+func buildSnapshot(root *os.Root, m manifest, files map[string][]byte, chain map[identity]bool) (snapshot, error) {
+	owner := m.ID + "@" + m.Version
+	s := snapshot{
+		release: Release{
+			Reference:     Reference{ID: m.ID, Version: m.Version},
+			ThemeAPI:      m.ThemeAPI,
+			DefaultLocale: m.DefaultLocale,
+			Entrypoints:   m.Entrypoints,
+			Layouts:       make(map[string]string),
+			Navigation:    make(map[string]string),
+			Assets:        m.Assets,
+		},
+		entries:       make(map[string]string),
+		owners:        make(map[string]string),
+		partials:      make(map[string]string),
+		partialOwners: make(map[string]string),
+		packages:      []string{owner},
+		urls:          make(map[string]string),
+		catalogs:      make(i18n.Catalogs),
+		files:         files,
+	}
+	var parentDigest string
+	if m.Parent != nil {
+		parent, err := loadInstalled(root, *m.Parent, "", chain)
+		if err != nil {
+			return snapshot{}, err
+		}
+		s.release.Parent = &parent.release.Reference
+		parentDigest = parent.release.Digest
+		// Overlay each logical name before rendering applies page specificity.
+		s.entries, s.partials, s.urls = parent.entries, parent.partials, parent.urls
+		s.owners = parent.owners
+		s.partialOwners = parent.partialOwners
+		s.packages = append(s.packages, parent.packages...)
+		maps.Copy(s.release.Layouts, parent.release.Layouts)
+		maps.Copy(s.release.Navigation, parent.release.Navigation)
+		s.catalogs = parent.catalogs
+		if s.release.DefaultLocale == "" {
+			s.release.DefaultLocale = parent.release.DefaultLocale
+		}
+	}
+	// Labels and templates overlay independently: a child can relabel a
+	// retained layout or replace its template without redeclaring it.
+	maps.Copy(s.release.Layouts, m.Layouts)
+	if len(s.release.Layouts) == 0 {
+		s.release.Layouts = nil
+	}
+	// An empty value suppresses the owner's inherited menu declaration.
+	maps.Copy(s.release.Navigation, m.Navigation)
+	if len(s.release.Navigation) == 0 {
+		s.release.Navigation = nil
+	}
+	s.release.Digest = packageDigest(files, parentDigest)
+	for _, name := range slices.Sorted(maps.Keys(files)) {
+		data := files[name]
+		switch {
+		case strings.HasPrefix(name, "templates/"):
+			base := path.Base(name)
+			s.entries[base], s.owners[base] = string(data), owner
+		case strings.HasPrefix(name, "partials/"):
+			base := path.Base(name)
+			s.partials[base], s.partialOwners[base] = string(data), owner
+		case strings.HasPrefix(name, "locales/"):
+			if err := s.catalogs.Overlay(path.Base(name), data); err != nil {
+				return snapshot{}, err
+			}
+		}
+	}
+	for _, entry := range m.Entrypoints {
+		if _, ok := s.entries[entry+".html"]; !ok {
+			return snapshot{}, fmt.Errorf("declared entrypoint %q has no template", entry)
+		}
+	}
+	for name := range m.Assets {
+		s.urls[name] = assetURL(s.release.Reference, name)
+	}
+	return s, nil
+}
+
+func (r *Repository) writeRelease(root *os.Root, s snapshot) error {
+	dest := filepath.Join(s.release.ID, s.release.Version)
+	id := identity{ID: s.release.ID, Version: s.release.Version}
+	verifyExisting := func() error {
+		existing, err := loadInstalled(root, id, "", make(map[identity]bool))
+		if err != nil {
+			return err
+		}
+		if existing.release.Digest != s.release.Digest {
+			return errors.New("a different package is already installed with this theme id and version")
+		}
+		return nil
+	}
+	if _, err := root.Lstat(dest); err == nil {
+		return verifyExisting()
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	if err := root.MkdirAll(s.release.ID, 0o750); err != nil {
+		return err
+	}
+	parent, err := root.Lstat(s.release.ID)
+	if err != nil {
+		return err
+	}
+	if !parent.IsDir() {
+		return errors.New("theme release namespace must be a directory")
+	}
+	// The trusted repository's stage and destination are siblings. Readers see
+	// the release name only after all package files and its digest are staged.
+	stage, err := os.MkdirTemp(filepath.Join(r.dir, s.release.ID), ".install-")
+	if err != nil {
+		return err
+	}
+	stageName := filepath.Join(s.release.ID, filepath.Base(stage))
+	defer root.RemoveAll(stageName)
+	for name, data := range s.files {
+		file := filepath.Join(stageName, "package", filepath.FromSlash(name))
+		if err := root.MkdirAll(filepath.Dir(file), 0o750); err != nil {
+			return err
+		}
+		if err := root.WriteFile(file, data, 0o640); err != nil {
+			return err
+		}
+	}
+	if err := root.WriteFile(filepath.Join(stageName, "digest"), []byte(s.release.Digest), 0o640); err != nil {
+		return err
+	}
+	if err := os.Rename(stage, filepath.Join(r.dir, dest)); err != nil {
+		if _, statErr := root.Lstat(dest); statErr == nil {
+			return verifyExisting()
+		}
+		return err
+	}
+	return nil
+}

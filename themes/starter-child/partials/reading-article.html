@@ -1,0 +1,7 @@
+<article>
+  <h1>{{.Title}}</h1>
+  {{with .FeaturedImageURL}}
+    <img src="{{.}}" alt=""{{with $.FeaturedImageWidth}} width="{{.}}"{{end}}{{with $.FeaturedImageHeight}} height="{{.}}"{{end}} style="max-width:100%;height:auto">
+  {{end}}
+  {{renderBlocks .Blocks}}
+</article>

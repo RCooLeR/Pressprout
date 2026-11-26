@@ -1,0 +1,10 @@
+{
+  "key": "group_library",
+  "title": "Library fields",
+  "fields": [
+    {"key": "field_year", "name": "publication_year", "type": "number"},
+    {"key": "field_sections", "name": "sections", "type": "repeater", "sub_fields": [
+      {"key": "field_section_title", "name": "title", "type": "text"}
+    ]}
+  ]
+}

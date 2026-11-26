@@ -1,0 +1,661 @@
+# Live storage contracts in disposable Linux containers, including real dump/restore.
+[CmdletBinding()]
+param(
+    [ValidateSet('postgres','mysql','mariadb')]
+    [string[]]$Engine = @('postgres','mysql','mariadb'),
+    [ValidateSet('floor','current')]
+    [string]$Line = 'floor',
+    [string]$PreviousReleaseBinary,
+    [string]$CandidateReleaseBinary,
+    [switch]$SameSchemaRelease,
+    [switch]$ThemeReleaseRehearsal,
+    [ValidateRange(0,1000000)]
+    [int]$ScaleItems = 0,
+    [ValidateSet(5,100)]
+    [int]$ScaleTypes = 5,
+    [switch]$ProfileMySQLWrites,
+    [switch]$EnforceWriteBudgets,
+    [ValidatePattern('^Test[A-Za-z0-9]+$')]
+    [string[]]$UpgradeContract = @('TestStorageUpgrade','TestStorageV25Upgrade','TestStorageSearchProjectionPopulated','TestStorageRestoreGuard','TestStorageRestoreFinish','TestStorageModuleMigrations','TestEditorialMediaUpgrade','TestInlineImageUpgrade','TestArticleRedirectUpgrade','TestNavigationTermUpgrade','TestTaxonomyAliasUpgrade','TestTaxonomyTranslationsUpgrade','TestWordPressAttributionUpgrade','TestWordPressFeedIdentityUpgrade','TestImageIndexPolicyUpgrade','TestArticleExcerptUpgrade','TestSearchExcerptUpgrade','TestFormReceiptReviewUpgrade','TestModuleOverridesUpgrade','TestDiscussionUpgrade','TestVisitorDiscussionUpgrade','TestImageGalleryUpgrade','TestWordPressListUpgrade','TestImageDescriptionDowngradeAndRestoreChecks','TestSignInLimitPruneUpgrade','TestStickyPostUpgrade'),
+    [switch]$RestoredOnly,
+    [switch]$BackupOnly,
+    [switch]$DiscussionFeedOnly,
+    [switch]$AccountRecoveryOnly,
+    [switch]$ThemeManagementOnly,
+    [switch]$NetworkOnly,
+    [ValidateSet('TestMediaReferenceDraftContract','TestInlineImageRevisionContract','TestEditorialMediaContract','TestAssistantMediaContract','TestImageDescriptionContract','TestArticleReferenceDraftContract','TestArticleReferenceListContract','TestImageGalleryStorageContract','TestArticleSummariesContract','TestWordPressPostTargetsContract','TestWordPressTermAssignmentsContract','TestWordPressEnsureTermContract','TestArticleRedirectContract','TestArticleRedirectRemovalContract','TestArticleRedirectImportCheckpointContract','TestNotFoundReportContract','TestArticleRedirectDestinationsContract','TestSchemaImportContract','TestIdentityContract','TestAccountExportContract','TestAccountErasureContract','TestManagedSiteUserContract','TestEditorialWritingGuideContract','TestEditorialMCPContract','TestEditorialMCPArtworkContract','TestArticlePasswordContract','TestPasswordArticlePresentationContract','TestEditorialSEODraftContract','TestArticleSEOFocusContract','TestWordPressImportSEOFocusContract','TestSiteInstallationContract','TestReadingSettingsContract','TestPostsPageContract','TestSyndicationFeedContract','TestWordPressFeedReaderContract','TestWordPressFeedArchivePlan','TestScheduleContract','TestOutboxContract','TestPreviewContract','TestSEOContract','TestImageSitemapContract','TestMailContract','TestImageJobContract','TestRestoredMailContract','TestDownloadContract','TestDownloadTermsContract','TestDownloadStatisticsContract','TestPublicCacheContract','TestPublicReadQueryBudget','TestPublicSemanticSearchIndexContract','TestThemeFieldContract','TestFlexibleLayoutProjectionContract','TestRevisionFieldEditContract','TestSearchExcerptContract','TestThemeArticleLinksContract','TestTranslationContract','TestModuleActionContract','TestModuleProjectionContract','TestModuleStateContract','TestModulePackageIdentityContract','TestModuleRegistryGraphContract','TestPublicCollectionContract','TestTaxonomyContract','TestPublicFormContract','TestFormReceiptReviewAndPromotionContract','TestCustomRolesContract','TestTrashContract','TestNavigationContract','TestNavigationTermContract','TestTaxonomyAliasContract','TestTaxonomyTranslationsContract','TestWordPressAttributionContract','TestPublicModuleBlocksContract','TestModuleFieldBatchContract','TestDiscussionStorageContract','TestDiscussionPolicyContract','TestDiscussionSubmissionContract','TestPublicDiscussionFeedStorageContract','TestEditorialTypeFilterContract','TestEditorialReviewContract','TestEditorialCalendarContract','TestEditorialCampaignContract','TestPublicationWindowContract','TestMediaRightsContract','TestEditorialMediaExpiryContract','TestEditorialMediaImpactContract','TestSignInLimitPruneContract','TestReferenceUsageContract','TestQualityPolicyContract','TestContentQualityContract','TestContentQualityWorkContract','TestPinnedSectionsContract','TestSelectiveMediaReplacementContract','TestContentPromotionContract','TestContentPromotionFieldRolesContract')]
+    [string[]]$ServiceContract = @('TestMediaReferenceDraftContract','TestInlineImageRevisionContract','TestEditorialMediaContract','TestAssistantMediaContract','TestImageDescriptionContract','TestArticleReferenceDraftContract','TestArticleReferenceListContract','TestImageGalleryStorageContract','TestArticleSummariesContract','TestWordPressPostTargetsContract','TestWordPressTermAssignmentsContract','TestWordPressEnsureTermContract','TestArticleRedirectContract','TestArticleRedirectRemovalContract','TestArticleRedirectImportCheckpointContract','TestNotFoundReportContract','TestArticleRedirectDestinationsContract','TestSchemaImportContract','TestIdentityContract','TestAccountExportContract','TestAccountErasureContract','TestManagedSiteUserContract','TestEditorialWritingGuideContract','TestEditorialMCPContract','TestEditorialMCPArtworkContract','TestArticlePasswordContract','TestPasswordArticlePresentationContract','TestEditorialSEODraftContract','TestArticleSEOFocusContract','TestWordPressImportSEOFocusContract','TestSiteInstallationContract','TestReadingSettingsContract','TestPostsPageContract','TestSyndicationFeedContract','TestWordPressFeedReaderContract','TestWordPressFeedArchivePlan','TestScheduleContract','TestOutboxContract','TestPreviewContract','TestSEOContract','TestImageSitemapContract','TestMailContract','TestImageJobContract','TestRestoredMailContract','TestDownloadContract','TestDownloadTermsContract','TestDownloadStatisticsContract','TestPublicCacheContract','TestPublicReadQueryBudget','TestPublicSemanticSearchIndexContract','TestThemeFieldContract','TestFlexibleLayoutProjectionContract','TestRevisionFieldEditContract','TestSearchExcerptContract','TestThemeArticleLinksContract','TestTranslationContract','TestModuleActionContract','TestModuleProjectionContract','TestModuleStateContract','TestModulePackageIdentityContract','TestModuleRegistryGraphContract','TestPublicCollectionContract','TestTaxonomyContract','TestPublicFormContract','TestFormReceiptReviewAndPromotionContract','TestCustomRolesContract','TestTrashContract','TestNavigationContract','TestNavigationTermContract','TestTaxonomyAliasContract','TestTaxonomyTranslationsContract','TestWordPressAttributionContract','TestPublicModuleBlocksContract','TestModuleFieldBatchContract','TestDiscussionStorageContract','TestDiscussionPolicyContract','TestDiscussionSubmissionContract','TestPublicDiscussionFeedStorageContract','TestEditorialTypeFilterContract','TestEditorialReviewContract','TestEditorialCalendarContract','TestEditorialCampaignContract','TestPublicationWindowContract','TestMediaRightsContract','TestEditorialMediaExpiryContract','TestEditorialMediaImpactContract','TestSignInLimitPruneContract','TestReferenceUsageContract','TestQualityPolicyContract','TestContentQualityContract','TestContentQualityWorkContract','TestPinnedSectionsContract','TestSelectiveMediaReplacementContract','TestContentPromotionContract','TestContentPromotionFieldRolesContract')
+)
+
+$ErrorActionPreference = 'Stop'
+if ($EnforceWriteBudgets -and ($ScaleItems -lt 1 -or $ProfileMySQLWrites)) {
+    throw '-EnforceWriteBudgets requires an unprofiled scale run.'
+}
+if ($BackupOnly -and $ScaleItems -gt 0) { throw '-BackupOnly cannot be combined with a scale run.' }
+if ($DiscussionFeedOnly -and ($BackupOnly -or $ScaleItems -gt 0)) {
+    throw '-DiscussionFeedOnly cannot be combined with backup or scale runs.'
+}
+if ($RestoredOnly) {
+    if ($BackupOnly -or $DiscussionFeedOnly -or $ScaleItems -gt 0) {
+        throw '-RestoredOnly requires a dedicated functional recovery run.'
+    }
+    $UpgradeContract = @()
+}
+$previousReleaseOnly = $PSBoundParameters.ContainsKey('PreviousReleaseBinary')
+$useCandidate = $PSBoundParameters.ContainsKey('CandidateReleaseBinary')
+if ($ThemeReleaseRehearsal -and (-not $previousReleaseOnly -or -not $useCandidate -or $SameSchemaRelease)) {
+    throw '-ThemeReleaseRehearsal requires explicit schema 159 and 161 binaries with -PreviousReleaseBinary and -CandidateReleaseBinary.'
+}
+if ($AccountRecoveryOnly -and ($BackupOnly -or $DiscussionFeedOnly -or $RestoredOnly -or $previousReleaseOnly -or $ScaleItems -gt 0)) {
+    throw '-AccountRecoveryOnly requires a dedicated account recovery contract run.'
+}
+if ($ThemeManagementOnly -and ($BackupOnly -or $DiscussionFeedOnly -or $AccountRecoveryOnly -or $RestoredOnly -or $previousReleaseOnly -or $ScaleItems -gt 0)) {
+    throw '-ThemeManagementOnly requires a dedicated theme management contract run.'
+}
+if ($NetworkOnly -and ($BackupOnly -or $DiscussionFeedOnly -or $AccountRecoveryOnly -or $ThemeManagementOnly -or $RestoredOnly -or $previousReleaseOnly -or $ScaleItems -gt 0)) {
+    throw '-NetworkOnly requires a dedicated network contract run.'
+}
+$fullRun = $ScaleItems -eq 0 -and -not $BackupOnly -and -not $DiscussionFeedOnly -and -not $AccountRecoveryOnly -and -not $ThemeManagementOnly -and -not $NetworkOnly -and -not $previousReleaseOnly
+if ($useCandidate -and -not ($fullRun -or $previousReleaseOnly)) {
+    throw '-CandidateReleaseBinary requires a functional run with worker restart or an upgrade rehearsal.'
+}
+if ($SameSchemaRelease -and -not $previousReleaseOnly) {
+    throw '-SameSchemaRelease requires -PreviousReleaseBinary for the upgrade rehearsal.'
+}
+. (Join-Path $PSScriptRoot 'release-binary.ps1')
+if ($previousReleaseOnly) {
+    if ($BackupOnly -or $DiscussionFeedOnly -or $RestoredOnly -or $ScaleItems -gt 0 -or $ProfileMySQLWrites -or $EnforceWriteBudgets) {
+        throw '-PreviousReleaseBinary runs as its own disposable upgrade rehearsal.'
+    }
+    $previousRelease = Get-ReleaseBinary $PreviousReleaseBinary
+}
+if ($useCandidate) {
+    $candidateRelease = Get-ReleaseBinary $CandidateReleaseBinary
+    if ($previousReleaseOnly -and $candidateRelease.Hash -eq $previousRelease.Hash) {
+        throw 'The two executables must identify different builds.'
+    }
+    if ($fullRun -and $candidateRelease.Metadata -notmatch '(?m)^\s+build\s+CGO_ENABLED=0\s*$') {
+        throw 'The functional run requires a Linux candidate built with CGO_ENABLED=0 for the supported database images.'
+    }
+}
+$images = @{
+    floor = @{ postgres = 'postgres:17'; mysql = 'mysql:8.4'; mariadb = 'mariadb:11.4' }
+    current = @{ postgres = 'postgres:19-alpine'; mysql = 'mysql:9.7'; mariadb = 'mariadb:12.3' }
+}
+$envKeys = @('GOOS','GOARCH','CGO_ENABLED','POSTGRES_PASSWORD','MYSQL_ROOT_PASSWORD','PRESSPROUT_TEST_ENGINE',
+    'PRESSPROUT_TEST_DISPOSABLE','PRESSPROUT_TEST_DATABASE','PRESSPROUT_TEST_DSN','PRESSPROUT_TEST_RESTORED',
+    'PRESSPROUT_TEST_UPGRADE','PRESSPROUT_TEST_PRIVATE_FILES','PRESSPROUT_TEST_BACKUP_DSN','PRESSPROUT_TEST_BACKUP_FAILURE_DSN','PRESSPROUT_TEST_BACKUP_REPEAT_DSN',
+    'PRESSPROUT_TEST_ASSISTANT_MEDIA_SCALE',
+    'PRESSPROUT_TEST_RESOURCE_TOOLS_UPGRADE','PRESSPROUT_TEST_RESOURCE_TOOLS_PREDECESSOR','PRESSPROUT_TEST_DESTINATION_DSN',
+    'PRESSPROUT_SCALE_TYPES','PRESSPROUT_SCALE_ITEMS','PRESSPROUT_SCALE_MYSQL_PROFILE','PRESSPROUT_SCALE_ENFORCE_WRITES')
+$savedEnv = @{}
+foreach ($key in $envKeys) { $savedEnv[$key] = [Environment]::GetEnvironmentVariable($key) }
+$tempBase = if ($env:PRESSPROUT_TEST_ARTIFACT_DIR) { $env:PRESSPROUT_TEST_ARTIFACT_DIR } else { [IO.Path]::GetTempPath() }
+$buildDir = Join-Path $tempBase ('pressprout-tests-' + [guid]::NewGuid().ToString('N'))
+$storageBin = Join-Path $buildDir 'storage.test'
+$appBin = Join-Path $buildDir 'app.test'
+$httpBin = Join-Path $buildDir 'httpapi.test'
+$importBin = Join-Path $buildDir 'importer.test'
+$moduleBin = Join-Path $buildDir 'resourcetools.test'
+$mailBin = Join-Path $buildDir 'mail.test'
+$workerBin = Join-Path $buildDir 'pressprout-worker'
+$priorLoader = Join-Path $buildDir 'prior-ld.so'
+$priorLibc = Join-Path $buildDir 'libc.so.6'
+$failedContracts = [Collections.Generic.List[string]]::new()
+
+# Each independent contract owns at most two generated databases.
+function New-ContractDatabase([ValidateSet('ps_', 'up_')][string]$Prefix) {
+    $dbName = $Prefix + [guid]::NewGuid().ToString('N')
+    $create = if ($isPostgres) {
+        "createdb -U postgres $dbName"
+    } else {
+        "$auth && $client -uroot -e 'CREATE DATABASE $dbName'"
+    }
+    docker exec $containerID sh -ec $create | Out-Host
+    if ($LASTEXITCODE -ne 0) { throw "Could not create contract fixture for $imageName." }
+    $managedDatabases.Created++
+    return $dbName
+}
+
+function Invoke-ManagedDatabaseContract([string]$Binary, [string]$TestName, [switch]$Upgrade, [switch]$Pair, [switch]$Required) {
+    $owned = [Collections.Generic.List[string]]::new()
+    $previousDatabase = $env:PRESSPROUT_TEST_DATABASE
+    $previousDSN = $env:PRESSPROUT_TEST_DSN
+    $previousDestination = $env:PRESSPROUT_TEST_DESTINATION_DSN
+    $previousRestored = $env:PRESSPROUT_TEST_RESTORED
+    $previousUpgrade = $env:PRESSPROUT_TEST_UPGRADE
+    try {
+        if ($Pair) {
+            $destination = New-ContractDatabase 'ps_'
+            $owned.Add($destination)
+            $env:PRESSPROUT_TEST_DESTINATION_DSN = $dsnBase + $destination + $dsnSuffix
+        }
+        $prefix = if ($Upgrade) { 'up_' } else { 'ps_' }
+        $dbName = New-ContractDatabase $prefix
+        $owned.Add($dbName)
+        $env:PRESSPROUT_TEST_DATABASE = $dbName
+        $env:PRESSPROUT_TEST_DSN = $dsnBase + $dbName + $dsnSuffix
+        # Managed fixtures start empty even when invoked after shared restore
+        # checks. Their callers resume with the original restore mode.
+        $env:PRESSPROUT_TEST_RESTORED = '0'
+        $env:PRESSPROUT_TEST_UPGRADE = if ($Upgrade) { '1' } else { '0' }
+        if ($Required) { Invoke-ContractBinary $Binary $TestName -RequireAll }
+        else { Invoke-IndependentContract $Binary $TestName }
+    } finally {
+        $env:PRESSPROUT_TEST_DATABASE = $previousDatabase
+        $env:PRESSPROUT_TEST_DSN = $previousDSN
+        $env:PRESSPROUT_TEST_DESTINATION_DSN = $previousDestination
+        $env:PRESSPROUT_TEST_RESTORED = $previousRestored
+        $env:PRESSPROUT_TEST_UPGRADE = $previousUpgrade
+        $cleanupFailed = $false
+        foreach ($dbName in $owned) {
+            # Only names created successfully here qualify. Shared source,
+            # recovery and backup databases never enter this list.
+            if ($dbName -cnotmatch '^(ps_|up_)[a-f0-9]{32}$' -or $containerID -cnotmatch '^[a-f0-9]{64}$') {
+                throw 'Refusing to remove a database outside the disposable fixture.'
+            }
+            $drop = if ($isPostgres) { "dropdb -U postgres $dbName" }
+                else { "$auth && $client -uroot -e 'DROP DATABASE $dbName'" }
+            docker exec $containerID sh -ec $drop
+            if ($LASTEXITCODE -eq 0) { $managedDatabases.Removed++ }
+            else { $cleanupFailed = $true }
+        }
+        if ($cleanupFailed) { throw "Could not remove an independent fixture for $imageName." }
+    }
+}
+
+# The Alpine database image has musl. Stage a loader/libc pair from the
+# already-local Debian fixture for older dynamically linked Go executables.
+function Copy-PreviousReleaseRuntime {
+    $loaderPath = if ($env:GOARCH -eq 'amd64') { '/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2' } else { '/usr/lib/aarch64-linux-gnu/ld-linux-aarch64.so.1' }
+    $libcPath = if ($env:GOARCH -eq 'amd64') { '/usr/lib/x86_64-linux-gnu/libc.so.6' } else { '/usr/lib/aarch64-linux-gnu/libc.so.6' }
+    $runtimeContainer = docker run --rm --detach --pull never --network none --entrypoint sh postgres:17 -c 'sleep infinity'
+    if ($LASTEXITCODE -ne 0 -or $runtimeContainer -notmatch '^[a-f0-9]{64}$') { throw 'Could not prepare the local Debian loader fixture.' }
+    try {
+        docker cp "${runtimeContainer}:$loaderPath" $priorLoader
+        if ($LASTEXITCODE -ne 0) { throw 'Could not read the loader from the local Debian fixture.' }
+        docker cp "${runtimeContainer}:$libcPath" $priorLibc
+        if ($LASTEXITCODE -ne 0) { throw 'Could not read libc from the local Debian fixture.' }
+    } finally {
+        docker stop -t 3 $runtimeContainer | Out-Null
+    }
+    docker exec $containerID mkdir -p /tmp/prior-runtime
+    if ($LASTEXITCODE -ne 0) { throw 'Could not prepare the isolated runtime directory.' }
+    docker cp $priorLoader "${containerID}:/tmp/prior-runtime/ld.so"
+    if ($LASTEXITCODE -ne 0) { throw 'Could not stage the loader in the Alpine fixture.' }
+    docker cp $priorLibc "${containerID}:/tmp/prior-runtime/libc.so.6"
+    if ($LASTEXITCODE -ne 0) { throw 'Could not stage libc in the Alpine fixture.' }
+    docker exec $containerID chmod 755 /tmp/prior-runtime/ld.so
+    if ($LASTEXITCODE -ne 0) { throw 'Could not prepare the loader in the Alpine fixture.' }
+}
+
+function Invoke-ContractBinary([string]$Binary, [string]$TestName, [switch]$RequireAll) {
+    $envArgs = @()
+    foreach ($key in $envKeys) {
+        if ($key.StartsWith('PRESSPROUT_') -and [Environment]::GetEnvironmentVariable($key)) {
+            $envArgs += @('-e',$key)
+        }
+    }
+    $testArgs = @("/tmp/$Binary", "-test.run=^${TestName}$", '-test.v', '-test.timeout=45m')
+    if ($Binary -eq 'app.test') { $envArgs += @('-e','PRESSPROUT_TEST_TYPE_FILE=/tmp/resource-type.json') }
+    if ($TestName -eq 'TestBilingualPublicationWorkerRestart') {
+        $envArgs += @('-e','PRESSPROUT_TEST_WORKER_CLI=/tmp/pressprout-worker')
+        if ($useCandidate) { $envArgs += @('-e',"PRESSPROUT_TEST_WORKER_CLI_SHA256=$($candidateRelease.Hash)") }
+    }
+    if ($TestName -in @('TestPreviousReleaseUpgradeContract', 'TestPreviousReleaseThemeUpgradeAndBackup')) {
+        $envArgs += @('-e','PRESSPROUT_TEST_PREVIOUS_RELEASE_CLI=/tmp/pressprout-prior',
+            '-e','PRESSPROUT_TEST_CURRENT_RELEASE_CLI=/tmp/pressprout-worker',
+            '-e',"PRESSPROUT_TEST_PREVIOUS_RELEASE_SHA256=$($previousRelease.Hash)")
+        if ($useCandidate) { $envArgs += @('-e',"PRESSPROUT_TEST_CURRENT_RELEASE_SHA256=$($candidateRelease.Hash)") }
+        if ($SameSchemaRelease) { $envArgs += @('-e','PRESSPROUT_TEST_SAME_SCHEMA_RELEASE=1') }
+        if ($stagePriorRuntime) { $envArgs += @('-e','PRESSPROUT_TEST_PREVIOUS_RELEASE_LOADER=/tmp/prior-runtime/ld.so') }
+    }
+    if ($TestName -eq 'TestPublicSite') {
+        $envArgs += @(
+            '-e','PRESSPROUT_TEST_ARCHIVE_THEMES=/tmp/pressprout-archive-themes',
+            '-e','PRESSPROUT_TEST_NAVIGATION_THEME=/tmp/pressprout-navigation-theme',
+            '-e','PRESSPROUT_TEST_WORDPRESS_FIXTURES=/tmp/wordpress'
+        )
+    }
+    if ($Binary -eq 'importer.test') { $envArgs += @('-e','PRESSPROUT_TEST_ACF_FIXTURES=/tmp/wordpress') }
+    $output = @(docker exec @envArgs $containerID @testArgs)
+    $exitCode = $LASTEXITCODE
+    $output | ForEach-Object { Write-Host $_ }
+    if ($exitCode -ne 0 -or -not ($output -match "^--- PASS: ${TestName} \(") -or
+        (($RequireAll -or $AccountRecoveryOnly -or $ThemeManagementOnly -or $NetworkOnly) -and ($output -match '^\s*--- SKIP:'))) {
+        throw "$TestName did not pass for $imageName."
+    }
+}
+
+# Each caller provisions an independent database. Record an isolated failure
+# so the remaining fixtures still run, then fail the overall suite at the end.
+function Invoke-IndependentContract([string]$Binary, [string]$TestName) {
+    try {
+        Invoke-ContractBinary $Binary $TestName
+    } catch {
+        $failedContracts.Add("$TestName ($imageName)")
+        Write-Warning $_.Exception.Message
+    }
+}
+
+function Invoke-BackupCLIContract([string]$TestName = 'TestBackupCLIContract') {
+    $databases = @('pressprout_bundle_source','pressprout_bundle_restore','pressprout_bundle_repeat')
+    if ($TestName -eq 'TestBackupCLIContract') { $databases += 'pressprout_bundle_failure' }
+    foreach ($backupDB in $databases) {
+        $createBackup = if ($isPostgres) {
+            "createdb -U postgres $backupDB"
+        } else {
+            "$auth && $client -h 127.0.0.1 -uroot -e 'CREATE DATABASE $backupDB'"
+        }
+        docker exec $containerID sh -ec $createBackup
+        if ($LASTEXITCODE -ne 0) { throw "Could not create backup fixture for $imageName." }
+    }
+    $env:PRESSPROUT_TEST_DSN = $dsnBase + 'pressprout_bundle_source' + $dsnSuffix
+    $env:PRESSPROUT_TEST_BACKUP_DSN = $dsnBase + 'pressprout_bundle_restore' + $dsnSuffix
+    if ($TestName -eq 'TestBackupCLIContract') {
+        $env:PRESSPROUT_TEST_BACKUP_FAILURE_DSN = $dsnBase + 'pressprout_bundle_failure' + $dsnSuffix
+    }
+    $env:PRESSPROUT_TEST_BACKUP_REPEAT_DSN = $dsnBase + 'pressprout_bundle_repeat' + $dsnSuffix
+    Invoke-ContractBinary app.test $TestName
+}
+
+try {
+    [void][IO.Directory]::CreateDirectory($buildDir)
+    $env:GOOS = 'linux'
+    $env:GOARCH = docker version --format '{{.Server.Arch}}'
+    if ($LASTEXITCODE -ne 0 -or $env:GOARCH -notin @('amd64','arm64')) { throw 'A local amd64 or arm64 Linux Docker server is required.' }
+    if ($previousReleaseOnly -and $previousRelease.Metadata -notmatch "(?m)^\s+build\s+GOARCH=$env:GOARCH\s*$") {
+        throw 'The supplied Linux binary architecture must match the local Docker server.'
+    }
+    $env:CGO_ENABLED = '0'
+    if (-not $BackupOnly -and -not $previousReleaseOnly) {
+        go test -c -o $storageBin ./internal/storage
+        if ($LASTEXITCODE -ne 0) { throw 'Storage test build failed.' }
+    }
+    if (-not $ThemeManagementOnly) {
+        go test -c -o $appBin ./internal/app
+        if ($LASTEXITCODE -ne 0) { throw 'CLI test build failed.' }
+    }
+    if ($fullRun -or $ThemeManagementOnly -or $NetworkOnly) {
+        go test -c -o $httpBin ./internal/httpapi
+        if ($LASTEXITCODE -ne 0) { throw 'Editorial HTTP test build failed.' }
+    }
+    if ($fullRun) {
+        go test -c -o $importBin ./internal/importer
+        if ($LASTEXITCODE -ne 0) { throw 'Importer test build failed.' }
+        go test -c -o $moduleBin ./internal/modules/resourcetools
+        if ($LASTEXITCODE -ne 0) { throw 'Resource Tools test build failed.' }
+        if ($Engine -contains 'postgres') {
+            go test -c -o $mailBin ./internal/mail
+            if ($LASTEXITCODE -ne 0) { throw 'Mail worker test build failed.' }
+        }
+    }
+    if ($useCandidate) {
+        if ($candidateRelease.Metadata -notmatch "(?m)^\s+build\s+GOARCH=$env:GOARCH\s*$") { throw 'The candidate binary does not match the Docker server architecture.' }
+        # Only the private staging copy belongs to the harness cleanup.
+        Copy-Item -LiteralPath $candidateRelease.Path -Destination $workerBin
+    } elseif ($fullRun -or $previousReleaseOnly) {
+        go build -o $workerBin ./cmd/pressprout
+        if ($LASTEXITCODE -ne 0) { throw 'Current Pressprout CLI build failed.' }
+    }
+
+    foreach ($databaseEngine in $Engine) {
+        $imageName = $images[$Line][$databaseEngine]
+        $glibcBuild = '(?m)^\s+build\s+CGO_ENABLED=1\s*$'
+        $stagePriorRuntime = $previousReleaseOnly -and $imageName.EndsWith('-alpine') -and
+            ($previousRelease.Metadata -match $glibcBuild -or ($useCandidate -and $candidateRelease.Metadata -match $glibcBuild))
+        $containerID = $null
+        $managedDatabases = @{Created = 0; Removed = 0}
+        $credential = [guid]::NewGuid().ToString('N')
+        $fixtureDB = 'ps_' + [guid]::NewGuid().ToString('N')
+        $env:PRESSPROUT_TEST_ENGINE = $databaseEngine
+        $env:PRESSPROUT_TEST_DISPOSABLE = '1'
+        $env:PRESSPROUT_TEST_DATABASE = $fixtureDB
+        $env:PRESSPROUT_TEST_RESTORED = '0'
+        $env:PRESSPROUT_TEST_UPGRADE = '0'
+        $isPostgres = $databaseEngine -eq 'postgres'
+        if ($isPostgres) {
+            $env:POSTGRES_PASSWORD = $credential
+            $imageArgs = @('-e','POSTGRES_PASSWORD','-e',"POSTGRES_DB=$fixtureDB")
+            $probe = "pg_isready -q -h 127.0.0.1 -U postgres -d $fixtureDB"
+            $dsnBase = "postgres://postgres:${credential}@127.0.0.1:5432/"
+            $dsnSuffix = '?sslmode=disable'
+            $createRestored = 'createdb -U postgres pressprout_restore'
+            $restore = "pg_dump -U postgres -Fc -f /tmp/pressprout.dump $fixtureDB && createdb -U postgres pressprout_restore && pg_restore --exit-on-error -U postgres -d pressprout_restore /tmp/pressprout.dump"
+        } else {
+            $env:MYSQL_ROOT_PASSWORD = $credential
+            $imageArgs = @('-e','MYSQL_ROOT_PASSWORD','-e',"MYSQL_DATABASE=$fixtureDB")
+            $dsnBase = "root:${credential}@tcp(127.0.0.1:3306)/"
+            $dsnSuffix = ''
+            $client = 'mysql'
+            $dump = 'mysqldump --no-tablespaces --set-gtid-purged=OFF'
+            if ($databaseEngine -eq 'mariadb') {
+                # These client commands run inside the disposable isolated
+                # container only. Suppress its transient self-signed TLS.
+                $client = 'mariadb --disable-ssl'
+                $dump = 'mariadb-dump --disable-ssl'
+            }
+            $auth = 'export MYSQL_PWD="$MYSQL_ROOT_PASSWORD"'
+            $probe = "$auth && $client -h 127.0.0.1 -uroot -N -e 'SELECT 1' $fixtureDB"
+            $createRestored = "$auth && $client -uroot -e 'CREATE DATABASE pressprout_restore'"
+            $restore = "$createRestored && $dump --single-transaction -uroot $fixtureDB > /tmp/pressprout.sql && $client -uroot pressprout_restore < /tmp/pressprout.sql"
+        }
+        try {
+            Write-Host "Starting disposable $imageName"
+            if ($previousReleaseOnly) { $imageArgs += @('--pull','never') }
+            $containerID = docker run --rm --detach --network none @imageArgs $imageName
+            if ($LASTEXITCODE -ne 0 -or $containerID -notmatch '^[a-f0-9]{64}$') { throw "Could not launch $imageName." }
+            if (-not $BackupOnly -and -not $previousReleaseOnly) {
+                docker cp $storageBin "${containerID}:/tmp/storage.test"
+                if ($LASTEXITCODE -ne 0) { throw 'Could not copy storage test binary.' }
+                docker exec $containerID chmod 755 /tmp/storage.test
+                if ($LASTEXITCODE -ne 0) { throw 'Could not prepare test binaries.' }
+            }
+            if (-not $ThemeManagementOnly) {
+                docker cp $appBin "${containerID}:/tmp/app.test"
+                if ($LASTEXITCODE -ne 0) { throw 'Could not copy CLI test binary.' }
+                docker exec $containerID chmod 755 /tmp/app.test
+                if ($LASTEXITCODE -ne 0) { throw 'Could not prepare CLI test binary.' }
+            }
+            if ($previousReleaseOnly) {
+                docker cp $previousRelease.Path "${containerID}:/tmp/pressprout-prior"
+                if ($LASTEXITCODE -ne 0) { throw 'Could not copy the supplied prior CLI.' }
+                docker cp $workerBin "${containerID}:/tmp/pressprout-worker"
+                if ($LASTEXITCODE -ne 0) { throw 'Could not copy the current CLI.' }
+                docker exec $containerID chmod 755 /tmp/pressprout-prior /tmp/pressprout-worker
+                if ($LASTEXITCODE -ne 0) { throw 'Could not prepare the rehearsal binaries.' }
+                if ($stagePriorRuntime) { Copy-PreviousReleaseRuntime }
+            }
+            if ($fullRun -or $ThemeManagementOnly -or $NetworkOnly) {
+                docker cp $httpBin "${containerID}:/tmp/httpapi.test"
+                if ($LASTEXITCODE -ne 0) { throw 'Could not copy HTTP test binary.' }
+                docker exec $containerID chmod 755 /tmp/httpapi.test
+                if ($LASTEXITCODE -ne 0) { throw 'Could not prepare HTTP test binary.' }
+            }
+            if ($fullRun) {
+                docker cp $workerBin "${containerID}:/tmp/pressprout-worker"
+                if ($LASTEXITCODE -ne 0) { throw 'Could not copy worker CLI.' }
+                docker exec $containerID chmod 755 /tmp/pressprout-worker
+                if ($LASTEXITCODE -ne 0) { throw 'Could not prepare worker CLI.' }
+                docker cp testdata/resource-type.json "${containerID}:/tmp/resource-type.json"
+                if ($LASTEXITCODE -ne 0) { throw 'Could not copy type definition fixture.' }
+                docker cp $importBin "${containerID}:/tmp/importer.test"
+                if ($LASTEXITCODE -ne 0) { throw 'Could not copy importer test binary.' }
+                docker cp testdata/wordpress "${containerID}:/tmp/wordpress"
+                if ($LASTEXITCODE -ne 0) { throw 'Could not copy synthetic import fixtures.' }
+                docker cp themes "${containerID}:/tmp/pressprout-archive-themes"
+                if ($LASTEXITCODE -ne 0) { throw 'Could not copy the example theme releases.' }
+                docker cp testdata/theme-navigation "${containerID}:/tmp/pressprout-navigation-theme"
+                if ($LASTEXITCODE -ne 0) { throw 'Could not copy the navigation theme fixture.' }
+                docker exec $containerID chmod 755 /tmp/importer.test
+                if ($LASTEXITCODE -ne 0) { throw 'Could not prepare service test binaries.' }
+                docker cp $moduleBin "${containerID}:/tmp/resourcetools.test"
+                if ($LASTEXITCODE -ne 0) { throw 'Could not copy Resource Tools test binary.' }
+                docker exec $containerID chmod 755 /tmp/resourcetools.test
+                if ($LASTEXITCODE -ne 0) { throw 'Could not prepare Resource Tools test binary.' }
+                if ($isPostgres) {
+                    docker cp $mailBin "${containerID}:/tmp/mail.test"
+                    if ($LASTEXITCODE -ne 0) { throw 'Could not copy mail worker test binary.' }
+                    docker exec $containerID chmod 755 /tmp/mail.test
+                    if ($LASTEXITCODE -ne 0) { throw 'Could not prepare mail worker test binary.' }
+                }
+            }
+            $deadline = [datetime]::UtcNow.AddMinutes(3)
+            do {
+                docker exec $containerID sh -ec $probe *> $null
+                if ($LASTEXITCODE -eq 0) { break }
+                # An auto-removed server cannot become ready on a later poll.
+                # Report its exit separately from a slow database startup.
+                $running = docker inspect --format '{{.State.Running}}' $containerID 2>$null
+                if ($LASTEXITCODE -eq 0 -and $running -eq 'false') {
+                    throw "Disposable $imageName exited before the database became ready."
+                }
+                if ($LASTEXITCODE -ne 0) {
+                    throw "Docker could no longer inspect the disposable $imageName during startup."
+                }
+                if ([datetime]::UtcNow -ge $deadline) { throw "Database readiness timed out for $imageName." }
+                Start-Sleep -Milliseconds 500
+            } while ($true)
+            if ($previousReleaseOnly) {
+                if ($ThemeReleaseRehearsal) {
+                    Invoke-BackupCLIContract TestPreviousReleaseThemeUpgradeAndBackup
+                    continue
+                }
+                $env:PRESSPROUT_TEST_DSN = $dsnBase + $fixtureDB + $dsnSuffix
+                Invoke-IndependentContract app.test TestPreviousReleaseUpgradeContract
+                continue
+            }
+            if ($BackupOnly) {
+                Invoke-BackupCLIContract
+                continue
+            }
+            if ($DiscussionFeedOnly) {
+                $env:PRESSPROUT_TEST_DSN = $dsnBase + $fixtureDB + $dsnSuffix
+                Invoke-ContractBinary storage.test TestPublicDiscussionFeedStorageContract
+                Invoke-ManagedDatabaseContract app.test TestSiteDiscussionFeedContract -Required
+                continue
+            }
+            if ($AccountRecoveryOnly) {
+                $version = if ($isPostgres) { "psql -U postgres -Atc 'SHOW server_version'" }
+                    else { "$auth && $client -uroot -N -e 'SELECT VERSION()'" }
+                docker exec $containerID sh -ec $version
+                if ($LASTEXITCODE -ne 0) { throw "Could not identify the server version for $imageName." }
+                Invoke-ManagedDatabaseContract storage.test TestPasswordRecoveryContract
+                Invoke-ManagedDatabaseContract storage.test TestPasswordRecoveryRestoreContract
+                Invoke-ManagedDatabaseContract app.test TestPasswordRecoveryHTTPAndSMTPContract
+                continue
+            }
+            if ($ThemeManagementOnly) {
+                $version = if ($isPostgres) { "psql -U postgres -Atc 'SHOW server_version'" }
+                    else { "$auth && $client -uroot -N -e 'SELECT VERSION()'" }
+                docker exec $containerID sh -ec $version
+                if ($LASTEXITCODE -ne 0) { throw "Could not identify the server version for $imageName." }
+                Invoke-ManagedDatabaseContract storage.test TestManagedThemeActivationContract
+                Invoke-ManagedDatabaseContract httpapi.test TestThemeManagementHTTPContract
+                continue
+            }
+            if ($NetworkOnly) {
+                Invoke-ManagedDatabaseContract storage.test TestNetworkDirectoryContract -Required
+                Invoke-ManagedDatabaseContract storage.test TestNetworkProvisionContract -Required
+                Invoke-ManagedDatabaseContract httpapi.test TestNetworkDirectoryHTTPContract -Required
+                Invoke-ManagedDatabaseContract storage.test TestFederatedIdentityContract -Required
+                Invoke-ManagedDatabaseContract httpapi.test TestFederatedSignInHTTPContract -Required
+                Invoke-ManagedDatabaseContract app.test TestNetworkProvisionCLIContract -Pair -Required
+                continue
+            }
+            $env:PRESSPROUT_TEST_DSN = $dsnBase + $fixtureDB + $dsnSuffix
+            if ($ScaleItems -gt 0) {
+                $env:PRESSPROUT_SCALE_ENFORCE_WRITES = if ($EnforceWriteBudgets) { '1' } else { '0' }
+                $env:PRESSPROUT_SCALE_TYPES = "$ScaleTypes"
+                $env:PRESSPROUT_SCALE_ITEMS = "$ScaleItems"
+                $env:PRESSPROUT_SCALE_MYSQL_PROFILE = if ($ProfileMySQLWrites -and $databaseEngine -eq 'mysql') { '1' } else { '0' }
+                Invoke-ContractBinary storage.test TestStorageScale
+            } else {
+                $env:PRESSPROUT_TEST_UPGRADE = '1'
+                foreach ($upgradeTest in $UpgradeContract) {
+                    Invoke-ManagedDatabaseContract storage.test $upgradeTest -Upgrade
+                }
+                $env:PRESSPROUT_TEST_UPGRADE = '0'
+                $env:PRESSPROUT_TEST_DSN = $dsnBase + $fixtureDB + $dsnSuffix
+                $env:PRESSPROUT_TEST_DATABASE = $fixtureDB
+                Invoke-ContractBinary storage.test TestStorageContract
+                if (-not $RestoredOnly) {
+                    foreach ($serviceTest in $ServiceContract) {
+                        Invoke-ManagedDatabaseContract storage.test $serviceTest
+                    }
+                    if ($env:PRESSPROUT_TEST_ASSISTANT_MEDIA_SCALE -eq '1') {
+                        Invoke-ManagedDatabaseContract storage.test TestAssistantMediaCandidatePlans -Required
+                        Invoke-ManagedDatabaseContract storage.test TestImageDescriptionSearchPlans -Required
+                    }
+                    Invoke-ManagedDatabaseContract httpapi.test TestEditorialReviewHTTPContract
+                    Invoke-ManagedDatabaseContract httpapi.test TestSiteUsersHTTPContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestManagedThemeActivationContract -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestThemeManagementHTTPContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestNewsSitemapContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestNewsSitemapShardCapacity -Required
+                    Invoke-ManagedDatabaseContract storage.test TestDownloadTransferLimitMigrationContract -Required
+                    Invoke-ManagedDatabaseContract app.test TestNewsPublishingSEOContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestSiteOptionPagesContract -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestSiteOptionPagesHTTPContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestPatternRedirectContract -Required
+                    Invoke-ManagedDatabaseContract app.test TestPatternRedirectHTTPAndCLIContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestPatternRedirectMigrationContract -Required
+                    Invoke-ManagedDatabaseContract app.test TestDownloadBundleContract -Required
+                    Invoke-ManagedDatabaseContract app.test TestMailFailureAlertsContract -Required
+                    Invoke-ManagedDatabaseContract app.test TestDownloadAccountQuotaHTTPAndCLIContract -Required
+                    Invoke-ManagedDatabaseContract app.test TestDownloadPackagePasswordHTTPAndCLIContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestDownloadPackagePasswordMigrationContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestTaxonomyFieldsContract -Required
+                    Invoke-ManagedDatabaseContract app.test TestTaxonomyFieldEditionsCLIAndHTTPContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestUserFieldsContract -Required
+                    Invoke-ManagedDatabaseContract app.test TestUserFieldEditionsCLIAndHTTPContract -Required
+                    Invoke-ManagedDatabaseContract app.test TestFieldRowBlockContract -Required
+                    Invoke-ManagedDatabaseContract app.test TestArticleLanguageFallbackHTTPContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestFieldRowBlockMigrationContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestFieldRowSearchContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestFieldColorContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestFieldColorMigrationContract -Required
+                    Invoke-ManagedDatabaseContract app.test TestWordPressEventFeedHTTPAndCLIContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestWordPressEventFeedDowngradeGuard -Upgrade -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestEditorialProviderDiagnosticsHTTPContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestNetworkDirectoryContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestNetworkProvisionContract -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestNetworkDirectoryHTTPContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestFederatedIdentityContract -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestFederatedSignInHTTPContract -Required
+                    Invoke-ManagedDatabaseContract app.test TestNetworkProvisionCLIContract -Pair -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestEditorialMediaRightsHTTPContract -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestEditorialWritingGuideHTTPContract -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestEditorialWritingGuideLocaleHTTPContract -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestExternalEditorialHTTPContract -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestExternalEditorialArtworkHTTPContract -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestEditorialSEODraftHTTPContract -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestArticleSEOFocusHTTPContract -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestReadingSettingsHTTPContract -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestReadingSiteProfileHTTPContract -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestFormSubmissionHTTPContract -Required
+                    Invoke-ManagedDatabaseContract app.test TestFormNotificationCLIAndHTTPContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestFormNotificationMigrationContract -Required
+                    Invoke-ManagedDatabaseContract app.test TestSiteInitCLIContract -Required
+                    Invoke-ManagedDatabaseContract app.test TestCustomBlockHTTPIntegration -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestEditorialAIHTTPContract
+                    Invoke-ManagedDatabaseContract httpapi.test TestEditorialRichTextHTTPContract
+                    Invoke-ManagedDatabaseContract httpapi.test TestSavedAIInsertionHTTPContract
+                    Invoke-ManagedDatabaseContract httpapi.test TestClassicImageReviewHTTPContract -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestEditorialAIComposeHTTPContract
+                    Invoke-ManagedDatabaseContract httpapi.test TestPrivateMediaPreviewHTTPContract
+                    Invoke-ManagedDatabaseContract httpapi.test TestImageGenerationHTTPContract
+                    Invoke-ManagedDatabaseContract httpapi.test TestAIMediaHTTPContract
+                    Invoke-ManagedDatabaseContract app.test TestArticlePasswordPublicContract -Required
+                    Invoke-ManagedDatabaseContract app.test TestImageSitemapPublicationContract
+                    Invoke-ManagedDatabaseContract app.test TestPublicBreadcrumbs
+                    Invoke-ManagedDatabaseContract app.test TestSelfAccountExportHTTPContract
+                    Invoke-ManagedDatabaseContract storage.test TestPasswordRecoveryContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestPasswordRecoveryRestoreContract -Required
+                    Invoke-ManagedDatabaseContract app.test TestPasswordRecoveryHTTPAndSMTPContract -Required
+                    Invoke-ManagedDatabaseContract app.test TestAccountErasureCLIContract
+                    foreach ($editorialTest in @('TestScheduledPublicationHTTPContract','TestQualitySweepCLIContract','TestChangedQualitySweepCLIContract','TestWordPressClassicReviewContract','TestACFBodyReviewContract')) {
+                        Invoke-ManagedDatabaseContract app.test $editorialTest
+                    }
+                    # Exercise each transfer across its own pair of installations.
+                    foreach ($transferTest in @('TestContentPackageCLIContract','TestContentSyndicationCLIContract')) {
+                        Invoke-ManagedDatabaseContract app.test $transferTest -Pair
+                    }
+                    foreach ($predecessorVersion in @('1.1.0','1.2.0')) {
+                        $env:PRESSPROUT_TEST_RESOURCE_TOOLS_PREDECESSOR = $predecessorVersion
+                        foreach ($predecessorState in @('enabled','disabled')) {
+                            $env:PRESSPROUT_TEST_RESOURCE_TOOLS_UPGRADE = $predecessorState
+                            Invoke-ManagedDatabaseContract resourcetools.test TestResourceToolsPackageUpgrade -Required
+                        }
+                    }
+                    $env:PRESSPROUT_TEST_RESOURCE_TOOLS_UPGRADE = $null
+                    $env:PRESSPROUT_TEST_RESOURCE_TOOLS_PREDECESSOR = $null
+                }
+                $env:PRESSPROUT_TEST_DSN = $dsnBase + $fixtureDB + $dsnSuffix
+                $env:PRESSPROUT_TEST_DATABASE = $fixtureDB
+                $env:PRESSPROUT_TEST_PRIVATE_FILES = '/tmp/pressprout-private-source'
+                Invoke-ContractBinary app.test TestSeedPrivateRestore
+            }
+            $env:PRESSPROUT_TEST_BACKUP_DSN = $dsnBase + 'pressprout_restore' + $dsnSuffix
+            if ($ScaleItems -gt 0) {
+                docker exec $containerID sh -ec $createRestored
+                if ($LASTEXITCODE -ne 0) { throw "Could not create scale restore target for $imageName." }
+                Invoke-ContractBinary app.test TestScaleBackupCLI
+            } else {
+                $restoreTimer = [Diagnostics.Stopwatch]::StartNew()
+                docker exec $containerID sh -ec $restore
+                if ($LASTEXITCODE -ne 0) { throw "Backup or restore failed for $imageName." }
+                Write-Host ("Native dump and restore took {0:N1}s" -f $restoreTimer.Elapsed.TotalSeconds)
+            }
+            $env:PRESSPROUT_TEST_DSN = $dsnBase + 'pressprout_restore' + $dsnSuffix
+            $env:PRESSPROUT_TEST_RESTORED = '1'
+            $env:PRESSPROUT_TEST_DATABASE = 'pressprout_restore'
+            if ($ScaleItems -gt 0) {
+                Invoke-ContractBinary storage.test TestStorageScaleRestored
+            } else {
+                # Restore the filesystem backup to a distinct location so the
+                # verifier cannot accidentally succeed using the original files.
+                docker exec $containerID cp -a /tmp/pressprout-private-source /tmp/pressprout-private-restored
+                if ($LASTEXITCODE -ne 0) { throw 'Could not restore the private files fixture.' }
+                $env:PRESSPROUT_TEST_PRIVATE_FILES = '/tmp/pressprout-private-restored'
+                Invoke-ContractBinary app.test TestVerifyPrivateRestored
+                Invoke-ContractBinary storage.test TestStorageRestored
+                Invoke-ContractBinary app.test TestStorageDemo
+                Invoke-IndependentContract app.test TestPublicSite
+                Invoke-ContractBinary app.test TestAdminSite
+                Invoke-ContractBinary app.test TestModuleLifecycleCLI
+                Invoke-ContractBinary app.test TestModuleBlocksCLIContract
+                Invoke-ContractBinary app.test TestModuleFieldsCLIContract
+                Invoke-ContractBinary app.test TestRevisionHistoryContract
+                # The bilingual timeline holds a journal lock to stop a real
+                # worker between the durable lease and its first journal write.
+                Invoke-ContractBinary app.test TestBilingualPublicationWorkerRestart
+                Invoke-ContractBinary importer.test TestACFNestedDatabaseContract
+                Invoke-ContractBinary importer.test TestACFGalleryDatabaseContract
+                Invoke-ContractBinary importer.test TestACFPostObjectDatabaseContract
+                Invoke-ContractBinary importer.test TestCrossTemplatePostObjectCycleDatabaseContract
+                Invoke-ContractBinary importer.test TestACFReferenceListDatabaseContract
+                Invoke-ContractBinary importer.test TestACFPostTaxonomyDatabaseContract
+                Invoke-ContractBinary app.test TestMediaContract
+                Invoke-ContractBinary app.test TestWordPressUploadsCLIContract
+                Invoke-ContractBinary app.test TestWordPressTaxonomyCLIContract
+                Invoke-ContractBinary app.test TestWordPressBilingualTermCLIContract
+                Invoke-ContractBinary app.test TestWordPressAttributionCLIContract
+                Invoke-ContractBinary app.test TestWordPressDiscussionCLIContract
+                Invoke-ContractBinary app.test TestVisitorDiscussionContract
+                Invoke-ContractBinary app.test TestWordPressSEOImportContract
+                Invoke-ContractBinary app.test TestWordPressListImportContract
+                Invoke-ContractBinary app.test TestWordPressRedirectCSVContract
+                Invoke-ContractBinary app.test TestNotFoundMonitorCLIContract
+                Invoke-ContractBinary app.test TestNotFoundCSVExportContract
+                Invoke-ContractBinary app.test TestTaxonomyAliasOperatorContract
+                Invoke-ContractBinary app.test TestTaxonomyTranslationOperatorContract
+                Invoke-ContractBinary app.test TestFeaturedImagePublicationContract
+                Invoke-ContractBinary app.test TestInlineImagePublicationContract
+                Invoke-ContractBinary app.test TestImageGalleryPublicationContract
+                Invoke-ContractBinary app.test TestMailOperatorContract
+                Invoke-ContractBinary app.test TestDownloadStatisticsHTTPAndCLIContract
+                Invoke-ManagedDatabaseContract app.test TestDownloadTransferQuotaContract -Required
+                Invoke-ManagedDatabaseContract app.test TestDownloadS3MirrorContract -Required
+                Invoke-ManagedDatabaseContract app.test TestMailRoutingCLIContract -Required
+                if ($isPostgres) { Invoke-ManagedDatabaseContract mail.test TestPostmarkWorkerContract -Required }
+                Invoke-ManagedDatabaseContract app.test TestSiteDiscussionFeedContract -Required
+                Invoke-BackupCLIContract
+            }
+        } finally {
+            if ($managedDatabases.Created -gt 0) {
+                Write-Host "Independent databases for ${imageName}: created=$($managedDatabases.Created) removed=$($managedDatabases.Removed)"
+            }
+            if ($containerID -match '^[a-f0-9]{64}$') { docker stop -t 3 $containerID | Out-Null }
+        }
+    }
+    if ($failedContracts.Count -gt 0) {
+        throw ("Independent storage contracts failed: " + ($failedContracts -join ', '))
+    }
+} finally {
+    foreach ($key in $envKeys) { [Environment]::SetEnvironmentVariable($key, $savedEnv[$key], 'Process') }
+    foreach ($testBinary in @($storageBin,$appBin,$httpBin,$importBin,$moduleBin,$mailBin,$workerBin,$priorLoader,$priorLibc)) {
+        if ([IO.File]::Exists($testBinary)) { [IO.File]::Delete($testBinary) }
+    }
+    if ([IO.Directory]::Exists($buildDir)) { [IO.Directory]::Delete($buildDir) }
+}

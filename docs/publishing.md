@@ -6,7 +6,7 @@ This document defines the editorial contract for the first bilingual resource li
 
 ## Identity, revisions and composable state
 
-A localized article has a stable `content_items` ID. Its translations share a `translation_group_id`, with at most one item per site, group and locale. Each type stores immutable snapshots in `ct_<type_id>_articles` and their field values in `ct_<type_id>_metadata`. The snapshot key is `(content_id, revision)`. Metadata references the complete key. Names, slugs and labels do not determine physical table names.
+A localized article has a stable `content_items` ID. Its translations share a `translation_group_id`, with at most one item per site, group and locale. All types store immutable snapshots in `article_revisions`, keyed by `(content_id, revision)`. Each snapshot pins its type schema and includes the complete versioned JSON field document. The public field index is derived from the selected snapshot.
 
 Do not represent the workflow with one mutually exclusive status. An item can simultaneously have a public revision, a newer draft and a scheduled revision. The following facts remain distinct.
 
@@ -24,9 +24,19 @@ Saving a draft creates a complete immutable revision after authorization and sch
 
 Restoring historical content creates a new draft revision from that snapshot. It retains provenance and must validate against its retained schema or pass a documented migration. Publishing that restored draft is a separate authorized action. Restoring from trash does not automatically republish or reactivate an old schedule.
 
+In the publishing desk, opening Revision history lets an editor compare a saved snapshot with the current draft or another retained revision. The comparison shows both titles, slugs, layouts and schema versions. Expanding the body or custom fields shows both stored documents side by side. Each available restore action names the revision it will copy into a new draft.
+
+Publishers can move an article to Trash and restore it within their locale and article grants. The ordinary article list excludes trashed items. The Trash view lists retained titles and versions. Moving an article withdraws any current publication, cancels its pending schedule and revokes its preview links. Restoring the item exposes its existing draft and revision history again. Publishing, scheduling and issuing a new preview each require a separate action. The API exposes these transitions through `PUT` and `DELETE /api/v1/content/{id}/trash` with `If-Match`. Publishers can list accessible summaries with `GET /api/v1/content?state=trash`.
+
+A named article layout is part of the immutable revision. Changing it creates a new draft, while the current publication keeps its saved assignment. A schedule publishes the assignment from its pinned revision. A managed preview uses the revision's assignment and the pinned theme release. If the theme used for rendering lacks the assigned layout, template selection continues with the content-ID override and the ordinary article fallbacks. [Theme selection and inheritance](themes-and-modules.md#deterministic-selection-and-inheritance)
+
 ## Schema-driven fields and editing
 
-The core owns the block and field schema contracts. Native structured blocks have stable IDs, a namespaced block type, a schema version, validated attributes and children. Tiptap stores rich text inside appropriate blocks. Its document is validated at the server boundary. Browser editor state and pre-rendered HTML are not the authoritative content format. The public renderer supports the retained schema versions or an explicit migration path. Unknown extension blocks preserve their payload and produce an editorial diagnostic rather than losing content.
+The core owns the block and field schema contracts. Native structured blocks have stable IDs, a namespaced block type, a schema version, validated attributes and children. The desk loads Tiptap on first activation of a rich-text block or native list item. A rich-text block stores paragraphs with marked text and hard breaks. A list item stores just its inline content. The Go server validates both formats, and the public renderer reads the saved revision. Opening the editor or moving a selection leaves the stored document intact. Unsupported formatting remains available in the article JSON. Unknown extension blocks retain their payload and produce an editorial diagnostic.
+
+A link in rich text, a list item or a supported ACF WYSIWYG field can carry a destination, an optional target (`_self` or `_blank`) and relationship tokens such as `nofollow`, `sponsored`, `me` or `attachment`. The editor lowercases and deduplicates relationships in their original order. Each token starts with an ASCII letter or digit and can include letters, digits, periods, underscores and hyphens, up to 64 characters. The whole attribute accepts up to 256 bytes. An explicit `opener` is rejected. The built-in renderer adds `noopener` to new-tab links and keeps adjacent runs of one link together across changes of emphasis. [Link validation](../internal/content/rich_link.go) · [Theme rendering](themes-and-modules.md#presentation-data-and-helpers)
+
+Scientific notation uses an attribute-free `superscript` or `subscript` mark on the selected text. In a formula such as CO₂ the body contains ordinary digits, so plain-text consumers can read `CO2` and HTML readers see `CO<sub>2</sub>`. The two marks are mutually exclusive and can combine with a link, emphasis or code. Each run accepts up to six distinct marks. Nested source indices such as `<sup><sup>2</sup></sup>` stay in manual review because they shift the text twice. [Native marks](../internal/content/rich_text.go) · [Editing](../README.md#import-and-edit-gutenberg-lists)
 
 ACF-style definitions cover typed fields, field groups, location rules, conditional presentation, relationships, files, galleries, nested ordered repeaters, flexible layouts, clone/reuse, options and field-backed blocks. Each field, repeater row and layout instance has a stable identity. Renaming a label or API key must not disconnect stored values. Row order is explicit. Nested rows retain their parent identity.
 
@@ -36,11 +46,50 @@ Conditional visibility controls the editing experience. Read and write authoriza
 
 Field and editor references include [ACF Local JSON](https://www.advancedcustomfields.com/resources/local-json/), [ACF Pro fields](https://www.advancedcustomfields.com/pro/), [ACFE forms](https://www.acf-extended.com/features/modules/forms), [ACFE flexible content](https://www.acf-extended.com/features/fields/flexible-content), [Tiptap persistence](https://tiptap.dev/docs/editor/core-concepts/persistence).
 
+ACF WYSIWYG fields retain their original HTML strings in the revision. Their editor can represent headings, quotes, nested lists, multi-paragraph items and formatted inline text. A separate field schema lets the toolbar edit that structure while native version 1 rich-text blocks keep their paragraph and inline contract. Unsupported field structures and raw code stay available in a source textarea. A theme author can opt into formatted delivery through the scalar field helper. [Authoring controls](../README.md#edit-acf-wysiwyg-fields) · [Field rendering](themes-and-modules.md#presentation-data-and-helpers)
+
+### Sticky Posts
+
+A native block document for a built-in Post can carry a top-level boolean `sticky`. An absent member means false. A true value belongs to that immutable language revision. Saving, scheduling, restoring or importing a draft follows the usual publication workflow. Selecting a public revision projects its setting into the host's archive order. [Editor workflow](../README.md#pin-a-post) · [Write validation](../internal/storage/sticky.go)
+
+### List blocks
+
+The version 1 block document opts specific `core.list` blocks into native editing through the top-level `list_blocks` array of block UUIDs. Earlier revisions could store arbitrary opaque blocks under that type. An unlisted block stays opaque even when another list in the same document is editable. The registry uses the exact lowercase keys `format` and `list_blocks`.
+
+Each list has a required `ordered` boolean and an `items` array. Each item has its own UUID, an array of rich-text inline nodes in `content`, and an optional child `list`. Ordered lists may specify a signed 32-bit `start`, a `reversed` flag, and an HTML numbering `type` of `1`, `a`, `A`, `i` or `I`. The block and item UUIDs share one document-wide namespace. An editor can move an item with its children and keep their public fragment links. The parser validates up to eight levels, 1,000 items, and the document's shared rich-text budget before rendering. [Import and edit lists](../README.md#import-and-edit-gutenberg-lists)
+
+### Inline image blocks
+
+Within a version 1 `pressprout.blocks` document, an inline image uses the following block shape. The block's `id` identifies this occurrence and survives edits and reordering. `attrs.version_id` identifies the selected media version and may be shared by several occurrences. The editor and API accept empty strings for decorative alt text and absent captions. The respective limits are 2,048 and 8,192 UTF-8 bytes.
+
+```json
+{
+  "id": "019ac000-0000-7000-8000-000000000051",
+  "type": "core.image",
+  "version": 1,
+  "attrs": {
+    "version_id": "019ac000-0000-7000-8000-000000000078",
+    "alt": "The reading room on the ground floor",
+    "caption": "The east wing after restoration."
+  }
+}
+```
+
+Use a media version visible in the site's image picker. On save, the revision pins the version. The renderer resolves its delivery URL and intrinsic size after approval. An older draft may contain a `core.image` extension payload that predates native images. The editor can retain, move or remove that opaque block while saving neighboring edits. Restoring a revision recovers its original image selections. Display still requires a current approval. [Inline image controls](../README.md#inline-images)
+
 ## Localized and shared values
 
 Each field declares whether values are translated independently, shared, copied once, or excluded from translation. Copying once creates an editable initial value. It does not establish future synchronization. Shared values have immutable versions referenced by each article snapshot. Changing a shared file or product identifier in an English draft cannot change the already published Ukrainian page. Adopting a new shared version creates an editorial change in every affected locale. Each locale publishes independently unless an explicitly requested multi-item transaction publishes them together.
 
 Localized slugs, taxonomy labels, menus and SEO overrides are explicit records. UI and theme message catalogs are separate from editorial translations. Public language fallback is a site policy. A missing translation must not accidentally become an indexable URL containing another language's draft or fallback text. See [WPML field translation policies](https://wpml.org/documentation/getting-started-guide/translating-custom-fields/).
+
+The desk first honors the language explicitly selected in this browser for the admin origin. In browser-default mode it takes the first supported primary language from the browser's preferences, including regional forms such as `uk-UA`, and falls back to English. It updates the page's language and title in place. The list counts loaded articles using the active language's plural rules. Authored titles and editable text carry the article's language. A Ukrainian translator's grant still restricts the article list when the translator chooses English for the controls. [Desk language browser scenarios](../admin/test/desk-language-browser.mjs)
+
+Publication schedules retain the selected UTC instant, IANA time zone and pinned revision across a language switch. If a local time occurs twice, the offset distinguishes the two choices. Calendar date filters and day grouping use the selected zone independently of the language used to display times. [Scheduling controls](../admin/src/scheduling.tsx)
+
+Rich-text controls use the desk language while their editing surface uses the article's language. Switching interface language keeps the active selection and formatting. Schema-defined field, tab and choice labels keep the wording supplied by the site. The desk translates its own add, move, remove and validation controls around those labels. [Rich-text language test](../admin/test/rich-editor-language-browser.mjs) · [Field editor](../admin/src/fields.tsx)
+
+A site operator can register a content type, edit its fields and defaults, and review a schema import in either desk language. Switching languages during an edit or import review keeps the field keys, authored labels, option values and unsaved defaults. Validation messages switch immediately. If another operator saves the schema first, review their changes and reapply yours before saving. [Schema editing scenario](../admin/test/editorial.mjs) · [Registration and import scenarios](../admin/test/type-tools-browser.mjs)
 
 ## Atomic publication and scheduling
 
@@ -48,12 +97,14 @@ Publication accepts an exact revision and expected item version. The service com
 
 1. Locks or conditionally updates the relevant item and schedule state, rechecks authorization and validates the retained schema and required references.
 2. Claims the normalized canonical path in `routes`, whose uniqueness scope includes the site and host. A conflicting claim aborts the entire operation.
-3. Advances `content_items.publication_generation`, switches the published revision in `published_items`, and updates canonical route ownership, relevant redirects, public taxonomy facts and the [dependency generations](platform-services.md#caching) the change affects.
+3. Advances `content_items.publication_generation`, switches the published revision in `published_items`, replaces the typed public field rows for its revision and generation, and updates canonical route ownership, relevant redirects, public taxonomy facts and the [dependency generations](platform-services.md#caching) the change affects.
 4. Records the audit entry and inserts a versioned `content.published` event in the transaction outbox, identifying the content, locale, revision, visibility, publication generation and event ID.
 
-No public reader may combine the new article with old metadata, listing facts or canonical route state. Public reads join `published_items` for the committed revision and generation, and related field queries join `(content_id, revision)`. Multi-statement reads use a consistent snapshot, or capture the revision and generation and verify the current generation and access policy before serving the assembled response. A changed generation requires a retry or withdrawal response. Route changes check alias conflicts and redirect loops. They never overwrite another item's route.
+No public reader may combine the new article with old metadata, listing facts or canonical route state. Public reads join `published_items` for the committed revision and generation, and related field queries match content, type, revision and publication generation. Multi-statement reads use a consistent snapshot, or capture the revision and generation and verify the current generation and access policy before serving the assembled response. A changed generation requires a retry or withdrawal response. Route changes check alias conflicts and redirect loops. They never overwrite another item's route.
 
 A schedule names its exact revision and a UTC due instant, while the editor displays the selected timezone and resolves daylight-saving ambiguity explicitly. Editing a later draft does not change the scheduled payload. Rescheduling or canceling advances the schedule generation. A leased worker verifies the generation, current state and applicable authorization policy inside the publish transaction. A revoked publisher or invalidated revision leaves a visible failed schedule requiring intervention. Concurrent workers and retries produce one committed transition. An already completed schedule returns its recorded outcome.
+
+The desk uses the browser's time zone. If a local minute occurs twice when clocks move back, the editor chooses the first or second occurrence by UTC offset. For example, 01:30 in New York can mean 05:30 UTC or 06:30 UTC on the same date. A minute skipped when clocks move forward cannot be scheduled. The saved schedule displays its offset and time zone when reopened.
 
 Outbox consumers handle cache invalidation, search indexing, mail and webhooks after commit. Delivery can repeat, so consumers deduplicate by event ID and retain retry state. Local projections apply events idempotently. External effects can still repeat after an ambiguous acknowledgment unless the remote system enforces the same idempotency key. Record that ambiguity rather than promising exactly-once delivery. No external integration calls occur inside the publication transaction. SQL traffic may use a network connection. See the [transactional outbox pattern](https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html).
 
@@ -61,13 +112,41 @@ Unpublish atomically advances the durable publication generation and the affecte
 
 A visibility change keeps the published revision, advances the generation and emits `content.published` again with the new `visibility`. A consumer that serves anonymous readers treats any visibility other than public as a withdrawal. Every public-state transition therefore produces exactly one of the two events, and no consumer has to infer a transition from a missing one.
 
+## Password-protected articles
+
+A publisher can set a reader password on the current private edition of a post, page or custom content type. Reusable sections have their own approval workflow. Private visibility by itself keeps the edition out of anonymous delivery. An active password makes its canonical route show a challenge without the article title or body. After a successful submission, the browser gets an HTTP-only cookie scoped to the article route for up to 24 hours. The cookie grants access to the selected published revision on that site and host.
+
+Changing or removing the password invalidates existing reader cookies. Republishing, changing visibility, moving the canonical publication, or withdrawing the edition retires its password policy. Set a password again on any replacement private publication that readers should be able to open. A draft save leaves the protected edition and its reader access intact.
+
+The protected view renders the active theme's HTML, local styles, fonts and images. Its content security policy blocks script execution and external resources. Use ordinary links and HTML controls for navigation on protected pages. The edition supplies its locale, layout and template menu. Menu links and theme fields resolve article targets against current public editions. Only approved pinned sections appear. Featured, inline and gallery images use approved renditions scoped to that revision and placement. Original media and separate protected downloads retain their own authorization. The protected page omits public SEO metadata, stays out of public listings, search, feeds and sitemaps, and sends private, non-cacheable responses.
+
 ## Authorization and private preview
 
-Roles group namespaced capabilities. Each service action evaluates site, content type, owner, locale, field permissions and workflow state. Editing, publishing, scheduling, reading private content and downloading protected files are separate capabilities. Background operations do not bypass these rules because they run without a browser.
+### Contribution forms and field access
+
+Each accepted submission records the form key and version, destination type, retained schema, locale and submitted values. The desk reads field labels from that historical schema. Changing the form’s title, language or selected fields affects future submissions. Receipts created before schema 175 retain an unknown language. Only a reviewer with unrestricted language access can inspect them and explicitly choose a draft language. [Receipt review and promotion](../internal/storage/form_review.go) · [Form validation](../internal/storage/forms.go)
+
+Creating a draft requires submission-review and article-editing rights for its destination. The database locks the receipt, checks the current schema, validates the answers and commits a native block document and its receipt link together. Retries check the current grant and recover the same article. Field label changes and new optional fields allow promotion when the full draft validates. If required values are missing or a schema change makes the saved answers incompatible, the receipt stays available for an editor to consult when drafting manually. [Storage workflow](../internal/storage/form_review.go) · [Authenticated API](../internal/httpapi/form_submissions.go)
+
+An editor with preview access can issue a private link for one Flexible Content row in a saved revision. The grant binds the row's stable ID, revision, locale and managed theme selection. The selected layout and its container ancestors must be visible to themes under both the saved and current field schemas. The standalone page exposes the selected row's approved descendants. Its gallery routes verify membership in that row on every request. Saving or reordering rows in a later revision preserves the earlier link's selection. [Theme partial contract](themes-and-modules.md#flexible-content-row-partials) · [Storage contract](../internal/storage/flexible_preview_fields_test.go)
+
+An operator can set `edit_roles` on a field or container. A member needs article edit access and must meet each role list on the path to the field. Site administrators retain editing access within their article grant. A role outside a list sees the field as read-only. Setting `hide_when_restricted` also removes it and its children from the editor, current draft and revision history. The active schema controls access to older revisions. The public theme still follows the field's separate **Public in themes** setting. [Desk setup](../README.md#update-a-content-type) · [API](../internal/httpapi/openapi.json)
+
+The server locks the current draft and retains protected values from that revision. It accepts an omitted value or its unchanged representation. Changing its payload, removing its containing row or moving it to a different parent is forbidden. Editors with a narrower role can update siblings and reorder eligible containers while their stable identities stay intact. A new article still has to satisfy its schema, so an authorized editor must supply any required protected value. A field whose condition tests a hidden controller is validated on the server without sharing the comparison literal with the editor. [Value merge](../internal/storage/field_edit_roles.go) · [Revision, translation and restore contracts](../internal/storage/revision_field_edit_contract_test.go)
+
+The WordPress compiler imports ACF Extended field and group permissions. It maps `administrator` and `editor`, intersects nested rules and records each unresolved WordPress role for review. With no recognized role, the imported field is administrator-only until an operator chooses a local role. The report uses `role_restricted_fields` and `role_restrictions_for_review`. [Import contract](../internal/importer/acf_permissions_test.go) · [ACF Extended field permissions](https://www.acf-extended.com/features/field-settings/field-permissions)
+
+Private article and layout previews also apply the issuer's current field access. A preview image must occur in a gallery visible within the grant. The usage and media-rights reports filter concealed occurrences before pagination. Content packages represent complete revisions, so exporting a selection or its base requires access to every populated field in it. An operator can grant the required access or have an authorized editor transfer the revisions. [Preview contract](../internal/storage/flexible_preview_fields_test.go) · [Content transfer contract](../internal/storage/content_promotion_test.go)
+
+### Article access
+
+Roles group namespaced capabilities. Article access checks cover site, content type, owner, locale and workflow state. The content type can further restrict editorial access to individual fields. Editing, publishing, scheduling, reading private content and downloading protected files are separate capabilities. Background operations apply the same access rules.
 
 List authorization and object action authorization are separate requirements. Search, counts, archives, relationship pickers and pagination apply visibility predicates before producing results. The action service then rechecks the specific target and transition. Hiding an admin button is insufficient. Permission changes invalidate relevant authorization state promptly, including active sessions and previews.
 
 A preview authorizes an exact content revision, locale and theme generation. Use a short-lived, revocable credential scoped to that preview. Do not put the editor's general session token in a URL. Render through the public presentation path with private, non-cacheable responses and no search indexing. Preview assets use the same scoped authorization. If a theme contains scripts, a separate preview origin and constrained embedding prevent it from inheriting admin-origin privileges. Preview access does not grant a protected file download unless its policy explicitly permits it.
+
+For an article reference field, the desk searches active drafts within the same grants used to open articles. It resolves saved titles in batches of up to 100 distinct IDs. A draft write validates new selections in its transaction. The transaction locks articles in UUID order, takes a write lock on the source and shares read locks on the targets with other editors. An editor can retain an existing selection by keeping its field occurrence and enclosing row identities, including when moving the row up or down. Copying that selection into another row requires access to the target. A target moving to Trash prevents new selections while the retained revision keeps the original UUID. [Article picker](../README.md#import-acf-post-objects)
 
 ### Example site roles
 
@@ -80,6 +159,10 @@ The prototype should exercise the following policy assignments. A person can hol
 | Publisher | Publish, schedule, withdraw and restore assigned content | Installing an executable module requires a separate operator grant. |
 | Designer | Edit allowed styling tokens and preview an operator-installed theme | Activating a package or altering the theme source requires a separate grant. |
 | Developer | Inspect diagnostics for the assigned site | Trace access confers no right to private field values or secrets. |
+
+The current desk manages one effective grant per site account. The site-wide administrator can narrow that grant to a language and optionally an article ID. Replacing it checks the current account version and expires its sessions. The change and its audit event commit together. A competing operator must reload the grant after a version conflict. Submitting an identical grant with its current version preserves the existing sessions and history. [Manage site access](../README.md#manage-a-teammates-site-access)
+
+In a two-session Chrome exercise on PostgreSQL 17, the administrator changed a signed-in editor to a Ukrainian translator. The old cookie received HTTP 401. After signing in again, the translator saved a Ukrainian draft. The English draft was absent from the list and its direct URL returned HTTP 404. A publish request for the Ukrainian article returned HTTP 403. The administrator could inspect the previous and new grants in the desk. [HTTP acceptance](../internal/httpapi/user_admin_integration_test.go) · [Desk regression](../admin/test/users-browser.mjs)
 
 ## REST outcomes
 
@@ -106,13 +189,27 @@ Responses never serialize forbidden fields. Collection counts and error details 
 
 ## Routes, SEO and cache correctness
 
+Each translation has a private primary SEO focus phrase and up to 32 related targets. Each target has its own variants. A reader of that draft may inspect the groups and an editor may change them. One private version covers all groups. Two editors who change them concurrently must reconcile the saved selection before retrying. The desk evaluates the working copy locally and counts each target’s variants in the article's language. The public article, keyword index and passage encoder use the published content independently of the editor’s targets. [Check focus phrases](../README.md#check-focus-phrases-while-editing) · [Private HTTP contract](../internal/httpapi/seo_focus_integration_test.go)
+
+Editors can update search, Open Graph and Twitter text overrides, `noindex` and `nofollow` across a filtered list of drafts. Each article uses its own strong version precondition. A changed value creates one revision. Submitting the same effective values against the current version preserves that revision. A conflict returns the latest authorized metadata for the editor to compare. The saved body retains its other blocks, including opaque imported content, and keeps its existing field schema, references, terms and translation edition. Public rendering continues to use the selected published revision. [Bulk editor](../README.md#edit-seo-across-drafts) · [Storage contract](../internal/storage/editorial_seo_test.go)
+
 Generate permalink segments from a declared site/locale policy and keep display titles independent. Use the same path validator at publish, import and request resolution. Decode and validate path segments once, normalize Unicode to NFC, preserve the canonical spelling and compare normalized keys by byte value. Give generated slugs a deterministic casing policy. Reject ambiguous separators, invalid encodings and reserved admin/asset paths before writing routes. The v1 reference site uses a locale prefix, omits trailing slashes except at the site root, and registers previous paths explicitly when slugs change. A move of a hierarchical page must either reserve affected descendant paths together or fail with a visible conflict.
 
-`routes` resolves the site, locale and content identity. A join to `published_items` supplies the public revision and generation. `published_items` supplies public archive and feed facts without scanning every type table. Public search and relationship resolution independently verify each target's visibility.
+`routes` resolves the site, locale and content identity. A join to `published_items` supplies the public revision and generation. `published_items` supplies public archive and feed facts from the current selection for each item. Public search and relationship resolution independently verify each target's visibility.
 
-A single head composer owns the canonical link, robots directive, social metadata and the identity of each node in the connected JSON-LD graph, which includes breadcrumbs once that feature ships. It applies site defaults, content-type defaults and then the explicit localized overrides of the published snapshot. Modules register contributions by a stable key, and a contribution that conflicts with a reserved key fails validation. A theme places the composed head in its base layout. Template validation and the theme fixtures check that it is present exactly once.
+A single head composer owns the canonical link, robots directive, social metadata and the identity of each node in the connected JSON-LD graph. It applies site defaults, content-type defaults and then the explicit localized overrides of the published snapshot. Modules register contributions by a stable key, and a contribution that conflicts with a reserved key fails validation. A theme places the composed head in its base layout. Template validation and the theme fixtures check that it is present exactly once.
+
+On a published article the built-in theme links back to the locale's article archive and the registered content type's archive. The last step displays the title of the published revision. It follows the article's canonical route even when the permalink has a different hierarchy. The same sequence forms a `BreadcrumbList` linked from the `WebPage` node. Private previews receive an empty trail. A custom article entry opts in by rendering the host's breadcrumb helper. [Theme authoring](themes-and-modules.md#presentation-data-and-helpers) · [Google breadcrumb guidance](https://developers.google.com/search/docs/appearance/structured-data/breadcrumb) · [Schema.org BreadcrumbList](https://schema.org/BreadcrumbList)
+
+An editor can give a translation its own search, Open Graph and Twitter titles and descriptions. An empty Twitter override follows Open Graph. The advanced crawler settings accept `nofollow`, `noarchive`, `nosnippet`, `noimageindex`, `notranslate` and limits on text, video and image previews. Clearing a numeric limit leaves the directive unspecified. Zero explicitly forbids the corresponding preview and −1 allows any length. Public HTML and the `X-Robots-Tag` response header use the same directives from the published revision. A change to that header updates the HTTP validator even on themes that omit metadata. Private previews keep their own crawler restrictions. [Google robots directives](https://developers.google.com/search/docs/crawling-indexing/robots-meta-tag)
 
 Sitemaps exclude drafts, private and noindex items. Language alternates contain only eligible published translations, with reciprocal and self references where applicable. Publishing or withdrawing one locale advances the `alternates` generation of its translation group, so sibling pages stop matching their cached output. See [Google localized URL guidance](https://developers.google.com/search/docs/specialty/international/localized-versions).
+
+With article image delivery enabled, the host's robots file advertises a separate image sitemap at `/sitemap-images.xml`. Follow its shard links to find the eligible public rendition URLs for each canonical article. Image selection comes from the live edition. Gallery fields must permit theme access in both the saved and current schemas. A newer draft takes effect when published. Publishing `noimageindex` removes the edition from image discovery and preserves its eligibility for the ordinary sitemap. Revoke the rendition's approval to withdraw its public file URL.
+
+Each article contributes up to 1,000 unique image URLs, starting with its cover, followed by inline images and then galleries. Each category uses deterministic media-version order. A theme can choose which of these images to display. [Google image sitemap format](https://developers.google.com/search/docs/crawling-indexing/sitemaps/image-sitemaps)
+
+When a WordPress revision retains an original publication date, RSS `pubDate`, Atom `published` and Article JSON-LD `datePublished` expose that date in UTC. Atom `updated`, Article JSON-LD `dateModified` and sitemap `lastmod` use the local publication action time. The Atom feed's own update date is the latest modification among the entries it includes. Editing a draft leaves public dates at the selected revision.
 
 Publication is what moves the cache. The transaction that changes public state advances the item's publication generation and the dependency generations for the listings, alternates and menus it affects, so every cached page that read them stops matching at commit. Every delivery path reads the current generations and access policy before it serves a cache hit. Withdrawn content is therefore never exposed while an invalidation worker is delayed. Authenticated, personalized, private, preview and debug output never enters the anonymous cache, and protected files are never cached as public assets. An external CDN serves public HTML only under the strict revalidating policy or under a bounded delay the operator has accepted. Keys, the gate, dependency scopes and HTTP policy are specified in [Caching](platform-services.md#caching).
 
@@ -121,6 +218,8 @@ Publication is what moves the cache. The transaction that changes public state a
 Create a resource type with title, native body blocks, an ordered related-resources repeater, translated summary, shared document identity and a protected PDF attachment. English and Ukrainian items share a `translation_group_id` and initially publish revision 3. The PDF is an immutable private file version, served through an authorized download service. Knowing its storage path grants no access.
 
 The initial public paths are `/en/resources/field-guide` and `/uk/resources/polovyi-posibnyk`. An English translator saves revision 4 with a new title, slug and PDF version while Ukrainian remains at revision 3. A publisher previews English revision 4 and schedules that exact revision. The translator then saves revision 5. At the scheduled instant, revision 4 publishes at `/en/resources/revised-field-guide`. Its new canonical route, public listing, SEO and file reference become visible together. Revision 5 remains a draft. The old English path redirects according to the route-change policy. The Ukrainian path remains unchanged. Restoring revision 3 creates revision 6 as a draft before a publisher chooses to publish it.
+
+The [bilingual publication timeline](../internal/app/bilingual_timeline_test.go) exercises the central sequence on a restored database with two HTTP servers and a separate worker. It checks the private preview, search, archive, canonical redirect, restored draft and a conditional request after withdrawal. The revisions pin immutable file references. The fixture explicitly provisions download packages for the selected versions and verifies range delivery and generation-based revocation on both servers.
 
 Acceptance requires the following evidence.
 

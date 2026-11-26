@@ -1,0 +1,12 @@
+{{define "visual-primary-navigation"}}
+  {{if .Navigation}}
+  <nav class="site-navigation" aria-label="{{t .Locale "navigation.primary"}}">
+    {{template "visual-navigation-list" .Navigation}}
+  </nav>
+  {{end}}
+{{end}}
+{{define "visual-navigation-list"}}
+  <ul>{{range .}}
+    <li>{{if .Group}}<span>{{.Label}}</span>{{else}}<a href="{{.URL}}"{{if .NewTab}} target="_blank"{{end}}{{with .LinkRel}} rel="{{.}}"{{end}}{{with .Title}} title="{{.}}"{{end}}>{{.Label}}</a>{{end}}{{with .Children}}{{template "visual-navigation-list" .}}{{end}}</li>
+  {{end}}</ul>
+{{end}}

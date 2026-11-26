@@ -1,0 +1,1 @@
+DROP INDEX CONCURRENTLY published_sticky_posts_idx;

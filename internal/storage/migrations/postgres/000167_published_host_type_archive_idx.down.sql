@@ -1,0 +1,1 @@
+DROP INDEX CONCURRENTLY published_host_type_archive_idx;

@@ -1,0 +1,2 @@
+-- require_empty_pattern_redirect_withdrawals
+DROP TABLE pattern_redirect_withdrawals;

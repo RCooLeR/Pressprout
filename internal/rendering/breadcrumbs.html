@@ -1,0 +1,7 @@
+<nav class="breadcrumbs" aria-label="{{.Label}}">
+  <ol>
+    {{- range $i, $crumb := .Trail}}
+    <li>{{if eq $i $.Last}}<span aria-current="page">{{$crumb.Name}}</span>{{else}}<a href="{{$crumb.URL}}">{{$crumb.Name}}</a>{{end}}</li>
+    {{- end}}
+  </ol>
+</nav>

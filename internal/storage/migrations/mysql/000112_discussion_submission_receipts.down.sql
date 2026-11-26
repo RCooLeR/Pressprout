@@ -1,0 +1,2 @@
+-- require_empty_discussion_submission_receipts
+DROP TABLE discussion_submission_receipts;

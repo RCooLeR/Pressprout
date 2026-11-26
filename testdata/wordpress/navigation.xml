@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"
+     xmlns:content="http://purl.org/rss/1.0/modules/content/"
+     xmlns:excerpt="http://wordpress.org/export/1.2/excerpt/"
+     xmlns:dc="http://purl.org/dc/elements/1.1/"
+     xmlns:wp="http://wordpress.org/export/1.2/">
+  <channel>
+    <title>Trail library</title>
+    <link>https://wordpress.invalid/</link>
+    <language>uk</language>
+    <wp:wxr_version>1.2</wp:wxr_version>
+    <wp:base_site_url>https://wordpress.invalid/</wp:base_site_url>
+    <wp:base_blog_url>https://wordpress.invalid/</wp:base_blog_url>
+    <wp:term>
+      <wp:term_id>11</wp:term_id>
+      <wp:term_taxonomy>nav_menu</wp:term_taxonomy>
+      <wp:term_slug>main-menu</wp:term_slug>
+      <wp:term_name>Main menu</wp:term_name>
+    </wp:term>
+    <wp:term>
+      <wp:term_id>12</wp:term_id>
+      <wp:term_taxonomy>nav_menu</wp:term_taxonomy>
+      <wp:term_slug>support-links</wp:term_slug>
+      <wp:term_name>Support links</wp:term_name>
+    </wp:term>
+    <item>
+      <title>Overview</title>
+      <excerpt:encoded><![CDATA[Overview &amp; background]]></excerpt:encoded>
+      <wp:post_id>603</wp:post_id>
+      <wp:post_type>nav_menu_item</wp:post_type>
+      <wp:status>publish</wp:status>
+      <wp:menu_order>3</wp:menu_order>
+      <category domain="nav_menu" nicename="main-menu">Main menu</category>
+      <wp:postmeta><wp:meta_key>_menu_item_type</wp:meta_key><wp:meta_value>custom</wp:meta_value></wp:postmeta>
+      <wp:postmeta><wp:meta_key>_menu_item_object</wp:meta_key><wp:meta_value>custom</wp:meta_value></wp:postmeta>
+      <wp:postmeta><wp:meta_key>_menu_item_object_id</wp:meta_key><wp:meta_value>603</wp:meta_value></wp:postmeta>
+      <wp:postmeta><wp:meta_key>_menu_item_menu_item_parent</wp:meta_key><wp:meta_value>0</wp:meta_value></wp:postmeta>
+      <wp:postmeta><wp:meta_key>_menu_item_url</wp:meta_key><wp:meta_value>/uk/overview</wp:meta_value></wp:postmeta>
+      <wp:postmeta><wp:meta_key>_menu_item_target</wp:meta_key><wp:meta_value>_blank</wp:meta_value></wp:postmeta>
+      <wp:postmeta><wp:meta_key>_menu_item_xfn</wp:meta_key><wp:meta_value>friend external</wp:meta_value></wp:postmeta>
+    </item>
+    <item>
+      <title><![CDATA[Access &amp; inclusion]]></title>
+      <wp:post_id>602</wp:post_id>
+      <wp:post_type>nav_menu_item</wp:post_type>
+      <wp:status>publish</wp:status>
+      <wp:menu_order>2</wp:menu_order>
+      <category domain="nav_menu" nicename="main-menu">Main menu</category>
+      <wp:postmeta><wp:meta_key>_menu_item_type</wp:meta_key><wp:meta_value>custom</wp:meta_value></wp:postmeta>
+      <wp:postmeta><wp:meta_key>_menu_item_object</wp:meta_key><wp:meta_value>custom</wp:meta_value></wp:postmeta>
+      <wp:postmeta><wp:meta_key>_menu_item_object_id</wp:meta_key><wp:meta_value>602</wp:meta_value></wp:postmeta>
+      <wp:postmeta><wp:meta_key>_menu_item_menu_item_parent</wp:meta_key><wp:meta_value>601</wp:meta_value></wp:postmeta>
+      <wp:postmeta><wp:meta_key>_menu_item_url</wp:meta_key><wp:meta_value>https://example.org/access?format=html&amp;lang=uk</wp:meta_value></wp:postmeta>
+    </item>
+    <item>
+      <title></title>
+      <wp:post_id>601</wp:post_id>
+      <wp:post_type>nav_menu_item</wp:post_type>
+      <wp:status>publish</wp:status>
+      <wp:menu_order>1</wp:menu_order>
+      <category domain="nav_menu" nicename="main-menu">Main menu</category>
+      <wp:postmeta><wp:meta_key>_menu_item_type</wp:meta_key><wp:meta_value>post_type</wp:meta_value></wp:postmeta>
+      <wp:postmeta><wp:meta_key>_menu_item_object</wp:meta_key><wp:meta_value>page</wp:meta_value></wp:postmeta>
+      <wp:postmeta><wp:meta_key>_menu_item_object_id</wp:meta_key><wp:meta_value>501</wp:meta_value></wp:postmeta>
+      <wp:postmeta><wp:meta_key>_menu_item_menu_item_parent</wp:meta_key><wp:meta_value>0</wp:meta_value></wp:postmeta>
+      <wp:postmeta><wp:meta_key>_menu_item_url</wp:meta_key><wp:meta_value></wp:meta_value></wp:postmeta>
+      <wp:postmeta><wp:meta_key>_menu_item_classes</wp:meta_key><wp:meta_value><![CDATA[a:1:{i:0;s:0:"";}]]></wp:meta_value></wp:postmeta>
+    </item>
+    <item>
+      <title>Contact</title>
+      <wp:post_id>604</wp:post_id>
+      <wp:post_type>nav_menu_item</wp:post_type>
+      <wp:status>publish</wp:status>
+      <wp:menu_order>1</wp:menu_order>
+      <category domain="nav_menu" nicename="support-links">Support links</category>
+      <wp:postmeta><wp:meta_key>_menu_item_type</wp:meta_key><wp:meta_value>custom</wp:meta_value></wp:postmeta>
+      <wp:postmeta><wp:meta_key>_menu_item_object</wp:meta_key><wp:meta_value>custom</wp:meta_value></wp:postmeta>
+      <wp:postmeta><wp:meta_key>_menu_item_object_id</wp:meta_key><wp:meta_value>604</wp:meta_value></wp:postmeta>
+      <wp:postmeta><wp:meta_key>_menu_item_menu_item_parent</wp:meta_key><wp:meta_value>0</wp:meta_value></wp:postmeta>
+      <wp:postmeta><wp:meta_key>_menu_item_url</wp:meta_key><wp:meta_value>/uk/contact</wp:meta_value></wp:postmeta>
+    </item>
+    <item>
+      <title>Бібліотека</title>
+      <wp:post_id>701</wp:post_id>
+      <wp:post_name>library-menu</wp:post_name>
+      <wp:post_type>wp_navigation</wp:post_type>
+      <wp:status>publish</wp:status>
+      <content:encoded><![CDATA[<!-- wp:navigation-submenu {"label":"Матеріали"} -->
+<!-- wp:navigation-link {"label":"Записи","type":"page","id":501,"url":"https://wordpress.invalid/trail-notes","kind":"post-type","isTopLevelLink":false} /-->
+<!-- /wp:navigation-submenu -->
+<!-- wp:navigation-link {"label":"Access &amp; inclusion","type":"custom","url":"https://example.org/access","kind":"custom","opensInNewTab":true,"rel":"external","title":"Accessibility guide"} /-->]]></content:encoded>
+    </item>
+    <item>
+      <title>Польові записи</title>
+      <link>https://wordpress.invalid/trail-notes</link>
+      <dc:creator>fixture-author</dc:creator>
+      <wp:post_id>501</wp:post_id>
+      <wp:post_date_gmt>2026-01-02 10:00:00</wp:post_date_gmt>
+      <wp:post_name>trail-notes</wp:post_name>
+      <wp:post_type>page</wp:post_type>
+      <wp:status>publish</wp:status>
+      <content:encoded><![CDATA[<p>Нотатки з маршруту.</p>]]></content:encoded>
+    </item>
+  </channel>
+</rss>

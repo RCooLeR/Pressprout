@@ -1,0 +1,147 @@
+package app
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"strings"
+
+	"github.com/urfave/cli/v3"
+
+	"pressprout/internal/access"
+	"pressprout/internal/storage"
+	"pressprout/pkg/extension"
+)
+
+func siteCommand(output io.Writer) *cli.Command {
+	return &cli.Command{
+		Name: "site", Usage: "Initialize or inspect the first site",
+		Commands: []*cli.Command{
+			{
+				Name: "init", Usage: "Install an empty site with an administrator, posts and pages",
+				Flags: []cli.Flag{
+					&cli.StringFlag{Name: "username", Usage: "Initial administrator username", Required: true},
+					&cli.StringFlag{Name: "password-file", Usage: "File containing the initial administrator password", Required: true},
+				},
+				Action: func(ctx context.Context, c *cli.Command) error {
+					if c.NArg() != 0 {
+						return errors.New("site init takes no positional arguments")
+					}
+					username, verifier, err := firstAdministrator(c)
+					if err != nil {
+						return err
+					}
+					receipt, err := installFirstSite(ctx, c, username, verifier)
+					if err != nil {
+						return err
+					}
+					return json.NewEncoder(output).Encode(receipt)
+				},
+			},
+			{
+				Name: "show", Usage: "Show the first-site installation receipt",
+				Action: func(ctx context.Context, c *cli.Command) error {
+					if c.NArg() != 0 {
+						return errors.New("site show takes no positional arguments")
+					}
+					engine, dsn, err := databaseConfig(c)
+					if err != nil {
+						return err
+					}
+					store, err := storage.Open(ctx, engine, dsn)
+					if err != nil {
+						return err
+					}
+					defer store.Close()
+					receipt, err := store.InstalledSite(ctx)
+					if errors.Is(err, storage.ErrNotFound) {
+						return errors.New("no first-site installation receipt found")
+					}
+					if err != nil {
+						return err
+					}
+					if err := installedSiteReady(ctx, store, commandRegistry(c)); err != nil {
+						return err
+					}
+					return json.NewEncoder(output).Encode(receipt)
+				},
+			},
+		},
+	}
+}
+
+func firstAdministrator(c *cli.Command) (string, string, error) {
+	username := c.String("username")
+	if !access.ValidUsername(username) {
+		return "", "", errors.New("provide a valid administrator username")
+	}
+	password, err := readAccountPassword(c.String("password-file"))
+	if err != nil {
+		return "", "", err
+	}
+	verifier, err := access.NewPasswordVerifier(password)
+	return strings.ToLower(username), verifier, err
+}
+
+func installFirstSite(ctx context.Context, c *cli.Command, username, verifier string) (storage.InstalledSite, error) {
+	engine, dsn, err := databaseConfig(c)
+	if err != nil {
+		return storage.InstalledSite{}, err
+	}
+	store, err := storage.Open(ctx, engine, dsn)
+	if err != nil {
+		return storage.InstalledSite{}, err
+	}
+	defer store.Close()
+	registry := commandRegistry(c)
+	var receipt storage.InstalledSite
+	err = store.WithSiteInstallationLock(ctx, func() error {
+		if err := store.CheckSiteInstallTarget(ctx); err != nil {
+			return err
+		}
+		var err error
+		receipt, err = store.InstalledSite(ctx)
+		if err == nil {
+			return installedSiteReady(ctx, store, registry)
+		}
+		if !errors.Is(err, storage.ErrNotFound) {
+			return err
+		}
+		if err := prepareSiteSchema(ctx, store, engine, dsn, registry); err != nil {
+			return err
+		}
+		receipt, err = store.InstallSite(ctx, username, verifier)
+		return err
+	})
+	return receipt, err
+}
+
+// Both the first-site installer and the network installer use the same schema,
+// module checks and transaction that creates the initial administrator.
+func prepareSiteSchema(ctx context.Context, store *storage.Store, engine storage.Engine, dsn string, registry *extension.Registry) error {
+	if err := storage.Migrate(ctx, engine, dsn); err != nil {
+		return err
+	}
+	if err := store.CheckReady(ctx); err != nil {
+		return err
+	}
+	if err := store.MigrateModuleRegistry(ctx, registry); err != nil {
+		return err
+	}
+	return checkActiveModules(ctx, store, registry)
+}
+
+func installedSiteReady(ctx context.Context, store *storage.Store, registry *extension.Registry) error {
+	if err := store.CheckReady(ctx); err != nil {
+		if errors.Is(err, storage.ErrRestoreMaintenance) || ctx.Err() != nil {
+			return err
+		}
+		return errors.New("installed site storage is not ready; run pressprout check and review its migration status")
+	}
+	if err := checkActiveModules(ctx, store, registry); err != nil {
+		return fmt.Errorf("check installed site modules: %w", err)
+	}
+	return nil
+}

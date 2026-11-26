@@ -1,0 +1,12 @@
+{
+  "source_key": "navigation-fixture",
+  "types": {
+    "page": {
+      "type_id": "019ac000-0000-7000-8000-000000000007",
+      "locale": "en"
+    }
+  },
+  "items": {
+    "501": {"locale": "uk", "publish_path": "/uk/menu-trail-notes"}
+  }
+}

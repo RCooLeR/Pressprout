@@ -1,0 +1,323 @@
+// Manages directory entries for independently installed sites.
+import {useEffect, useRef, useState} from "react";
+import {api, APIError} from "./api";
+import type {JSONInteger} from "./api";
+import {useDeskLanguage, useMessages} from "./desk-language";
+
+const messages = {
+  "Network sites":"Сайти мережі",
+  "Register an existing site to keep its public and desk addresses in this directory.":"Зареєструйте наявний сайт, щоб зберегти його публічну адресу й адресу редакції в цьому каталозі.",
+  "Loading network sites…":"Завантаження сайтів мережі…",
+  "No sites are registered in this directory.":"У цьому каталозі ще немає зареєстрованих сайтів.",
+  "Register site":"Зареєструвати сайт",
+  "Reserve a new site":"Зарезервувати новий сайт",
+  "Save site reservation":"Зберегти резервування сайту",
+  "Provision key":"Ключ налаштування",
+  "Use 1 to 48 lowercase letters, digits or hyphens. Start with a letter.":"Використайте від 1 до 48 малих латинських літер, цифр або дефісів. Почніть із літери.",
+  "Pending provisioning":"Очікує налаштування",
+  "Ready":"Готовий",
+  "A host operator completes setup with this local command and supplies the target database and initial account.":"Оператор хоста завершує налаштування цією локальною командою та вказує цільову базу даних і початковий обліковий запис.",
+  "Site reservation saved.":"Резервування сайту збережено.",
+  "Could not reserve this site.":"Не вдалося зарезервувати цей сайт.",
+  "This key or address is already in use.":"Цей ключ або адреса вже використовуються.",
+  "Refresh sites":"Оновити список сайтів",
+  "Edit {name}":"Редагувати «{name}»",
+  "Edit directory entry":"Редагувати запис каталогу",
+  "Site ID":"Ідентифікатор сайту",
+  "Host ID":"Ідентифікатор хоста",
+  "Display name":"Відображувана назва",
+  "Public origin":"Публічна адреса",
+  "Desk origin":"Адреса редакції",
+  "Use an HTTPS origin or a loopback HTTP origin without a path.":"Вкажіть адресу HTTPS або локальну адресу HTTP без шляху.",
+  "Enter two distinct addresses.":"Вкажіть дві різні адреси.",
+  "Enter a nonzero UUID.":"Введіть ненульовий UUID.",
+  "Enter a name of up to 120 characters.":"Введіть назву довжиною до 120 символів.",
+  "Open public site":"Відкрити публічний сайт",
+  "Open desk":"Відкрити редакцію",
+  "Save directory entry":"Зберегти запис каталогу",
+  "Directory entry saved.":"Запис каталогу збережено.",
+  "Cancel":"Скасувати",
+  "Show more sites":"Показати більше сайтів",
+  "Retry":"Спробувати ще раз",
+  "Could not load the network directory.":"Не вдалося завантажити каталог мережі.",
+  "Could not save this directory entry.":"Не вдалося зберегти цей запис каталогу.",
+  "This site ID, host ID or address is already registered.":"Цей ідентифікатор сайту, ідентифікатор хоста або адреса вже зареєстровані.",
+  "This site changed elsewhere. Your edits are still here.":"Цей сайт змінено в іншому місці. Ваші правки залишилися.",
+  "Reload saved details":"Перезавантажити збережені дані",
+  "Latest saved details":"Останні збережені дані",
+  "Keep my edits":"Залишити мої правки",
+  "Use saved details":"Використати збережені дані",
+  "Your network access is no longer available.":"Ви більше не маєте доступу до мережі.",
+  "Discard your unsaved directory edits?":"Відхилити незбережені правки каталогу?",
+} as const;
+
+type Draft = {site_id:string; host_id:string; display_name:string; public_origin:string; desk_origin:string; key?:string};
+type Site = Omit<Draft,"key"> & {version:JSONInteger; provision_key?:string; provision_state?:"pending" | "ready"};
+type Page = {items:Site[]; next?:string};
+type Editor = {draft:Draft; saved?:Site; mode?:"provision"};
+type Notice = keyof typeof messages;
+const endpoint = "/network/sites";
+const provisions = "/network/provisions";
+const empty: Draft = {site_id:"",host_id:"",display_name:"",public_origin:"",desk_origin:""};
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const validID = (value: string) => uuid.test(value) && value !== "00000000-0000-0000-0000-000000000000";
+const validKey = (value?: string) => !!value && /^[a-z][a-z0-9-]{0,47}$/.test(value) && value.trim() === value;
+const validName = (value: string) => value.trim().length > 0 && Array.from(value.trim()).length <= 120 &&
+  !/[\p{Cc}\p{Cs}\u2028\u2029\ufffe\uffff]/u.test(value);
+
+function safeOrigin(raw: string) {
+  if (!/^https?:\/\/(?:[a-z\d.-]+|\[[a-f\d:.]+\])(?::[1-9]\d{0,4})?$/i.test(raw)) return;
+  try {
+    const value = new URL(raw);
+    const host = value.hostname.toLowerCase().replace(/\.$/, "");
+    const loopback = host === "localhost" || /^127\.(?:\d{1,3}\.){2}\d{1,3}$/.test(host) || host === "[::1]" ||
+      /^\[::ffff:7f[\da-f]{2}:[\da-f]{1,4}\]$/.test(host);
+    if (value.protocol !== "https:" && !loopback) return;
+    if (!host.startsWith("[") && (host.length > 253 || host.split(".").some(label=>!/^[a-z\d](?:[a-z\d-]{0,61}[a-z\d])?$/.test(label)))) return;
+    value.hostname = host;
+    return value.origin;
+  } catch {
+    // Invalid input is reported beside the field.
+  }
+}
+
+function readSite(value: unknown): Site {
+  if (typeof value !== "object" || value === null) throw new Error("Invalid network entry");
+  const row = value as Partial<Site>;
+  if (typeof row.site_id !== "string" || !validID(row.site_id) || typeof row.host_id !== "string" || !validID(row.host_id) ||
+      typeof row.display_name !== "string" || typeof row.public_origin !== "string" || typeof row.desk_origin !== "string" ||
+      row.version == null || !/^[1-9]\d*$/.test(String(row.version)) ||
+      (row.provision_key !== undefined || row.provision_state !== undefined) &&
+      (typeof row.provision_key !== "string" || !validKey(row.provision_key) ||
+       (row.provision_state !== "pending" && row.provision_state !== "ready"))) throw new Error("Invalid network entry");
+  return {site_id:row.site_id,host_id:row.host_id,display_name:row.display_name,public_origin:row.public_origin,
+    desk_origin:row.desk_origin,version:row.version,provision_key:row.provision_key,provision_state:row.provision_state};
+}
+
+async function readPage(after: string, signal: AbortSignal): Promise<Page> {
+  const query = new URLSearchParams({limit:"25"});
+  if (after) query.set("after", after);
+  const response = await api<unknown>(endpoint+"?"+query, "GET", undefined, undefined, signal);
+  const page = response as {items?:unknown[]; next?:unknown} | null;
+  if (!Array.isArray(page?.items) || page.next !== undefined && (typeof page.next !== "string" || !validID(page.next) || page.next <= after)) {
+    throw new Error("Invalid network page");
+  }
+  return {items:page.items.map(readSite), next:page.next as string | undefined};
+}
+
+function mergeSites(current: Site[], incoming: Site[]) {
+  const rows = new Map(current.map(site => [site.site_id, site]));
+  for (const site of incoming) rows.set(site.site_id, site);
+  return [...rows.values()].sort((a,b) => a.site_id.localeCompare(b.site_id));
+}
+
+/** Displays the private directory and saves metadata for an existing site. */
+export function Network({onDirty,onBusy}:{onDirty:(value:boolean)=>void; onBusy:(value:boolean)=>void}) {
+  const t = useMessages(messages);
+  const {locale} = useDeskLanguage();
+  const [items,setItems] = useState<Site[]>();
+  const [next,setNext] = useState("");
+  const [editor,setEditor] = useState<Editor>();
+  const [latest,setLatest] = useState<Site>();
+  const [conflict,setConflict] = useState(false);
+  const [notice,setNotice] = useState<Notice>();
+  const [pending,setPending] = useState(false);
+  const [revoked,setRevoked] = useState(false);
+  const active = useRef<AbortController | undefined>(undefined);
+  const {draft,saved,mode} = editor ?? {};
+  const provisioning = mode === "provision";
+  const baseline: Draft = saved ?? empty;
+  const dirty = !!draft && (!!draft.key || (Object.keys(empty) as (keyof Draft)[]).some(key => draft[key] !== baseline[key]));
+  const publicLink = draft && safeOrigin(draft.public_origin);
+  const deskLink = draft && safeOrigin(draft.desk_origin);
+  const distinct = !publicLink || !deskLink || publicLink !== deskLink;
+  const complete = !!draft && (provisioning ? validKey(draft.key) : validID(draft.site_id) && validID(draft.host_id)) &&
+    validName(draft.display_name) && !!publicLink && !!deskLink && distinct;
+
+  useEffect(() => {onDirty(dirty); return () => onDirty(false);}, [dirty,onDirty]);
+  useEffect(() => {onBusy(pending); return () => onBusy(false);}, [pending,onBusy]);
+
+  function denied(error: unknown) {
+    if (!(error instanceof APIError) || error.status !== 401 && error.status !== 403) return false;
+    setRevoked(true);
+    setItems(undefined);
+    setEditor(undefined);
+    setLatest(undefined);
+    setNotice("Your network access is no longer available.");
+    return true;
+  }
+
+  async function load(after = "") {
+    const request = new AbortController();
+    active.current?.abort();
+    active.current = request;
+    setPending(true);
+    setNotice(undefined);
+    try {
+      const page = await readPage(after, request.signal);
+      if (request.signal.aborted) return;
+      setItems(rows => mergeSites(after ? rows ?? [] : [], page.items));
+      setNext(page.next ?? "");
+    } catch (error) {
+      if (!request.signal.aborted && !denied(error)) setNotice("Could not load the network directory.");
+    } finally {
+      if (!request.signal.aborted) setPending(false);
+    }
+  }
+
+  useEffect(() => {
+    void load();
+    return () => active.current?.abort();
+  }, []);
+
+  function pick(value?: Editor) {
+    if (dirty && !window.confirm(t("Discard your unsaved directory edits?"))) return;
+    setEditor(value);
+    setConflict(false);
+    setLatest(undefined);
+    setNotice(undefined);
+  }
+
+  async function save() {
+    if (!draft || !dirty || revoked || !complete || saved?.provision_state === "pending" ||
+        active.current?.signal.aborted || pending || conflict) return;
+    const request = new AbortController();
+    active.current = request;
+    setPending(true);
+    setNotice(undefined);
+    try {
+      const {site_id,host_id,key,display_name} = draft;
+      const details = {display_name,public_origin:publicLink,desk_origin:deskLink};
+      const value = provisioning
+        ? await api<unknown>(provisions, "POST", {...details,key}, undefined, request.signal)
+        : saved
+          ? await api<unknown>(endpoint+"/"+encodeURIComponent(saved.site_id), "PUT", {...details,host_id}, saved.version, request.signal)
+          : await api<unknown>(endpoint, "POST", {...details,site_id,host_id}, undefined, request.signal);
+      if (request.signal.aborted) return;
+      const row = readSite(value);
+      setItems(rows => mergeSites(rows ?? [], [row]));
+      setEditor(provisioning ? undefined : {draft:row,saved:row});
+      setNotice(provisioning ? "Site reservation saved." : "Directory entry saved.");
+    } catch (error) {
+      if (request.signal.aborted || denied(error)) return;
+      if (provisioning) {
+        setNotice(error instanceof APIError && error.status === 409 ? "This key or address is already in use." : "Could not reserve this site.");
+      } else if (error instanceof APIError && (error.status === 409 || error.status === 412)) {
+        setConflict(!!saved);
+        setNotice(saved ? "This site changed elsewhere. Your edits are still here." : "This site ID, host ID or address is already registered.");
+      } else {
+        setNotice("Could not save this directory entry.");
+      }
+    } finally {
+      if (!request.signal.aborted) setPending(false);
+    }
+  }
+
+  async function reloadEntry(entry: Site) {
+    const request = new AbortController();
+    active.current = request;
+    setPending(true);
+    try {
+      let after = "";
+      do {
+        const page = await readPage(after, request.signal);
+        if (request.signal.aborted) return;
+        const row = page.items.find(site => site.site_id === entry.site_id);
+        if (row) {
+          setItems(rows => mergeSites(rows ?? [],[row]));
+          if (String(row.version) === String(entry.version)) {
+            setConflict(false);
+            setNotice("This site ID, host ID or address is already registered.");
+          } else setLatest(row);
+          return;
+        }
+        after = page.next ?? "";
+      } while (after && after < entry.site_id);
+      setNotice("Could not load the network directory.");
+    } catch (error) {
+      if (!request.signal.aborted && !denied(error)) setNotice("Could not load the network directory.");
+    } finally {
+      if (!request.signal.aborted) setPending(false);
+    }
+  }
+
+  function useLatest(keepEdits: boolean) {
+    if (!latest || !draft) return;
+    setEditor({saved:latest,draft:keepEdits ? {...draft,host_id:latest.host_id,site_id:latest.site_id} : latest});
+    setConflict(false);
+    setLatest(undefined);
+    setNotice(undefined);
+  }
+
+  return <main id="main" className="ps-panel" lang={locale}>
+    <h1>{t("Network sites")}</h1>
+    {!revoked && <p>{t("Register an existing site to keep its public and desk addresses in this directory.")}</p>}
+    {notice && <p className="ps-notice" role={notice === "Directory entry saved." || notice === "Site reservation saved." ? "status" : "alert"}>{t(notice)}</p>}
+    {!revoked && <>
+      {pending && <p role="status">{t("Loading network sites…")}</p>}
+      {!items && !pending && <button type="button" onClick={() => void load()}>{t("Retry")}</button>}
+      {items && <>
+        <div className="ps-actions">
+          <button type="button" disabled={pending} onClick={() => pick({draft:empty})}>{t("Register site")}</button>
+          <button type="button" disabled={pending} onClick={() => pick({draft:empty,mode:"provision"})}>{t("Reserve a new site")}</button>
+          <button type="button" disabled={pending} onClick={() => void load()}>{t("Refresh sites")}</button>
+        </div>
+        {items.length === 0 ? <p>{t("No sites are registered in this directory.")}</p> :
+          <ul>{items.map(item => {
+            const publicURL = safeOrigin(item.public_origin);
+            const deskURL = safeOrigin(item.desk_origin);
+            const awaitingProvision = item.provision_state === "pending";
+            return <li key={item.site_id}>
+              <strong><bdi>{item.display_name}</bdi></strong>
+              {item.provision_state && <p>{t(awaitingProvision ? "Pending provisioning" : "Ready")} · <code>{item.provision_key}</code></p>}
+              {awaitingProvision && <>
+                <p><bdi>{item.public_origin}</bdi> · <bdi>{item.desk_origin}</bdi></p>
+                <p>{t("A host operator completes setup with this local command and supplies the target database and initial account.")}</p>
+                <code>pressprout network provision --key {item.provision_key}</code>
+              </>}
+              <div className="ps-actions">
+                {!awaitingProvision && publicURL && <a href={publicURL} referrerPolicy="no-referrer">{t("Open public site")} <bdi>{publicURL}</bdi></a>}
+                {!awaitingProvision && deskURL && <a href={deskURL} referrerPolicy="no-referrer">{t("Open desk")} <bdi>{deskURL}</bdi></a>}
+                <button type="button" disabled={pending || awaitingProvision} onClick={() => pick({draft:item,saved:item})}>{t("Edit {name}", {name:item.display_name})}</button>
+              </div>
+            </li>;
+          })}</ul>}
+        {next && <button type="button" disabled={pending} onClick={() => void load(next)}>{t("Show more sites")}</button>}
+      </>}
+      {draft && <form onSubmit={event => {event.preventDefault(); void save();}}>
+        <fieldset disabled={pending}>
+          <legend>{t(provisioning ? "Reserve a new site" : saved ? "Edit directory entry" : "Register site")}</legend>
+          {([
+            ...(provisioning ? [["key","Provision key", validKey(draft.key), "Use 1 to 48 lowercase letters, digits or hyphens. Start with a letter."]] as const : [
+              ["site_id","Site ID", validID(draft.site_id), "Enter a nonzero UUID."],
+              ["host_id","Host ID", validID(draft.host_id), "Enter a nonzero UUID."],
+            ] as const),
+            ["display_name","Display name", validName(draft.display_name), "Enter a name of up to 120 characters."],
+            ["public_origin","Public origin", !!publicLink, "Use an HTTPS origin or a loopback HTTP origin without a path."],
+            ["desk_origin","Desk origin", !!deskLink, "Use an HTTPS origin or a loopback HTTP origin without a path."],
+          ] as const).map(([key,label,valid,help]) => <div key={key}>
+            <label>{t(label)}<input type="text" value={draft[key] ?? ""} readOnly={!!saved && (key === "site_id" || key === "host_id")}
+              required aria-invalid={!!draft[key] && !valid}
+              onChange={event => setEditor({saved,mode,draft:{...draft,[key]:event.target.value}})}/></label>
+            {(key === "key" || (key === "public_origin" || key === "desk_origin") && !saved || draft[key] && !valid) && <p>{t(help)}</p>}
+          </div>)}
+          {!distinct && <p>{t("Enter two distinct addresses.")}</p>}
+          <div className="ps-actions">
+            <button type="submit" className="ps-primary" disabled={!dirty || conflict || !complete}>
+              {t(provisioning ? "Save site reservation" : "Save directory entry")}</button>
+            <button type="button" onClick={() => pick()}>{t("Cancel")}</button>
+          </div>
+        </fieldset>
+        {conflict && saved && !latest && <button type="button" disabled={pending} onClick={() => void reloadEntry(saved)}>{t("Reload saved details")}</button>}
+        {latest && <section>
+          <h2>{t("Latest saved details")}</h2>
+          <p><bdi>{latest.display_name}</bdi> · <bdi>{latest.public_origin}</bdi> · <bdi>{latest.desk_origin}</bdi></p>
+          <div className="ps-actions">
+            <button type="button" onClick={() => useLatest(true)}>{t("Keep my edits")}</button>
+            <button type="button" onClick={() => useLatest(false)}>{t("Use saved details")}</button>
+          </div>
+        </section>}
+      </form>}
+    </>}
+  </main>;
+}
