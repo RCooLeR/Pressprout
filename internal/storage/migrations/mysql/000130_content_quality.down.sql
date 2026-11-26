@@ -1,0 +1,2 @@
+-- require_empty_content_quality_findings
+DROP TABLE content_quality_findings;

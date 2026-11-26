@@ -1,0 +1,38 @@
+package storage
+
+import (
+	"context"
+
+	"github.com/google/uuid"
+
+	"pressprout/internal/content"
+)
+
+// PublicPage is the current public article or its canonical redirect target.
+// Redirect results omit the article body.
+type PublicPage struct {
+	PublishedArticle
+	SiteProfile
+	TypeKey, TypeNamespace, TypeLabel       string
+	LayoutKey                               string
+	FeaturedImageVersionID                  *uuid.UUID
+	FeaturedImageWidth, FeaturedImageHeight int
+	InlineImages                            map[uuid.UUID]FeaturedRendition
+	Redirect                                bool
+	RedirectStatus                          int
+	NoIndex                                 bool
+	HasDiscussion                           bool
+	IsPostsPage                             bool
+	Alternates                              []LanguageAlternate
+	Fields                                  content.ThemeFields
+	ModuleFields                            map[string]int64
+	Navigation                              []content.NavigationLink
+	SEOSettings                             content.SiteSEO
+}
+
+// LookupPublicPage reads the selected revision and its eligible language
+// alternates in one consistent site and host snapshot.
+func (s *Store) LookupPublicPage(ctx context.Context, siteID, hostID uuid.UUID, escapedPath string) (PublicPage, error) {
+	_, page, err := s.ReadPublicRender(ctx, siteID, hostID, escapedPath)
+	return page, err
+}

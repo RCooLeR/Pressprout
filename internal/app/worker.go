@@ -1,0 +1,308 @@
+package app
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"log/slog"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/urfave/cli/v3"
+
+	"pressprout/internal/jobs"
+	"pressprout/internal/mail"
+	"pressprout/internal/modules"
+	"pressprout/internal/storage"
+	"pressprout/pkg/extension"
+)
+
+func workerCommand(output io.Writer) *cli.Command {
+	return &cli.Command{
+		Name: "worker", Usage: "Run scheduled publications, outbox deliveries and configured SMTP", Flags: append([]cli.Flag{
+			installedSiteFlag(),
+			mailAlertsConfigFlag(),
+			&cli.BoolFlag{Name: "once", Usage: "Process available work and exit"},
+		}, smtpFlags()...),
+		Action: func(ctx context.Context, c *cli.Command) error {
+			siteID, err := optionalUUID(c, "site-id")
+			if err != nil {
+				return err
+			}
+			var transport mail.Delivery
+			if c.IsSet("account-recovery-key-file") && !c.IsSet("smtp-routes-file") && c.String("smtp-addr") == "" {
+				return errors.New("worker account recovery requires an SMTP transport")
+			}
+			if c.IsSet("smtp-routes-file") || c.String("smtp-addr") != "" {
+				transport, err = smtpTransport(c)
+				if err != nil {
+					return err
+				}
+			}
+			store, err := openCommandStore(ctx, c)
+			if err != nil {
+				return err
+			}
+			defer store.Close()
+			if err := store.CheckReady(ctx); err != nil {
+				return err
+			}
+			if siteID == uuid.Nil {
+				site, err := installedIdentity(ctx, store, "--site-id")
+				if err != nil {
+					return err
+				}
+				siteID = site.SiteID
+			}
+			alerts, err := configuredMailAlerts(c, siteID)
+			if err != nil {
+				return err
+			}
+			return runWorker(ctx, store, commandRegistry(c), siteID, c.Bool("once"), output, transport, alerts)
+		},
+	}
+}
+
+func runWorker(ctx context.Context, store *storage.Store, registry *extension.Registry, siteID uuid.UUID, once bool, output io.Writer, transport mail.Delivery, alerts *mail.FailureAlerts) error {
+	const pollInterval = 2 * time.Second
+	const workTimeout = 30 * time.Second
+	encoder := json.NewEncoder(output)
+	workerID := uuid.New()
+	if err := store.ExpectModulePackages(registry.Packages()); err != nil {
+		return err
+	}
+	if err := checkActiveModules(ctx, store, registry); err != nil {
+		return err
+	}
+	consumers := append([]jobs.Consumer{jobs.PublicationJournal(store)}, modules.JobConsumers(registry, store)...)
+	var nextPrune time.Time
+	for ctx.Err() == nil {
+		// Stop claiming on shutdown and let the active job finish within its bound.
+		work, cancel := context.WithTimeout(context.WithoutCancel(ctx), workTimeout)
+		schedule, err := store.RunSchedule(work, siteID)
+		cancel()
+		progress := err == nil
+		switch {
+		case err == nil:
+			if err = encoder.Encode(schedule); err != nil {
+				return err
+			}
+		case !errors.Is(err, storage.ErrNotFound):
+			return fmt.Errorf("run scheduled publication: %w", err)
+		}
+		for _, consumer := range consumers {
+			if ctx.Err() != nil {
+				return nil
+			}
+			work, cancel := context.WithTimeout(context.WithoutCancel(ctx), workTimeout)
+			delivery, err := jobs.RunOutbox(work, store, siteID, workerID, consumer)
+			cancel()
+			switch {
+			case err == nil:
+				progress = true
+				if err = encoder.Encode(delivery); err != nil {
+					return err
+				}
+			case !errors.Is(err, storage.ErrNotFound):
+				return fmt.Errorf("run outbox delivery: %w", err)
+			}
+		}
+		if transport != nil && ctx.Err() == nil {
+			status, err := runMailAttempt(context.WithoutCancel(ctx), store, transport, siteID, uuid.Nil)
+			switch {
+			case err == nil:
+				progress = true
+				if err = encoder.Encode(status); err != nil {
+					return err
+				}
+			case !errors.Is(err, storage.ErrNotFound):
+				return fmt.Errorf("run SMTP delivery: %w", err)
+			}
+		}
+		if alerts != nil && ctx.Err() == nil {
+			work, cancel := context.WithTimeout(context.WithoutCancel(ctx), workTimeout)
+			status, err := alerts.RunNext(work, store)
+			cancel()
+			switch {
+			case err == nil:
+				progress = true
+				if err = encoder.Encode(status); err != nil {
+					return err
+				}
+			case !errors.Is(err, storage.ErrNotFound):
+				return fmt.Errorf("run mail failure notification: %w", err)
+			}
+		}
+		// Expire site data even when the feature that collected it is turned off.
+		// Yield between batches so publication and mail get a turn during catch-up.
+		if ctx.Err() == nil && !time.Now().Before(nextPrune) {
+			work, cancel := context.WithTimeout(ctx, workTimeout)
+			const grantBatch = 128
+			more, reportErr := store.PruneNotFound(work, siteID)
+			expired, grantErr := store.CleanupEditorialMCP(work, siteID, grantBatch)
+			moreLimits, limitErr := store.PruneSignInLimits(work, siteID)
+			cancel()
+			pruneErr := errors.Join(reportErr, grantErr, limitErr)
+			switch {
+			case ctx.Err() != nil:
+				return nil
+			case pruneErr != nil:
+				if once {
+					return fmt.Errorf("expire site data: %w", pruneErr)
+				}
+				slog.WarnContext(ctx, "could not expire site data", "error", pruneErr)
+				nextPrune = time.Now().Add(time.Minute)
+			case more || expired == grantBatch || moreLimits:
+				progress = true
+			default:
+				nextPrune = time.Now().Add(10 * time.Minute)
+			}
+		}
+		if progress {
+			continue
+		}
+		if once {
+			return nil
+		}
+		timer := time.NewTimer(pollInterval)
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+			return nil
+		case <-timer.C:
+		}
+	}
+	return nil
+}
+
+func scheduleCommand(output io.Writer) *cli.Command {
+	command := &cli.Command{Name: "schedule", Usage: "Register, inspect or cancel a scheduled publication"}
+	for _, sub := range []struct {
+		name, usage string
+	}{
+		{"create", "Register or replace a scheduled publication"},
+		{"status", "Show a scheduled publication and its recorded outcome"},
+		{"cancel", "Cancel a pending publication"},
+	} {
+		flags := []cli.Flag{
+			&cli.StringFlag{Name: "site-id", Usage: "Site UUID", Required: true, Sources: cli.EnvVars("PRESSPROUT_SITE_ID")},
+			&cli.StringFlag{Name: "content-id", Usage: "Content UUID", Required: true},
+		}
+		if sub.name != "status" {
+			flags = append(flags,
+				&cli.StringFlag{Name: "actor-id", Usage: "UUID of a site user with publication authority", Required: true},
+				&cli.Int64Flag{Name: "generation", Usage: "Current schedule generation, zero for the first schedule", Required: true})
+		}
+		if sub.name == "create" {
+			flags = append(flags,
+				&cli.StringFlag{Name: "host-id", Usage: "Host UUID", Required: true},
+				&cli.Int64Flag{Name: "expected-version", Usage: "Current content version", Required: true},
+				&cli.StringFlag{Name: "action", Usage: "publish, replace or withdraw", Value: "publish"},
+				&cli.Int64Flag{Name: "revision", Usage: "Exact revision to publish or replace with"},
+				&cli.StringFlag{Name: "path", Usage: "Canonical path including locale for a publication"},
+				&cli.StringFlag{Name: "visibility", Usage: "public or private", Value: "public"},
+				&cli.StringFlag{Name: "due-at", Usage: "Due instant in RFC3339 with a UTC offset", Required: true},
+				&cli.StringFlag{Name: "end-at", Usage: "Withdraw the edition launched by this schedule at an RFC3339 instant"},
+				&cli.Int64Flag{Name: "expected-public-revision", Usage: "Current public revision for a replacement or withdrawal"},
+				&cli.Int64Flag{Name: "expected-publication-generation", Usage: "Current publication generation for a replacement or withdrawal"},
+				&cli.StringFlag{Name: "timezone", Usage: "Display timezone (IANA name)", Value: "UTC"})
+		}
+		command.Commands = append(command.Commands, &cli.Command{Name: sub.name, Usage: sub.usage, Flags: flags,
+			Action: func(ctx context.Context, c *cli.Command) error {
+				return runScheduleCommand(ctx, c, output)
+			}})
+	}
+	return command
+}
+
+func runScheduleCommand(ctx context.Context, c *cli.Command, output io.Writer) error {
+	siteID, err := scheduleUUID(c, "site-id")
+	if err != nil {
+		return err
+	}
+	contentID, err := scheduleUUID(c, "content-id")
+	if err != nil {
+		return err
+	}
+	store, err := scheduleStore(ctx, c)
+	if err != nil {
+		return err
+	}
+	defer store.Close()
+
+	var schedule storage.PublicationSchedule
+	if c.Name == "status" {
+		schedule, err = store.PublicationSchedule(ctx, siteID, contentID)
+	} else {
+		schedule, err = updateScheduleCommand(ctx, c, store, siteID, contentID)
+	}
+	if err != nil {
+		return err
+	}
+	return json.NewEncoder(output).Encode(schedule)
+}
+
+func updateScheduleCommand(ctx context.Context, c *cli.Command, store *storage.Store, siteID, contentID uuid.UUID) (storage.PublicationSchedule, error) {
+	actorID, err := scheduleUUID(c, "actor-id")
+	if err != nil {
+		return storage.PublicationSchedule{}, err
+	}
+	generation := c.Int64("generation")
+	if c.Name == "cancel" {
+		return store.CancelSchedule(ctx, siteID, contentID, actorID, generation)
+	}
+	hostID, err := scheduleUUID(c, "host-id")
+	if err != nil {
+		return storage.PublicationSchedule{}, err
+	}
+	due, err := time.Parse(time.RFC3339Nano, c.String("due-at"))
+	if err != nil {
+		return storage.PublicationSchedule{}, errors.New("due-at must be a valid RFC3339 instant")
+	}
+	var endAt *time.Time
+	if raw := c.String("end-at"); raw != "" {
+		end, err := time.Parse(time.RFC3339Nano, raw)
+		if err != nil {
+			return storage.PublicationSchedule{}, errors.New("end-at must be a valid RFC3339 instant")
+		}
+		endAt = &end
+	}
+	action, visibility := c.String("action"), c.String("visibility")
+	if action == "withdraw" && !c.IsSet("visibility") {
+		visibility = ""
+	}
+	return store.SchedulePublication(ctx, storage.ScheduleInput{
+		PublishInput: storage.PublishInput{
+			PublicationChange: storage.PublicationChange{SiteID: siteID, ContentID: contentID,
+				ActorID: actorID, ExpectedVersion: c.Int64("expected-version")},
+			HostID: hostID, Revision: c.Int64("revision"), Path: c.String("path"), Visibility: visibility,
+		}, DueAt: due, EndAt: endAt, Timezone: c.String("timezone"), Action: action, ExpectedGeneration: generation,
+		ExpectedPublicRevision: c.Int64("expected-public-revision"), ExpectedPublicationGeneration: c.Int64("expected-publication-generation"),
+	})
+}
+
+func scheduleUUID(c *cli.Command, flag string) (uuid.UUID, error) {
+	id, err := uuid.Parse(c.String(flag))
+	if err != nil || id == uuid.Nil {
+		return uuid.Nil, fmt.Errorf("%s must be a nonzero UUID", flag)
+	}
+	return id, nil
+}
+
+func scheduleStore(ctx context.Context, c *cli.Command) (*storage.Store, error) {
+	engine, dsn, err := databaseConfig(c)
+	if err != nil {
+		return nil, err
+	}
+	store, err := storage.Open(ctx, engine, dsn)
+	if err != nil {
+		return nil, err
+	}
+	if err = store.CheckSchema(ctx); err != nil {
+		_ = store.Close()
+		return nil, err
+	}
+	return store, nil
+}

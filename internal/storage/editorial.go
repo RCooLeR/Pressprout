@@ -1,0 +1,213 @@
+package storage
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+
+	"github.com/google/uuid"
+)
+
+// EditorialScope contains restrictions from the principal and collection filters.
+type EditorialScope struct {
+	SiteID, ContentID uuid.UUID
+	Locale            string
+	TypeKey           string
+	TypeNamespace     string // Optional qualifier for ArticleRedirectDestinations.
+	FieldRole         string // Editorial field visibility for reference reports.
+}
+
+// ValidateEditorialTypeKey accepts the same key values as the type registry.
+func ValidateEditorialTypeKey(key string) error {
+	if len(key) == 0 || len(key) > 64 || !portableText(key) {
+		return ErrInvalid
+	}
+	return nil
+}
+
+type EditorialItem struct {
+	ContentStatus
+	TypeKey string `json:"type_key"`
+	Title   string `json:"title"`
+}
+
+type TypeSummary struct {
+	TypeID uuid.UUID `json:"type_id"`
+	Key    string    `json:"key"`
+	Label  string    `json:"label"`
+}
+
+// ActiveTypeKey resolves a type within one site. Desk operations that need
+// only the type identity can skip decoding large active and pending schemas.
+func (s *Store) ActiveTypeKey(ctx context.Context, siteID, typeID uuid.UUID) (string, error) {
+	const query = `SELECT api_key FROM content_types WHERE site_id=? AND type_id=? AND provisioning_state='active'`
+	var key string
+	err := s.db.QueryRowContext(ctx, s.bind(query), s.id(siteID), s.id(typeID)).Scan(&key)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", ErrNotFound
+	}
+	return key, err
+}
+
+// EditorialList applies grants before keyset pagination. Filtering a retrieved
+// page in Go would leak counts and could hide permitted items on later pages.
+func (s *Store) EditorialList(ctx context.Context, scope EditorialScope, after uuid.UUID, limit int) ([]EditorialItem, error) {
+	return s.editorialList(ctx, scope, after, limit, false)
+}
+
+// EditorialTrash lists only retained, trashed items within the editorial scope.
+func (s *Store) EditorialTrash(ctx context.Context, scope EditorialScope, after uuid.UUID, limit int) ([]EditorialItem, error) {
+	return s.editorialList(ctx, scope, after, limit, true)
+}
+
+// ArticleRedirectDestinations lists eligible canonical targets in content ID
+// order within the editor's grant. Search uses the published revision.
+func (s *Store) ArticleRedirectDestinations(ctx context.Context, scope EditorialScope, host, after uuid.UUID, limit int, text string) ([]EditorialItem, error) {
+	words, err := querySearchTerms(text)
+	if err != nil || scope.SiteID == uuid.Nil || host == uuid.Nil || limit < 1 || limit > 101 ||
+		scope.TypeNamespace != "" && ValidateEditorialTypeKey(scope.TypeNamespace) != nil {
+		return nil, ErrInvalid
+	}
+	// Drive the selection by the ordered host index; hydrate only the chosen
+	// page. A join over the full result can scan unrelated content IDs or sort
+	// the whole host's publications before applying a deep cursor.
+	page := `SELECT p.content_id FROM published_items p WHERE p.site_id=? AND p.visibility='public'` + archiveHostSQL
+	args := []any{s.id(scope.SiteID), s.id(host)}
+	page += ` AND (SELECT 1 FROM content_items i
+		JOIN content_types t ON t.site_id=i.site_id AND t.type_id=i.type_id AND t.provisioning_state='active'
+		WHERE i.content_id=p.content_id AND i.site_id=p.site_id AND i.trashed=FALSE`
+	if scope.TypeKey != "" {
+		page += " AND t.api_key=?"
+		args = append(args, scope.TypeKey)
+	}
+	if scope.TypeNamespace != "" {
+		page += " AND t.namespace=? AND OCTET_LENGTH(t.namespace)=?"
+		args = append(args, scope.TypeNamespace, len(scope.TypeNamespace))
+		if scope.TypeKey != "" {
+			page += " AND OCTET_LENGTH(t.api_key)=?"
+			args = append(args, len(scope.TypeKey))
+		}
+	}
+	page += ") IS NOT NULL"
+	if scope.Locale != "" {
+		// The publication's locale is FK-bound to the editorial identity.
+		page += " AND p.locale=?"
+		args = append(args, scope.Locale)
+	}
+	if scope.ContentID != uuid.Nil {
+		page += " AND p.content_id=?"
+		args = append(args, s.id(scope.ContentID))
+	}
+	if after != uuid.Nil {
+		page += " AND p.content_id>?"
+		args = append(args, s.id(after))
+	}
+	if len(words) > 0 {
+		predicates, terms := publicSearchPredicates(words)
+		page += predicates
+		args = append(args, terms...)
+	}
+	query := `SELECT i.content_id,i.type_id,i.locale,i.concurrency_version,i.draft_revision,i.publication_generation,i.trashed,
+		p.revision,p.visibility,p.canonical_path,t.api_key,p.title FROM (` + page + ` ORDER BY p.content_id LIMIT ?) found
+		JOIN published_items p ON p.content_id=found.content_id
+		JOIN content_items i ON i.content_id=found.content_id
+		JOIN content_types t ON t.site_id=i.site_id AND t.type_id=i.type_id
+		ORDER BY found.content_id`
+	return s.readEditorialItems(ctx, query, append(args, limit), limit)
+}
+
+const editorialSummarySQL = `SELECT i.content_id,i.type_id,i.locale,i.concurrency_version,i.draft_revision,i.publication_generation,i.trashed,
+	p.revision,p.visibility,p.canonical_path,t.api_key,a.title FROM content_items i
+	JOIN content_types t ON t.type_id=i.type_id AND t.site_id=i.site_id AND t.provisioning_state='active'
+	JOIN article_revisions a ON a.content_id=i.content_id AND a.revision=i.draft_revision
+	LEFT JOIN published_items p ON p.site_id=i.site_id AND p.content_id=i.content_id`
+
+// An inner LIMIT keeps the summary joins to the size of the authorized page.
+// Both the selection and its hydration run in one statement snapshot.
+func editorialPageSQL(selection string) string {
+	return editorialSummarySQL + " JOIN (" + selection + ") found ON found.content_id=i.content_id ORDER BY found.content_id"
+}
+
+func (s *Store) editorialList(ctx context.Context, scope EditorialScope, after uuid.UUID, limit int, trashed bool) ([]EditorialItem, error) {
+	if scope.SiteID == uuid.Nil || limit < 1 || limit > 101 {
+		return nil, ErrInvalid
+	}
+	// The site, lifecycle and ID index can stop as soon as it has the page.
+	// Verify the type and draft by their unique keys before taking that limit.
+	q := `SELECT i.content_id FROM content_items i WHERE i.site_id=? AND i.trashed=?
+		AND (SELECT 1 FROM content_types t WHERE t.type_id=i.type_id AND t.site_id=i.site_id AND t.provisioning_state='active'`
+	args := []any{s.id(scope.SiteID), trashed}
+	if scope.TypeKey != "" {
+		q += " AND t.api_key=?"
+		args = append(args, scope.TypeKey)
+	}
+	q += `) IS NOT NULL
+		AND (SELECT 1 FROM article_revisions a WHERE a.content_id=i.content_id AND a.revision=i.draft_revision) IS NOT NULL`
+	if scope.Locale != "" {
+		q += " AND i.locale=?"
+		args = append(args, scope.Locale)
+	}
+	if scope.ContentID != uuid.Nil {
+		q += " AND i.content_id=?"
+		args = append(args, s.id(scope.ContentID))
+	}
+	if after != uuid.Nil {
+		q += " AND i.content_id>?"
+		args = append(args, s.id(after))
+	}
+	return s.readEditorialItems(ctx, editorialPageSQL(q+" ORDER BY i.content_id LIMIT ?"), append(args, limit), limit)
+}
+
+func (s *Store) readEditorialItems(ctx context.Context, query string, args []any, limit int) ([]EditorialItem, error) {
+	rows, err := s.db.QueryContext(ctx, s.bind(query), args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := make([]EditorialItem, 0, limit)
+	for rows.Next() {
+		var item EditorialItem
+		err := rows.Scan(&item.ContentID, &item.TypeID, &item.Locale, &item.Version, &item.DraftRevision, &item.Generation, &item.Trashed,
+			&item.PublishedRevision, &item.Visibility, &item.Path, &item.TypeKey, &item.Title)
+		if err != nil {
+			return nil, err
+		}
+		items = append(items, item)
+	}
+	return items, rows.Err()
+}
+
+func (s *Store) EditorialTypes(ctx context.Context, scope EditorialScope, after uuid.UUID, limit int) ([]TypeSummary, error) {
+	if scope.SiteID == uuid.Nil || limit < 1 || limit > 101 {
+		return nil, ErrInvalid
+	}
+	q := `SELECT t.type_id,t.api_key,t.label FROM content_types t WHERE t.site_id=? AND t.provisioning_state='active'`
+	args := []any{s.id(scope.SiteID)}
+	if scope.ContentID != uuid.Nil {
+		q += " AND EXISTS (SELECT 1 FROM content_items i WHERE i.site_id=t.site_id AND i.type_id=t.type_id AND i.content_id=? AND i.trashed=FALSE"
+		args = append(args, s.id(scope.ContentID))
+		if scope.Locale != "" {
+			q += " AND i.locale=?"
+			args = append(args, scope.Locale)
+		}
+		q += ")"
+	}
+	if after != uuid.Nil {
+		q += " AND t.type_id>?"
+		args = append(args, s.id(after))
+	}
+	rows, err := s.db.QueryContext(ctx, s.bind(q+" ORDER BY t.type_id LIMIT ?"), append(args, limit)...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := make([]TypeSummary, 0, limit)
+	for rows.Next() {
+		var item TypeSummary
+		if err := rows.Scan(&item.TypeID, &item.Key, &item.Label); err != nil {
+			return nil, err
+		}
+		items = append(items, item)
+	}
+	return items, rows.Err()
+}

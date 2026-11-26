@@ -1,0 +1,226 @@
+package editorialai
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"strings"
+	"testing"
+)
+
+func TestOllamaNativeTools(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/show" {
+			_, _ = w.Write([]byte(`{"capabilities":["tools"],"model_info":{"general.parameter_count":100}}`))
+			return
+		}
+		if r.Method != "POST" || r.URL.Path != "/api/chat" {
+			t.Errorf("unexpected endpoint %s %s", r.Method, r.URL.Path)
+		}
+		var request struct {
+			Stream bool
+			Tools  []struct {
+				Type     string
+				Function struct{ Name string }
+			}
+			Messages []struct{ Role, Content string }
+		}
+		if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+			t.Fatal(err)
+		}
+		if request.Stream || len(request.Tools) != 1 || request.Tools[0].Function.Name != toolName || len(request.Messages) != 2 {
+			t.Error("missing native tool contract")
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"done":true,"message":{"role":"assistant","tool_calls":[{"function":{"name":"propose_text_change","arguments":{"field":"title","value":"New title"}}}]}}`))
+	}))
+	defer server.Close()
+	client, err := NewOllama(server.URL, "local-model")
+	if err != nil {
+		t.Fatal(err)
+	}
+	changes, err := client.Suggest(t.Context(), Input{Locale: "en", Brief: "Improve clarity", Fields: map[string]string{"title": "Old title"}})
+	if err != nil || len(changes) != 1 || changes[0].Value != "New title" {
+		t.Fatalf("unexpected suggestions: %v, %v", changes, err)
+	}
+}
+
+func TestOllamaRejectsUnsafeConfiguration(t *testing.T) {
+	for _, baseURL := range []string{"https://127.0.0.1:11434", "http://example.com", "http://127.0.0.1/path", "http://user:secret@localhost", "http://localhost?secret=x", "http://[::ffff:192.0.2.1]"} {
+		if _, err := NewOllama(baseURL, "model"); err == nil {
+			t.Errorf("accepted unsafe base URL")
+		}
+	}
+	if _, err := NewOllama("http://localhost:11434", "model:cloud"); err == nil {
+		t.Fatal("accepted cloud model")
+	}
+}
+
+func TestValidateChanges(t *testing.T) {
+	input := Input{Locale: "en", Brief: "Improve", Fields: map[string]string{"title": "Old", "seo_title": "Old SEO", "block:11111111-1111-1111-1111-111111111111": "Old block"}}
+	for name, changes := range map[string][]Change{
+		"duplicate":   {{"title", "New"}, {"title", "Other"}},
+		"unselected":  {{"seo_description", "New"}},
+		"empty":       {{"title", " \n"}},
+		"unchanged":   {{"title", " Old "}},
+		"seo newline": {{"seo_title", "new\nline"}},
+		"oversize":    {{"seo_title", strings.Repeat("x", 257)}},
+		"control":     {{"title", "New\x00"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if ValidateChanges(input, changes) == nil {
+				t.Fatal("accepted invalid proposal")
+			}
+		})
+	}
+	if err := ValidateChanges(input, []Change{{"block:11111111-1111-1111-1111-111111111111", "Improved"}}); err != nil {
+		t.Fatal(err)
+	}
+	for _, field := range []string{"excerpt", "block:00000000-0000-0000-0000-000000000000", "block:AAAAAAAA-1111-1111-1111-111111111111"} {
+		if ValidateInput(Input{Locale: "en", Brief: "Improve", Fields: map[string]string{field: "text"}}) == nil {
+			t.Errorf("accepted field %s", field)
+		}
+	}
+}
+
+func TestOllamaRejectsMalformedAndSanitizesFailures(t *testing.T) {
+	for name, body := range map[string]string{
+		"prose":               `{"done":true,"message":{"role":"assistant","content":"{field: title}"}}`,
+		"unknown tool":        `{"done":true,"message":{"role":"assistant","tool_calls":[{"function":{"name":"publish","arguments":{}}}]}}`,
+		"duplicate argument":  `{"done":true,"message":{"role":"assistant","tool_calls":[{"function":{"name":"propose_text_change","arguments":{"field":"title","value":"New","value":"Other"}}}]}}`,
+		"mixed-case argument": `{"done":true,"message":{"role":"assistant","tool_calls":[{"function":{"name":"propose_text_change","arguments":{"Field":"title","value":"New"}}}]}}`,
+		"unknown argument":    `{"done":true,"message":{"role":"assistant","tool_calls":[{"function":{"name":"propose_text_change","arguments":{"field":"title","value":"New","secret":"x"}}}]}}`,
+		"incomplete":          `{"done":false,"message":{"role":"assistant"}}`,
+		"token limit":         `{"done":true,"done_reason":"length","message":{"role":"assistant","tool_calls":[{"function":{"name":"propose_text_change","arguments":{"field":"title","value":"Partial title"}}}]}}`,
+		"ambiguous tool name": `{"done":true,"message":{"role":"assistant","tool_calls":[{"function":{"name":"other","name":"propose_text_change","arguments":{"field":"title","value":"New"}}}]}}`,
+		"oversize":            strings.Repeat("x", maxResponseBytes+1),
+	} {
+		t.Run(name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.URL.Path == "/api/show" {
+					_, _ = w.Write([]byte(`{"capabilities":["tools"],"model_info":{"general.parameter_count":100}}`))
+					return
+				}
+				_, _ = w.Write([]byte(body))
+			}))
+			defer server.Close()
+			client, _ := NewOllama(server.URL, "model")
+			changes, err := client.Suggest(t.Context(), Input{Locale: "en", Brief: "Improve", Fields: map[string]string{"title": "Old"}})
+			if name == "prose" {
+				if err != nil || len(changes) != 0 {
+					t.Fatalf("prose became a proposal: %v %v", changes, err)
+				}
+				return
+			}
+			if err == nil {
+				t.Fatal("accepted malformed response")
+			}
+		})
+	}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/show" {
+			_, _ = w.Write([]byte(`{"capabilities":["tools"],"model_info":{"general.parameter_count":100}}`))
+			return
+		}
+		http.Error(w, "private server details", 500)
+	}))
+	defer server.Close()
+	client, _ := NewOllama(server.URL, "model")
+	input := Input{Locale: "en", Brief: "Improve", Fields: map[string]string{"title": "Old"}}
+	_, err := client.Suggest(t.Context(), input)
+	if err == nil || strings.Contains(err.Error(), "private") {
+		t.Fatalf("unsanitized error: %v", err)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if _, err := client.Suggest(ctx, input); err != context.Canceled {
+		t.Fatalf("context not preserved: %v", err)
+	}
+}
+
+func TestOllamaRefusesRedirect(t *testing.T) {
+	target := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/show" {
+			_, _ = w.Write([]byte(`{"capabilities":["tools"],"model_info":{"general.parameter_count":100}}`))
+			return
+		}
+		t.Error("followed redirect")
+	}))
+	defer target.Close()
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/show" {
+			_, _ = w.Write([]byte(`{"capabilities":["tools"],"model_info":{"general.parameter_count":100}}`))
+			return
+		}
+		http.Redirect(w, r, target.URL, 307)
+	}))
+	defer server.Close()
+	client, _ := NewOllama(server.URL, "model")
+	if _, err := client.Suggest(t.Context(), Input{Locale: "en", Brief: "Improve", Fields: map[string]string{"title": "Old"}}); err == nil {
+		t.Fatal("accepted redirect")
+	}
+}
+
+func TestOllamaLocalAcceptance(t *testing.T) {
+	model := os.Getenv("PRESSPROUT_TEST_OLLAMA_MODEL")
+	if model == "" {
+		t.Skip("set PRESSPROUT_TEST_OLLAMA_MODEL to an installed local tools model")
+	}
+	client, err := NewOllama("http://127.0.0.1:11434", model)
+	if err != nil {
+		t.Fatal(err)
+	}
+	changes, err := client.Suggest(t.Context(), Input{Locale: "en", Brief: "Rewrite the title as Local gardening tips. Use the proposal tool.", Fields: map[string]string{"title": "Gardening"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(changes) != 1 || changes[0].Field != "title" {
+		t.Fatal("model did not return one valid native tool proposal")
+	}
+}
+
+func TestOllamaRefusesRemoteOrUnsupportedModelsBeforeContent(t *testing.T) {
+	for name, metadata := range map[string]string{
+		"remote":          `{"remote_host":"https://ollama.com","remote_model":"remote","capabilities":["tools"],"model_info":{"general.parameter_count":100}}`,
+		"missing weights": `{"capabilities":["tools"]}`,
+		"missing tools":   `{"capabilities":["completion"],"model_info":{"general.parameter_count":100}}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.URL.Path != "/api/show" {
+					t.Error("editorial content sent before local model verification")
+				}
+				_, _ = w.Write([]byte(metadata))
+			}))
+			defer server.Close()
+			client, _ := NewOllama(server.URL, "model")
+			if _, err := client.Suggest(t.Context(), Input{Locale: "en", Brief: "Improve", Fields: map[string]string{"title": "Old"}}); err == nil {
+				t.Fatal("accepted unverified model")
+			}
+		})
+	}
+}
+
+func TestSocialOverrideValidation(t *testing.T) {
+	for field, limit := range map[string]int{"social_title": 256, "social_description": 512, "twitter_title": 256, "twitter_description": 512} {
+		t.Run(field, func(t *testing.T) {
+			input := Input{Locale: "en", Brief: "Improve this override", Fields: map[string]string{field: ""}}
+			if err := ValidateInput(input); err != nil {
+				t.Fatal(err)
+			}
+			if err := ValidateChanges(input, []Change{{Field: field, Value: strings.Repeat("x", limit)}}); err != nil {
+				t.Fatal(err)
+			}
+			for _, value := range []string{strings.Repeat("x", limit+1), "bad\nline", "bad\tline", "C1\u0085control", "invalid\xff"} {
+				if ValidateChanges(input, []Change{{Field: field, Value: value}}) == nil {
+					t.Fatal("accepted invalid social text")
+				}
+			}
+			if ValidateChanges(input, []Change{{Field: "seo_title", Value: "Unselected"}}) == nil {
+				t.Fatal("accepted unrelated override")
+			}
+		})
+	}
+}

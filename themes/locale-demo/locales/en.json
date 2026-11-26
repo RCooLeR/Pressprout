@@ -1,0 +1,5 @@
+{
+  "library.welcome": "From the library: {0}",
+  "library.revisions": {"one": "{0} revision", "other": "{0} revisions"},
+  "library.credits": "Library collection"
+}

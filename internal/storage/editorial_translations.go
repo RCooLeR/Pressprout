@@ -1,0 +1,39 @@
+package storage
+
+import (
+	"context"
+
+	"github.com/google/uuid"
+)
+
+// EditorialTranslations lists sibling drafts visible to the caller. The
+// source and target joins both carry site scope, and grants are applied
+// before the cursor and limit so hidden locales never affect pagination.
+func (s *Store) EditorialTranslations(ctx context.Context, scope EditorialScope, source, after uuid.UUID, limit int) ([]EditorialItem, error) {
+	if scope.SiteID == uuid.Nil || source == uuid.Nil || limit < 1 || limit > 101 {
+		return nil, ErrInvalid
+	}
+	query := `SELECT i.content_id,i.type_id,i.locale,i.concurrency_version,i.draft_revision,i.publication_generation,i.trashed,
+		p.revision,p.visibility,p.canonical_path,t.api_key,a.title
+		FROM content_items src
+		JOIN content_items i ON i.site_id=src.site_id AND i.translation_group_id=src.translation_group_id
+		JOIN content_types t ON t.type_id=i.type_id AND t.site_id=i.site_id AND t.provisioning_state='active'
+		JOIN article_revisions a ON a.content_id=i.content_id AND a.revision=i.draft_revision
+		LEFT JOIN published_items p ON p.site_id=i.site_id AND p.content_id=i.content_id
+		WHERE src.site_id=? AND src.content_id=? AND src.trashed=FALSE AND i.trashed=FALSE AND i.content_id<>src.content_id`
+	args := []any{s.id(scope.SiteID), s.id(source)}
+	if scope.Locale != "" {
+		query += " AND src.locale=? AND i.locale=?"
+		args = append(args, scope.Locale, scope.Locale)
+	}
+	if scope.ContentID != uuid.Nil {
+		// An object-scoped grant covers exactly one identity. Every sibling
+		// is a different identity, including the other locales of this item.
+		return []EditorialItem{}, nil
+	}
+	if after != uuid.Nil {
+		query += " AND i.content_id>?"
+		args = append(args, s.id(after))
+	}
+	return s.readEditorialItems(ctx, query+" ORDER BY i.content_id LIMIT ?", append(args, limit), limit)
+}

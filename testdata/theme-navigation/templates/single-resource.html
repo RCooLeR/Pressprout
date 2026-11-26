@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="{{.Locale}}">
+<head>{{.Head}}</head>
+<body>
+  {{with .Navigation}}<nav aria-label="Trail menu">{{template "partials/links.html" .}}</nav>{{end}}
+  <main><h1>{{.Content.Title}}</h1></main>
+</body>
+</html>

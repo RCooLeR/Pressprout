@@ -1,0 +1,440 @@
+package storage
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"strings"
+	"time"
+	"unicode"
+	"unicode/utf8"
+
+	"github.com/google/uuid"
+)
+
+var ErrReviewForbidden = errors.New("editorial review is forbidden")
+var ErrReviewRequired = errors.New("this revision requires editorial review approval")
+var ErrReviewStale = errors.New("editorial review version changed")
+
+const MaxEditorialReviewNoteBytes = 4000
+
+type EditorialReview struct {
+	ID                uuid.UUID  `json:"id"`
+	SiteID            uuid.UUID  `json:"site_id"`
+	ContentID         uuid.UUID  `json:"content_id"`
+	Revision          int64      `json:"revision"`
+	CurrentRevision   int64      `json:"current_revision"`
+	Locale            string     `json:"locale"`
+	Title             string     `json:"title"`
+	RequesterID       uuid.UUID  `json:"requester_id"`
+	RequesterUsername string     `json:"requester_username,omitempty"`
+	ReviewerID        *uuid.UUID `json:"reviewer_id,omitempty"`
+	ReviewerUsername  string     `json:"reviewer_username,omitempty"`
+	State             string     `json:"state"`
+	Version           int64      `json:"version"`
+	RequestNote       string     `json:"request_note"`
+	DecisionNote      string     `json:"decision_note,omitempty"`
+	DecidedBy         *uuid.UUID `json:"decided_by,omitempty"`
+	RequestedAt       time.Time  `json:"requested_at"`
+	DecidedAt         *time.Time `json:"decided_at,omitempty"`
+	CanDecide         bool       `json:"can_decide"`
+	CanComment        bool       `json:"can_comment"`
+	ownerID           uuid.UUID
+	trashed           bool
+}
+
+type EditorialReviewRequest struct {
+	SiteID, ContentID, ActorID, ReviewerID uuid.UUID
+	Revision, ExpectedVersion              int64
+	Note                                   string
+}
+
+type EditorialReviewDecision struct {
+	SiteID, ContentID, ActorID uuid.UUID
+	Revision, ExpectedVersion  int64
+	Decision, Note             string
+}
+
+type EditorialReviewQuery struct {
+	SiteID, ActorID, ContentID, After uuid.UUID
+	Locale                            string
+	Limit                             int
+	PendingOnly, AssignedToMe         bool
+}
+
+type EditorialReviewer struct {
+	ID       uuid.UUID `json:"id"`
+	Username string    `json:"username"`
+}
+
+func validEditorialReviewNote(note string) bool {
+	return len(note) <= MaxEditorialReviewNoteBytes && utf8.ValidString(note) &&
+		strings.IndexFunc(note, func(r rune) bool {
+			return unicode.IsControl(r) && r != '\n' && r != '\r' && r != '\t'
+		}) < 0
+}
+
+func (s *Store) editorialReviewGrant(ctx context.Context, tx *sql.Tx, site, actor uuid.UUID) (UserGrant, error) {
+	grant, err := s.lockSiteUserGrant(ctx, tx, site, actor)
+	if errors.Is(err, ErrNotFound) {
+		return UserGrant{}, ErrReviewForbidden
+	}
+	return grant, err
+}
+
+func (s *Store) editorialReviewOwner(ctx context.Context, tx *sql.Tx, site, id uuid.UUID) (uuid.UUID, error) {
+	var owner uuid.UUID
+	err := tx.QueryRowContext(ctx, s.bind("SELECT owner_id FROM content_items WHERE site_id=? AND content_id=?"),
+		s.id(site), s.id(id)).Scan(&owner)
+	if errors.Is(err, sql.ErrNoRows) {
+		return uuid.Nil, ErrNotFound
+	}
+	return owner, err
+}
+
+// SubmitEditorialReview pins the current immutable draft without changing its
+// editorial version. The shared item lock orders submission with publication.
+func (s *Store) SubmitEditorialReview(ctx context.Context, in EditorialReviewRequest) (EditorialReview, error) {
+	if in.SiteID == uuid.Nil || in.ContentID == uuid.Nil || in.ActorID == uuid.Nil ||
+		in.Revision < 1 || in.ExpectedVersion < 1 || !validEditorialReviewNote(in.Note) {
+		return EditorialReview{}, ErrInvalid
+	}
+	var result EditorialReview
+	err := s.runWrite(ctx, func(tx *sql.Tx) error {
+		grant, err := s.editorialReviewGrant(ctx, tx, in.SiteID, in.ActorID)
+		if err != nil {
+			return err
+		}
+		var reviewer UserGrant
+		if in.ReviewerID != uuid.Nil {
+			reviewer, err = s.editorialReviewGrant(ctx, tx, in.SiteID, in.ReviewerID)
+			if err != nil {
+				return err
+			}
+		}
+		change := PublicationChange{SiteID: in.SiteID, ContentID: in.ContentID, ActorID: in.ActorID}
+		t, err := s.lockPublicationVersion(ctx, tx, change, true)
+		if err != nil {
+			return err
+		}
+		if !grant.Allows("content.edit", t.locale, in.ContentID) || !grant.Allows("content.read_draft", t.locale, in.ContentID) {
+			return ErrReviewForbidden
+		}
+		if t.trashed || t.ExpectedVersion != in.ExpectedVersion || t.draftRevision != in.Revision {
+			return ErrConflict
+		}
+		if in.ReviewerID != uuid.Nil {
+			owner, err := s.editorialReviewOwner(ctx, tx, in.SiteID, in.ContentID)
+			if err != nil {
+				return err
+			}
+			if !eligibleEditorialReviewer(in.ReviewerID, in.ActorID, owner, reviewer, t.locale, in.ContentID) {
+				return ErrReviewForbidden
+			}
+		}
+		id, err := uuid.NewV7()
+		if err != nil {
+			return err
+		}
+		if _, err = tx.ExecContext(ctx, s.bind("INSERT INTO editorial_reviews "+
+			"(review_id,site_id,content_id,revision,requester_id,reviewer_id,state,version,request_note,decision_note,requested_at) "+
+			"VALUES (?,?,?,?,?,?,'pending',1,?,'',?)"),
+			s.id(id), s.id(in.SiteID), s.id(in.ContentID), in.Revision, s.id(in.ActorID), s.nullableID(in.ReviewerID),
+			in.Note, s.now().UTC().Truncate(time.Microsecond)); err != nil {
+			if uniqueViolation(err) {
+				return ErrConflict
+			}
+			return err
+		}
+		result, err = s.editorialReview(ctx, tx, in.SiteID, in.ContentID, in.Revision)
+		result.CanComment = err == nil
+		return err
+	})
+	if err != nil {
+		return EditorialReview{}, err
+	}
+	return result, nil
+}
+
+func eligibleEditorialReviewer(actor, requester, owner uuid.UUID, grant UserGrant, locale string, id uuid.UUID) bool {
+	return actor != requester && actor != owner &&
+		grant.Allows("content.read_draft", locale, id) && grant.AllowsPublication(locale, id)
+}
+
+func (r EditorialReview) canDecide(actor uuid.UUID, grant UserGrant) bool {
+	return !r.trashed && r.State == "pending" && r.Revision == r.CurrentRevision && r.canReview(actor, grant)
+}
+
+func (r EditorialReview) canReview(actor uuid.UUID, grant UserGrant) bool {
+	return (r.ReviewerID == nil || *r.ReviewerID == actor) &&
+		eligibleEditorialReviewer(actor, r.RequesterID, r.ownerID, grant, r.Locale, r.ContentID)
+}
+
+func (r EditorialReview) canComment(actor uuid.UUID, grant UserGrant) bool {
+	return !r.trashed && grant.Allows("content.read_draft", r.Locale, r.ContentID) &&
+		(grant.Allows("content.edit", r.Locale, r.ContentID) || r.canReview(actor, grant))
+}
+
+// DecideEditorialReview changes a pending request once. A later draft has a
+// separate revision and does not inherit its predecessor's decision.
+func (s *Store) DecideEditorialReview(ctx context.Context, in EditorialReviewDecision) (EditorialReview, error) {
+	if in.SiteID == uuid.Nil || in.ContentID == uuid.Nil || in.ActorID == uuid.Nil || in.Revision < 1 ||
+		in.ExpectedVersion < 1 || !validEditorialReviewNote(in.Note) ||
+		(in.Decision == "changes_requested" && strings.TrimSpace(in.Note) == "") ||
+		(in.Decision != "approved" && in.Decision != "changes_requested") {
+		return EditorialReview{}, ErrInvalid
+	}
+	var result EditorialReview
+	err := s.runWrite(ctx, func(tx *sql.Tx) error {
+		grant, err := s.editorialReviewGrant(ctx, tx, in.SiteID, in.ActorID)
+		if err != nil {
+			return err
+		}
+		t, err := s.lockPublicationVersion(ctx, tx, PublicationChange{SiteID: in.SiteID, ContentID: in.ContentID, ActorID: in.ActorID}, true)
+		if err != nil {
+			return err
+		}
+		if !grant.Allows("content.read_draft", t.locale, in.ContentID) || !grant.AllowsPublication(t.locale, in.ContentID) {
+			return ErrReviewForbidden
+		}
+		if t.trashed {
+			return ErrConflict
+		}
+		prior, err := s.editorialReview(ctx, tx, in.SiteID, in.ContentID, in.Revision)
+		if err != nil {
+			return err
+		}
+		if !prior.canReview(in.ActorID, grant) {
+			return ErrReviewForbidden
+		}
+		prior.CanComment = prior.canComment(in.ActorID, grant)
+		if prior.Version != in.ExpectedVersion {
+			prior.CanDecide = prior.canDecide(in.ActorID, grant)
+			result = prior
+			return ErrReviewStale
+		}
+		if !prior.canDecide(in.ActorID, grant) {
+			return ErrConflict
+		}
+		when := s.now().UTC().Truncate(time.Microsecond)
+		if _, err = tx.ExecContext(ctx, s.bind("UPDATE editorial_reviews SET state=?,version=version+1,decision_note=?,decided_by=?,decided_at=? WHERE review_id=?"),
+			in.Decision, in.Note, s.id(in.ActorID), when, s.id(prior.ID)); err != nil {
+			return err
+		}
+		prior.State, prior.Version, prior.DecisionNote, prior.DecidedBy, prior.DecidedAt = in.Decision, prior.Version+1, in.Note, &in.ActorID, &when
+		result = prior
+		return nil
+	})
+	if err != nil && !errors.Is(err, ErrReviewStale) {
+		return EditorialReview{}, err
+	}
+	return result, err
+}
+
+const editorialReviewColumns = `SELECT r.review_id,r.site_id,r.content_id,r.revision,c.draft_revision,c.locale,a.title,c.owner_id,c.trashed,
+	r.requester_id,COALESCE(requester.username,'Erased account'),r.reviewer_id,reviewer.username,r.state,r.version,r.request_note,r.decision_note,r.decided_by,r.requested_at,r.decided_at`
+
+const editorialReviewArticle = ` JOIN content_items c ON c.site_id=r.site_id AND c.content_id=r.content_id
+	JOIN content_types t ON t.site_id=c.site_id AND t.type_id=c.type_id AND t.provisioning_state='active'
+	JOIN article_revisions a ON a.content_id=r.content_id AND a.revision=r.revision
+	JOIN site_users requester ON requester.site_id=r.site_id AND requester.user_id=r.requester_id
+	LEFT JOIN site_users reviewer ON reviewer.site_id=r.site_id AND reviewer.user_id=r.reviewer_id`
+
+func (s *Store) editorialReview(ctx context.Context, tx *sql.Tx, site, id uuid.UUID, revision int64) (EditorialReview, error) {
+	return scanEditorialReview(tx.QueryRowContext(ctx, s.bind(editorialReviewColumns+" FROM editorial_reviews r"+editorialReviewArticle+
+		" WHERE r.site_id=? AND r.content_id=? AND r.revision=?"), s.id(site), s.id(id), revision))
+}
+
+type editorialReviewScanner interface{ Scan(...any) error }
+
+func scanEditorialReview(row editorialReviewScanner) (EditorialReview, error) {
+	var result EditorialReview
+	var reviewer, decidedBy uuid.NullUUID
+	var reviewerUsername sql.NullString
+	var decidedAt sql.NullTime
+	err := row.Scan(&result.ID, &result.SiteID, &result.ContentID, &result.Revision, &result.CurrentRevision, &result.Locale, &result.Title, &result.ownerID, &result.trashed,
+		&result.RequesterID, &result.RequesterUsername, &reviewer, &reviewerUsername, &result.State, &result.Version, &result.RequestNote, &result.DecisionNote,
+		&decidedBy, &result.RequestedAt, &decidedAt)
+	if errors.Is(err, sql.ErrNoRows) {
+		return EditorialReview{}, ErrNotFound
+	}
+	if err != nil {
+		return EditorialReview{}, err
+	}
+	if reviewer.Valid {
+		result.ReviewerID = &reviewer.UUID
+		result.ReviewerUsername = reviewerUsername.String
+		if !reviewerUsername.Valid {
+			result.ReviewerUsername = "Erased account"
+		}
+	}
+	if decidedBy.Valid {
+		result.DecidedBy = &decidedBy.UUID
+	}
+	if decidedAt.Valid {
+		result.DecidedAt = &decidedAt.Time
+	}
+	return result, nil
+}
+
+// EditorialReviews applies the durable actor scope before selecting a page.
+func (s *Store) EditorialReviews(ctx context.Context, in EditorialReviewQuery) ([]EditorialReview, error) {
+	if in.SiteID == uuid.Nil || in.ActorID == uuid.Nil || in.Limit < 1 || in.Limit > 101 {
+		return nil, ErrInvalid
+	}
+	if in.Locale != "" {
+		locale, err := normalizeLocale(in.Locale)
+		if err != nil {
+			return nil, err
+		}
+		in.Locale = locale
+	}
+	var result []EditorialReview
+	err := s.runWrite(ctx, func(tx *sql.Tx) error {
+		grant, err := s.editorialReviewGrant(ctx, tx, in.SiteID, in.ActorID)
+		if err != nil {
+			return err
+		}
+		if !grant.Allows("content.read_draft", grant.Locale, grant.ObjectID) ||
+			(in.Locale != "" && grant.Locale != "" && in.Locale != grant.Locale) ||
+			(in.ContentID != uuid.Nil && grant.ObjectID != uuid.Nil && in.ContentID != grant.ObjectID) {
+			return ErrReviewForbidden
+		}
+		locale, id := in.Locale, in.ContentID
+		if grant.Locale != "" {
+			locale = grant.Locale
+		}
+		if grant.ObjectID != uuid.Nil {
+			id = grant.ObjectID
+		}
+		query, args := s.editorialReviewPage(in, locale, id)
+		rows, err := tx.QueryContext(ctx, s.bind(query), args...)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		result = make([]EditorialReview, 0, in.Limit)
+		for rows.Next() {
+			review, err := scanEditorialReview(rows)
+			if err != nil {
+				return err
+			}
+			review.CanDecide = review.canDecide(in.ActorID, grant)
+			review.CanComment = review.canComment(in.ActorID, grant)
+			result = append(result, review)
+		}
+		return rows.Err()
+	})
+	if err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
+func (s *Store) editorialReviewPage(in EditorialReviewQuery, locale string, id uuid.UUID) (string, []any) {
+	page := `SELECT r.review_id FROM editorial_reviews r
+		JOIN content_items c ON c.site_id=r.site_id AND c.content_id=r.content_id
+		JOIN content_types t ON t.site_id=c.site_id AND t.type_id=c.type_id AND t.provisioning_state='active'
+		WHERE r.site_id=? AND c.trashed=FALSE`
+	args := []any{s.id(in.SiteID)}
+	if locale != "" {
+		page += " AND c.locale=?"
+		args = append(args, locale)
+	}
+	if id != uuid.Nil {
+		page += " AND r.content_id=?"
+		args = append(args, s.id(id))
+	}
+	// The desk needs the current article review on its first page. Use the
+	// immutable revision for history ordering, even on nodes with clock skew.
+	// The site-wide work queue keeps its original stable ID cursor.
+	order := "r.review_id"
+	if in.ContentID != uuid.Nil {
+		order = "r.revision DESC"
+	}
+	if in.After != uuid.Nil {
+		if in.ContentID != uuid.Nil {
+			page += " AND r.revision<(SELECT prior.revision FROM editorial_reviews prior WHERE prior.site_id=? AND prior.content_id=? AND prior.review_id=?)"
+			args = append(args, s.id(in.SiteID), s.id(in.ContentID), s.id(in.After))
+		} else {
+			page += " AND r.review_id>?"
+			args = append(args, s.id(in.After))
+		}
+	}
+	if in.PendingOnly {
+		page += " AND r.state='pending' AND r.revision=c.draft_revision"
+	}
+	if in.AssignedToMe {
+		page += " AND r.reviewer_id=?"
+		args = append(args, s.id(in.ActorID))
+	}
+	query := editorialReviewColumns + " FROM (" + page + " ORDER BY " + order + " LIMIT ?) found" +
+		" JOIN editorial_reviews r ON r.review_id=found.review_id" + editorialReviewArticle + " ORDER BY " + order
+	return query, append(args, in.Limit)
+}
+
+// EditorialReviewers returns only currently eligible publishers for the
+// specified content item, including scoped custom roles.
+func (s *Store) EditorialReviewers(ctx context.Context, site, actor, id, after uuid.UUID, limit int) ([]EditorialReviewer, error) {
+	if site == uuid.Nil || actor == uuid.Nil || id == uuid.Nil || limit < 1 || limit > 101 {
+		return nil, ErrInvalid
+	}
+	var result []EditorialReviewer
+	err := s.runWrite(ctx, func(tx *sql.Tx) error {
+		grant, err := s.editorialReviewGrant(ctx, tx, site, actor)
+		if err != nil {
+			return err
+		}
+		var locale string
+		var owner uuid.UUID
+		err = tx.QueryRowContext(ctx, s.bind(`SELECT c.locale,c.owner_id FROM content_items c
+			JOIN content_types t ON t.site_id=c.site_id AND t.type_id=c.type_id AND t.provisioning_state='active'
+			WHERE c.site_id=? AND c.content_id=? AND c.trashed=FALSE`), s.id(site), s.id(id)).Scan(&locale, &owner)
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrNotFound
+		}
+		if err != nil {
+			return err
+		}
+		if !grant.Allows("content.read_draft", locale, id) || !grant.Allows("content.edit", locale, id) {
+			return ErrReviewForbidden
+		}
+		query := "SELECT u.user_id,u.username FROM site_users u" + siteRoleJoin + `
+			WHERE u.site_id=? AND u.user_id<>? AND u.user_id<>?
+			  AND (u.locale='' OR u.locale=?) AND (u.object_id IS NULL OR u.object_id=?)
+			  AND (u.role IN ('admin','publisher') OR (cr.capabilities & ?)=?)`
+		required := roleReadDraft | rolePublish
+		args := []any{s.id(site), s.id(actor), s.id(owner), locale, s.id(id), required, required}
+		if after != uuid.Nil {
+			query += " AND u.user_id>?"
+			args = append(args, s.id(after))
+		}
+		rows, err := tx.QueryContext(ctx, s.bind(query+" ORDER BY u.user_id LIMIT ?"), append(args, limit)...)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		result = make([]EditorialReviewer, 0, limit)
+		for rows.Next() {
+			var reviewer EditorialReviewer
+			if err = rows.Scan(&reviewer.ID, &reviewer.Username); err != nil {
+				return err
+			}
+			result = append(result, reviewer)
+		}
+		return rows.Err()
+	})
+	if err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
+// The caller holds the item lock shared by review writes and publication.
+// Correlating against its pinned revision avoids a second read round trip.
+const editorialReviewBlocked = `(EXISTS (
+	SELECT 1 FROM editorial_reviews WHERE site_id=? AND content_id=a.content_id
+) AND NOT EXISTS (
+	SELECT 1 FROM editorial_reviews WHERE site_id=? AND content_id=a.content_id
+		AND revision=a.revision AND state='approved'
+))`

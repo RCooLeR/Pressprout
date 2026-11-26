@@ -1,0 +1,1 @@
+ALTER TABLE published_field_values DROP FOREIGN KEY published_field_values_tuple_fk;

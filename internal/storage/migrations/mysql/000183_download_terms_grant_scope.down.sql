@@ -1,0 +1,1 @@
+DROP INDEX download_grants_terms_scope ON download_grants;

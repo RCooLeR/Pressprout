@@ -1,0 +1,1 @@
+DROP INDEX CONCURRENTLY publication_schedules_actor_withdrawal;

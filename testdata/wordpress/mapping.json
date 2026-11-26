@@ -1,0 +1,17 @@
+{
+  "source_key": "library-fixture",
+  "types": {
+    "post": {
+      "type_id": "019ac000-0000-7000-8000-000000000007",
+      "locale": "en",
+      "fields": {"field_year": {"field_id": "019ac000-0000-7000-8000-000000000008", "kind": "integer"}}
+    },
+    "page": {"type_id": "019ac000-0000-7000-8000-000000000007", "locale": "en"},
+    "book": {"type_id": "019ac000-0000-7000-8000-000000000007", "locale": "en"}
+  },
+  "items": {
+    "100": {"translation_group": "library-opening", "publish_path": "/en/library-opening"},
+    "101": {"locale": "uk", "translation_group": "library-opening"},
+    "102": {"publish_path": "/en/catalog"}
+  }
+}

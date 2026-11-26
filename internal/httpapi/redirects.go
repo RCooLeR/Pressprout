@@ -1,0 +1,165 @@
+package httpapi
+
+import (
+	"errors"
+	"net/http"
+	"net/url"
+	"strconv"
+
+	"github.com/google/uuid"
+
+	"pressprout/internal/access"
+	"pressprout/internal/storage"
+)
+
+func (a *API) articleRedirects(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	state, ok := a.target(w, r, p)
+	if !ok {
+		return
+	}
+	if !p.Allows(access.Publish, state.Locale, state.ContentID) {
+		problem(w, http.StatusForbidden, "forbidden", "Managing redirects requires publication access.")
+		return
+	}
+	locale := articleRedirectLocale(p, state.Locale)
+	if r.Method == http.MethodGet || r.Method == http.MethodHead {
+		after, limit, ok := articleRedirectPageParams(w, r.URL.RawQuery, locale)
+		if !ok {
+			return
+		}
+		page, err := a.store.ArticleRedirects(r.Context(), a.siteID, a.hostID, state.ContentID, locale, after, limit)
+		if err != nil {
+			failure(w, err)
+			return
+		}
+		w.Header().Set("ETag", versionTag(page.Version))
+		writeJSON(w, http.StatusOK, page)
+		return
+	}
+	change, ok := readArticleRedirectMutation(w, r, locale, state.Version)
+	if !ok {
+		return
+	}
+	version, err := a.store.SetArticleRedirect(r.Context(), storage.PublicationChange{
+		SiteID: a.siteID, ContentID: state.ContentID, ActorID: p.UserID, ExpectedVersion: change.ExpectedVersion,
+	}, a.hostID, change.Path, change.Status)
+	if errors.Is(err, storage.ErrConflict) {
+		current, readErr := a.store.ContentStatus(r.Context(), a.siteID, state.ContentID)
+		if readErr != nil {
+			failure(w, readErr)
+			return
+		}
+		if current.Version != change.ExpectedVersion {
+			staleArticleRedirect(w, current.Version)
+			return
+		}
+	}
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	w.Header().Set("ETag", versionTag(version))
+	writeJSON(w, http.StatusOK, struct {
+		Version int64 `json:"version"`
+	}{Version: version})
+}
+
+func articleRedirectLocale(p access.Principal, locale string) string {
+	if p.Allows(access.Operate, "", uuid.Nil) {
+		return ""
+	}
+	return locale
+}
+
+func articleRedirectPageParams(w http.ResponseWriter, rawQuery, locale string) (after string, limit int, ok bool) {
+	query, err := url.ParseQuery(rawQuery)
+	if err != nil || len(query["limit"]) > 1 || len(query["after"]) > 1 {
+		problem(w, http.StatusBadRequest, "query", "Invalid redirect pagination query.")
+		return "", 0, false
+	}
+	limit = 50
+	if query.Has("limit") {
+		limit, err = strconv.Atoi(query.Get("limit"))
+		if err != nil || limit < 1 || limit > 100 {
+			problem(w, http.StatusBadRequest, "limit", "Invalid page size.")
+			return "", 0, false
+		}
+	}
+	if query.Has("after") {
+		after, err = storage.NormalizeArticleRedirectPath(query.Get("after"))
+		if err != nil {
+			problem(w, http.StatusBadRequest, "cursor", "Invalid redirect page cursor.")
+			return "", 0, false
+		}
+		if !articleRedirectPathInLocale(after, locale) {
+			problem(w, http.StatusForbidden, "forbidden", "This account can manage redirect paths in the article's locale only.")
+			return "", 0, false
+		}
+	}
+	return after, limit, true
+}
+
+type articleRedirectMutation struct {
+	Path            string
+	Status          int
+	ExpectedVersion int64
+}
+
+func readArticleRedirectMutation(w http.ResponseWriter, r *http.Request, locale string, version int64) (articleRedirectMutation, bool) {
+	var input struct {
+		Path            string `json:"path"`
+		ExpectedVersion int64  `json:"expected_version"`
+	}
+	var status int
+	if r.Method == http.MethodDelete {
+		if !decode(w, r, &input, 8<<10) {
+			return articleRedirectMutation{}, false
+		}
+	} else {
+		var update struct {
+			Path            string `json:"path"`
+			ExpectedVersion int64  `json:"expected_version"`
+			Status          int    `json:"status"`
+		}
+		if !decode(w, r, &update, 8<<10) {
+			return articleRedirectMutation{}, false
+		}
+		if !storage.ValidArticleRedirectStatus(update.Status) {
+			problem(w, http.StatusUnprocessableEntity, "redirect-status", "Choose status 301, 302, 307, or 308.")
+			return articleRedirectMutation{}, false
+		}
+		status = update.Status
+		input.Path, input.ExpectedVersion = update.Path, update.ExpectedVersion
+	}
+	path, err := storage.NormalizeArticleRedirectPath(input.Path)
+	if err != nil {
+		problem(w, http.StatusUnprocessableEntity, "redirect-path", "Enter a usable local route path.")
+		return articleRedirectMutation{}, false
+	}
+	if !articleRedirectPathInLocale(path, locale) {
+		problem(w, http.StatusForbidden, "forbidden", "This account can manage redirect paths in the article's locale only.")
+		return articleRedirectMutation{}, false
+	}
+	if input.ExpectedVersion < 1 {
+		problem(w, http.StatusUnprocessableEntity, "redirect-version", "Supply a positive expected_version.")
+		return articleRedirectMutation{}, false
+	}
+	if input.ExpectedVersion != version {
+		staleArticleRedirect(w, version)
+		return articleRedirectMutation{}, false
+	}
+	return articleRedirectMutation{Path: path, Status: status, ExpectedVersion: input.ExpectedVersion}, true
+}
+
+func articleRedirectPathInLocale(path, locale string) bool {
+	if locale == "" {
+		return true
+	}
+	_, err := storage.NormalizeWordPressRoute(locale, path)
+	return err == nil
+}
+
+func staleArticleRedirect(w http.ResponseWriter, version int64) {
+	w.Header().Set("ETag", versionTag(version))
+	problem(w, http.StatusPreconditionFailed, "stale", "This version has changed. Reload it before saving again.")
+}

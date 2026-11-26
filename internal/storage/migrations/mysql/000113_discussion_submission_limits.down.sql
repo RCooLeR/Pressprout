@@ -1,0 +1,2 @@
+-- require_no_visitor_discussion_state
+DROP TABLE discussion_submission_limits;

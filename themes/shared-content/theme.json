@@ -1,0 +1,10 @@
+{
+  "id": "pressprout.shared-content",
+  "version": "1.0.0",
+  "theme_api": "^1.0.0",
+  "parent": {
+    "id": "pressprout.starter",
+    "version": "1.0.0"
+  },
+  "entrypoints": ["single-resource", "single-book"]
+}

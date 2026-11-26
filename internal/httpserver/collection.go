@@ -1,0 +1,328 @@
+package httpserver
+
+import (
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/binary"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+
+	"pressprout/internal/diagnostics"
+	"pressprout/internal/rendering"
+	"pressprout/internal/seo"
+	"pressprout/internal/storage"
+)
+
+// Article locale prefixes cannot begin with an underscore.
+const collectionPrefix = "/_pressprout/"
+const archivePageSize = 20
+
+type collectionReader interface {
+	ListPublished(context.Context, storage.ArchiveQuery) ([]storage.PublishedItem, error)
+}
+
+type typedCollectionReader interface {
+	ListPublishedType(context.Context, storage.ArchiveQuery, string, string) (string, []storage.PublishedItem, error)
+}
+
+type currentTheme func(context.Context) (*rendering.Renderer, error)
+
+func collectionURL(origin url.URL, locale, kind string) string {
+	link, ok := seo.AbsoluteURL(origin, collectionPrefix+locale+"/"+kind)
+	if !ok {
+		return ""
+	}
+	return link.String()
+}
+
+func siteURL(origin url.URL) string {
+	root, _ := seo.AbsoluteURL(origin, "/")
+	return root.String()
+}
+
+func articleArchiveTitle(locale string) string {
+	if ukrainianLocale(locale) {
+		return "Опубліковані статті"
+	}
+	return "Published articles"
+}
+
+func ukrainianLocale(locale string) bool {
+	return locale == "uk" || strings.HasPrefix(locale, "uk-")
+}
+
+func publicTypeLabel(locale, namespace, key, label string) string {
+	if namespace != "core" || !ukrainianLocale(locale) {
+		return label
+	}
+	// A label that differs from the installation default is authored text.
+	switch {
+	case key == "post" && label == "Post":
+		return "Допис"
+	case key == "page" && label == "Page":
+		return "Сторінка"
+	default:
+		return label
+	}
+}
+
+// Archives and feeds read the live publication selection before evaluating a
+// validator. Only feeds configured to include text hydrate article bodies.
+func (h *publicHandler) serveCollection(ctx context.Context, w http.ResponseWriter, r *http.Request, path string) bool {
+	tail, isCollection := strings.CutPrefix(path, collectionPrefix)
+	if h.collections == nil || !isCollection {
+		return false
+	}
+	locale, kind, ok := strings.Cut(tail, "/")
+	typePath, typed := strings.CutPrefix(kind, "archive/")
+	archive := kind == "archive" || typed
+	if !ok || (kind != "feed.rss" && kind != "feed.atom" && !archive) {
+		return false
+	}
+	canonical, err := storage.CanonicalLocale(locale)
+	if err != nil || canonical != locale {
+		publicError(w, r, http.StatusNotFound)
+		return true
+	}
+	var namespace, key string
+	var typedReader typedCollectionReader
+	if typed {
+		typedReader, _ = h.collections.(typedCollectionReader)
+		namespace, key, ok = typeArchiveSegments(typePath)
+		kind = "archive/" + namespace + "/" + key
+		canonical, valid := seo.AbsoluteURL(h.origin, collectionPrefix+locale+"/"+kind)
+		if !ok || !valid || canonical.EscapedPath() != path || typedReader == nil {
+			publicError(w, r, http.StatusNotFound)
+			return true
+		}
+	}
+	pageQuery := r.URL.RawQuery
+	if archive {
+		pageQuery, _ = campaignQuery(pageQuery)
+	}
+	stickyFirst := kind == "archive"
+	after, ok := readArchiveCursorWithOrder(pageQuery, archive, stickyFirst)
+	if !ok || r.URL.ForceQuery {
+		publicError(w, r, http.StatusBadRequest)
+		return true
+	}
+	if !archive {
+		h.serveArticleFeed(w, r, locale, kind)
+		return true
+	}
+	pageSize, profile, err := hostArchivePresentation(ctx, h.collections, h.siteID, h.hostID, locale)
+	if err != nil {
+		publicReadError(w, r, err)
+		return true
+	}
+	query := storage.ArchiveQuery{
+		SiteID: h.siteID, HostID: h.hostID, Locale: locale, Limit: pageSize + 1, After: after, StickyFirst: stickyFirst,
+	}
+	var rows []storage.PublishedItem
+	var label string
+	if typed {
+		label, rows, err = typedReader.ListPublishedType(ctx, query, namespace, key)
+	} else {
+		rows, err = h.collections.ListPublished(ctx, query)
+	}
+	if err != nil {
+		if typed && errors.Is(err, storage.ErrNotFound) && !errors.Is(err, storage.ErrInvalid) {
+			writeNotFound(ctx, w, r, h.theme, locale)
+		} else {
+			publicReadError(w, r, err)
+		}
+		return true
+	}
+	page := rendering.ArchivePage{
+		Locale: locale, Title: articleArchiveTitle(locale), NextLabel: "Older articles",
+		SiteTitle: profile.SiteTitle, Tagline: profile.Tagline, SiteURL: siteURL(h.origin),
+		EmptyLabel:   "No published articles yet.",
+		CanonicalURL: collectionURL(h.origin, locale, "archive"),
+		RSS:          collectionURL(h.origin, locale, "feed.rss"),
+		Atom:         collectionURL(h.origin, locale, "feed.atom"),
+	}
+	ukrainian := ukrainianLocale(locale)
+	if ukrainian {
+		page.NextLabel = "Попередні статті"
+		page.EmptyLabel = "Опублікованих статей поки немає."
+	}
+	if typed {
+		page.CanonicalURL = collectionURL(h.origin, locale, kind)
+		page.Namespace, page.TypeKey = namespace, key
+		page.Title += ": " + publicTypeLabel(locale, namespace, key, label)
+		page.RSS, page.Atom = "", ""
+	} else {
+		if page.SiteTitle != "" {
+			page.Title = page.SiteTitle
+		}
+		page.Description = page.Tagline
+		page.ShowTagline = true
+	}
+	if len(rows) > pageSize {
+		rows = rows[:pageSize]
+		page.Next = page.CanonicalURL + "?after=" + encodeArchiveCursorWithOrder(rows[len(rows)-1], stickyFirst)
+	}
+	page.Items = archiveItems(h.origin, rows)
+	if !typed {
+		// Both comment subscriptions belong to the general archive.
+		localLabel, allLabel := "Recent comments ("+locale+")", "Recent comments (all languages)"
+		if ukrainian {
+			localLabel, allLabel = "Останні коментарі ("+locale+")", "Останні коментарі (усі мови)"
+		}
+		page.CommentFeeds = []rendering.ArchiveFeedLink{
+			{URL: discussionCollectionFeedURL(h.origin, locale), Label: localLabel},
+			{URL: discussionCollectionFeedURL(h.origin, ""), Label: allLabel},
+		}
+	}
+	if h.search != nil {
+		archiveSearchLink(&page, h.origin)
+	}
+	writeArchive(ctx, w, r, h.theme, h.navigation, page, pageQuery)
+	return true
+}
+
+func typeArchiveSegments(path string) (string, string, bool) {
+	namespace, key, found := strings.Cut(path, "/")
+	if !found || len(namespace) > 3*64 || len(key) > 3*64 {
+		return "", "", false
+	}
+	namespace, namespaceErr := url.PathUnescape(namespace)
+	key, keyErr := url.PathUnescape(key)
+	return namespace, key, namespaceErr == nil && keyErr == nil &&
+		namespace != "" && len(namespace) <= 64 && key != "" && len(key) <= 64 && !strings.ContainsAny(namespace+key, "/\\")
+}
+
+func archiveItems(origin url.URL, rows []storage.PublishedItem) []rendering.ArchiveItem {
+	items := make([]rendering.ArchiveItem, 0, len(rows))
+	for _, row := range rows {
+		link, ok := seo.AbsoluteURL(origin, row.Path)
+		if ok {
+			items = append(items, rendering.ArchiveItem{
+				Title: row.Title, URL: link.String(), ID: "urn:uuid:" + row.ContentID.String(), PublishedAt: row.PublishedAt, UpdatedAt: row.UpdatedAt, Excerpt: row.Excerpt, Sticky: row.Sticky,
+			})
+		}
+	}
+	return items
+}
+
+func writeArchive(ctx context.Context, w http.ResponseWriter, r *http.Request, current currentTheme, navigation hostNavigation, page rendering.ArchivePage, pageQuery string) {
+	// Both archive routes validated the single keyset cursor before querying.
+	// A continuation has its own canonical URL. Next already uses the base URL.
+	if pageQuery != "" {
+		page.CanonicalURL += "?" + pageQuery
+	}
+	theme, err := current(ctx)
+	if err != nil || theme == nil {
+		publicError(w, r, http.StatusServiceUnavailable)
+		return
+	}
+	name := theme.ArchiveTemplateName(page)
+	page.Navigation, err = navigation.links(ctx, page.Locale, theme.NavigationMenu(name))
+	if err != nil {
+		publicReadError(w, r, err)
+		return
+	}
+	// Rendering buffers up to the renderer's output bound before sending headers.
+	// A template failure must never expose a partial page or a validator.
+	var body bytes.Buffer
+	started := time.Now()
+	err = theme.RenderArchive(&body, page)
+	if capture := diagnostics.FromContext(ctx); capture != nil {
+		traceTemplate(capture, time.Since(started), theme, page.Locale, theme.ArchiveLookup(page))
+	}
+	if err != nil {
+		publicError(w, r, http.StatusInternalServerError)
+		return
+	}
+	writeCollection(w, r, page.Locale, "text/html; charset=utf-8", body.Bytes())
+}
+
+func defaultCurrentTheme() (currentTheme, error) {
+	theme, err := rendering.Load("")
+	if err != nil {
+		return nil, err
+	}
+	return func(context.Context) (*rendering.Renderer, error) { return theme, nil }, nil
+}
+
+var cursorEncoding = base64.RawURLEncoding.Strict()
+
+func encodeArchiveCursor(item storage.PublishedItem) string {
+	return encodeArchiveCursorWithOrder(item, false)
+}
+
+func encodeArchiveCursorWithOrder(item storage.PublishedItem, stickyFirst bool) string {
+	var raw [25]byte
+	cursor := raw[1:]
+	binary.BigEndian.PutUint64(cursor[:8], uint64(item.PublishedAt.UnixMicro()))
+	copy(cursor[8:], item.ContentID[:])
+	if stickyFirst && item.Sticky {
+		raw[0] = 1
+		cursor = raw[:]
+	}
+	return cursorEncoding.EncodeToString(cursor)
+}
+
+func readArchiveCursor(query string, archive bool) (*storage.ArchiveCursor, bool) {
+	return readArchiveCursorWithOrder(query, archive, false)
+}
+
+func readArchiveCursorWithOrder(query string, archive, stickyFirst bool) (*storage.ArchiveCursor, bool) {
+	if query == "" {
+		return nil, true
+	}
+	token, found := strings.CutPrefix(query, "after=")
+	if !archive || !found || (len(token) != cursorEncoding.EncodedLen(24) &&
+		(!stickyFirst || len(token) != cursorEncoding.EncodedLen(25))) {
+		return nil, false
+	}
+	raw, err := cursorEncoding.DecodeString(token)
+	if err != nil {
+		return nil, false
+	}
+	var sticky bool
+	if len(raw) == 25 && stickyFirst {
+		if raw[0] != 1 {
+			return nil, false
+		}
+		sticky, raw = true, raw[1:]
+	}
+	if len(raw) != 24 {
+		return nil, false
+	}
+	cursor := storage.ArchiveCursor{PublishedAt: time.UnixMicro(int64(binary.BigEndian.Uint64(raw[:8]))).UTC(), ContentID: uuid.UUID(raw[8:]), Sticky: sticky}
+	return &cursor, cursor.Valid()
+}
+
+func writeCollection(w http.ResponseWriter, r *http.Request, locale, contentType string, body []byte) {
+	w.Header().Set("Content-Type", contentType)
+	w.Header().Set("Content-Language", locale)
+	if cacheBypass(r) == "" {
+		// A theme may omit the generated head. A changed indexing policy
+		// still needs a fresh response even if the rendered bytes match.
+		digest := sha256.New()
+		fmt.Fprintln(digest, w.Header().Get("X-Robots-Tag"))
+		digest.Write(body)
+		etag := fmt.Sprintf(`"%x"`, digest.Sum(nil))
+		w.Header().Set("Cache-Control", "no-cache")
+		w.Header().Set("ETag", etag)
+		if matchesETag(r.Header.Values("If-None-Match"), etag) {
+			w.WriteHeader(http.StatusNotModified)
+			return
+		}
+	}
+	w.Header().Set("Content-Length", strconv.Itoa(len(body)))
+	w.WriteHeader(http.StatusOK)
+	if r.Method == http.MethodGet {
+		w.Write(body)
+	}
+}

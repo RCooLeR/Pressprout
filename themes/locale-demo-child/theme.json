@@ -1,0 +1,6 @@
+{
+  "id": "pressprout.locale-demo-child",
+  "version": "1.0.0",
+  "theme_api": "^1.0.0",
+  "parent": {"id": "pressprout.locale-demo", "version": "1.0.0"}
+}

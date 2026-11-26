@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="{{.Locale}}">
+<head><title>{{.Content.Title}}</title><link rel="canonical" href="{{.CanonicalURL}}"></head>
+<body>
+  {{with .Navigation}}<nav aria-label="Trail menu">{{template "partials/links.html" .}}</nav>{{end}}
+  <main>
+    <h1>{{.Content.Title}}</h1>
+    {{with .Archive}}<ul>{{range .Items}}<li><a href="{{.URL}}">{{.Title}}</a></li>{{end}}</ul>
+    {{if .Next}}<a rel="next" href="{{.Next}}">{{.NextLabel}}</a>{{end}}{{end}}
+  </main>
+</body>
+</html>

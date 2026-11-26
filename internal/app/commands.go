@@ -1,0 +1,163 @@
+// Package app wires the public HTTP server and operator commands to storage.
+package app
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"strings"
+
+	"github.com/urfave/cli/v3"
+	"pressprout/internal/modules"
+	"pressprout/internal/storage"
+	"pressprout/pkg/extension"
+)
+
+const registryKey = "pressprout.modules"
+
+// Every subcommand belongs to the root created by Run. Its registry is built
+// once, before a command can open the database or start a worker.
+func commandRegistry(c *cli.Command) *extension.Registry {
+	return c.Root().Metadata[registryKey].(*extension.Registry)
+}
+
+func Run(ctx context.Context, args []string, output io.Writer, register ...func(*extension.Builder) error) error {
+	registry, err := modules.Compile(register...)
+	if err != nil {
+		return fmt.Errorf("validate compiled modules: %w", err)
+	}
+	command := &cli.Command{
+		Name: "pressprout", Usage: "Publish content and serve a Pressprout site", Writer: output,
+		Metadata: map[string]any{registryKey: registry},
+		Flags: []cli.Flag{
+			&cli.StringFlag{Name: "engine", Usage: "postgres, mysql or mariadb", Sources: cli.EnvVars("PRESSPROUT_DB_ENGINE")},
+			&cli.StringFlag{Name: "dsn-file", Usage: "File containing the database driver's connection string", Sources: cli.EnvVars("PRESSPROUT_DB_DSN_FILE")},
+		},
+		Commands: []*cli.Command{
+			versionCommand(output),
+			serveCommand(output),
+			siteCommand(output),
+			networkCommand(output),
+			federationCommand(output),
+			searchCommand(output),
+			mcpCommand(),
+			healthcheckCommand(output),
+			contentCommand(output),
+			optionsCommand(output),
+			seoCommand(output),
+			importCommand(output),
+			usersCommand(output),
+			roleCommand(output),
+			themeCommand(output),
+			moduleCommand(output),
+			workerCommand(output),
+			scheduleCommand(output),
+			outboxCommand(output),
+			mailCommand(output),
+			downloadCommand(output),
+			verifyCommand(output),
+			verifyURLsCommand(output),
+			qualityCommand(output),
+			backupCommand(output),
+			restoreCommand(output),
+			formCommand(output),
+			discussionCommand(output),
+			navigationCommand(output),
+			taxonomyCommand(output),
+			{Name: "migrate", Usage: "Apply core and compiled module migrations and optionally provision a content type", Flags: []cli.Flag{
+				&cli.StringFlag{Name: "type-file", Usage: "JSON content type definition"},
+				&cli.DurationFlag{Name: "statement-timeout", Usage: "Maximum duration of each core SQL migration", Value: storage.DefaultMigrationStatementTimeout},
+			}, Action: func(ctx context.Context, c *cli.Command) error {
+				statementTimeout := c.Duration("statement-timeout")
+				if statementTimeout <= 0 {
+					return errors.New("--statement-timeout must be positive")
+				}
+				engine, dsn, err := databaseConfig(c)
+				if err != nil {
+					return err
+				}
+				var definition storage.TypeDefinition
+				path := c.String("type-file")
+				if path != "" {
+					definition, err = readTypeDefinition(path)
+					if err != nil {
+						return err
+					}
+				}
+				if err = storage.MigrateWithStatementTimeout(ctx, engine, dsn, statementTimeout); err != nil {
+					return err
+				}
+				s, err := storage.Open(ctx, engine, dsn)
+				if err != nil {
+					return err
+				}
+				defer s.Close()
+				if err = s.MigrateModuleRegistry(ctx, registry); err != nil {
+					return err
+				}
+				if path != "" {
+					if err = s.ProvisionType(ctx, definition); err != nil {
+						return err
+					}
+				}
+				_, err = fmt.Fprintln(output, "Storage schema is current.")
+				return err
+			}},
+			schemaCommand(output),
+			{Name: "demo", Usage: "Create the bilingual resource fixture and render one published page", Flags: []cli.Flag{
+				&cli.StringFlag{Name: "locale", Value: "en", Usage: "en or uk"},
+			}, Action: func(ctx context.Context, c *cli.Command) error {
+				engine, dsn, err := databaseConfig(c)
+				if err != nil {
+					return err
+				}
+				s, err := storage.Open(ctx, engine, dsn)
+				if err != nil {
+					return err
+				}
+				defer s.Close()
+				return runDemo(ctx, s, c.String("locale"), output)
+			}},
+			{Name: "check", Usage: "Check database connectivity, engine version and schema readiness", Action: func(ctx context.Context, c *cli.Command) error {
+				engine, dsn, err := databaseConfig(c)
+				if err != nil {
+					return err
+				}
+				s, err := storage.Open(ctx, engine, dsn)
+				if err != nil {
+					return err
+				}
+				defer s.Close()
+				if err = s.CheckReady(ctx); err != nil {
+					return err
+				}
+				if err = checkActiveModules(ctx, s, registry); err != nil {
+					return err
+				}
+				version, err := s.ServerVersion(ctx)
+				if err != nil {
+					return err
+				}
+				_, err = fmt.Fprintf(output, "%s %s: storage schema ready\n", engine, version)
+				return err
+			}},
+		},
+	}
+	return command.Run(ctx, args)
+}
+
+func databaseConfig(c *cli.Command) (storage.Engine, string, error) {
+	path := c.String("dsn-file")
+	if path == "" {
+		return "", "", errors.New("set PRESSPROUT_DB_DSN_FILE or --dsn-file")
+	}
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return "", "", fmt.Errorf("read database credential file: %w", err)
+	}
+	// Remove the file's final line ending without changing a password's spaces.
+	dsn := strings.TrimRight(string(b), "\r\n")
+	return storage.Engine(c.String("engine")), dsn, nil
+}

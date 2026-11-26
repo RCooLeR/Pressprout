@@ -1,0 +1,276 @@
+// Package rendering presents resolved public revisions as HTML.
+package rendering
+
+import (
+	"context"
+	_ "embed"
+	"encoding/json"
+	"fmt"
+	"html/template"
+	"io"
+	"iter"
+	"strings"
+
+	"github.com/google/uuid"
+	article "pressprout/internal/content"
+	"pressprout/internal/i18n"
+	"pressprout/internal/seo"
+)
+
+// Leave room for HTML escaping a full 2 MiB body and the surrounding markup.
+const maxPageBytes = 16 << 20
+
+//go:embed default.html
+var defaultHTML string
+
+//go:embed article-blocks.html
+var articleBlocksHTML string
+
+var articleBlocksTemplate = template.Must(template.New("article-blocks").
+	Funcs(template.FuncMap{"linkRuns": linkRuns}).Parse(articleBlocksHTML))
+
+// A linked label can span several emphasis runs. Yield slices of the prepared
+// paragraph so one native link produces one focus target in the public page.
+func linkRuns(runs []article.Run) iter.Seq2[article.Run, []article.Run] {
+	return func(yield func(article.Run, []article.Run) bool) {
+		for len(runs) > 0 {
+			link := runs[0]
+			end := 1
+			for end < len(runs) && runs[end].Href == link.Href && runs[end].Target == link.Target && runs[end].Rel == link.Rel {
+				end++
+			}
+			if !yield(link, runs[:end]) {
+				return
+			}
+			runs = runs[end:]
+		}
+	}
+}
+
+func renderBlocks(blocks []block) (template.HTML, error) {
+	var html strings.Builder
+	if err := articleBlocksTemplate.Execute(&pageWriter{w: &html, remaining: maxPageBytes}, blocks); err != nil {
+		return "", err
+	}
+	// The host template has already contextually escaped the prepared blocks.
+	return template.HTML(html.String()), nil
+}
+
+// Page carries the presentation inputs for a single resolved public revision.
+type Page struct {
+	PreparedBlocks                          []article.Block
+	InlineImages                            map[uuid.UUID]article.BlockImage
+	FeaturedImageWidth, FeaturedImageHeight int
+	FeaturedImageURL                        string
+	DiscussionURL                           string
+	LanguagePickerURL                       string
+	ContentID                               uuid.UUID
+	LayoutKey                               string
+	Title                                   string
+	Locale                                  string
+	SiteTitle, Tagline                      string
+	CanonicalURL                            string
+	Head                                    template.HTML
+	TypeKey                                 string
+	Revision                                int64
+	Body                                    json.RawMessage
+	Fields                                  article.ThemeFields
+	ModuleFields                            map[string]int64
+	Navigation                              []article.NavigationLink
+	Breadcrumbs                             []seo.Breadcrumb
+}
+
+// ModuleBlocks prepares theme-safe text and public links. A shared-cache
+// candidate can detect dynamic dependencies before reading installation state.
+type ModuleBlocks func(ctx context.Context, locale string, body json.RawMessage, allowDynamic bool) (blocks []article.Block, dynamic bool, err error)
+
+type presentation struct {
+	Locale       string
+	SiteTitle    string
+	Tagline      string
+	CanonicalURL string
+	Head         template.HTML
+	Content      content
+	Archive      *ArchivePage
+	Search       *SearchPage
+	Discussion   *DiscussionPage
+	NotFound     *notFound
+	Navigation   []article.NavigationLink
+	Breadcrumbs  []seo.Breadcrumb
+}
+
+type content struct {
+	FeaturedImageWidth, FeaturedImageHeight int
+	FeaturedImageURL                        string
+	DiscussionURL                           string
+	LanguagePickerURL                       string
+	Title                                   string
+	TypeKey                                 string
+	Excerpt                                 string
+	Revision                                int64
+	Blocks                                  []block
+	Fields                                  article.ThemeFields
+	ModuleFields                            map[string]int64
+}
+
+type block struct {
+	article.Block
+	FieldRowHTML template.HTML
+}
+
+// Renderer holds immutable templates and can serve concurrent render calls.
+type Renderer struct {
+	entries            map[string]*template.Template
+	sources            map[string]string
+	packages           []string
+	dependencies       map[string][]string
+	breadcrumbEntries  map[string]bool
+	layouts            []Layout
+	layoutEntries      map[string]*template.Template
+	flexibleEntries    map[string]*template.Template
+	flexibleFallback   *template.Template
+	navigation         map[string]string
+	fallback           *template.Template
+	archiveFallback    *template.Template
+	searchFallback     *template.Template
+	discussionFallback *template.Template
+	builtinBundle      *i18n.Bundle
+	themeBundle        *i18n.Bundle
+	notFoundFallback   *template.Template
+	cacheable          bool
+}
+
+func (r *Renderer) entry(contentID uuid.UUID, typeKey, layoutKey string, consulted *[]string) *template.Template {
+	if entry := r.layoutEntries[layoutKey]; entry != nil {
+		if consulted != nil {
+			*consulted = append(*consulted, entry.Name())
+		}
+		return entry
+	}
+	return r.selectEntry(consulted, r.fallback, false, contentFilename(contentID), typeTemplateName(typeKey), "single.html", "index.html")
+}
+
+// TemplateName reports the entry selected for this type without rendering it.
+func (r *Renderer) TemplateName(typeKey string) string {
+	return r.ArticleTemplateName(uuid.Nil, typeKey, "")
+}
+
+// ArticleTemplateName reports the entry selected for a resolved article.
+func (r *Renderer) ArticleTemplateName(contentID uuid.UUID, typeKey, layoutKey string) string {
+	return r.entry(contentID, typeKey, layoutKey, nil).Name()
+}
+
+// TemplateSource describes a selected entry using only a logical release and
+// relative template path. Unknown entry names return the empty string.
+func (r *Renderer) TemplateSource(name string) string {
+	return r.sources[name]
+}
+
+// Cacheable reports whether all inputs are covered by the public cache gate.
+func (r *Renderer) Cacheable() bool { return r.cacheable }
+
+// Render writes one HTML page. Callers that require atomic output must buffer it.
+func (r *Renderer) Render(w io.Writer, page Page) error {
+	entry := r.entry(page.ContentID, page.TypeKey, page.LayoutKey, nil)
+	if r.NavigationMenu(entry.Name()) == "" {
+		page.Navigation = nil
+	}
+	blocks, err := r.pageBlocks(page)
+	if err != nil {
+		return err
+	}
+	return execute(w, entry, presentation{
+		Locale:       page.Locale,
+		SiteTitle:    page.SiteTitle,
+		Tagline:      page.Tagline,
+		CanonicalURL: page.CanonicalURL,
+		Head:         page.Head,
+		Navigation:   page.Navigation,
+		Breadcrumbs:  page.Breadcrumbs,
+		Content: content{
+			FeaturedImageURL:   page.FeaturedImageURL,
+			DiscussionURL:      page.DiscussionURL,
+			LanguagePickerURL:  page.LanguagePickerURL,
+			FeaturedImageWidth: page.FeaturedImageWidth, FeaturedImageHeight: page.FeaturedImageHeight,
+			Title:        page.Title,
+			Excerpt:      article.ReadExcerpt(page.Body),
+			TypeKey:      page.TypeKey,
+			Revision:     page.Revision,
+			Blocks:       blocks,
+			Fields:       page.Fields,
+			ModuleFields: page.ModuleFields,
+		},
+	})
+}
+
+func prepareBlocks(body json.RawMessage) []article.Block { return article.PublicBlocks(body) }
+
+// Keep the position and editorial text of each occurrence while resolving the
+// pixels once per version. Themes only see images approved for this revision.
+func (r *Renderer) pageBlocks(page Page) ([]block, error) {
+	blocks := page.PreparedBlocks
+	if blocks == nil {
+		blocks = prepareBlocks(page.Body)
+	}
+	visible := make([]block, 0, len(blocks))
+	var rows map[article.FieldRowBinding]*article.FlexibleRow
+	var rendered map[article.FieldRowBinding]template.HTML
+	output := pageWriter{remaining: maxPageBytes}
+	for _, b := range blocks {
+		presentation := block{Block: b}
+		if b.Type == "image" {
+			image, ok := page.InlineImages[b.ImageVersionID]
+			if !ok {
+				continue
+			}
+			presentation.Image = &image
+		}
+		if b.Type == "field-row" {
+			if b.FieldRow == nil {
+				continue
+			}
+			if rows == nil {
+				rows = page.Fields.RootFlexibleRows()
+				rendered = make(map[article.FieldRowBinding]template.HTML)
+			}
+			binding := *b.FieldRow
+			row := rows[binding]
+			if row == nil {
+				continue
+			}
+			presentation.FieldRow = nil
+			fragment, ok := rendered[binding]
+			if !ok {
+				var html strings.Builder
+				output.w = &html
+				if err := r.renderFlexibleFragment(&output, page.Locale, row); err != nil {
+					return nil, err
+				}
+				// The selected renderer has already contextually escaped the row.
+				fragment = template.HTML(html.String())
+				rendered[binding] = fragment
+			}
+			presentation.FieldRowHTML = fragment
+		}
+		visible = append(visible, presentation)
+	}
+	return visible, nil
+}
+
+func execute(w io.Writer, entry *template.Template, data presentation) error {
+	return entry.Execute(&pageWriter{w: w, remaining: maxPageBytes}, data)
+}
+
+type pageWriter struct {
+	w         io.Writer
+	remaining int
+}
+
+func (w *pageWriter) Write(p []byte) (int, error) {
+	if len(p) > w.remaining {
+		return 0, fmt.Errorf("rendered page exceeds %d bytes", maxPageBytes)
+	}
+	n, err := w.w.Write(p)
+	w.remaining -= n
+	return n, err
+}

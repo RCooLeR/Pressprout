@@ -1,0 +1,100 @@
+package app
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/url"
+	"time"
+
+	"github.com/google/uuid"
+
+	"pressprout/internal/quality"
+	"pressprout/internal/storage"
+)
+
+type qualityWorkReceipt struct {
+	Claimed        int  `json:"claimed"`
+	Checked        int  `json:"checked"`
+	Deferred       int  `json:"retry_deferred"`
+	Changed        int  `json:"changed_during_check"`
+	Failed         int  `json:"failed_checks"`
+	UncheckedLinks int  `json:"unchecked_links"`
+	ReadyDrained   bool `json:"ready_drained"`
+}
+
+func runChangedQuality(ctx context.Context, store *storage.Store, site, actor uuid.UUID, origin *url.URL,
+	check quality.LinkChecker, size int, every time.Duration, output *json.Encoder) error {
+	for {
+		report, err := changedQualityBatch(ctx, store, site, actor, origin, check, size)
+		if err != nil {
+			return err
+		}
+		if err := output.Encode(report); err != nil {
+			return err
+		}
+		if every == 0 {
+			return nil
+		}
+		timer := time.NewTimer(every)
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+			return ctx.Err()
+		case <-timer.C:
+		}
+	}
+}
+
+func changedQualityBatch(ctx context.Context, store *storage.Store, site, actor uuid.UUID, origin *url.URL,
+	check quality.LinkChecker, size int) (qualityWorkReceipt, error) {
+	var report qualityWorkReceipt
+	for range size {
+		work, err := store.ClaimContentQualityWork(ctx, site, actor)
+		if errors.Is(err, storage.ErrNotFound) {
+			report.ReadyDrained = true
+			break
+		}
+		if err != nil {
+			return report, err
+		}
+		report.Claimed++
+		workCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
+		probe, findings, checkErr := analyzeQualityArticle(workCtx, store, origin, check, work.Item)
+		cancel()
+		if err := ctx.Err(); err != nil {
+			return report, err
+		}
+		if checkErr == nil {
+			checkErr = store.ReconcileContentQualityWork(ctx, work, probe.CompleteRules, findings, probe.UncheckedLinks != 0)
+		}
+		if errors.Is(checkErr, storage.ErrQualityForbidden) {
+			return report, checkErr
+		}
+		changed := errors.Is(checkErr, storage.ErrConflict) || errors.Is(checkErr, storage.ErrNotFound)
+		if checkErr != nil {
+			err := store.RetryContentQualityWork(ctx, work)
+			if errors.Is(err, storage.ErrConflict) {
+				// A new save or a recovered lease now owns this queue row.
+				report.Changed++
+				continue
+			}
+			if err != nil {
+				return report, err
+			}
+		}
+		report.UncheckedLinks += probe.UncheckedLinks
+		switch {
+		case changed:
+			report.Changed++
+		case checkErr != nil:
+			report.Failed++
+		default:
+			report.Checked++
+		}
+		if checkErr != nil || probe.UncheckedLinks != 0 {
+			report.Deferred++
+		}
+	}
+	return report, nil
+}

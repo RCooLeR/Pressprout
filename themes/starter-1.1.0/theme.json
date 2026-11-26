@@ -1,0 +1,9 @@
+{
+  "id": "pressprout.starter",
+  "version": "1.1.0",
+  "theme_api": "^1.0.0",
+  "entrypoints": ["single"],
+  "assets": {
+    "reading-css": "assets/reading.css"
+  }
+}

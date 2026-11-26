@@ -1,0 +1,130 @@
+package storage
+
+import (
+	"errors"
+	"fmt"
+	"io"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/golang-migrate/migrate/v4"
+	"github.com/golang-migrate/migrate/v4/database"
+)
+
+func TestMigrateRejectsNonpositiveStatementTimeout(t *testing.T) {
+	for _, timeout := range []time.Duration{0, -time.Second} {
+		err := MigrateWithStatementTimeout(t.Context(), MySQL, "", timeout)
+		if !errors.Is(err, ErrInvalid) || !strings.Contains(err.Error(), "statement timeout must be positive") {
+			t.Errorf("timeout %s: %v", timeout, err)
+		}
+	}
+}
+
+func TestCoreMigrationVersions(t *testing.T) {
+	for _, engine := range []Engine{PostgreSQL, MySQL, MariaDB} {
+		t.Run(string(engine), func(t *testing.T) {
+			source, err := newCoreMigrationSource(engine)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer source.Close()
+			version, err := source.First()
+			for want := uint(1); want <= coreSchemaVersion; want++ {
+				if err != nil || version != want {
+					t.Fatalf("version %d: got %d, %v", want, version, err)
+				}
+				up, _, err := source.ReadUp(version)
+				if err != nil {
+					t.Fatal(err)
+				}
+				up.Close()
+				down, _, err := source.ReadDown(version)
+				if err != nil {
+					t.Fatal(err)
+				}
+				down.Close()
+				version, err = source.Next(version)
+				if want == coreSchemaVersion && err == nil {
+					t.Fatal("unexpected migration beyond required version")
+				}
+			}
+		})
+	}
+}
+
+type futureMigrationDriver struct {
+	database.Driver
+	writes int
+}
+
+func (d *futureMigrationDriver) Version() (int, bool, error) {
+	return coreSchemaVersion + 1, false, nil
+}
+func (d *futureMigrationDriver) Lock() error                { return nil }
+func (d *futureMigrationDriver) Unlock() error              { return nil }
+func (d *futureMigrationDriver) Close() error               { return nil }
+func (d *futureMigrationDriver) SetVersion(int, bool) error { d.writes++; return nil }
+func (d *futureMigrationDriver) Run(io.Reader) error        { d.writes++; return nil }
+
+func TestMigrateFutureVersionDoesNotWrite(t *testing.T) {
+	source, err := newCoreMigrationSource(PostgreSQL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	driver := &futureMigrationDriver{}
+	runner, err := migrate.NewWithInstance("iofs", source, "postgres", guardedMigrationDriver{driver})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer runner.Close()
+	if err := runner.Up(); err == nil || !strings.Contains(err.Error(), "newer") {
+		t.Fatalf("unexpected future-version result: %v", err)
+	}
+	if driver.writes != 0 {
+		t.Fatalf("future schema received %d mutations", driver.writes)
+	}
+	if err := migrationVersionAllowed(coreSchemaVersion+1, false); err == nil {
+		t.Fatal("preflight accepted future schema")
+	}
+	if err := migrationVersionAllowed(coreSchemaVersion, true); err == nil {
+		t.Fatal("preflight accepted dirty schema")
+	}
+	if err := migrationVersionAllowed(coreSchemaVersion-1, false); err != nil {
+		t.Fatalf("preflight rejected upgrade: %v", err)
+	}
+}
+
+func TestMySQLMigrationsHaveOneStatement(t *testing.T) {
+	for _, family := range []string{"mysql", "mariadb"} {
+		files, err := coreMigrations.ReadDir("migrations/" + family)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, file := range files {
+			body, err := coreMigrations.ReadFile("migrations/" + family + "/" + file.Name())
+			if err != nil {
+				t.Fatal(err)
+			}
+			if strings.Count(string(body), ";") != 1 || !strings.HasSuffix(strings.TrimSpace(string(body)), ";") {
+				t.Errorf("%s/%s must contain exactly one statement", family, file.Name())
+			}
+		}
+	}
+}
+
+func TestCoreVersionRejectsDirtyMissingAndFuture(t *testing.T) {
+	for _, tc := range []struct {
+		version int64
+		dirty   bool
+		valid   bool
+	}{
+		{coreSchemaVersion, false, true}, {coreSchemaVersion, true, false}, {0, false, false}, {coreSchemaVersion - 1, false, false}, {coreSchemaVersion + 1, false, false},
+	} {
+		t.Run(fmt.Sprintf("%d_%t", tc.version, tc.dirty), func(t *testing.T) {
+			if got := checkCoreVersion(tc.version, tc.dirty); (got == nil) != tc.valid {
+				t.Fatalf("unexpected validation result: %v", got)
+			}
+		})
+	}
+}

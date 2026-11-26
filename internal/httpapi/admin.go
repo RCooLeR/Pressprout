@@ -1,0 +1,798 @@
+// Package httpapi exposes the site-scoped, authenticated editorial API.
+package httpapi
+
+import (
+	"context"
+	_ "embed"
+	"encoding/json"
+	jsonv2 "encoding/json/v2"
+	"errors"
+	"math"
+	"mime"
+	"net"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"sync/atomic"
+	"time"
+
+	"github.com/google/uuid"
+
+	"pressprout/internal/access"
+	"pressprout/internal/diagnostics"
+	"pressprout/internal/httpserver"
+	"pressprout/internal/imagegen"
+	"pressprout/internal/mail"
+	"pressprout/internal/modules"
+	"pressprout/internal/preview"
+	"pressprout/internal/rendering"
+	"pressprout/internal/storage"
+	"pressprout/internal/themes"
+)
+
+//go:embed openapi.json
+var openAPI []byte
+
+// The route contract test observes registrations on the same ServeMux that
+// dispatches requests, including routes enabled only by configuration.
+type editorialMux interface {
+	http.Handler
+	Handler(*http.Request) (http.Handler, string)
+	HandleFunc(string, func(http.ResponseWriter, *http.Request))
+}
+
+type API struct {
+	siteID, hostID       uuid.UUID
+	store                *storage.Store
+	identity             *access.Service
+	origin               *url.URL
+	publicOrigin         *url.URL
+	cookie               string
+	preview              *preview.Service
+	traces               *diagnostics.Store
+	traceEvery           uint64
+	publicationRequests  atomic.Uint64
+	assistantRequests    atomic.Uint64
+	moduleActionRequests atomic.Uint64
+	notFoundMonitor      bool
+	notFoundExport       atomic.Bool
+	modules              *modules.Service
+	privateFilesDir      string
+	imageGeneration      *imagegen.Service
+	currentTheme         func(context.Context) (*rendering.Renderer, error)
+	themes               *themes.Repository
+	publicHandler        http.Handler
+	textAssistant        TextAssistant
+	draftComposer        draftComposer
+	blockProposer        blockProposer
+	mediaRecommender     mediaRecommender
+	assistantRoles       map[access.Role]bool
+	assistantSlots       chan struct{}
+	externalEditorial    bool
+	recoveryKey          *mail.RecoveryKey
+	recoveryFrom         string
+	federation           FederatedProvider
+	mux                  editorialMux
+}
+
+type Config struct {
+	SiteID, HostID            uuid.UUID
+	Store                     *storage.Store
+	AdminOrigin, PublicOrigin *url.URL
+	Previews                  *preview.Service
+	Traces                    *diagnostics.Store
+	TraceEvery                uint64
+	NotFoundMonitor           bool
+	Modules                   *modules.Service
+	PrivateFilesDir           string
+	ImageGeneration           *imagegen.Service
+	CurrentTheme              func(context.Context) (*rendering.Renderer, error)
+	Themes                    *themes.Repository
+	PublicHandler             http.Handler
+	TextAssistant             TextAssistant
+	AssistantRoles            []string
+	ExternalEditorial         bool
+	RecoveryKey               *mail.RecoveryKey
+	RecoveryFrom              string
+	Federation                FederatedProvider
+}
+
+func New(c Config) (*API, error) {
+	return newAPI(c, http.NewServeMux())
+}
+
+func newAPI(c Config, mux editorialMux) (*API, error) {
+	siteID, hostID, store, origin, publicOrigin := c.SiteID, c.HostID, c.Store, c.AdminOrigin, c.PublicOrigin
+	if siteID == uuid.Nil || hostID == uuid.Nil || store == nil || origin == nil || origin.Host == "" || publicOrigin == nil || publicOrigin.Host == "" {
+		return nil, errors.New("admin requires a site, host, store and configured origin")
+	}
+	host := origin.Hostname()
+	ip := net.ParseIP(host)
+	if origin.Scheme != "https" && !(origin.Scheme == "http" && (host == "localhost" || strings.HasSuffix(host, ".localhost") || ip != nil && ip.IsLoopback())) {
+		return nil, errors.New("admin origin requires HTTPS or a loopback development host")
+	}
+	roles, err := assistantRoleSet(c.TextAssistant, c.AssistantRoles)
+	if err != nil {
+		return nil, err
+	}
+	composer, _ := c.TextAssistant.(draftComposer)
+	inserter, _ := c.TextAssistant.(blockProposer)
+	media, _ := c.TextAssistant.(mediaRecommender)
+	api := &API{siteID: siteID, hostID: hostID, store: store, identity: access.New(store), origin: origin.Clone(), publicOrigin: publicOrigin.Clone(),
+		textAssistant: c.TextAssistant, draftComposer: composer, blockProposer: inserter, mediaRecommender: media, assistantRoles: roles, assistantSlots: make(chan struct{}, 2), imageGeneration: c.ImageGeneration,
+		cookie: "__Host-pressprout", preview: c.Previews, traces: c.Traces, traceEvery: c.TraceEvery, notFoundMonitor: c.NotFoundMonitor, modules: c.Modules, privateFilesDir: c.PrivateFilesDir, currentTheme: c.CurrentTheme, publicHandler: c.PublicHandler, mux: mux}
+	api.externalEditorial = c.ExternalEditorial
+	api.federation = c.Federation
+	api.mux.HandleFunc("GET /api/v1/federation", api.federationStatus)
+	api.mux.HandleFunc("POST /api/v1/federation/start", api.startFederation)
+	api.mux.HandleFunc("GET /api/v1/federation/callback", api.finishFederation)
+	api.themes = c.Themes
+	api.registerFormSubmissions()
+	api.mux.HandleFunc("GET /api/v1/themes/releases", api.auth(api.themeReleases))
+	api.mux.HandleFunc("GET /api/v1/network/sites", api.auth(api.listNetworkSites))
+	api.mux.HandleFunc("POST /api/v1/network/sites", api.auth(api.addNetworkSite))
+	api.mux.HandleFunc("POST /api/v1/network/provisions", api.auth(api.prepareNetworkSite))
+	api.mux.HandleFunc("PUT /api/v1/network/sites/{id}", api.auth(api.updateNetworkSite))
+	api.mux.HandleFunc("GET /api/v1/themes/design", api.auth(api.readVisualDesign))
+	api.mux.HandleFunc("POST /api/v1/themes/design", api.auth(api.saveVisualDesign))
+	api.mux.HandleFunc("GET /api/v1/themes/design/menus/{locale}", api.auth(api.listVisualMenus))
+	api.mux.HandleFunc("GET /api/v1/themes/selection", api.auth(api.themeSelection))
+	api.mux.HandleFunc("PUT /api/v1/themes/selection", api.auth(api.activateTheme))
+	api.mux.HandleFunc("POST /api/v1/themes/selection/rollback", api.auth(api.rollbackTheme))
+	if (c.RecoveryKey == nil) != (c.RecoveryFrom == "") || c.RecoveryKey != nil && (!storage.ValidMailAddress(c.RecoveryFrom) || origin.User != nil || origin.RawQuery != "" || origin.Fragment != "" || origin.Path != "") {
+		return nil, errors.New("account recovery requires a key, sender mailbox and admin origin without a path or credentials")
+	}
+	api.recoveryKey, api.recoveryFrom = c.RecoveryKey, c.RecoveryFrom
+	if api.externalEditorial {
+		api.registerExternalEditorial()
+	}
+	if origin.Scheme == "http" {
+		api.cookie = "pressprout_dev"
+	}
+	api.mux.HandleFunc("GET /api/v1/openapi.json", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Content-Length", strconv.Itoa(len(openAPI)))
+		if r.Method == http.MethodGet {
+			w.Write(openAPI)
+		}
+	})
+	api.mux.HandleFunc("POST /api/v1/session", api.signIn)
+	api.mux.HandleFunc("GET /api/v1/account-recovery", api.passwordRecoveryStatus)
+	api.mux.HandleFunc("POST /api/v1/account-recovery/request", api.requestPasswordReset)
+	api.mux.HandleFunc("POST /api/v1/account-recovery/reset", api.resetPassword)
+	api.mux.HandleFunc("GET /api/v1/session", api.auth(api.session))
+	api.mux.HandleFunc("GET /api/v1/session/export", api.exportAccount)
+	api.mux.HandleFunc("GET /api/v1/session/export/fields", api.auth(api.accountFieldExport))
+	api.mux.HandleFunc("GET /api/v1/session/export/fields/{key}", api.auth(api.accountFieldExport))
+	api.mux.HandleFunc("DELETE /api/v1/session", api.auth(api.signOut))
+	api.mux.HandleFunc("GET /api/v1/ai/writing-guides/{locale}", api.auth(api.writingGuide))
+	api.mux.HandleFunc("PUT /api/v1/ai/writing-guides/{locale}", api.auth(api.writingGuide))
+	api.mux.HandleFunc("GET /api/v1/users", api.auth(api.listSiteUsers))
+	api.mux.HandleFunc("GET /api/v1/user-field-groups", api.auth(api.listUserFieldGroups))
+	api.mux.HandleFunc("GET /api/v1/users/{id}/fields/{key}", api.auth(api.userFieldEdition))
+	api.mux.HandleFunc("PUT /api/v1/users/{id}/fields/{key}", api.auth(api.userFieldEdition))
+	api.mux.HandleFunc("GET /api/v1/users/roles", api.auth(api.listGrantRoles))
+	api.mux.HandleFunc("GET /api/v1/users/{id}/grant-history", api.auth(api.siteUserGrantHistory))
+	api.mux.HandleFunc("PUT /api/v1/users/{id}/grant", api.auth(api.setSiteUserGrant))
+	api.mux.HandleFunc("GET /api/v1/mail", api.auth(api.mailLog))
+	api.mux.HandleFunc("GET /api/v1/mail/{id}", api.auth(api.mailLog))
+	api.mux.HandleFunc("POST /api/v1/mail/{id}/reconcile", api.auth(api.mailLog))
+	api.mux.HandleFunc("GET /api/v1/media/files", api.auth(api.mediaFiles))
+	api.mux.HandleFunc("GET /api/v1/media/image-generations", api.auth(api.listImageGenerations))
+	api.mux.HandleFunc("POST /api/v1/media/image-generations", api.auth(api.createImageGeneration))
+	api.mux.HandleFunc("GET /api/v1/media/image-generations/{id}", api.auth(api.imageGenerationStatus))
+	api.mux.HandleFunc("POST /api/v1/media/image-generations/{id}/cancel", api.auth(api.cancelImageGeneration))
+	api.mux.HandleFunc("POST /api/v1/media/files", api.auth(api.mediaFiles))
+	api.mux.HandleFunc("GET /api/v1/media/files/{id}/versions", api.auth(api.mediaFiles))
+	api.mux.HandleFunc("POST /api/v1/media/files/{id}/versions", api.auth(api.mediaFiles))
+	api.mux.HandleFunc("POST /api/v1/media/packages", api.auth(api.mediaPackage))
+	api.mux.HandleFunc("GET /api/v1/media/selections", api.auth(api.mediaSelections))
+	api.mux.HandleFunc("GET /api/v1/media/selections/summaries", api.auth(api.mediaSelectionSummaries))
+	api.mux.HandleFunc("GET /api/v1/media/versions/{id}/usage", api.auth(api.mediaReferenceUsage))
+	api.mux.HandleFunc("GET /api/v1/media/versions/{id}/preview", api.auth(api.privateMediaPreview))
+	api.mux.HandleFunc("PUT /api/v1/media/versions/{id}/editorial", api.auth(api.setMediaEditorial))
+	api.mux.HandleFunc("PUT /api/v1/media/versions/{id}/featured-rendition", api.auth(api.setFeaturedRendition))
+	api.mux.HandleFunc("PUT /api/v1/media/versions/{id}/inline-rendition", api.auth(api.setInlineRendition))
+	api.mux.HandleFunc("GET /api/v1/media/versions/{id}/rights", api.auth(api.mediaRights))
+	api.mux.HandleFunc("GET /api/v1/media/versions/{id}/description", api.auth(api.imageDescription))
+	api.mux.HandleFunc("PUT /api/v1/media/versions/{id}/description", api.auth(api.imageDescription))
+	api.mux.HandleFunc("PUT /api/v1/media/versions/{id}/rights", api.auth(api.mediaRights))
+	api.mux.HandleFunc("GET /api/v1/media/versions/{id}/rights/history", api.auth(api.mediaRightsHistory))
+	api.mux.HandleFunc("GET /api/v1/media/rights/expiring", api.auth(api.expiringMediaRights))
+	api.mux.HandleFunc("GET /api/v1/editorial/media-rights/expiring", api.auth(api.editorialMediaExpiry))
+	api.mux.HandleFunc("POST /api/v1/content/{id}/media-replacement-preview", api.auth(api.previewSelectedMedia))
+	api.mux.HandleFunc("GET /api/v1/content", api.auth(api.list))
+	api.mux.HandleFunc("GET /api/v1/content/summaries", api.auth(api.articleSummaries))
+	api.mux.HandleFunc("GET /api/v1/seo/drafts", api.auth(api.editorialSEODrafts))
+	api.mux.HandleFunc("GET /api/v1/editorial-calendar", api.auth(api.editorialCalendar))
+	api.mux.HandleFunc("GET /api/v1/editorial-campaigns", api.auth(api.editorialCampaigns))
+	api.mux.HandleFunc("POST /api/v1/editorial-campaigns", api.auth(api.proposeEditorialCampaign))
+	api.mux.HandleFunc("GET /api/v1/editorial-campaigns/{id}", api.auth(api.editorialCampaign))
+	api.mux.HandleFunc("GET /api/v1/editorial-campaigns/article/{id}", api.auth(api.campaignArticle))
+	api.mux.HandleFunc("POST /api/v1/editorial-campaigns/{id}/authorize", api.auth(api.authorizeEditorialCampaign))
+	api.mux.HandleFunc("POST /api/v1/content", api.auth(api.create))
+	api.mux.HandleFunc("POST /api/v1/content-packages/export", api.auth(api.exportContentPackage))
+	api.mux.HandleFunc("POST /api/v1/content-packages/preview", api.auth(api.contentPromotion))
+	api.mux.HandleFunc("POST /api/v1/content-packages/apply", api.auth(api.contentPromotion))
+	api.mux.HandleFunc("GET /api/v1/content/{id}/promotion-link", api.auth(api.contentPromotionLink))
+	api.mux.HandleFunc("DELETE /api/v1/content/{id}/promotion-link", api.auth(api.contentPromotionLink))
+	api.mux.HandleFunc("GET /api/v1/content-syndication/identity", api.auth(api.syndicationIdentity))
+	api.mux.HandleFunc("GET /api/v1/content/{id}/syndication", api.auth(api.contentSyndication))
+	api.mux.HandleFunc("POST /api/v1/content/{id}/syndication", api.auth(api.contentSyndication))
+	api.mux.HandleFunc("GET /api/v1/content/{id}", api.auth(api.content))
+	api.mux.HandleFunc("PATCH /api/v1/content/{id}/seo", api.auth(api.saveEditorialSEO))
+	api.mux.HandleFunc("GET /api/v1/content/{id}/seo-focus", api.auth(api.articleSEOFocus))
+	api.mux.HandleFunc("PUT /api/v1/content/{id}/seo-focus", api.auth(api.articleSEOFocus))
+	api.mux.HandleFunc(assistantRoute, api.auth(api.aiSuggestions))
+	api.mux.HandleFunc(insertionsRoute, api.auth(api.aiInsertions))
+	api.mux.HandleFunc(mediaAssistantRoute, api.auth(api.aiMediaSuggestions))
+	api.mux.HandleFunc("GET /api/v1/content/{id}/ai-media-preview/{placement}/{version}", api.auth(api.aiMediaPreview))
+	api.mux.HandleFunc(composeRoute, api.auth(api.aiCompose))
+	api.mux.HandleFunc("POST /api/v1/content/{id}/diagnostics", api.auth(api.articleDiagnostic))
+	api.mux.HandleFunc("POST /api/v1/content/{id}/wordpress-classic-preview", api.auth(api.previewClassicReview))
+	api.mux.HandleFunc("POST /api/v1/content/{id}/acf-body-review", api.auth(api.previewACFBody))
+	api.mux.HandleFunc("GET /api/v1/content/{id}/usage", api.auth(api.articleReferenceUsage))
+	api.mux.HandleFunc("POST /api/v1/content/{id}/reference-change/{action}", api.auth(api.referenceChange))
+	api.mux.HandleFunc("GET /api/v1/sections", api.auth(api.sectionChoices))
+	api.mux.HandleFunc("POST /api/v1/sections/enable", api.auth(api.enableSections))
+	api.mux.HandleFunc("GET /api/v1/sections/{id}/revisions/{revision}/copy", api.auth(api.copySection))
+	api.mux.HandleFunc("GET /api/v1/content/{id}/section-approval", api.auth(api.sectionApproval))
+	api.mux.HandleFunc("PUT /api/v1/content/{id}/section-approval", api.auth(api.sectionApproval))
+	api.mux.HandleFunc("GET /api/v1/content/{id}/discussion", api.auth(api.discussion))
+	api.mux.HandleFunc("PUT /api/v1/content/{id}/discussion/{comment}", api.auth(api.moderateDiscussion))
+	api.mux.HandleFunc("GET /api/v1/content/{id}/discussion/policy", api.auth(api.discussionPolicy))
+	api.mux.HandleFunc("PUT /api/v1/content/{id}/discussion/policy", api.auth(api.discussionPolicy))
+	api.mux.HandleFunc("GET /api/v1/content/{id}/revisions", api.auth(api.revisions))
+	api.mux.HandleFunc("GET /api/v1/content/{id}/revisions/{revision}", api.auth(api.revision))
+	api.mux.HandleFunc("POST /api/v1/content/{id}/revisions/{revision}/restore", api.auth(api.restoreRevision))
+	api.mux.HandleFunc("GET /api/v1/reviews", api.auth(api.reviewQueue))
+	api.mux.HandleFunc("GET /api/v1/content/{id}/reviews", api.auth(api.articleReviews))
+	api.mux.HandleFunc("POST /api/v1/content/{id}/reviews", api.auth(api.requestReview))
+	api.mux.HandleFunc("POST /api/v1/content/{id}/reviews/{revision}/decision", api.auth(api.decideReview))
+	api.mux.HandleFunc("GET /api/v1/content/{id}/reviews/{revision}/comments", api.auth(api.reviewComments))
+	api.mux.HandleFunc("POST /api/v1/content/{id}/reviews/{revision}/comments", api.auth(api.reviewComments))
+	api.mux.HandleFunc("GET /api/v1/content/{id}/reviewers", api.auth(api.reviewers))
+	api.mux.HandleFunc("GET /api/v1/quality", api.auth(api.qualityQueue))
+	api.mux.HandleFunc("GET /api/v1/content/{id}/quality", api.auth(api.articleQuality))
+	api.mux.HandleFunc("POST /api/v1/content/{id}/quality/check", api.auth(api.checkQuality))
+	api.mux.HandleFunc("PUT /api/v1/content/{id}/quality/{finding}/assignment", api.auth(api.assignQuality))
+	api.mux.HandleFunc("GET /api/v1/content/{id}/quality/assignees", api.auth(api.qualityAssignees))
+	api.mux.HandleFunc("GET /api/v1/content/{id}/quality/policy", api.auth(api.articleQualityPolicy))
+	api.mux.HandleFunc("PUT /api/v1/content/{id}/quality/policy", api.auth(api.articleQualityPolicy))
+	api.mux.HandleFunc("GET /api/v1/taxonomy/terms", api.auth(api.taxonomyTerms))
+	api.mux.HandleFunc("GET /api/v1/taxonomy/field-groups/{kind}", api.auth(api.listTaxonomyFieldGroups))
+	api.mux.HandleFunc("GET /api/v1/taxonomy/terms/{id}/fields/{kind}/{key}/{locale}", api.auth(api.taxonomyFieldEdition))
+	api.mux.HandleFunc("PUT /api/v1/taxonomy/terms/{id}/fields/{kind}/{key}/{locale}", api.auth(api.taxonomyFieldEdition))
+	api.mux.HandleFunc("POST /api/v1/taxonomy/terms", api.auth(api.taxonomyTerms))
+	api.mux.HandleFunc("GET /api/v1/taxonomy/terms/{id}/aliases", api.auth(api.taxonomyAliases))
+	api.mux.HandleFunc("DELETE /api/v1/taxonomy/terms/{id}/aliases", api.auth(api.taxonomyAliases))
+	api.mux.HandleFunc("GET /api/v1/taxonomy/terms/{id}/translations", api.auth(api.taxonomyTranslations))
+	api.mux.HandleFunc("POST /api/v1/taxonomy/terms/{id}/translations", api.auth(api.taxonomyTranslations))
+	api.mux.HandleFunc("GET /api/v1/content/{id}/translations", api.auth(api.translations))
+	api.mux.HandleFunc("POST /api/v1/content/{id}/translations", api.auth(api.translations))
+	api.mux.HandleFunc("GET /api/v1/content/{id}/shared-editions", api.auth(api.sharedEditions))
+	api.mux.HandleFunc("POST /api/v1/content/{id}/shared-editions", api.auth(api.sharedEditions))
+	api.mux.HandleFunc("PUT /api/v1/content/{id}", api.auth(api.content))
+	api.mux.HandleFunc("POST /api/v1/content/{id}/publication", api.auth(api.content))
+	api.mux.HandleFunc("DELETE /api/v1/content/{id}/publication", api.auth(api.content))
+	api.mux.HandleFunc("GET /api/v1/content/{id}/publication/password", api.auth(api.articlePassword))
+	api.mux.HandleFunc("PUT /api/v1/content/{id}/publication/password", api.auth(api.articlePassword))
+	api.mux.HandleFunc("DELETE /api/v1/content/{id}/publication/password", api.auth(api.articlePassword))
+	api.mux.HandleFunc("GET /api/v1/content/{id}/redirects", api.auth(api.articleRedirects))
+	api.mux.HandleFunc("PUT /api/v1/content/{id}/redirects", api.auth(api.articleRedirects))
+	api.mux.HandleFunc("DELETE /api/v1/content/{id}/redirects", api.auth(api.articleRedirects))
+	api.mux.HandleFunc("PUT /api/v1/content/{id}/trash", api.auth(api.trash))
+	api.mux.HandleFunc("DELETE /api/v1/content/{id}/trash", api.auth(api.trash))
+	api.mux.HandleFunc("POST /api/v1/content/{id}/previews", api.auth(api.issuePreview))
+	api.mux.HandleFunc("DELETE /api/v1/content/{id}/previews/{preview}", api.auth(api.revokePreview))
+	api.mux.HandleFunc("GET /api/v1/content/{id}/schedule", api.auth(api.schedule))
+	api.mux.HandleFunc("PUT /api/v1/content/{id}/schedule", api.auth(api.schedule))
+	api.mux.HandleFunc("DELETE /api/v1/content/{id}/schedule", api.auth(api.schedule))
+	api.mux.HandleFunc("GET /api/v1/types", api.auth(api.types))
+	api.mux.HandleFunc("GET /api/v1/layouts", api.auth(api.layouts))
+	api.mux.HandleFunc("GET /api/v1/options", api.auth(api.listOptionPages))
+	api.mux.HandleFunc("GET /api/v1/options/{key}/{locale}", api.auth(api.optionEdition))
+	api.mux.HandleFunc("PUT /api/v1/options/{key}/{locale}", api.auth(api.optionEdition))
+	api.mux.HandleFunc("GET /api/v1/navigation/{locale}", api.auth(api.listNavigation))
+	api.mux.HandleFunc("GET /api/v1/site/reading", api.auth(api.reading))
+	api.mux.HandleFunc("PUT /api/v1/site/reading", api.auth(api.reading))
+	api.mux.HandleFunc("GET /api/v1/site/reading/targets", api.auth(api.readingTargets))
+	api.mux.HandleFunc("GET /api/v1/navigation/{locale}/{key}", api.auth(api.navigation))
+	api.mux.HandleFunc("PUT /api/v1/navigation/{locale}/{key}", api.auth(api.navigation))
+	api.mux.HandleFunc("POST /api/v1/types", api.auth(api.createType))
+	api.mux.HandleFunc("POST /api/v1/types/import", api.auth(api.importSchema))
+	api.mux.HandleFunc("GET /api/v1/types/{id}/export", api.auth(api.exportSchema))
+	api.mux.HandleFunc("GET /api/v1/diagnostics", api.auth(api.diagnostics))
+	api.mux.HandleFunc("GET /api/v1/diagnostics/{id}", api.auth(api.diagnostics))
+	api.mux.HandleFunc("GET /api/v1/diagnostics/events/{id}", api.auth(api.publicationEvent))
+	api.mux.HandleFunc("GET /api/v1/downloads/packages", api.auth(api.downloadReports))
+	api.mux.HandleFunc("GET /api/v1/downloads/packages/{id}/statistics", api.auth(api.downloadReports))
+	api.mux.HandleFunc("GET /api/v1/downloads/packages/{id}/terms", api.auth(api.downloadTerms))
+	api.mux.HandleFunc("PUT /api/v1/downloads/packages/{id}/terms", api.auth(api.downloadTerms))
+	api.mux.HandleFunc("GET /api/v1/reports/not-found", api.auth(api.notFoundReport))
+	api.mux.HandleFunc("GET /api/v1/reports/not-found.csv", api.auth(api.notFoundReportCSV))
+	api.mux.HandleFunc("POST /api/v1/modules/actions/{id}", api.auth(api.moduleAction))
+	api.mux.HandleFunc("GET /api/v1/content/{id}/module-actions", api.auth(api.articleModuleActions))
+	api.mux.HandleFunc("GET /api/v1/types/{id}", api.auth(api.schema))
+	api.mux.HandleFunc("GET /api/v1/types/{id}/module-fields", api.auth(api.moduleFields))
+	api.mux.HandleFunc("PUT /api/v1/types/{id}", api.auth(api.schema))
+	return api, nil
+}
+
+func (a *API) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "private, no-store")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	if !strings.EqualFold(r.Host, a.origin.Host) {
+		http.NotFound(w, r)
+		return
+	}
+	// Browsers attach the session cookie automatically. Require the full admin
+	// origin on every mutation, including sign-in, before reading its payload.
+	if a.externalEditorial && isExternalEditorialBearerPath(r.URL.Path) {
+		// Dedicated bearer routes accept native clients without Origin.
+		origins := r.Header.Values("Origin")
+		if len(origins) != 0 && (len(origins) != 1 || origins[0] != a.origin.String()) {
+			problem(w, 403, "origin", "The request must originate from the configured admin site.")
+			return
+		}
+	} else if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		origins := r.Header.Values("Origin")
+		if len(origins) != 1 || origins[0] != a.origin.String() {
+			problem(w, 403, "origin", "The request must originate from the configured admin site.")
+			return
+		}
+	}
+	timeout := 30 * time.Second
+	if a.textAssistant != nil && r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, "/api/v1/content/") {
+		// Match the registered route before extending this request's budget.
+		// A cold local model can take longer than an ordinary editorial action.
+		switch _, pattern := a.mux.Handler(r); pattern {
+		case assistantRoute, composeRoute, mediaAssistantRoute, insertionsRoute:
+			timeout = assistantRequestTimeout
+		}
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), timeout)
+	defer cancel()
+	a.mux.ServeHTTP(w, r.WithContext(ctx))
+}
+
+func problem(w http.ResponseWriter, status int, code, title string) {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(status)
+	json.NewEncoder(w).Encode(map[string]any{"type": "urn:pressprout:problem:" + code, "status": status, "title": title})
+}
+
+func writeJSON(w http.ResponseWriter, status int, data any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	json.NewEncoder(w).Encode(data)
+}
+
+func failure(w http.ResponseWriter, err error) {
+	switch {
+	case errors.Is(err, storage.ErrReferenceUsageRebuilding):
+		problem(w, http.StatusConflict, "reference-usage-rebuild", "Reference usage is unavailable until a site operator finishes the index rebuild.")
+	case errors.Is(err, storage.ErrMediaReferenceUnavailable):
+		problem(w, 422, "media-reference-unavailable", "A selected file version is unavailable for this field. Choose an available version and save again.")
+	case errors.Is(err, storage.ErrArticleReferenceUnavailable):
+		problem(w, 422, "article-reference-unavailable", "A selected article is unavailable. Choose an article you can access and save again.")
+	case errors.Is(err, storage.ErrInvalid):
+		problem(w, 422, "invalid", "The submitted content is invalid.")
+	case errors.Is(err, storage.ErrNotFound):
+		problem(w, 404, "not-found", "The resource was not found.")
+	case errors.Is(err, storage.ErrReviewRequired):
+		problem(w, 409, "review_required", "This revision needs an approved editorial review before publication.")
+	case errors.Is(err, storage.ErrPromotionPrecondition):
+		problem(w, 412, "promotion_preview_changed", "The destination changed. Preview the package again before applying it.")
+	case errors.Is(err, storage.ErrPromotionConflict):
+		problem(w, 409, "promotion_conflict", "Resolve the reported changes and dependencies before applying the package.")
+	case errors.Is(err, storage.ErrSyndicationSignature):
+		problem(w, 422, "syndication_signature", "The signed update does not match the trusted source.")
+	case errors.Is(err, storage.ErrSyndicationUnavailable):
+		problem(w, 404, "syndication_unavailable", "The source signing identity is unavailable.")
+	case errors.Is(err, storage.ErrConflict):
+		problem(w, 409, "conflict", "The requested change conflicts with the current state.")
+	case errors.Is(err, access.ErrCredentials):
+		problem(w, 401, "credentials", "Sign in with a valid account.")
+	case errors.Is(err, storage.ErrForbidden), errors.Is(err, storage.ErrScheduleForbidden), errors.Is(err, storage.ErrReviewForbidden), errors.Is(err, storage.ErrQualityForbidden), errors.Is(err, storage.ErrPromotionForbidden), errors.Is(err, preview.ErrForbidden):
+		problem(w, 403, "forbidden", "This account cannot perform this action.")
+	default:
+		problem(w, 503, "unavailable", "The service is temporarily unavailable.")
+	}
+}
+
+func decode[T any](w http.ResponseWriter, r *http.Request, dst *T, max int64) bool {
+	return decodeJSON(w, r, dst, max, false)
+}
+
+func decodeJSON[T any](w http.ResponseWriter, r *http.Request, dst *T, max int64, optional bool) bool {
+	media, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
+	if err != nil || media != "application/json" {
+		problem(w, 415, "media-type", "Send an application/json object.")
+		return false
+	}
+	if r.ContentLength > max {
+		problem(w, 413, "size", "The request body is too large.")
+		return false
+	}
+	body := http.MaxBytesReader(w, r.Body, max)
+	defer body.Close()
+	// A write has one interpretation. Reject duplicate keys, invalid UTF-8,
+	// unknown members and trailing input before mutating any editor state.
+	var value *T
+	err = jsonv2.UnmarshalRead(body, &value, jsonv2.RejectUnknownMembers(true))
+	if err == nil && (value != nil || optional) {
+		if value != nil {
+			*dst = *value
+		}
+		return true
+	}
+	if _, large := errors.AsType[*http.MaxBytesError](err); large {
+		problem(w, 413, "size", "The request body is too large.")
+	} else {
+		problem(w, 400, "json", "Send exactly one valid JSON object with known fields.")
+	}
+	return false
+}
+
+func versionTag(version int64) string { return `"` + strconv.FormatInt(version, 10) + `"` }
+
+func requiredVersion(w http.ResponseWriter, r *http.Request, minimum int64, resource string) (int64, bool) {
+	values := r.Header.Values("If-Match")
+	if len(values) == 0 {
+		problem(w, http.StatusPreconditionRequired, "precondition-required", "Supply the "+resource+" version in If-Match.")
+		return 0, false
+	}
+	if len(values) == 1 {
+		token := values[0]
+		if len(token) >= 3 && token[0] == '"' && token[len(token)-1] == '"' {
+			version, err := strconv.ParseInt(token[1:len(token)-1], 10, 64)
+			if err == nil && version >= minimum && versionTag(version) == token {
+				return version, true
+			}
+		}
+	}
+	problem(w, http.StatusPreconditionFailed, "stale", "Supply one strong "+resource+" version in If-Match.")
+	return 0, false
+}
+
+func condition(w http.ResponseWriter, r *http.Request, actual int64) bool {
+	values := r.Header.Values("If-Match")
+	if len(values) == 0 {
+		problem(w, 428, "precondition-required", "Supply the version in If-Match.")
+		return false
+	}
+	if len(values) != 1 || values[0] != versionTag(actual) {
+		w.Header().Set("ETag", versionTag(actual))
+		problem(w, 412, "stale", "This version has changed. Reload it before saving again.")
+		return false
+	}
+	return true
+}
+
+type authenticated func(http.ResponseWriter, *http.Request, access.Principal)
+
+func (a *API) auth(next authenticated) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		p, err := a.requestPrincipal(r)
+		if err != nil {
+			failure(w, err)
+			return
+		}
+		next(w, r, p)
+	}
+}
+
+func (a *API) requestPrincipal(r *http.Request) (access.Principal, error) {
+	cookie, err := r.Cookie(a.cookie)
+	if err != nil {
+		return access.Principal{}, access.ErrCredentials
+	}
+	return a.identity.Authenticate(r.Context(), a.siteID, cookie.Value)
+}
+
+func (a *API) session(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	cookie, err := r.Cookie(a.cookie)
+	if err != nil {
+		failure(w, access.ErrCredentials)
+		return
+	}
+	a.writeSession(w, r, p, cookie.Value)
+}
+
+func (a *API) writeSession(w http.ResponseWriter, r *http.Request, p access.Principal, token string) {
+	digest, err := sessionDigest(token)
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	network, err := a.store.NetworkDirectoryOperator(r.Context(), a.siteID, digest)
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	operator := p.Allows(access.Operate, "", uuid.Nil)
+	info := map[string]any{"username": p.Username, "site_id": a.siteID, "user_id": p.UserID, "role": p.Role, "locale": p.Locale, "public_origin": a.publicOrigin.String(),
+		"can_edit": p.Allows(access.Edit, p.Locale, p.ContentID), "can_publish": p.Allows(access.Publish, p.Locale, p.ContentID),
+		"can_preview":             a.preview != nil && p.Allows(access.Preview, p.Locale, p.ContentID),
+		"can_moderate_discussion": p.Allows(access.ModerateDiscussion, p.Locale, p.ContentID), "can_review_forms": canReviewForms(p),
+		"can_operate": operator, "can_manage_writing_guides": operator, "ai_writing_guides": operator || a.canUseAssistant(p)}
+	if p.ContentID != uuid.Nil {
+		info["content_id"] = p.ContentID
+	}
+	if network {
+		info["can_manage_network"] = true
+	}
+	if a.themes != nil {
+		manage := p.Allows(access.ManageThemes, "", uuid.Nil)
+		info["can_manage_themes"] = manage
+		info["can_list_theme_releases"] = manage || p.Allows(access.Preview, p.Locale, p.ContentID)
+	}
+	if p.Allows(access.ReadDraft, p.Locale, p.ContentID) {
+		info["can_review_media_rights"] = true
+	}
+	if a.externalEditorial && p.Allows(access.Edit, p.Locale, p.ContentID) && p.Allows(access.ReadDraft, p.Locale, p.ContentID) {
+		info["external_editorial"] = true
+	}
+	if a.canUseAssistant(p) {
+		info["ai_assistance"] = true
+		if a.blockProposer != nil {
+			info["ai_insertions"] = true
+		}
+		if a.mediaRecommender != nil {
+			info["ai_media_suggestions"] = true
+		}
+	}
+	if a.canCompose(p, p.Locale) {
+		info["ai_composition"] = true
+	}
+	if a.imageGeneration != nil && p.Allows(access.Operate, "", uuid.Nil) {
+		info["ai_image_generation"] = true
+	}
+	writeJSON(w, 200, info)
+}
+
+func (a *API) setSession(w http.ResponseWriter, token string, expires time.Time, age int) {
+	http.SetCookie(w, &http.Cookie{Name: a.cookie, Value: token, Path: "/", HttpOnly: true, Secure: a.origin.Scheme == "https",
+		SameSite: http.SameSiteStrictMode, Expires: expires, MaxAge: age})
+}
+
+func (a *API) signIn(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Username string `json:"username"`
+		Password string `json:"password"`
+	}
+	if !decode(w, r, &in, 8<<10) {
+		return
+	}
+	session, err := a.identity.SignIn(r.Context(), a.siteID, in.Username, in.Password, httpserver.ClientIP(r).String())
+	if limited, ok := errors.AsType[*access.RateLimitError](err); ok {
+		w.Header().Set("Retry-After", strconv.Itoa(max(1, int(math.Ceil(limited.RetryAfter.Seconds())))))
+		problem(w, 429, "rate-limit", "Too many sign-in attempts. Try again later.")
+		return
+	}
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	p, err := a.identity.Authenticate(r.Context(), a.siteID, session.Token)
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	if prior, err := r.Cookie(a.cookie); err == nil && prior.Value != "" {
+		if err := a.identity.Revoke(r.Context(), a.siteID, prior.Value); err != nil && !errors.Is(err, access.ErrCredentials) {
+			failure(w, err)
+			return
+		}
+	}
+	a.setSession(w, session.Token, session.ExpiresAt, 0)
+	a.writeSession(w, r, p, session.Token)
+}
+
+func (a *API) signOut(w http.ResponseWriter, r *http.Request, _ access.Principal) {
+	cookie, _ := r.Cookie(a.cookie)
+	if err := a.identity.Revoke(r.Context(), a.siteID, cookie.Value); err != nil {
+		failure(w, err)
+		return
+	}
+	a.setSession(w, "", time.Unix(1, 0), -1)
+	w.WriteHeader(204)
+}
+
+func scope(p access.Principal) storage.EditorialScope {
+	return storage.EditorialScope{SiteID: p.SiteID, Locale: p.Locale, ContentID: p.ContentID, FieldRole: string(p.Role)}
+}
+
+func (a *API) diagnostics(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	if !p.Allows(access.Operate, "", uuid.Nil) {
+		problem(w, 403, "forbidden", "Request traces require an operator grant.")
+		return
+	}
+	if id := r.PathValue("id"); id != "" {
+		traceID, err := uuid.Parse(id)
+		if err != nil || traceID == uuid.Nil {
+			problem(w, http.StatusBadRequest, "invalid", "A trace UUID is required.")
+			return
+		}
+		// A diagnostics link belongs to its site and serving instance. Give
+		// expired and unknown links the same response as a foreign trace.
+		if a.traces != nil {
+			if trace, found := a.traces.Get(a.siteID, traceID); found {
+				writeJSON(w, http.StatusOK, trace)
+				return
+			}
+		}
+		problem(w, http.StatusNotFound, "not_found", "Trace unavailable.")
+		return
+	}
+	const limit = 50
+	query := r.URL.Query()
+	view := query.Get("view")
+	if len(query["view"]) > 1 || (view != "" && view != "full" && view != "summary") {
+		problem(w, http.StatusBadRequest, "invalid", "Choose a single diagnostics view, full or summary.")
+		return
+	}
+	if view == "summary" {
+		// Expanding a row retrieves its private detail independently. The
+		// initial desk request never needs the SQL or renderer arrays.
+		list := []diagnostics.Summary{}
+		if a.traces != nil {
+			list = a.traces.LatestSummaries(a.siteID, limit)
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"enabled": a.traces != nil, "items": list})
+		return
+	}
+	list := []diagnostics.Trace{}
+	if a.traces != nil {
+		list = a.traces.Latest(a.siteID, limit)
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"enabled": a.traces != nil, "items": list})
+}
+
+func pageParams(w http.ResponseWriter, query url.Values) (uuid.UUID, int, bool) {
+	var after uuid.UUID
+	var err error
+	limit := 50
+	if value := query.Get("after"); value != "" {
+		after, err = uuid.Parse(value)
+		if err != nil || after == uuid.Nil {
+			problem(w, 400, "cursor", "Invalid page cursor.")
+			return after, 0, false
+		}
+	}
+	if value := query.Get("limit"); value != "" {
+		limit, err = strconv.Atoi(value)
+		if err != nil || limit < 1 {
+			problem(w, 400, "limit", "Invalid page size.")
+			return after, 0, false
+		}
+	}
+	return after, min(100, limit), true
+}
+
+func (a *API) list(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	if !p.Allows(access.ReadDraft, p.Locale, p.ContentID) {
+		problem(w, 403, "forbidden", "This account cannot read drafts.")
+		return
+	}
+	// URL.Query silently drops pairs with bad escapes. Reject malformed
+	// input so a broken search link cannot turn into an unfiltered list.
+	query, err := url.ParseQuery(r.URL.RawQuery)
+	if err != nil {
+		problem(w, 400, "query", "Invalid query encoding.")
+		return
+	}
+	after, limit, ok := pageParams(w, query)
+	if !ok {
+		return
+	}
+	search, searching := query["q"]
+	if searching && len(search) != 1 {
+		failure(w, storage.ErrInvalid)
+		return
+	}
+	list := a.store.EditorialList
+	redirectDestinations := false
+	if state, present := query["state"]; present {
+		if len(state) != 1 {
+			failure(w, storage.ErrInvalid)
+			return
+		}
+		switch state[0] {
+		case "active":
+		case "trash":
+			if !p.Allows(access.Publish, p.Locale, p.ContentID) {
+				problem(w, 403, "forbidden", "Viewing Trash requires publication access.")
+				return
+			}
+			if searching {
+				problem(w, 422, "invalid", "Draft search is available for active articles.")
+				return
+			}
+			list = a.store.EditorialTrash
+		case "redirect-destinations":
+			if !p.Allows(access.Publish, p.Locale, p.ContentID) {
+				problem(w, 403, "forbidden", "Selecting redirect destinations requires publication access.")
+				return
+			}
+			redirectDestinations = true
+		default:
+			failure(w, storage.ErrInvalid)
+			return
+		}
+	}
+	if searching {
+		if err := storage.ValidateSearchQuery(search[0]); err != nil {
+			problem(w, 422, "search-query", "Enter up to eight complete words within 256 UTF-8 bytes.")
+			return
+		}
+	}
+	grant := scope(p)
+	if keys, present := query["type_key"]; present {
+		if len(keys) != 1 || storage.ValidateEditorialTypeKey(keys[0]) != nil {
+			failure(w, storage.ErrInvalid)
+			return
+		}
+		grant.TypeKey = keys[0]
+	}
+	if locales, present := query["locale"]; present {
+		if len(locales) != 1 {
+			failure(w, storage.ErrInvalid)
+			return
+		}
+		locale, err := storage.CanonicalLocale(locales[0])
+		if err != nil {
+			failure(w, err)
+			return
+		}
+		if grant.Locale != "" && grant.Locale != locale {
+			writeJSON(w, 200, map[string]any{"items": []storage.EditorialItem{}})
+			return
+		}
+		grant.Locale = locale
+	}
+	var items []storage.EditorialItem
+	if redirectDestinations {
+		items, err = a.store.ArticleRedirectDestinations(r.Context(), grant, a.hostID, after, limit+1, query.Get("q"))
+	} else if searching && strings.TrimSpace(search[0]) != "" {
+		items, err = a.store.SearchEditorial(r.Context(), grant, after, limit+1, search[0])
+	} else {
+		items, err = list(r.Context(), grant, after, limit+1)
+	}
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	page := map[string]any{}
+	if len(items) > limit {
+		items = items[:limit]
+		page["next"] = items[limit-1].ContentID
+	}
+	page["items"] = items
+	writeJSON(w, 200, page)
+}
+
+func (a *API) types(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	if !p.Allows(access.ReadDraft, p.Locale, p.ContentID) {
+		problem(w, 403, "forbidden", "This account cannot read types.")
+		return
+	}
+	after, limit, ok := pageParams(w, r.URL.Query())
+	if !ok {
+		return
+	}
+	items, err := a.store.EditorialTypes(r.Context(), scope(p), after, limit+1)
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	page := map[string]any{}
+	if len(items) > limit {
+		items = items[:limit]
+		page["next"] = items[limit-1].TypeID
+	}
+	page["items"] = items
+	writeJSON(w, 200, page)
+}

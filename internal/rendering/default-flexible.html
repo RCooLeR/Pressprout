@@ -1,0 +1,26 @@
+{{define "default-flexible-row"}}
+<article>
+<h1>{{.Label}}</h1>
+{{template "default-flexible-fields" .}}
+</article>
+{{end}}
+
+{{define "default-flexible-inline"}}
+<h2>{{.Label}}</h2>
+{{template "default-flexible-fields" .}}
+{{end}}
+
+{{define "default-flexible-fields"}}{{with flexibleFields .Fields .Order}}
+<dl>
+{{range .}}{{$key := .Key}}{{with flexibleValue .Field}}
+  <dt>{{$key}}</dt>
+  <dd>
+    {{if .Scalar}}{{.Scalar}}
+    {{else if .Links}}<ul>{{range .Links}}<li><a href="{{.URL}}">{{.Title}}</a></li>{{end}}</ul>
+    {{else if .Images}}<ul>{{range .Images}}<li><img src="{{.URL}}" alt="" width="{{.Width}}" height="{{.Height}}"></li>{{end}}</ul>
+    {{else if .Rows}}<ol>{{range .Rows}}<li>{{with .Flexible}}{{.Label}}{{template "default-flexible-fields" .}}{{else}}{{template "default-flexible-fields" .}}{{end}}</li>{{end}}</ol>
+    {{end}}
+  </dd>
+{{end}}{{end}}
+</dl>
+{{end}}{{end}}

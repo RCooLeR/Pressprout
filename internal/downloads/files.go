@@ -1,0 +1,265 @@
+// Package downloads manages the private blob store and authorizes file delivery.
+package downloads
+
+import (
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"io"
+	"net/http"
+	"os"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+
+	"pressprout/internal/storage"
+)
+
+// MaxFileBytes is the bounded size of a private file import.
+const MaxFileBytes = 128 << 20
+
+// ErrBlobCorrupt indicates that a private blob disagrees with its metadata.
+var ErrBlobCorrupt = errors.New("private blob failed integrity verification")
+
+// Import streams a blob into private staging, verifies its digest and installs
+// it before registering the immutable database version. An interrupted SQL
+// write leaves only an unreferenced blob, which a retry can reuse.
+func Import(ctx context.Context, dir string, store *storage.Store, siteID, fileID uuid.UUID, name, expected string, reader io.Reader) (storage.PrivateFileVersion, error) {
+	return ImportWithMirror(ctx, dir, store, siteID, fileID, name, expected, reader, nil)
+}
+
+// ImportWithMirror keeps the normal local blob and verifies that the configured
+// mirror has a copy before registering the immutable version.
+func ImportWithMirror(ctx context.Context, dir string, store *storage.Store, siteID, fileID uuid.UUID, name, expected string, reader io.Reader, mirror *S3Mirror) (storage.PrivateFileVersion, error) {
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return storage.PrivateFileVersion{}, err
+	}
+	defer root.Close()
+	file, err := stageBlob(ctx, root, expected, reader)
+	if err != nil {
+		return storage.PrivateFileVersion{}, err
+	}
+	return registerBlob(ctx, root, store, siteID, fileID, name, file, mirror)
+}
+
+func registerBlob(ctx context.Context, root *os.Root, store *storage.Store, siteID, fileID uuid.UUID, name string, file storage.PrivateFileVersion, mirror *S3Mirror) (storage.PrivateFileVersion, error) {
+	if mirror != nil {
+		if err := mirror.upload(ctx, root, siteID, file); err != nil {
+			return storage.PrivateFileVersion{}, err
+		}
+	}
+	file.Name, file.FileID = name, fileID
+	return store.RegisterPrivateFileVersion(ctx, siteID, file)
+}
+
+// ImportWordPressAttachment installs a private blob and registers its immutable
+// attachment version. The boolean reports whether this call created the version.
+// The caller owns the private blob root.
+func ImportWordPressAttachment(ctx context.Context, root *os.Root, store *storage.Store, siteID uuid.UUID, sourceKey string, externalID int64, name string, reader io.Reader) (storage.PrivateFileVersion, bool, error) {
+	known, err := store.WordPressAttachment(ctx, siteID, sourceKey, externalID)
+	if err == nil {
+		if err := verifyWordPressAttachment(ctx, root, known, name, reader); err != nil {
+			return storage.PrivateFileVersion{}, false, err
+		}
+		return known, false, nil
+	}
+	if !errors.Is(err, storage.ErrNotFound) {
+		return storage.PrivateFileVersion{}, false, err
+	}
+	file, err := stageBlob(ctx, root, "", reader)
+	if err != nil {
+		return storage.PrivateFileVersion{}, false, err
+	}
+	file.Name = name
+	return store.RegisterWordPressAttachment(ctx, siteID, sourceKey, externalID, file)
+}
+
+func verifyWordPressAttachment(ctx context.Context, root *os.Root, known storage.PrivateFileVersion, name string, reader io.Reader) error {
+	if known.Name != name {
+		return storage.ErrConflict
+	}
+	if known.Size < 1 || known.Size > MaxFileBytes {
+		return ErrBlobCorrupt
+	}
+	actual, err := readBlob(ctx, io.Discard, reader, known.Size)
+	if err != nil {
+		return err
+	}
+	if actual.Size != known.Size || actual.Checksum != known.Checksum || actual.ContentType != known.ContentType {
+		return storage.ErrConflict
+	}
+	return verifyExistingBlob(ctx, root, known.Checksum, known.Size)
+}
+
+func stageBlob(ctx context.Context, root *os.Root, expected string, reader io.Reader) (storage.PrivateFileVersion, error) {
+	return writeStagedBlob(ctx, root, expected, func(w *os.File) (storage.PrivateFileVersion, error) {
+		return readBlob(ctx, w, reader, MaxFileBytes)
+	})
+}
+
+// writeStagedBlob gives streamed imports and generated archives the same
+// atomic installation, existing-file verification and staging cleanup.
+func writeStagedBlob(ctx context.Context, root *os.Root, expected string, write func(*os.File) (storage.PrivateFileVersion, error)) (storage.PrivateFileVersion, error) {
+	stage := ".upload-" + uuid.NewString()
+	file, err := root.OpenFile(stage, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if err != nil {
+		return storage.PrivateFileVersion{}, err
+	}
+	defer root.Remove(stage)
+	defer file.Close()
+	blob, err := write(file)
+	if err != nil {
+		return storage.PrivateFileVersion{}, err
+	}
+	if blob.Size < 1 || blob.Size > MaxFileBytes {
+		return storage.PrivateFileVersion{}, storage.ErrInvalid
+	}
+	if expected != "" && !strings.EqualFold(expected, blob.Checksum) {
+		return storage.PrivateFileVersion{}, errors.New("file checksum does not match")
+	}
+	if err = file.Sync(); err != nil {
+		return storage.PrivateFileVersion{}, err
+	}
+	if err = file.Close(); err != nil {
+		return storage.PrivateFileVersion{}, err
+	}
+	// A hard link publishes the complete blob atomically and cannot overwrite
+	// an existing immutable version, including during concurrent imports.
+	if err = root.Link(stage, blob.Checksum); errors.Is(err, os.ErrExist) {
+		err = verifyExistingBlob(ctx, root, blob.Checksum, blob.Size)
+	}
+	if err != nil {
+		return storage.PrivateFileVersion{}, err
+	}
+	return blob, nil
+}
+
+func readBlob(ctx context.Context, dst io.Writer, reader io.Reader, limit int64) (storage.PrivateFileVersion, error) {
+	stream := &io.LimitedReader{R: checkedReader{ctx, reader}, N: limit + 1}
+	var sample bytes.Buffer
+	if _, err := io.Copy(&sample, io.LimitReader(stream, 512)); err != nil {
+		return storage.PrivateFileVersion{}, err
+	}
+	detected := http.DetectContentType(sample.Bytes())
+	hash := sha256.New()
+	n, err := io.Copy(io.MultiWriter(dst, hash), io.MultiReader(&sample, stream))
+	if err != nil {
+		return storage.PrivateFileVersion{}, err
+	}
+	return storage.PrivateFileVersion{Checksum: hex.EncodeToString(hash.Sum(nil)), Size: n, ContentType: detected}, nil
+}
+
+type checkedReader struct {
+	context.Context
+	io.Reader
+}
+
+func (r checkedReader) Read(dst []byte) (int, error) {
+	if err := r.Err(); err != nil {
+		return 0, err
+	}
+	return r.Reader.Read(dst)
+}
+
+func verifyExistingBlob(ctx context.Context, root *os.Root, checksum string, size int64) error {
+	existing, err := openBlob(root, checksum, size)
+	if err != nil {
+		return err
+	}
+	defer existing.Close()
+	hash := sha256.New()
+	if n, err := io.Copy(hash, io.LimitReader(checkedReader{ctx, existing}, size+1)); err != nil {
+		return err
+	} else if n != size || hex.EncodeToString(hash.Sum(nil)) != checksum {
+		return ErrBlobCorrupt
+	}
+	return nil
+}
+
+func openBlob(root *os.Root, checksum string, size int64) (*os.File, error) {
+	raw, err := hex.DecodeString(checksum)
+	if err != nil || len(raw) != sha256.Size || checksum != strings.ToLower(checksum) {
+		return nil, storage.ErrInvalid
+	}
+	info, err := root.Lstat(checksum)
+	if err != nil {
+		return nil, err
+	}
+	if !info.Mode().IsRegular() || info.Size() != size {
+		return nil, ErrBlobCorrupt
+	}
+	return root.Open(checksum)
+}
+
+// VerifyBlob streams a recorded version's checksum without writing the store.
+// A missing blob returns an error matching fs.ErrNotExist.
+func VerifyBlob(ctx context.Context, dir string, version storage.PrivateFileVersion) error {
+	if version.Size < 1 || version.Size > MaxFileBytes {
+		return ErrBlobCorrupt
+	}
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	return verifyExistingBlob(ctx, root, version.Checksum, version.Size)
+}
+
+// PruneStaged removes only stale private staging files. Digest-named blobs are
+// retained because an immutable version or a concurrent import may need them.
+func PruneStaged(ctx context.Context, dir string, grace time.Duration) (int, error) {
+	if grace < time.Hour {
+		return 0, storage.ErrInvalid
+	}
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return 0, err
+	}
+	defer root.Close()
+	rootDir, err := root.Open(".")
+	if err != nil {
+		return 0, err
+	}
+	defer rootDir.Close()
+	removed := 0
+	cutoff := time.Now().Add(-grace)
+	for {
+		if err = ctx.Err(); err != nil {
+			return removed, err
+		}
+		names, err := rootDir.Readdirnames(100)
+		if errors.Is(err, io.EOF) {
+			return removed, nil
+		}
+		if err != nil {
+			return removed, err
+		}
+		for _, name := range names {
+			suffix, found := strings.CutPrefix(name, ".upload-")
+			id, parseErr := uuid.Parse(suffix)
+			if !found || parseErr != nil || id.String() != suffix {
+				continue
+			}
+			info, err := root.Lstat(name)
+			if errors.Is(err, os.ErrNotExist) {
+				continue
+			}
+			if err != nil {
+				return removed, err
+			}
+			if info.Mode().IsRegular() && info.ModTime().Before(cutoff) {
+				err = root.Remove(name)
+				if err != nil && !errors.Is(err, os.ErrNotExist) {
+					return removed, err
+				}
+				if err == nil {
+					removed++
+				}
+			}
+		}
+	}
+}

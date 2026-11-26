@@ -1,0 +1,95 @@
+name: Storage
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26.x'
+          cache: npm
+          cache-dependency-path: admin/package-lock.json
+      - name: Verify the bundled admin
+        run: |
+          npm ci --prefix admin
+          npm test --prefix admin
+          npm run build --prefix admin
+          git ls-files --error-unmatch admin/dist/admin.js
+          test -z "$(git status --porcelain --untracked-files=all -- admin/dist)"
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: go vet ./...
+      - run: go test -race ./...
+  databases:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [postgres, mysql, mariadb]
+        line: [floor, current]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - shell: pwsh
+        run: ./scripts/test-storage.ps1 -Engine ${{ matrix.engine }} -Line ${{ matrix.line }}
+  semantic-index:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Verify the disposable pgvector index
+        shell: bash
+        run: |
+          set -euo pipefail
+          fixture_password=$(openssl rand -hex 24)
+          container=$(POSTGRES_PASSWORD="$fixture_password" docker run --rm --detach \
+            --publish 127.0.0.1::5432 --env POSTGRES_PASSWORD \
+            --env POSTGRES_DB=pressprout_semantic_fixture pgvector/pgvector:pg19)
+          trap 'docker stop --time 3 "$container" >/dev/null' EXIT
+          for attempt in {1..40}; do
+            if docker exec "$container" pg_isready -q -h 127.0.0.1 -U postgres -d pressprout_semantic_fixture; then
+              break
+            fi
+            sleep 1
+          done
+          docker exec "$container" pg_isready -q -h 127.0.0.1 -U postgres -d pressprout_semantic_fixture
+          docker exec "$container" psql -X -v ON_ERROR_STOP=1 -U postgres -d pressprout_semantic_fixture \
+            -c 'CREATE EXTENSION vector WITH SCHEMA public'
+          endpoint=$(docker port "$container" 5432/tcp)
+          [[ "$endpoint" =~ ^127\.0\.0\.1:[0-9]+$ ]]
+          PRESSPROUT_TEST_SEMANTIC_DISPOSABLE=1 \
+            PRESSPROUT_TEST_SEMANTIC_DSN="postgres://postgres:${fixture_password}@${endpoint}/pressprout_semantic_fixture?sslmode=disable" \
+            go test ./internal/semantic -run '^TestPostgresSemanticIndex$' -count=1 -v
+      - name: Verify the disposable MariaDB vector index
+        shell: bash
+        run: |
+          set -euo pipefail
+          fixture_password=$(openssl rand -hex 24)
+          container=$(MARIADB_ROOT_PASSWORD="$fixture_password" docker run --rm --detach \
+            --publish 127.0.0.1::3306 --env MARIADB_ROOT_PASSWORD \
+            --env MARIADB_DATABASE=pressprout_semantic_fixture mariadb:12.3)
+          trap 'docker stop --time 3 "$container" >/dev/null' EXIT
+          ready() {
+            docker exec --env MYSQL_PWD="$fixture_password" "$container" \
+              mariadb --protocol=tcp --host=127.0.0.1 --user=root --batch --execute='SELECT 1' pressprout_semantic_fixture >/dev/null 2>&1
+          }
+          for attempt in {1..40}; do
+            if ready; then
+              break
+            fi
+            sleep 1
+          done
+          ready
+          endpoint=$(docker port "$container" 3306/tcp)
+          [[ "$endpoint" =~ ^127\.0\.0\.1:[0-9]+$ ]]
+          PRESSPROUT_TEST_SEMANTIC_DISPOSABLE=1 \
+            PRESSPROUT_TEST_SEMANTIC_MARIADB_DSN="root:${fixture_password}@tcp(${endpoint})/pressprout_semantic_fixture" \
+            go test ./internal/semantic -run '^TestMariaDBSemanticIndex$' -count=1 -v

@@ -1,0 +1,582 @@
+// Package httpserver serves the site's anonymous public pages over HTTP.
+package httpserver
+
+import (
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"sync/atomic"
+	"time"
+
+	"github.com/google/uuid"
+
+	"pressprout/internal/content"
+	"pressprout/internal/diagnostics"
+	"pressprout/internal/origin"
+	"pressprout/internal/rendering"
+	"pressprout/internal/seo"
+	"pressprout/internal/storage"
+)
+
+const publicLookupTimeout = 5 * time.Second
+
+// PublicReader resolves the current public route and its published revision.
+type PublicReader interface {
+	LookupPublicPage(ctx context.Context, siteID, hostID uuid.UUID, escapedPath string) (storage.PublicPage, error)
+}
+
+type navigationReader interface {
+	PublicNavigation(context.Context, uuid.UUID, uuid.UUID, string, string) ([]content.NavigationLink, error)
+}
+
+// A public host can use different article routes from another host of the
+// same site. Always resolve menu targets for the host serving this request.
+type hostNavigation struct {
+	site, host uuid.UUID
+	reader     navigationReader
+}
+
+func (n hostNavigation) links(ctx context.Context, locale, key string) ([]content.NavigationLink, error) {
+	if n.reader == nil || key == "" {
+		return nil, nil
+	}
+	return n.reader.PublicNavigation(ctx, n.site, n.host, locale, key)
+}
+
+type publicHandler struct {
+	siteID                uuid.UUID
+	hostID                uuid.UUID
+	origin                url.URL
+	lookup                PublicReader
+	theme                 func(context.Context) (*rendering.Renderer, error)
+	discovery             *seo.Discovery
+	collections           collectionReader
+	feedSlots             chan struct{}
+	wordPressFeed         *wordPressFeed
+	wordPressEventFeed    *wordPressEventFeed
+	search                searchReader
+	hybridSearch          HybridSearch
+	searchFallbackLocale  string
+	articleLanguages      articleLanguageReader
+	contentFallbackLocale string
+	cached                *cachedPublic
+	navigation            hostNavigation
+	notFound              *NotFoundRecorder
+	patternRedirects      patternRedirectReader
+	passwords             *ArticlePasswordAccess
+	moduleBlocks          rendering.ModuleBlocks
+	traceStore            *diagnostics.Store
+	traceEvery            uint64
+	traceCount            atomic.Uint64
+	// A serving node without a blob store still serves the article text.
+	// Omit image markup and social links whose byte routes it cannot serve.
+	omitArticleImages bool
+}
+
+// PublicPageOptions apply to both local themes and installed theme releases.
+// A nil trace store disables capture. Supplying a store samples every article
+// unless TraceEvery selects a larger interval.
+type PublicPageOptions struct {
+	PasswordAccess    *ArticlePasswordAccess
+	OmitArticleImages bool
+	NotFoundRecorder  *NotFoundRecorder
+	PatternRedirects  bool
+	ModuleBlocks      rendering.ModuleBlocks
+	TraceStore        *diagnostics.Store
+	TraceEvery        uint64
+	// HybridSearch enables ranked search on the existing public search route.
+	// Ordinary keyword search and its pagination still use the public reader.
+	HybridSearch HybridSearch
+	// SearchFallbackLocale allows readers to run an unmatched search in
+	// another locale on this host. Empty keeps searches within their locale.
+	SearchFallbackLocale string
+	// ContentFallbackLocale enables an explicit language switch on canonical
+	// articles. Untranslated requests may redirect to this public sibling.
+	ContentFallbackLocale string
+	// NewsPublicationName enables discovery for hosts that publish news as
+	// core Posts. The operator supplies the exact publication name.
+	NewsPublicationName string
+	// WordPressFeedSource opts this host into the original main article feed.
+	// WordPressFeedBase is the source site's path in a subdirectory network.
+	WordPressFeedSource string
+	WordPressFeedBase   string
+	// WordPressEventFeedSource opts into the separate custom Event subscription.
+	WordPressEventFeedSource string
+	WordPressEventFeedBase   string
+}
+
+// NewPublic creates a handler for a single site and public origin.
+func NewPublic(siteID, hostID uuid.UUID, origin string, lookup PublicReader, theme *rendering.Renderer) (http.Handler, error) {
+	if theme == nil {
+		return nil, errors.New("public handler requires a theme")
+	}
+	return NewPublicWithThemes(siteID, hostID, origin, lookup, func(context.Context) (*rendering.Renderer, error) { return theme, nil }, PublicPageOptions{})
+}
+
+// NewPublicWithThemes resolves the active immutable theme before each render.
+func NewPublicWithThemes(siteID, hostID uuid.UUID, origin string, lookup PublicReader, theme func(context.Context) (*rendering.Renderer, error), options PublicPageOptions) (http.Handler, error) {
+	if theme == nil {
+		return nil, errors.New("public handler requires a site, host, reader and theme")
+	}
+	h, err := newPublicHandler(siteID, hostID, origin, lookup, options)
+	if err != nil {
+		return nil, err
+	}
+	h.theme = theme
+	return h, nil
+}
+
+func newPublicHandler(siteID, hostID uuid.UUID, origin string, lookup PublicReader, options PublicPageOptions) (*publicHandler, error) {
+	if siteID == uuid.Nil || hostID == uuid.Nil || lookup == nil {
+		return nil, errors.New("public handler requires a site, host and reader")
+	}
+	parsed, err := parsePublicOrigin(origin)
+	if err != nil {
+		return nil, err
+	}
+	if locale := options.SearchFallbackLocale; locale != "" {
+		if canonical, err := storage.CanonicalLocale(locale); err != nil || canonical != locale {
+			return nil, errors.New("search fallback locale must be canonical")
+		}
+	}
+	h := &publicHandler{
+		siteID: siteID, hostID: hostID, origin: parsed, lookup: lookup, omitArticleImages: options.OmitArticleImages,
+		notFound: options.NotFoundRecorder, passwords: options.PasswordAccess, moduleBlocks: options.ModuleBlocks, traceStore: options.TraceStore, traceEvery: options.TraceEvery,
+		hybridSearch: options.HybridSearch, searchFallbackLocale: options.SearchFallbackLocale,
+	}
+	if options.PatternRedirects {
+		resolve, ok := lookup.(patternRedirectReader)
+		if !ok {
+			return nil, errors.New("pattern redirects require a public resolver")
+		}
+		h.patternRedirects = resolve
+	}
+	if locale := options.ContentFallbackLocale; locale != "" {
+		if canonical, err := storage.CanonicalLocale(locale); err != nil || canonical != locale {
+			return nil, errors.New("content fallback locale must be canonical")
+		}
+		reader, ok := lookup.(articleLanguageReader)
+		if !ok {
+			return nil, errors.New("content fallback requires a published language reader")
+		}
+		h.articleLanguages, h.contentFallbackLocale = reader, locale
+	}
+	reader, _ := lookup.(seo.SitemapReader)
+	var newsReader seo.NewsSitemapReader
+	if name := options.NewsPublicationName; name != "" {
+		if err := seo.ValidateNewsName(name); err != nil {
+			return nil, err
+		}
+		var ok bool
+		if newsReader, ok = lookup.(seo.NewsSitemapReader); !ok {
+			return nil, errors.New("news discovery requires a news sitemap reader")
+		}
+	}
+	var imageReader seo.ImageSitemapReader
+	if !options.OmitArticleImages {
+		imageReader, _ = lookup.(seo.ImageSitemapReader)
+	}
+	if reader != nil || imageReader != nil || newsReader != nil {
+		h.discovery = &seo.Discovery{SiteID: siteID, HostID: hostID, Origin: parsed, Reader: reader, ImageReader: imageReader,
+			NewsReader: newsReader, NewsName: options.NewsPublicationName}
+	}
+	h.collections, _ = lookup.(collectionReader)
+	h.feedSlots = make(chan struct{}, 4)
+	h.wordPressFeed, err = newWordPressFeed(lookup, parsed, options.WordPressFeedSource, options.WordPressFeedBase)
+	if err != nil {
+		return nil, err
+	}
+	h.wordPressEventFeed, err = newWordPressEventFeed(lookup, parsed, options.WordPressEventFeedSource, options.WordPressEventFeedBase)
+	if err != nil {
+		return nil, err
+	}
+	h.search, _ = lookup.(searchReader)
+	menus, _ := lookup.(navigationReader)
+	h.navigation = hostNavigation{siteID, hostID, menus}
+	return h, nil
+}
+
+// ParseOrigin validates and canonicalizes a configured HTTP origin.
+func ParseOrigin(raw string) (*url.URL, error) {
+	origin, err := parsePublicOrigin(raw)
+	if err != nil {
+		return nil, err
+	}
+	return &origin, nil
+}
+
+// AtOrigin dispatches only if both the request authority and any absolute
+// request target match the configured authority.
+func AtOrigin(origin *url.URL, handler, otherwise http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if matchesAuthority(r.Host, origin.Host) && (r.URL.Host == "" || matchesAuthority(r.URL.Host, origin.Host)) {
+			handler.ServeHTTP(w, r)
+			return
+		}
+		otherwise.ServeHTTP(w, r)
+	})
+}
+
+func parsePublicOrigin(raw string) (url.URL, error) {
+	return origin.Parse(raw)
+}
+
+func (h *publicHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "private, no-store")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	if !matchesAuthority(r.Host, h.origin.Host) ||
+		(r.URL.Host != "" && !matchesAuthority(r.URL.Host, h.origin.Host)) {
+		publicError(w, r, http.StatusNotFound)
+		return
+	}
+	path := r.URL.EscapedPath()
+	if !strings.HasPrefix(path, "/") || (r.URL.RawPath != "" && r.URL.RawPath != path) {
+		publicError(w, r, http.StatusBadRequest)
+		return
+	}
+	if h.wordPressEventFeed.serve(h, w, r) {
+		return
+	}
+	if h.wordPressFeed != nil {
+		if kind := h.wordPressFeed.format(r.URL); kind != "" {
+			if r.Method != http.MethodGet && r.Method != http.MethodHead {
+				w.Header().Set("Allow", "GET, HEAD")
+				publicError(w, r, http.StatusMethodNotAllowed)
+				return
+			}
+			h.serveArticleFeed(w, r, "", kind)
+			return
+		}
+	}
+	// Ordinary public page reads take their original cache path. Protected
+	// renditions never fall through to a public page at a reused route.
+	asset := r.URL.RawQuery != "" && r.URL.Query().Has(passwordArticleAssetParam)
+	if h.passwords != nil && (asset || r.Method == http.MethodPost) {
+		if h.passwords.serve(w, r, path, asset) {
+			return
+		}
+	}
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		w.Header().Set("Allow", "GET, HEAD")
+		publicError(w, r, http.StatusMethodNotAllowed)
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), publicLookupTimeout)
+	if h.articleLanguages != nil && r.URL.RawQuery != "" && r.URL.Query().Has(articleLanguageParam) {
+		h.serveArticleLanguage(ctx, w, r, path)
+		cancel()
+		return
+	}
+	handled := (h.discovery != nil && h.discovery.Route(ctx, w, r)) || h.serveSearch(ctx, w, r, path) || h.serveCollection(ctx, w, r, path)
+	if handled {
+		cancel()
+		return
+	}
+	// Sample only after dispatching archives and discovery endpoints. All
+	// remaining reads and renderers belong to this same article request.
+	var capture *diagnostics.Capture
+	if h.traceStore != nil && (h.traceEvery <= 1 || diagnostics.IsDebug(r.Context()) || h.traceCount.Add(1)%h.traceEvery == 0) {
+		var sampled context.Context
+		sampled, capture = h.traceStore.Begin(r.Context(), h.siteID, r.Method, path)
+		if probe := diagnostics.ArticleProbeFrom(r.Context()); probe != nil {
+			defer h.traceStore.FinishArticle(capture, probe)
+		} else {
+			defer h.traceStore.Finish(capture)
+		}
+		r = r.WithContext(sampled)
+	}
+	if h.cached != nil {
+		cancel()
+		h.cached.serve(h, w, r, path, capture)
+		return
+	}
+	if capture != nil {
+		cancel()
+		ctx, cancel = context.WithTimeout(r.Context(), publicLookupTimeout)
+	}
+	var page storage.PublicPage
+	var err error
+	if reader, ok := h.lookup.(httpArticleReader); ok {
+		_, page, err = reader.ReadHTTPArticleRender(ctx, h.siteID, h.hostID, path, true, nil)
+	} else {
+		page, err = h.lookup.LookupPublicPage(ctx, h.siteID, h.hostID, path)
+	}
+	cancel()
+	if err != nil {
+		capture.Decision("route_error", "live_theme", 0, 0, 0, 0, 0)
+	}
+	switch {
+	case errors.Is(err, storage.ErrInvalid):
+		publicError(w, r, http.StatusBadRequest)
+	case errors.Is(err, storage.ErrNotFound):
+		h.missingArticle(w, r, path)
+	case err != nil:
+		publicError(w, r, http.StatusServiceUnavailable)
+	default:
+		if probe := diagnostics.ArticleProbeFrom(r.Context()); probe != nil && probe.ContentID != page.ContentID {
+			publicError(w, r, http.StatusNotFound)
+			return
+		}
+		h.servePage(w, r, page, path, capture)
+	}
+}
+
+func matchesAuthority(requested, configured string) bool {
+	return strings.IndexFunc(requested, func(r rune) bool { return r > 127 }) == -1 &&
+		strings.EqualFold(requested, configured)
+}
+
+func (h *publicHandler) servePage(w http.ResponseWriter, r *http.Request, page storage.PublicPage, escapedPath string, capture *diagnostics.Capture) {
+	outcome := "render_error"
+	if capture != nil {
+		// A local theme has no installed release generation. Only record
+		// article metadata supplied by this lookup.
+		defer func() { capture.Decision(outcome, "live_theme", page.Revision, page.Generation, 0, 0, 0) }()
+	}
+	canonical, serve := h.checkCanonical(w, r, escapedPath, page.Path, page.Redirect, page.RedirectStatus)
+	if !serve {
+		outcome = "redirect_or_invalid"
+		return
+	}
+	if page.IsPostsPage {
+		outcome = "posts_page"
+		h.servePostsPage(w, r, escapedPath, page.ContentID)
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(r.Context(), publicLookupTimeout)
+	defer cancel()
+	theme, err := h.theme(ctx)
+	if err != nil || theme == nil {
+		publicError(w, r, http.StatusServiceUnavailable)
+		return
+	}
+	entry := theme.ArticleTemplateName(page.ContentID, page.TypeKey, page.LayoutKey)
+	page.Navigation, err = h.navigation.links(ctx, page.Locale, theme.NavigationMenu(entry))
+	if err != nil {
+		publicReadError(w, r, err)
+		return
+	}
+	var started time.Time
+	if capture != nil {
+		started = time.Now()
+	}
+	value, err := h.renderPage(ctx, page, canonical, theme, "", false)
+	if capture != nil {
+		traceTemplate(capture, time.Since(started), theme, page.Locale, theme.ArticleLookup(page.ContentID, page.TypeKey, page.LayoutKey))
+	}
+	if err != nil {
+		if errors.Is(err, errModuleBlockRead) {
+			publicReadError(w, r, err)
+			return
+		}
+		publicError(w, r, http.StatusInternalServerError)
+		return
+	}
+	outcome = "canonical"
+	writePage(w, r, value, cacheBypass(r) == "")
+}
+
+// Resolve the current canonical on the configured origin before rendering or
+// revalidating HTML. An alias redirects directly to that canonical even after
+// further moves. URL spelling normalization always uses a permanent redirect.
+func (h *publicHandler) checkCanonical(w http.ResponseWriter, r *http.Request, requestPath, target string, redirect bool, status int) (string, bool) {
+	canonical, ok := seo.AbsoluteURL(h.origin, target)
+	if !ok {
+		publicError(w, r, http.StatusServiceUnavailable)
+		return "", false
+	}
+	if !redirect && canonical.EscapedPath() == requestPath {
+		return canonical.String(), true
+	}
+	if !redirect || status == 0 {
+		status = http.StatusPermanentRedirect
+	}
+	if !storage.ValidArticleRedirectStatus(status) {
+		publicError(w, r, http.StatusServiceUnavailable)
+		return "", false
+	}
+	w.Header().Set("Location", canonical.String())
+	w.WriteHeader(status)
+	return "", false
+}
+
+func (h *publicHandler) renderPage(ctx context.Context, page storage.PublicPage, canonical string, theme *rendering.Renderer, epoch string, requireDeclared bool) (representation, error) {
+	var prepared []content.Block
+	renderBody := page.Body
+	if h.moduleBlocks != nil {
+		blocks, dynamic, err := h.moduleBlocks(ctx, page.Locale, page.Body, !requireDeclared)
+		if err != nil {
+			return representation{}, fmt.Errorf("%w: %w", errModuleBlockRead, err)
+		}
+		if dynamic && requireDeclared {
+			return representation{}, errUnknownDependencies
+		}
+		prepared, renderBody = blocks, nil
+	}
+	if h.omitArticleImages {
+		page.Fields.SetGalleryDelivery(nil)
+		page.InlineImages, page.FeaturedImageVersionID = nil, nil
+		page.FeaturedImageWidth, page.FeaturedImageHeight = 0, 0
+	}
+	var body bytes.Buffer
+	override := content.ReadSEO(page.Body)
+	override.NoIndex = override.NoIndex || page.NoIndex
+	var alternates []seo.Alternate
+	for _, alternate := range page.Alternates {
+		if link, ok := seo.AbsoluteURL(h.origin, alternate.Path); ok {
+			alternates = append(alternates, seo.Alternate{Locale: alternate.Locale, URL: link.String()})
+		}
+	}
+	var featuredPath, featuredURL string
+	if page.FeaturedImageVersionID != nil {
+		featuredPath = content.FeaturedImagePath(page.ContentID, *page.FeaturedImageVersionID)
+		link, _ := seo.AbsoluteURL(h.origin, featuredPath)
+		featuredURL = link.String()
+	}
+	metadata := seo.Page{
+		FeaturedImageURL: featuredURL,
+		Title:            page.Title, Locale: page.Locale, Canonical: canonical, PublishedAt: page.PublishedAt,
+		SiteTitle: page.SiteTitle, SiteURL: siteURL(h.origin),
+		UpdatedAt: page.UpdatedAt, Alternates: alternates, Override: override, Settings: page.SEOSettings,
+	}
+	var breadcrumbs []seo.Breadcrumb
+	if h.collections != nil {
+		metadata.Collection = seo.CollectionLinks{
+			Archive: collectionURL(h.origin, page.Locale, "archive"),
+			RSS:     collectionURL(h.origin, page.Locale, "feed.rss"),
+			Atom:    collectionURL(h.origin, page.Locale, "feed.atom"),
+		}
+		// The publishing snapshot already joined the active type for this
+		// edition. Use its actual archive route even on a custom permalink.
+		archiveTitle := page.SiteTitle
+		if archiveTitle == "" {
+			archiveTitle = articleArchiveTitle(page.Locale)
+		}
+		breadcrumbs = []seo.Breadcrumb{{Name: archiveTitle, URL: metadata.Collection.Archive}}
+		if _, typed := h.collections.(typedCollectionReader); typed && page.TypeLabel != "" && page.TypeNamespace != "" && page.TypeKey != "" {
+			typeURL := collectionURL(h.origin, page.Locale, "archive/"+page.TypeNamespace+"/"+page.TypeKey)
+			if typeURL != "" {
+				label := publicTypeLabel(page.Locale, page.TypeNamespace, page.TypeKey, page.TypeLabel)
+				breadcrumbs = append(breadcrumbs, seo.Breadcrumb{Name: label, URL: typeURL})
+			}
+		}
+		breadcrumbs = append(breadcrumbs, seo.Breadcrumb{Name: page.Title, URL: canonical})
+		if theme.ArticleUsesBreadcrumbs(page.ContentID, page.TypeKey, page.LayoutKey) {
+			metadata.Breadcrumbs = breadcrumbs
+		}
+	}
+	head, err := seo.Head(metadata)
+	if err != nil {
+		return representation{}, err
+	}
+	var images map[uuid.UUID]content.BlockImage
+	if len(page.InlineImages) != 0 {
+		images = make(map[uuid.UUID]content.BlockImage, len(page.InlineImages))
+		for version, image := range page.InlineImages {
+			images[version] = content.BlockImage{URL: content.InlineImagePath(page.ContentID, version), Width: image.Width, Height: image.Height}
+		}
+	}
+	var discussionURL string
+	if page.HasDiscussion {
+		discussionURL = discussionPath(page.ContentID)
+	}
+	var languagesURL string
+	if h.articleLanguages != nil && !override.NoIndex {
+		languagesURL = canonical + "?" + articleLanguageParam
+	}
+	err = theme.Render(&body, rendering.Page{
+		Breadcrumbs:        breadcrumbs,
+		InlineImages:       images,
+		FeaturedImageURL:   featuredPath,
+		DiscussionURL:      discussionURL,
+		LanguagePickerURL:  languagesURL,
+		FeaturedImageWidth: page.FeaturedImageWidth, FeaturedImageHeight: page.FeaturedImageHeight,
+		ContentID: page.ContentID, LayoutKey: page.LayoutKey, Navigation: page.Navigation,
+		Title: page.Title, Locale: page.Locale, CanonicalURL: canonical,
+		SiteTitle: page.SiteTitle, Tagline: page.Tagline,
+		Head: head, TypeKey: page.TypeKey, Revision: page.Revision, Body: renderBody, PreparedBlocks: prepared, Fields: page.Fields, ModuleFields: page.ModuleFields,
+	})
+	if err != nil {
+		return representation{}, err
+	}
+	digest := sha256.New()
+	// Include SEO-related headers when a custom theme omits the head, and
+	// rotate validators on a restore when the operator selects a new epoch.
+	if epoch != "" {
+		fmt.Fprintf(digest, "%d:%s\n", len(epoch), epoch)
+	}
+	robots := seo.PublicRobots(override)
+	fmt.Fprintf(digest, "%s\n%s\n", page.Locale, robots)
+	digest.Write(body.Bytes())
+	name := theme.ArticleTemplateName(page.ContentID, page.TypeKey, page.LayoutKey)
+	return representation{
+		body: body.Bytes(), language: page.Locale, robots: robots, etag: fmt.Sprintf(`"%x"`, digest.Sum(nil)),
+		template: name, templateSource: theme.TemplateSource(name),
+	}, nil
+}
+
+func writePage(w http.ResponseWriter, r *http.Request, value representation, anonymous bool) {
+	w.Header().Set("Content-Language", value.language)
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	if value.robots != "" {
+		w.Header().Set("X-Robots-Tag", value.robots)
+	}
+
+	if anonymous {
+		w.Header().Set("Cache-Control", "no-cache")
+		w.Header().Set("ETag", value.etag)
+		if matchesETag(r.Header.Values("If-None-Match"), value.etag) {
+			w.WriteHeader(http.StatusNotModified)
+			return
+		}
+	}
+	w.Header().Set("Content-Length", strconv.Itoa(len(value.body)))
+	w.WriteHeader(http.StatusOK)
+	if r.Method == http.MethodGet {
+		_, _ = w.Write(value.body) // The response is committed if a client disconnects.
+	}
+}
+
+func publicError(w http.ResponseWriter, r *http.Request, status int) {
+	if r.Method == http.MethodHead {
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		w.WriteHeader(status)
+		return
+	}
+	http.Error(w, http.StatusText(status), status)
+}
+
+func matchesETag(values []string, etag string) bool {
+	list := strings.Trim(strings.Join(values, ","), " \t")
+	if list == "*" {
+		return true
+	}
+	match := false
+	for list != "" {
+		if list[0] == ',' {
+			list = strings.TrimLeft(list[1:], " \t")
+			continue
+		}
+		tag := strings.TrimPrefix(list, "W/")
+		if !strings.HasPrefix(tag, `"`) {
+			return false
+		}
+		end := strings.IndexByte(tag[1:], '"')
+		if end < 0 || strings.IndexFunc(tag[1:end+1], func(r rune) bool { return r < 0x21 || r == 0x7f }) >= 0 {
+			return false
+		}
+		match = match || tag[:end+2] == etag
+		list = strings.TrimLeft(tag[end+2:], " \t")
+		if list != "" && list[0] != ',' {
+			return false
+		}
+	}
+	return match
+}

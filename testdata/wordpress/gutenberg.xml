@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:wp="http://wordpress.org/export/1.2/">
+  <channel>
+    <language>en-US</language>
+    <wp:wxr_version>1.2</wp:wxr_version>
+    <item>
+      <title>Gutenberg fixture</title>
+      <wp:post_id>201</wp:post_id>
+      <wp:post_name>gutenberg-fixture</wp:post_name>
+      <wp:post_type>post</wp:post_type>
+      <wp:status>draft</wp:status>
+      <content:encoded><![CDATA[<!-- wp:heading {"level":3} -->
+<h3 class="wp-block-heading">Reading &amp; research</h3>
+<!-- /wp:heading -->
+
+<!-- wp:paragraph -->
+<p>This <strong>marked</strong> paragraph includes <em>emphasis</em>, <a href="https://library.invalid/?a=1&amp;b=2" target="_blank" rel="noreferrer">a link</a>, <code>inline code</code>, <s>deletion</s>, and a line<br>break.</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:list {"ordered":true,"start":4} -->
+<ol start="4" class="wp-block-list"><!-- wp:list-item -->
+<li>Ordered list item</li>
+<!-- /wp:list-item --></ol>
+<!-- /wp:list -->
+
+<!-- wp:list -->
+<ul class="wp-block-list"><!-- wp:list-item -->
+<li>Unordered list item</li>
+<!-- /wp:list-item --></ul>
+<!-- /wp:list -->
+
+<!-- wp:group -->
+<div class="wp-block-group"><!-- wp:block {"ref":37} /-->
+<!-- wp:paragraph -->
+<p>Nested inside group</p>
+<!-- /wp:paragraph --></div>
+<!-- /wp:group -->
+
+<!-- wp:custom/widget {"example":true} -->
+<div><!-- wp:paragraph -->
+<p>Nested inside unknown</p>
+<!-- /wp:paragraph --></div>
+<!-- /wp:custom/widget -->
+
+<!-- wp:shortcode -->
+[legacy_widget id="42"]
+<!-- /wp:shortcode -->
+
+<!-- wp:html -->
+<aside>Raw HTML text</aside>
+<!-- /wp:html -->
+
+<!-- wp:paragraph -->
+<p><a href="javascript:alert(1)">Unsafe link text</a></p>
+<!-- /wp:paragraph -->
+
+<script>const inert = '<!-- wp:paragraph --><p>Fake marker in raw script</p><!-- /wp:paragraph -->';</script>]]></content:encoded>
+    </item>
+  </channel>
+</rss>

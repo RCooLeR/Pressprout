@@ -2,9 +2,13 @@
 
 [Architecture overview](README.md)
 
-Pressprout should support installable runtime themes and an explicit extension contract. Public themes use Go `html/template`. The administration interface uses React and TypeScript. A site operator can install a theme without rebuilding Go. Executable Go extensions enter through a custom application build in v1. Declarative packages can be installed at runtime.
+Pressprout serves public themes with Go `html/template`. A site operator can install a theme while the Go binary is running. Executable Go extensions enter through a trusted application build. The administration interface uses React and TypeScript.
 
-The manifests, helper names, APIs and paths in this document illustrate the proposed contracts for a single self-hosted site. Freeze their public names after the first theme and module pass the compatibility scenarios.
+The implemented theme and compiled extension consumer contracts are frozen at API `1.0.0` for a single self-hosted installation. The [compatibility policy](#consumer-api-compatibility) defines which changes a 1.x host can make. The shipped [starter child theme](../themes/starter-child) and [Resource Tools module](../internal/modules/resourcetools) exercise these contracts.
+
+The public HTTP server supports installed immutable releases and an optional fixed local development theme. The installer records a content digest that includes the exact parent release. Activating or rolling back a release advances a per-site SQL generation. For each template candidate, the resolver checks the child followed by its parents. Each entry compiles in its own Go `html/template` set. [Install and activate a theme](../README.md#install-a-theme-and-switch-it-live)
+
+The server opens templates through rooted directory handles. A local templates directory can contain up to 128 entries, each recognized file can be up to 256 KiB, and rendered HTML can be up to 16 MiB. The presentation model includes `.Locale`, `.CanonicalURL`, the composed `.Head` and `.Content` with title, type key, revision and prepared blocks. It supports legacy paragraphs and headings and native versioned rich text. Installed themes can reference declared assets using `{{asset "name"}}`, share templates from `partials/` and translate interface text with `t`. Configurable style tokens are a proposed extension. [Local theme example](../README.md#use-a-local-theme)
 
 ## Runtime theme packages
 
@@ -14,7 +18,6 @@ Use a versioned manifest, ordinary template files, translation catalogs and stat
 themes/
   studio.fieldnotes/1.2.0/
     theme.json
-    layouts/base.html
     templates/index.html
     templates/single.html
     templates/single-resource.html
@@ -23,7 +26,6 @@ themes/
     templates/404.html
     partials/navigation.html
     partials/resource-card.html
-    blocks/core-rich-text.html
     locales/en.json
     locales/uk.json
     assets/site.css
@@ -39,26 +41,122 @@ themes/
   "version": "1.0.0",
   "theme_api": "^1.0.0",
   "parent": { "id": "studio.fieldnotes", "version": "1.2.0" },
-  "entrypoints": ["single", "archive", "index", "404"],
-  "assets": { "overrides": "assets/overrides.css" },
-  "styles": {
-    "accent": { "type": "color", "default": "#246447" },
-    "content_width": { "type": "enum", "values": ["compact", "wide"], "default": "compact" }
-  }
+  "entrypoints": ["single-resource"],
+  "assets": { "overrides": "assets/overrides.css" }
 }
 ```
 
-Resolve the parent to an exact installed release and record it in the activation snapshot. Disallow cycles and use a small documented maximum inheritance depth. Package identity and filesystem location are mapped by the installer, which restricts references to installed releases.
+Install the parent release before its child. The installer resolves the exact parent, rejects cycles and accepts up to four releases in the inheritance chain, including the selected child. Reference declared CSS with `{{asset "overrides"}}`. Share page structure through `partials/` and use `renderBlocks` for the host's prepared blocks.
+
+### Consumer API compatibility
+
+The host currently implements theme API `1.0.0` and compiled extension API `1.0.0`. A theme declares its requirement in `theme_api`. A trusted Go module declares its requirement in `extension_api`. These versions are independent of the Pressprout binary and the theme or module release version.
+
+| Manifest field | Accepted version syntax |
+| --- | --- |
+| Theme or module `version`, theme `parent.version` | One exact stable package version such as `1.2.0`. The theme installer pins the resolved parent release and its digest. |
+| Theme `theme_api`, module `extension_api`, module `dependencies` values | One exact stable version or one caret range such as `^1.0.0`. Dependency ranges compare against the named module's package version. |
+
+Every version has three decimal components of up to nine digits each. A component may be zero. Leading zeroes, prerelease labels, build metadata, a `v` prefix, and compound ranges are unsupported. An exact requirement such as `1.0.0` selects only that version. A caret specifies a minimum and keeps the first nonzero component fixed. For example, `^1.0.0` accepts `1.0.1` and `1.3.0` and excludes `2.0.0`. `^0.2.3` accepts `0.2.9` and excludes `0.3.0`, while `^0.0.3` selects `0.0.3` alone. On the current host, both `1.0.0` and `^1.0.0` work, while `1.0.1`, `^1.0.1` and `^2.0.0` fail validation.
+
+Within a supported API major, keep documented manifest fields, template data and helpers, and Go registration and handler contracts compatible with existing consumers. Add optional fields and opt-in behavior without changing defaults. A breaking change to a documented host contract requires a new API major and an upgrade path. A change to a stored block, event payload, or module schema uses its own explicit version and migration where needed. Keep existing package IDs, extension names, and owned data stable across package releases. Private implementation details, planned helpers, and packages under `internal/` are outside this contract.
 
 ### Deterministic selection and inheritance
 
-Generate candidates from validated route context. For a single entry the specificity order is explicit permitted layout assignment, stable content-ID override, type override, generic single, then index. For an archive it is explicit permitted layout assignment, taxonomy-and-term where relevant, taxonomy, type archive, generic archive, then index. A 404 has its own entry followed by index. Document the complete route-family table when the theme API is frozen. The resolution order must be stable across installations.
+On the main archive and the configured posts Page, an item in `.Archive.Items` exposes `.Sticky` when the listing promotes that Post. Inside the item loop, `{{if .Sticky}}<span>{{$.Archive.StickyLabel}}</span>{{end}}` displays a localized label. The bundled template also adds the `sticky` class to the list item. An ordinary item renders without a label. [Pin a Post](../README.md#pin-a-post)
 
-For each specificity candidate, search child first and then its parents before considering the next, less-specific candidate. Thus a parent `single-resource.html` beats a child `single.html`. A child `single-resource.html` beats the parent file of the same name. This rule preserves specific layouts while allowing predictable overrides. An explicit layout is selected from a registered allowlist of logical names. Locale-specific variants, if supported, precede the neutral variant within the same specificity and inheritance tier. Locale fallback is explicit and appears in diagnostics.
+The renderer generates the following filenames from the validated route and stops at the first eligible entry. An article can select a named layout on its saved revision. An archive uses its route's type or taxonomy. The built-in layout for each page family is the final fallback.
 
-Resolve partials and block renderers by their logical names using the same child-to-parent chain. Missing required partials fail validation. A theme may deliberately call a separately named parent partial, but implicit recursive fallback must not depend on parse order.
+| Public page | Theme entries, most specific first |
+| --- | --- |
+| Published article | `layout-{assigned-key}.html` for a declared layout, `content-{content-uuid}.html`, `single-{type}.html`, `single.html`, `index.html` |
+| All published articles for a locale | `archive.html`, `index.html` |
+| Published articles of one type | `archive-{type}.html`, `archive.html`, `index.html` |
+| Posts on the Page selected in Reading settings | `archive-post.html`, `archive.html`, `index.html`. The Page supplies the published title and canonical URL. The posts appear in `.Archive.Items`. |
+| Localized category or tag | `taxonomy-{kind}-{slug}.html`, `taxonomy-{kind}.html`, `archive.html`, `index.html` |
+| Public article search for a locale | `search.html` |
+| Discussion thread or individual public comment | `discussion.html` |
+| Recent public comments | `archive.html`, `index.html` |
+| Missing public article, type or term | `404.html`, `index.html` |
 
-Compile a separate template set for each resolved entry layout and theme generation. Compose its selected base, shared partials, block renderers and entry overrides in a specified order. Reject duplicate definitions within a tier. Allow replacement only through declared override rules. Parsing every page into one global set would let common block names overwrite unrelated pages, so it is unsuitable here. Register the allowed function map before parsing, validate representative executions, and publish immutable compiled sets atomically. Concurrent requests retain the generation they started with and use that set read-only. Go documents these execution and escaping rules. [`html/template` reference](https://pkg.go.dev/html/template).
+Article, archive and search templates can display the optional `.SiteTitle` and `.Tagline` as plain text. Each value comes from the current host and the exact page locale. Unset values are empty strings, and private article previews retain the values captured when the link was issued. The general localized archive uses the site title as its heading when configured and includes the tagline in its standard description. Article, type archive, term archive and assigned Page titles retain their own text. The standard public article and archive heads include the configured title as `og:site_name` and in the `WebSite` structured data.
+
+Archive templates receive `.Archive.Title`, `.Archive.Items`, `.Archive.Next` and `.Archive.EmptyLabel`. Each listed item has a public title, canonical URL, stable ID and publication time. Use `{{with .Excerpt}}<p>{{.}}</p>{{end}}` inside the archive or search item loop to display the published author's excerpt. In single article and preview templates the same field is `.Content.Excerpt`. An unset excerpt yields an empty string. HTML templates escape its text. A type archive also supplies `.Archive.Namespace` and `.Archive.TypeKey`, so different namespaces can share a filename. A term-specific filename accepts a portable lowercase ASCII slug of up to 64 characters. Other slugs, including Ukrainian text, use the taxonomy-kind entry. Pagination links preserve the locale, type or term, and each continuation has its own canonical URL. [Google Search guidance on paginated URLs](https://developers.google.com/search/docs/specialty/ecommerce/pagination-and-incremental-page-loading#use-urls-correctly)
+
+General article archives expose `.Archive.CommentFeeds`. Iterate over each link's `.URL` and `.Label` to display subscriptions for the current language and for all languages on the host. The standard `.Head` also advertises these subscriptions to feed readers. Type and taxonomy archives omit the links because their item filters apply to articles in those collections.
+
+On the mixed-language recent comments page, `.Archive.RecentComments` is true. Each item supplies the author's name and article title as its label, a comment permalink, a publication date and a plain-text `.Excerpt` of up to 160 Unicode code points. Render the excerpt as ordinary template text. The same generic archive template can render this page and a localized article archive.
+
+Archive templates can place `{{.Head}}` inside `<head>` for the escaped title, canonical URL, available feed links and taxonomy language alternates. Use it once if the template previously supplied those tags by hand. On a multilingual term's first page, `.Archive.Translations` contains the current edition and its peers in locale order. Each has `.Locale`, `.Label` and an absolute, same-origin `.URL`. A theme can use the list for a language switcher and `.Archive.TranslationsLabel` for its accessible name. Pressprout emits reciprocal language sets of up to 100 editions. A continuation cursor belongs to one language's publication order, so continuation pages only declare their own canonical URL. [Localized version guidelines](https://developers.google.com/search/docs/specialty/international/localized-versions)
+
+Archive and taxonomy templates can link to the localized search form with `.Archive.SearchURL` and `.Archive.SearchLabel`. To override the built-in form, supply `templates/search.html`. Submit a GET form to `.Search.Action` with the field named `q`. The model includes `Query`, `QueryLabel`, `SubmitLabel`, `Submitted`, `ErrorLabel`, `EmptyLabel`, `Items`, `Next` and links back to the archive. Each item exposes the public title and canonical URL. The loader checks empty, invalid, unmatched and populated states when loading the theme.
+
+When `.Search.HybridAvailable` is true, a custom search form can offer a checkbox named `mode` with value `hybrid`. Use `HybridLabel` and bind its checked state to `Hybrid`. Preserve a supplied `Limit` in a hidden form field. A ranked page supplies `HybridSummary` or a localized `HybridFallback` status and a `KeywordURL` with `KeywordLabel` for ordinary pagination. [Built-in search template](../internal/rendering/default-search.html)
+
+When the operator configures an alternate search language, an empty first page can supply `.Search.AlternateURL`. Render a link with `.Search.AlternateLabel` as its accessible text and `.Search.AlternateLocale` as `hreflang`. The URL points to the selected edition on the same host and retains the reader's query.
+
+A missing-page template can use `.NotFound.Title` and `.Locale` to offer a localized route back to the archive. It receives no request path or article data. The response carries HTTP 404 and `noindex`. The theme loader checks whether an older article index can render the data for each additional page family and uses the corresponding built-in template when needed. The operator's Diagnostics view identifies the release and template that rendered a sampled page.
+
+For each specificity candidate, search child first and then its parents before considering the next, less-specific candidate. Thus a parent `single-resource.html` beats a child `single.html`. A child `single-resource.html` beats the parent file of the same name. Locale-specific variants, if supported, precede the neutral variant within the same specificity and inheritance tier. Locale fallback is explicit and appears in diagnostics.
+
+Declare named article layouts in `theme.json` with `"layouts": {"brief": "Brief"}` and supply `templates/layout-brief.html`. A key starts with a lowercase ASCII letter and contains up to 64 characters using lowercase letters, digits and single hyphens between segments. Labels are plain text of up to 120 characters. A child inherits the parent's declarations and can replace a label, a template, or both. Each declaration must resolve to a compiled template. Trusted local themes read the same map from their optional `theme.json`.
+
+The layout assignment belongs to the saved revision. Public rendering uses the published revision and the active theme, while managed preview uses its pinned revision and release. A preview without a managed release uses the built-in theme. When the renderer has no declaration for an assigned key, it proceeds to the content-ID override and the remaining candidates. Give a content-ID override a canonical lowercase UUID filename. It follows the article across slug changes and uses the exact item ID for that locale. [Editorial revision rules](publishing.md#identity-revisions-and-composable-state)
+
+The preview template receives the pinned draft's field values in `.Content.Fields`. A field and each of its container ancestors must permit theme access in both the revision's schema and the current schema. Removing theme access takes effect the next time a preview link is opened. Private references stay outside the template model.
+
+#### Flexible Content row partials
+
+A theme can supply `partials/layout-feature_card.html` for a Flexible Content layout whose field key is `feature_card`. Match the key exactly. A child theme can override its parent's partial. When a publisher previews one row, the partial receives `.Layout` (the field key), `.Label`, `.Locale` and `.Fields` for that occurrence. A layout without a matching partial uses the built-in field view. Article metadata and sibling rows are outside the partial's standalone context.
+
+Use the same partial in a public article template to keep its markup in sync with the preview. For a Flexible Content field named `sections`:
+
+```gotemplate
+{{$locale := .Locale}}
+{{with index .Content.Fields "sections"}}
+  {{range .Value}}{{with .Flexible}}
+    {{if eq .Key "feature_card"}}
+      {{template "partials/layout-feature_card.html" (flexibleRow $locale .)}}
+    {{end}}
+  {{end}}{{end}}
+{{end}}
+```
+
+Inside the partial, use `{{with index .Fields "heading"}}<h2>{{renderField .}}</h2>{{end}}` for an optional text heading. Theme helpers such as `asset` and `t` use the release and locale of the preview. [Template contract](../internal/themes/partials_test.go)
+
+#### Related article fields
+
+An ordered article reference with **Public in themes** enabled supplies a list of links in editorial order. Each link exposes the published title and canonical URL of an article on the same site, public host and locale. An unavailable target drops out of the list. When every target is unavailable, the field is omitted. An explicitly cleared optional field has state `null`. Single article selectors, file references and untyped UUID fields stay private.
+
+```gotemplate
+{{with index .Content.Fields "related"}}
+  {{with .Value}}
+    <ul>{{range .}}<li><a href="{{.URL}}">{{.Title}}</a></li>{{end}}</ul>
+  {{end}}
+{{end}}
+```
+
+The public renderer resolves unique targets in batches of 200 inside the revision's read transaction. A revision containing a selection marked public uses the locale's content generation in its cache key. Publishing, withdrawing or moving a target updates the next response. Previews resolve the same public links on the configured public origin.
+
+#### Ordered image galleries
+
+An image gallery exposes an ordered list in `.Value`. Each entry supplies `.URL`, `.Width` and `.Height` for a prepared JPEG. The example uses decorative images. For images that convey information, provide meaningful alternative text from an accompanying editorial field.
+
+```gotemplate
+{{with index .Content.Fields "photos"}}
+  {{range .Value}}
+    <img src="{{.URL}}" width="{{.Width}}" height="{{.Height}}" alt="" loading="lazy">
+  {{end}}
+{{end}}
+```
+
+Within a repeater row, look up the gallery in the row's `.Fields`. Readers see approved selections in the published revision. Private preview URLs belong to the linked revision and use its grant. Both paths require theme access on the gallery and every ancestor in the retained and active schemas. Unprepared versions drop out of the list. Serving images requires the configured private files directory on each instance. Themes can use the supplied URL directly and leave version selection and access checks to Pressprout. [Operator instructions](../README.md#ordered-image-galleries)
+
+#### Partials and template compilation
+
+To include `partials/resource-card.html`, call `{{template "partials/resource-card.html" .}}` from a template. A child can replace the file bearing that name. An entry can also call a separately named inherited partial. Validation rejects missing dependencies and cycles. A compiled module supplies its versioned block renderer through the [extension registry](#versions-registration-and-dependencies).
+
+The renderer compiles each entry in its own template set with the partials that entry calls. A definition local to one page cannot overwrite a definition on another page. Installation checks representative executions before the release becomes available. Each request uses a single compiled generation. [Inherited partial contracts](../internal/themes/partials_test.go) · [`html/template` reference](https://pkg.go.dev/html/template)
 
 ### Presentation data and helpers
 
@@ -67,43 +165,84 @@ Templates receive a versioned presentation model containing only values and revi
 | Surface | Contract |
 |---|---|
 | `Content.Title`, `Content.Fields` | Typed, schema-validated public values from the selected revision. Absent and null remain distinguishable where meaningful. |
-| `url`, `mediaURL`, `asset` | Resolve authorized identifiers or declared assets and enforce URL policy and locale rules. Protected downloads use their authorization service. |
+| `.Content.FeaturedImageURL`, `.Content.FeaturedImageWidth`, `.Content.FeaturedImageHeight` | An approved cover JPEG and its intrinsic dimensions. Test the URL before rendering an image. On a public page it belongs to the current publication. On a private preview it belongs to the exact preview grant. |
+| `.Content.Blocks` image entries | Each approved occurrence has `.Type` equal to `image`, an `.Image.URL`, `.Image.Width` and `.Image.Height`, and plain-text `.Alt` and `.Caption`. A figure can render its caption with `{{if .Caption}}<figcaption>{{.Caption}}</figcaption>{{end}}`. The grant selects the URL for a public page or private preview. Unapproved image blocks are omitted from the template input. |
+| `asset` | Resolve a file declared in the theme package. For links and media already prepared by the host, read the URL on the value, such as `.URL` or `.Image.URL`. |
 | `t` | Namespaced translation key, arguments and plural information with deterministic locale fallback. |
-| `renderBlocks`, `renderField` | Invoke registered, versioned renderers after validation and visibility checks. Only reviewed sanitization/rendering boundaries return trusted HTML. |
-| Prepared menus and query blocks | Bounded results loaded before template execution, with stable pagination and declared dependency information. |
+| `renderBlocks .Content.Blocks` | Render prepared blocks in editorial order with the same HTML as the built-in theme. Nested lists use semantic `ul`, `ol` and `li` elements. A rich-text block with `.Blockquote` set wraps its paragraphs in a `blockquote`. A link spanning multiple emphasis runs remains a single focus target. Themes rendering runs manually can read `.Href`, `.Target` and the prepared `.Rel`, which includes `noopener` for new-tab links. Render `.Superscript` and `.Subscript` runs with `sup` and `sub` respectively. The helper preserves occurrence IDs and uses approved image and link URLs. It performs no queries. |
+| `renderBreadcrumbs .Breadcrumbs .Locale` | Render article ancestors as links in a localized navigation landmark and mark the current article with `aria-current="page"`. Each prepared step has a `.Name` and `.URL`. The helper renders nothing in private previews. |
+| `.Content.ModuleFields` | Named integers from enabled modules for the selected content type and revision. Read an optional value with `{{with index .Content.ModuleFields "library.reading-time"}}`. The same field name works in published articles and pinned previews. |
+| `.Navigation` | The selected menu in the request locale. Items expose `.Label`, `.Group`, `.URL`, `.Children`, `.Title`, `.NewTab`, and `.Rel`. Use `.LinkRel` for the rendered relationship tokens, including `noopener` when a link opens in a new tab. |
 
-A resource template can render the prepared title and block tree directly.
+Use `{{renderField (index .Content.Fields "story")}}` in an HTML body to present an optional scalar field. It escapes ordinary text, displays exact decimals and prices, and formats instants in UTC. If the retained and current schemas both declare a public HTML-source text field, it reconstructs paragraphs, emphasis, strike, code, superscript, subscript, links with an HTTPS or relative destination, hard breaks, headings, block quotes, and ordered or unordered lists. An ordered list accepts a numeric start. An unknown element, extra attribute, comment or dynamic shortcode suppresses the whole rich field. The helper also returns an empty result for a missing, null or structured field. Use the typed values above for collections. Accessing `.Value` directly continues to give the theme the original value with contextual template escaping.
+
+To include breadcrumbs and their matching JSON-LD, place the helper once where readers can see it on every published article using that template. It can live in the article entry or a partial called by that entry. The host detects the helper when it compiles the theme. A template that builds its own links by iterating over `.Breadcrumbs` controls its own breadcrumb markup.
+
+On Ukrainian editions, the default Post and Page type labels appear as **Допис** and **Сторінка** in the trail, the linked type archive and the breadcrumb JSON-LD. A publisher's renamed type and custom type labels retain the site's wording. [Public label contract](../internal/httpserver/typed_archive_test.go)
+
+The proposed `url` and `mediaURL` helpers and declarative query blocks are planned additions.
+
+Declare the menu key for each custom entry in `theme.json`, for example `"navigation": {"single-resource.html": "trail-menu", "archive.html": "primary"}`. A child can override a declaration or set its value to an empty string to disable it. The built-in article and archive templates use the `primary` key. An undeclared custom template receives an empty menu. Templates can use `{{with .Navigation}}` to omit the navigation landmark when there are no visible links. Public menu resolution supports up to 100 entries across four levels. [Managed theme example](../testdata/theme-navigation)
+
+Render a group label as text and recurse into its children. Render an article or custom URL as an anchor. An unavailable article hides its subtree. A group drops out when it has no visible children, so the template receives only groups with something to navigate to. [Default theme navigation](../internal/rendering/default-navigation.html)
+
+A theme can provide this complete `templates/single-resource.html` entry. The same entry serves public resources and a private preview that selects this theme generation. In preview, a resource-summary link opens its target on the public origin.
 
 ```gotemplate
-{{define "content"}}
-  <article lang="{{.Locale}}">
-    <h1>{{.Content.Title}}</h1>
-    {{renderBlocks .Content.Body}}
-  </article>
-{{end}}
+<!doctype html>
+<html lang="{{.Locale}}">
+  <head><meta charset="utf-8">{{.Head}}</head>
+  <body>
+    {{renderBreadcrumbs .Breadcrumbs .Locale}}
+    <article>
+      <h1>{{.Content.Title}}</h1>
+      {{renderBlocks .Content.Blocks}}
+    </article>
+  </body>
+</html>
 ```
 
 Keep helpers small and deterministic. Do not expose arbitrary SQL, unrestricted network calls, filesystem access or unbounded content queries. Declarative query blocks specify type, filters, ordering, maximum results and relationships. Application services authorize and batch them before rendering. Rendering a repeater must not cause one query per row. Helper errors carry template name and source location without exposing secrets or private field values.
 
 The engine escapes ordinary values contextually. Do not offer a general `safeHTML` escape hatch to content editors. Imported HTML goes through a reviewed sanitizer, and URL attributes follow an explicit scheme policy. Installing a theme grants its author control over the literal HTML and scripts delivered to visitors. Go assumes this author is trusted. [template security model](https://pkg.go.dev/html/template#hdr-Security_Model) and [bluemonday sanitizer](https://github.com/microcosm-cc/bluemonday).
 
+### Theme messages
+
+Keep interface messages in `locales/<tag>.json`, using canonical BCP 47 tags such as `en`, `uk` and `uk-UA`. A theme manifest can set `default_locale`. A child inherits its parent's default unless it supplies one. Without either setting, the default is `en`. For each key the helper checks the requested locale and its BCP 47 parents, then the default locale and its parents, then `und` if supplied. Within the same locale a child replaces an individual message and inherits the remaining parent messages.
+
+Call `{{t .Locale "library.welcome" .Content.Title}}` with a literal namespaced key. A message string can use positional placeholders `{0}` through `{7}`. A plural message is an object containing `other` and any applicable cardinal forms `zero`, `one`, `two`, `few` and `many`. In `{{t .Locale "library.revisions" .Content.Revision}}`, the nonnegative integer first argument selects the form for the resolved locale and can also appear as `{0}`. Keep the same argument count and plural shape for a key across locales. Installation checks that calls have a default fallback and the expected argument count. Values remain plain text and go through the template's contextual escaping.
+
+Install the three packages into the theme repository used by `serve`.
+
+```sh
+go run ./cmd/pressprout theme install --source themes/starter
+go run ./cmd/pressprout theme install --source themes/locale-demo
+go run ./cmd/pressprout theme install --source themes/locale-demo-child
+```
+
+Activate `pressprout.locale-demo-child` version `1.0.0` using the site's current theme generation and open English and Ukrainian articles. The child replaces the Ukrainian welcome, includes a `uk-UA` variant, inherits the parent's plural forms and uses the English credits when no Ukrainian credits exist. Both locale demo packages are separate immutable releases.
+
 ### Assets, styles and editor workflow
 
-The asset resolver returns a URL containing an immutable package digest or generation and a validated relative path. A configured CDN prefix can change the origin without changing template source. Asset lookup follows declared package ownership, including inherited assets. Require an explicit override to replace an identically named file. Supply MIME types, integrity metadata when applicable and long-lived immutable caching. Keep old assets available while cached HTML can reference them. Media IDs and protected file grants are separate from theme assets.
+The `asset` helper returns a same-origin `/theme-assets/` URL containing the owning package ID, version, digest and declared asset name. A child inherits the parent's asset and can declare its own file under the same logical name. The HTTP handler serves the declared MIME type, a content-hash ETag and one year of immutable caching. Retain earlier releases while pages can still reference their assets. Uploaded media and grant-protected files follow separate delivery rules.
 
-Styles use schema-defined tokens and finite choices for colors, spacing presets, typography references and layout widths. Validate settings server-side, version them, and emit generated CSS variables/classes through a reviewed serializer. Reject arbitrary CSS, JavaScript and unvalidated URL values in editor controls. Resolve theme defaults first, then authorized site settings, then explicitly allowed page-level overrides. An override can change only tokens the theme and site policy permit at that scope. A style generation participates in render/cache identity. Full editable templates and unrestricted custom CSS are separate product features.
+Ship styles as declared CSS assets in the theme package. A future editor for global styles would need typed tokens, permission checks and versioned site settings. The 1.0 manifest accepts the asset declarations shown above.
 
-Installing or activating a theme requires a dedicated operator capability. Editing permitted site styles and page styles uses separate capabilities with their respective scopes. An editor allowed to choose an accent color cannot install templates, change the active theme or upload executable assets.
+An operator installs packages through the local CLI. An unscoped administrator or site-wide custom role with `site.manage_themes` can activate and roll back installed releases in the desk. The independent `content.preview` capability lets an editor browse installed releases for previews within the editor's grant.
 
-A designer can take a theme from local edits to activation in five steps.
+1. Generate a standalone author package with `pressprout theme scaffold --id studio.journal --output ./journal-theme`. Edit the HTML and CSS under that directory. The package starts at version `1.0.0` and installs with its own ID. For a child override, declare the exact parent release, put the same candidate filename under the child's `templates/` directory and list the entrypoint in the child manifest without the extension. For a shared partial, call its logical filename, for example `{{template "partials/credits.html" .}}`. [Create your own theme](../README.md#create-your-own-theme)
+2. Install the parent and then the candidate with `pressprout theme install --source <directory>`. Installation checks entries, partials, message calls and asset paths. For a fixed local theme, point `pressprout serve --theme-dir` at the package directory and restart after template edits.
+3. Save the article draft. Under **Publication**, check **Preview an installed theme**, choose a release and select **Create preview link**. You can also enter the ID and version manually. Check the release and revision next to **Open preview**. The link pins both on the separate preview origin.
+4. Open **Themes**, review the installed release and confirm **Activate this release**. From the CLI, inspect `theme status` and pass its generation to `theme activate --expected-generation`. Open equivalent public articles in the supported languages and check the winning template in **Diagnostics**.
+5. Choose **Review rollback** to see the release you can restore. After the first activation you can restore the built-in theme. The equivalent CLI command is `theme rollback --expected-generation`. Keep the installed releases for pinned previews and diagnostics. [Install, activate and roll back a theme](../README.md#install-a-theme-and-switch-it-live)
 
-1. Copy the starter package, edit templates/CSS and declare its API compatibility. Local watch mode reports parse errors and the resolved entry without activating broken output.
-2. Install a candidate immutable release and validate all declared entries, partials, translation references and asset paths. Include fixtures for a `resource` in `uk`, an empty archive, pagination and missing optional fields.
-3. Preview an authorized `(content_id, revision)` using the candidate theme and style generation. Review responsive output and accessibility with real content.
-4. Activate the validated snapshot atomically. The operator can inspect the release, parent, dependencies and settings before activation.
-5. Roll back the activation pointer to a retained compatible snapshot if needed. Retain the failed release for diagnosis under its original version.
+Send `POST /api/v1/content/<content-id>/previews` with the saved draft revision and installed release ID and version. The request uses the desk session and its configured `Origin` header.
 
-Preview uses the same public renderer with a scoped, expiring authorization grant. Bind the grant to the permitted revision, locale, theme generation and audience. Responses are private and non-cacheable, and draft assets remain protected. Render unactivated themes on a separate preview origin without admin cookies and constrain framing and communication to the intended editor. Theme installation still requires operator trust.
+```json
+{"revision": 2, "theme": {"id": "pressprout.locale-demo-child", "version": "1.0.0"}}
+```
+
+Preview uses the public renderer with a scoped, expiring grant. The response is private and non-cacheable, and draft assets remain protected. Review the draft at representative viewport sizes and with assistive technology before asking an operator to activate the release. [Preview API](../internal/httpapi/openapi.json)
 
 ### Caching, failure and provenance
 
@@ -113,7 +252,60 @@ Activation leaves the HTML cache cold. Miss collapsing and the render cap bound 
 
 Activation validation failure leaves the current generation active. Render into a bounded buffer before sending success headers so execution failures can return a complete error response. Never fall back from a private or missing revision to another visible revision as an error-recovery shortcut. A known-good theme rollback is an operator action and must not silently change publication state.
 
-An authorized debug panel records candidate order, each package searched, selected entry/base/partials, override sources, locale fallback, generation, content revision, renderer and helper timing, query ownership and cache decisions. Attach request/trace IDs and redact values. Debug output must never enter a public cache. The panel follows the same lookup decisions a designer makes when writing an override. [WordPress hierarchy](https://developer.wordpress.org/themes/classic-themes/basics/template-hierarchy/) · [Query Monitor panels](https://querymonitor.com/help/index/) · [Hugo lookup order](https://gohugo.io/templates/lookup-order/)
+With request diagnostics enabled (`--trace-every` greater than zero), sign in as a site operator. Open a published public article in the desk and choose **Trace live page** under **Publication**. The action renders that article through the configured public host even when its page is already cached or the sampling interval is high. Expand the trace in the desk or open its JSON link. Read `template_source` for the exact winning release and file, `template_lookup.candidates` for names tried through the winner, `template_lookup.packages` for the child-to-parent package order, and `template_lookup.dependencies` for shared templates used by the entry. A content-ID candidate with no matching template appears as `content-{id}.html`.
+
+Read `template_lookup.locale` and `template_lookup.catalogs` for the page locale and available fallback order. For example, `["uk", "en"]` means a missing Ukrainian message can use the English catalog. To identify which catalog supplied one key, compare the rendered text with the key in the ordered catalogs. The trace lists catalog order and omits individual message values. A cache hit reports the template and dependencies that produced the reused HTML. [Request diagnostics](../README.md#inspect-request-diagnostics)
+
+In **Diagnostics**, expand a sampled article, archive or themed 404. The trace records the candidate list through the selected filename, the configured release chain and the logical sources of shared templates reachable from the selected entry. The list includes shared templates called inside conditional branches. On a cache hit the desk identifies the serving template and the reuse of rendered HTML. [Inspect request diagnostics](../README.md#inspect-request-diagnostics)
+
+### Public discussion
+
+An article template receives `.Content.DiscussionURL` when its published edition has an open discussion or approved comments. Wrap the link in `{{with .Content.DiscussionURL}}` so it appears only when the destination is available. Draft previews omit the link.
+
+A theme can supply `templates/discussion.html`. The active child theme inherits this entry from its parent and can fall back to the built-in localized page. Each item carries its public ID, author display name, original plain-text body, kind and UTC creation time. A reply includes `.ParentID` and `.ParentAuthor` when its parent is approved. Use ordinary HTML template interpolation for authors, comment bodies and editable form values so the renderer escapes them.
+
+Render the top-level form when `.Discussion.Form` is present. Each approved item can have a `.ReplyForm` with its own request ID and parent ID. Use the same fields for `.Discussion.RetryForm` so a failed POST can preserve the submitted values and reuse its request ID. Render `.Discussion.Submitted` as a generic pending message, `.Discussion.Problem` as user-facing feedback, and `.Discussion.Restart` as a link back to a fresh form or a new reply target. The server issues the action and IDs.
+
+The same template renders a whole discussion and a single approved comment. On a single-comment page, `.Discussion.ThreadURL` links back to all comments. Each item's `.URL` is its stable permalink. The standard `.Head` advertises `.Discussion.FeedURL` to RSS readers. Themes can also display a subscription link.
+
+```html
+<main>
+  <a href="{{.Discussion.ArticleURL}}">{{.Discussion.Title}}</a>
+  <h1>Discussion</h1>
+  {{with .Discussion.ThreadURL}}<a href="{{.}}">All comments</a>{{end}}
+  {{with .Discussion.FeedURL}}<a href="{{.}}">Discussion RSS feed</a>{{end}}
+  {{if .Discussion.Submitted}}<p role="status">Your comment is awaiting moderation.</p>{{end}}
+  {{with .Discussion.Problem}}<p role="alert">{{.}}</p>{{end}}
+  {{with .Discussion.Restart}}<a href="{{.}}">Return to discussion</a>{{end}}
+  {{if not .Discussion.Open}}<p>Discussion is closed.</p>{{end}}
+  {{with .Discussion.RetryForm}}{{template "comment-form" .}}{{end}}
+  <ol>{{range .Discussion.Items}}
+    <li id="comment-{{.ID}}">
+      <strong>{{.AuthorName}}</strong>
+      {{with .URL}}<a href="{{.}}">Comment permalink</a>{{end}}
+      {{with .ParentAuthor}}<p>Reply to {{.}}</p>{{end}}
+      <p>{{.Body}}</p>
+      {{with .ReplyForm}}
+      <details><summary>Reply</summary>{{template "comment-form" .}}</details>
+      {{end}}
+    </li>
+  {{end}}</ol>
+  {{with .Discussion.Next}}<a rel="next" href="{{.}}">Older comments</a>{{end}}
+  {{with .Discussion.Form}}{{template "comment-form" .}}{{end}}
+</main>
+
+{{define "comment-form"}}
+<form method="post" action="{{.Action}}">
+  <input type="hidden" name="request_id" value="{{.RequestID}}">
+  <input type="hidden" name="parent_id" value="{{.ParentID}}">
+  <label>Display name <input name="author_name" value="{{.AuthorName}}" maxlength="{{.AuthorNameLimit}}" required></label>
+  <label>Comment <textarea name="body" maxlength="{{.BodyLimit}}" required>{{.Body}}</textarea></label>
+  <button type="submit">Submit for moderation</button>
+</form>
+{{end}}
+```
+
+Each discussion request checks the current publication on that host and reads approved entries with a keyset cursor. The response uses `no-store` so a later moderation decision takes effect on the next read. Search robots receive `noindex, nofollow` on the standalone discussion URL. The article keeps its own SEO settings. Keep form data in the POST body and use the supplied same-origin action without a query string. The redirect's `submitted=1` is a generic display flag and carries no submission data. [Public reader](../internal/storage/public_discussion.go) · [Built-in localized template](../internal/rendering/default-discussion.html)
 
 ## Extension packages and ownership
 
@@ -126,26 +318,105 @@ The host owns content identity, publication transactions, physical identifier al
 
 ### Versions, registration and dependencies
 
-Keep package version, host extension API version, schema version and event payload version distinct. A manifest declares supported host API range, exact package identity, dependency ranges, required capabilities, owned schema and migration sequence. Resolve dependencies to exact releases in an activation plan. Topologically order dependency startup. Use explicit numeric order and stable namespaced ID as a tie-breaker within a dependency tier. Reject cycles, missing dependencies, incompatible ranges, duplicate IDs, route conflicts and incompatible field/block contracts before enabling anything.
+The compiled registry binds one release per registered module ID. It validates each required dependency against that release before returning the registry. Dependencies come before dependents. Numeric order and then namespaced ID determine the order within each dependency tier. Registration fails for missing dependencies, incompatible ranges, cycles, duplicate IDs and invalid hook bindings. [Manifest syntax and API policy](#consumer-api-compatibility)
 
 Names such as `library.reading-time` belong to the registered `library` namespace. Reserve `core` and enforce each package owner's namespace. Labels can change without changing durable identity. Ownership transfer and published-name changes require an explicit migration, not a new display label. Admin bundles, permissions, routes, translation keys, jobs and event consumers all have namespaced identities.
 
-The manifest is the only declaration. A compiled module embeds it and binds Go handlers to the IDs it declares. The host rejects a declared consumer, renderer or validator that has no handler, and a handler that has no declaration. This example illustrates the registration interface.
+A trusted Go module imports `pressprout/pkg/extension`. The site executable imports `pressprout/pkg/host` and passes each registration function to `host.Run`. The author-facing package provides the manifest and hook specs, `Builder` and `Handlers` for registration, and the `Action`, `Consumer` and `BlockRenderer` handler types with their prepared inputs and outputs. Use keyed struct literals so optional fields can be added without requiring edits to a module. The compiled host calls the module's explicit registration function before building its registry. A module embeds `module.json` and its migrations and binds one Go handler per declared ID. A renderer can support several versions of its block. The registry passes the selected version in `BlockInput.Version` and rejects a second package claiming the same block ID. [Go extension package](../pkg/extension) · [Resource Tools manifest](../internal/modules/resourcetools/module.json) · [Resource Tools registration](../internal/modules/resourcetools/register.go)
 
 ```go
-//go:embed module.json schema locales migrations admin
+//go:embed module.json migrations
 var files embed.FS
 
-func Register(r Registry) error {
-    // The host starts workers after it accepts the registry and applies migrations.
-    return r.Module(files, Handlers{
-        Consumers: map[string]Consumer{"library.resource-tools.project": projectPublished},
-        Renderers: map[string]BlockRenderer{"library.resource-summary": renderSummary},
+func Register(r *extension.Builder) error {
+    return r.ModuleWithHandlers(files, extension.Handlers{
+        Actions:   map[string]extension.Action{ReadingTime: readingTime},
+        Consumers: map[string]extension.Consumer{Projection: projectPublished},
+        Renderers: map[string]extension.BlockRenderer{Summary: renderSummary},
     })
 }
 ```
 
 Registration collects declarations and validates the graph. It must not create side effects merely because a package was imported. Host-issued scoped services carry actor/site context for user actions and an explicit system identity for jobs. A module's declared permission does not grant an editor that permission.
+
+### Build a custom executable
+
+A site can keep its Go modules and executable in its own repository. For a local build, put a checkout of Pressprout next to a new directory called `library-site`. Run these commands from `library-site` to point Go at that checkout.
+
+```sh
+go mod init example.org/library-site
+go mod edit -require=pressprout@v0.0.0 -replace=pressprout=../Pressprout
+```
+
+Create `module.json` in `library-site`. This example registers an operator action that counts the Unicode code points in a published article's prepared text.
+
+```json
+{
+  "id": "library.text-stats",
+  "version": "1.0.0",
+  "extension_api": "^1.0.0",
+  "kind": "trusted-go",
+  "dependencies": {"core.content": "^1.0.0"},
+  "capabilities": ["content.read-published", "audit.record"],
+  "actions": [{"id": "library.text-stats.characters", "permission": "site.operate"}]
+}
+```
+
+Put the following in `main.go` beside the manifest. A larger module can export the same registration function from its own Go package.
+
+```go
+package main
+
+import (
+    "context"
+    "embed"
+    "encoding/json"
+    "fmt"
+    "os"
+    "os/signal"
+    "syscall"
+    "unicode/utf8"
+
+    "pressprout/pkg/extension"
+    "pressprout/pkg/host"
+)
+
+//go:embed module.json
+var files embed.FS
+
+func characters(ctx context.Context, article extension.Article) (json.RawMessage, error) {
+    if err := ctx.Err(); err != nil {
+        return nil, err
+    }
+    return json.Marshal(map[string]int{"characters": utf8.RuneCountInString(article.Text)})
+}
+
+func register(builder *extension.Builder) error {
+    return builder.Module(files, map[string]extension.Action{"library.text-stats.characters": characters})
+}
+
+func main() {
+    ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+    defer stop()
+    if err := host.Run(ctx, os.Args, os.Stdout, register); err != nil {
+        fmt.Fprintln(os.Stderr, err)
+        os.Exit(1)
+    }
+}
+```
+
+```sh
+go mod tidy
+go build -o pressprout .
+./pressprout module check
+./pressprout module list
+```
+
+The list includes `core.content`, `library.resource-tools` and `library.text-stats`. With the installation's database configured, run `./pressprout migrate`, then `./pressprout module enable --module library.text-stats`. Serve the site and run workers with this binary. Keep it alongside the installation backup so the restore command can reproduce its compiled module inventory. [Install and operate compiled modules](../README.md#use-compiled-modules)
+
+Open a publicly visible article in the desk as a site-wide administrator. Under **Publication → Module actions**, select `library.text-stats.characters`. The result includes the Unicode code point count, published revision and audit ID. A module can supply an optional plain-text `label` on its action declaration, such as `"label": "Count characters"`. The desk displays that label with the registered action ID. A manifest change affects the package fingerprint, so increment the module's version when adding a label to a previously installed release.
+
+An operator client on the desk origin can discover actions with `GET /api/v1/content/{id}/module-actions?revision=N`. The list includes actions that match the published content type and the enabled module release in this executable. To run the example, send `POST /api/v1/modules/actions/library.text-stats.characters` with the published article's `content_id` and integer `revision` in a JSON object. The response identifies the audited invocation and returns the count in `data.characters`. [Module action HTTP contract](../internal/httpapi/openapi.json)
 
 ### Hooks and durable events
 
@@ -183,6 +454,8 @@ A field registration defines a durable ID, value schema/version, serialization, 
 
 A block stores namespaced type, schema version, stable instance ID, validated attributes and ordered children. Declare allowed nesting, limits, editor component, public renderer and migrations. Rich text is structured content inside a block. A renderer receives prepared authorized data and cannot run arbitrary queries from templates. Unknown or disabled blocks preserve their original payload and appear as editable diagnostic placeholders in admin. Public rendering uses a declared safe fallback or omits the unavailable block with an internal diagnostic. Preserve the original payload for authorized export. Required layout failures may instead fail activation or publishing under explicit schema policy.
 
+For `core.heading`, version 1 stores `attrs.level` and plain `attrs.text`. Version 2 stores the level and `attrs.document`, a native rich-text document with one paragraph. Both expose the heading level and visible text to templates. Use `{{renderBlocks .Content.Blocks}}` to retain the heading's ID, level, linked runs, emphasis and scientific notation. A custom template that prints only `.Text` opts into plain text. [Heading contract](../internal/content/blocks_test.go) · [Editor controls](../README.md#edit-a-formatted-heading)
+
 When loading old revisions, retain a compatible renderer/schema decoder or migrate a copy through a tested conversion. Never silently rewrite historical snapshots on read. Unsupported imports remain identifiable and exportable. The [WordPress static/dynamic block distinction](https://developer.wordpress.org/block-editor/getting-started/fundamentals/static-dynamic-rendering/) explains why importing saved markup alone cannot reproduce every executable block.
 
 ### Admin UI trust
@@ -203,49 +476,61 @@ Prefer schema-defined widgets, settings panels and actions served by the host. A
 
 Handle panics at host boundaries for diagnostics and controlled failure. Native modules share the host process and can terminate it or exhaust its resources. Cancel and bound ordinary extension calls, expose health and migration state, and attribute failures to module/version. A failed startup or activation must retain the prior compatible registry rather than expose half the new one.
 
+### Compiled module migrations
+
+Register a trusted Go module with an embedded `module.json` and a `migrations` directory. A module that declares migrations needs the `module.storage` capability. The manifest's `migrations` list gives consecutive step IDs beginning with `001-`. Ship both `migrations/<id>/postgres.sql` and `migrations/<id>/mysql.sql` for each listed step. MySQL and MariaDB use the latter. The host expands `{{prefix}}` into a stable identifier allocated from the durable module ID. Package versions can change without changing the module's table names.
+
+The current runner supports creating an owned table, adding a nullable column to an existing owned table and importing a consumer's existing host-managed projection rows. Each step uses one statement per family. The registry checks their logical shape before migration. Use a new numbered step for each schema change. The per-module journal pins the bytes of both family scripts. Changing an applied step or supplying an incompatible table at the expected name fails verification.
+
+The operator's `migrate` command applies core schema changes, takes the module migration lock, checks installed package versions and migration histories, then applies the remaining steps. Each DDL step has a durable pending record. On retry, the runner compares the existing catalog to the expected table shape before deciding whether the step still needs to run. The compatibility copy and its completion record commit together. Package registration happens after all migrations succeed. Existing activations survive an upgrade, and a replacement release advances its activation generation.
+
+The installation records the module ID, package version, manifest-and-migrations digest and direct dependencies together. Before applying module DDL, the operator's binary must include every enabled package and satisfy its enabled dependency chain. Disable a package before removing it from a custom build. To introduce a dependency that needs its first activation, disable the dependent package, migrate the new build, enable the dependency and then enable the dependent. `module enable` checks the installed dependency chain and the target's migrated schema. `module disable` retains package rows, projection values and delivery history. Actions and workers check the owner and installation generation at the point of use and again before committing results. If a release changes while pure handler code is computing, the host discards the result. The worker can return its live lease to the queue for a compatible worker. Normal lease expiry still applies when a worker process exits.
+
+A consumer that omits `projection_storage` uses the host's `module_projections` table. Its activation and delivery checks still use the registering module's identity. To keep projections in the module's own table, set `"projection_storage": "owned"` on the consumer and ship a creation step for `{{prefix}}projections`. Registration checks the columns and primary key for both engine families. Resource Tools 1.1.0 uses this option and imports its existing rows from `module_projections`. A given key retains its algorithm version, publication generation and withdrawal marker. A retry preserves a value already present in the owned table. [Sample manifest](../internal/modules/resourcetools/module.json) · [Sample migrations](../internal/modules/resourcetools/migrations)
+
 ## Example resource tools module
 
-`library.resource-tools` adds reading time and a resource summary block for the bilingual resource library. This example exercises the public extension contract without owning publication or download authorization.
+Resource Tools 1.3.0 includes a reading-time action, its projection consumer, the editable `library.reading-time` field and the `library.resource-summary` block. The module is compiled into Pressprout. Its release embeds the manifest and migrations. The publishing desk supplies the editor. [Module source](../internal/modules/resourcetools) · [Release manifest](../internal/modules/resourcetools/module.json)
 
-```text
-library.resource-tools/
-  module.json
-  schema/reading-time.json
-  schema/resource-summary.json
-  locales/en.json
-  locales/uk.json
-  admin/resource-summary.js
-  migrations/001-create-projection/
-  register.go
-  published.go
-```
-
-This is a trusted Go module built into the application. The admin bundle also requires operator trust. A declarative-only edition could supply the schemas and host widgets, but could not include the Go consumer.
+Each resource summary has a stable block ID and one target. The optional plain-text label overrides the target's current published title. For example, this envelope can appear between two paragraphs in a version 1 block document.
 
 ```json
 {
-  "id": "library.resource-tools",
-  "version": "1.0.0",
-  "extension_api": "^1.0.0",
-  "kind": "trusted-go",
-  "dependencies": { "core.content": "^1.0.0" },
-  "capabilities": ["content.read-published", "module.storage"],
-  "fields": ["library.reading-time"],
-  "blocks": ["library.resource-summary"],
-  "consumers": [{ "id": "library.resource-tools.project", "events": ["content.published", "content.unpublished"], "version": 1 }],
-  "migrations": ["001-create-projection"]
+  "id": "019ac000-0000-7000-8000-000000000040",
+  "type": "library.resource-summary",
+  "version": 1,
+  "attrs": {
+    "content_id": "019ac000-0000-7000-8000-000000000041",
+    "label": "Read the field guide"
+  }
 }
 ```
 
-The reading-time field is a bounded positive integer with a localized label and per-locale value. The resource-summary block stores a resource content ID plus display choices. Its renderer loads only public, authorized presentation data. The host supplies a link to any protected download, whose grant still passes through the download service. Field and block versions remain independent of module version.
+Declare this renderer in `blocks` with `{"id":"library.resource-summary","version":1,"target_type":"resource"}`. A typed target requires the `content.read-published` capability. The host resolves each unique target against the source article's site, public host and locale. The callback receives the instance ID, version, locale, attributes and the eligible target's ID and title. Returning `BlockOutput{Text: label, Link: true}` asks the host to supply its current canonical URL. The prepared entry in `.Content.Blocks` exposes `.ID`, `.Type`, `.Text` and `.URL`. Use `html/template`'s ordinary text and URL contexts in a custom theme. Leaf attributes are limited to 16 KiB and output text to 4 KiB. [Renderer API](../pkg/extension/block.go)
 
-On `content.published`, consumer `library.resource-tools.project` ignores non-`resource` types, treats a visibility other than public as a withdrawal, reads the exact revision and derives a text summary and reading-time estimate using a versioned algorithm. It writes a module-owned projection keyed by site, content ID, revision and algorithm version. In the same local transaction it records completion and conditionally advances its public pointer using `publication_generation`. The projection caches derived information and never mutates the immutable article revision. For locale `uk`, it uses the Ukrainian text of that revision. An explicit editor override stored in the revision wins over the estimate.
+An unavailable package, unmatched version, unrecognized envelope, rejected attributes or ineligible target omits that occurrence. The desk preserves its revision payload, order and ID. Private previews resolve eligible links on the public origin. The trace exposes a count of omitted blocks. For an article with registered dynamic blocks the local cache records that the revision needs a fresh eligibility check. Each serving instance observes changes to the module or target on its next request.
 
-The presentation loader joins the projection for the requested revision. If it is pending or failed, omit the estimate or compute a bounded deterministic fallback. Never show another revision's number. The module registers a dependency scope for its projection and advances it when a projection completes, so the pages that show the estimate stop matching their cached output. A duplicate event reuses the completion record. Failed projection work is retryable and visible in diagnostics. Publication remains committed.
+On `content.published`, consumer `library.resource-tools.project` selects `resource` articles, treats a visibility other than public as a withdrawal and computes a word count from the named revision. Its estimate uses 200 words per minute, rounded up to a minimum of one minute. The projection retains its algorithm version and publication generation. A Ukrainian article uses its own text. The action can also compute the estimate on demand for an authorized operator. [Compiled action and consumer](../internal/modules/resourcetools/register.go)
+
+A consumer can declare one `theme_field` in its manifest, for example `{"id":"library.reading-time","property":"minutes","label":"Reading time (minutes)"}`. The public field ID belongs to the module's namespace. The host reads the named top-level integer from the consumer's JSON object. Supported values are 1 through 1,000,000. The property may be absent or invalid, in which case the field is omitted. Up to 64 fields may be registered for one content type. [Consumer declaration](../pkg/extension/consumer.go)
+
+The publishing desk discovers editable fields for the article's type. Entering a value overrides the estimate on the saved revision. An unchanged input preserves the existing value, including when a package has been disabled. Clearing the input restores automatic calculation. A private preview shows the chosen revision's override immediately. An estimate appears only when the projection matches that revision and its current public generation. Older grants with an explicit override keep their value while the package is active. The operator can inspect or rebuild the automatic projection through the module CLI.
+
+For an API client, `GET /api/v1/types/{id}/module-fields` returns an `items` array of field IDs and editor labels for the authorized site and type. Include `"module_overrides":{"library.reading-time":12}` in the usual draft body to set a value, or send `null` for that key to clear it. A draft update still uses its current `If-Match` version. Omitting a key leaves its saved value intact. [Editorial API](../internal/httpapi/openapi.json)
+
+The built-in theme formats minutes in English and Ukrainian. A custom theme receives the integer and supplies its own localized label. In a custom article template, use the following call with a matching plural message in the theme's locale catalogs.
+
+```gotemplate
+{{with index .Content.ModuleFields "library.reading-time"}}
+  <p>{{t $.Locale "library.reading-time" .}}</p>
+{{end}}
+```
+
+For example, `locales/en.json` can contain `{"library.reading-time":{"one":"{0} minute to read","other":"{0} minutes to read"}}`. When a worker changes a projection, the same transaction advances the article's cache dependency. A normal cache hit checks the active packages and the dependency without fetching the projection or the body. The request diagnostics show **Module projection generation** after this counter advances. Disabling the module removes its field on the next request, including for previously issued previews.
 
 The same consumer subscribes to unpublish transitions and records their generation without exposing a projection. If publication generation 12 selects revision 7 and unpublish generation 13 arrives first, delayed generation 12 cannot restore the public pointer. If generation 14 republishes revision 7, the worker may reuse its existing revision-7 projection. Restoring a historical snapshot into a new draft gives it a new revision number and requires a new projection when published. Every public read still checks current effective publication and read authorization, including before a cache hit, while asynchronous projections catch up.
 
-If the referenced resource is unpublished or inaccessible, the summary renderer omits its protected details. Disabling the module preserves stored fields and block attributes, disables the consumer, and applies the declared unavailable-block fallback. Re-enabling can replay or rebuild projections for current published revisions. Upgrading the estimate algorithm creates new projection versions and switches after backfill. Purging projections is recoverable from content. Purging editor field values is a separate destructive operation.
+If the referenced resource is unpublished or inaccessible, the summary renderer omits its protected details. Disabling the module preserves stored fields and block attributes and disables the consumer. After re-enabling the package, the operator can rebuild projections for current public revisions. The 1.3.0 release retains projection algorithm version 1 and can reuse matching results from 1.1.0 and 1.2.0. A future algorithm release needs a way to backfill its new projection version before switching readers. Purging projections is recoverable from content. Purging editor field values is a separate destructive operation.
 
 ## Executable modules after v1
 

@@ -1,0 +1,332 @@
+package httpserver
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net/http"
+	"sync/atomic"
+	"time"
+
+	"github.com/google/uuid"
+
+	"pressprout/internal/diagnostics"
+	"pressprout/internal/rendering"
+	"pressprout/internal/storage"
+)
+
+var (
+	errGateChanged         = errors.New("publication pointers changed before rendering")
+	errUnknownDependencies = errors.New("renderer has undeclared cache dependencies")
+	errHTMLRender          = errors.New("public HTML render failed")
+	errModuleBlockRead     = errors.New("module block eligibility lookup failed")
+)
+
+// PublicCacheOptions configures the per-instance cache and opt-in tracing.
+type PublicCacheOptions struct {
+	PublicPageOptions
+	MaxEntries, MaxBytes, MaxEntryBytes int
+	Disable                             bool
+	Epoch                               string
+	// CurrentTheme resolves the active release for HTML collection requests.
+	CurrentTheme func(context.Context) (*rendering.Renderer, error)
+}
+
+type renderReader interface {
+	PublicReader
+	ReadArticleRender(context.Context, uuid.UUID, uuid.UUID, string, bool, storage.NavigationSelector) (storage.PublicRenderGate, storage.PublicPage, error)
+}
+
+type pinnedRenderer struct {
+	ref      storage.ThemeReference
+	renderer *rendering.Renderer
+}
+
+type cachedPublic struct {
+	reader renderReader
+	theme  func(context.Context, *storage.ThemeReference) (*rendering.Renderer, error)
+	cache  *htmlCache
+	opts   PublicCacheOptions
+	latest atomic.Pointer[pinnedRenderer]
+}
+
+// NewCachedPublic serves one public origin using a SQL gate and an immutable
+// theme resolver. The resolver receives the pinned reference from the gate.
+func NewCachedPublic(siteID, hostID uuid.UUID, origin string, store *storage.Store, theme func(context.Context, *storage.ThemeReference) (*rendering.Renderer, error), options PublicCacheOptions) (http.Handler, error) {
+	if store == nil {
+		return nil, errors.New("public HTML cache requires a store")
+	}
+	if options.CurrentTheme == nil && theme != nil {
+		options.CurrentTheme = func(ctx context.Context) (*rendering.Renderer, error) {
+			ref, err := store.ThemeSelection(ctx, siteID)
+			if err != nil {
+				return nil, err
+			}
+			return theme(ctx, ref)
+		}
+	}
+	return newCachedPublic(siteID, hostID, origin, store, theme, options)
+}
+
+func newCachedPublic(siteID, hostID uuid.UUID, origin string, reader renderReader, theme func(context.Context, *storage.ThemeReference) (*rendering.Renderer, error), options PublicCacheOptions) (http.Handler, error) {
+	if theme == nil || options.MaxEntries < 0 || options.MaxBytes < 0 || options.MaxEntryBytes < 0 ||
+		len(options.Epoch) > 128 {
+		return nil, errors.New("invalid public HTML cache configuration")
+	}
+	h, err := newPublicHandler(siteID, hostID, origin, reader, options.PublicPageOptions)
+	if err != nil {
+		return nil, err
+	}
+	h.theme = options.CurrentTheme
+	if h.theme == nil && (h.collections != nil || h.search != nil) {
+		h.theme, err = defaultCurrentTheme()
+		if err != nil {
+			return nil, err
+		}
+	}
+	if options.MaxEntries == 0 {
+		options.MaxEntries = 128
+	}
+	if options.MaxBytes == 0 {
+		options.MaxBytes = 32 << 20
+	}
+	if options.MaxEntryBytes == 0 {
+		options.MaxEntryBytes = 512 << 10
+	}
+	h.cached = &cachedPublic{
+		reader: reader, theme: theme, opts: options,
+		cache: newHTMLCache(options.MaxEntries, options.MaxBytes, options.MaxEntryBytes),
+	}
+	return h, nil
+}
+
+func cacheBypass(r *http.Request) string {
+	switch {
+	case diagnostics.IsDebug(r.Context()):
+		return "bypass_debug"
+	case len(r.Header.Values("Authorization")) != 0:
+		return "bypass_authorization"
+	case len(r.Header.Values("Cookie")) != 0:
+		return "bypass_cookie"
+	case r.URL.ForceQuery || r.URL.RawQuery != "":
+		return "bypass_query"
+	default:
+		return ""
+	}
+}
+
+func (p *cachedPublic) serve(h *publicHandler, w http.ResponseWriter, r *http.Request, path string, capture *diagnostics.Capture) {
+	ctx := r.Context()
+	if reason := cacheBypass(r); reason != "" {
+		p.uncached(ctx, h, w, r, path, reason, false, capture)
+		return
+	}
+	if p.opts.Disable {
+		p.uncached(ctx, h, w, r, path, "bypass_disabled", true, capture)
+		return
+	}
+	for range 2 {
+		gate, err := p.gate(ctx, h, path)
+		if err != nil {
+			traceDecision(capture, "route_error", "gate", gate)
+			p.articleReadError(ctx, h, w, r, path, err)
+			return
+		}
+		canonical, serve := h.checkCanonical(w, r, path, gate.Item.Path, gate.Redirect, gate.RedirectStatus)
+		if !serve {
+			traceDecision(capture, "redirect_or_invalid", "bypass_route", gate)
+			return
+		}
+		if gate.IsPostsPage {
+			traceDecision(capture, "posts_page", "live_archive", gate)
+			h.servePostsPage(w, r, path, gate.Item.ContentID)
+			return
+		}
+		value, decision, err := p.cache.resolve(ctx, gate, func(loadCtx context.Context) (representation, error) {
+			actual, page, err := p.httpArticle(loadCtx, h, path, true)
+			if err != nil {
+				return representation{}, err
+			}
+			// A concurrent publish or theme change must never populate an old key
+			// with output from a different snapshot.
+			if gate != actual {
+				return representation{}, errGateChanged
+			}
+			return p.render(loadCtx, h, gate, page, canonical, true, capture)
+		})
+		switch {
+		case errors.Is(err, errGateChanged), errors.Is(err, storage.ErrNotFound):
+			continue
+		case errors.Is(err, errUnknownDependencies):
+			p.uncached(ctx, h, w, r, path, "bypass_dependencies", false, capture)
+			return
+		case err != nil:
+			traceDecision(capture, "render_error", decision, gate)
+			publicReadError(w, r, err)
+			return
+		}
+		if decision == "hit" || decision == "coalesced" {
+			capture.Render(value.template, value.templateSource, 0, nil)
+		}
+		traceDecision(capture, "canonical", decision, gate)
+		w.Header().Set("Cache-Status", publicCacheStatus(decision))
+		writePage(w, r, value, true)
+		return
+	}
+	p.uncached(ctx, h, w, r, path, "bypass_changed", true, capture)
+}
+
+func (p *cachedPublic) gate(ctx context.Context, h *publicHandler, path string) (storage.PublicRenderGate, error) {
+	ctx, cancel := context.WithTimeout(ctx, publicLookupTimeout)
+	defer cancel()
+	gate, _, err := p.httpArticle(ctx, h, path, false)
+	return gate, err
+}
+
+func (p *cachedPublic) httpArticle(ctx context.Context, h *publicHandler, path string, load bool) (storage.PublicRenderGate, storage.PublicPage, error) {
+	if reader, ok := p.reader.(httpArticleReader); ok {
+		return reader.ReadHTTPArticleRender(ctx, h.siteID, h.hostID, path, load, p.menu)
+	}
+	return p.reader.ReadArticleRender(ctx, h.siteID, h.hostID, path, load, p.menu)
+}
+
+func (p *cachedPublic) uncached(ctx context.Context, h *publicHandler, w http.ResponseWriter, r *http.Request, path, decision string, anonymous bool, capture *diagnostics.Capture) {
+	ctx, cancel := context.WithTimeout(ctx, publicLookupTimeout)
+	defer cancel()
+	if err := p.cache.acquire(ctx); err != nil {
+		traceDecision(capture, "render_busy", decision, storage.PublicRenderGate{})
+		publicReadError(w, r, err)
+		return
+	}
+	gate, page, err := p.httpArticle(ctx, h, path, true)
+	if err != nil {
+		p.cache.release()
+		traceDecision(capture, "route_error", decision, gate)
+		p.articleReadError(ctx, h, w, r, path, err)
+		return
+	}
+	if probe := diagnostics.ArticleProbeFrom(ctx); probe != nil && probe.ContentID != gate.Item.ContentID {
+		p.cache.release()
+		publicError(w, r, http.StatusNotFound)
+		return
+	}
+	canonical, serve := h.checkCanonical(w, r, path, gate.Item.Path, gate.Redirect, gate.RedirectStatus)
+	if !serve {
+		p.cache.release()
+		traceDecision(capture, "redirect_or_invalid", decision, gate)
+		return
+	}
+	if gate.IsPostsPage {
+		p.cache.release()
+		traceDecision(capture, "posts_page", "live_archive", gate)
+		h.servePostsPage(w, r, path, gate.Item.ContentID)
+		return
+	}
+	value, err := p.render(ctx, h, gate, page, canonical, anonymous, capture)
+	if errors.Is(err, errUnknownDependencies) {
+		anonymous = false
+		value, err = p.render(ctx, h, gate, page, canonical, false, capture)
+	}
+	p.cache.release()
+	if err != nil {
+		traceDecision(capture, "render_error", decision, gate)
+		publicReadError(w, r, err)
+		return
+	}
+	traceDecision(capture, "canonical", decision, gate)
+	if anonymous {
+		w.Header().Set("Cache-Status", "Pressprout; fwd=bypass")
+	}
+	writePage(w, r, value, anonymous)
+}
+
+func (p *cachedPublic) articleReadError(ctx context.Context, h *publicHandler, w http.ResponseWriter, r *http.Request, path string, err error) {
+	if errors.Is(err, storage.ErrNotFound) && !errors.Is(err, storage.ErrInvalid) {
+		h.missingArticle(w, r, path)
+		return
+	}
+	publicReadError(w, r, err)
+}
+
+// A release is immutable. Remember its compiled entrypoints so a warm gate can
+// select the right menu without another theme lookup or template execution.
+func (p *cachedPublic) renderer(ctx context.Context, selected storage.ThemeReference) (*rendering.Renderer, error) {
+	if last := p.latest.Load(); last != nil && last.ref == selected {
+		return last.renderer, nil
+	}
+	var ref *storage.ThemeReference
+	if selected.ID != "" {
+		ref = &selected
+	}
+	theme, err := p.theme(ctx, ref)
+	if err != nil {
+		return nil, err
+	}
+	if theme == nil {
+		return nil, errors.New("no theme for public renderer")
+	}
+	p.latest.Store(&pinnedRenderer{selected, theme})
+	return theme, nil
+}
+
+func (p *cachedPublic) menu(ctx context.Context, gate storage.PublicRenderGate) (string, error) {
+	theme, err := p.renderer(ctx, gate.Theme)
+	if err != nil {
+		return "", err
+	}
+	return theme.NavigationMenu(theme.ArticleTemplateName(gate.Item.ContentID, gate.TypeKey, gate.LayoutKey)), nil
+}
+
+func (p *cachedPublic) render(ctx context.Context, h *publicHandler, gate storage.PublicRenderGate, page storage.PublicPage, canonical string, requireDeclared bool, capture *diagnostics.Capture) (representation, error) {
+	theme, err := p.renderer(ctx, gate.Theme)
+	if err != nil {
+		return representation{}, err
+	}
+	if requireDeclared && !theme.Cacheable() {
+		return representation{}, errUnknownDependencies
+	}
+	started := time.Now()
+	value, err := h.renderPage(ctx, page, canonical, theme, p.opts.Epoch, requireDeclared)
+	if errors.Is(err, errUnknownDependencies) || errors.Is(err, errModuleBlockRead) {
+		return representation{}, err
+	}
+	if capture != nil {
+		traceTemplate(capture, time.Since(started), theme, page.Locale, theme.ArticleLookup(page.ContentID, page.TypeKey, page.LayoutKey))
+	}
+	if err != nil {
+		return representation{}, fmt.Errorf("%w: %v", errHTMLRender, err)
+	}
+	return value, nil
+}
+
+func traceDecision(capture *diagnostics.Capture, outcome, decision string, gate storage.PublicRenderGate) {
+	capture.Decision(outcome, decision, gate.Item.Revision, gate.Item.Generation, gate.AlternatesGeneration, gate.ThemeGeneration,
+		gate.ModuleFieldsGeneration)
+	capture.Navigation(gate.NavigationKey, gate.NavigationGeneration)
+}
+
+func publicCacheStatus(decision string) string {
+	switch decision {
+	case "hit":
+		return "Pressprout; hit"
+	case "coalesced":
+		return "Pressprout; fwd=uri-miss; collapsed"
+	case "miss_size_limit":
+		return "Pressprout; fwd=uri-miss; detail=size-limit"
+	default:
+		return "Pressprout; fwd=uri-miss"
+	}
+}
+
+func publicReadError(w http.ResponseWriter, r *http.Request, err error) {
+	switch {
+	case errors.Is(err, storage.ErrInvalid):
+		publicError(w, r, http.StatusBadRequest)
+	case errors.Is(err, storage.ErrNotFound):
+		publicError(w, r, http.StatusNotFound)
+	case errors.Is(err, errHTMLRender):
+		publicError(w, r, http.StatusInternalServerError)
+	default:
+		publicError(w, r, http.StatusServiceUnavailable)
+	}
+}

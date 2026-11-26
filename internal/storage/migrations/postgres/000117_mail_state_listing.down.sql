@@ -1,0 +1,1 @@
+DROP INDEX mail_intents_state_listing;

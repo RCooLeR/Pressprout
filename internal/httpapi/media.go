@@ -1,0 +1,220 @@
+package httpapi
+
+import (
+	"errors"
+	"log/slog"
+	"mime"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"unicode"
+	"unicode/utf8"
+
+	"github.com/google/uuid"
+
+	"pressprout/internal/access"
+	"pressprout/internal/downloads"
+	"pressprout/internal/storage"
+)
+
+func operatorMedia(w http.ResponseWriter, p access.Principal) bool {
+	if !p.Allows(access.Operate, "", uuid.Nil) {
+		problem(w, http.StatusForbidden, "forbidden", "Managing private media requires an administrator.")
+		return false
+	}
+	return true
+}
+
+// privateMediaPreview lets the operator inspect an immutable version before
+// deciding whether to share it or prepare it for a public placement.
+func (a *API) privateMediaPreview(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	w.Header().Set("Cross-Origin-Resource-Policy", "same-origin")
+	if !operatorMedia(w, p) {
+		return
+	}
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	source, err := a.store.FeaturedImageSource(r.Context(), a.siteID, id)
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	if a.privateFilesDir == "" {
+		problem(w, http.StatusServiceUnavailable, "media-store", "Private file storage is not configured.")
+		return
+	}
+	preview, err := downloads.PrivateImagePreview(r.Context(), a.privateFilesDir, source)
+	switch {
+	case errors.Is(err, downloads.ErrPrivatePreviewBusy):
+		w.Header().Set("Retry-After", "2")
+		problem(w, http.StatusTooManyRequests, "media-preview-busy", "Image processing is busy. Try the preview again shortly.")
+		return
+	case errors.Is(err, downloads.ErrFeaturedImageFormat):
+		problem(w, http.StatusUnprocessableEntity, "media-preview-format", "Preview requires a decodable JPEG, PNG, GIF or WebP of at most 24 megapixels.")
+		return
+	case err != nil:
+		// Filesystem errors can contain private paths. Log a stable diagnostic
+		// and database identities so an operator can run the integrity checks.
+		if r.Context().Err() == nil {
+			code := "media_preview_read"
+			if errors.Is(err, downloads.ErrBlobCorrupt) {
+				code = "media_preview_integrity"
+			}
+			slog.WarnContext(r.Context(), "private media preview unavailable", "code", code, "site_id", a.siteID, "version_id", id)
+		}
+		problem(w, http.StatusServiceUnavailable, "media-preview-unavailable", "The private image could not be read.")
+		return
+	}
+	// Decoding a large original can outlive a session or a role change. Check
+	// the current grant before committing headers or any derived private pixels.
+	current, err := a.requestPrincipal(r)
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	if !operatorMedia(w, current) {
+		return
+	}
+	w.Header().Set("Content-Type", "image/jpeg")
+	w.Header().Set("Content-Length", strconv.Itoa(len(preview)))
+	w.WriteHeader(http.StatusOK)
+	if r.Method != http.MethodHead {
+		_, _ = w.Write(preview)
+	}
+}
+
+func (a *API) mediaFiles(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	if !operatorMedia(w, p) {
+		return
+	}
+	var fileID uuid.UUID
+	if r.PathValue("id") != "" {
+		var ok bool
+		fileID, ok = pathID(w, r)
+		if !ok {
+			return
+		}
+		if err := a.store.MediaFileExists(r.Context(), a.siteID, fileID); err != nil {
+			failure(w, err)
+			return
+		}
+	}
+	if r.Method == http.MethodPost {
+		a.uploadMedia(w, r, fileID)
+		return
+	}
+	query, err := url.ParseQuery(r.URL.RawQuery)
+	if err != nil {
+		failure(w, storage.ErrInvalid)
+		return
+	}
+	limit, before, err := mediaPage(query)
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	items, err := a.store.MediaVersions(r.Context(), a.siteID, fileID, before, limit+1)
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	result := map[string]any{}
+	if len(items) > limit {
+		items = items[:limit]
+		result["next"] = items[limit-1].ID
+	}
+	result["items"] = items
+	writeJSON(w, http.StatusOK, result)
+}
+
+func mediaPage(query url.Values) (int, uuid.UUID, error) {
+	limit, before := 50, uuid.Nil
+	if query.Has("limit") {
+		count, err := strconv.Atoi(query.Get("limit"))
+		if err != nil || count < 1 || count > 100 || len(query["limit"]) != 1 {
+			return 0, uuid.Nil, storage.ErrInvalid
+		}
+		limit = count
+	}
+	if query.Has("before") {
+		var err error
+		before, err = uuid.Parse(query.Get("before"))
+		if err != nil || before == uuid.Nil || len(query["before"]) != 1 {
+			return 0, uuid.Nil, storage.ErrInvalid
+		}
+	}
+	return limit, before, nil
+}
+
+func validMediaName(name string) bool {
+	return strings.TrimSpace(name) != "" && name != "." && name != ".." && len(name) <= 255 &&
+		utf8.ValidString(name) && !strings.ContainsAny(name, "/\\") && strings.IndexFunc(name, unicode.IsControl) == -1
+}
+
+func (a *API) uploadMedia(w http.ResponseWriter, r *http.Request, fileID uuid.UUID) {
+	if a.privateFilesDir == "" {
+		problem(w, http.StatusServiceUnavailable, "media-store", "Private file storage is not configured.")
+		return
+	}
+	media, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
+	if err != nil || media != "application/octet-stream" {
+		problem(w, http.StatusUnsupportedMediaType, "media-type", "Send raw file bytes as application/octet-stream.")
+		return
+	}
+	query := r.URL.Query()
+	name := query.Get("name")
+	if len(query["name"]) != 1 || !validMediaName(name) {
+		problem(w, http.StatusUnprocessableEntity, "invalid-filename", "Provide a filename without directory separators.")
+		return
+	}
+	if r.ContentLength > downloads.MaxFileBytes {
+		problem(w, http.StatusRequestEntityTooLarge, "media-too-large", "The private file exceeds the 128 MiB upload limit.")
+		return
+	}
+	// The rooted file store stages and hashes the capped request stream before
+	// any version metadata becomes visible. No upload is decoded as JSON.
+	body := http.MaxBytesReader(w, r.Body, downloads.MaxFileBytes)
+	defer body.Close()
+	version, err := downloads.Import(r.Context(), a.privateFilesDir, a.store, a.siteID, fileID, name, "", body)
+	var tooLarge *http.MaxBytesError
+	if errors.As(err, &tooLarge) {
+		problem(w, http.StatusRequestEntityTooLarge, "media-too-large", "The private file exceeds the 128 MiB upload limit.")
+		return
+	}
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	w.Header().Set("Location", "/api/v1/media/files/"+version.FileID.String()+"/versions")
+	writeJSON(w, http.StatusCreated, version)
+}
+
+func (a *API) mediaPackage(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	if !operatorMedia(w, p) {
+		return
+	}
+	var in struct {
+		VersionID uuid.UUID `json:"version_id"`
+		Label     string    `json:"label"`
+		Quota     int64     `json:"quota"`
+		DownloadLimit        int64 `json:"download_limit"`
+		AccountDownloadLimit int64 `json:"account_download_limit"`
+		Terms     string    `json:"terms"`
+	}
+	if !decode(w, r, &in, 6*storage.MaxDownloadTermsBytes+(8<<10)) {
+		return
+	}
+	id, err := a.store.CreateDownloadPackage(r.Context(), storage.DownloadPackageInput{
+		SiteID: a.siteID, Versions: []uuid.UUID{in.VersionID}, Label: in.Label, Quota: in.Quota, Terms: in.Terms,
+		DownloadLimit: in.DownloadLimit, AccountDownloadLimit: in.AccountDownloadLimit})
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, struct {
+		ID uuid.UUID `json:"package_id"`
+	}{ID: id})
+}

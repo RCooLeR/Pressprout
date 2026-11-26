@@ -1,0 +1,85 @@
+<rss version="2.0" xmlns:wp="https://wordpress.org/export/1.2/" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:excerpt="http://wordpress.org/export/1.2/excerpt/">
+  <channel>
+    <wp:wxr_version>1.2</wp:wxr_version>
+    <wp:category>
+      <wp:term_id>501</wp:term_id>
+      <wp:category_nicename>notes</wp:category_nicename>
+      <wp:category_parent></wp:category_parent>
+      <wp:cat_name><![CDATA[Notes &amp; findings]]></wp:cat_name>
+    </wp:category>
+    <wp:term>
+      <wp:term_id>501</wp:term_id>
+      <wp:term_taxonomy>category</wp:term_taxonomy>
+      <wp:term_slug>notes</wp:term_slug>
+      <wp:term_parent></wp:term_parent>
+      <wp:term_name><![CDATA[Notes &amp; findings]]></wp:term_name>
+    </wp:term>
+    <wp:tag>
+      <wp:term_id>502</wp:term_id>
+      <wp:tag_slug>notes</wp:tag_slug>
+      <wp:tag_name>Notebook tag</wp:tag_name>
+    </wp:tag>
+    <wp:term>
+      <wp:term_id>503</wp:term_id>
+      <wp:term_taxonomy>region</wp:term_taxonomy>
+      <wp:term_slug>notes</wp:term_slug>
+      <wp:term_name>Source region name</wp:term_name>
+    </wp:term>
+    <wp:tag>
+      <wp:term_id>504</wp:term_id>
+      <wp:tag_slug>unrelated</wp:tag_slug>
+      <wp:tag_name>First unrelated label</wp:tag_name>
+      <wp:tag_name>Second unrelated label</wp:tag_name>
+    </wp:tag>
+    <item>
+      <title></title>
+      <excerpt:encoded><![CDATA[Open notes &amp; findings]]></excerpt:encoded>
+      <wp:post_id>801</wp:post_id>
+      <wp:post_type>nav_menu_item</wp:post_type>
+      <wp:status>publish</wp:status>
+      <wp:menu_order>1</wp:menu_order>
+      <category domain="nav_menu" nicename="taxonomy-menu">Taxonomy menu</category>
+      <wp:postmeta><wp:meta_key>_menu_item_menu_item_parent</wp:meta_key><wp:meta_value>0</wp:meta_value></wp:postmeta>
+      <wp:postmeta><wp:meta_key>_menu_item_type</wp:meta_key><wp:meta_value>taxonomy</wp:meta_value></wp:postmeta>
+      <wp:postmeta><wp:meta_key>_menu_item_object</wp:meta_key><wp:meta_value>category</wp:meta_value></wp:postmeta>
+      <wp:postmeta><wp:meta_key>_menu_item_object_id</wp:meta_key><wp:meta_value>501</wp:meta_value></wp:postmeta>
+      <wp:postmeta><wp:meta_key>_menu_item_url</wp:meta_key><wp:meta_value></wp:meta_value></wp:postmeta>
+      <wp:postmeta><wp:meta_key>_menu_item_target</wp:meta_key><wp:meta_value>_blank</wp:meta_value></wp:postmeta>
+      <wp:postmeta><wp:meta_key>_menu_item_xfn</wp:meta_key><wp:meta_value>external</wp:meta_value></wp:postmeta>
+    </item>
+    <item>
+      <title><![CDATA[Local &amp; regional]]></title>
+      <wp:post_id>802</wp:post_id>
+      <wp:post_type>nav_menu_item</wp:post_type>
+      <wp:status>publish</wp:status>
+      <wp:menu_order>2</wp:menu_order>
+      <category domain="nav_menu" nicename="taxonomy-menu">Taxonomy menu</category>
+      <wp:postmeta><wp:meta_key>_menu_item_menu_item_parent</wp:meta_key><wp:meta_value>801</wp:meta_value></wp:postmeta>
+      <wp:postmeta><wp:meta_key>_menu_item_type</wp:meta_key><wp:meta_value>taxonomy</wp:meta_value></wp:postmeta>
+      <wp:postmeta><wp:meta_key>_menu_item_object</wp:meta_key><wp:meta_value>region</wp:meta_value></wp:postmeta>
+      <wp:postmeta><wp:meta_key>_menu_item_object_id</wp:meta_key><wp:meta_value>503</wp:meta_value></wp:postmeta>
+      <wp:postmeta><wp:meta_key>_menu_item_url</wp:meta_key><wp:meta_value></wp:meta_value></wp:postmeta>
+    </item>
+    <item>
+      <wp:post_id>803</wp:post_id>
+      <wp:post_type>nav_menu_item</wp:post_type>
+      <wp:status>publish</wp:status>
+      <category domain="nav_menu" nicename="unselected">Unselected</category>
+      <wp:postmeta><wp:meta_key>_menu_item_type</wp:meta_key><wp:meta_value>taxonomy</wp:meta_value></wp:postmeta>
+      <wp:postmeta><wp:meta_key>_menu_item_object</wp:meta_key><wp:meta_value>post_tag</wp:meta_value></wp:postmeta>
+      <wp:postmeta><wp:meta_key>_menu_item_object_id</wp:meta_key><wp:meta_value>999</wp:meta_value></wp:postmeta>
+    </item>
+    <item>
+      <title>Taxonomy navigation</title>
+      <wp:post_id>901</wp:post_id>
+      <wp:post_type>wp_navigation</wp:post_type>
+      <wp:status>publish</wp:status>
+      <content:encoded><![CDATA[
+<!-- wp:navigation-submenu {"label":"Featured &amp; notes","type":"category","id":501,"url":"https://old.example/?cat=501","kind":"taxonomy","title":"Browse notes","opensInNewTab":true,"rel":"external"} -->
+<!-- wp:navigation-link {"type":"post_tag","id":502,"url":"https://old.example/?tag=notes","kind":"taxonomy"} /-->
+<!-- wp:navigation-link {"type":"region","id":503,"url":"https://old.example/?taxonomy=region&term=notes","kind":"taxonomy"} /-->
+<!-- /wp:navigation-submenu -->
+      ]]></content:encoded>
+    </item>
+  </channel>
+</rss>

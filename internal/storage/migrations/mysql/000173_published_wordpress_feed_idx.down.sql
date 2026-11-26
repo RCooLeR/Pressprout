@@ -1,0 +1,2 @@
+-- require_no_wordpress_feed_membership
+ALTER TABLE published_items DROP INDEX published_wordpress_feed_idx;

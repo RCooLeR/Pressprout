@@ -1,0 +1,116 @@
+package httpapi
+
+import (
+	"net/http"
+
+	"github.com/google/uuid"
+	"pressprout/internal/access"
+	"pressprout/internal/storage"
+)
+
+func (a *API) translations(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	source, ok := a.target(w, r, p)
+	if !ok {
+		return
+	}
+	ctx := r.Context()
+	if r.Method != http.MethodPost {
+		after, limit, ok := pageParams(w, r.URL.Query())
+		if !ok {
+			return
+		}
+		items, err := a.store.EditorialTranslations(ctx, scope(p), source.ContentID, after, limit+1)
+		if err != nil {
+			failure(w, err)
+			return
+		}
+		page := map[string]any{}
+		if len(items) > limit {
+			items = items[:limit]
+			page["next"] = items[limit-1].ContentID
+		}
+		page["items"] = items
+		writeJSON(w, http.StatusOK, page)
+		return
+	}
+	var input struct {
+		draftFields
+		Locale         string `json:"locale"`
+		SourceRevision int64  `json:"source_revision"`
+	}
+	if !decode(w, r, &input, storage.MaxFieldsDocumentBytes+storage.MaxJSONBytes+(1<<20)) {
+		return
+	}
+	locale, err := storage.CanonicalLocale(input.Locale)
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	if !p.Allows(access.Edit, locale, uuid.Nil) {
+		problem(w, 403, "forbidden", "This account cannot create an item in the requested locale.")
+		return
+	}
+	if !condition(w, r, source.Version) {
+		return
+	}
+	// An edition may copy fields from a draft. Both source read access and
+	// destination create access must be established before storage sees it.
+	referenceScope := scope(p)
+	snap, err := a.store.CreateTranslationDraft(ctx, storage.TranslationDraftInput{
+		SiteID: a.siteID, SourceContentID: source.ContentID, SourceRevision: input.SourceRevision,
+		ExpectedSourceVersion: source.Version, OwnerID: p.UserID, EditorID: p.UserID, Locale: locale,
+		Title: input.Title, Slug: input.Slug, Body: input.Body, Values: input.Values, TermIDs: input.TermIDs, FieldEditRole: string(p.Role),
+		ModuleOverrides:        input.ModuleOverrides,
+		FeaturedImageVersionID: input.FeaturedImage.VersionID, ReferenceScope: &referenceScope, CanSelectPrivateMedia: p.Allows(access.Operate, "", uuid.Nil),
+	})
+	if err != nil {
+		a.transitionError(w, r, source, err)
+		return
+	}
+	status := storage.ContentStatus{ContentID: snap.ContentID, TypeID: snap.TypeID, Locale: locale, Version: snap.Version, DraftRevision: snap.Revision}
+	w.Header().Set("Location", "/api/v1/content/"+snap.ContentID.String())
+	a.sendEditorialArticle(w, r, p, http.StatusCreated, status, snap)
+}
+
+func (a *API) sharedEditions(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	// Earlier editions can contain unpublished fields from any locale in
+	// the group. A single-locale or object grant cannot authorize that read.
+	if !p.Allows(access.Edit, "", uuid.Nil) {
+		problem(w, 403, "forbidden", "Managing shared field editions requires site-wide editorial access.")
+		return
+	}
+	status, ok := a.target(w, r, p)
+	if !ok {
+		return
+	}
+	if r.Method != http.MethodPost {
+		items, err := a.store.SharedEditions(r.Context(), a.siteID, status.ContentID)
+		if err != nil {
+			failure(w, err)
+			return
+		}
+		if items == nil {
+			items = []storage.SharedEdition{}
+		}
+		writeJSON(w, 200, map[string]any{"items": items})
+		return
+	}
+	if !condition(w, r, status.Version) {
+		return
+	}
+	var in struct {
+		EditionID uuid.UUID `json:"edition_id"`
+	}
+	if !decode(w, r, &in, 1024) {
+		return
+	}
+	snap, err := a.store.AdoptSharedEdition(r.Context(), storage.SharedAdoptionInput{
+		SiteID: a.siteID, ContentID: status.ContentID, EditorID: p.UserID, EditionID: in.EditionID, ExpectedVersion: status.Version, FieldEditRole: string(p.Role),
+	})
+	if err != nil {
+		a.transitionError(w, r, status, err)
+		return
+	}
+	status.DraftRevision, status.Version = snap.Revision, snap.Version
+	a.sendEditorialArticle(w, r, p, 200, status, snap)
+}

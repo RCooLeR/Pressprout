@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="{{.Locale}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {{if .Head}}{{.Head}}{{else}}<title>{{.Content.Title}}</title>
+  {{if .CanonicalURL}}<link rel="canonical" href="{{.CanonicalURL}}">{{end}}{{end}}
+  <link rel="stylesheet" href="{{asset "visual-css"}}">
+</head>
+<body>
+@@block:identity@@
+  {{template "partials/visual-header.html" .}}
+@@end@@
+@@block:navigation@@
+  {{template "visual-primary-navigation" .}}
+@@end@@
+  <main>
+@@block:breadcrumbs@@
+    {{renderBreadcrumbs .Breadcrumbs .Locale}}
+@@end@@
+    <article>
+@@block:title@@
+      <h1>{{.Content.Title}}</h1>
+@@end@@
+@@block:reading-time@@
+      {{with index .Content.ModuleFields "library.reading-time"}}<p class="reading-time">{{t $.Locale "library.reading-time" .}}</p>{{end}}
+@@end@@
+@@block:featured-image@@
+      {{with .Content.FeaturedImageURL}}<img src="{{.}}" alt=""{{if $.Content.FeaturedImageWidth}} width="{{$.Content.FeaturedImageWidth}}" height="{{$.Content.FeaturedImageHeight}}"{{end}}>{{end}}
+@@end@@
+@@block:body@@
+      {{renderBlocks .Content.Blocks}}
+@@end@@
+    </article>
+@@block:discussion@@
+    {{with .Content.DiscussionURL}}<p><a href="{{.}}">{{t $.Locale "discussion.title"}}</a></p>{{end}}
+@@end@@
+  </main>
+</body>
+</html>

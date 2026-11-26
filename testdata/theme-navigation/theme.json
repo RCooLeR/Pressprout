@@ -1,0 +1,10 @@
+{
+  "id": "pressprout.navigation",
+  "version": "1.0.0",
+  "theme_api": "1.0.0",
+  "entrypoints": ["single-resource", "single", "archive"],
+  "navigation": {
+    "single-resource.html": "trail-menu",
+    "archive.html": "trail-menu"
+  }
+}

@@ -1,0 +1,141 @@
+import {useEffect, useRef, useState} from "react";
+import {api, APIError, errorText} from "./api";
+
+interface Delivery {
+  consumer: string;
+  state: string;
+  attempts: number;
+  available_at: string;
+  failure_reason?: string;
+}
+
+interface PublicationEvent {
+  event_id: string;
+  event_name: string;
+  content_id: string;
+  revision: number;
+  publication_generation: number;
+  occurred_at: string;
+  deliveries: Delivery[];
+  next_after?: string;
+}
+
+function eventURL(id: string) {
+  return `/admin/?publication_event=${encodeURIComponent(id)}`;
+}
+
+export function PublicationEventLink({id, label = "View publication event"}: {id: string; label?: string}) {
+  return <a href={eventURL(id)}>{label}</a>;
+}
+
+export function publicationEventFromURL() {
+  return new URLSearchParams(window.location.search).get("publication_event") ?? "";
+}
+
+export function replacePublicationEventInURL(id?: string) {
+  const url = new URL(window.location.href);
+  if (id) {
+    if (url.searchParams.get("publication_event") === id) return;
+    url.searchParams.set("publication_event", id);
+  } else {
+    if (!url.searchParams.has("publication_event")) return;
+    url.searchParams.delete("publication_event");
+  }
+  window.history.replaceState(window.history.state, "", url);
+}
+
+function Timestamp({value}: {value: string}) {
+  return <time dateTime={value}>{new Date(value).toLocaleString()}</time>;
+}
+
+const deliveryTimestampLabels: Record<string, string> = {
+  ready: "Next eligible attempt",
+  leased: "Lease expires",
+  completed: "Completion recorded",
+  failed: "Failure recorded",
+};
+
+export function PublicationEvents() {
+  const [initialID] = useState(publicationEventFromURL);
+  const [input, setInput] = useState(initialID);
+  const [event, setEvent] = useState<PublicationEvent>();
+  const [problem, setProblem] = useState("");
+  const [busy, setBusy] = useState(!!initialID);
+  const pending = useRef<AbortController>(null);
+
+  async function load(id: string, after?: string, refresh = false) {
+    pending.current?.abort();
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+      pending.current = null;
+      setEvent(undefined);
+      setBusy(false);
+      setProblem("Enter a publication event UUID.");
+      return;
+    }
+    const request = new AbortController();
+    pending.current = request;
+    setProblem("");
+    setBusy(true);
+    if (!after && !refresh) setEvent(undefined);
+    try {
+      const page = await api<PublicationEvent>(
+        `/diagnostics/events/${encodeURIComponent(id)}${after ? `?after=${encodeURIComponent(after)}` : ""}`,
+        "GET", undefined, undefined, request.signal,
+      );
+      if (request.signal.aborted) return;
+      if (!after) replacePublicationEventInURL(page.event_id);
+      setEvent(previous => after && previous ?
+        {...page, deliveries: [...previous.deliveries, ...page.deliveries]} : page);
+    } catch (error) {
+      if (request.signal.aborted) return;
+      if (error instanceof APIError && [401, 403, 404].includes(error.status)) setEvent(undefined);
+      setProblem(error instanceof APIError && error.status === 404 ? "Publication event not found." : errorText(error));
+    } finally {
+      if (!request.signal.aborted) {
+        pending.current = null;
+        setBusy(false);
+      }
+    }
+  }
+
+  useEffect(() => {
+    if (initialID) void load(initialID);
+    return () => pending.current?.abort();
+  }, [initialID]);
+
+  return <section className="ps-panel ps-publication-events" aria-labelledby="publication-events">
+    <h2 id="publication-events">Publication events</h2>
+    <form onSubmit={submission => { submission.preventDefault(); void load(input.trim()); }}>
+      <label>Publication event ID<input type="text" required value={input}
+        autoCapitalize="none" spellCheck={false} onChange={change => setInput(change.target.value)}/></label>
+      <button type="submit">Look up event</button>
+    </form>
+    {busy && <p role="status">Loading publication event…</p>}
+    {problem && <p role="alert" className="ps-notice">{problem}</p>}
+    {event && <>
+      <dl>
+        <dt>Event ID</dt><dd><code>{event.event_id}</code></dd>
+        <dt>Event</dt><dd><code>{event.event_name}</code></dd>
+        <dt>Article ID</dt><dd><code>{event.content_id}</code></dd>
+        <dt>Revision</dt><dd>{String(event.revision)}</dd>
+        <dt>Publication generation</dt><dd>{String(event.publication_generation)}</dd>
+        <dt>Occurred at</dt><dd><Timestamp value={event.occurred_at}/></dd>
+      </dl>
+      <div className="ps-actions">
+        <button type="button" disabled={busy} onClick={() => void load(event.event_id, undefined, true)}>Refresh event</button>
+        <a href={eventURL(event.event_id)}>Permalink</a>
+      </div>
+      {event.deliveries.length === 0 ? <p>No worker deliveries recorded.</p> :
+        <table><caption>Worker deliveries</caption>
+          <thead><tr><th>Consumer</th><th>State</th><th>Attempts</th><th>Delivery time</th><th>Failure reason</th></tr></thead>
+          <tbody>{event.deliveries.map(delivery => <tr key={delivery.consumer}>
+            <td><code>{delivery.consumer}</code></td><td>{delivery.state}</td><td>{delivery.attempts}</td>
+            <td>{deliveryTimestampLabels[delivery.state] ?? "Recorded time"} <Timestamp value={delivery.available_at}/></td>
+            <td>{delivery.failure_reason || "—"}</td>
+          </tr>)}</tbody>
+        </table>}
+      {event.next_after && <button type="button" disabled={busy}
+        onClick={() => void load(event.event_id, event.next_after)}>Load more deliveries</button>}
+    </>}
+  </section>;
+}

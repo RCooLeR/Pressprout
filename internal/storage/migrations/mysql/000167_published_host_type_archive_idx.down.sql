@@ -1,0 +1,1 @@
+DROP INDEX published_host_type_archive_idx ON published_items;

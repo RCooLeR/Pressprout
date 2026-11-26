@@ -1,0 +1,22 @@
+CREATE TABLE media_rights (
+site_id BINARY(16) NOT NULL,
+version_id BINARY(16) NOT NULL,
+territory VARCHAR(6) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+rights_revision BIGINT NOT NULL CHECK (rights_revision > 0),
+is_current BOOLEAN NOT NULL,
+creator VARCHAR(255) NOT NULL,
+credit VARCHAR(255) NOT NULL,
+license VARCHAR(255) NOT NULL,
+source VARCHAR(1024) NOT NULL,
+use_scope VARCHAR(1024) NOT NULL,
+valid_from DATETIME(6),
+expires_at DATETIME(6),
+changed_by BINARY(16) NOT NULL,
+changed_at DATETIME(6) NOT NULL,
+PRIMARY KEY (site_id,version_id,territory,rights_revision),
+FOREIGN KEY (site_id,version_id) REFERENCES private_file_versions(site_id,version_id),
+FOREIGN KEY (site_id,changed_by) REFERENCES site_users(site_id,user_id),
+CHECK (valid_from IS NULL OR expires_at IS NULL OR valid_from < expires_at),
+INDEX media_rights_expiry(site_id,is_current,expires_at,version_id,territory),
+INDEX media_rights_territory_expiry(site_id,is_current,territory,expires_at,version_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;

@@ -1,0 +1,15 @@
+{
+  "site_id": "019ac000-0000-7000-8000-000000000001",
+  "type_id": "019ac000-0000-7000-8000-000000000007",
+  "namespace": "library",
+  "key": "book",
+  "label": "Book",
+  "fields": [
+    {
+      "id": "019ac000-0000-7000-8000-000000000008",
+      "key": "publication_year",
+      "kind": "integer",
+      "filterable": true
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+DROP INDEX CONCURRENTLY outbox_deliveries_event_listing;

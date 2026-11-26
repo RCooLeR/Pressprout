@@ -1,0 +1,504 @@
+package storage
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/url"
+	"strings"
+	"time"
+	"unicode"
+	"unicode/utf8"
+
+	"github.com/google/uuid"
+	"golang.org/x/text/unicode/norm"
+
+	"pressprout/internal/content"
+)
+
+type PublicationChange struct {
+	SiteID          uuid.UUID `json:"site_id"`
+	ContentID       uuid.UUID `json:"content_id"`
+	ActorID         uuid.UUID `json:"actor_id"`
+	ExpectedVersion int64     `json:"expected_version"`
+}
+
+type PublishInput struct {
+	PublicationChange
+	HostID     uuid.UUID `json:"host_id"`
+	Revision   int64     `json:"revision"`
+	Path       string    `json:"path"`
+	Visibility string    `json:"visibility"`
+}
+
+type PublishedItem struct {
+	ContentID, TypeID, SiteID, HostID uuid.UUID
+	Locale, Title, Path               string
+	Excerpt                           string
+	Revision, Generation              int64
+	PublishedAt                       time.Time
+	UpdatedAt                         time.Time
+	Sticky                            bool  `json:"-"`
+	FieldPolicyVersion                int64 `json:"-"`
+}
+
+type transition struct {
+	PublicationChange
+	typeID, groupID       uuid.UUID
+	locale, typeKey       string
+	typeNamespace         string
+	generation            int64
+	schemaVersion         int64
+	draftRevision         int64
+	trashed               bool
+	suppressNotifications bool
+	wordpressImport       bool
+}
+
+func normalizePath(raw string) (string, error) {
+	if !strings.HasPrefix(raw, "/") || len(raw) > 1536 || strings.ContainsAny(raw, "?#") {
+		return "", fmt.Errorf("%w: invalid absolute route path", ErrInvalid)
+	}
+	if raw == "/" {
+		return "/", nil
+	}
+	parts := strings.Split(strings.TrimSuffix(raw[1:], "/"), "/")
+	for i, part := range parts {
+		value, err := url.PathUnescape(part)
+		if err != nil || !utf8.ValidString(value) || value == "" || value == "." || value == ".." ||
+			strings.ContainsAny(value, "/\\%?#") || strings.IndexFunc(value, unicode.IsControl) >= 0 {
+			return "", fmt.Errorf("%w: invalid route segment", ErrInvalid)
+		}
+		parts[i] = norm.NFC.String(value)
+	}
+	path := "/" + strings.Join(parts, "/")
+	if len(path) > 512 {
+		return "", fmt.Errorf("%w: route exceeds 512 UTF-8 bytes", ErrInvalid)
+	}
+	return path, nil
+}
+
+func (s *Store) lockPublication(ctx context.Context, tx *sql.Tx, change PublicationChange) (transition, error) {
+	t, err := s.lockPublicationVersion(ctx, tx, change, false)
+	if err == nil && t.trashed {
+		err = ErrConflict
+	}
+	return t, err
+}
+
+func (s *Store) lockPublicationVersion(ctx context.Context, tx *sql.Tx, change PublicationChange, latest bool) (transition, error) {
+	t := transition{PublicationChange: change}
+	if change.SiteID == uuid.Nil || change.ContentID == uuid.Nil || change.ActorID == uuid.Nil || (!latest && change.ExpectedVersion < 1) {
+		return t, ErrInvalid
+	}
+	// Acquire the shared registry lock before the item lock. Schema updates
+	// take an exclusive registry lock and disjoint publications share this lock.
+	err := tx.QueryRowContext(ctx, s.bind("SELECT type_id FROM content_items WHERE site_id=? AND content_id=?"), s.id(change.SiteID), s.id(change.ContentID)).Scan(&t.typeID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return t, ErrNotFound
+	}
+	if err != nil {
+		return t, err
+	}
+	lock := " FOR SHARE"
+	if s.engine != PostgreSQL {
+		lock = " LOCK IN SHARE MODE"
+	}
+	err = tx.QueryRowContext(ctx, s.bind(`SELECT api_key,active_schema_version,namespace FROM content_types
+		WHERE type_id=? AND site_id=? AND provisioning_state='active'`+lock), s.id(t.typeID), s.id(change.SiteID)).
+		Scan(&t.typeKey, &t.schemaVersion, &t.typeNamespace)
+	if errors.Is(err, sql.ErrNoRows) {
+		return t, ErrNotFound
+	}
+	if err != nil {
+		return t, err
+	}
+	var version int64
+	err = tx.QueryRowContext(ctx, s.bind(`SELECT translation_group_id,locale,concurrency_version,publication_generation,draft_revision,trashed
+		FROM content_items WHERE site_id=? AND content_id=? AND type_id=? FOR UPDATE`), s.id(change.SiteID), s.id(change.ContentID), s.id(t.typeID)).
+		Scan(&t.groupID, &t.locale, &version, &t.generation, &t.draftRevision, &t.trashed)
+	if errors.Is(err, sql.ErrNoRows) {
+		return t, ErrNotFound
+	}
+	if err != nil {
+		return t, err
+	}
+	if !latest && version != change.ExpectedVersion {
+		return t, ErrConflict
+	}
+	t.ExpectedVersion = version
+	if t.generation == int64(^uint64(0)>>1) || version == int64(^uint64(0)>>1) {
+		return t, ErrInvalid
+	}
+	t.generation++
+	return t, nil
+}
+
+// Publish selects one immutable revision. A caller that has authorized the
+// command supplies its site, actor and expected item version.
+func (s *Store) Publish(ctx context.Context, in PublishInput) (PublishedItem, error) {
+	result, _, err := s.PublishWithEvent(ctx, in)
+	return result, err
+}
+
+// PublishWithEvent returns the publication and its committed outbox event ID.
+func (s *Store) PublishWithEvent(ctx context.Context, in PublishInput) (PublishedItem, uuid.UUID, error) {
+	var result PublishedItem
+	var eventID uuid.UUID
+	path, err := normalizedPublishPath(in)
+	if err != nil {
+		return result, uuid.Nil, err
+	}
+	err = s.runWrite(ctx, func(tx *sql.Tx) error {
+		t, err := s.lockPublication(ctx, tx, in.PublicationChange)
+		if err != nil {
+			return err
+		}
+		return s.publishLocked(ctx, tx, in, path, t, &result, &eventID)
+	})
+	if err != nil {
+		return PublishedItem{}, uuid.Nil, err
+	}
+	return result, eventID, nil
+}
+
+func normalizedPublishPath(in PublishInput) (string, error) {
+	if in.HostID == uuid.Nil || in.Revision < 1 || (in.Visibility != "public" && in.Visibility != "private") {
+		return "", ErrInvalid
+	}
+	return normalizePath(in.Path)
+}
+
+func localeRoute(path, locale string) bool {
+	return strings.HasPrefix(path, "/"+locale+"/") || path == "/"+locale
+}
+
+func (s *Store) publishLocked(ctx context.Context, tx *sql.Tx, in PublishInput, path string, t transition, result *PublishedItem, eventID *uuid.UUID) error {
+	if t.typeID == SectionTypeID(in.SiteID) {
+		return fmt.Errorf("%w: approve this reusable section revision for inclusion in articles", ErrInvalid)
+	}
+	if !localeRoute(path, t.locale) {
+		return fmt.Errorf("%w: route must start with the item's locale", ErrInvalid)
+	}
+	operationTime := s.now().UTC().Truncate(time.Microsecond)
+	item := PublishedItem{ContentID: in.ContentID, TypeID: t.typeID, SiteID: in.SiteID, HostID: in.HostID, Locale: t.locale, Path: path,
+		Revision: in.Revision, Generation: t.generation, PublishedAt: operationTime, UpdatedAt: operationTime}
+	snapshot := Snapshot{ContentID: in.ContentID, TypeID: t.typeID, Revision: in.Revision}
+	var fields []FieldDefinition
+	var activeFields []FieldDefinition
+	var selected map[uuid.UUID]bool
+	var err error
+	if in.Visibility == "public" {
+		fields, err = s.retainedSchema(ctx, tx, t.typeID, t.schemaVersion)
+		if err != nil {
+			return err
+		}
+		activeFields = fields
+		policy, err := s.schemaProjectionFields(ctx, tx, t.typeID, fields)
+		if err != nil {
+			return err
+		}
+		selected = projectedFields(policy)
+	}
+	// The projection policy is fixed by the registry lock, so the immutable
+	// revision can be read once while loading its field document only when needed.
+	var body, rawValues []byte
+	var sourcePublished sql.NullTime
+	var nativeItem, wordpressFeedMember bool
+	columns := `a.title,a.schema_version,a.body,w.source_published_at,
+		(NOT ? AND NOT EXISTS (SELECT 1 FROM wordpress_import_items m WHERE m.content_id=a.content_id)),
+		EXISTS (SELECT 1 FROM wordpress_feed_identities i WHERE i.content_id=a.content_id AND i.site_id=? AND i.host_id=?)`
+	destinations := []any{&item.Title, &snapshot.SchemaVersion, &body, &sourcePublished, &nativeItem, &wordpressFeedMember}
+	if len(selected) > 0 {
+		columns += ",a.fields"
+		destinations = append(destinations, &rawValues)
+	}
+	var reviewBlocked bool
+	destinations = append(destinations, &reviewBlocked)
+	err = tx.QueryRowContext(ctx, s.bind("SELECT "+columns+","+editorialReviewBlocked+` FROM article_revisions a
+		LEFT JOIN wordpress_revision_attribution w ON w.content_id=a.content_id AND w.revision=a.revision
+		WHERE a.content_id=? AND a.revision=? AND a.type_id=?`), t.wordpressImport, s.id(in.SiteID), s.id(in.HostID),
+		s.id(in.SiteID), s.id(in.SiteID), s.id(in.ContentID), in.Revision, s.id(t.typeID)).Scan(destinations...)
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrNotFound
+	}
+	if err != nil {
+		return err
+	}
+	if reviewBlocked {
+		return ErrReviewRequired
+	}
+	wordpressFeedMember = nativeItem || wordpressFeedMember
+	if in.Visibility == "public" {
+		if _, err := s.expandSections(ctx, tx, sectionRead{site: in.SiteID, locale: t.locale, approveOnly: true, includeRetired: true}, in.ContentID, body); err != nil {
+			return sectionEditorialError(err, "approve all exact reusable section revisions before publishing")
+		}
+	}
+	if sourcePublished.Valid {
+		item.PublishedAt = sourcePublished.Time.UTC()
+	}
+	var values []FieldValue
+	if len(selected) > 0 {
+		if snapshot.SchemaVersion != t.schemaVersion {
+			fields, err = s.retainedSchema(ctx, tx, t.typeID, snapshot.SchemaVersion)
+			if err != nil {
+				return err
+			}
+		}
+		snapshot.Values, err = decodeFieldValues(rawValues)
+		if err != nil {
+			return err
+		}
+		values, err = projectionValues(fields, snapshot.Values, selected)
+		if err != nil {
+			return err
+		}
+	}
+	delta, err := s.planPublicationDelta(ctx, tx, item, values)
+	if err != nil {
+		return err
+	}
+	if err = s.claimRoute(ctx, tx, item); err != nil {
+		return err
+	}
+	// Both sitemap policies follow the selected immutable revision, including
+	// when an older reviewed revision replaces the current publication.
+	metadata := content.ReadSEO(body)
+	if in.Visibility == "public" {
+		item.Excerpt = content.ReadExcerpt(body)
+		item.Sticky, err = s.postSticky(ctx, tx, in.SiteID, t.typeID, body)
+		if err != nil {
+			return err
+		}
+	}
+	if delta != nil {
+		err = s.applyPublicationDelta(ctx, tx, item, &snapshot, in.Visibility, metadata, wordpressFeedMember, delta)
+	} else {
+		err = s.replacePublication(ctx, tx, item, &snapshot, in.Visibility, metadata, wordpressFeedMember, values)
+	}
+	if err != nil {
+		return err
+	}
+	if in.Visibility == "public" {
+		var placed placedFieldSearch
+		if fieldSearchEnabled(activeFields) {
+			placed, err = s.projectPublicationFieldSearch(ctx, tx, item, t.schemaVersion, snapshot, body, fields, activeFields, len(selected) > 0)
+			if err != nil {
+				return err
+			}
+		}
+		err = s.writePublicSearchDocument(ctx, tx, item, body, placed)
+	} else {
+		err = s.clearPublicSearchDocument(ctx, tx, item.ContentID)
+	}
+	if err != nil {
+		return err
+	}
+	if t.isCorePost() {
+		if err := s.recordNewsPublication(ctx, tx, t, in.Visibility, nativeItem, sourcePublished, operationTime); err != nil {
+			return err
+		}
+	}
+	id, err := s.finishPublication(ctx, tx, t, in.Revision, "content.published", in.Visibility, operationTime)
+	if err != nil {
+		return err
+	}
+	*result = item
+	if eventID != nil {
+		*eventID = id
+	}
+	return nil
+}
+
+func (s *Store) replacePublication(ctx context.Context, tx *sql.Tx, item PublishedItem, snapshot *Snapshot, visibility string, metadata content.SEO, wordpressFeedMember bool, values []FieldValue) error {
+	// The content row is already locked. Replacing the projection in this
+	// transaction is portable and cannot expose an intermediate withdrawal.
+	if err := s.clearPublishedFields(ctx, tx, item.ContentID, len(values)); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, s.bind("DELETE FROM published_items WHERE content_id=?"), s.id(item.ContentID)); err != nil {
+		return err
+	}
+	_, err := tx.ExecContext(ctx, s.bind(`INSERT INTO published_items
+		(content_id,site_id,type_id,locale,revision,title,host_id,canonical_path,visibility,published_at,updated_at,publication_generation,noindex,noimageindex,wordpress_feed_member,excerpt,sticky)
+		VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`), s.id(item.ContentID), s.id(item.SiteID), s.id(item.TypeID), item.Locale, item.Revision,
+		item.Title, s.id(item.HostID), item.Path, visibility, item.PublishedAt, item.UpdatedAt, item.Generation, metadata.NoIndex, metadata.NoImageIndex, wordpressFeedMember,
+		sql.NullString{String: item.Excerpt, Valid: item.Excerpt != ""}, item.Sticky)
+	if err != nil {
+		return err
+	}
+	return s.writePublishedFields(ctx, tx, snapshot, item.Generation, values)
+}
+
+func (s *Store) claimRoute(ctx context.Context, tx *sql.Tx, item PublishedItem) error {
+	_, err := tx.ExecContext(ctx, s.bind("UPDATE routes SET kind='redirect',redirect_status=308 WHERE site_id=? AND content_id=? AND kind='canonical'"), s.id(item.SiteID), s.id(item.ContentID))
+	if err != nil {
+		return err
+	}
+	args := []any{s.id(item.SiteID), s.id(item.HostID), item.Path}
+	var owner uuid.UUID
+	err = tx.QueryRowContext(ctx, s.bind("SELECT content_id FROM routes WHERE site_id=? AND host_id=? AND normalized_path=? FOR UPDATE"), args...).Scan(&owner)
+	switch {
+	case errors.Is(err, sql.ErrNoRows):
+		_, err = tx.ExecContext(ctx, s.bind("INSERT INTO routes(site_id,host_id,normalized_path,content_id,kind) VALUES (?,?,?,?,'canonical')"), append(args, s.id(item.ContentID))...)
+		if uniqueViolation(err) {
+			return ErrConflict
+		}
+	case err != nil:
+		return err
+	case owner != item.ContentID:
+		return ErrConflict
+	default:
+		_, err = tx.ExecContext(ctx, s.bind("UPDATE routes SET kind='canonical',redirect_status=308 WHERE site_id=? AND host_id=? AND normalized_path=?"), args...)
+	}
+	return err
+}
+
+func (s *Store) Unpublish(ctx context.Context, change PublicationChange) error {
+	_, err := s.UnpublishWithEvent(ctx, change)
+	return err
+}
+
+// UnpublishWithEvent returns the committed outbox event ID for the withdrawal.
+func (s *Store) UnpublishWithEvent(ctx context.Context, change PublicationChange) (uuid.UUID, error) {
+	var eventID uuid.UUID
+	err := s.runWrite(ctx, func(tx *sql.Tx) error {
+		t, err := s.lockPublication(ctx, tx, change)
+		if err != nil {
+			return err
+		}
+		var revision int64
+		err = tx.QueryRowContext(ctx, s.bind("SELECT revision FROM published_items WHERE site_id=? AND content_id=?"), s.id(change.SiteID), s.id(change.ContentID)).Scan(&revision)
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrNotFound
+		}
+		if err != nil {
+			return err
+		}
+		eventID, err = s.unpublishLocked(ctx, tx, t, revision)
+		return err
+	})
+	if err != nil {
+		return uuid.Nil, err
+	}
+	return eventID, nil
+}
+
+func (s *Store) unpublishLocked(ctx context.Context, tx *sql.Tx, t transition, revision int64) (uuid.UUID, error) {
+	if err := s.removePublication(ctx, tx, t.PublicationChange); err != nil {
+		return uuid.Nil, err
+	}
+	return s.finishPublication(ctx, tx, t, revision, "content.unpublished", "", s.now().UTC().Truncate(time.Microsecond))
+}
+
+func (s *Store) removePublication(ctx context.Context, tx *sql.Tx, change PublicationChange) error {
+	if err := s.retainPatternRedirectWithdrawals(ctx, tx, change.SiteID, change.ContentID); err != nil {
+		return err
+	}
+	if err := s.clearPublicSearchDocument(ctx, tx, change.ContentID); err != nil {
+		return err
+	}
+	if err := s.clearPublishedFields(ctx, tx, change.ContentID, 0); err != nil {
+		return err
+	}
+	for _, q := range []string{"DELETE FROM routes WHERE site_id=? AND content_id=?", "DELETE FROM published_items WHERE site_id=? AND content_id=?"} {
+		if _, err := tx.ExecContext(ctx, s.bind(q), s.id(change.SiteID), s.id(change.ContentID)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (s *Store) recordPublicationAudit(ctx context.Context, tx *sql.Tx, t transition, revision int64, action string, when time.Time) error {
+	auditID, err := s.newID()
+	if err != nil {
+		return err
+	}
+	_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO audit_entries(audit_id,site_id,content_id,actor_id,action,revision,publication_generation,created_at)
+		VALUES (?,?,?,?,?,?,?,?)`), s.id(auditID), s.id(t.SiteID), s.id(t.ContentID), s.id(t.ActorID), action, revision, t.generation, when)
+	return err
+}
+
+func (s *Store) finishPublication(ctx context.Context, tx *sql.Tx, t transition, revision int64, event, visibility string, when time.Time) (uuid.UUID, error) {
+	_, err := tx.ExecContext(ctx, s.bind("UPDATE content_items SET publication_generation=?,concurrency_version=concurrency_version+1 WHERE content_id=?"), t.generation, s.id(t.ContentID))
+	if err != nil {
+		return uuid.Nil, err
+	}
+	return s.recordPublicationEvent(ctx, tx, t, revision, event, visibility, when)
+}
+
+func (s *Store) recordPublicationEvent(ctx context.Context, tx *sql.Tx, t transition, revision int64, event, visibility string, when time.Time) (uuid.UUID, error) {
+	if err := s.recordPublicationAudit(ctx, tx, t, revision, event, when); err != nil {
+		return uuid.Nil, err
+	}
+	eventID, err := s.newID()
+	if err != nil {
+		return uuid.Nil, err
+	}
+	envelope := map[string]any{"name": event, "version": 1, "event_id": eventID, "site_id": t.SiteID, "type": t.typeKey, "type_id": t.typeID,
+		"content_id": t.ContentID, "revision": revision, "publication_generation": t.generation, "locale": t.locale,
+		"occurred_at": when.Format("2006-01-02T15:04:05.000000Z07:00")}
+	if t.suppressNotifications {
+		envelope["suppress_notifications"] = true
+	}
+	if event == "content.unpublished" {
+		envelope["state"] = "unpublished"
+	} else {
+		envelope["visibility"] = visibility
+	}
+	payload, err := json.Marshal(envelope)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO outbox(event_id,event_name,event_version,site_id,content_id,revision,publication_generation,payload,created_at)
+		VALUES (?,?,1,?,?,?,?,?,?)`), s.id(eventID), event, s.id(t.SiteID), s.id(t.ContentID), revision, t.generation, string(payload), when)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	// All writers acquire shared counter rows in the same order.
+	for _, scope := range [][2]string{{"alternates", t.groupID.String()}, {"content", t.locale}} {
+		if err := s.advanceDependency(ctx, tx, t.SiteID, scope[0], scope[1]); err != nil {
+			return uuid.Nil, err
+		}
+	}
+	if err := s.bumpLinkedNavigation(ctx, tx, t); err != nil {
+		return uuid.Nil, err
+	}
+	return eventID, nil
+}
+
+func (s *Store) advanceDependency(ctx context.Context, tx *sql.Tx, site uuid.UUID, scope, key string) error {
+	query := "INSERT INTO dependency_generations(site_id,scope,scope_key,generation) VALUES (?,?,?,1)"
+	if s.engine == PostgreSQL {
+		query += " ON CONFLICT(site_id,scope,scope_key) DO UPDATE SET generation=dependency_generations.generation+1"
+	} else {
+		query += " ON DUPLICATE KEY UPDATE generation=generation+1"
+	}
+	_, err := tx.ExecContext(ctx, s.bind(query), s.id(site), scope, key)
+	return err
+}
+
+// ResolvePublic gates canonical and redirect responses on the same current
+// publication, avoiding stale redirect targets and exposure of private items.
+func (s *Store) ResolvePublic(ctx context.Context, site, host uuid.UUID, rawPath string) (item PublishedItem, redirect bool, err error) {
+	path, err := normalizePath(rawPath)
+	if err != nil {
+		return item, false, err
+	}
+	var kind string
+	err = s.db.QueryRowContext(ctx, s.bind(`SELECT p.content_id,p.type_id,p.site_id,p.host_id,p.locale,p.title,p.canonical_path,p.revision,p.publication_generation,p.published_at,COALESCE(p.updated_at,p.published_at),r.kind
+		FROM routes r JOIN published_items p ON p.content_id=r.content_id AND p.site_id=r.site_id AND p.host_id=r.host_id
+		JOIN content_types t ON t.type_id=p.type_id AND t.site_id=p.site_id AND t.provisioning_state='active'
+		WHERE r.site_id=? AND r.host_id=? AND r.normalized_path=? AND p.visibility='public'`), s.id(site), s.id(host), path).
+		Scan(&item.ContentID, &item.TypeID, &item.SiteID, &item.HostID, &item.Locale, &item.Title, &item.Path, &item.Revision, &item.Generation, &item.PublishedAt, &item.UpdatedAt, &kind)
+	if errors.Is(err, sql.ErrNoRows) {
+		err = ErrNotFound
+	}
+	// pgx can attach the driver's local time zone to timestamptz. Return
+	// the same UTC representation as Publish and the render-cache gate.
+	item.PublishedAt = item.PublishedAt.UTC()
+	item.UpdatedAt = item.UpdatedAt.UTC()
+	return item, kind == "redirect", err
+}

@@ -1,0 +1,48 @@
+export const accountMessages = {
+  "Publishing desk": "Редакційна панель",
+  "Opening publishing desk…": "Відкриваємо редакційну панель…",
+  "The workspace could not load.": "Не вдалося завантажити робочий простір.",
+  "Reload page": "Оновити сторінку",
+  "Username": "Ім’я користувача",
+  "Password": "Пароль",
+  "Sign in": "Увійти",
+  "Sign in with your organization": "Увійти через обліковий запис організації",
+  "Shared sign-in could not be completed. Try again or contact the site operator.": "Не вдалося увійти через обліковий запис організації. Спробуйте ще раз або зверніться до адміністратора сайту.",
+  "Signing in…": "Вхід…",
+  "Forgot your password?": "Забули пароль?",
+  "Sign in with a valid account.": "Введіть дійсні облікові дані.",
+  "Too many sign-in attempts. Try again later.": "Забагато спроб входу. Спробуйте пізніше.",
+  "The service is temporarily unavailable.": "Сервіс тимчасово недоступний.",
+  "The request could not be completed.": "Не вдалося виконати запит.",
+  "The request body is too large.": "Тіло запиту завелике.",
+  "The request must originate from the configured admin site.": "Запит має надходити з налаштованого сайту адміністрування.",
+  "Send an application/json object.": "Надішліть об’єкт у форматі application/json.",
+  "Send exactly one valid JSON object with known fields.": "Надішліть рівно один коректний об’єкт JSON із відомими полями.",
+  "Signed out. This browser could not clear its local recovery copies.": "Ви вийшли з облікового запису. Браузеру не вдалося видалити локальні копії для відновлення.",
+  "Reset your password": "Відновити пароль",
+  "If this account can receive password reset email, a link will be sent.": "Якщо цей обліковий запис може отримувати листи для відновлення пароля, ми надішлемо посилання.",
+  "Sending…": "Надсилаємо…",
+  "Send reset link": "Надіслати посилання для відновлення",
+  "Back to sign in": "Повернутися до входу",
+  "Too many recovery requests. Wait a while and try again.": "Забагато запитів на відновлення. Зачекайте й спробуйте ще раз.",
+  "Password recovery is unavailable. Contact the site operator to recover access.": "Відновлення пароля недоступне. Зверніться до оператора сайту, щоб відновити доступ.",
+  "The recovery request could not be sent. Try again later.": "Не вдалося надіслати запит на відновлення. Спробуйте пізніше.",
+  "Choose a new password": "Створіть новий пароль",
+  "This reset link is invalid or has expired. Request a new link from the sign-in page.": "Це посилання для відновлення недійсне або його термін дії минув. Запитайте нове посилання на сторінці входу.",
+  "Use at least 15 characters and at most 1024 UTF-8 bytes.": "Використайте щонайменше 15 символів і щонайбільше 1024 байти в кодуванні UTF-8.",
+  "New password": "Новий пароль",
+  "Confirm new password": "Підтвердьте новий пароль",
+  "Resetting…": "Змінюємо пароль…",
+  "Reset password": "Змінити пароль",
+  "Back to publishing desk": "Повернутися до редакційної панелі",
+  "The passwords do not match.": "Паролі не збігаються.",
+  "Too many attempts. Wait a while and try again.": "Забагато спроб. Зачекайте й спробуйте ще раз.",
+  "The password could not be reset. Try again later.": "Не вдалося змінити пароль. Спробуйте пізніше.",
+  "Password reset. Sign in with your new password.": "Пароль змінено. Увійдіть із новим паролем.",
+};
+
+export type AccountMessage = keyof typeof accountMessages;
+
+export function isAccountMessage(value: string): value is AccountMessage {
+  return Object.hasOwn(accountMessages, value);
+}

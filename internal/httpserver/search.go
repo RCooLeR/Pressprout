@@ -1,0 +1,294 @@
+package httpserver
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+
+	"github.com/google/uuid"
+
+	"pressprout/internal/rendering"
+	"pressprout/internal/storage"
+)
+
+const maxSearchPageSize = 50
+
+type searchReader interface {
+	SearchPublishedPage(context.Context, storage.ArchiveQuery, string, bool) ([]storage.PublishedItem, bool, error)
+}
+
+type searchProfileReader interface {
+	PublicSiteProfile(context.Context, uuid.UUID, uuid.UUID, string) (storage.SiteProfile, error)
+}
+
+// HybridSearch ranks a bounded set of public results without an archive cursor.
+// The boolean reports whether the semantic index was successfully queried.
+// Implementations return keyword results with false when the provider is unavailable.
+type HybridSearch interface {
+	SearchHybrid(context.Context, storage.ArchiveQuery, string) ([]storage.PublishedItem, bool, error)
+}
+
+// DefaultSearchPageSize also sets the candidate window for evaluating the
+// public reader's first page. Hybrid ranking depends on the requested limit.
+const DefaultSearchPageSize = archivePageSize
+
+type searchRequest struct {
+	text          string
+	limit         int
+	after         *storage.ArchiveCursor
+	hybrid        bool
+	subjectCursor bool
+}
+
+// Legacy cursors contain only base64url characters. A distinct search-only
+// prefix keeps a subject match on its chosen stream across subsequent pages.
+const subjectCursorPrefix = "s."
+
+func parseSearchQuery(raw string) (searchRequest, bool) {
+	query := searchRequest{limit: DefaultSearchPageSize}
+	if len(raw) > 3*storage.MaxSearchQueryBytes+128 {
+		return query, false
+	}
+	for entry := range strings.SplitSeq(raw, "&") {
+		if raw != "" && !strings.Contains(entry, "=") {
+			return query, false
+		}
+	}
+	values, err := url.ParseQuery(raw)
+	if err != nil {
+		return query, false
+	}
+	for key, entries := range values {
+		if len(entries) != 1 {
+			return query, false
+		}
+		value := entries[0]
+		switch key {
+		case "q":
+			if storage.ValidateSearchQuery(value) != nil {
+				return query, false
+			}
+			query.text = value
+		case "limit":
+			limit, err := strconv.Atoi(value)
+			if err != nil || limit < 1 || limit > maxSearchPageSize || strconv.Itoa(limit) != value {
+				return query, false
+			}
+			query.limit = limit
+		case "after":
+			value, query.subjectCursor = strings.CutPrefix(value, subjectCursorPrefix)
+			after, ok := readArchiveCursor("after="+value, true)
+			if !ok || after == nil {
+				return query, false
+			}
+			query.after = after
+		case "mode":
+			if value != "hybrid" {
+				return query, false
+			}
+			query.hybrid = true
+		default:
+			return query, false
+		}
+	}
+	return query, query.after == nil || !query.hybrid && strings.TrimSpace(query.text) != ""
+}
+
+func searchLabels(locale string) rendering.SearchPage {
+	page := rendering.SearchPage{Locale: locale, Title: "Search articles", QueryLabel: "Search terms",
+		SubmitLabel: "Search", ArchiveLabel: "Browse published articles", EmptyLabel: "No articles match your search.",
+		NextLabel: "More results", MaxQueryBytes: storage.MaxSearchQueryBytes,
+		HybridLabel: "Rank results by relevance", KeywordLabel: "Browse keyword results"}
+	if locale == "uk" || strings.HasPrefix(locale, "uk-") {
+		page.Title, page.QueryLabel, page.SubmitLabel = "Пошук статей", "Пошуковий запит", "Шукати"
+		page.ArchiveLabel, page.EmptyLabel, page.NextLabel = "Переглянути опубліковані статті", "За вашим запитом статей не знайдено.", "Більше результатів"
+		page.HybridLabel, page.KeywordLabel = "Упорядкувати результати за релевантністю", "Переглянути результати за ключовими словами"
+	}
+	return page
+}
+
+func searchInputError(locale string) string {
+	if locale == "uk" || strings.HasPrefix(locale, "uk-") {
+		return "Уведіть до восьми пошукових слів і перевірте адресу сторінки."
+	}
+	return "Enter up to eight search words and check the page address."
+}
+
+func searchFallbackLabel(locale string) string {
+	if locale == "uk" || strings.HasPrefix(locale, "uk-") {
+		return "Поки пошук за релевантністю недоступний, показано результати за ключовими словами."
+	}
+	return "Keyword results are shown while ranked search is unavailable."
+}
+
+func alternateSearchLabel(locale, target string) string {
+	if locale == "uk" || strings.HasPrefix(locale, "uk-") {
+		switch target {
+		case "en":
+			return "Шукати англійською"
+		case "uk":
+			return "Шукати українською"
+		default:
+			return "Шукати в розділі " + target
+		}
+	}
+	switch target {
+	case "en":
+		return "Search in English"
+	case "uk":
+		return "Search in Ukrainian"
+	default:
+		return "Search in " + target
+	}
+}
+
+func (h *publicHandler) serveSearch(ctx context.Context, w http.ResponseWriter, r *http.Request, path string) bool {
+	tail, public := strings.CutPrefix(path, collectionPrefix)
+	locale, kind, ok := strings.Cut(tail, "/")
+	if !public || !ok || kind != "search" {
+		return false
+	}
+	w.Header().Set("X-Robots-Tag", "noindex")
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Referrer-Policy", "no-referrer")
+	if canonical, err := storage.CanonicalLocale(locale); err != nil || canonical != locale || h.search == nil {
+		publicError(w, r, http.StatusNotFound)
+		return true
+	}
+	page := searchLabels(locale)
+	if reader, ok := h.search.(searchProfileReader); ok {
+		profile, err := reader.PublicSiteProfile(ctx, h.siteID, h.hostID, locale)
+		if err != nil {
+			publicReadError(w, r, err)
+			return true
+		}
+		page.SiteTitle, page.Tagline = profile.SiteTitle, profile.Tagline
+	}
+	page.Action, page.Archive = collectionURL(h.origin, locale, kind), collectionURL(h.origin, locale, "archive")
+	page.HybridAvailable = h.hybridSearch != nil
+	if !page.HybridAvailable {
+		page.HybridLabel, page.KeywordLabel = "", ""
+	}
+	query, ok := parseSearchQuery(r.URL.RawQuery)
+	if !ok || r.URL.ForceQuery {
+		page.ErrorLabel = searchInputError(locale)
+		h.writeSearch(ctx, w, r, page, http.StatusBadRequest)
+		return true
+	}
+	page.Query = query.text
+	page.Submitted = strings.TrimSpace(query.text) != ""
+	page.Hybrid = query.hybrid && page.HybridAvailable
+	// Bookmarked ranked URLs remain usable on hosts that disable the optional
+	// service. Use the ordinary word-search cursor for subsequent pages.
+	if page.Submitted && query.hybrid && !page.HybridAvailable {
+		page.HybridFallback = searchFallbackLabel(locale)
+	}
+	if page.HybridAvailable && query.limit != DefaultSearchPageSize {
+		page.Limit = query.limit
+	}
+	if page.Submitted && page.Hybrid {
+		page.KeywordURL = searchResultsURL(page.Action, query.text, query.limit, "", false)
+	}
+	// HEAD does not need ranked results or the work required to produce them.
+	if page.Submitted && (!page.Hybrid || r.Method != http.MethodHead) {
+		archive := storage.ArchiveQuery{SiteID: h.siteID, HostID: h.hostID, Locale: locale, Limit: query.limit, After: query.after}
+		var items []storage.PublishedItem
+		var err error
+		var ranked, subject bool
+		if page.Hybrid {
+			items, ranked, err = h.hybridSearch.SearchHybrid(ctx, archive, query.text)
+		} else {
+			archive.Limit++ // Fetch one extra item to detect the next keyword page.
+			items, subject, err = h.search.SearchPublishedPage(ctx, archive, query.text, query.subjectCursor)
+		}
+		if err != nil {
+			if errors.Is(err, storage.ErrInvalid) {
+				page.Submitted, page.ErrorLabel = false, searchInputError(locale)
+				h.writeSearch(ctx, w, r, page, http.StatusBadRequest)
+			} else {
+				publicReadError(w, r, err)
+			}
+			return true
+		}
+		if page.Hybrid {
+			ukrainian := locale == "uk" || strings.HasPrefix(locale, "uk-")
+			if ranked {
+				page.HybridSummary = "This search shows up to " + strconv.Itoa(query.limit) + " results."
+				if ukrainian {
+					page.HybridSummary = "Цей пошук показує до " + strconv.Itoa(query.limit) + " результатів."
+				}
+			} else {
+				page.HybridFallback = searchFallbackLabel(locale)
+			}
+		}
+		if len(items) > query.limit {
+			items = items[:query.limit]
+			if !page.Hybrid {
+				cursor := encodeArchiveCursor(items[len(items)-1])
+				if subject {
+					cursor = subjectCursorPrefix + cursor
+				}
+				page.Next = searchResultsURL(page.Action, query.text, query.limit, cursor, false)
+			}
+		}
+		page.Items = archiveItems(h.origin, items)
+		if fallback := h.searchFallbackLocale; r.Method == http.MethodGet && query.after == nil && len(items) == 0 &&
+			fallback != "" && fallback != locale {
+			page.AlternateLocale = fallback
+			page.AlternateURL = searchResultsURL(collectionURL(h.origin, fallback, kind), query.text, query.limit, "", query.hybrid)
+			page.AlternateLabel = alternateSearchLabel(locale, fallback)
+		}
+	}
+	h.writeSearch(ctx, w, r, page, http.StatusOK)
+	return true
+}
+
+func searchResultsURL(action, text string, limit int, after string, hybrid bool) string {
+	values := url.Values{"q": {text}}
+	if limit != DefaultSearchPageSize {
+		values.Set("limit", strconv.Itoa(limit))
+	}
+	if after != "" {
+		values.Set("after", after)
+	}
+	if hybrid {
+		values.Set("mode", "hybrid")
+	}
+	return action + "?" + values.Encode()
+}
+
+func (h *publicHandler) writeSearch(ctx context.Context, w http.ResponseWriter, r *http.Request, page rendering.SearchPage, status int) {
+	theme, err := h.theme(ctx)
+	if err != nil || theme == nil {
+		publicError(w, r, http.StatusServiceUnavailable)
+		return
+	}
+	page.Navigation, err = h.navigation.links(ctx, page.Locale, theme.NavigationMenu(theme.SearchTemplateName()))
+	if err != nil {
+		publicReadError(w, r, err)
+		return
+	}
+	var body bytes.Buffer
+	if err := theme.RenderSearch(&body, page); err != nil {
+		publicError(w, r, http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Content-Language", page.Locale)
+	if r.Method != http.MethodHead || !page.Hybrid {
+		w.Header().Set("Content-Length", strconv.Itoa(body.Len()))
+	}
+	w.WriteHeader(status)
+	if r.Method == http.MethodGet {
+		w.Write(body.Bytes())
+	}
+}
+
+func archiveSearchLink(page *rendering.ArchivePage, origin url.URL) {
+	page.SearchURL = collectionURL(origin, page.Locale, "search")
+	page.SearchLabel = searchLabels(page.Locale).Title
+}

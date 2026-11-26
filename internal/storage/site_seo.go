@@ -1,0 +1,106 @@
+package storage
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"math"
+
+	"github.com/google/uuid"
+	"pressprout/internal/content"
+)
+
+// SiteSEOSettings identifies the current site defaults. Version zero means
+// the site uses built-in defaults and has never saved its own settings.
+type SiteSEOSettings struct {
+	Version  int64           `json:"version"`
+	Settings content.SiteSEO `json:"settings"`
+}
+
+func (s *Store) SiteSEOSettings(ctx context.Context, siteID uuid.UUID) (SiteSEOSettings, error) {
+	if siteID == uuid.Nil {
+		return SiteSEOSettings{}, ErrInvalid
+	}
+	return scanSiteSEO(s.db.QueryRowContext(ctx, s.bind("SELECT version,definition FROM site_seo_settings WHERE site_id=?"), s.id(siteID)))
+}
+
+// SetSiteSEOSettings replaces one site's metadata and advances the same
+// settings dependency used by anonymous render caches in every process.
+func (s *Store) SetSiteSEOSettings(ctx context.Context, siteID uuid.UUID, expected int64, settings content.SiteSEO) (SiteSEOSettings, error) {
+	if siteID == uuid.Nil || expected < 0 || expected == math.MaxInt64 {
+		return SiteSEOSettings{}, ErrInvalid
+	}
+	if err := settings.Validate(); err != nil {
+		return SiteSEOSettings{}, fmt.Errorf("%w: %v", ErrInvalid, err)
+	}
+	raw, err := json.Marshal(settings)
+	if err != nil {
+		return SiteSEOSettings{}, err
+	}
+	var result SiteSEOSettings
+	err = s.runWrite(ctx, func(tx *sql.Tx) error {
+		current, err := scanSiteSEO(tx.QueryRowContext(ctx, s.bind("SELECT version,definition FROM site_seo_settings WHERE site_id=? FOR UPDATE"), s.id(siteID)))
+		if err != nil {
+			return err
+		}
+		if current.Version != expected {
+			return ErrConflict
+		}
+		if current.Settings == settings {
+			result = current
+			return nil
+		}
+		if expected == 0 {
+			_, err = tx.ExecContext(ctx, s.bind("INSERT INTO site_seo_settings(site_id,version,definition) VALUES (?,1,?)"), s.id(siteID), string(raw))
+			if uniqueViolation(err) {
+				return ErrConflict
+			}
+		} else {
+			_, err = tx.ExecContext(ctx, s.bind("UPDATE site_seo_settings SET version=?,definition=? WHERE site_id=?"), expected+1, string(raw), s.id(siteID))
+		}
+		if err != nil {
+			return err
+		}
+		query := "INSERT INTO dependency_generations(site_id,scope,scope_key,generation) VALUES (?,'settings','',1)"
+		if s.engine == PostgreSQL {
+			query += " ON CONFLICT(site_id,scope,scope_key) DO UPDATE SET generation=dependency_generations.generation+1"
+		} else {
+			query += " ON DUPLICATE KEY UPDATE generation=generation+1"
+		}
+		if _, err := tx.ExecContext(ctx, s.bind(query), s.id(siteID)); err != nil {
+			return err
+		}
+		result = SiteSEOSettings{Version: expected + 1, Settings: settings}
+		return nil
+	})
+	if err != nil {
+		return SiteSEOSettings{}, err
+	}
+	return result, nil
+}
+
+func scanSiteSEO(row *sql.Row) (SiteSEOSettings, error) {
+	var result SiteSEOSettings
+	var raw []byte
+	if err := row.Scan(&result.Version, &raw); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return result, nil
+		}
+		return SiteSEOSettings{}, err
+	}
+	settings, err := decodeSiteSEO(raw)
+	result.Settings = settings
+	return result, err
+}
+
+func decodeSiteSEO(raw []byte) (content.SiteSEO, error) {
+	var settings content.SiteSEO
+	if len(raw) != 0 {
+		if err := json.Unmarshal(raw, &settings); err != nil || settings.Validate() != nil {
+			return content.SiteSEO{}, errors.New("stored site SEO settings are invalid")
+		}
+	}
+	return settings, nil
+}

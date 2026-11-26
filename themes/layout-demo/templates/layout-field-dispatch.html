@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="{{.Locale}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {{if .Head}}{{.Head}}{{else}}<title>{{.Content.Title}}</title>{{end}}
+</head>
+<body>
+  <main>
+    <article class="field-dispatch">
+      <header>
+        <p>Field dispatch</p>
+        <h1>{{.Content.Title}}</h1>
+      </header>
+      {{range .Content.Blocks}}
+        {{if eq .Type "heading"}}<h2>{{.Text}}</h2>
+        {{else if eq .Type "rich-text"}}
+          {{range .Paragraphs}}<p>{{range .Runs}}{{if .Break}}<br>{{else if .Href}}<a href="{{.Href}}">{{.Text}}</a>{{else}}{{.Text}}{{end}}{{end}}</p>{{end}}
+        {{else}}<p>{{.Text}}</p>{{end}}
+      {{end}}
+    </article>
+  </main>
+</body>
+</html>
