@@ -4,6 +4,7 @@ import type {DeskLocale, PluralCatalog} from "./desk-language-packs";
 export const workspaceMessages = {
   "Skip to content": "Перейти до вмісту",
   "Workspace": "Робочий простір",
+  "Overview": "Огляд",
   "Articles": "Статті",
   "Reviews": "Рецензування",
   "Contributions": "Внески читачів",

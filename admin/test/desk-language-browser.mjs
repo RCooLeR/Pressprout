@@ -236,8 +236,12 @@ test("the publishing desk switches interface language without changing the curre
     assert.equal(reads(schedulePath).length, 1);
 
     await field(publisher, "Шлях").fill("");
+    // On a narrow screen the destinations fold behind the menu button.
+    assert.equal(await button(publisher, "Календар").isVisible(), false);
+    await button(publisher, "Меню").click();
     await button(publisher, "Календар").click();
     await publisher.getByRole("heading", {name:"Редакційний календар", exact:true}).waitFor();
+    assert.equal(await button(publisher, "Меню").getAttribute("aria-expanded"), "false");
     await field(publisher, "Від").fill("2026-11-01");
     await field(publisher, "До включно").fill("2026-11-02");
     await field(publisher, "Часовий пояс").fill("Europe/Kyiv");
@@ -266,6 +270,7 @@ test("the publishing desk switches interface language without changing the curre
     assert.equal(await field(publisher, "Часовий пояс").inputValue(), "Europe/Kyiv");
     assert.equal(reads(calendarPath).length, 2);
 
+    await button(publisher, "Меню").click();
     await button(publisher, "Рецензування").click();
     const pane = publisher.getByRole("heading", {name:"Editorial reviews", exact:true});
     await pane.waitFor();

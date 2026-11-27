@@ -41,7 +41,7 @@ function offsetDate(date: string, days: number) {
   return new Date(Date.parse(date + "T00:00:00Z") + days * dayInMs).toISOString().slice(0, 10);
 }
 
-function defaultFilters(): CalendarFilters {
+export function defaultFilters(): CalendarFilters {
   const today = civilDate(new Date(), civilDateFormatter(browserZone));
   return {from:today, through:offsetDate(today, 6), timezone:browserZone, state:"pending", locale:"", mine:false};
 }
