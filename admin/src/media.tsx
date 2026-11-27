@@ -22,6 +22,7 @@ const packageMessages = {
   "Package ID": "Ідентифікатор пакета",
   "Package label": "Назва пакета",
   "Create package": "Створити пакет",
+  "Close package": "Закрити пакет",
 } as const;
 
 interface MediaPage {items: MediaVersion[]; next?: string;}
@@ -29,6 +30,7 @@ const uploadLimit = 128 * 1024 * 1024;
 const renditionImageTypes = new Set(["image/jpeg", "image/png", "image/gif", "image/webp"]);
 const renditionKinds = ["featured", "inline"] as const;
 type RenditionKind = typeof renditionKinds[number];
+type MediaPanel = "rights" | "usage" | "package";
 
 async function uploadMedia(file: File, logicalFile: string): Promise<MediaVersion> {
   const path = logicalFile ? `/api/v1/media/files/${logicalFile}/versions` : "/api/v1/media/files";
@@ -62,6 +64,18 @@ export function Media({onOpen, session, onDirty}: {onOpen: (id: string) => void;
   const [problem, setProblem] = useState("");
   const [message, setMessage] = useState("");
   const pageRequest = useRef(0);
+  const panelTriggers = useRef<Partial<Record<MediaPanel, HTMLElement>>>({});
+  function focusPanel(panel: MediaPanel) {
+    if (document.activeElement instanceof HTMLElement) panelTriggers.current[panel] = document.activeElement;
+    requestAnimationFrame(() => document.getElementById("media-panel-" + panel)?.focus());
+  }
+  function closePanel(panel: MediaPanel) {
+    if (panel === "package" && !mayLeavePackage()) return;
+    if (panel === "package") setPackageVersion(undefined);
+    if (panel === "usage") setUsage(undefined);
+    if (panel === "rights") setRights(undefined);
+    panelTriggers.current[panel]?.focus();
+  }
   const base = logicalFile ? `/media/files/${logicalFile.file_id}/versions` : "/media/files";
   const packageDirty = !!packageVersion && !packageID && (packageLabel !== packageVersion.name || packageTerms !== "" || Object.values(limits).some(Boolean));
   const packageTermsTooLong = !termsWithinLimit(packageTerms);
@@ -152,7 +166,7 @@ export function Media({onOpen, session, onDirty}: {onOpen: (id: string) => void;
     finally {setBusy(false);}
   }
 
-  return <main className="ps-main ps-types" id="main">
+  return <main className="ps-main ps-media-desk" id="main">
     <h1>Media</h1>
     {problem && <p className="ps-notice" role="alert">{problem}</p>}
     {message && <p className="ps-notice ps-success" role="status">{message}</p>}
@@ -165,96 +179,105 @@ export function Media({onOpen, session, onDirty}: {onOpen: (id: string) => void;
         if (!mayLeavePackage()) return;
         setLogicalFile(undefined); setSource(undefined); setPackageVersion(undefined); setPackageID(""); setPackageTerms(""); setLimits({}); setMessage("");
       }}>All private files</button>}
-      <form onSubmit={event => void upload(event)}>
+      <form className="ps-lookup-form" onSubmit={event => void upload(event)}>
         <label>{logicalFile ? "Replacement file" : "New file"}<input key={base} type="file" required disabled={busy}
           onChange={event => setSource(event.target.files?.[0])} /></label>
         <button className="ps-primary" type="submit" disabled={busy || !source}>{logicalFile ? "Upload new version" : "Upload private file"}</button>
       </form>
     </section>
-    <section className="ps-panel" aria-label={logicalFile ? "Version history" : "Media library"}>
-      {loading && <p role="status">Loading private files…</p>}
-      {!loading && !problem && page.items.length === 0 && <p>No private files found.</p>}
-      <ul>{(logicalFile ? page.items : [...files.values()]).map(item => <li key={item.version_id}>
-        <strong>{item.name}</strong>
-        <span> · {item.bytes.toLocaleString()} bytes · {item.detected_type}</span>
-        <p className="ps-muted"><span>{item.editorial ? "Shared with editors" : "Operator only"}</span> · Version <code>{item.version_id}</code></p>
-        {item.featured_rendition && <p className="ps-muted">Public featured image prepared</p>}
-        {item.inline_rendition && <p className="ps-muted">Public inline image prepared</p>}
-        {item.created_at && <p className="ps-muted">{new Date(item.created_at).toLocaleString()}</p>}
-        <div className="ps-actions">
-          {session?.can_operate && renditionImageTypes.has(item.detected_type) && <button type="button"
-            aria-label={`${descriptionVersion === item.version_id ? "Hide description" : "Edit description"} for ${item.name}, version ${item.version_id}`}
-            aria-expanded={descriptionVersion === item.version_id}
-            aria-controls={`media-description-${item.version_id}`}
-            onClick={() => setDescriptionVersion(previous => previous === item.version_id ? "" : item.version_id)}>
-            {descriptionVersion === item.version_id ? "Hide description" : "Edit description"}
-          </button>}
-          {renditionImageTypes.has(item.detected_type) && <button type="button"
-            aria-label={`${preview?.version_id === item.version_id ? "Hide preview" : "Preview image"} ${item.name}, version ${item.version_id}`}
-            aria-expanded={preview?.version_id === item.version_id}
-            aria-controls={`media-preview-${item.version_id}`}
-            onClick={() => setPreview(previous => previous?.version_id === item.version_id ? undefined : item)}>
-            {preview?.version_id === item.version_id ? "Hide preview" : "Preview image"}
-          </button>}
-          {!logicalFile && <button type="button" disabled={busy} onClick={() => {
-            if (!mayLeavePackage()) return;
-            setLogicalFile(item); setSource(undefined); setPackageVersion(undefined); setPackageID(""); setPackageTerms(""); setLimits({});
-          }}>Versions and replacement</button>}
-          <button type="button" disabled={busy} onClick={() => {
-            if (!mayLeavePackage()) return;
-            setPackageVersion(item); setPackageLabel(item.name); setPackageID(""); setPackageTerms(""); setLimits({});
-          }} lang={locale}>{t("Prepare download package")}</button>
-          <button type="button" disabled={busy} onClick={() => setRights({...item, territory:"GLOBAL"})}>Media rights</button>
-          <button type="button" disabled={busy} onClick={() => setUsage(item)}>View usage</button>
-          <button type="button" disabled={busy || loading} onClick={() => void changeEditorial(item)}>
-            {item.editorial ? "Retract from editors" : "Share with editors"}
-          </button>
-          {renditionKinds.map(kind => {
-            const approved = item[`${kind}_rendition`];
-            return (approved || renditionImageTypes.has(item.detected_type)) &&
-              <button key={kind} type="button" disabled={busy || loading} onClick={() => void changeRendition(item, kind)}>
-                {`${approved ? "Revoke" : "Prepare"} public ${kind} image`}
-              </button>;
-          })}
-        </div>
-        {descriptionVersion === item.version_id && <div id={`media-description-${item.version_id}`}>
-          <MediaDescriptionEditor key={item.version_id} versionID={item.version_id}/>
-        </div>}
-        {preview?.version_id === item.version_id && <MediaPreview key={item.version_id} version={item}/>}
-      </li>)}</ul>
-      {page.next && <button type="button" disabled={busy || loading} onClick={() => void readPage(base, page.next)}>Older entries</button>}
-    </section>
-    <MediaExpiryReport open={setRights} usage={setUsage}/>
-    {usage && <section className="ps-panel" aria-label="Media reference usage">
-      <h2>{usage.name}</h2>
-      <button type="button" onClick={() => setUsage(undefined)}>Close usage</button>
-      <ReferenceUsage key={usage.version_id} initiallyOpen endpoint={`/media/versions/${usage.version_id}/usage`} onOpen={onOpen}
-        change={{kind:"media", id:usage.version_id}}/>
-    </section>}
-    {rights && <MediaRightsEditor key={rights.version_id+":"+rights.territory}
-      selection={rights} close={()=>setRights(undefined)} select={setRights}/>}
-    {packageVersion && <section className="ps-panel" lang={locale} aria-labelledby="media-package-title">
-      <h2 id="media-package-title">{t("Download package")}</h2>
-      <p>{t("Selected version of {name}. Grant issuance is a separate operator action.", {name:packageVersion.name})}</p>
-      {packageID ? <p role="status">{t("Package ID")} <code>{packageID}</code></p> : <form onSubmit={event => void registerPackage(event)}>
-        <label>{t("Package label")}<input required maxLength={255} value={packageLabel} disabled={busy}
-          onChange={event => setPackageLabel(event.target.value)} /></label>
-        <label>{t("Download terms (optional)")}<textarea rows={6} value={packageTerms} disabled={busy}
-          onChange={event => setPackageTerms(event.target.value)}/></label>
-        <p className="ps-muted">{t("Leave blank to allow downloads without accepting terms.")}</p>
-        {packageTermsTooLong && <p role="alert">{t("Terms must be at most 16 KiB in UTF-8.")}</p>}
-        <p id="package-limits-help" className="ps-muted">{t("Each limit is optional. Leave blank or enter 0 for unlimited. The account limit is shared across grants for the same account.")}</p>
-        <div className="ps-form-row">{packageLimitKeys.map(key => {
-          const invalid = parsePackageLimit(limits[key] ?? "") === undefined;
-          return <label key={key}>{t(packageLimits[key])}
-            <input type="text" inputMode="numeric" value={limits[key] ?? ""} disabled={busy}
-              aria-invalid={invalid} aria-describedby={invalid ? "package-limits-help package-limits-error" : "package-limits-help"}
-              onChange={event => setLimits(previous => ({...previous, [key]:event.target.value}))}/>
-          </label>;
-        })}</div>
-        {limitsInvalid && <p id="package-limits-error" role="alert">{t("Enter a whole number from 0 to 9223372036854775807.")}</p>}
-        <button type="submit" disabled={busy || !packageLabel.trim() || packageTermsTooLong || limitsInvalid}>{t("Create package")}</button>
-      </form>}
-    </section>}
+    <div className="ps-media-workspace">
+      <section className="ps-panel ps-media-records" aria-label={logicalFile ? "Version history" : "Media library"}>
+        {loading && <p role="status">Loading private files…</p>}
+        {!loading && !problem && page.items.length === 0 && <p>No private files found.</p>}
+        <ul className="ps-record-list">{(logicalFile ? page.items : [...files.values()]).map(item => <li key={item.version_id}>
+          <strong>{item.name}</strong>
+          <span> · {item.bytes.toLocaleString()} bytes · {item.detected_type}</span>
+          <p className="ps-muted"><span>{item.editorial ? "Shared with editors" : "Operator only"}</span> · Version <code>{item.version_id}</code></p>
+          {item.featured_rendition && <p className="ps-muted">Public featured image prepared</p>}
+          {item.inline_rendition && <p className="ps-muted">Public inline image prepared</p>}
+          {item.created_at && <p className="ps-muted">{new Date(item.created_at).toLocaleString()}</p>}
+          <div className="ps-actions">
+            {session?.can_operate && renditionImageTypes.has(item.detected_type) && <button type="button"
+              aria-label={`${descriptionVersion === item.version_id ? "Hide description" : "Edit description"} for ${item.name}, version ${item.version_id}`}
+              aria-expanded={descriptionVersion === item.version_id}
+              aria-controls={`media-description-${item.version_id}`}
+              onClick={() => setDescriptionVersion(previous => previous === item.version_id ? "" : item.version_id)}>
+              {descriptionVersion === item.version_id ? "Hide description" : "Edit description"}
+            </button>}
+            {renditionImageTypes.has(item.detected_type) && <button type="button"
+              aria-label={`${preview?.version_id === item.version_id ? "Hide preview" : "Preview image"} ${item.name}, version ${item.version_id}`}
+              aria-expanded={preview?.version_id === item.version_id}
+              aria-controls={`media-preview-${item.version_id}`}
+              onClick={() => setPreview(previous => previous?.version_id === item.version_id ? undefined : item)}>
+              {preview?.version_id === item.version_id ? "Hide preview" : "Preview image"}
+            </button>}
+            {!logicalFile && <button type="button" disabled={busy} onClick={() => {
+              if (!mayLeavePackage()) return;
+              setLogicalFile(item); setSource(undefined); setPackageVersion(undefined); setPackageID(""); setPackageTerms(""); setLimits({});
+            }}>Versions and replacement</button>}
+            <button type="button" disabled={busy} aria-expanded={packageVersion?.version_id === item.version_id} onClick={() => {
+              if (!mayLeavePackage()) return;
+              setPackageVersion(item); setPackageLabel(item.name); setPackageID(""); setPackageTerms(""); setLimits({});
+              focusPanel("package");
+            }} lang={locale}>{t("Prepare download package")}</button>
+            <button type="button" disabled={busy} aria-expanded={rights?.version_id === item.version_id}
+              onClick={() => {setRights({...item, territory:"GLOBAL"}); focusPanel("rights");}}>Media rights</button>
+            <button type="button" disabled={busy} aria-expanded={usage?.version_id === item.version_id}
+              onClick={() => {setUsage(item); focusPanel("usage");}}>View usage</button>
+            <button type="button" disabled={busy || loading} onClick={() => void changeEditorial(item)}>
+              {item.editorial ? "Retract from editors" : "Share with editors"}
+            </button>
+            {renditionKinds.map(kind => {
+              const approved = item[`${kind}_rendition`];
+              return (approved || renditionImageTypes.has(item.detected_type)) &&
+                <button key={kind} type="button" disabled={busy || loading} onClick={() => void changeRendition(item, kind)}>
+                  {`${approved ? "Revoke" : "Prepare"} public ${kind} image`}
+                </button>;
+            })}
+          </div>
+          {descriptionVersion === item.version_id && <div id={`media-description-${item.version_id}`}>
+            <MediaDescriptionEditor key={item.version_id} versionID={item.version_id}/>
+          </div>}
+          {preview?.version_id === item.version_id && <MediaPreview key={item.version_id} version={item}/>}
+        </li>)}</ul>
+        {page.next && <button type="button" disabled={busy || loading} onClick={() => void readPage(base, page.next)}>Older entries</button>}
+      </section>
+      {(usage || rights || packageVersion) && <div className="ps-media-inspector">
+        {usage && <section className="ps-panel" id="media-panel-usage" tabIndex={-1} aria-label="Media reference usage">
+          <h2>{usage.name}</h2>
+          <button type="button" onClick={() => closePanel("usage")}>Close usage</button>
+          <ReferenceUsage key={usage.version_id} initiallyOpen endpoint={`/media/versions/${usage.version_id}/usage`} onOpen={onOpen}
+            change={{kind:"media", id:usage.version_id}}/>
+        </section>}
+        {rights && <MediaRightsEditor key={rights.version_id+":"+rights.territory}
+          selection={rights} close={()=>closePanel("rights")} select={setRights}/>}
+        {packageVersion && <section className="ps-panel" id="media-panel-package" tabIndex={-1} lang={locale} aria-labelledby="media-package-title">
+          <div className="ps-section-heading"><h2 id="media-package-title">{t("Download package")}</h2>
+            <button type="button" className="ps-quiet" disabled={busy} onClick={()=>closePanel("package")}>{t("Close package")}</button>
+          </div>
+          <p>{t("Selected version of {name}. Grant issuance is a separate operator action.", {name:packageVersion.name})}</p>
+          {packageID ? <p role="status">{t("Package ID")} <code>{packageID}</code></p> : <form onSubmit={event => void registerPackage(event)}>
+            <label>{t("Package label")}<input required maxLength={255} value={packageLabel} disabled={busy}
+              onChange={event => setPackageLabel(event.target.value)} /></label>
+            <label>{t("Download terms (optional)")}<textarea rows={6} value={packageTerms} disabled={busy}
+              onChange={event => setPackageTerms(event.target.value)}/></label>
+            <p className="ps-muted">{t("Leave blank to allow downloads without accepting terms.")}</p>
+            {packageTermsTooLong && <p role="alert">{t("Terms must be at most 16 KiB in UTF-8.")}</p>}
+            <p id="package-limits-help" className="ps-muted">{t("Each limit is optional. Leave blank or enter 0 for unlimited. The account limit is shared across grants for the same account.")}</p>
+            <div className="ps-form-row">{packageLimitKeys.map(key => {
+              const invalid = parsePackageLimit(limits[key] ?? "") === undefined;
+              return <label key={key}>{t(packageLimits[key])}
+                <input type="text" inputMode="numeric" value={limits[key] ?? ""} disabled={busy}
+                  aria-invalid={invalid} aria-describedby={invalid ? "package-limits-help package-limits-error" : "package-limits-help"}
+                  onChange={event => setLimits(previous => ({...previous, [key]:event.target.value}))}/>
+              </label>;
+            })}</div>
+            {limitsInvalid && <p id="package-limits-error" role="alert">{t("Enter a whole number from 0 to 9223372036854775807.")}</p>}
+            <button type="submit" disabled={busy || !packageLabel.trim() || packageTermsTooLong || limitsInvalid}>{t("Create package")}</button>
+          </form>}
+        </section>}
+      </div>}
+    </div>
+    <MediaExpiryReport open={item=>{setRights(item);focusPanel("rights");}} usage={item=>{setUsage(item);focusPanel("usage");}}/>
   </main>;
 }

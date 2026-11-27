@@ -94,9 +94,10 @@ var usernamePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$`)
 
 // Service manages local users, short-lived sessions and sign-in attempts.
 type Service struct {
-	store     *storage.Store
-	now       func() time.Time
-	hashSlots chan struct{}
+	store         *storage.Store
+	now           func() time.Time
+	hashSlots     chan struct{}
+	authenticator *AuthenticatorKey
 }
 
 // New constructs the identity service for a schema-ready store.
@@ -107,8 +108,19 @@ func New(store *storage.Store) *Service {
 // SignIn verifies a password and issues a fresh site-local session. The optional
 // client key is the direct client's network address, with or without a port.
 func (s *Service) SignIn(ctx context.Context, siteID uuid.UUID, username, password string, clientKey ...string) (Session, error) {
+	return s.SignInWithAuthenticator(ctx, siteID, username, password, "", clientKey...)
+}
+
+// NewWithAuthenticator enables enrollment and local second-factor verification for this server.
+func NewWithAuthenticator(store *storage.Store, key *AuthenticatorKey) *Service {
+	svc := New(store)
+	svc.authenticator = key
+	return svc
+}
+
+func (s *Service) verifyLocalPassword(ctx context.Context, siteID uuid.UUID, username, password string, clientKey ...string) (storage.UserCredential, error) {
 	if siteID == uuid.Nil || !ValidUsername(username) || len(password) > maxPasswordBytes || len(clientKey) > 1 {
-		return Session{}, ErrCredentials
+		return storage.UserCredential{}, ErrCredentials
 	}
 	username = strings.ToLower(username)
 	now := s.now().UTC()
@@ -122,37 +134,44 @@ func (s *Service) SignIn(ctx context.Context, siteID uuid.UUID, username, passwo
 	buckets = append(buckets, storage.SignInBucket{Digest: storage.SignInBucketDigest(siteID, "account", username), Limit: accountAttempts})
 	wait, err := s.store.ReserveSignIn(ctx, siteID, now, signInWindow, buckets...)
 	if err != nil {
-		return Session{}, err
+		return storage.UserCredential{}, err
 	}
 	if wait > 0 {
-		return Session{}, &RateLimitError{RetryAfter: wait}
+		return storage.UserCredential{}, &RateLimitError{RetryAfter: wait}
 	}
 	account, err := s.store.SiteUserCredential(ctx, siteID, username)
 	if err != nil && !errors.Is(err, storage.ErrNotFound) {
-		return Session{}, err
+		return storage.UserCredential{}, err
 	}
 	select {
 	case s.hashSlots <- struct{}{}:
 	case <-ctx.Done():
-		return Session{}, ctx.Err()
+		return storage.UserCredential{}, ctx.Err()
 	}
 	matches := PasswordMatches(account.Verifier, password)
 	<-s.hashSlots
 	if !matches || err != nil {
-		return Session{}, ErrCredentials
+		return storage.UserCredential{}, ErrCredentials
 	}
-	return s.issueSession(func(digest [sha256.Size]byte, expires time.Time) error {
-		return s.store.CreateUserSession(ctx, siteID, account.UserID, account.Version, digest, expires)
-	})
+	return account, nil
 }
 
 // SignInFederated issues a site session for a verified provider identity. The
 // caller must have authenticated the issuer and subject before calling it.
 func (s *Service) SignInFederated(ctx context.Context, siteID uuid.UUID, issuer, subject string) (Session, error) {
+	return s.SignInWithFederatedAssurance(ctx, siteID, issuer, subject, false)
+}
+
+// SignInWithFederatedAssurance accepts MFA only after the configured identity provider
+// verified its required authentication context in the signed ID token.
+func (s *Service) SignInWithFederatedAssurance(ctx context.Context, siteID uuid.UUID, issuer, subject string, verifiedMFA bool) (Session, error) {
 	if siteID == uuid.Nil || !federationidentity.ValidIssuer(issuer) || !federationidentity.ValidSubject(subject) {
 		return Session{}, ErrCredentials
 	}
 	return s.issueSession(func(digest [sha256.Size]byte, expires time.Time) error {
+		if verifiedMFA {
+			return s.store.CreateFederatedSessionWithMFA(ctx, siteID, issuer, subject, digest, expires)
+		}
 		return s.store.CreateFederatedSession(ctx, siteID, issuer, subject, digest, expires)
 	})
 }

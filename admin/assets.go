@@ -13,7 +13,7 @@ import (
 	"time"
 )
 
-//go:embed index.html admin.css dist
+//go:embed index.html dist social
 var Assets embed.FS
 
 // Validators are shared across handlers. Only existing embedded files can add
@@ -36,7 +36,10 @@ func Handler() http.Handler {
 		switch {
 		case file == "":
 			file = "index.html"
-		case file == "admin.css":
+		case file == "admin.css", file == "admin.css.LEGAL.txt":
+			file = "dist/" + file
+		case file == "social/apple-en.png", file == "social/apple-pl.png", file == "social/apple-uk.png",
+			file == "social/google.png", file == "social/google-sans-medium.woff2", file == "social/google-sans-license.txt":
 		case file == "admin.js", file == "admin.js.LEGAL.txt", file == "third-party-licenses.txt", isChunk:
 			file = "dist/" + file
 		default:
@@ -75,6 +78,11 @@ func Handler() http.Handler {
 			w.Header().Set("Link", "</admin/third-party-licenses.txt>; rel=\"license\"")
 		case strings.HasSuffix(file, ".css"):
 			w.Header().Set("Content-Type", "text/css; charset=utf-8")
+			w.Header().Set("Link", "</admin/third-party-licenses.txt>; rel=\"license\"")
+		case strings.HasSuffix(file, ".png"):
+			w.Header().Set("Content-Type", "image/png")
+		case strings.HasSuffix(file, ".woff2"):
+			w.Header().Set("Content-Type", "font/woff2")
 		case file == "index.html":
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		default:

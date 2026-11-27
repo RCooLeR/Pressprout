@@ -68,9 +68,9 @@ export function Trash({revision, onRestored, onOpen}: {
     </div>}
     {pending && <p role="status">Loading Trash…</p>}
     {!items.length && !pending && !readProblem && <p className="ps-muted">Trash is empty.</p>}
-    {items.length > 0 && <ul>
+    {items.length > 0 && <ul className="ps-record-list">
       {items.map(item => <li key={item.content_id}>
-        <article className="ps-panel" aria-labelledby={`trashed-${item.content_id}`}>
+        <article aria-labelledby={`trashed-${item.content_id}`}>
           <h2 id={`trashed-${item.content_id}`}>{item.title || "Untitled article"}</h2>
           <p className="ps-muted">{item.locale} · Draft revision {String(item.draft_revision)}</p>
           <button type="button" disabled={!!restoring || pending || !!readProblem} onClick={() => void restore(item)}>Restore as draft</button>

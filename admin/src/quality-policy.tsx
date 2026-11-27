@@ -10,7 +10,7 @@ interface Policy {
 
 export function QualityPolicy({articleID, editable}: {articleID: string; editable: boolean}) {
   const [opened, setOpened] = useState(false);
-  return <details onToggle={e => {if (e.currentTarget.open) setOpened(true);}}>
+  return <details className="ps-quality-policy" onToggle={e => {if (e.currentTarget.open) setOpened(true);}}>
     <summary>Review date and translation source</summary>
     {opened && <PolicyEditor key={articleID} articleID={articleID} editable={editable}/>}
   </details>;
@@ -73,26 +73,26 @@ function PolicyEditor({articleID, editable}: {articleID: string; editable: boole
       setProblem(errorText(err)); setStale(err instanceof APIError && err.status === 412);
     } finally {setBusy(false);}
   };
-  return <div>
+  return <div className="ps-policy-editor">
     {problem && <p role="alert">{problem}</p>}
     {notice && <p role="status">{notice}</p>}
     {(!policy || stale) && <button type="button" disabled={busy} onClick={() => void load()}>Reload review policy</button>}
     {policy && <>
-      <label>Next review due (UTC)<input type="datetime-local" disabled={!editable || busy} value={deadline} onChange={e => setDeadline(e.target.value)}/></label>
-      {editable && <button type="button" disabled={busy || stale} onClick={() => void save(false)}>Save review date</button>}
+      <div className="ps-policy-deadline"><label>Next review due (UTC)<input type="datetime-local" disabled={!editable || busy} value={deadline} onChange={e => setDeadline(e.target.value)}/></label>
+      {editable && <button type="button" disabled={busy || stale} onClick={() => void save(false)}>Save review date</button>}</div>
       {policy.translation_stale && <p role="status">The source edition has changed since this translation was reviewed.</p>}
       {policy.source_revision && <p>Translation based on source revision {String(policy.source_revision)}.</p>}
-      {!policy.source_content_id && editable && <>
+      <div className="ps-policy-source-actions">{!policy.source_content_id && editable && <>
         <button type="button" disabled={busy} onClick={() => void editions()}>Find source editions</button>
         {siblings.length > 0 && <label>Source edition<select aria-label="Source edition" value={candidate} onChange={e => {setCandidate(e.target.value); setShowSource(false);}}>
           <option value="">Choose a sibling edition</option>
-          {siblings.map(item => <option value={item.content_id} key={item.content_id}>{item.locale} · {item.title}</option>)}
+          {siblings.map(item => <option value={item.content_id} key={item.content_id}>{item.locale} В· {item.title}</option>)}
         </select></label>}
         {next && <button type="button" disabled={busy} onClick={() => void editions(next)}>More source editions</button>}
       </>}
-      {id && rev && <button type="button" disabled={busy} onClick={() => setShowSource(true)}>Inspect source revision {String(rev)}</button>}
+      {id && rev && <button type="button" disabled={busy} onClick={() => setShowSource(true)}>Inspect source revision {String(rev)}</button>}</div>
       {snapshot.error && <p role="alert">{snapshot.error} <button type="button" onClick={snapshot.retry}>Retry source revision</button></p>}
-      {snapshot.detail && <div>
+      {snapshot.detail && <div className="ps-policy-snapshot">
         <h3>{snapshot.detail.title}</h3>
         <details><summary>Source blocks and fields</summary><pre className="ps-code">{writeJSON({body:snapshot.detail.body, values:snapshot.detail.values}, true)}</pre></details>
         {editable && <button type="button" disabled={busy || stale} onClick={() => void save(true)}>Acknowledge this source revision</button>}

@@ -103,7 +103,7 @@ export function MediaRightsEditor({selection, close, select}: {
     finally {setBusy(false);}
   }
 
-  return <section className="ps-panel" aria-label="Media rights editor">
+  return <section className="ps-panel" id="media-panel-rights" tabIndex={-1} aria-label="Media rights editor">
     <h2>Rights for {selection.name}</h2>
     <button type="button" disabled={busy} onClick={close}>Close rights</button>
     <form className="ps-form-row" onSubmit={event => {event.preventDefault(); select({...selection, territory});}}>

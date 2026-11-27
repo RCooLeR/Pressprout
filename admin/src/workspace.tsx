@@ -2,6 +2,7 @@ import {useEffect, useId, useRef, useState} from "react";
 import {api, APIError, errorText} from "./api";
 import type {Article, ArticleSummary, ContentType, Session} from "./api";
 import {ArticleEditor} from "./article";
+import {ArticleLibrary} from "./article-library";
 import {SchemaEditor} from "./schema";
 import {Diagnostics} from "./diagnostics";
 import {publicationEventFromURL, PublicationEventLink, replacePublicationEventInURL} from "./publication-events";
@@ -22,7 +23,7 @@ import {ContentQualityDesk} from "./content-quality";
 import {ContentPromotionDesk} from "./content-promotion";
 import {SEODrafts} from "./seo-drafts";
 import {clearAccountRecovery} from "./draft-recovery-store";
-import {displayedArticleCount, workspaceMessages} from "./workspace-messages";
+import {workspaceMessages} from "./workspace-messages";
 import type {ArticleRemovalNotice} from "./workspace-messages";
 import {DeskLanguageSelect, useDeskLanguage, useMessages} from "./desk-language";
 import {Themes} from "./themes";
@@ -30,23 +31,27 @@ import {Reading} from "./reading";
 import {Network} from "./network";
 import {SiteOptions} from "./site-options";
 import {AccountFieldExports} from "./account-field-exports";
+import {AccountMenu} from "./account-menu";
+import {AccountAuthenticator} from "./account-authenticator";
 import {Brand} from "./desk-brand";
 import {DeskIcon} from "./desk-icons";
 import type {DeskIconName} from "./desk-icons";
 import {deskShellMessages} from "./desk-shell-messages";
 import {DeskThemeToggle} from "./desk-theme";
 import {Overview} from "./overview";
+import {AegrailGate} from "./aegrail-gate";
 import type {OverviewDestination} from "./overview";
 
-type View = "overview" | "articles" | "types" | "diagnostics" | "not-found" | "media" | "media-rights" | "trash" | "navigation" | "reading" | "taxonomy" | "mail" | "downloads" | "reviews" | "contributions" | "calendar" | "quality" | "packages" | "seo" | "users" | "writing-guides" | "themes" | "network" | "options";
+type View = "aegrail-gate" | "overview" | "articles" | "types" | "diagnostics" | "not-found" | "media" | "media-rights" | "trash" | "navigation" | "reading" | "taxonomy" | "mail" | "downloads" | "reviews" | "contributions" | "calendar" | "quality" | "packages" | "seo" | "users" | "writing-guides" | "themes" | "network" | "options";
 type NavItem = {view: View; label: keyof typeof workspaceMessages; icon: DeskIconName; show: boolean; open: () => void};
 type NavGroup = {key: string; label: keyof typeof deskShellMessages; items: NavItem[]};
 
-export function Workspace({session, close}: {session: Session; close: (message?: string) => void}) {
+export function Workspace({session, close}: {session: Session; close: (message?: string, notice?: string) => void}) {
   const {locale} = useDeskLanguage();
   const t = useMessages(workspaceMessages);
   const shell = useMessages(deskShellMessages);
   const navID = useId();
+  const menuButton = useRef<HTMLButtonElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [view, setView] = useState<View>(
     () => session.can_operate && publicationEventFromURL() ? "diagnostics" : "articles");
@@ -54,12 +59,14 @@ export function Workspace({session, close}: {session: Session; close: (message?:
   const [items, setItems] = useState<ArticleSummary[]>([]);
   const [next, setNext] = useState("");
   const [target, setTarget] = useState("");
+  const [browsing, setBrowsing] = useState(false);
   const [translationSource, setTranslationSource] = useState<Article | null>(null);
   const nextDraft = useRef(0);
   const [article, setArticle] = useState<Article | null>();
   const [pending, setPending] = useState(true);
   const listRead = useRef<AbortController | null>(null);
   const [searchText, setSearchText] = useState("");
+  const [libraryType, setLibraryType] = useState("");
   const appliedSearch = useRef("");
   const [filtered, setFiltered] = useState(false);
   const [listProblem, setListProblem] = useState<{detail: string; more: boolean}>();
@@ -74,6 +81,9 @@ export function Workspace({session, close}: {session: Session; close: (message?:
   const [dirty, setDirty] = useState(false);
   const [managementBusy, setManagementBusy] = useState(false);
   const canCreate = session.can_edit && (!session.content_id || session.content_id === "00000000-0000-0000-0000-000000000000");
+  const libraryVisible = !target || browsing;
+
+  useEffect(() => { window.scrollTo(0, 0); }, [view, target, libraryVisible]);
 
   const typeRead = useRef(0);
   const loadTypes = async () => {
@@ -92,13 +102,14 @@ export function Workspace({session, close}: {session: Session; close: (message?:
       setTypes(loaded);
     } catch (error) { if (request === typeRead.current) setProblem({detail: errorText(error), action: "types"}); }
   };
-  const loadList = async (after = "") => {
+  const loadList = async (after = "", typeKey = libraryType) => {
     listRead.current?.abort();
     const request = new AbortController();
     listRead.current = request;
     const query = new URLSearchParams();
     const search = appliedSearch.current;
     if (search) query.set("q", search);
+    if (typeKey) query.set("type_key", typeKey);
     if (after) query.set("after", after);
     setPending(true);
     setListProblem(undefined);
@@ -152,7 +163,10 @@ export function Workspace({session, close}: {session: Session; close: (message?:
     void loadList();
   };
   const select = (id: string, source: Article | null = null, redirectPath = "") => {
-    if (view === "articles" && id === target) return;
+    if (view === "articles" && (id === target || article?.content_id === id)) {
+      setBrowsing(false);
+      return;
+    }
     if (!mayLeave()) return;
     // The editor owns its form state after mounting. Clear the old article in
     // the same render that changes its key, including when creating a sibling.
@@ -161,11 +175,11 @@ export function Workspace({session, close}: {session: Session; close: (message?:
     setRedirectPath(redirectPath);
     setOpenReview(view === "reviews");
     setOpenQuality(view === "quality");
-    setDirty(false); setView("articles"); setTranslationSource(source); setTarget(id);
+    setBrowsing(false); setDirty(false); setView("articles"); setTranslationSource(source); setTarget(id);
   };
   const saved = (updated: Article) => {
     setArticle(updated);
-    if (appliedSearch.current) {
+    if (appliedSearch.current || libraryType) {
       void loadList();
       return;
     }
@@ -221,14 +235,15 @@ export function Workspace({session, close}: {session: Session; close: (message?:
       setView("articles");
       setDirty(false);
     }
-    // Another editor may have created or renamed articles while this
-    // workspace was on Media. Choosing the active entry only refreshes
-    // the list, leaving the editor and any unsaved changes in place.
+    // Browsing the library keeps the current draft mounted until another
+    // article is selected and the editor's discard prompt is accepted.
+    setBrowsing(true);
     void loadList();
   };
   const groups: NavGroup[] = [
     {key: "content", label: "Content", items: [
       {view: "articles", label: "Articles", icon: "articles", show: true, open: openArticles},
+      {view: "taxonomy", label: "Categories and tags", icon: "taxonomy", show: session.can_operate, open: () => leave("taxonomy", {target: true})},
       {view: "media", label: "Media", icon: "media", show: session.can_operate, open: () => leave("media")},
       {view: "media-rights", label: "Media rights", icon: "media", show: !session.can_operate && !!session.can_review_media_rights,
         open: () => leave("media-rights")},
@@ -250,10 +265,10 @@ export function Workspace({session, close}: {session: Session; close: (message?:
       {view: "navigation", label: "Navigation", icon: "navigation", show: session.can_operate, open: () => leave("navigation", {target: true})},
       {view: "reading", label: "Reading settings", icon: "reading", show: session.can_operate, open: () => leave("reading", {target: true, notice: true})},
       {view: "options", label: "Site options", icon: "options", show: session.can_operate, open: () => leave("options", {target: true, notice: true})},
-      {view: "taxonomy", label: "Categories and tags", icon: "taxonomy", show: session.can_operate, open: () => leave("taxonomy", {target: true})},
       {view: "themes", label: "Themes", icon: "themes", show: !!session.can_manage_themes, open: () => leave("themes", {target: true, notice: true})},
       {view: "not-found", label: "404 report", icon: "redirects", show: session.can_operate, open: () => leave("not-found", {redirect: true})},
     ]},
+    {key: "security", label: "Security", items: [ {view: "aegrail-gate", label: "Aegrail Gate", icon: "diagnostics", show: session.can_operate && !!session.aegrail_gate, open: () => leave("aegrail-gate", {target: true})} ]},
     {key: "system", label: "System", items: [
       {view: "types", label: "Content types", icon: "types", show: session.can_operate, open: () => leave("types", {target: true})},
       {view: "users", label: "Users", icon: "users", show: session.can_operate, open: () => leave("users", {target: true})},
@@ -265,17 +280,32 @@ export function Workspace({session, close}: {session: Session; close: (message?:
   const openFromOverview = (destination: OverviewDestination) =>
     groups.flatMap(group => group.items).find(item => item.view === destination && item.show)?.open();
   const navButton = (item: NavItem) => <button key={item.view} className="ps-nav-item" type="button"
-    aria-current={view === item.view ? "page" : undefined} onClick={() => { setMenuOpen(false); item.open(); }}>
+    aria-current={view === item.view ? "page" : undefined} onClick={() => {
+      setMenuOpen(false);
+      item.open();
+      if (menuOpen) requestAnimationFrame(() => {
+        const main = document.getElementById("main");
+        if (main) {
+          main.tabIndex = -1;
+          main.focus({preventScroll: true});
+        }
+      });
+    }}>
     <DeskIcon name={item.icon}/><span>{t(item.label)}</span>
   </button>;
   const publicSite = /^https?:\/\//i.test(session.public_origin) ? session.public_origin : "";
   return <>
     <a href="#main" className="ps-skip">{t("Skip to content")}</a>
     <div className="ps-shell">
-      <div className="ps-nav" data-open={menuOpen ? "true" : "false"}>
+      <div className="ps-nav" data-open={menuOpen ? "true" : "false"} onKeyDown={event => {
+        if (menuOpen && event.key === "Escape") {
+          setMenuOpen(false);
+          menuButton.current?.focus();
+        }
+      }}>
         <div className="ps-nav-head">
           <Brand/>
-          <button className="ps-icon-button ps-nav-toggle" type="button" aria-label={shell("Menu")} aria-expanded={menuOpen}
+          <button ref={menuButton} className="ps-icon-button ps-nav-toggle" type="button" aria-label={shell("Menu")} aria-expanded={menuOpen}
             aria-controls={navID} onClick={() => setMenuOpen(open => !open)}>
             <DeskIcon name={menuOpen ? "close" : "menu"}/>
           </button>
@@ -299,19 +329,23 @@ export function Workspace({session, close}: {session: Session; close: (message?:
       <div className="ps-frame">
         <header className="ps-topbar">
           <div className="ps-topbar-tools">
-            {publicSite && <a className="ps-link-button" href={publicSite} target="_blank" rel="noopener noreferrer">
-              {shell("View site")}<DeskIcon name="external" size={15}/>
+            {publicSite && <a className="ps-link-button ps-view-site" href={publicSite} target="_blank" rel="noopener noreferrer"
+              aria-label={shell("View site")} title={shell("View site")}>
+              <span>{shell("View site")}</span><DeskIcon name="external" size={15}/>
             </a>}
             <DeskThemeToggle/>
           </div>
           <div className="ps-account">
-            <span><bdi>{session.username}</bdi></span>
             <DeskLanguageSelect/>
-            <div>
+            <AccountMenu username={session.username}>
               <a href="/api/v1/session/export" download>{t("Export my account")}</a>
               <AccountFieldExports key={`${session.site_id ?? ""}:${session.user_id ?? session.username}`}/>
-            </div>
-            <button className="ps-quiet" type="button" onClick={() => void logout()}>{t("Sign out")}</button>
+              <AccountAuthenticator mayLeave={mayLeave}
+                onEnabled={() => close("", "Authenticator enabled. Sign in with your password and a new code.")} />
+            </AccountMenu>
+            <button className="ps-quiet ps-sign-out" type="button" aria-label={t("Sign out")} title={t("Sign out")} onClick={() => void logout()}>
+              <DeskIcon name="signOut" size={18}/><span>{t("Sign out")}</span>
+            </button>
           </div>
         </header>
     {problem && <p className="ps-notice ps-global-notice" role="alert">{t(problem.action === "types" ? "Could not load content types." : "Could not sign out.")} <span lang="en">{problem.detail}</span></p>}
@@ -320,6 +354,7 @@ export function Workspace({session, close}: {session: Session; close: (message?:
     </p>}
     {view === "overview" ? <Overview session={session} types={types} canCreate={canCreate} onOpenArticle={id => select(id)}
         onNewArticle={() => select(`new:${++nextDraft.current}`)} onNavigate={openFromOverview}/> :
+      view === "aegrail-gate" && session.can_operate && session.aegrail_gate ? <AegrailGate/> :
       view === "reading" && session.can_operate ? <Reading onDirty={setDirty} onBusy={setManagementBusy}/> :
       view === "options" && session.can_operate ? <SiteOptions onDirty={setDirty} onBusy={setManagementBusy}/> :
       view === "network" && session.can_manage_network ? <Network onDirty={setDirty} onBusy={setManagementBusy}/> :
@@ -345,41 +380,27 @@ export function Workspace({session, close}: {session: Session; close: (message?:
         <MediaExpiryReport onOpen={id => select(id)} canEdit={session.can_edit} canPublish={session.can_publish}/>
       </main> : view === "media" ? <Media session={session} onOpen={id => select(id)} onDirty={setDirty} /> : view === "diagnostics" ? <Diagnostics/> : view === "types" ? <main className="ps-main ps-types" id="main">
       <SchemaEditor types={types} onSaved={() => void loadTypes()} onDirty={setDirty} />
-    </main> : null}</div> : <div className="ps-workspace">
-      <aside className="ps-sidebar" aria-label={t("Articles")}>
-        <div className="ps-section-heading"><h2>{t("Articles")}</h2>
-          {canCreate && <button type="button" className="ps-primary" onClick={() => select(`new:${++nextDraft.current}`)}>{t("New article")}</button>}
-        </div>
-        <form role="search" onSubmit={event => { event.preventDefault(); applySearch(searchText); }}>
-          <label>{t("Search drafts")}<input type="search" value={searchText} onChange={event => setSearchText(event.target.value)} /></label>
-          <div className="ps-actions">
-            <button type="submit">{t("Search")}</button>
-            <button type="button" disabled={!filtered && !searchText} onClick={() => { setSearchText(""); applySearch(""); }}>{t("Clear search")}</button>
-          </div>
-        </form>
-        {listProblem && <p role="alert" className="ps-notice">{t(listProblem.more ? "Could not load more articles." : "Could not load articles.")} <span lang="en">{listProblem.detail}</span></p>}
-        <ul>{items.map(item => <li key={item.content_id}>
-          <button className="ps-list-item" aria-current={article?.content_id === item.content_id ? "true" : undefined} type="button" onClick={() => select(item.content_id)}>
-            <strong lang={item.title ? item.locale : undefined}>{item.title || t("Untitled article")}</strong>
-            <span>{item.locale} · {t(item.visibility === "public" ? "Published" : item.visibility === "private" ? "Private" : "Draft")}</span>
-          </button>
-        </li>)}</ul>
-        <p className="ps-muted" role="status">
-          {items.length ? displayedArticleCount(locale, items.length) : !listProblem &&
-            t(pending ? "Loading articles…" : filtered ? "No matching drafts." : "No articles yet.")}
-        </p>
-        {next && <button type="button" disabled={pending} onClick={() => void loadList(next)}>{t("Load more")}</button>}
-      </aside>
-      <main className="ps-main" id="main">
-        {!target ? <section className="ps-empty"><h1>{t("Publishing desk")}</h1><p>{t("Choose an article to edit its draft or manage its publication.")}</p></section> : articleProblem ?
+    </main> : null}</div> : <main className={libraryVisible ? "ps-main ps-articles-workspace" : "ps-main ps-article-edit-workspace"} id="main">
+      {libraryVisible && <ArticleLibrary types={types} items={items} currentID={article?.content_id}
+        next={next} pending={pending} problem={listProblem} filtered={filtered} searchText={searchText} typeKey={libraryType}
+        onText={setSearchText} onSearch={applySearch} onMore={() => void loadList(next)} onOpen={select}
+        canEdit={session.can_edit} publicOrigin={session.public_origin} onRefresh={() => void loadList()}
+        onTrash={session.can_publish ? () => leave("trash", {target:true}) : undefined}
+        onType={key => { setLibraryType(key); void loadList("", key); }}
+        onNew={canCreate ? () => select(`new:${++nextDraft.current}`) : undefined}
+        onReturn={target ? () => setBrowsing(false) : undefined} />}
+      {target && <div hidden={libraryVisible}>
+        {articleProblem ?
           <div className="ps-notice"><p role="alert">{t("Could not load the article.")} <span lang="en">{articleProblem}</span></p>
-            {redirectPath && <button type="button" onClick={() => setArticleAttempt(value => value + 1)}>{t("Retry article")}</button>}
+            <button type="button" onClick={() => setBrowsing(true)}>{t("All articles")}</button>{" "}
+            <button type="button" onClick={() => setArticleAttempt(value => value + 1)}>{t("Retry article")}</button>
           </div> : article === undefined ? <p role="status">{t("Loading article…")}</p> :
           <ArticleEditor key={target} initial={article} types={types} session={session} onSaved={saved} onTrashed={trashed} onDirty={setDirty}
+            onBrowse={() => setBrowsing(true)} onNew={canCreate ? () => select(`new:${++nextDraft.current}`) : undefined}
             redirectPath={redirectPath} onFinishRedirect={() => setRedirectPath("")} openReview={openReview} openQuality={openQuality}
             translationSource={translationSource} onOpen={select} onTranslate={source=>select(`new:${++nextDraft.current}`,source)} />}
-      </main>
-    </div>}
+      </div>}
+    </main>}
       </div>
     </div>
   </>;

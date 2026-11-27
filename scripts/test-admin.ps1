@@ -261,22 +261,21 @@ VALUES ('$siteID', '019ac000-0000-7000-8000-000000000086', 1, now() - interval '
     Invoke-Pressprout @('import','wordpress','discussion','--wxr','/tmp/browser-discussion.xml',
         '--apply','--site-id',$siteID,'--source-key',$discussionMapping.source_key)
 
-    # Old installations accepted this image envelope as opaque extension data.
-    # Create the draft through the operator command, then model the old body.
-    $legacyDraft = @'
-{"site_id":"019ac000-0000-7000-8000-000000000001","type_id":"019ac000-0000-7000-8000-000000000007","content_id":"019ac000-0000-7000-8000-000000000081","owner_id":"019ac000-0000-7000-8000-000000000082","editor_id":"019ac000-0000-7000-8000-000000000082","locale":"en","title":"Legacy image editor fixture","slug":"legacy-image-editor-fixture","body":[]}
+    # Seed a saved image block with extension data the visual controls cannot represent.
+    $imageDraft = @'
+{"site_id":"019ac000-0000-7000-8000-000000000001","type_id":"019ac000-0000-7000-8000-000000000007","content_id":"019ac000-0000-7000-8000-000000000081","owner_id":"019ac000-0000-7000-8000-000000000082","editor_id":"019ac000-0000-7000-8000-000000000082","locale":"en","title":"Field guide illustrations","slug":"field-guide-illustrations","body":[]}
 '@
-    $legacyDraft | docker exec -i $container sh -ec 'cat > /tmp/legacy-image-draft.json'
-    if ($LASTEXITCODE -ne 0) { throw 'Could not write the legacy image fixture input.' }
-    Invoke-Pressprout @('content','create','--file','/tmp/legacy-image-draft.json')
-    $legacyBody = @'
+    $imageDraft | docker exec -i $container sh -ec 'cat > /tmp/image-extension-draft.json'
+    if ($LASTEXITCODE -ne 0) { throw 'Could not write the image fixture input.' }
+    Invoke-Pressprout @('content','create','--file','/tmp/image-extension-draft.json')
+    $imageBody = @'
 UPDATE article_revisions
-SET body=$body${"format":"pressprout.blocks","version":1,"blocks":[{"type":"core.image","version":1,"id":"019ac000-0000-7000-8000-000000000083","attrs":{"vendor":{"decimal":1e-350,"sequence":9007199254740993},"version_id":"019ac000-0000-7000-8000-000000000084"},"legacy_mode":"opaque"},{"id":"019ac000-0000-7000-8000-000000000085","type":"core.paragraph","version":1,"attrs":{"text":"Original paragraph"}}]}$body$
+SET body=$body${"format":"pressprout.blocks","version":1,"blocks":[{"type":"core.image","version":1,"id":"019ac000-0000-7000-8000-000000000083","attrs":{"vendor":{"decimal":1e-350,"sequence":9007199254740993},"version_id":"019ac000-0000-7000-8000-000000000084"},"extension_mode":"opaque"},{"id":"019ac000-0000-7000-8000-000000000085","type":"core.paragraph","version":1,"attrs":{"text":"Original paragraph"}}]}$body$
 WHERE content_id='019ac000-0000-7000-8000-000000000081' AND revision=1
 RETURNING content_id;
 '@
-    $legacyPatched = $legacyBody | docker exec -i $container psql -U postgres -d pressprout_browser -Atq -v ON_ERROR_STOP=1
-    if ($LASTEXITCODE -ne 0 -or $legacyPatched -ne '019ac000-0000-7000-8000-000000000081') { throw 'Could not seed the first revision with the legacy image body.' }
+    $imagePatched = $imageBody | docker exec -i $container psql -U postgres -d pressprout_browser -Atq -v ON_ERROR_STOP=1
+    if ($LASTEXITCODE -ne 0 -or $imagePatched -ne '019ac000-0000-7000-8000-000000000081') { throw 'Could not seed the first revision with the image block with extension data.' }
 
     $env:PRESSPROUT_BROWSER_FIXTURE_CONTAINER = $container
     $env:PRESSPROUT_BROWSER_FIXTURE_SITE = $siteID

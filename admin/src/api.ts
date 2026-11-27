@@ -89,7 +89,7 @@ export interface Session {
   can_manage_themes?: boolean;
   can_manage_network?: boolean;
   site_id?: string; user_id?: string;
-  can_edit: boolean; can_publish: boolean; can_operate: boolean; can_moderate_discussion: boolean;
+  aegrail_gate?: boolean; can_edit: boolean; can_publish: boolean; can_operate: boolean; can_moderate_discussion: boolean;
   can_review_media_rights?: boolean;
   can_review_forms?: boolean;
 }

@@ -112,11 +112,9 @@ export function EditorialCalendar({onOpen, canEdit, canPublish}: {onOpen: (id: s
   const zonedDate = (instant: string) => civilDate(new Date(instant), dayFormat);
   const actionLabel = {publish:"Publish", replace:"Replace live revision", withdraw:"Withdraw"} as const;
 
-  return <section lang={locale} aria-labelledby="calendar-heading">
+  return <main className="ps-main ps-types" id="main" lang={locale} aria-labelledby="calendar-heading">
     <div className="ps-page-heading"><h1 id="calendar-heading">{t("Editorial calendar")}</h1></div>
-    <div lang="en"><EditorialCampaigns onOpen={onOpen} canEdit={canEdit} canPublish={canPublish}
-      onAuthorized={() => setRequest({filters:active})}/></div>
-    <form className="ps-panel" onSubmit={show}>
+    <form className="ps-panel ps-calendar-filters" onSubmit={show}>
       <div className="ps-form-row">
         <label>{t("From")}<input type="date" required value={filters.from} onChange={event => setFilters({...filters, from:event.target.value})}/></label>
         <label>{t("Through")}<input type="date" required min={filters.from} value={filters.through} onChange={event => setFilters({...filters, through:event.target.value})}/></label>
@@ -132,10 +130,13 @@ export function EditorialCalendar({onOpen, canEdit, canPublish}: {onOpen: (id: s
       <label><input type="checkbox" checked={filters.mine} onChange={event => setFilters({...filters, mine:event.target.checked})}/> {t("Only articles I own")}</label>
       <div className="ps-actions">
         <button type="submit" className="ps-primary">{t("Show dates")}</button>
-        <button type="button" disabled={pending || !!problem} onClick={() => changeRange(-1)}>{t("Previous dates")}</button>
-        <button type="button" disabled={pending || !!problem} onClick={() => changeRange(1)}>{t("Next dates")}</button>
       </div>
     </form>
+    <div className="ps-range-navigation ps-actions">
+      <strong><time dateTime={active.from}>{active.from}</time> – <time dateTime={active.through}>{active.through}</time></strong>
+      <button type="button" disabled={pending || !!problem} onClick={() => changeRange(-1)}>{t("Previous dates")}</button>
+      <button type="button" disabled={pending || !!problem} onClick={() => changeRange(1)}>{t("Next dates")}</button>
+    </div>
     {pending && <p role="status">{t("Loading schedules…")}</p>}
     {problem && <p className="ps-notice" role="alert">{isScheduleMessage(problem) ? t(problem) : <span lang="en">{problem}</span>}
       {forbidden && <> {t("Clear the locale filter or contact a site operator if you need access.")}</>}
@@ -153,5 +154,7 @@ export function EditorialCalendar({onOpen, canEdit, canPublish}: {onOpen: (id: s
     </section>)}
     {result.filters === active && result.next && <button type="button" disabled={pending}
       onClick={() => setRequest({filters:active, after:result.next})}>{t("Load more schedules")}</button>}
-  </section>;
+    <div className="ps-calendar-campaigns" lang="en"><EditorialCampaigns onOpen={onOpen} canEdit={canEdit} canPublish={canPublish}
+      onAuthorized={() => setRequest({filters:active})}/></div>
+  </main>;
 }

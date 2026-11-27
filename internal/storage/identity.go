@@ -218,7 +218,7 @@ func (s *Store) advanceAccess(ctx context.Context, tx *sql.Tx, siteID uuid.UUID,
 }
 
 // CreateUserSession stores the digest only if the user's grant and credential
-// still match those verified by the caller.
+// still match those verified by the caller and the account has no TOTP factor.
 func (s *Store) CreateUserSession(ctx context.Context, siteID, userID uuid.UUID, version int64, digest [32]byte, expiresAt time.Time) error {
 	return s.runWrite(ctx, func(tx *sql.Tx) error {
 		// A grant or password may have changed during the expensive password check.
@@ -228,6 +228,9 @@ func (s *Store) CreateUserSession(ctx context.Context, siteID, userID uuid.UUID,
 		}
 		if current != version {
 			return ErrNotFound
+		}
+		if err := s.requireNoUserTOTP(ctx, tx, siteID, userID); err != nil {
+			return err
 		}
 		return s.insertUserSession(ctx, tx, siteID, userID, version, digest, expiresAt)
 	})

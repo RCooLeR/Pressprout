@@ -29,6 +29,7 @@ func usersCommand(output io.Writer) *cli.Command {
 		{"recover", "Replace an account's password and revoke its sessions", true, false},
 		{"recovery-email", "Enroll an operator-verified mailbox or clear recovery for a site account", false, false},
 		{"lookup", "Look up a current account ID by login", false, false},
+		{"authenticator-reset", "Remove a lost authenticator from a verified account and revoke its sessions", false, false},
 	} {
 		flags := []cli.Flag{
 			&cli.StringFlag{Name: "site-id", Usage: "Site UUID", Required: true},
@@ -132,6 +133,12 @@ func runUserCommand(ctx context.Context, c *cli.Command, output io.Writer, withP
 		err = identity.RecoverUser(ctx, siteID, username, password)
 	case "recovery-email":
 		err = store.SetRecoveryEmail(ctx, siteID, strings.ToLower(username), recoveryEmail)
+	case "authenticator-reset":
+		account, err := store.SiteUserCredential(ctx, siteID, strings.ToLower(username))
+		if err != nil {
+			return err
+		}
+		return store.DisableUserTOTP(ctx, siteID, account.UserID, account.Version)
 	case "lookup":
 		normalized := strings.ToLower(username)
 		id, err := store.SiteAccountID(ctx, siteID, normalized)

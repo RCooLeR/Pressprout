@@ -86,6 +86,7 @@ export function Overview({session, types, canCreate, onOpenArticle, onNewArticle
         <h1>{t("Overview")}</h1>
         <p className="ps-muted">{formats.today.format(new Date())} · {t("Times in {zone}", {zone: week.timezone})}</p>
       </div>
+      {canCreate && <button className="ps-primary" type="button" onClick={onNewArticle}>{t("New article")}</button>}
     </div>
 
     <section className="ps-overview-cards" aria-label={t("Needs attention")}>
@@ -147,7 +148,6 @@ export function Overview({session, types, canCreate, onOpenArticle, onNewArticle
         <section className="ps-panel ps-overview-section" aria-labelledby={id + "-actions"}>
           <h2 id={id + "-actions"}>{t("Quick actions")}</h2>
           <div className="ps-overview-actions">
-            {canCreate && <button className="ps-primary" type="button" onClick={onNewArticle}>{t("New article")}</button>}
             <button type="button" onClick={() => onNavigate("calendar")}>{t("Open calendar")}</button>
             {publicSite && <a className="ps-link-button" href={publicSite} target="_blank" rel="noopener noreferrer">
               {publicSite.replace(/^https?:\/\//i, "")}<DeskIcon name="external" size={15}/>

@@ -52,7 +52,7 @@ test("the rich editors keep marks, selection and drafts when the desk language c
       }
       return route.fulfill({json:{items:[], layouts:[]}});
     });
-    const button = name => page.getByRole("button", {name, exact:true});
+    const button = name => page.getByRole("button", {name, exact:true}).last();
     const textbox = name => page.getByRole("textbox", {name, exact:true});
     const language = name => page.getByRole("combobox", {name, exact:true});
     const reads = () => requests.filter(request => request.pathname === path && request.method === "GET").length;
@@ -64,8 +64,11 @@ test("the rich editors keep marks, selection and drafts when the desk language c
     }, {start, end});
     page.setDefaultTimeout(5_000);
     await page.goto("http://desk.localhost/admin/");
-    await page.locator(".ps-sidebar").getByText(article.title, {exact:true}).click();
-    await button("Rich text").click();
+    await page.locator(".ps-article-library").getByText(article.title, {exact:true}).click();
+    assert.equal(await page.getByLabel("Slug", {exact:true}).evaluate(input => input.form.id), "article-draft-form");
+    const structured = page.getByRole("button", {name:"Structured editor", exact:true});
+    if (await structured.isVisible()) await structured.click();
+    await textbox("Rich text").focus();
     const englishEditor = textbox("Rich text");
     await select(englishEditor, 0, 5);
     const bodyElement = await englishEditor.elementHandle();
@@ -172,6 +175,7 @@ test("the rich editors keep marks, selection and drafts when the desk language c
     await heading.getByRole("combobox", {name:"Рівень заголовка", exact:true}).selectOption("5");
     assert.equal(await editHeading.locator("em").textContent(), "Old");
 
+    await page.locator(".ps-insert-menu > summary").click();
     await button("Додати заголовок").click();
     await editHeading.last().click();
     await headingText.fill("First");

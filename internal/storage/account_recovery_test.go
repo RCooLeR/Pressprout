@@ -202,7 +202,8 @@ func TestPasswordRecoveryRestoreContract(t *testing.T) {
 		must(err)
 		account, err := store.SiteUserCredential(ctx, id, "person")
 		must(err)
-		must(store.CreateUserSession(ctx, id, user, account.Version, session, now.Add(time.Hour)))
+		must(store.EnableUserTOTP(ctx, id, user, account.Version, []byte("sealed recovery fixture"), 50))
+		must(store.CreateUserSessionWithTOTP(ctx, id, user, account.Version+1, session, now.Add(time.Hour), 51))
 		must(store.SetRecoveryEmail(ctx, id, "person", "mailbox@example.test"))
 		must(store.RequestPasswordReset(ctx, id, "person", digest, recoveryTestMail(id, "snapshot")))
 	}
@@ -228,6 +229,17 @@ func TestPasswordRecoveryRestoreContract(t *testing.T) {
 		if _, err := store.UserForSession(ctx, id, session, now); !errors.Is(err, ErrNotFound) {
 			t.Fatalf("restored desk session = %v, want ErrNotFound", err)
 		}
+		account, err := store.SiteUserCredential(ctx, id, "person")
+		must(err)
+		sealed, err := store.UserTOTP(ctx, id, account.UserID)
+		must(err)
+		if string(sealed) != "sealed recovery fixture" {
+			t.Fatal("restore lost the sealed TOTP factor")
+		}
+		if err := store.CreateUserSessionWithTOTP(ctx, id, account.UserID, account.Version, session, now.Add(time.Hour), 51); !errors.Is(err, ErrNotFound) {
+			t.Fatalf("restored installation accepted a consumed TOTP counter: %v", err)
+		}
+		must(store.CreateUserSessionWithTOTP(ctx, id, account.UserID, account.Version, session, now.Add(time.Hour), 52))
 		valid, err := store.PasswordResetValid(ctx, id, digest)
 		must(err)
 		if valid {

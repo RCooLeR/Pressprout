@@ -99,45 +99,55 @@ export function ContentPromotionDesk({types, onOpen}: {types: ContentType[]; onO
     }
   };
 
-  return <main className="ps-main" id="main">
-    <h1>Content packages</h1>
+  return <main className="ps-main ps-content-packages" id="main">
+    <div className="ps-page-heading"><div><h1>Content packages</h1>
+      <p className="ps-muted">Move selected article revisions between installations. Review destination changes before applying drafts.</p>
+    </div></div>
     {problem && <p className="ps-notice" role="alert">{problem}</p>}
-    <form onSubmit={event => { event.preventDefault(); void run(exportPackage); }}>
+    <div className="ps-package-workspace">
+    <form className="ps-panel ps-package-export" onSubmit={event => { event.preventDefault(); void run(exportPackage); }}>
       <h2>Export selected revisions</h2>
-      {selections.map((row, index) => <fieldset key={index} disabled={busy}>
-        <label>Source article ID<input required value={row.content_id} onChange={event => updateSelection(index, {content_id: event.target.value})}/></label>
-        <label>Source revision<input required type="number" min={1} value={row.revision} onChange={event => updateSelection(index, {revision: event.target.value})}/></label>
-        <label>Base revision (optional)<input type="number" min={1} value={row.base_revision} onChange={event => updateSelection(index, {base_revision: event.target.value})}/></label>
+      <p className="ps-muted">Choose up to 32 saved revisions. Include a base revision when the destination should compare later source changes.</p>
+      {selections.map((row, index) => <fieldset className="ps-package-selection" key={index} disabled={busy}>
+        <legend>Revision selection {index + 1}</legend>
+        <div className="ps-package-fields">
+        <label className="ps-package-id">Source article ID<input required value={row.content_id} onChange={event => updateSelection(index, {content_id: event.target.value})}/></label>
+        <label className="ps-package-revision">Source revision<input required type="number" min={1} value={row.revision} onChange={event => updateSelection(index, {revision: event.target.value})}/></label>
+        <label className="ps-package-revision">Base revision (optional)<input type="number" min={1} value={row.base_revision} onChange={event => updateSelection(index, {base_revision: event.target.value})}/></label>
+        </div>
         {selections.length > 1 && <button type="button" onClick={() => setSelections(rows => rows.filter((_, i) => i !== index))}>Remove selection</button>}
       </fieldset>)}
       <div className="ps-actions">
         <button type="button" disabled={busy || selections.length >= 32} onClick={() => setSelections(rows => [...rows, emptySelection()])}>Add revision</button>
-        <button type="submit" disabled={busy}>Download package</button>
+        <button className="btn btn-primary" type="submit" disabled={busy}>Download package</button>
       </div>
     </form>
-    <section aria-label="Review destination changes">
+    <section className="ps-panel ps-package-import" aria-label="Review destination changes">
       <h2>Review destination changes</h2>
-      <label>Open package<input type="file" accept=".json,application/json" disabled={busy}
+      <p className="ps-muted">Open a content package, choose destinations, then preview the changes. Applying a package creates or updates drafts.</p>
+      <label className="ps-package-file">Open package<input type="file" accept=".json,application/json" disabled={busy}
         onChange={event => { const file = event.target.files?.[0]; void run(() => choose(file)); }}/></label>
       {artifact && <form onSubmit={event => { event.preventDefault(); void run(preview); }}>
         {targets.map((target, index) => {
           const entry = artifact.entries[index];
           const item = plan?.entries.find(candidate => candidate.source_content_id === entry.content_id);
-          return <fieldset key={entry.content_id} disabled={busy}>
+          return <fieldset className="ps-package-target" key={entry.content_id} disabled={busy}>
             <legend>{entry.document.title} · Revision {entry.revision}</legend>
+            <div className="ps-package-fields">
             <label>Destination type<select required value={target.type_id} onChange={event => updateTarget(index, {type_id: event.target.value})}>
               <option value="">Choose a content type</option>
               {types.map(type => <option key={type.type_id} value={type.type_id}>{type.label}</option>)}
             </select></label>
-            <label>Destination locale<input required value={target.locale} onChange={event => updateTarget(index, {locale: event.target.value})}/></label>
-            <label>Existing article ID (optional)<input value={target.content_id ?? ""} onChange={event => updateTarget(index, {content_id: event.target.value})}/></label>
+            <label className="ps-package-locale">Destination locale<input required value={target.locale} onChange={event => updateTarget(index, {locale: event.target.value})}/></label>
+            <label className="ps-package-id">Existing article ID (optional)<input value={target.content_id ?? ""} onChange={event => updateTarget(index, {content_id: event.target.value})}/></label>
             <label>Proposed public path (optional)<input value={target.path ?? ""} onChange={event => updateTarget(index, {path: event.target.value})}/></label>
-            {item && <>
-              <p>{item.action || "Review needed"}{item.current_revision ? ` · Destination revision ${item.current_revision}` : ""}</p>
+            </div>
+            {item && <section className="ps-package-preview" aria-label={`Changes for ${entry.document.title}`}>
+              <p className="ps-package-outcome">{item.action || "Review needed"}{item.current_revision ? ` · Destination revision ${item.current_revision}` : ""}</p>
               <TransferMappingFields dependencies={item.dependencies} mappings={target.mappings} scope={entry.content_id} locale={target.locale} disabled={busy}
                 onChange={mappings => updateTarget(index, {mappings})}/>
               {item.conflicts?.map(conflict => <p key={conflict} role="alert">{conflict}</p>)}
-              {item.changes?.map(change => <div key={change.path}>
+              {item.changes?.map(change => <div className="ps-package-change" key={change.path}>
                 <p>{change.path} · {[change.source_changed && "Source changed", change.local_changed && "Local changed", change.resolution].filter(Boolean).join(" · ")}</p>
                 {change.source_changed && <label>Choice for {change.path}
                   <select value={target.choices?.[change.path] ?? ""} onChange={event => {
@@ -152,20 +162,21 @@ export function ContentPromotionDesk({types, onOpen}: {types: ContentType[]; onO
                   </select>
                 </label>}
               </div>)}
-            </>}
+            </section>}
           </fieldset>;
         })}
         <div className="ps-actions">
-          <button type="submit" disabled={busy}>Preview package</button>
+          <button className="btn btn-primary" type="submit" disabled={busy}>Preview package</button>
           {plan && !receipt && <button type="button" disabled={busy || !requestID || plan.entries.some(item => item.conflicts?.length)}
             onClick={() => void run(apply)}>Apply drafts</button>}
         </div>
       </form>}
-      {receipt && <div role="status">
+      {receipt && <div className="ps-notice ps-success ps-package-receipt" role="status">
         <p>Package applied to drafts.</p>
         {receipt.entries.map(entry => <button key={entry.content_id} type="button" onClick={() => onOpen(entry.content_id)}>Open draft revision {entry.revision}</button>)}
       </div>}
     </section>
+    </div>
   </main>;
 }
 

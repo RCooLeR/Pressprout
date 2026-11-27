@@ -105,7 +105,7 @@ export function PublicationEvents() {
 
   return <section className="ps-panel ps-publication-events" aria-labelledby="publication-events">
     <h2 id="publication-events">Publication events</h2>
-    <form onSubmit={submission => { submission.preventDefault(); void load(input.trim()); }}>
+    <form className="ps-lookup-form" onSubmit={submission => { submission.preventDefault(); void load(input.trim()); }}>
       <label>Publication event ID<input type="text" required value={input}
         autoCapitalize="none" spellCheck={false} onChange={change => setInput(change.target.value)}/></label>
       <button type="submit">Look up event</button>
@@ -114,26 +114,26 @@ export function PublicationEvents() {
     {problem && <p role="alert" className="ps-notice">{problem}</p>}
     {event && <>
       <dl>
-        <dt>Event ID</dt><dd><code>{event.event_id}</code></dd>
-        <dt>Event</dt><dd><code>{event.event_name}</code></dd>
-        <dt>Article ID</dt><dd><code>{event.content_id}</code></dd>
-        <dt>Revision</dt><dd>{String(event.revision)}</dd>
-        <dt>Publication generation</dt><dd>{String(event.publication_generation)}</dd>
-        <dt>Occurred at</dt><dd><Timestamp value={event.occurred_at}/></dd>
+        <div><dt>Event ID</dt><dd><code>{event.event_id}</code></dd></div>
+        <div><dt>Event</dt><dd><code>{event.event_name}</code></dd></div>
+        <div><dt>Article ID</dt><dd><code>{event.content_id}</code></dd></div>
+        <div><dt>Revision</dt><dd>{String(event.revision)}</dd></div>
+        <div><dt>Publication generation</dt><dd>{String(event.publication_generation)}</dd></div>
+        <div><dt>Occurred at</dt><dd><Timestamp value={event.occurred_at}/></dd></div>
       </dl>
       <div className="ps-actions">
         <button type="button" disabled={busy} onClick={() => void load(event.event_id, undefined, true)}>Refresh event</button>
         <a href={eventURL(event.event_id)}>Permalink</a>
       </div>
       {event.deliveries.length === 0 ? <p>No worker deliveries recorded.</p> :
-        <table><caption>Worker deliveries</caption>
+        <div className="ps-publication-deliveries" role="region" aria-label="Worker deliveries" tabIndex={0}><table><caption>Worker deliveries</caption>
           <thead><tr><th>Consumer</th><th>State</th><th>Attempts</th><th>Delivery time</th><th>Failure reason</th></tr></thead>
           <tbody>{event.deliveries.map(delivery => <tr key={delivery.consumer}>
             <td><code>{delivery.consumer}</code></td><td>{delivery.state}</td><td>{delivery.attempts}</td>
             <td>{deliveryTimestampLabels[delivery.state] ?? "Recorded time"} <Timestamp value={delivery.available_at}/></td>
             <td>{delivery.failure_reason || "—"}</td>
           </tr>)}</tbody>
-        </table>}
+        </table></div>}
       {event.next_after && <button type="button" disabled={busy}
         onClick={() => void load(event.event_id, event.next_after)}>Load more deliveries</button>}
     </>}

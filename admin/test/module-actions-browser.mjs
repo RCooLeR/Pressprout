@@ -50,12 +50,13 @@ test("article module actions run against the published revision and recover from
       return json({items:[],layouts:[]});
     });
     await page.goto(origin+"/admin/");
-    await page.locator(".ps-sidebar").getByText(article.title,{exact:true}).click();
+    await page.locator(".ps-article-library").getByText(article.title,{exact:true}).click();
     await page.getByRole("textbox",{name:/^Title$|^Назва$/}).waitFor();
     return page;
   }
   try {
     const page = await open("en-US");
+    await page.locator(".ps-article-tools > summary").click();
     const summary = page.locator("summary").getByText("Module actions",{exact:true});
     await summary.waitFor();
     assert.deepEqual(catalogLoads,[]);
@@ -114,6 +115,7 @@ test("article module actions run against the published revision and recover from
     catalogStatus = 200;
     actions = [];
     const uk = await open("uk-UA");
+    await uk.locator(".ps-article-tools > summary").click();
     await uk.getByText("Дії модулів",{exact:true}).click();
     await uk.getByText("Для цієї опублікованої редакції немає доступних дій модулів.",{exact:true}).waitFor();
 

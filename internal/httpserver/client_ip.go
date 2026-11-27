@@ -103,3 +103,11 @@ func (proxies TrustedProxies) forwarded(peer netip.Addr, lines []string) netip.A
 	}
 	return current
 }
+
+// ResolveClientIP applies the configured trusted-proxy chain to any request.
+// It always starts with the transport peer and leaves the request untouched.
+// Optional inbound protection uses it for GET traffic as well as POST handlers.
+func (proxies TrustedProxies) ResolveClientIP(r *http.Request) netip.Addr {
+	peer := ClientIP(&http.Request{RemoteAddr: r.RemoteAddr})
+	return proxies.forwarded(peer, r.Header.Values("X-Forwarded-For"))
+}

@@ -113,7 +113,7 @@ export function Redirects({articleID, version, locale, canonicalPath, canOperate
       </>}
       <form onSubmit={event => void submit(event)}>
         <label>Redirect path<input ref={input} value={path} onChange={event => setPath(event.target.value)} readOnly={editing} disabled={disabled}
-          placeholder={canOperate ? "/legacy-guide" : `/${locale}/old-article`} maxLength={1536} required /></label>
+          placeholder={canOperate ? "/previous-guide" : `/${locale}/old-article`} maxLength={1536} required /></label>
         <label>Redirect status<select aria-label="Redirect status" value={status} disabled={disabled} onChange={event => setStatus(Number(event.target.value))}>
           {statuses.map(([code, label]) => <option key={code} value={code}>{label}</option>)}
         </select></label>

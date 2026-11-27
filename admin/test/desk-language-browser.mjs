@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
-import {readFile} from "node:fs/promises";
 import test from "node:test";
 import {fileURLToPath} from "node:url";
 import {build} from "esbuild";
+import {deskSassPlugin} from "../styles.mjs";
 import {chromium} from "playwright";
 
 test("the publishing desk switches interface language without changing the current draft or grants", {timeout:60_000}, async () => {
@@ -10,7 +10,9 @@ test("the publishing desk switches interface language without changing the curre
     entryPoints:[fileURLToPath(new URL("../src/main.tsx", import.meta.url))],
     bundle:true, platform:"browser", format:"esm", write:false, jsx:"automatic",
   });
-  const css = await readFile(new URL("../admin.css", import.meta.url), "utf8");
+  const {outputFiles:styles} = await build({absWorkingDir:fileURLToPath(new URL("../",import.meta.url)),
+    entryPoints:["styles/desk.scss"],plugins:[deskSassPlugin()],bundle:true,write:false,external:["/admin/*"]});
+  const css = styles[0].text;
   const origin = "http://desk.localhost";
   const id = number => `00000000-0000-4000-8000-${String(number).padStart(12, "0")}`;
   const type = {type_id:id(9), key:"article", label:"Article"};
@@ -97,7 +99,7 @@ test("the publishing desk switches interface language without changing the curre
     const button = (page, name) => page.getByRole("button", {name, exact:true});
     const field = (page, name) => page.getByLabel(name, {exact:true});
     const selectLanguage = (page, name) => page.getByRole("combobox", {name, exact:true});
-    const status = (page, text) => page.locator(".ps-sidebar").getByRole("status").filter({hasText:text});
+    const status = (page, text) => page.locator(".ps-article-library").getByRole("status").filter({hasText:text});
     const language = page => page.locator("html").getAttribute("lang");
     const translator = await openDesk("translator", "uk-UA", {width:320, height:860});
     await status(translator, "Показано 1 статтю").waitFor();
@@ -105,12 +107,12 @@ test("the publishing desk switches interface language without changing the curre
     assert.equal(await button(translator, "Нова стаття").count(), 0);
     assert.equal(await button(translator, "Кошик").count(), 0);
     assert.equal(await button(translator, "Діагностика").count(), 0);
-    assert.equal(await translator.locator(".ps-sidebar li").count(), 1);
-    assert.equal(await translator.locator(".ps-sidebar strong").getAttribute("lang"), "uk");
+    assert.equal(await translator.locator(".ps-article-library tbody tr").count(), 1);
+    assert.equal(await translator.locator(".ps-article-library strong").getAttribute("lang"), "uk");
     assert.equal(await translator.locator(".ps-topbar").evaluate(header => header.scrollWidth <= header.clientWidth + 1), true);
-    await translator.locator(".ps-sidebar").getByText(article.title, {exact:true}).click();
+    await translator.locator(".ps-article-library").getByText(article.title, {exact:true}).click();
     const title = field(translator, "Назва");
-    const paragraph = field(translator, "Текст абзацу");
+    const paragraph = field(translator, "Текст матеріалу");
     const originalExcerpt = field(translator, "Уривок (необов’язково)");
     assert.equal(await originalExcerpt.inputValue(), "Початковий уривок.");
     assert.equal(await originalExcerpt.getAttribute("lang"), "uk");
@@ -118,25 +120,27 @@ test("the publishing desk switches interface language without changing the curre
     await originalExcerpt.fill(excerptText);
     await title.fill("Оновлені новини");
     await paragraph.fill("Оновлений абзац.");
-    assert.equal(await translator.getByRole("heading", {name:article.title, exact:true}).locator("[lang]").getAttribute("lang"), "uk");
+    assert.equal(await title.getAttribute("lang"), "uk");
     assert.equal(await field(translator, "Мова матеріалу").count(), 0);
-    await field(translator, "Пошук чернеток").fill("Новини");
+    await button(translator, "Усі статті").click();
+    await field(translator, "Пошук статей").fill("Новини");
     await button(translator, "Шукати").click();
     await searchStarted;
     await status(translator, "Завантаження статей…").waitFor();
     await selectLanguage(translator, "Мова інтерфейсу").selectOption("en");
     await status(translator, "Loading articles…").waitFor();
     assert.equal(await language(translator), "en");
-    assert.equal(await field(translator, "Search drafts").inputValue(), "Новини");
-    assert.equal(await field(translator, "Title").inputValue(), "Оновлені новини");
-    assert.equal(await field(translator, "Title").getAttribute("lang"), "uk");
-    assert.equal(await field(translator, "Paragraph text").inputValue(), "Оновлений абзац.");
-    assert.equal(await field(translator, "Paragraph text").getAttribute("lang"), "uk");
-    const excerpt = field(translator, "Excerpt (optional)");
-    assert.equal(await excerpt.inputValue(), excerptText);
+    assert.equal(await field(translator, "Search articles").inputValue(), "Новини");
     releaseSearch();
     await status(translator, "Showing 1 article").waitFor();
-    assert.equal(await translator.locator(".ps-sidebar button[aria-current]").count(), 1);
+    assert.equal(await translator.locator(".ps-article-library button[aria-current]").count(), 1);
+    await button(translator, "Return to editor").click();
+    assert.equal(await field(translator, "Title").inputValue(), "Оновлені новини");
+    assert.equal(await field(translator, "Title").getAttribute("lang"), "uk");
+    assert.equal(await field(translator, "Article body").innerText(), "Оновлений абзац.");
+    assert.equal(await field(translator, "Article body").getAttribute("lang"), "uk");
+    const excerpt = field(translator, "Excerpt (optional)");
+    assert.equal(await excerpt.inputValue(), excerptText);
     const received = requests.filter(({role, path}) => role === "translator" &&
       [contentPath, articlePath, "/api/v1/session", "/api/v1/types"].includes(path)).map(({path, query}) => `${path}?${query}`);
     const expected = ["/api/v1/session?", "/api/v1/types?limit=100", `${contentPath}?`, `${articlePath}?`,
@@ -156,7 +160,7 @@ test("the publishing desk switches interface language without changing the curre
     await translator.reload();
     await status(translator, "Showing 1 article").waitFor();
     assert.equal(await language(translator), "en");
-    await translator.locator(".ps-sidebar").getByText("Оновлені новини", {exact:true}).click();
+    await translator.locator(".ps-article-library").getByText("Оновлені новини", {exact:true}).click();
     assert.equal(await excerpt.inputValue(), excerptText);
     await excerpt.fill("я".repeat(8193));
     assert.equal(await excerpt.evaluate(input => input.validationMessage), "Use at most 16384 UTF-8 bytes.");
@@ -170,6 +174,7 @@ test("the publishing desk switches interface language without changing the curre
     const {excerpt:previousExcerpt, ...clearedBody} = writes[0].changes.body;
     assert.deepEqual(writes[1].changes.body, clearedBody);
     await selectLanguage(translator, "Interface language").selectOption("auto");
+    await button(translator, "Усі статті").click();
     await status(translator, "Показано 1 статтю").waitFor();
 
     const publisher = await openDesk("publisher", "fr-FR", {width:320, height:860});
@@ -183,7 +188,7 @@ test("the publishing desk switches interface language without changing the curre
     await button(publisher, "Завантажити ще").click();
     await status(publisher, "Показано 5 статей").waitFor();
     assert.equal(await button(publisher, "Завантажити ще").count(), 0);
-    await publisher.locator(".ps-sidebar").getByText("Fourth edition", {exact:true}).click();
+    await publisher.locator(".ps-article-library").getByText("Fourth edition", {exact:true}).click();
     const legacyJSON = field(publisher, "Текст статті у форматі JSON");
     assert.deepEqual(JSON.parse(await legacyJSON.inputValue()), legacyBody);
     assert.equal(await field(publisher, "Уривок (необов’язково)").count(), 0);
@@ -192,13 +197,13 @@ test("the publishing desk switches interface language without changing the curre
     await publisher.getByText("Чернетку збережено.", {exact:true}).waitFor();
     assert.equal(writes.length, 3);
     assert.deepEqual(writes[2].changes.body, legacyBody);
-    const englishTitle = publisher.locator(".ps-sidebar").getByText(articles[1].title, {exact:true});
+    await button(publisher, "Усі статті").click();
+    const englishTitle = publisher.locator(".ps-article-library").getByText(articles[1].title, {exact:true});
     assert.equal(await englishTitle.getAttribute("lang"), "en");
     await englishTitle.click();
     assert.equal(await field(publisher, "Назва").inputValue(), articles[1].title);
     assert.equal(await field(publisher, "Назва").getAttribute("lang"), "en");
-    const englishHeading = publisher.getByRole("heading", {name:articles[1].title, exact:true}).locator("[lang]");
-    assert.equal(await englishHeading.getAttribute("lang"), "en");
+    await publisher.getByRole("heading", {name:"Редагувати статтю", exact:true}).waitFor();
 
     const reads = path => requests.filter(request => request.role === "publisher" && request.path === path && request.method === "GET");
     const due = "2026-11-01T01:30";

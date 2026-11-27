@@ -1,3 +1,4 @@
+import {auditExpandedLayout} from "./expanded-layout.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import {fileURLToPath} from "node:url";
@@ -98,6 +99,7 @@ test("site options preserve nested values across locale and version conflicts", 
     await button("Review latest saved options").click();
     const latest = page.getByRole("region",{name:"Latest saved options",exact:true});
     assert.equal(await latest.getByLabel("Contact name",{exact:true}).inputValue(),"Newer remote name");
+    await auditExpandedLayout(page, "Options nested values and conflict review");
     await button("Keep my edits").click();
     await button("Save options").click();
     await page.getByRole("status").filter({hasText:"Options saved."}).waitFor();

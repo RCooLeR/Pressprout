@@ -5,23 +5,43 @@ permissions:
 jobs:
   unit:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Pressprout
     steps:
       - uses: actions/checkout@v7
+        with:
+          path: Pressprout
+      - uses: actions/checkout@v7
+        with:
+          repository: RCooLeR/web-kit
+          ref: 38200cbea1239f0b6b199f93a717c52e621b04ff
+          path: web-kit
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: web-kit/.nvmrc
+          cache: npm
+          cache-dependency-path: web-kit/package-lock.json
+      - name: Build the pinned shared web packages
+        working-directory: web-kit
+        run: |
+          npm ci
+          npm run build
       - uses: actions/setup-node@v7
         with:
           node-version: '26.x'
           cache: npm
-          cache-dependency-path: admin/package-lock.json
+          cache-dependency-path: Pressprout/admin/package-lock.json
       - name: Verify the bundled admin
         run: |
           npm ci --prefix admin
           npm test --prefix admin
           npm run build --prefix admin
-          git ls-files --error-unmatch admin/dist/admin.js
+          git ls-files --error-unmatch admin/dist/admin.js admin/dist/admin.css
           test -z "$(git status --porcelain --untracked-files=all -- admin/dist)"
       - uses: actions/setup-go@v7
         with:
-          go-version-file: go.mod
+          go-version-file: Pressprout/go.mod
       - run: go vet ./...
       - run: go test -race ./...
   databases:

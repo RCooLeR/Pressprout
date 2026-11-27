@@ -81,7 +81,7 @@ test("field edit roles preserve protected nested values while allowing edits to 
     };
     const field = (page, name) => page.getByLabel(name, {exact:true});
     const button = (page, name) => page.getByRole("button", {name, exact:true});
-    const openArticle = page => page.locator(".ps-sidebar").getByText(article.title, {exact:true}).click();
+    const openArticle = page => page.locator(".ps-article-library").getByText(article.title, {exact:true}).click();
 
     const operator = await open("admin");
     await button(operator, "Content types").click();

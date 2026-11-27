@@ -61,7 +61,7 @@ test("a saved article analyzes primary and related focus groups separately and r
     const page = await context.newPage();
     page.setDefaultTimeout(5000);
     await page.goto(origin + "/admin/");
-    await page.locator(".ps-sidebar").getByText(article.title, {exact:true}).click();
+    await page.locator(".ps-article-library").getByText(article.title, {exact:true}).click();
     return page;
   }
   try {
@@ -74,8 +74,8 @@ test("a saved article analyzes primary and related focus groups separately and r
     await page.getByText("SEO focus phrases", {exact:true}).waitFor();
     await page.getByText("SEO readability", {exact:true}).click();
     const analysis = page.getByRole("region",{name:"SEO readability",exact:true});
-    const paragraph = field("Paragraph text");
-    const original = await paragraph.inputValue();
+    const paragraph = field("Article body");
+    const original = await paragraph.innerText();
     const longSentence = "П’ять ранків проф. Іван і редакція " + "збирали насіння для нового саду ".repeat(22).trim() + ".";
     const lengthy = longSentence + " Пʼять ранків ішов дощ. П'ять ранків було хмарно.";
     const finding = (region, label) => region.locator("dl > div").filter({has:page.getByText(label,{exact:true})});
@@ -94,7 +94,7 @@ test("a saved article analyzes primary and related focus groups separately and r
     const translatedAnalysis = page.getByRole("region",{name:"Читабельність тексту",exact:true});
     await translatedAnalysis.getByText("Довгі абзаци (понад 100 слів)",{exact:true}).waitFor();
     assert.equal(await translatedAnalysis.locator("strong").textContent(),"п'ять ранків");
-    await page.getByRole("textbox",{name:"Текст абзацу",exact:true}).fill(original);
+    await page.getByRole("textbox",{name:"Текст матеріалу",exact:true}).fill(original);
     assert.equal(await translatedAnalysis.locator("q").count(),0);
     await page.getByRole("combobox",{name:"Мова інтерфейсу",exact:true}).selectOption("en");
     assert.deepEqual(reads, []);
@@ -121,9 +121,12 @@ test("a saved article analyzes primary and related focus groups separately and r
     await group("Related phrase 2").getByRole("textbox", {name:"Variant 1"}).fill("дощова вода");
     assert.equal(await button("Save focus phrases").isEnabled(), true);
     await page.getByText("No article override. The site default is outside this analysis.", {exact:true}).waitFor();
-    await page.getByText("Search and social metadata", {exact:true}).click();
+    await page.getByRole("navigation", {name:"Search and social metadata"}).getByRole("button", {name:"General"}).click();
     await field("Search title").fill("М’якої води");
     await field("Search description").fill("М’яка вода у статті");
+    const snippet = group("Search preview");
+    assert.equal(await snippet.locator("strong").innerText(), "М’якої води");
+    assert.equal(await snippet.locator("p").innerText(), "М’яка вода у статті");
     assert.equal(await count("Primary phrase", "Search title override").innerText(), "1");
     assert.equal(await count("Primary phrase", "Search description override").innerText(), "1");
     assert.equal(await count("Related phrase 2", "Search title override").innerText(), "0");

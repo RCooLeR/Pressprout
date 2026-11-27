@@ -200,7 +200,8 @@ func (s *Store) ConsumePasswordReset(ctx context.Context, siteID uuid.UUID, dige
 }
 
 // ClearRestoredAccountAccess invalidates copied sessions, their preview links,
-// and recovery enrollments for every site in a restored database. The guard
+// and recovery enrollments for every site in a restored database. Confirmed
+// authenticator factors and their replay counters survive. The guard
 // keeps a retry safe and prevents the scrub from running on a live installation.
 func (s *Store) ClearRestoredAccountAccess(ctx context.Context) error {
 	return s.runWrite(ctx, func(tx *sql.Tx) error {

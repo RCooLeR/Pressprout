@@ -16,9 +16,11 @@ func configuredFederatedLogin(path string, admin *url.URL) (httpapi.FederatedPro
 		return nil, nil
 	}
 	var config struct {
-		Issuer     string `json:"issuer"`
-		ClientID   string `json:"client_id"`
-		SecretFile string `json:"client_secret_file"`
+		Issuer          string   `json:"issuer"`
+		ClientID        string   `json:"client_id"`
+		SecretFile      string   `json:"client_secret_file"`
+		RequiredACR     string   `json:"required_acr"`
+		SocialProviders []string `json:"social_providers"`
 	}
 	raw, err := readBoundedTextFile(path, 16<<10)
 	if err != nil || json.Unmarshal([]byte(raw), &config, json.RejectUnknownMembers(true)) != nil || config.SecretFile == "" {
@@ -33,8 +35,21 @@ func configuredFederatedLogin(path string, admin *url.URL) (httpapi.FederatedPro
 	}
 	// The callback always belongs to this desk. An inbound request cannot
 	// influence the issuer, client or redirect address used during exchange.
-	provider, err := federation.NewLazyProvider(federation.Config{Issuer: config.Issuer, ClientID: config.ClientID,
-		ClientSecret: strings.TrimRight(secret, "\r\n"), RedirectURI: admin.JoinPath(httpapi.FederationCallbackPath).String()})
+	settings := federation.Config{
+		Issuer:       config.Issuer,
+		ClientID:     config.ClientID,
+		ClientSecret: strings.TrimRight(secret, "\r\n"),
+		RedirectURI:  admin.JoinPath(httpapi.FederationCallbackPath).String(),
+		RequiredACR:  config.RequiredACR,
+	}
+	if len(config.SocialProviders) != 0 {
+		provider, err := federation.NewBrokeredProvider(settings, config.SocialProviders)
+		if err != nil {
+			return nil, err
+		}
+		return provider, nil
+	}
+	provider, err := federation.NewLazyProvider(settings)
 	if err != nil {
 		return nil, err
 	}

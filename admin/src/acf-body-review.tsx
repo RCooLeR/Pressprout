@@ -238,7 +238,7 @@ export function ACFBodyReviewPanel({article, body, disabled, apply, onStale}: {
     {current && proposal && proposal.blocks > 0 && <section aria-label={t("Proposed ACF blocks")}>
       <p>{editableBlockCount(locale,proposal.blocks)}</p>
       {!!review?.plain_headings && <p className="ps-muted">{t("Whole-heading bold styling is converted to native headings. Other text emphasis is preserved.")}</p>}
-      <BlocksEditor value={proposal.visible} change={() => {}} disabled referenceScope={article.content_id}
+      <BlocksEditor preferStructured value={proposal.visible} change={() => {}} disabled referenceScope={article.content_id}
         locale={article.locale} savedOpaque={noOpaqueBlocks}/>
       <button type="button" disabled={disabled || busy} onClick={() => {
         apply(proposal.body);

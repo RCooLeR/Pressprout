@@ -18,6 +18,8 @@ function Invoke-InstalledBrowserScenario([string]$Scenario) {
 
     $init = @('site','init','--username','first-operator','--password-file')
     $installation = (Invoke-Pressprout ($init + '/tmp/browser.password')) | ConvertFrom-Json
+    $env:PRESSPROUT_BROWSER_FIXTURE_CONTAINER = $container
+    $env:PRESSPROUT_BROWSER_FIXTURE_SITE = $installation.site_id
     switch ($Scenario) {
         'reading' {
             Invoke-Pressprout @('user','create','--site-id',$installation.site_id,'--username','first-site-editor',

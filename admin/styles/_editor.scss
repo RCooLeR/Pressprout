@@ -1,0 +1,323 @@
+@use "bootstrap/scss/bootstrap" as bs;
+
+// The classic editing workspace starts at the navigation rail.
+.ps-admin .ps-article-edit-workspace {
+  max-width: none;
+  padding: 1rem var(--ps-workspace-gutter) 2rem;
+}
+
+.ps-admin .ps-article-editor {
+  .ps-editor-heading {
+    margin: 0 0 1rem;
+    gap: .5rem;
+  }
+
+  .ps-editor-heading-actions, .ps-article-permalink, .ps-permalink-slug {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .5rem;
+  }
+
+  .ps-editor-heading h1 {
+    font-size: clamp(1.35rem, 1.6vw, 1.65rem);
+    font-weight: 600;
+    letter-spacing: -.02em;
+  }
+
+  .ps-editor-heading button {
+    padding: .25rem .65rem;
+    font-size: .85rem;
+    color: var(--ps-green);
+  }
+
+  .ps-editor-quick-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .35rem;
+  }
+  .ps-publish-shortcut { display: none; }
+  .ps-editor-metaboxes { display: flex; flex-direction: column; gap: .65rem; }
+  .ps-editor-workflow {
+    display: flex; flex-wrap: wrap; align-items: flex-start; gap: .75rem;
+    > section { min-width: 0; flex: 1 1 40rem; }
+  }
+  .ps-revision-selectors, form.ps-discussion-policy {
+    display: flex; flex-flow: row wrap; align-items: end; gap: .5rem .75rem;
+    margin-block: .65rem;
+    > label { flex: 0 1 22rem; min-width: 0; }
+    > button { align-self: end; }
+  }
+  .ps-discussion-filter { max-inline-size: 22rem; }
+  .ps-article-tools-content {
+    display: flex; flex-wrap: wrap; align-items: flex-start; gap: 1rem;
+    > div { display: flex; flex: 1 1 32rem; flex-direction: column; gap: .85rem; min-width: 0; }
+    label { max-inline-size: 32rem; }
+  }
+  .ps-editor-translation { flex-basis: 100%; }
+
+  .ps-editor-layout {
+    --ps-editor-gutter: clamp(1rem, 1.2vw, 1.5rem);
+    --ps-document-width: clamp(17rem, 21vw, 20.5rem);
+    display: flow-root;
+  }
+
+  // The sidebar can continue beside SEO or reviews without delaying either column.
+  // Source order keeps Publish directly after the draft on a stacked screen.
+  .ps-editor-main, .ps-editor-supplement {
+    float: inline-start;
+    width: calc(100% - var(--ps-document-width) - var(--ps-editor-gutter));
+    min-width: 0;
+  }
+  .ps-editor-supplement { clear: inline-start; margin-block-start: .875rem; }
+
+  .ps-edit-form, .ps-editor-supplement {
+    display: flex;
+    flex-direction: column;
+    gap: .875rem;
+  }
+
+  .ps-writing-column {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .ps-document-sidebar {
+    float: inline-end;
+    width: var(--ps-document-width);
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .ps-article-title label {
+    @include bs.visually-hidden();
+  }
+
+  .ps-article-title textarea {
+    field-sizing: content;
+    width: 100%;
+    max-height: none;
+    resize: none;
+    margin: 0;
+    overflow-wrap: anywhere;
+    border: 1px solid var(--ps-control);
+    border-radius: .25rem;
+    background: var(--ps-paper);
+    padding: .4rem .65rem;
+    font-size: clamp(1.15rem, 1.25vw, 1.4rem);
+    font-weight: 500;
+    line-height: 1.35;
+  }
+
+  .ps-article-permalink {
+    margin: .35rem 0 1.15rem;
+    gap: .35rem .55rem;
+    font-size: .83rem;
+  }
+
+  .ps-permalink-label { font-weight: 600; }
+  .ps-permalink-url { overflow-wrap: anywhere; }
+  .ps-permalink-slug { font-weight: 500; color: var(--ps-muted); }
+  .ps-permalink-slug input {
+    width: 13em;
+    max-width: 100%;
+    padding: .12rem .45rem;
+    margin: 0;
+    font-size: inherit;
+  }
+
+  .ps-block-editor { border: 0; padding: 0; margin: 0; }
+  .ps-writing-column .ps-block { min-width: 0; }
+  .ps-writing-column .rich-editor > div { display: flex; flex-direction: column; }
+  .rich-editor-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .15rem;
+    order: -1;
+    margin: 0;
+    padding: .3rem .45rem;
+    border-bottom: 1px solid var(--ps-border);
+    background: var(--ps-rail);
+  }
+
+  .ps-metabox, .ps-document-sidebar > .ps-panel {
+    --ps-box-padding: .85rem;
+    border: 1px solid var(--ps-border);
+    border-radius: .25rem;
+    background: var(--ps-paper);
+    color: var(--ps-ink);
+    padding: var(--ps-box-padding);
+    min-width: 0;
+    margin: 0;
+  }
+
+  .ps-metabox > summary, .ps-document-sidebar > aside > h2 {
+    margin: calc(-1 * var(--ps-box-padding)) calc(-1 * var(--ps-box-padding)) var(--ps-box-padding);
+    padding: .55rem var(--ps-box-padding);
+    border-bottom: 1px solid var(--ps-border);
+    color: var(--ps-ink);
+    font-size: .92rem;
+    font-weight: 650;
+    line-height: 1.4;
+  }
+
+  details.ps-metabox:not([open]) {
+    padding: 0;
+    > summary { margin: 0; border: 0; }
+  }
+
+  .ps-document-sidebar .ps-panel {
+    width: 100%;
+    font-size: .875rem;
+  }
+  .ps-document-sidebar .ps-form-row { display: flex; flex-direction: column; align-items: stretch; }
+  .ps-document-sidebar .ps-form-row > * { flex: none; }
+  .ps-document-sidebar :is(input:not([type="checkbox"]), select, textarea) {
+    max-width: 100%;
+    font-size: .875rem;
+    padding-block: .32rem;
+  }
+  .ps-document-sidebar button { padding: .29rem .62rem; font-size: .84rem; }
+  .ps-document-sidebar label { line-height: 1.4; }
+  .ps-document-sidebar > :is(.ps-publish-box, .ps-featured-box) { padding: 0; }
+  .ps-sidebar-disclosure {
+    > summary {
+      padding: .55rem var(--ps-box-padding);
+      color: var(--ps-ink);
+      h2 { display: inline; margin: 0; font-size: .92rem; font-weight: 650; }
+    }
+    &[open] > summary { border-bottom: 1px solid var(--ps-border); }
+  }
+  .ps-publish-body, .ps-featured-content { padding: var(--ps-box-padding); }
+  .ps-publish-body { display: flex; flex-direction: column; gap: .55rem; }
+  .ps-publish-status { display: flex; flex-wrap: wrap; gap: .35rem .6rem; align-items: baseline; }
+  .ps-publish-options, .ps-publish-revisions {
+    font-size: .82rem;
+    > summary { font-weight: 550; }
+    &[open] > summary { margin-bottom: .4rem; }
+  }
+  .ps-publish-options .ps-checkbox { display: flex; align-items: baseline; gap: .4rem; }
+  .ps-publish-preview { display: flex; flex-wrap: wrap; gap: .2rem .6rem; }
+  .ps-publish-revisions dl { margin: 0; }
+  .ps-publish-revisions dl > div { display: flex; justify-content: space-between; padding: .2rem 0; gap: .5rem; }
+  .ps-publish-revisions dd { margin: 0; }
+  .ps-publish-footer {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: .65rem var(--ps-box-padding);
+    gap: .5rem;
+    border-top: 1px solid var(--ps-border);
+    background: var(--ps-rail);
+    > .ps-primary { flex: 0 0 auto; margin-inline-start: auto; }
+  }
+  .ps-publish-removals {
+    display: flex; flex: 1 1 0; flex-wrap: wrap; min-width: 0; gap: .15rem .75rem;
+    button { padding: .25rem 0; border: 0; background: transparent; text-decoration: underline; }
+  }
+  .ps-calculated-fields h2 { font-size: .95rem; }
+  .ps-calculated-fields label { margin-top: .6rem; font-size: .85rem; }
+  .ps-calculated-fields input[type="number"] { width: 18ch; max-width: 100%; }
+  .ps-publish-status strong { color: var(--ps-green); }
+  .ps-publish-draft-actions {
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    button { min-width: 0; line-height: 1.35; white-space: normal; }
+    button:first-child:not(:only-child) { flex: 0 0 auto; max-width: 50%; }
+  }
+  .ps-publish-box form { gap: .55rem; }
+  .ps-document-sidebar details > summary { font-weight: 600; }
+  .ps-editor-main > .ps-panel:has(> [lang] > details:only-child) { padding: .65rem .85rem; }
+
+  @include bs.media-breakpoint-down(lg) {
+    .ps-editor-layout { display: flex; flex-direction: column; gap: .875rem; }
+    .ps-publish-shortcut {
+      display: inline-flex;
+      padding: .22rem .5rem;
+      border: 1px solid var(--ps-border);
+      border-radius: .25rem;
+      color: var(--ps-green);
+      text-decoration: none;
+      font-size: .85rem;
+    }
+    .ps-editor-main, .ps-document-sidebar, .ps-editor-supplement { float: none; width: 100%; margin-block-start: 0; }
+  }
+}
+
+@supports not (field-sizing: content) {
+  @media (max-width: 45rem) {
+    .ps-admin .ps-article-title textarea { min-height: 3lh; }
+  }
+}
+
+.ps-admin {
+  .rich-editor-toolbar .ps-format-button {
+    font-size: .9rem;
+    min-width: 2rem;
+    min-height: 2rem;
+    padding: .2rem .4rem;
+    border-color: transparent;
+    background: transparent;
+    color: var(--ps-ink);
+    font-weight: 500;
+  }
+  .rich-editor-toolbar .ps-format-button:hover {
+    background: var(--ps-soft);
+  }
+  .rich-editor-toolbar .ps-format-button[aria-pressed=true] {
+    background: var(--ps-soft);
+    border-color: var(--ps-green);
+    color: var(--ps-green);
+  }
+}
+
+.ps-format-button {
+  &[data-mark=bold] {
+    font-weight: 800!important;
+  }
+  &[data-mark=italic] {
+    font-style: italic;
+  }
+  &[data-mark=strike] {
+    text-decoration: line-through;
+  }
+}
+
+.rich-editor-input {
+  &[data-placeholder]:has(>p:only-child>br.ProseMirror-trailingBreak:only-child)::before {
+    content: attr(data-placeholder);
+    color: var(--ps-muted);
+    opacity: .6;
+    pointer-events: none;
+    float: left;
+    height: 0;
+  }
+}
+// Expanded article tools keep diagnostic tables readable without widening the page.
+.ps-article-editor {
+  .ps-article-tools .ps-trace table {
+    display: block;
+    inline-size: 100%;
+    max-inline-size: 100%;
+    overflow-x: auto;
+    table-layout: auto;
+
+    th,
+    td {
+      white-space: nowrap;
+      overflow-wrap: normal;
+    }
+  }
+
+  // The disclosure summary already supplies the visible custom-field heading.
+  .ps-fields-box > section > h3:not(:focus) {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

@@ -131,6 +131,13 @@ export function Network({onDirty,onBusy}:{onDirty:(value:boolean)=>void; onBusy:
   const publicLink = draft && safeOrigin(draft.public_origin);
   const deskLink = draft && safeOrigin(draft.desk_origin);
   const distinct = !publicLink || !deskLink || publicLink !== deskLink;
+  const editorForm = useRef<HTMLFormElement>(null);
+  const editingAddress = draft ? `${saved?.site_id ?? "new"}/${mode}` : "";
+  useEffect(() => {
+    if (editingAddress && !editorForm.current?.contains(document.activeElement)) {
+      editorForm.current?.querySelector<HTMLInputElement>("input:not([readonly])")?.focus();
+    }
+  }, [editingAddress]);
   const complete = !!draft && (provisioning ? validKey(draft.key) : validID(draft.site_id) && validID(draft.host_id)) &&
     validName(draft.display_name) && !!publicLink && !!deskLink && distinct;
 
@@ -249,21 +256,22 @@ export function Network({onDirty,onBusy}:{onDirty:(value:boolean)=>void; onBusy:
     setNotice(undefined);
   }
 
-  return <main id="main" className="ps-panel" lang={locale}>
-    <h1>{t("Network sites")}</h1>
+  return <main id="main" className="ps-main ps-network" lang={locale}>
+    <div className="ps-page-heading"><h1>{t("Network sites")}</h1></div>
     {!revoked && <p>{t("Register an existing site to keep its public and desk addresses in this directory.")}</p>}
     {notice && <p className="ps-notice" role={notice === "Directory entry saved." || notice === "Site reservation saved." ? "status" : "alert"}>{t(notice)}</p>}
     {!revoked && <>
       {pending && <p role="status">{t("Loading network sites…")}</p>}
       {!items && !pending && <button type="button" onClick={() => void load()}>{t("Retry")}</button>}
-      {items && <>
+      <div className="ps-network-workspace">
+      {items && <section className="ps-panel ps-network-directory" aria-label={t("Network sites")}>
         <div className="ps-actions">
           <button type="button" disabled={pending} onClick={() => pick({draft:empty})}>{t("Register site")}</button>
           <button type="button" disabled={pending} onClick={() => pick({draft:empty,mode:"provision"})}>{t("Reserve a new site")}</button>
           <button type="button" disabled={pending} onClick={() => void load()}>{t("Refresh sites")}</button>
         </div>
         {items.length === 0 ? <p>{t("No sites are registered in this directory.")}</p> :
-          <ul>{items.map(item => {
+          <ul className="ps-network-sites">{items.map(item => {
             const publicURL = safeOrigin(item.public_origin);
             const deskURL = safeOrigin(item.desk_origin);
             const awaitingProvision = item.provision_state === "pending";
@@ -283,8 +291,8 @@ export function Network({onDirty,onBusy}:{onDirty:(value:boolean)=>void; onBusy:
             </li>;
           })}</ul>}
         {next && <button type="button" disabled={pending} onClick={() => void load(next)}>{t("Show more sites")}</button>}
-      </>}
-      {draft && <form onSubmit={event => {event.preventDefault(); void save();}}>
+      </section>}
+      {draft && <form className="ps-panel ps-network-editor" ref={editorForm} onSubmit={event => {event.preventDefault(); void save();}}>
         <fieldset disabled={pending}>
           <legend>{t(provisioning ? "Reserve a new site" : saved ? "Edit directory entry" : "Register site")}</legend>
           {([
@@ -318,6 +326,7 @@ export function Network({onDirty,onBusy}:{onDirty:(value:boolean)=>void; onBusy:
           </div>
         </section>}
       </form>}
+      </div>
     </>}
   </main>;
 }

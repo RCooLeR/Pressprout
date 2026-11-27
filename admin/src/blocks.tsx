@@ -1,9 +1,11 @@
-import {useId, useRef, useState} from "react";
+import {useEffect, useId, useMemo, useRef, useState} from "react";
 import {useDeskLanguage, useMessages} from "./desk-language";
 import {blockMessages} from "./block-messages";
 import {errorText, parseJSON, writeJSON} from "./api";
 import {ReferencePicker, referenceID, useReferenceSummaries} from "./reference-picker";
 import {RichTextEditor} from "./rich-editor";
+import {ClassicBody} from "./classic-body";
+import {readClassicDocument} from "./classic-document";
 import {headingLevel, plainHeadingDocument, toEditorRuns} from "./rich-document";
 import {SectionControl} from "./sections";
 import {WordPressSource} from "./wordpress-source";
@@ -29,6 +31,60 @@ const listItemLimit = 1000;
 const numberingStyles = ["1", "a", "A", "i", "I"];
 const encoder = new TextEncoder();
 export const emptyBody = () => writeJSON({format, version: 1, blocks: []}, true);
+
+
+
+function plainDocumentText(document: unknown): string | undefined {
+  const paragraphs = object(document)?.content;
+  if (!Array.isArray(paragraphs)) return;
+  const lines: string[] = [];
+  for (const paragraph of paragraphs) {
+    const node = object(paragraph);
+    if (node?.type !== "paragraph") return;
+    const runs = node.content ?? [];
+    if (!Array.isArray(runs)) return;
+    let text = "";
+    for (const run of runs) {
+      const node = object(run);
+      if (!node || (Array.isArray(node.marks) && node.marks.length)) return;
+      if (node.type === "hardBreak") text += "\n";
+      else if (node.type === "text" && typeof node.text === "string") text += node.text;
+      else return;
+    }
+    lines.push(text);
+  }
+  return lines.join("\n");
+}
+
+function NativeTextBlock({block, paragraph, locale, disabled, defer, change}: {
+  block:ObjectValue; paragraph:boolean; locale:string; disabled:boolean; defer:boolean; change:(block:ObjectValue)=>void;
+}) {
+  const attrs = object(block.attrs) ?? {};
+  const host = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(!defer);
+  useEffect(() => {
+    if (!defer || visible || !host.current) return;
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) {setVisible(true); observer.disconnect();}
+    }, {rootMargin:"300px"});
+    observer.observe(host.current);
+    return () => observer.disconnect();
+  }, [defer, visible]);
+  const [live, setLive] = useState<{text:string; document:unknown}>();
+  const text = str(attrs.text);
+  const document = paragraph ? live?.text === text ? live.document : plainHeadingDocument(text) : attrs.document;
+  return <div ref={host} className={paragraph ? "ps-native-paragraph" : undefined}><RichTextEditor persistent={!defer || visible} locale={locale} readOnly={disabled}
+    label={paragraph ? "Paragraph text" : attrs.blockquote === true ? "Quotation text" : "Rich text"}
+    value={document} onChange={document => {
+      const plain = paragraph ? plainDocumentText(document) : undefined;
+      if (plain !== undefined) {
+        // Keep the live paragraph structure and undo state while plain text stays native.
+        setLive({text:plain, document});
+        change({...block, attrs:{...attrs, text:plain}});
+      } else change({...block, type:"core.rich-text", version:1,
+        attrs:paragraph ? {document} : {...attrs, document}});
+    }}/></div>;
+}
 
 export function newID() {
   if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
@@ -178,7 +234,7 @@ function listProblem(list: ListAttributes): string {
   return "";
 }
 
-// A previous version can have stored an opaque payload under a known name.
+// Keep saved extension attributes intact when an author edits a different block.
 export function savedOpaqueBlocks(body: unknown): Set<string> {
   const result = new Set<string>();
   for (const entry of bodyBlocks(object(body)) ?? []) {
@@ -254,9 +310,23 @@ function readFieldRow(attrs: ObjectValue | undefined) {
 const rowChoiceKey = (row: FlexibleRowChoice) => `${row.fieldID}/${row.rowID}`;
 const rowAttrs = (row: FlexibleRowChoice) => ({field_id:row.fieldID,row_id:row.rowID});
 
-export function BlocksEditor({value, change, disabled, referenceScope, locale, savedOpaque, allowSections, sectionOnly, post, flexibleRows, focusFields}: {
+export function readBlockDocument(value: string) {
+  try {
+    const parsed:unknown = parseJSON(value);
+    if (Array.isArray(parsed) && parsed.length <= 1000 && parsed.every(entry => {
+      const block = object(entry);
+      return !!block && hasOnlyKeys(block,["type","text"]) && typeof block.text === "string" &&
+        (block.type === "paragraph" || block.type === "heading");
+    })) return {doc:{format, version:1, blocks:parsed.map(block => ({id:newID(), type:"core."+block.type,
+      version:block.type === "heading" ? 2 : 1, attrs:block.type === "heading"
+        ? {level:2,document:plainHeadingDocument(block.text)} : {text:block.text}}))} as ObjectValue, problem:""};
+    return {doc:object(parsed), problem:""};
+  } catch (error) {return {doc:undefined, problem:errorText(error)};}
+}
+
+export function BlocksEditor({value, change, disabled, referenceScope, locale, savedOpaque, allowSections, sectionOnly, post, flexibleRows, focusFields, onSourceDirty, preferStructured = false}: {
   value: string; change: (value: string) => void; disabled: boolean; referenceScope: string; locale: string; savedOpaque: ReadonlySet<string>;
-  allowSections?: boolean; sectionOnly?: boolean; post?: boolean;
+  allowSections?: boolean; sectionOnly?: boolean; post?: boolean; onSourceDirty?:(dirty:boolean)=>void; preferStructured?:boolean;
   flexibleRows?: FlexibleRowChoice[]; focusFields?:(row?:FlexibleRowChoice)=>void;
 }) {
   const {locale: deskLocale} = useDeskLanguage();
@@ -264,22 +334,38 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
   const excerptID = useId();
   const pinHelp = useId();
   const [showJSON, setShowJSON] = useState(false);
+  const [structured,setStructured] = useState(preferStructured);
+  const [sourcePending,setSourcePending] = useState(false);
+  const insertMenu = useRef<HTMLDetailsElement>(null);
+  useEffect(()=>{
+    const outside = (event:PointerEvent) => {
+      const menu=insertMenu.current, target=event.target;
+      if (!menu?.open || !(target instanceof Element) || menu.contains(target)) return;
+      menu.open=false;
+      // Keep focus on an outside control when it was intentionally selected.
+      if (!target.closest('button,a[href],input,select,textarea,summary,[tabindex],[contenteditable="true"]')) {
+        requestAnimationFrame(()=>menu.querySelector("summary")?.focus());
+      }
+    };
+    document.addEventListener("pointerdown",outside);
+    return ()=>document.removeEventListener("pointerdown",outside);
+  },[]);
+  const forceStructured = preferStructured && disabled;
+  const [writingPlaceholder] = useState(() => ({id:newID(), type:"core.rich-text", version:1,
+    attrs:{document:{type:"doc", content:[{type:"paragraph"}]}}}));
   const [newImage, setNewImage] = useState("");
   const [rowToAdd, setRowToAdd] = useState("");
-  const latestBody = useRef(value);
-  latestBody.current = value;
-  let parsed: unknown;
-  let problem = "";
-  try { parsed = parseJSON(value); } catch (error) { problem = errorText(error); }
-  const doc = object(parsed);
-  const blocks = bodyBlocks(doc);
-  const legacyText = post && !blocks && Array.isArray(parsed) && parsed.length > 0 && parsed.length <= 1000 &&
-    parsed.every(entry => {
-      const block = object(entry);
-      return !!block && hasOnlyKeys(block, ["type", "text"]) && typeof block.text === "string" &&
-        (block.type === "paragraph" || block.type === "heading");
-    }) ? parsed : undefined;
+  const {doc, problem} = useMemo(() => readBlockDocument(value), [value]);
+  const [excerptOpen,setExcerptOpen] = useState(()=>!!str(doc?.excerpt));
+  const latestDocument = useRef(doc);
+  latestDocument.current = doc;
+  const storedBlocks = bodyBlocks(doc);
+  const blocks = storedBlocks?.length === 0 ? [writingPlaceholder] : storedBlocks;
   const nativeLists = registeredLists(doc);
+  const classicModel = useMemo(()=>storedBlocks && !sectionOnly ? readClassicDocument(storedBlocks,nativeLists) : undefined,[doc,sectionOnly]);
+  const lastClassicModel = useRef(classicModel);
+  if (classicModel) lastClassicModel.current=classicModel;
+  const canvasModel = classicModel ?? (sourcePending ? lastClassicModel.current : undefined);
   const nativeFieldRows = registeredFieldRows(doc);
   const rowChoices = new Map(flexibleRows?.map(row=>[rowChoiceKey(row),row]));
   const selectedRow = rowChoices.get(rowToAdd);
@@ -305,10 +391,12 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
   });
   const resources = useReferenceSummaries("article", referenceScope, resourceIDs);
   const update = (newBlocks: unknown[], listIDs?: string[], fieldRowIDs?: string[]) => {
-    const next = {...doc, blocks: newBlocks};
+    const next = {...doc, blocks: newBlocks.filter(entry => entry !== writingPlaceholder)};
     if (listIDs) Object.assign(next,{list_blocks:listIDs.length ? listIDs : undefined});
     if (fieldRowIDs) Object.assign(next,{field_row_blocks:fieldRowIDs.length ? fieldRowIDs : undefined});
-    change(writeJSON(next, true));
+    const serialized = writeJSON(next,true);
+    change(serialized);
+    return serialized;
   };
   const add = (type: string, ordered = false) => {
     const attrs = type === listType ? newList(ordered) : type === headingType ? {level: 2, document: plainHeadingDocument("")} : type === "core.rich-text" ?
@@ -320,51 +408,41 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
     update([...(blocks ?? []), {id, type, version: type === headingType ? 2 : 1, attrs}], listIDs);
   };
   return <div className="ps-block-editor" lang={deskLocale}>
-    <div className="ps-section-heading">
-      <h3>{t("Article body")}</h3>
-      {blocks && <button type="button" className="ps-quiet" onClick={() => setShowJSON(!showJSON)}>{t(showJSON ? "Visual editor" : "Edit JSON")}</button>}
-    </div>
-    {post && blocks && <div>
-      <label><input type="checkbox" checked={doc?.sticky === true} disabled={disabled} aria-describedby={pinHelp}
-        onChange={event => change(writeJSON({...doc, sticky:event.target.checked ? true : undefined},true))}/>
-        {" "}{t("Pin this post")}
-      </label>
-      <p id={pinHelp} className="ps-muted">{t("After publication, this post appears at the top of the main articles archive and the blog page.")}</p>
-    </div>}
-    {blocks && !showJSON && <>
-      {!sectionOnly && <div>
-        <label htmlFor={excerptID}>{t("Excerpt (optional)")}</label>
-        <textarea id={excerptID} lang={locale || undefined} rows={3} value={str(doc?.excerpt)} disabled={disabled}
-          aria-describedby={`${excerptID}-help`} ref={field => {
-            if (!field) return;
-            const value = field.value;
-            const problem = /(?![\t\n\r])\p{Cc}|[\uFFFE\uFFFF]|\p{Cs}/u.test(value)
-              ? t("Use plain text with valid characters in the excerpt.")
-              : encoder.encode(value).length > excerptLimit ? t("Use at most {limit} UTF-8 bytes.", {limit: excerptLimit}) : "";
-            field.setCustomValidity(problem);
-          }} onChange={event => {
-            const excerpt = event.target.value;
-            const next = {...doc};
-            if (/^\p{White_Space}*$/u.test(excerpt)) delete next.excerpt;
-            else next.excerpt = excerpt;
-            change(writeJSON(next, true));
-          }}/>
-        <p className="ps-muted" id={`${excerptID}-help`}>{t("Leave blank to generate a preview from the article body.")}</p>
+    <div className="ps-body-controls">
+      <h3 className="visually-hidden">{t("Article body")}</h3>
+      {blocks && !showJSON && !disabled && <div className="ps-body-insert-controls">
+        <button type="button" className="btn btn-sm btn-outline-secondary" disabled={disabled || sourcePending} onClick={()=>add("core.image")}>{t("Add media")}</button>
+        <details ref={insertMenu} className="ps-insert-menu" onClick={event=>{
+          if ((event.target as HTMLElement).closest("button")) {event.currentTarget.open=false;event.currentTarget.querySelector("summary")?.focus();}
+        }} onKeyDown={event=>{
+          if (event.key === "Escape") {event.preventDefault();event.stopPropagation();event.currentTarget.open=false;event.currentTarget.querySelector("summary")?.focus();}
+        }}>
+          <summary className="btn btn-sm">{t("Insert")}</summary>
+      <div className="ps-actions ps-block-inserter d-flex flex-wrap gap-2">
+        <button type="button" className="btn btn-sm btn-outline-secondary" disabled={disabled || sourcePending} onClick={() => add("core.paragraph")}>{t("Add paragraph")}</button>
+        <button type="button" disabled={disabled || sourcePending} onClick={() => add("core.heading")}>{t("Add heading")}</button>
+        <button type="button" className="ps-primary" disabled={disabled || sourcePending} onClick={() => add("core.rich-text")}>{t("Add rich text")}</button>
+        <button type="button" disabled={disabled || sourcePending || !canAddListItem} onClick={() => add(listType)}>{t("Add bulleted list")}</button>
+        <button type="button" disabled={disabled || sourcePending || !canAddListItem} onClick={() => add(listType, true)}>{t("Add numbered list")}</button>
+        <button type="button" disabled={disabled || sourcePending} onClick={() => add("core.image")}>{t("Add image")}</button>
+        {!sectionOnly && <button type="button" disabled={disabled || sourcePending} onClick={() => add(resourceSummaryType)}>{t("Add resource summary")}</button>}
+        {allowSections && <button type="button" disabled={disabled || sourcePending || !locale.trim()} onClick={() => add(sectionType)}>{t("Add reusable section")}</button>}
+      </div>
+        </details>
       </div>}
-      <SearchMetadata locale={locale} metadata={object(doc?.seo) ?? {}} disabled={disabled}
-        update={seo=>change(writeJSON({...doc,seo:Object.keys(seo).length ? seo : undefined},true))}/>
-    </>}
+      <div className="ps-body-view-controls">
+        {classicModel && !showJSON && !forceStructured && <button type="button" className="ps-quiet" disabled={sourcePending} onClick={()=>setStructured(!structured)}>{t(structured ? "Writing canvas" : "Structured editor")}</button>}
+        {blocks && <button type="button" className="ps-quiet" disabled={sourcePending} onClick={()=>setShowJSON(!showJSON)}>{t(showJSON ? "Visual editor" : "Edit JSON")}</button>}
+      </div>
+    </div>
     {(!blocks || showJSON) ? <>
-      {!blocks && !problem && <p className="ps-muted">{t("This revision uses a legacy or extension document. Its original JSON is preserved.")}</p>}
+      {!blocks && !problem && <p className="ps-muted">{t("This document format is not supported by the visual editor. You can edit its JSON.")}</p>}
       <textarea lang={locale || undefined} aria-label={t("Article body JSON")} className="ps-code" value={value} disabled={disabled} onChange={event => change(event.target.value)} />
       {problem && <p className="ps-muted">{t("Fix the JSON to return to the visual editor.")}</p>}
-      {!blocks && Array.isArray(parsed) && parsed.length === 0 && !disabled &&
-        <button type="button" className="ps-quiet" onClick={() => change(emptyBody())}>{t("Start a block document")}</button>}
-      {legacyText && !disabled && <button type="button" className="ps-quiet" onClick={() => change(writeJSON({format,version:1,
-        blocks:legacyText.map(block => ({id:newID(),type:"core."+block.type,version:1,
-          attrs:block.type === "heading" ? {level:2,text:block.text} : {text:block.text}}))},true))}>{t("Convert legacy text to blocks")}</button>}
     </> : <>
-      {blocks.map((value, index) => {
+      {canvasModel && !structured && !forceStructured ? <ClassicBody model={canvasModel} blocked={!classicModel} value={value} locale={locale} disabled={disabled} makeID={newID}
+        change={(blocks,listIDs)=>update(blocks,listIDs)} onSourceDirty={dirty=>{setSourcePending(dirty);onSourceDirty?.(dirty);}}/>
+        : blocks.map((value, index) => {
         const block = object(value);
         const attrs = object(block?.attrs);
         const replace = (next: ObjectValue, version = block?.version) =>
@@ -374,6 +452,7 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
         const richHeading = type === headingType && block?.version === 2;
         const heading = plainHeading || richHeading;
         const paragraph = type === "core.paragraph" && block?.version === 1;
+        const visualParagraph = paragraph && typeof attrs?.text === "string" && hasOnlyKeys(attrs, ["text"]);
         const rich = type === "core.rich-text" && block?.version === 1;
         const blockID = str(block?.id);
         const source = type === "wordpress.source" && block?.version === 1 && typeof attrs?.source_html === "string";
@@ -389,14 +468,14 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
         const resource = str(attrs?.content_id);
         const resourceID = referenceID(resource);
         const resourceDetails = resources.lookup(resourceID);
-        return <section key={str(block?.id) || index} className="ps-block">
+        return <section key={str(block?.id) || index} className={rich || visualParagraph ? "ps-block ps-writing-block" : "ps-block"}>
           <div className="ps-section-heading">
             <strong>{heading ? t("Heading") : paragraph ? t("Paragraph") : rich ? t(attrs?.blockquote === true ? "Quotation" : "Rich text") : image ? t("Image") :
               list ? t(list.ordered ? "Numbered list" : "Bulleted list") :
               resourceSummary ? t("Resource summary") : section ? t("Reusable section") : fieldRow ? t("Flexible row") : type || t("Extension block")}</strong>
             <div className="ps-actions">
-              <button type="button" className="ps-icon" aria-label={t("Move block {number} up").replace("{number}", String(index + 1))} disabled={disabled || index === 0} onClick={() => update(move(blocks, index, index - 1))}>↑</button>
-              <button type="button" className="ps-icon" aria-label={t("Move block {number} down").replace("{number}", String(index + 1))} disabled={disabled || index === blocks.length - 1} onClick={() => update(move(blocks, index, index + 1))}>↓</button>
+              <button type="button" className="ps-icon btn btn-sm btn-light" aria-label={t("Move block {number} up").replace("{number}", String(index + 1))} disabled={disabled || index === 0} onClick={() => update(move(blocks, index, index - 1))}>↑</button>
+              <button type="button" className="ps-icon btn btn-sm btn-light" aria-label={t("Move block {number} down").replace("{number}", String(index + 1))} disabled={disabled || index === blocks.length - 1} onClick={() => update(move(blocks, index, index + 1))}>↓</button>
               <button type="button" className="ps-quiet" disabled={disabled} onClick={() => {
                 const listIDs = nativeLists.filter(id => id.toLowerCase() !== blockID.toLowerCase());
                 const rowIDs = nativeFieldRows.filter(id => id.toLowerCase() !== blockID.toLowerCase());
@@ -408,18 +487,17 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
           {heading && <label>{t("Heading level")} <select aria-label={t("Heading level")} disabled={disabled} value={Number(attrs?.level) || 2} onChange={event => replace({...attrs, level: Number(event.target.value)})}>
             {[2, 3, 4, 5, 6].map(level => <option key={level} value={level}>H{level}</option>)}
           </select></label>}
-          {(plainHeading || paragraph) && <textarea lang={locale || undefined} aria-label={t(plainHeading ? "Heading text" : "Paragraph text")} value={str(attrs?.text)} rows={plainHeading ? 1 : 3} disabled={disabled} onChange={event => replace({...attrs, text: event.target.value})} />}
+          {plainHeading && <textarea lang={locale || undefined} aria-label={t("Heading text")} value={str(attrs?.text)} rows={1} disabled={disabled} onChange={event => replace({...attrs, text:event.target.value})}/>}
+          {paragraph && !visualParagraph && <textarea lang={locale || undefined} aria-label={t("Paragraph text")} value={str(attrs?.text)} rows={3} disabled={disabled} onChange={event => replace({...attrs, text:event.target.value})}/>}
           {plainHeading && attrs && typeof attrs.text === "string" && headingLevel(attrs.level) && hasOnlyKeys(attrs, ["level", "text"]) &&
             <button type="button" className="ps-quiet" disabled={disabled}
               onClick={() => replace({level: attrs.level, document: plainHeadingDocument(str(attrs.text))}, 2)}>{t("Add heading formatting")}</button>}
           {richHeading && <RichTextEditor locale={locale} label="Heading text" mode="heading" value={attrs} readOnly={disabled}
             onChange={document => replace({...attrs, document})} />}
-          {rich && <>
-            <label><input type="checkbox" checked={attrs?.blockquote === true} disabled={disabled}
-              onChange={event => replace({...attrs, blockquote: event.target.checked || undefined})} /> {t("Format as quotation")}</label>
-            <RichTextEditor locale={locale} label={attrs?.blockquote === true ? "Quotation text" : "Rich text"} value={attrs?.document} readOnly={disabled}
-              onChange={document => replace({...attrs, document})} />
-          </>}
+          {(rich || visualParagraph) && block && <NativeTextBlock block={block} paragraph={!!visualParagraph} locale={locale} disabled={disabled} defer={blocks.length > 24}
+            change={next => update(blocks.map((entry, offset) => index === offset ? next : entry))}/>}
+          {rich && <label><input type="checkbox" checked={attrs?.blockquote === true} disabled={disabled}
+            onChange={event => replace({...attrs, blockquote:event.target.checked || undefined})}/> {t("Format as quotation")}</label>}
           {list && <ListEditor list={list} locale={locale} depth={1} canAdd={canAddListItem} disabled={disabled}
             change={next => replace({...next})} />}
           {fieldRow && <>
@@ -469,7 +547,7 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
           </>}
           {section && <div lang="en" style={{display:"contents"}}><SectionControl key={locale} locale={locale} pinned={readSectionPin(attrs)} disabled={disabled}
             link={pin => replace({...pin})} copy={copied => {
-              const current = object(parseJSON(latestBody.current));
+              const current = latestDocument.current;
               const currentBlocks = bodyBlocks(current);
               const position = currentBlocks?.findIndex(entry => object(entry)?.id === blockID) ?? -1;
               const at = object(currentBlocks?.[position]);
@@ -485,16 +563,6 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
           {!source && !heading && !paragraph && !rich && !list && !image && !resourceSummary && !section && !fieldRow && <p className="ps-muted">{t("Extension data is preserved. Use Edit JSON to inspect it.")}</p>}
         </section>;
       })}
-      <div className="ps-actions">
-        <button type="button" disabled={disabled} onClick={() => add("core.paragraph")}>{t("Add paragraph")}</button>
-        <button type="button" disabled={disabled} onClick={() => add("core.heading")}>{t("Add heading")}</button>
-        <button type="button" disabled={disabled} onClick={() => add("core.rich-text")}>{t("Add rich text")}</button>
-        <button type="button" disabled={disabled || !canAddListItem} onClick={() => add(listType)}>{t("Add bulleted list")}</button>
-        <button type="button" disabled={disabled || !canAddListItem} onClick={() => add(listType, true)}>{t("Add numbered list")}</button>
-        <button type="button" disabled={disabled} onClick={() => add("core.image")}>{t("Add image")}</button>
-        {!sectionOnly && <button type="button" disabled={disabled} onClick={() => add(resourceSummaryType)}>{t("Add resource summary")}</button>}
-        {allowSections && <button type="button" disabled={disabled || !locale.trim()} onClick={() => add(sectionType)}>{t("Add reusable section")}</button>}
-      </div>
       {flexibleRows && <fieldset className="ps-field">
         <legend>{t("Add flexible row block")}</legend>
         {rowChoices.size > 0 ? <>
@@ -516,80 +584,38 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
       {images.failed && <button type="button" onClick={images.retry}>{t("Retry inline image details")}</button>}
       {resources.failed && <button type="button" onClick={resources.retry}>{t("Retry resource details")}</button>}
     </>}
-  </div>;
-}
-
-function SearchMetadata({metadata, disabled, locale, update}: {metadata:ObjectValue; disabled:boolean; locale:string; update:(value:ObjectValue)=>void}) {
-  const t = useMessages(blockMessages);
-  const fields = [
-    {key:"title",label:"Search title",limit:256},
-    {key:"description",label:"Search description",limit:512},
-    {key:"social_title",label:"Social title",limit:256},
-    {key:"social_description",label:"Social description",limit:512},
-    {key:"twitter_title",label:"Twitter title",limit:256},
-    {key:"twitter_description",label:"Twitter description",limit:512},
-  ] as const;
-  const robotToggles = [
-    {key:"nofollow",label:"Prevent crawlers from following links"},
-    {key:"noarchive",label:"Hide cached copies"},
-    {key:"nosnippet",label:"Hide search snippets"},
-    {key:"noimageindex",label:"Exclude images from search indexes"},
-    {key:"notranslate",label:"Disable translation offers"},
-  ] as const;
-  const limits = [
-    {key:"max_snippet",label:"Maximum snippet length"},
-    {key:"max_video_preview",label:"Maximum video preview (seconds)"},
-  ] as const;
-  const set = (key:string, value:string | number | boolean) => {
-    const next = {...metadata};
-    if (value === "" || value === false) delete next[key];
-    else next[key] = value;
-    update(next);
-  };
-  const textProblem = (value: string, limit: number) => {
-    if (/\p{Cc}/u.test(value)) return t("Use plain text without control characters.");
-    return encoder.encode(value).length > limit ? t("Use at most {limit} UTF-8 bytes.").replace("{limit}", String(limit)) : "";
-  };
-  const limitProblem = t("Enter a whole number from -1 through 2147483647, or leave blank.");
-  return <details className="ps-seo" onInvalid={event => {event.currentTarget.open = true;}}><summary>{t("Search and social metadata")}</summary>
-    {fields.map(({key,label,limit}) => <label key={key}>{t(label)}
-      <input lang={locale || undefined} value={str(metadata[key])} disabled={disabled} ref={input => {
-        // Refresh active errors on language changes while preserving legacy saved values.
-        if (input?.validity.customError) input.setCustomValidity(textProblem(input.value, limit));
-      }} onChange={event=>{
-        const input = event.currentTarget;
-        input.setCustomValidity(textProblem(input.value, limit));
-        set(key,input.value);
-      }}/>
-    </label>)}
-    <label className="ps-checkbox"><input type="checkbox" checked={metadata.noindex===true} disabled={disabled}
-      onChange={event=>set("noindex",event.target.checked)}/> {t("Exclude this translation from search indexes and the sitemap")}</label>
-    <details onInvalid={event => {event.currentTarget.open = true;}}><summary>{t("Advanced search directives")}</summary>
-      {robotToggles.map(({key,label}) => <label key={key} className="ps-checkbox"><input type="checkbox"
-        checked={metadata[key]===true} disabled={disabled} onChange={event=>set(key,event.target.checked)}/>{t(label)}</label>)}
-      {limits.map(({key,label}) => <label key={key}>{t(label)}
-        <input type="text" inputMode="numeric" value={typeof metadata[key] === "number" ? String(metadata[key]) : str(metadata[key])}
-          disabled={disabled} ref={input => {
-            if (input?.validity.customError) input.setCustomValidity(limitProblem);
-          }} onChange={event=>{
-            const input = event.currentTarget;
-            const number = Number(input.value);
-            const valid = /^-?\d+$/.test(input.value) && number >= -1 && number <= 2147483647;
-            input.setCustomValidity(input.value === "" || valid ? "" : limitProblem);
-            set(key,valid ? number : input.value);
-          }}/>
-      </label>)}
-      <label>{t("Maximum image preview")}
-        <select aria-label={t("Maximum image preview")} value={str(metadata.max_image_preview)} disabled={disabled}
-          onChange={event=>set("max_image_preview",event.target.value)}>
-          <option value="">{t("Inherit")}</option>
-          <option value="none">{t("None")}</option>
-          <option value="standard">{t("Standard")}</option>
-          <option value="large">{t("Large")}</option>
-        </select>
+    {post && blocks && <div>
+      <label><input type="checkbox" checked={doc?.sticky === true} disabled={disabled} aria-describedby={pinHelp}
+        onChange={event => change(writeJSON({...doc, sticky:event.target.checked ? true : undefined},true))}/>
+        {" "}{t("Pin this post")}
       </label>
-    </details>
-  </details>;
+      <p id={pinHelp} className="ps-muted">{t("After publication, this post appears at the top of the main articles archive and the blog page.")}</p>
+    </div>}
+    {blocks && !showJSON && <>
+      {!sectionOnly && <details className="ps-body-excerpt" open={excerptOpen} onToggle={event=>setExcerptOpen(event.currentTarget.open)} onInvalid={event=>{event.currentTarget.open=true;setExcerptOpen(true);}}>
+        <summary>{t("Excerpt (optional)")}</summary>
+        <label className="visually-hidden" htmlFor={excerptID}>{t("Excerpt (optional)")}</label>
+        <textarea id={excerptID} lang={locale || undefined} rows={3} value={str(doc?.excerpt)} disabled={disabled}
+          aria-describedby={`${excerptID}-help`} ref={field => {
+            if (!field) return;
+            const value = field.value;
+            const problem = /(?![\t\n\r])\p{Cc}|[\uFFFE\uFFFF]|\p{Cs}/u.test(value)
+              ? t("Use plain text with valid characters in the excerpt.")
+              : encoder.encode(value).length > excerptLimit ? t("Use at most {limit} UTF-8 bytes.", {limit: excerptLimit}) : "";
+            field.setCustomValidity(problem);
+          }} onChange={event => {
+            const excerpt = event.target.value;
+            const next = {...doc};
+            if (/^\p{White_Space}*$/u.test(excerpt)) delete next.excerpt;
+            else next.excerpt = excerpt;
+            change(writeJSON(next, true));
+          }}/>
+        <p className="ps-muted" id={`${excerptID}-help`}>{t("Leave blank to generate a preview from the article body.")}</p>
+      </details>}
+
+    </>}
+
+  </div>;
 }
 
 function ListEditor({list, locale, depth, canAdd, disabled, change, remove}: {

@@ -16,7 +16,7 @@ export function ColorField({label,value,required,disabled,update}: {
   const messageID = useId();
   const valid = validHexColor(value);
   const invalid = !valid && (required || value !== "");
-  return <div className="ps-custom-field">
+  return <div className="ps-custom-field ps-color-field">
     <label>{label}<input type="text" value={value} autoCapitalize="off" spellCheck={false} disabled={disabled}
       required={required} pattern="#[0-9a-fA-F]{6}" placeholder="#336699" aria-invalid={invalid}
       aria-describedby={messageID} onChange={event=>update(event.target.value)}/></label>

@@ -897,15 +897,15 @@
     "/federation": {
       "get":{
         "operationId":"getFederationStatus","summary":"Check whether this desk offers shared sign-in","security":[],
-        "responses":{"200":{"description":"Whether an operator has configured OpenID Connect","content":{"application/json":{"schema":{"type":"object","required":["enabled"],"properties":{"enabled":{"type":"boolean"}}}}}}}
+        "responses":{"200":{"description":"Shared and passive sign-in availability and any configured social sign-in providers in display order","content":{"application/json":{"schema":{"type":"object","required":["enabled","passive"],"properties":{"enabled":{"type":"boolean"},"passive":{"type":"boolean"},"social_providers":{"type":"array","uniqueItems":true,"items":{"enum":["google","apple","facebook","github"]}}}}}}}}
       }
     },
     "/federation/start": {
       "post":{
         "operationId":"startFederatedSignIn","summary":"Start sign-in at the configured identity provider","security":[],
-        "description":"Requires the desk origin. Follow the returned address in the same browser.",
-        "requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","additionalProperties":false}}}},
-        "responses":{"200":{"description":"Authorization endpoint with state, nonce and code challenge","content":{"application/json":{"schema":{"type":"object","required":["authorization_url"],"properties":{"authorization_url":{"type":"string","format":"uri"}}}}}},"404":{"$ref":"#/components/responses/Problem"},"429":{"$ref":"#/components/responses/Problem"},"default":{"$ref":"#/components/responses/Problem"}}
+        "description":"Requires the desk origin. Follow the returned address in the same browser. Passive sign-in asks the issuer to reuse an existing session without a prompt. A social sign-in provider must appear in the federation status and requires an interactive request.",
+        "requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"properties":{"passive":{"type":"boolean","default":false},"provider":{"enum":["google","apple","facebook","github"]}}}}}},
+        "responses":{"200":{"description":"Authorization endpoint with state, nonce and code challenge","content":{"application/json":{"schema":{"type":"object","required":["authorization_url"],"properties":{"authorization_url":{"type":"string","format":"uri"}}}}}},"400":{"$ref":"#/components/responses/Problem"},"404":{"$ref":"#/components/responses/Problem"},"429":{"$ref":"#/components/responses/Problem"},"default":{"$ref":"#/components/responses/Problem"}}
       }
     },
     "/federation/callback": {
@@ -917,7 +917,7 @@
           {"in":"query","name":"iss","schema":{"type":"string","format":"uri"}},
           {"in":"query","name":"error","schema":{"type":"string"}}
         ],
-        "responses":{"303":{"description":"Returns to the desk. An accepted sign-in sets a site-local session cookie.","headers":{"Location":{"schema":{"type":"string"}}}}}
+        "responses":{"303":{"description":"Returns to the desk. An accepted sign-in sets a site-local session cookie. An unsuccessful passive attempt returns to local sign-in without another provider redirect.","headers":{"Location":{"schema":{"type":"string"}}}}}
       }
     },
     "/network/sites": {
@@ -3126,6 +3126,38 @@
         }
       }
     },
+    "/session/authenticator": {
+      "get": {
+        "operationId": "getAuthenticatorStatus",
+        "summary": "Check if the current account can use an authenticator app",
+        "responses": {
+          "200": {"description":"Authenticator availability and enrollment state","content":{"application/json":{"schema":{"$ref":"#/components/schemas/AuthenticatorStatus"}}}},
+          "default": {"$ref":"#/components/responses/Problem"}
+        }
+      },
+      "post": {
+        "operationId": "enableAuthenticator",
+        "summary": "Confirm authenticator enrollment",
+        "parameters": [{"$ref":"#/components/parameters/origin"}],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AuthenticatorConfirmation"}}}},
+        "responses": {
+          "204": {"description":"Enables the authenticator and revokes all sessions for this account. Sign in again with the password and a new code."},
+          "default": {"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/session/authenticator/setup": {
+      "post": {
+        "operationId": "beginAuthenticatorSetup",
+        "summary": "Generate a short-lived authenticator enrollment",
+        "parameters": [{"$ref":"#/components/parameters/origin"}],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"type":"object","additionalProperties":false}}}},
+        "responses": {
+          "200": {"description":"Setup key, enrollment URI and confirmation token. Keep all three confidential.","content":{"application/json":{"schema":{"$ref":"#/components/schemas/AuthenticatorSetup"}}}},
+          "default": {"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
     "/session": {
       "post": {
         "operationId": "signIn",
@@ -3156,6 +3188,10 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Credentials are invalid, or the password is correct and the enrolled account requires a code. The latter uses problem type urn:pressprout:problem:authenticator-required.",
+            "content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}
           },
           "default": {
             "$ref": "#/components/responses/Problem"
@@ -6362,6 +6398,22 @@
           "items"
         ]
       },
+      "AuthenticatorStatus": {
+        "type":"object","required":["available","enabled"],
+        "properties":{"available":{"type":"boolean"},"enabled":{"type":"boolean"}}
+      },
+      "AuthenticatorSetup": {
+        "type":"object","required":["secret","uri","setup_token"],
+        "properties":{"secret":{"type":"string"},"uri":{"type":"string","format":"uri"},"setup_token":{"type":"string"}}
+      },
+      "AuthenticatorConfirmation": {
+        "type":"object","additionalProperties":false,"required":["password","setup_token","code"],
+        "properties":{
+          "password":{"type":"string","writeOnly":true},
+          "setup_token":{"type":"string","writeOnly":true},
+          "code":{"type":"string","pattern":"^[0-9]{6}$","writeOnly":true}
+        }
+      },
       "Login": {
         "type": "object",
         "properties": {
@@ -6371,6 +6423,12 @@
           "password": {
             "type": "string",
             "writeOnly": true
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[0-9]{6}$",
+            "writeOnly": true,
+            "description": "Current authenticator code for an enrolled account."
           }
         },
         "required": [
