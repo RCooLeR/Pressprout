@@ -6,8 +6,13 @@ import type {Session} from "./api";
 import {RecoveryRequest, ResetPassword, takeResetLink, useRecoveryEnabled} from "./account-recovery";
 import {accountMessages, isAccountMessage} from "./account-messages";
 import {DeskLanguageProvider, DeskLanguageSelect, useDeskLanguage, useMessages} from "./desk-language";
+import {Brand} from "./desk-brand";
+import {DeskThemeProvider, DeskThemeToggle} from "./desk-theme";
 
-const brand = <div className="ps-brand">Pressprout</div>;
+const brand = <>
+  <Brand/>
+  <div className="ps-login-tools"><DeskLanguageSelect/><DeskThemeToggle/></div>
+</>;
 
 function Login({start, initialError, notice, recoveryEnabled}: {
   start: (session: Session) => void; initialError: string; notice: boolean; recoveryEnabled: boolean;
@@ -45,7 +50,6 @@ function Login({start, initialError, notice, recoveryEnabled}: {
   };
   return <main className="ps-login">
     {brand}
-    <DeskLanguageSelect />
     {requestRecovery ? <RecoveryRequest username={username} close={() => setRequestRecovery(false)} /> :
     <form className="ps-panel" onSubmit={event => void submit(event)}>
       <h1>{t("Publishing desk")}</h1>
@@ -113,20 +117,19 @@ function App({initialResetLink, initialProblem}: {initialResetLink: ReturnType<t
   }, [showWorkspace, workspace]);
   if (resetLink) return <main className="ps-login">
     {brand}
-    <DeskLanguageSelect />
     <ResetPassword key={resetRevision} link={resetLink} close={() => setReset({...reset, link: null})} complete={() => {
       setSession(null);
       setResetComplete(true);
       setReset({...reset, link: null});
     }} />
   </main>;
-  if (session === undefined) return <main className="ps-login">{brand}<DeskLanguageSelect />
+  if (session === undefined) return <main className="ps-login">{brand}
     <p role="status">{t("Opening publishing desk…")}</p>
   </main>;
   if (!session) return <Login start={authenticated => { setResetComplete(false); setSession(authenticated); }}
     initialError={problem} recoveryEnabled={recoveryEnabled}
     notice={resetComplete} />;
-  if (!workspace) return <main className="ps-login">{brand}<DeskLanguageSelect />
+  if (!workspace) return <main className="ps-login">{brand}
     {workspace === undefined ? <p role="status">{t("Opening publishing desk…")}</p> :
       <div className="ps-panel">
         <p role="alert">{t("The workspace could not load.")}</p>
@@ -145,6 +148,6 @@ if (root) {
     url.searchParams.delete("signin");
     window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
   }
-  createRoot(root).render(<DeskLanguageProvider><App initialResetLink={takeResetLink()}
-    initialProblem={failed ? "Shared sign-in could not be completed. Try again or contact the site operator." : ""} /></DeskLanguageProvider>);
+  createRoot(root).render(<DeskLanguageProvider><DeskThemeProvider><App initialResetLink={takeResetLink()}
+    initialProblem={failed ? "Shared sign-in could not be completed. Try again or contact the site operator." : ""} /></DeskThemeProvider></DeskLanguageProvider>);
 }

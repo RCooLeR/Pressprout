@@ -1,4 +1,4 @@
-import {useEffect, useRef, useState} from "react";
+import {useEffect, useId, useRef, useState} from "react";
 import {api, APIError, errorText} from "./api";
 import type {Article, ArticleSummary, ContentType, Session} from "./api";
 import {ArticleEditor} from "./article";
@@ -30,13 +30,25 @@ import {Reading} from "./reading";
 import {Network} from "./network";
 import {SiteOptions} from "./site-options";
 import {AccountFieldExports} from "./account-field-exports";
+import {Brand} from "./desk-brand";
+import {DeskIcon} from "./desk-icons";
+import type {DeskIconName} from "./desk-icons";
+import {deskShellMessages} from "./desk-shell-messages";
+import {DeskThemeToggle} from "./desk-theme";
+import {Overview} from "./overview";
+import type {OverviewDestination} from "./overview";
 
-const brand = <div className="ps-brand">Pressprout</div>;
+type View = "overview" | "articles" | "types" | "diagnostics" | "not-found" | "media" | "media-rights" | "trash" | "navigation" | "reading" | "taxonomy" | "mail" | "downloads" | "reviews" | "contributions" | "calendar" | "quality" | "packages" | "seo" | "users" | "writing-guides" | "themes" | "network" | "options";
+type NavItem = {view: View; label: keyof typeof workspaceMessages; icon: DeskIconName; show: boolean; open: () => void};
+type NavGroup = {key: string; label: keyof typeof deskShellMessages; items: NavItem[]};
 
 export function Workspace({session, close}: {session: Session; close: (message?: string) => void}) {
   const {locale} = useDeskLanguage();
   const t = useMessages(workspaceMessages);
-  const [view, setView] = useState<"articles" | "types" | "diagnostics" | "not-found" | "media" | "media-rights" | "trash" | "navigation" | "reading" | "taxonomy" | "mail" | "downloads" | "reviews" | "contributions" | "calendar" | "quality" | "packages" | "seo" | "users" | "writing-guides" | "themes" | "network" | "options">(
+  const shell = useMessages(deskShellMessages);
+  const navID = useId();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [view, setView] = useState<View>(
     () => session.can_operate && publicationEventFromURL() ? "diagnostics" : "articles");
   const [types, setTypes] = useState<ContentType[]>([]);
   const [items, setItems] = useState<ArticleSummary[]>([]);
@@ -187,100 +199,128 @@ export function Workspace({session, close}: {session: Session; close: (message?:
     try { await clearAccountRecovery(session); close(); }
     catch { close("Signed out. This browser could not clear its local recovery copies."); }
   };
+  // Each destination keeps the state it reset when the desk used a flat tab bar:
+  // some views keep the open article so returning to Articles resumes it.
+  const leave = (next: View, reset: {target?: boolean; notice?: boolean; redirect?: boolean} = {}) => {
+    if (view === next || !mayLeave()) return;
+    setView(next);
+    if (reset.target) setTarget("");
+    if (reset.redirect) setRedirectPath("");
+    if (reset.notice) setNotice(undefined);
+    setDirty(false);
+  };
+  const openArticles = () => {
+    if (view !== "articles") {
+      if (!mayLeave()) return;
+      if (target.startsWith("new:") && article) {
+        // A newly saved draft can still have a temporary editor key.
+        setTarget(article.content_id);
+      }
+      if (target && article) setArticle(undefined);
+      setRedirectPath("");
+      setView("articles");
+      setDirty(false);
+    }
+    // Another editor may have created or renamed articles while this
+    // workspace was on Media. Choosing the active entry only refreshes
+    // the list, leaving the editor and any unsaved changes in place.
+    void loadList();
+  };
+  const groups: NavGroup[] = [
+    {key: "content", label: "Content", items: [
+      {view: "articles", label: "Articles", icon: "articles", show: true, open: openArticles},
+      {view: "media", label: "Media", icon: "media", show: session.can_operate, open: () => leave("media")},
+      {view: "media-rights", label: "Media rights", icon: "media", show: !session.can_operate && !!session.can_review_media_rights,
+        open: () => leave("media-rights")},
+      {view: "downloads", label: "Downloads", icon: "downloads", show: session.can_operate, open: () => leave("downloads", {target: true})},
+      {view: "packages", label: "Content packages", icon: "packages", show: session.can_edit, open: () => leave("packages", {target: true, notice: true})},
+      {view: "trash", label: "Trash", icon: "trash", show: session.can_publish, open: () => leave("trash", {target: true, notice: true})},
+    ]},
+    {key: "editorial", label: "Editorial", items: [
+      {view: "reviews", label: "Reviews", icon: "reviews", show: true, open: () => leave("reviews", {target: true, notice: true})},
+      {view: "contributions", label: "Contributions", icon: "contributions", show: !!session.can_review_forms,
+        open: () => leave("contributions", {target: true, notice: true})},
+      {view: "calendar", label: "Calendar", icon: "calendar", show: true, open: () => leave("calendar", {target: true, notice: true})},
+      {view: "quality", label: "Quality", icon: "quality", show: true, open: () => leave("quality", {target: true, notice: true})},
+      {view: "seo", label: "SEO drafts", icon: "seo", show: session.can_edit, open: () => leave("seo", {target: true, notice: true})},
+      {view: "writing-guides", label: "Writing guides", icon: "guides", show: !!session.can_manage_writing_guides,
+        open: () => leave("writing-guides", {target: true})},
+    ]},
+    {key: "site", label: "Site", items: [
+      {view: "navigation", label: "Navigation", icon: "navigation", show: session.can_operate, open: () => leave("navigation", {target: true})},
+      {view: "reading", label: "Reading settings", icon: "reading", show: session.can_operate, open: () => leave("reading", {target: true, notice: true})},
+      {view: "options", label: "Site options", icon: "options", show: session.can_operate, open: () => leave("options", {target: true, notice: true})},
+      {view: "taxonomy", label: "Categories and tags", icon: "taxonomy", show: session.can_operate, open: () => leave("taxonomy", {target: true})},
+      {view: "themes", label: "Themes", icon: "themes", show: !!session.can_manage_themes, open: () => leave("themes", {target: true, notice: true})},
+      {view: "not-found", label: "404 report", icon: "redirects", show: session.can_operate, open: () => leave("not-found", {redirect: true})},
+    ]},
+    {key: "system", label: "System", items: [
+      {view: "types", label: "Content types", icon: "types", show: session.can_operate, open: () => leave("types", {target: true})},
+      {view: "users", label: "Users", icon: "users", show: session.can_operate, open: () => leave("users", {target: true})},
+      {view: "mail", label: "Mail", icon: "mail", show: session.can_operate, open: () => leave("mail")},
+      {view: "diagnostics", label: "Diagnostics", icon: "diagnostics", show: session.can_operate, open: () => leave("diagnostics")},
+    ]},
+  ];
+  const overviewItem: NavItem = {view: "overview", label: "Overview", icon: "overview", show: true, open: () => leave("overview")};
+  const openFromOverview = (destination: OverviewDestination) =>
+    groups.flatMap(group => group.items).find(item => item.view === destination && item.show)?.open();
+  const navButton = (item: NavItem) => <button key={item.view} className="ps-nav-item" type="button"
+    aria-current={view === item.view ? "page" : undefined} onClick={() => { setMenuOpen(false); item.open(); }}>
+    <DeskIcon name={item.icon}/><span>{t(item.label)}</span>
+  </button>;
+  const publicSite = /^https?:\/\//i.test(session.public_origin) ? session.public_origin : "";
   return <>
     <a href="#main" className="ps-skip">{t("Skip to content")}</a>
-    <header className="ps-topbar">{brand}
-      <nav aria-label={t("Workspace")}>
-        <button className="ps-quiet" type="button" aria-current={view === "articles" ? "page" : undefined} onClick={() => {
-          if (view !== "articles") {
-            if (!mayLeave()) return;
-            if (target.startsWith("new:") && article) {
-              // A newly saved draft can still have a temporary editor key.
-              setTarget(article.content_id);
-            }
-            if (target && article) setArticle(undefined);
-            setRedirectPath("");
-            setView("articles");
-            setDirty(false);
-          }
-          // Another editor may have created or renamed articles while this
-          // workspace was on Media. Clicking the active tab only refreshes
-          // the list, leaving the editor and any unsaved changes in place.
-          void loadList();
-        }}>{t("Articles")}</button>
-        <button className="ps-quiet" type="button" aria-current={view === "reviews" ? "page" : undefined} onClick={() => {
-          if (view !== "reviews" && mayLeave()) { setView("reviews"); setTarget(""); setDirty(false); setNotice(undefined); }
-        }}>{t("Reviews")}</button>
-        {session.can_review_forms && <button className="ps-quiet" type="button" aria-current={view === "contributions" ? "page" : undefined} onClick={() => {
-          if (view !== "contributions" && mayLeave()) {setView("contributions"); setTarget(""); setDirty(false); setNotice(undefined);}
-        }}>{t("Contributions")}</button>}
-        <button className="ps-quiet" type="button" aria-current={view === "calendar" ? "page" : undefined} onClick={() => {
-          if (view !== "calendar" && mayLeave()) {setView("calendar"); setTarget(""); setDirty(false); setNotice(undefined);}
-        }}>{t("Calendar")}</button>
-        <button className="ps-quiet" type="button" aria-current={view === "quality" ? "page" : undefined} onClick={() => {
-          if (view !== "quality" && mayLeave()) {setView("quality"); setTarget(""); setDirty(false); setNotice(undefined);}
-        }}>{t("Quality")}</button>
-        {session.can_edit && <button className="ps-quiet" type="button" aria-current={view === "seo" ? "page" : undefined} onClick={() => {
-          if (view !== "seo" && mayLeave()) {setView("seo"); setTarget(""); setDirty(false); setNotice(undefined);}
-        }}>{t("SEO drafts")}</button>}
-        {session.can_edit && <button className="ps-quiet" type="button" aria-current={view === "packages" ? "page" : undefined} onClick={() => {
-          if (view !== "packages" && mayLeave()) {setView("packages"); setTarget(""); setDirty(false); setNotice(undefined);}
-        }}>{t("Content packages")}</button>}
-        {session.can_publish && <button className="ps-quiet" type="button" aria-current={view === "trash" ? "page" : undefined} onClick={() => {
-          if (view !== "trash" && mayLeave()) { setView("trash"); setTarget(""); setDirty(false); setNotice(undefined); }
-        }}>{t("Trash")}</button>}
-        {session.can_operate && <button className="ps-quiet" type="button" aria-current={view === "types" ? "page" : undefined} onClick={() => {
-          if (view !== "types" && mayLeave()) { setView("types"); setTarget(""); setDirty(false); }
-        }}>{t("Content types")}</button>}
-        {session.can_operate && <button className="ps-quiet" type="button" aria-current={view === "navigation" ? "page" : undefined} onClick={() => {
-          if (view !== "navigation" && mayLeave()) {setView("navigation"); setTarget(""); setDirty(false);}
-        }}>{t("Navigation")}</button>}
-        {session.can_operate && <button className="ps-quiet" type="button" aria-current={view === "reading" ? "page" : undefined} onClick={() => {
-          if (view !== "reading" && mayLeave()) {setView("reading");setTarget("");setDirty(false);setNotice(undefined);}
-        }}>{t("Reading settings")}</button>}
-        {session.can_operate && <button className="ps-quiet" type="button" aria-current={view === "options" ? "page" : undefined} onClick={() => {
-          if (view !== "options" && mayLeave()) {setView("options");setTarget("");setDirty(false);setNotice(undefined);}
-        }}>{t("Site options")}</button>}
-        {session.can_operate && <button className="ps-quiet" type="button" aria-current={view === "taxonomy" ? "page" : undefined} onClick={() => {
-          if (view !== "taxonomy" && mayLeave()) {setView("taxonomy"); setTarget(""); setDirty(false);}
-        }}>{t("Categories and tags")}</button>}
-        {session.can_operate && <button className="ps-quiet" type="button" aria-current={view==="diagnostics"?"page":undefined}
-          onClick={()=>{if(view!=="diagnostics" && mayLeave()){setView("diagnostics");setDirty(false);}}}>{t("Diagnostics")}</button>}
-        {session.can_operate && <button className="ps-quiet" type="button" aria-current={view === "not-found" ? "page" : undefined} onClick={() => {
-          if (view !== "not-found" && mayLeave()) {setView("not-found"); setRedirectPath(""); setDirty(false);}
-        }}>{t("404 report")}</button>}
-        {session.can_operate && <button className="ps-quiet" type="button" aria-current={view === "media" ? "page" : undefined}
-          onClick={() => {if (view !== "media" && mayLeave()) {setView("media"); setDirty(false);}}}>{t("Media")}</button>}
-        {!session.can_operate && session.can_review_media_rights && <button className="ps-quiet" type="button" aria-current={view === "media-rights" ? "page" : undefined}
-          onClick={() => {if (view !== "media-rights" && mayLeave()) {setView("media-rights"); setDirty(false);}}}>{t("Media rights")}</button>}
-        {session.can_operate && <button className="ps-quiet" type="button" aria-current={view === "downloads" ? "page" : undefined}
-          onClick={() => {if (view !== "downloads" && mayLeave()) {setView("downloads"); setTarget(""); setDirty(false);}}}>{t("Downloads")}</button>}
-        {session.can_operate && <button className="ps-quiet" type="button" aria-current={view === "mail" ? "page" : undefined}
-          onClick={() => {if (view !== "mail" && mayLeave()) {setView("mail"); setDirty(false);}}}>{t("Mail")}</button>}
-        {session.can_operate && <button className="ps-quiet" type="button" aria-current={view === "users" ? "page" : undefined}
-          onClick={() => {if (view !== "users" && mayLeave()) {setView("users");setTarget("");setDirty(false);}}}>{t("Users")}</button>}
-        {session.can_manage_writing_guides && <button className="ps-quiet" type="button" aria-current={view === "writing-guides" ? "page" : undefined}
-          onClick={() => {if (view !== "writing-guides" && mayLeave()) {setView("writing-guides");setTarget("");setDirty(false);}}}>{t("Writing guides")}</button>}
-        {session.can_manage_themes && <button className="ps-quiet" type="button" aria-current={view === "themes" ? "page" : undefined}
-          onClick={() => {if (view !== "themes" && mayLeave()) {setView("themes");setTarget("");setDirty(false);setNotice(undefined);}}}>{t("Themes")}</button>}
-      </nav>
-      {session.can_manage_network && <nav aria-label={t("Network")}><button className="ps-quiet" type="button" aria-current={view === "network" ? "page" : undefined}
-        onClick={() => {if (view !== "network" && mayLeave()) {setView("network");setTarget("");setDirty(false);setNotice(undefined);}}}>{t("Network")}</button></nav>}
-      <div className="ps-account">
-        <span><bdi>{session.username}</bdi></span>
-        <DeskLanguageSelect/>
-        <div>
-          <a href="/api/v1/session/export" download>{t("Export my account")}</a>
-          <AccountFieldExports key={`${session.site_id ?? ""}:${session.user_id ?? session.username}`}/>
+    <div className="ps-shell">
+      <div className="ps-nav" data-open={menuOpen ? "true" : "false"}>
+        <div className="ps-nav-head">
+          <Brand/>
+          <button className="ps-icon-button ps-nav-toggle" type="button" aria-label={shell("Menu")} aria-expanded={menuOpen}
+            aria-controls={navID} onClick={() => setMenuOpen(open => !open)}>
+            <DeskIcon name={menuOpen ? "close" : "menu"}/>
+          </button>
         </div>
-        <button className="ps-quiet" type="button" onClick={() => void logout()}>{t("Sign out")}</button>
+        <div className="ps-nav-body" id={navID}>
+          <nav aria-label={t("Workspace")}>
+            {navButton(overviewItem)}
+            {groups.map(group => {
+              const items = group.items.filter(item => item.show);
+              return items.length > 0 && <div key={group.key} className="ps-nav-group" role="group" aria-labelledby={`${navID}-${group.key}`}>
+                <span className="ps-nav-label" id={`${navID}-${group.key}`}>{shell(group.label)}</span>
+                {items.map(navButton)}
+              </div>;
+            })}
+          </nav>
+          {session.can_manage_network && <nav aria-label={t("Network")} className="ps-nav-group">
+            {navButton({view: "network", label: "Network", icon: "network", show: true, open: () => leave("network", {target: true, notice: true})})}
+          </nav>}
+        </div>
       </div>
-    </header>
+      <div className="ps-frame">
+        <header className="ps-topbar">
+          <div className="ps-topbar-tools">
+            {publicSite && <a className="ps-link-button" href={publicSite} target="_blank" rel="noopener noreferrer">
+              {shell("View site")}<DeskIcon name="external" size={15}/>
+            </a>}
+            <DeskThemeToggle/>
+          </div>
+          <div className="ps-account">
+            <span><bdi>{session.username}</bdi></span>
+            <DeskLanguageSelect/>
+            <div>
+              <a href="/api/v1/session/export" download>{t("Export my account")}</a>
+              <AccountFieldExports key={`${session.site_id ?? ""}:${session.user_id ?? session.username}`}/>
+            </div>
+            <button className="ps-quiet" type="button" onClick={() => void logout()}>{t("Sign out")}</button>
+          </div>
+        </header>
     {problem && <p className="ps-notice ps-global-notice" role="alert">{t(problem.action === "types" ? "Could not load content types." : "Could not sign out.")} <span lang="en">{problem.detail}</span></p>}
     {notice && view === "articles" && <p className="ps-notice ps-success ps-global-notice" role="status"><span>{t(notice.text)}</span>
       {session.can_operate && notice.eventID && <> <PublicationEventLink id={notice.eventID} label={t("View publication event")}/></>}
     </p>}
-    {view === "reading" && session.can_operate ? <Reading onDirty={setDirty} onBusy={setManagementBusy}/> :
+    {view === "overview" ? <Overview session={session} types={types} canCreate={canCreate} onOpenArticle={id => select(id)}
+        onNewArticle={() => select(`new:${++nextDraft.current}`)} onNavigate={openFromOverview}/> :
+      view === "reading" && session.can_operate ? <Reading onDirty={setDirty} onBusy={setManagementBusy}/> :
       view === "options" && session.can_operate ? <SiteOptions onDirty={setDirty} onBusy={setManagementBusy}/> :
       view === "network" && session.can_manage_network ? <Network onDirty={setDirty} onBusy={setManagementBusy}/> :
       view === "themes" && session.can_manage_themes ? <Themes onBusy={setManagementBusy} siteID={session.site_id}/> :
@@ -340,5 +380,7 @@ export function Workspace({session, close}: {session: Session; close: (message?:
             translationSource={translationSource} onOpen={select} onTranslate={source=>select(`new:${++nextDraft.current}`,source)} />}
       </main>
     </div>}
+      </div>
+    </div>
   </>;
 }
