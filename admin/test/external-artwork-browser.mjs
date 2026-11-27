@@ -97,7 +97,7 @@ test("two tabs recover one approved artwork job and stage it in one ordinary dra
     const open = async page => {
       page.setDefaultTimeout(6_000);
       await page.goto(origin + "/admin/");
-      await page.getByRole("complementary",{name:"Articles",exact:true}).getByText(original.title,{exact:true}).click();
+      await page.getByRole("region",{name:"Articles",exact:true}).getByText(original.title,{exact:true}).click();
       await page.getByLabel("Title",{exact:true}).waitFor();
     };
     const button = (page,name) => page.getByRole("button",{name,exact:true});

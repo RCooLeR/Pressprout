@@ -76,7 +76,7 @@ function DiscussionPolicyEditor({articleID}: {articleID: string}) {
   };
 
   return <>
-    {policy && <form onSubmit={event => {
+    {policy && <form className="ps-discussion-policy" onSubmit={event => {
       event.preventDefault();
       void save();
     }}>
@@ -152,7 +152,7 @@ function DiscussionModeration({articleID}: {articleID: string}) {
   };
 
   return <>
-    <label>Discussion status filter<select aria-label="Discussion status filter" value={status} disabled={saving} onChange={event => {
+    <label className="ps-discussion-filter">Discussion status filter<select aria-label="Discussion status filter" value={status} disabled={saving} onChange={event => {
       clearPage();
       setStatus(event.target.value as Status | "");
       setCursors([]);

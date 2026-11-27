@@ -1,8 +1,11 @@
 import {useEffect, useRef, useState} from "react";
-import type {FormEvent} from "react";
+import type {FormEvent, ReactNode} from "react";
 import {api, APIError, errorText, writeJSON} from "./api";
 import type {ArticleSummary} from "./api";
 import {move, newID} from "./blocks";
+import {useMessages} from "./desk-language";
+import {menuMessages} from "./menu-messages";
+import {moveMenuEntry} from "./menu-tree";
 
 interface Entry {
   label: string; content_id?: string; term_id?: string; url?: string; group?: boolean;
@@ -43,7 +46,6 @@ const serialize = (items: EditableEntry[]): Entry[] => items.map(item => {
 });
 const entryCount = (items: EditableEntry[]): number => items.reduce((total, entry) => total + 1 + entryCount(entry.children), 0);
 const treeDepth = (items: EditableEntry[]): number => items.length ? 1 + Math.max(...items.map(entry => treeDepth(entry.children))) : 0;
-const hasTermLink = (items: EditableEntry[]): boolean => items.some(entry => entry.kind === "term" || hasTermLink(entry.children));
 
 function linkLabelError(label: string) {
   if (!label.trim()) return "Enter a label.";
@@ -72,6 +74,7 @@ function updateSiblings(items: EditableEntry[], parent: number[], change: (sibli
 }
 
 export function Navigation({onDirty}: {onDirty: (dirty: boolean) => void}) {
+  const t = useMessages(menuMessages);
   const [locale, setLocale] = useState("en");
   const [key, setKey] = useState("primary");
   const [address, setAddress] = useState<MenuAddress>({locale, key});
@@ -79,6 +82,7 @@ export function Navigation({onDirty}: {onDirty: (dirty: boolean) => void}) {
   const [listRevisions, setListRevisions] = useState(() => new Map<string, number>());
   const [dirty, setDirty] = useState(false);
   const localeInput = useRef<HTMLInputElement>(null);
+  const keyInput = useRef<HTMLInputElement>(null);
   useEffect(() => onDirty(dirty), [dirty, onDirty]);
   const openMenu = (destination: MenuAddress) => {
     const changing = destination.locale !== address.locale || destination.key !== address.key;
@@ -94,22 +98,26 @@ export function Navigation({onDirty}: {onDirty: (dirty: boolean) => void}) {
     for (const selected of locales) updated.set(selected, (previous.get(selected) ?? 0) + 1);
     return updated;
   });
-  return <main className="ps-main ps-types" id="main">
-    <div className="ps-page-heading"><h1>Navigation</h1></div>
-    <form className="ps-panel" onSubmit={event => {event.preventDefault(); openMenu({locale, key});}}>
-      <div className="ps-form-row">
-        <label>Locale<input required ref={localeInput} value={locale} maxLength={35} onChange={event => setLocale(event.target.value)} /></label>
-        <label>Menu key<input required value={key} maxLength={48} pattern="[a-z][a-z0-9]*(?:-[a-z0-9]+)*" onChange={event => setKey(event.target.value)} /></label>
+  return <main className="ps-main ps-types ps-navigation" id="main">
+    <div className="ps-page-heading"><h1>{t("Menus")}</h1></div>
+    <section className="ps-menu-selection" aria-label={t("Select or create a menu")}>
+    <form className="ps-menu-toolbar d-flex flex-wrap align-items-end gap-3" onSubmit={event => {event.preventDefault(); openMenu({locale, key});}}>
+      <div className="ps-form-row d-flex gap-3">
+        <label>{t("Locale")}<input className="form-control" required ref={localeInput} value={locale} maxLength={35} onChange={event => setLocale(event.target.value)} /></label>
+        <label>{t("Menu key")}<input className="form-control" required ref={keyInput} value={key} maxLength={48} pattern="[a-z][a-z0-9]*(?:-[a-z0-9]+)*" onChange={event => setKey(event.target.value)} /></label>
       </div>
       <div className="ps-actions">
-        <button type="submit">Load menu</button>
+        <button type="submit">{t("Load menu")}</button>
         <button type="button" onClick={() => {
           if (localeInput.current?.reportValidity()) {setListedLocale(locale); refreshLists(locale);}
-        }}>Show saved menus</button>
+        }}>{t("Show saved menus")}</button>
+        <button type="button" className="ps-menu-create" onClick={() => {setKey(""); keyInput.current?.focus();}}>{t("Create a new menu")}</button>
       </div>
     </form>
     <SavedMenus key={listedLocale} locale={listedLocale} revision={listRevisions.get(listedLocale) ?? 0}
       currentKey={address.locale === listedLocale ? address.key : ""} onOpen={menuKey => openMenu({locale: listedLocale, key: menuKey})} />
+    <p className="ps-muted ps-menu-selection-help">{t("Load a saved menu, or enter a new menu key to start one. Changes are applied only when you save.")}</p>
+    </section>
     <MenuEditor key={`${address.locale}/${address.key}`} address={address} onDirty={setDirty} onCreated={refreshLists} />
   </main>;
 }
@@ -117,6 +125,7 @@ export function Navigation({onDirty}: {onDirty: (dirty: boolean) => void}) {
 function SavedMenus({locale, revision, currentKey, onOpen}: {
   locale: string; revision: number; currentKey: string; onOpen: (key: string) => void;
 }) {
+  const t = useMessages(menuMessages);
   const [items, setItems] = useState<SavedMenu[]>([]);
   const [next, setNext] = useState("");
   const [pending, setPending] = useState(true);
@@ -145,18 +154,18 @@ function SavedMenus({locale, revision, currentKey, onOpen}: {
     return () => active.current?.abort();
   }, [locale, revision]);
 
-  return <section className="ps-panel" aria-labelledby="saved-menus-heading">
-    <h2 id="saved-menus-heading">Saved menus</h2>
-    <p className="ps-muted">Locale {locale}</p>
-    {pending && <p role="status">Loading saved menus…</p>}
+  return <section className="ps-saved-menus d-flex flex-wrap align-items-center gap-3" aria-labelledby="saved-menus-heading">
+    <h2 className="h6 mb-0" id="saved-menus-heading">{t("Saved menus")}</h2>
+    <span className="ps-muted small">{locale}</span>
+    {pending && <p role="status">{t("Loading saved menus…")}</p>}
     {problem && <p className="ps-notice" role="alert">{problem}</p>}
-    {!pending && !problem && !items.length && <p>No saved menus for this locale.</p>}
+    {!pending && !problem && !items.length && <p>{t("No saved menus for this locale.")}</p>}
     {items.length > 0 && <ul>{items.map(item => <li key={item.key}>
-      <button type="button" aria-current={item.key === currentKey ? "true" : undefined} onClick={() => onOpen(item.key)}>Open menu {item.key}</button>
+      <button type="button" aria-current={item.key === currentKey ? "true" : undefined} onClick={() => onOpen(item.key)}>{t("Open menu")} {item.key}</button>
     </li>)}</ul>}
     {problem
-      ? <button type="button" onClick={() => void load(next)}>Retry loading saved menus</button>
-      : next && <button type="button" disabled={pending} onClick={() => void load(next)}>More menus</button>}
+      ? <button type="button" onClick={() => void load(next)}>{t("Retry loading saved menus")}</button>
+      : next && <button type="button" disabled={pending} onClick={() => void load(next)}>{t("More menus")}</button>}
   </section>;
 }
 
@@ -236,6 +245,8 @@ function useTermOptions(locale?: string) {
 function MenuEditor({address, onDirty, onCreated}: {
   address: MenuAddress; onDirty: (dirty: boolean) => void; onCreated: (requestedLocale: string, canonicalLocale: string) => void;
 }) {
+  const t = useMessages(menuMessages);
+  const [termsRequested, setTermsRequested] = useState(false);
   const [menu, setMenu] = useState<Menu>();
   const [baseline, setBaseline] = useState("");
   const [items, setItems] = useState<EditableEntry[]>([]);
@@ -246,12 +257,19 @@ function MenuEditor({address, onDirty, onCreated}: {
   const [review, setReview] = useState(false);
   const [latest, setLatest] = useState<Menu>();
   const [articleSearch, setArticleSearch] = useState("");
+  const [dragged, setDragged] = useState("");
+  const dragSource = useRef("");
+  const [selectedArticles, setSelectedArticles] = useState<string[]>([]);
+  const [selectedTerms, setSelectedTerms] = useState<string[]>([]);
+  const [customLabel, setCustomLabel] = useState("");
+  const [customURL, setCustomURL] = useState("");
   const endpoint = `/navigation/${encodeURIComponent(address.locale)}/${encodeURIComponent(address.key)}`;
   const dirty = !!menu && writeJSON(serialize(items)) !== baseline;
   const locked = busy || review;
   const total = entryCount(items);
   const options = useArticleOptions(menu?.locale);
-  const termsEnabled = hasTermLink(items);
+  const hasTerms = (entries: EditableEntry[]): boolean => entries.some(entry => entry.kind === "term" || hasTerms(entry.children));
+  const termsEnabled = termsRequested || hasTerms(items);
   const termOptions = useTermOptions(termsEnabled ? menu?.locale : undefined);
   useEffect(() => onDirty(dirty), [dirty, onDirty]);
 
@@ -309,12 +327,25 @@ function MenuEditor({address, onDirty, onCreated}: {
       if (offset !== parent.at(-1)) return [entry];
       return [{...entry, children: entry.children.filter((_, child) => child !== index)}, entry.children[index]];
     }));
-    return <fieldset className="ps-field" key={item.id} disabled={locked}>
+    return <div className="ps-menu-branch" key={item.id}>
+      <div className="ps-menu-drop" aria-hidden="true" onDragOver={event => {if (!locked && dragSource.current) event.preventDefault();}}
+        onDrop={event => {event.preventDefault(); event.stopPropagation(); const source = dragSource.current; if (!locked) setItems(previous => moveMenuEntry(previous, source, item.id, "before")); setDragged(""); dragSource.current = "";}} />
+      <fieldset className={`ps-field ps-menu-item${dragged === item.id ? " ps-menu-dragging" : ""}`} disabled={locked}>
       <legend>Menu item {number}</legend>
-      <div className="ps-form-row">
-        <label>{item.kind === "group" ? "Group label" : "Link label"}<input required value={item.label} onChange={event => patch({label: event.target.value})}
+      <MenuItemDetails initiallyOpen={!item.label}>
+      <summary className="ps-menu-item-heading">
+        <button type="button" className="ps-menu-handle" aria-label={t("Drag menu item")} draggable={!locked} title={t("Drag to reorder")}
+          onDragStart={event => {dragSource.current = item.id; setDragged(item.id); event.dataTransfer.effectAllowed = "move"; event.dataTransfer.setData("text/plain", item.id);}}
+          onDragEnd={() => {setDragged(""); dragSource.current = "";}}>::</button>
+        <strong>{item.label || t("New menu item")}</strong><span className="ps-menu-kind">{item.kind === "url" ? t("Custom link") : item.kind === "term" ? t("Category / tag") : item.kind === "group" ? t("Group") : t("Article")}</span>
+        <span className="ps-menu-edit">{t("Edit")}</span>
+      </summary>
+      <div className="ps-menu-item-fields">
+      <div className="ps-menu-item-primary">
+        <label className="ps-menu-item-name">{item.kind === "group" ? t("Group label") : t("Link label")}<input className="form-control" required value={item.label} onChange={event => patch({label: event.target.value})}
           ref={control => control?.setCustomValidity(linkLabelError(item.label))} /></label>
-        <label>Link type<select aria-label="Link type" value={item.kind} aria-describedby={groupError ? groupHelp : undefined}
+        <div className="ps-menu-destination-fields">
+        <label className="ps-menu-link-type">{t("Link type")}<select className="form-select" aria-label={t("Link type")} value={item.kind} aria-describedby={groupError ? groupHelp : undefined}
           ref={control => control?.setCustomValidity(groupError)}
           onChange={event => {
             const kind = event.target.value;
@@ -322,50 +353,69 @@ function MenuEditor({address, onDirty, onCreated}: {
               patch({kind, contentID: "", termID: "", url: ""});
             }
           }}>
-          <option value="url">URL</option><option value="article">Article</option>
-          <option value="term">Category or tag</option>
-          <option value="group" disabled={depth >= maxDepth}>Group</option>
+          <option value="url">URL</option><option value="article">{t("Article")}</option>
+          <option value="term">{t("Category or tag")}</option>
+          <option value="group" disabled={depth >= maxDepth}>{t("Group")}</option>
         </select></label>
-        {item.kind === "url" && <label>Link URL<input required maxLength={2048} value={item.url} placeholder="/about or https://example.com"
+        {item.kind === "url" && <label className="ps-menu-link-destination">{t("Link URL")}<input className="form-control" required maxLength={2048} value={item.url} placeholder="/about or https://example.com"
           onChange={event => patch({url: event.target.value})} ref={control => control?.setCustomValidity(linkURLError(item.url))} /></label>}
-        {item.kind === "article" && <label>Article<select aria-label="Article" required value={item.contentID} onChange={event => patch({contentID: event.target.value})}>
-            <option value="">Select an article</option>
+        {item.kind === "article" && <label className="ps-menu-link-destination">{t("Article")}<select className="form-select" aria-label={t("Article")} required value={item.contentID} onChange={event => patch({contentID: event.target.value})}>
+            <option value="">{t("Select an article")}</option>
             {item.contentID && !options.articles.some(article => article.content_id === item.contentID) &&
               <option value={item.contentID}>Current article ({item.contentID})</option>}
             {options.articles.map(article => <option key={article.content_id} value={article.content_id}>{article.title || "Untitled article"}</option>)}
           </select></label>}
-        {item.kind === "term" && <label>Category or tag<select aria-label="Category or tag" required value={item.termID} onChange={event => patch({termID: event.target.value})}>
-          <option value="">Select a category or tag</option>
+        {item.kind === "term" && <label className="ps-menu-link-destination">{t("Category or tag")}<select className="form-select" aria-label={t("Category or tag")} required value={item.termID} onChange={event => patch({termID: event.target.value})}>
+          <option value="">{t("Select a category or tag")}</option>
           {item.termID && !termOptions.terms.some(term => term.term_id === item.termID) &&
               <option value={item.termID}>Current term ({item.termID})</option>}
           {termOptions.terms.map(term => <option key={term.term_id} value={term.term_id}>
             {term.label} ({term.kind}) · {term.slug}
           </option>)}
         </select></label>}
-        {item.kind !== "group" && <>
-          <label>Link title<input value={item.title} onChange={event => patch({title: event.target.value})}
+        {item.kind === "term" && termOptions.problem && <p className="ps-menu-destination-error" role="alert">{termOptions.problem}{" "}
+          <button type="button" disabled={termOptions.pending} onClick={termOptions.more}>Retry loading categories and tags</button>
+        </p>}
+        </div>
+        {item.kind !== "group" && <fieldset className="ps-menu-link-options">
+          <legend>{t("Link options (optional)")}</legend>
+          <div className="ps-menu-option-fields">
+          <label>{t("Link title")}<input className="form-control" value={item.title} onChange={event => patch({title: event.target.value})}
             ref={control => control?.setCustomValidity(linkTitleError(item.title))} /></label>
-          <label>Link relation<input value={item.rel} onChange={event => patch({rel: event.target.value})}
+          <label>{t("Link relation")}<input className="form-control" value={item.rel} onChange={event => patch({rel: event.target.value})}
             ref={control => control?.setCustomValidity(hasOpener ? "Remove opener to open this link in a new tab." : "")} /></label>
-          <label className="ps-checkbox"><input type="checkbox" checked={item.newTab} onChange={event => patch({newTab: event.target.checked})} />
-            Open in new tab</label>
-        </>}
+          <label className="ps-checkbox"><input className="form-check-input" type="checkbox" checked={item.newTab} onChange={event => patch({newTab: event.target.checked})} />
+            {t("Open in new tab")}</label>
+          </div>
+        </fieldset>}
       </div>
       {groupError && <p className="ps-muted" id={groupHelp}>{groupError}</p>}
-      <div className="ps-actions">
-        <button type="button" disabled={index === 0} onClick={() => changeAt(parent, entries => move(entries, index, index - 1))}>Move item up</button>
-        <button type="button" disabled={index === siblings.length - 1} onClick={() => changeAt(parent, entries => move(entries, index, index + 1))}>Move item down</button>
-        <button type="button" disabled={index === 0 || depth + treeDepth([item]) > maxDepth} onClick={indent}>Indent item</button>
-        {depth > 1 && <button type="button" onClick={outdent}>Outdent item</button>}
+      <div className="ps-actions ps-menu-item-actions">
+        <div className="ps-menu-move-actions" role="group" aria-label={t("Move menu item")}>
+        <button type="button" disabled={index === 0} onClick={() => changeAt(parent, entries => move(entries, index, index - 1))}>{t("Move item up")}</button>
+        <button type="button" disabled={index === siblings.length - 1} onClick={() => changeAt(parent, entries => move(entries, index, index + 1))}>{t("Move item down")}</button>
+        <button type="button" disabled={index === 0 || depth + treeDepth([item]) > maxDepth} onClick={indent}>{t("Indent item")}</button>
+        {depth > 1 && <button type="button" onClick={outdent}>{t("Outdent item")}</button>}
         <button type="button" disabled={depth >= maxDepth || total >= maxEntries}
-          onClick={() => changeAt(path, entries => [...entries, emptyEntry()])}>Add submenu item</button>
-        <button type="button" className="ps-danger" onClick={() => changeAt(parent, entries => entries.filter((_, offset) => offset !== index))}>Remove item</button>
+          onClick={() => changeAt(path, entries => [...entries, emptyEntry()])}>{t("Add submenu item")}</button>
+        </div>
+        <div className="ps-menu-end-actions">
+        <button type="button" className="ps-danger" onClick={() => changeAt(parent, entries => entries.filter((_, offset) => offset !== index))}>{t("Remove item")}</button>
+        <button type="button" onClick={event => {
+          const details = event.currentTarget.closest("details");
+          if (details) {details.open = false; details.querySelector("summary")?.focus();}
+        }}>{t("Close item")}</button>
+        </div>
       </div>
+      </div></MenuItemDetails>
+    </fieldset>
+      <div className="ps-menu-drop ps-menu-drop-inside" aria-hidden="true" onDragOver={event => {if (!locked && dragSource.current) event.preventDefault();}}
+        onDrop={event => {event.preventDefault(); event.stopPropagation(); const source = dragSource.current; if (!locked) setItems(previous => moveMenuEntry(previous, source, item.id, "inside")); setDragged(""); dragSource.current = "";}}>{t("Drop here to make a submenu")}</div>
       {renderEntries(item.children, path)}
-    </fieldset>;
+    </div>;
   });
 
-  return <section className="ps-panel" aria-label="Menu editor">
+  return <section className="ps-menu-editor" aria-label="Menu editor">
     {problem && <p className="ps-notice" role="alert">{problem}</p>}
     {message && <p className="ps-notice ps-success" role="status">{message}</p>}
     {!menu && (problem
@@ -388,9 +438,12 @@ function MenuEditor({address, onDirty, onCreated}: {
       </> : <button type="button" disabled={busy} onClick={() => void refreshConflict()}>Retry loading latest menu</button>}
     </section>}
     {menu && <form onSubmit={event => void save(event)}>
-      <div className="ps-section-heading"><h2>{menu.key} · {menu.locale}</h2><p className="ps-muted">{total} of {maxEntries} items</p></div>
+      <nav className="ps-menu-jumps" aria-label={t("Menu editor sections")}><a href="#menu-structure">{t("Menu structure")}</a><a href="#menu-sources">{t("Add menu items")}</a></nav>
+      <div className="ps-menu-layout d-flex flex-wrap gap-4"><aside id="menu-sources" className="ps-menu-sources card" aria-label="Add menu items">
+      <h3 className="h6">{t("Add menu items")}</h3>
+      <details open><summary>{t("Articles")}</summary>
       <div role="search" aria-label="Article links">
-        <label>Search link targets<input type="search" value={articleSearch} onChange={event => setArticleSearch(event.target.value)}
+        <label>{t("Search link targets")}<input className="form-control" type="search" value={articleSearch} onChange={event => setArticleSearch(event.target.value)}
           onKeyDown={event => {
             if (event.key === "Enter" && !event.nativeEvent.isComposing) {
               event.preventDefault();
@@ -398,28 +451,67 @@ function MenuEditor({address, onDirty, onCreated}: {
             }
           }} /></label>
         <div className="ps-actions">
-          <button type="button" onClick={() => options.search(articleSearch)}>Find articles</button>
+          <button type="button" onClick={() => options.search(articleSearch)}>{t("Find articles")}</button>
           <button type="button" disabled={!articleSearch && !options.filter}
-            onClick={() => { setArticleSearch(""); options.search(""); }}>Clear article search</button>
+            onClick={() => { setArticleSearch(""); options.search(""); }}>{t("Clear article search")}</button>
         </div>
       </div>
       {options.pending && <p role="status">Loading articles…</p>}
       {options.problem && <p className="ps-notice" role="alert">Could not load articles. {options.problem}</p>}
       {options.filter && !options.pending && !options.problem && !options.articles.length && <p role="status">No matching articles.</p>}
-      {termsEnabled && termOptions.pending && <p role="status">Loading categories and tags…</p>}
-      {termsEnabled && termOptions.problem && <p className="ps-notice" role="alert">Could not load categories and tags. {termOptions.problem}</p>}
-      {termsEnabled && !termOptions.pending && !termOptions.problem && !termOptions.terms.length && <p>No categories or tags in this locale.</p>}
-      {renderEntries(items, [])}
-      <div className="ps-actions">
-        {options.problem && <button type="button" disabled={options.pending} onClick={options.more}>Retry loading articles</button>}
-        {options.next && !options.problem && <button type="button" disabled={options.pending} onClick={options.more}>Load more articles</button>}
-        {termsEnabled && termOptions.problem && <button type="button" disabled={termOptions.pending} onClick={termOptions.more}>Retry loading categories and tags</button>}
-        {termsEnabled && termOptions.next && !termOptions.problem && <button type="button" disabled={termOptions.pending} onClick={termOptions.more}>Load more categories and tags</button>}
-        <button type="button" disabled={locked || total >= maxEntries} onClick={() => setItems(previous => [...previous, emptyEntry()])}>Add menu item</button>
-        <button type="submit" className="ps-primary" disabled={locked || !dirty}>Save menu</button>
+      <div className="ps-menu-targets">{options.articles.map(article => <label className="ps-checkbox" key={article.content_id}>
+        <input className="form-check-input" type="checkbox" disabled={locked} checked={selectedArticles.includes(article.content_id)} onChange={event => setSelectedArticles(previous => event.target.checked ? [...previous, article.content_id] : previous.filter(id => id !== article.content_id))} />{article.title || "Untitled article"}
+      </label>)}</div>
+      <button type="button" disabled={locked || !selectedArticles.length || total + selectedArticles.length > maxEntries} onClick={() => {
+        setItems(previous => [...previous, ...options.articles.filter(article => selectedArticles.includes(article.content_id)).map(article => ({...emptyEntry(), kind: "article" as const, label: article.title || "Untitled article", contentID: article.content_id}))]); setSelectedArticles([]);
+      }}>{t("Add articles to menu")}</button>
+      {options.problem && <button type="button" disabled={options.pending} onClick={options.more}>Retry loading articles</button>}
+      {options.next && !options.problem && <button type="button" disabled={options.pending} onClick={options.more}>Load more articles</button>}
+      </details>
+      <details onToggle={event => {if (event.currentTarget.open) setTermsRequested(true);}}><summary>{t("Categories and tags")}</summary>
+        {termOptions.pending && <p role="status">Loading categories and tags...</p>}
+        {termOptions.problem && <p role="alert">{termOptions.problem}</p>}
+        <div className="ps-menu-targets">{termOptions.terms.map(term => <label className="ps-checkbox" key={term.term_id}>
+          <input className="form-check-input" type="checkbox" disabled={locked} checked={selectedTerms.includes(term.term_id)} onChange={event => setSelectedTerms(previous => event.target.checked ? [...previous, term.term_id] : previous.filter(id => id !== term.term_id))} />{term.label} ({term.kind})
+        </label>)}</div>
+        {!termOptions.pending && !termOptions.problem && !termOptions.terms.length && <p>No categories or tags in this locale.</p>}
+        {(termOptions.next || termOptions.problem) && <button type="button" disabled={termOptions.pending} onClick={termOptions.more}>Load categories and tags</button>}
+        <button type="button" disabled={locked || !selectedTerms.length || total + selectedTerms.length > maxEntries} onClick={() => {
+          setItems(previous => [...previous, ...termOptions.terms.filter(term => selectedTerms.includes(term.term_id)).map(term => ({...emptyEntry(), kind: "term" as const, label: term.label, termID: term.term_id}))]); setSelectedTerms([]);
+        }}>{t("Add terms to menu")}</button>
+      </details>
+      <details><summary>{t("Custom links")}</summary>
+        <label>URL<input className="form-control" value={customURL} placeholder="https:// or /page" onChange={event => setCustomURL(event.target.value)} /></label>
+        <label>{t("Link text")}<input className="form-control" value={customLabel} onChange={event => setCustomLabel(event.target.value)} /></label>
+        <button type="button" disabled={locked || total >= maxEntries || !!linkLabelError(customLabel) || !!linkURLError(customURL)} onClick={() => {
+          setItems(previous => [...previous, {...emptyEntry(), label: customLabel, url: customURL}]); setCustomLabel(""); setCustomURL("");
+        }}>{t("Add link to menu")}</button>
+      </details>
+      </aside><section id="menu-structure" aria-labelledby="menu-structure-heading" className={`ps-menu-structure${dragged ? " ps-menu-is-dragging" : ""}`}>
+      <div className="ps-section-heading ps-menu-editor-heading d-flex align-items-center justify-content-between gap-3">
+        <div><h2 id="menu-structure-heading">{t("Menu structure")}</h2><h3>{menu.key} <span className="ps-muted">· {menu.locale}</span></h3><span className="ps-muted small">{total} of {maxEntries} items</span><span className="ps-menu-save-state" role="status">{dirty ? t("Unsaved changes") : menu.version === 0 ? t("New menu") : t("Saved")}</span></div>
+        <button type="submit" className="ps-primary btn btn-primary" disabled={locked || !dirty}>{t("Save menu")}</button>
       </div>
+      <div className="ps-menu-tree">
+      <p className="ps-muted">{t("Drag items to reorder. Drop below an item to nest it. Expand Edit for labels, link settings and keyboard move controls. Up to four levels.")}</p>
+      {!items.length && <div className="ps-menu-empty">{t("Add articles or custom links to start building your menu.")}</div>}
+      {renderEntries(items, [])}
+      {!!items.length && <div className="ps-menu-drop ps-menu-drop-end" aria-hidden="true" onDragOver={event => {if (!locked && dragSource.current) event.preventDefault();}}
+        onDrop={event => {event.preventDefault(); const source = dragSource.current; if (!locked) setItems(previous => moveMenuEntry(previous, source, items[items.length - 1].id, "after")); setDragged(""); dragSource.current = "";}}>{t("Drop here to move to the end")}</div>}
+      </div>
+      <div className="ps-actions ps-menu-tree-actions">
+        <button type="button" disabled={locked || total >= maxEntries} onClick={() => setItems(previous => [...previous, emptyEntry()])}>{t("Add menu item")}</button>
+        <button type="submit" className="ps-primary" disabled={locked || !dirty}>{t("Save menu changes")}</button>
+      </div>
+      </section></div>
     </form>}
   </section>;
+}
+
+function MenuItemDetails({initiallyOpen, children}: {initiallyOpen: boolean; children: ReactNode}) {
+  const [expanded, setExpanded] = useState(initiallyOpen);
+  return <details open={expanded} onToggle={event => setExpanded(event.currentTarget.open)}
+    onInvalidCapture={() => setExpanded(true)}>{children}</details>;
 }
 
 function SavedEntries({entries}: {entries: Entry[]}) {

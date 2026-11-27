@@ -131,8 +131,8 @@ export function Scheduling({article, path, visibility, blocked, canOperate, onSt
     });
   };
 
-  return <details className="ps-schedule" lang={locale}>
-    <summary>{t("Schedule publication")}</summary>
+  return <details className="ps-panel ps-metabox ps-schedule" lang={locale}>
+    <summary id="article-schedule-title">{t("Schedule publication")}</summary>
     {problem && <p className="ps-notice" role="alert">{typeof problem === "object"
       ? <>{t("Could not refresh the schedule.")} <span lang="en">{problem.refresh}</span></>
       : isScheduleMessage(problem) ? t(problem) : <span lang="en">{problem}</span>}</p>}
@@ -162,7 +162,8 @@ export function Scheduling({article, path, visibility, blocked, canOperate, onSt
       <label>{t(withdrawing ? "Withdraw at" : "Publish at")}<input type="datetime-local" required value={due} onChange={event => {
         setDue(event.target.value); setOccurrence(undefined); setProblem("");
       }} disabled={disabled} /></label>
-      <p className="ps-muted">{browserZone} · {t(withdrawing ? "Applies only to the current live edition." : "Uses the path and visibility above.")}</p>
+      <p className="ps-muted">{browserZone} · {withdrawing ? t("Applies only to the current live edition.") :
+        <a href="#article-publication-visibility">{t("Uses the path and visibility in Publish.")}</a>}</p>
       <ScheduleOccurrence label={t("Occurrence")} instants={instants} value={selectedInstant} disabled={disabled} onChange={instant => {
         setOccurrence({instant, version: article.version}); setProblem("");
       }} />

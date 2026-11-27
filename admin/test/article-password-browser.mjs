@@ -57,7 +57,11 @@ test("publishers manage a private edition password from the article editor", {ti
       }
       return route.fulfill(method === "GET" ? {json:{items:[], layouts:[]}} : {status:404, json:{title:"Unexpected write"}});
     });
-    const open = (page, title) => page.getByRole("complementary", {name:"Articles", exact:true}).getByText(title, {exact:true}).click();
+    const open = async (page, title) => {
+      const back = page.getByRole("button", {name:"All articles", exact:true});
+      if (await back.isVisible()) await back.click();
+      await page.getByRole("region", {name:"Articles", exact:true}).getByText(title, {exact:true}).click();
+    };
     const button = (page, name) => page.getByRole("button", {name, exact:true});
     const [page, translator] = await Promise.all([context.newPage(), context.newPage()]);
     page.setDefaultTimeout(6000);
@@ -65,7 +69,7 @@ test("publishers manage a private edition password from the article editor", {ti
     await translator.setExtraHTTPHeaders({"x-fixture-account":"translator"});
     await Promise.all([page.goto(origin + "/admin/"), translator.goto(origin + "/admin/")]);
     await open(translator, article.title);
-    await translator.getByRole("heading", {name:"Publication", exact:true}).waitFor();
+    await translator.getByRole("heading", {name:"Publish", exact:true}).waitFor();
     assert.equal(await translator.getByRole("heading", {name:"Publication password"}).count(), 0);
     await open(page, publicArticle.title);
     await page.getByRole("link", {name:"View live page"}).waitFor();

@@ -1,3 +1,4 @@
+import {auditExpandedLayout} from "./expanded-layout.mjs";
 import assert from "node:assert/strict";
 import {createServer} from "node:http";
 import test from "node:test";
@@ -96,6 +97,8 @@ test("operators can page users, review grant history, and resolve concurrent gra
     await prefix.fill("edit_");
     await button("Search users").click();
     await button(`Manage ${editor.username}`).click();
+    const heading = page.getByRole("heading",{name:`Grant for ${editor.username}`,exact:true});
+    assert.ok(await heading.evaluate(element=>element===document.activeElement));
     await role.selectOption("translator");
     await save.click();
     assert.equal(await locale.evaluate(element=>element.validity.valueMissing),true);
@@ -113,6 +116,7 @@ test("operators can page users, review grant history, and resolve concurrent gra
     await page.getByText("Grant history",{exact:true}).click();
     await button("Load more grant history").click();
     await page.getByText("From translator · uk · All articles",{exact:true}).last().waitFor();
+    await auditExpandedLayout(page, "Users grant and populated history");
     assert.equal(requests.find(request=>request.query.before==="2")?.path,`/api/v1/users/${editor.user_id}/grant-history`);
     grants.set(editor.user_id,{...editor,role:"publisher",version:3});
     await save.click();
@@ -159,6 +163,8 @@ test("operators can page users, review grant history, and resolve concurrent gra
     await save.click();
     await page.getByRole("alert").filter({hasText:"Your grant was saved. Sign in again"}).waitFor();
     await page.getByRole("heading",{name:"Publishing desk",exact:true}).waitFor();
+    await page.getByLabel("Username",{exact:true}).waitFor();
+    assert.equal(await button("Users").count(),0);
 
     await page.reload();
     await open();

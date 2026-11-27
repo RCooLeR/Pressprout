@@ -1,0 +1,44 @@
+@use "palette";
+@use "sass:color";
+@use "sass:map";
+
+@mixin apply-palette($colors) {
+  @each $name, $value in $colors {
+    --ps-#{$name}: #{$value};
+  }
+  $primary: map.get($colors, "green");
+  --bs-primary-rgb: #{color.channel($primary, "red")}, #{color.channel($primary, "green")}, #{color.channel($primary, "blue")};
+  --bs-link-color-rgb: var(--bs-primary-rgb);
+}
+
+.ps-admin {
+  @include apply-palette(palette.$light);
+  --bs-body-color: var(--ps-ink);
+  --bs-body-bg: var(--ps-paper);
+  --bs-secondary-color: var(--ps-muted);
+  --bs-border-color: var(--ps-border);
+  --bs-link-color: var(--ps-green);
+  --bs-primary: var(--ps-green);
+  color-scheme: light;
+  margin: 0;
+  color: var(--ps-ink);
+  background: var(--ps-wash);
+  font: 15px/1.55 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  min-width: 18rem;
+}
+
+@mixin dark-theme {
+  @include apply-palette(palette.$dark);
+  color-scheme: dark;
+}
+
+html[data-theme="dark"] .ps-admin {
+  @include dark-theme;
+}
+
+// Follow the operating system until the desk resolves the saved preference.
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme]) .ps-admin {
+    @include dark-theme;
+  }
+}

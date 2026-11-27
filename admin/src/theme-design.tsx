@@ -190,7 +190,7 @@ export function ThemeDesign({disabled, active, editing, onBusy, onSaved, review}
     {problem && <p role="alert">{t(problem === "load" ? "Could not load the visual design." : "Could not save the visual design.")}</p>}
     {!draft && !problem && <p role="status">{t("Loading the visual design…")}</p>}
     {problem === "load" && <button type="button" disabled={disabled} onClick={()=>setAttempt(value=>value+1)}>{t("Retry loading")}</button>}
-    {draft && <div className="ps-theme-design-grid">
+    {draft && <div className="ps-theme-design-layout">
       <form onSubmit={event=>{event.preventDefault();void save();}}>
         <fieldset disabled={disabled || saving}>
           {colors.map(([key,label])=><label key={key}>{t(label)}

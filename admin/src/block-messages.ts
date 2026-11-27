@@ -1,4 +1,9 @@
 export const blockMessages = {
+  "Add media":"Додати медіа",
+  "Insert":"Вставити",
+  "Structured editor":"Структурований редактор",
+  "Writing canvas":"Поле написання",
+
   "Flexible row":"Гнучкий рядок",
   "Flexible row to insert":"Гнучкий рядок для вставлення",
   "Choose a flexible row":"Виберіть гнучкий рядок",
@@ -15,11 +20,11 @@ export const blockMessages = {
   "Use plain text with valid characters in the excerpt.": "Використовуйте в уривку звичайний текст із допустимими символами.",
   "Visual editor": "Візуальний редактор",
   "Edit JSON": "Редагувати JSON",
-  "This revision uses a legacy or extension document. Its original JSON is preserved.": "У цій редакції використано застарілий документ або документ розширення. Початковий JSON збережено.",
+  "This document format is not supported by the visual editor. You can edit its JSON.": "Цей формат документа не підтримується візуальним редактором. Ви можете редагувати його JSON.",
   "Article body JSON": "Текст статті у форматі JSON",
   "Fix the JSON to return to the visual editor.": "Виправте JSON, щоб повернутися до візуального редактора.",
   "Start a block document": "Створити блочний документ",
-  "Convert legacy text to blocks": "Перетворити застарілий текст на блоки",
+  "Convert text to blocks": "Перетворити текст на блоки",
   "Pin this post": "Закріпити цей допис",
   "After publication, this post appears at the top of the main articles archive and the blog page.": "Після публікації цей допис з’явиться вгорі основного архіву статей і сторінки блогу.",
   "Heading": "Заголовок",

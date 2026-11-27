@@ -1,4 +1,6 @@
 export const imagePickerMessages = {
+  "Preview image": "Переглянути зображення",
+  "Hide preview": "Сховати перегляд",
   "Choose an image version.": "Виберіть версію зображення.",
   "Loading image version…": "Завантажуємо версію зображення…",
   "Could not load image version details": "Не вдалося завантажити відомості про версію зображення",

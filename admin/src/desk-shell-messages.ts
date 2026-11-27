@@ -6,5 +6,6 @@ export const deskShellMessages = {
   "Content": "Вміст",
   "Editorial": "Редакція",
   "Site": "Сайт",
+  "Security": "Безпека",
   "System": "Система",
 };

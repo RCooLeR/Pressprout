@@ -1,3 +1,4 @@
+import {auditExpandedLayout} from "./expanded-layout.mjs";
 import assert from "node:assert/strict";
 import {fileURLToPath} from "node:url";
 import test from "node:test";
@@ -69,7 +70,7 @@ test("contribution review paginates privately and hands draft creation to the ar
     await reviewer.setExtraHTTPHeaders({"x-fixture-account":"reviewer"});
     await unrelated.setExtraHTTPHeaders({"x-fixture-account":"unrelated"});
     await Promise.all([editor.goto(origin + "/admin/"), reviewer.goto(origin + "/admin/"), unrelated.goto(origin + "/admin/")]);
-    await heading(unrelated, "Publishing desk").waitFor();
+    await heading(unrelated, "Articles").waitFor();
     assert.equal(await button(unrelated, "Contributions").count(), 0);
     assert.deepEqual(listReads, []);
 
@@ -86,6 +87,7 @@ test("contribution review paginates privately and hands draft creation to the ar
     await editor.getByRole("button", {name:/legacy/}).click();
     await heading(editor, "Contribution details").waitFor();
     assert.equal(await heading(editor, "Contribution details").evaluate(node => node === document.activeElement), true);
+    await auditExpandedLayout(editor,"Contribution submitted fields and draft action");
     assert.equal(listReads.at(-1).after, cursor);
     await editor.getByLabel("Interface language").selectOption("uk");
     await heading(editor, "Надіслані поля").waitFor();
@@ -96,14 +98,16 @@ test("contribution review paginates privately and hands draft creation to the ar
     await button(editor, "Створити чернетку").click();
     await editor.getByRole("alert").filter({hasText:"Не вдалося створити чернетку."}).waitFor();
     await button(editor, "Створити чернетку").click();
-    await heading(editor, article.title).waitFor();
+    await heading(editor, "Редагувати статтю").waitFor();
+    assert.equal(await editor.getByRole("textbox", {name:"Назва", exact:true}).inputValue(), article.title);
     const body = {title:article.title, slug:article.slug, locale:article.locale};
     assert.deepEqual(draftWrites, [{method:"POST", body}, {method:"POST", body}]);
     await button(editor, "Внески читачів").click();
     await button(editor, "Завантажити ще").click();
     await editor.getByRole("button", {name:/legacy/}).click();
     await button(editor, "Відкрити статтю").click();
-    await heading(editor, article.title).waitFor();
+    await heading(editor, "Редагувати статтю").waitFor();
+    assert.equal(await editor.getByRole("textbox", {name:"Назва", exact:true}).inputValue(), article.title);
     assert.equal(draftWrites.length, 2);
   } finally {
     await browser.close();

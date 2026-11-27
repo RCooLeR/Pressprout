@@ -87,6 +87,9 @@ func (s *Store) EraseSiteAccount(ctx context.Context, siteID, userID uuid.UUID) 
 		if _, err = tx.ExecContext(ctx, s.bind(`DELETE FROM federated_identities WHERE site_id=? AND user_id=?`), site, user); err != nil {
 			return err
 		}
+		if _, err = tx.ExecContext(ctx, s.bind(`DELETE FROM site_user_totp WHERE site_id=? AND user_id=?`), site, user); err != nil {
+			return err
+		}
 		if err = s.eraseDownloadAccount(ctx, tx, site, user); err != nil {
 			return err
 		}

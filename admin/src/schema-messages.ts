@@ -30,6 +30,7 @@ export const schemaMessages = {
   "Your changes are still here.": "Ваші зміни залишилися в редакторі.",
   "Reusable sections enabled.": "Багаторазові розділи ввімкнено.",
   "Content types": "Типи вмісту",
+  "Content type tools": "Інструменти типів вмісту",
   "Manage the fields available to editors.": "Керуйте полями, доступними редакторам.",
   "Enable reusable sections": "Увімкнути багаторазові розділи",
   "A newer schema is available": "Доступна новіша схема",

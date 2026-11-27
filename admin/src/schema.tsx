@@ -293,15 +293,11 @@ export function SchemaEditor({types, onSaved, onDirty}: {types: ContentType[]; o
     </>;
   };
   return <section lang={locale} aria-labelledby="schema-heading">
-    <div className="ps-page-heading"><div><h1 id="schema-heading">{t("Content types")}</h1><p className="ps-muted">{t("Manage the fields available to editors.")}</p></div></div>
+    <div className="ps-page-heading"><div><h1 id="schema-heading">{t("Content types")}</h1><p className="ps-muted">{t("Manage the fields available to editors.")}</p></div>
+      <a className="ps-schema-jump" href="#type-management-heading">{t("Content type tools")}</a>
+    </div>
     {problem && <p className="ps-notice" role="alert">{problemText()}</p>}
     {notice && <p className="ps-notice ps-success" role="status">{t(notice)}</p>}
-    {!types.some(type => type.key === reusableSectionType) && <button type="button" disabled={locked || dirty}
-      onClick={() => void enableSections()}>{t("Enable reusable sections")}</button>}
-    <TypeTools selected={selected} disabled={busy || !!dirty || !!conflict} onApplied={schema => {
-      select(schema.definition.type_id); setCurrent(schema); setDraft(schema.definition); setNotice(undefined);
-      setRequestedPage(0); setLookup(clearLookup); onSaved();
-    }} />
     {conflict && <section className="ps-notice" aria-labelledby="schema-conflict">
       <h2 id="schema-conflict">{t("A newer schema is available")}</h2>
       <p>{t("Current schema version is {version}. Review your changes before submitting them against that version.",
@@ -314,133 +310,144 @@ export function SchemaEditor({types, onSaved, onDirty}: {types: ContentType[]; o
         <button type="button" onClick={() => { setCurrent(conflict); setDraft(conflict.definition); setConflict(null); setProblem(undefined); }}>{t("Use latest schema")}</button>
       </div>
     </section>}
-    <div className="ps-panel">
-      <label>{t("Content type")}<select aria-label={t("Content type")} value={selected} disabled={!types.length || busy} onChange={event => {
-        if (!dirty || window.confirm(t("Leave this schema without saving your edits?"))) {
-          setNotice(undefined);
-          select(event.target.value);
-        }
-      }}><option value="" disabled>{t("Select a type")}</option>{types.map(type => <option key={type.type_id} value={type.type_id}>{type.label}</option>)}</select></label>
-      {!types.length && <p className="ps-muted">{t("No types are registered.")}</p>}
-      {!!selected && !draft && !problem && <p role="status">{t("Loading schema…")}</p>}
-      {draft?.key === reusableSectionType && <p>{t("Reusable sections use native fragment blocks in the article editor.")}</p>}
-      {draft && current && draft.key !== reusableSectionType && <form onSubmit={event => void save(event)}>
-        <div className="ps-section-heading"><h2>{t("{label} fields", {label:draft.label})}</h2><span className="ps-muted">{t("Version {version}", {version:String(current.version)})}</span></div>
-        {fields.length === 0 && <p className="ps-muted">{t("This type has no custom fields.")}</p>}
-        {paged && <>
-          <div className="ps-actions">
-            <label>{t("Find fields by label or key")}<input type="search" value={lookup.value} onChange={event => findFields(event.target.value)}
-              onKeyDown={event => {if (event.key === "Enter") event.preventDefault();}} /></label>
-            {lookup.value && <button type="button" onClick={() => findFields("")}>{t("Clear search")}</button>}
-          </div>
-          <nav className="ps-actions" aria-label={t("Schema field pages")}>
-            <button type="button" disabled={page === 0} onClick={() => setRequestedPage(0)}>{t("First page")}</button>
-            <button type="button" disabled={page === 0} onClick={() => setRequestedPage(page - 1)}>{t("Previous page")}</button>
-            <span role="status">{visibleFields.length ? t("Fields {first}–{last} of {count}",
-              {first:offset + 1, last:offset + pageFields.length, count:visibleFields.length}) : t("No matching fields.")}</span>
-            <button type="button" disabled={page === lastPage} onClick={() => setRequestedPage(page + 1)}>{t("Next page")}</button>
-            <button type="button" disabled={page === lastPage} onClick={() => setRequestedPage(lastPage)}>{t("Last page")}</button>
-          </nav>
-          {filtered && visibleFields.length > 0 && <p className="ps-muted">{t("Clear search to reorder fields.")}</p>}
-        </>}
-        {pageFields.map(({field, index}) => {
-          const existing = existingIDs.has(field.id);
-          const fixed = locked || existing;
-          const parentID = field.parent_id || nilID;
-          const parent = byID.get(parentID);
-          const layoutChoice = field.kind === "container" && parent?.one_layout;
-          const minimum = !field.reference_list ? "Minimum rows" : field.reference_editor === "image" ? "Minimum images" : "Minimum articles";
-          const maximum = !field.reference_list ? "Maximum rows" : field.reference_editor === "image" ? "Maximum images" : "Maximum articles";
-          const referenceMode = field.reference_list ? `${field.reference_editor}_list` : field.reference_editor ?? "";
-          return <fieldset className="ps-field" key={field.id} id={fieldElementID(field)} tabIndex={-1}>
-          <legend>{field.label || field.key || t("New field")}</legend>
-          <div className="ps-form-row">
-            <label>{t("Key")}<input value={field.key} required disabled={locked} maxLength={128} onChange={event => patch(index, {key: event.target.value})} /></label>
-            <label>{t("Label")}<input value={field.label ?? ""} disabled={locked} maxLength={320} onChange={event => patch(index, {label: event.target.value || undefined})}/></label>
-            <label>{t("Kind")}<select aria-label={t("Kind")} value={field.kind} disabled={fixed} onChange={event => patch(index, {kind: event.target.value, layout: undefined, min_rows: undefined, max_rows: undefined, layout_min_rows: undefined, layout_max_rows: undefined, max_length: undefined, text_editor: undefined, editor_default: undefined, conditional_defaults: undefined, reference_editor: undefined, reference_list: undefined, public: event.target.value === "reference" ? undefined : field.public})}>
-              {fixed ? <option value={field.kind}>{knownMessage(field.kind) ?? field.kind}</option> : kinds.map(kind => <option key={kind} value={kind}>{t(kind)}</option>)}
-            </select></label>
-            {hasTextEditor(field) && <label>{t("Text editor")}<select aria-label={t("Text editor")} value={field.text_editor ?? ""} disabled={locked} onChange={event => {
-              const selection = textEditors.find(([value]) => value === event.target.value);
-              if (selection) patch(index, {text_editor: selection[0] || undefined});
-            }}>
-              {textEditors.map(([value, label]) => <option value={value} key={value}>{t(label)}</option>)}
-            </select></label>}
-            <label>{t("Parent")}<select aria-label={t("Parent")} value={parentID} disabled={fixed} onChange={event => {
-              const parentID = event.target.value;
-              const flexible = byID.get(parentID)?.one_layout;
-              patch(index, {parent_id: parentID, layout_min_rows: flexible ? field.layout_min_rows : undefined,
-                layout_max_rows: flexible ? field.layout_max_rows : undefined});
-            }}>
-              {fixed ? <option value={parentID}>{parentID === nilID ? t("Top level") : parent?.label || parent?.key || parentID}</option> : <>
-                <option value={nilID}>{t("Top level")}</option>
-                {containers.map(other => other.id !== field.id && <option key={other.id} value={other.id}>{other.label || other.key || other.id}</option>)}
-              </>}
-            </select></label>
-            {field.kind === "container" && <label>{t("Layout")}<input value={field.layout ?? ""} required disabled={locked || existing} onChange={event => patch(index, {layout: event.target.value})} /></label>}
-            {(field.kind === "container" || field.reference_list) && <>
-              {(!field.reference_list || existing) && <label>{t(minimum)}<input type="number" min={0} max={10000} value={field.min_rows || ""} disabled={locked || existing} onChange={event => patch(index, {min_rows: Number(event.target.value) || undefined})} /></label>}
-              <label>{t(maximum)}<input type="number" min={0} max={10000} value={field.max_rows || ""} disabled={locked || existing} onChange={event => patch(index, {max_rows: Number(event.target.value) || undefined})} /></label>
-            </>}
-            {layoutChoice && <>
-              <label>{t("Minimum rows of this layout")}<input type="number" min={0} max={field.layout_max_rows || 10000} value={field.layout_min_rows || ""}
-                disabled={locked || existing} onChange={event => patch(index, {layout_min_rows: Number(event.target.value) || undefined})} /></label>
-              <label>{t("Maximum rows of this layout")}<input type="number" min={field.layout_min_rows || 0} max={10000} value={field.layout_max_rows || ""}
-                disabled={locked || existing} onChange={event => patch(index, {layout_max_rows: Number(event.target.value) || undefined})} /></label>
-            </>}
-            {field.kind === "text" && <label>{t("Max length")}<input type="number" min={0} value={field.max_length || ""} disabled={locked || existing} onChange={event => patch(index, {max_length: Number(event.target.value) || undefined})} /></label>}
-            {field.kind === "reference" && <label>{t("Reference editor")}<select aria-label={t("Reference editor")} value={referenceMode} disabled={locked || (existing && field.reference_list)}
-              onChange={event => {
-                const mode = event.target.value;
-                if (mode === "article_list" || mode === "image_list") {
-                  patch(index, {reference_editor: mode === "image_list" ? "image" : "article", reference_list: true,
-                    public: undefined});
-                } else {
-                  patch(index, {reference_editor: mode === "article" || mode === "image" || mode === "file" ? mode : undefined,
-                    reference_list: undefined, min_rows: undefined, max_rows: undefined, public: undefined});
-                }
+    <div className="ps-schema-workspace">
+      <div className="ps-panel ps-schema-active">
+        <label>{t("Content type")}<select aria-label={t("Content type")} value={selected} disabled={!types.length || busy} onChange={event => {
+          if (!dirty || window.confirm(t("Leave this schema without saving your edits?"))) {
+            setNotice(undefined);
+            select(event.target.value);
+          }
+        }}><option value="" disabled>{t("Select a type")}</option>{types.map(type => <option key={type.type_id} value={type.type_id}>{type.label}</option>)}</select></label>
+        {!types.length && <p className="ps-muted">{t("No types are registered.")}</p>}
+        {!!selected && !draft && !problem && <p role="status">{t("Loading schema…")}</p>}
+        {draft?.key === reusableSectionType && <p>{t("Reusable sections use native fragment blocks in the article editor.")}</p>}
+        {draft && current && draft.key !== reusableSectionType && <form onSubmit={event => void save(event)}>
+          <div className="ps-section-heading"><h2>{t("{label} fields", {label:draft.label})}</h2><span className="ps-muted">{t("Version {version}", {version:String(current.version)})}</span></div>
+          {fields.length === 0 && <p className="ps-muted">{t("This type has no custom fields.")}</p>}
+          {paged && <>
+            <div className="ps-actions">
+              <label>{t("Find fields by label or key")}<input type="search" value={lookup.value} onChange={event => findFields(event.target.value)}
+                onKeyDown={event => {if (event.key === "Enter") event.preventDefault();}} /></label>
+              {lookup.value && <button type="button" onClick={() => findFields("")}>{t("Clear search")}</button>}
+            </div>
+            <nav className="ps-actions" aria-label={t("Schema field pages")}>
+              <button type="button" disabled={page === 0} onClick={() => setRequestedPage(0)}>{t("First page")}</button>
+              <button type="button" disabled={page === 0} onClick={() => setRequestedPage(page - 1)}>{t("Previous page")}</button>
+              <span role="status">{visibleFields.length ? t("Fields {first}–{last} of {count}",
+                {first:offset + 1, last:offset + pageFields.length, count:visibleFields.length}) : t("No matching fields.")}</span>
+              <button type="button" disabled={page === lastPage} onClick={() => setRequestedPage(page + 1)}>{t("Next page")}</button>
+              <button type="button" disabled={page === lastPage} onClick={() => setRequestedPage(lastPage)}>{t("Last page")}</button>
+            </nav>
+            {filtered && visibleFields.length > 0 && <p className="ps-muted">{t("Clear search to reorder fields.")}</p>}
+          </>}
+          {pageFields.map(({field, index}) => {
+            const existing = existingIDs.has(field.id);
+            const fixed = locked || existing;
+            const parentID = field.parent_id || nilID;
+            const parent = byID.get(parentID);
+            const layoutChoice = field.kind === "container" && parent?.one_layout;
+            const minimum = !field.reference_list ? "Minimum rows" : field.reference_editor === "image" ? "Minimum images" : "Minimum articles";
+            const maximum = !field.reference_list ? "Maximum rows" : field.reference_editor === "image" ? "Maximum images" : "Maximum articles";
+            const referenceMode = field.reference_list ? `${field.reference_editor}_list` : field.reference_editor ?? "";
+            return <fieldset className="ps-field" key={field.id} id={fieldElementID(field)} tabIndex={-1}>
+            <legend>{field.label || field.key || t("New field")}</legend>
+            <div className="ps-form-row">
+              <label>{t("Key")}<input value={field.key} required disabled={locked} maxLength={128} onChange={event => patch(index, {key: event.target.value})} /></label>
+              <label>{t("Label")}<input value={field.label ?? ""} disabled={locked} maxLength={320} onChange={event => patch(index, {label: event.target.value || undefined})}/></label>
+              <label>{t("Kind")}<select aria-label={t("Kind")} value={field.kind} disabled={fixed} onChange={event => patch(index, {kind: event.target.value, layout: undefined, min_rows: undefined, max_rows: undefined, layout_min_rows: undefined, layout_max_rows: undefined, max_length: undefined, text_editor: undefined, editor_default: undefined, conditional_defaults: undefined, reference_editor: undefined, reference_list: undefined, public: event.target.value === "reference" ? undefined : field.public})}>
+                {fixed ? <option value={field.kind}>{knownMessage(field.kind) ?? field.kind}</option> : kinds.map(kind => <option key={kind} value={kind}>{t(kind)}</option>)}
+              </select></label>
+              {hasTextEditor(field) && <label>{t("Text editor")}<select aria-label={t("Text editor")} value={field.text_editor ?? ""} disabled={locked} onChange={event => {
+                const selection = textEditors.find(([value]) => value === event.target.value);
+                if (selection) patch(index, {text_editor: selection[0] || undefined});
               }}>
-              <option value="">{t("UUID")}</option><option value="article">{t("Article picker")}</option>
-              {(!existing || field.reference_list) && <option value="article_list">{t("Ordered article list")}</option>}
-              {(!existing || field.reference_list) && <option value="image_list">{t("Ordered image gallery")}</option>}
-              <option value="image">{t("Image version picker")}</option><option value="file">{t("File version picker")}</option>
-            </select></label>}
-          </div>
-          <FieldDefaultEditor field={field} disabled={locked} update={value => patch(index, {editor_default: value})} />
-          <ConditionalDefaultEditor field={field} definitions={byID} disabled={locked}
-            update={rules=>patch(index,{conditional_defaults:rules})}/>
-          <FieldEditRoles field={field} disabled={locked} update={changes => patch(index, changes)} />
+                {textEditors.map(([value, label]) => <option value={value} key={value}>{t(label)}</option>)}
+              </select></label>}
+              <label>{t("Parent")}<select aria-label={t("Parent")} value={parentID} disabled={fixed} onChange={event => {
+                const parentID = event.target.value;
+                const flexible = byID.get(parentID)?.one_layout;
+                patch(index, {parent_id: parentID, layout_min_rows: flexible ? field.layout_min_rows : undefined,
+                  layout_max_rows: flexible ? field.layout_max_rows : undefined});
+              }}>
+                {fixed ? <option value={parentID}>{parentID === nilID ? t("Top level") : parent?.label || parent?.key || parentID}</option> : <>
+                  <option value={nilID}>{t("Top level")}</option>
+                  {containers.map(other => other.id !== field.id && <option key={other.id} value={other.id}>{other.label || other.key || other.id}</option>)}
+                </>}
+              </select></label>
+              {field.kind === "container" && <label>{t("Layout")}<input value={field.layout ?? ""} required disabled={locked || existing} onChange={event => patch(index, {layout: event.target.value})} /></label>}
+              {(field.kind === "container" || field.reference_list) && <>
+                {(!field.reference_list || existing) && <label>{t(minimum)}<input type="number" min={0} max={10000} value={field.min_rows || ""} disabled={locked || existing} onChange={event => patch(index, {min_rows: Number(event.target.value) || undefined})} /></label>}
+                <label>{t(maximum)}<input type="number" min={0} max={10000} value={field.max_rows || ""} disabled={locked || existing} onChange={event => patch(index, {max_rows: Number(event.target.value) || undefined})} /></label>
+              </>}
+              {layoutChoice && <>
+                <label>{t("Minimum rows of this layout")}<input type="number" min={0} max={field.layout_max_rows || 10000} value={field.layout_min_rows || ""}
+                  disabled={locked || existing} onChange={event => patch(index, {layout_min_rows: Number(event.target.value) || undefined})} /></label>
+                <label>{t("Maximum rows of this layout")}<input type="number" min={field.layout_min_rows || 0} max={10000} value={field.layout_max_rows || ""}
+                  disabled={locked || existing} onChange={event => patch(index, {layout_max_rows: Number(event.target.value) || undefined})} /></label>
+              </>}
+              {field.kind === "text" && <label>{t("Max length")}<input type="number" min={0} value={field.max_length || ""} disabled={locked || existing} onChange={event => patch(index, {max_length: Number(event.target.value) || undefined})} /></label>}
+              {field.kind === "reference" && <label>{t("Reference editor")}<select aria-label={t("Reference editor")} value={referenceMode} disabled={locked || (existing && field.reference_list)}
+                onChange={event => {
+                  const mode = event.target.value;
+                  if (mode === "article_list" || mode === "image_list") {
+                    patch(index, {reference_editor: mode === "image_list" ? "image" : "article", reference_list: true,
+                      public: undefined});
+                  } else {
+                    patch(index, {reference_editor: mode === "article" || mode === "image" || mode === "file" ? mode : undefined,
+                      reference_list: undefined, min_rows: undefined, max_rows: undefined, public: undefined});
+                  }
+                }}>
+                <option value="">{t("UUID")}</option><option value="article">{t("Article picker")}</option>
+                {(!existing || field.reference_list) && <option value="article_list">{t("Ordered article list")}</option>}
+                {(!existing || field.reference_list) && <option value="image_list">{t("Ordered image gallery")}</option>}
+                <option value="image">{t("Image version picker")}</option><option value="file">{t("File version picker")}</option>
+              </select></label>}
+            </div>
+            <FieldDefaultEditor field={field} disabled={locked} update={value => patch(index, {editor_default: value})} />
+            <ConditionalDefaultEditor field={field} definitions={byID} disabled={locked}
+              update={rules=>patch(index,{conditional_defaults:rules})}/>
+            <FieldEditRoles field={field} disabled={locked} update={changes => patch(index, changes)} />
+            <div className="ps-actions">
+              {field.required && <span className="ps-muted">{t("Required")}</span>}
+              <label className="ps-checkbox"><input type="checkbox" checked={!!field.filterable} disabled={locked} onChange={event => patch(index, {filterable: event.target.checked})} /> {t("Filterable")}</label>
+              {(field.kind !== "reference" || field.reference_list) && <label className="ps-checkbox"><input type="checkbox" checked={!!field.public} disabled={locked} onChange={event => patch(index, {public: event.target.checked})} /> {t("Public in themes")}</label>}
+              {canSearchField(field,byID) && <label className="ps-checkbox">
+                <input type="checkbox" checked={!!field.searchable} disabled={locked} onChange={event=>patch(index,{searchable:event.target.checked || undefined})}/>
+                {t("Include in reader search when placed in the article body")}
+              </label>}
+              {field.searchable && <p className="ps-muted">{t("Only published row blocks with public, unrestricted text are searchable.")}</p>}
+              {field.reference_list && field.reference_editor === "image" && field.public &&
+                <p className="ps-muted">{t("Prepare public inline images for this gallery.")}{parent && <> {t("Its parent fields must also be public in themes.")}</>}</p>}
+              {(!field.parent_id || field.parent_id===nilID) && <label>{t("Translation policy")}
+                <select value={field.translation_policy || "translated"} disabled={locked}
+                  onChange={e=>patch(index,{translation_policy:e.target.value})}>
+                  <option value="translated">{t("Translate independently")}</option><option value="copy_once">{t("Copy once")}</option>
+                  <option value="shared">{t("Share by edition")}</option>{!field.required && !field.min_rows && <option value="excluded">{t("Source locale only")}</option>}
+                </select>
+              </label>}
+              <button type="button" aria-label={t("Move {key} up", {key:field.key || t("field")})} disabled={locked || filtered || index === 0} onClick={() => moveField(field, index, index - 1)}>↑</button>
+              <button type="button" aria-label={t("Move {key} down", {key:field.key || t("field")})} disabled={locked || filtered || index === fields.length - 1} onClick={() => moveField(field, index, index + 1)}>↓</button>
+              {field.kind === "container" && field.layout === "group" && !parent?.one_layout && !!field.key && <button type="button"
+                disabled={locked || fields.length >= 1024} onClick={()=>copyGroup(field)}>{t("Copy as optional group")}</button>}
+              {!existing && <button type="button" className="ps-quiet" disabled={locked} onClick={() => setFields(fields.filter(other => other.id !== field.id))}>{t("Remove")}</button>}
+            </div>
+          </fieldset>;
+          })}
           <div className="ps-actions">
-            {field.required && <span className="ps-muted">{t("Required")}</span>}
-            <label className="ps-checkbox"><input type="checkbox" checked={!!field.filterable} disabled={locked} onChange={event => patch(index, {filterable: event.target.checked})} /> {t("Filterable")}</label>
-            {(field.kind !== "reference" || field.reference_list) && <label className="ps-checkbox"><input type="checkbox" checked={!!field.public} disabled={locked} onChange={event => patch(index, {public: event.target.checked})} /> {t("Public in themes")}</label>}
-            {canSearchField(field,byID) && <label className="ps-checkbox">
-              <input type="checkbox" checked={!!field.searchable} disabled={locked} onChange={event=>patch(index,{searchable:event.target.checked || undefined})}/>
-              {t("Include in reader search when placed in the article body")}
-            </label>}
-            {field.searchable && <p className="ps-muted">{t("Only published row blocks with public, unrestricted text are searchable.")}</p>}
-            {field.reference_list && field.reference_editor === "image" && field.public &&
-              <p className="ps-muted">{t("Prepare public inline images for this gallery.")}{parent && <> {t("Its parent fields must also be public in themes.")}</>}</p>}
-            {(!field.parent_id || field.parent_id===nilID) && <label>{t("Translation policy")}
-              <select value={field.translation_policy || "translated"} disabled={locked}
-                onChange={e=>patch(index,{translation_policy:e.target.value})}>
-                <option value="translated">{t("Translate independently")}</option><option value="copy_once">{t("Copy once")}</option>
-                <option value="shared">{t("Share by edition")}</option>{!field.required && !field.min_rows && <option value="excluded">{t("Source locale only")}</option>}
-              </select>
-            </label>}
-            <button type="button" aria-label={t("Move {key} up", {key:field.key || t("field")})} disabled={locked || filtered || index === 0} onClick={() => moveField(field, index, index - 1)}>↑</button>
-            <button type="button" aria-label={t("Move {key} down", {key:field.key || t("field")})} disabled={locked || filtered || index === fields.length - 1} onClick={() => moveField(field, index, index + 1)}>↓</button>
-            {field.kind === "container" && field.layout === "group" && !parent?.one_layout && !!field.key && <button type="button"
-              disabled={locked || fields.length >= 1024} onClick={()=>copyGroup(field)}>{t("Copy as optional group")}</button>}
-            {!existing && <button type="button" className="ps-quiet" disabled={locked} onClick={() => setFields(fields.filter(other => other.id !== field.id))}>{t("Remove")}</button>}
+            <button type="button" disabled={locked} onClick={addField}>{t("Add field")}</button>
+            <button type="submit" className="ps-primary" disabled={locked || !dirty}>{t("Save schema")}</button>
           </div>
-        </fieldset>;
-        })}
-        <div className="ps-actions">
-          <button type="button" disabled={locked} onClick={addField}>{t("Add field")}</button>
-          <button type="submit" className="ps-primary" disabled={locked || !dirty}>{t("Save schema")}</button>
-        </div>
-      </form>}
+        </form>}
+      </div>
+      <section className="ps-schema-management" aria-labelledby="type-management-heading">
+        <h2 id="type-management-heading" tabIndex={-1}>{t("Content type tools")}</h2>
+        <TypeTools selected={selected} disabled={busy || !!dirty || !!conflict} onApplied={schema => {
+          select(schema.definition.type_id); setCurrent(schema); setDraft(schema.definition); setNotice(undefined);
+          setRequestedPage(0); setLookup(clearLookup); onSaved();
+        }} />
+        {!types.some(type => type.key === reusableSectionType) && <button type="button" disabled={locked || dirty}
+          onClick={() => void enableSections()}>{t("Enable reusable sections")}</button>}
+      </section>
     </div>
   </section>;
 }

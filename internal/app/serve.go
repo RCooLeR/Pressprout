@@ -29,6 +29,7 @@ func serveCommand(output io.Writer) *cli.Command {
 		Name: "serve", Usage: "Serve published pages and a separate operations endpoint",
 		Flags: append([]cli.Flag{
 			installedSiteFlag(), publicationHostFlag(),
+			&cli.StringFlag{Name: "aegrail-gate-state", Usage: "Enable Aegrail Gate using this private state file (requires aegrailgate build tag)"},
 			&cli.StringFlag{Name: "public-origin", Usage: "Public origin used for host matching and canonical URLs", Value: "http://localhost:8080", Sources: cli.EnvVars("PRESSPROUT_PUBLIC_ORIGIN")},
 			&cli.StringFlag{Name: "search-fallback-locale", Usage: "Offer a link to search this language when another edition returns no articles", Sources: cli.EnvVars("PRESSPROUT_SEARCH_FALLBACK_LOCALE")},
 			&cli.StringFlag{Name: "content-fallback-locale", Usage: "Enable the article language picker and select a fallback published edition", Sources: cli.EnvVars("PRESSPROUT_CONTENT_FALLBACK_LOCALE")},
@@ -61,6 +62,7 @@ func serveCommand(output io.Writer) *cli.Command {
 			&cli.StringFlag{Name: "admin-origin", Usage: "Dedicated editor hostname on the public listener", Sources: cli.EnvVars("PRESSPROUT_ADMIN_ORIGIN")},
 			&cli.StringFlag{Name: "oidc-config-file", Usage: "Private JSON settings for the desk's optional OpenID Connect provider", Sources: cli.EnvVars("PRESSPROUT_OIDC_CONFIG_FILE")},
 			accountRecoveryKeyFlag(),
+			&cli.StringFlag{Name: "authenticator-key-file", Usage: "File containing a base64 AES-256 key for local authenticator enrollment", Sources: cli.EnvVars("PRESSPROUT_AUTHENTICATOR_KEY_FILE")},
 			&cli.StringFlag{Name: "account-recovery-from", Usage: "Sender mailbox for password reset emails", Sources: cli.EnvVars("PRESSPROUT_ACCOUNT_RECOVERY_FROM")},
 			&cli.StringFlag{Name: "preview-origin", Usage: "Dedicated host for private draft previews", Sources: cli.EnvVars("PRESSPROUT_PREVIEW_ORIGIN")},
 		}, searchFlags()...),
@@ -147,7 +149,15 @@ func serveCommand(output io.Writer) *cli.Command {
 			if err != nil {
 				return err
 			}
-			public, err := newSiteHandler(ctx, siteID, hostID, store, registry, siteConfig{public: c.String("public-origin"), admin: c.String("admin-origin"), hybridSearch: search,
+			if c.String("aegrail-gate-state") != "" && c.String("admin-origin") == "" {
+				return errors.New("Aegrail Gate requires admin-origin for policy management")
+			}
+			securityGate, err := configuredGate(c.String("aegrail-gate-state"), siteID.String())
+			if err != nil {
+				return err
+			}
+			setGateDeployment(securityGate, siteID.String(), c.String("public-origin"), c.String("listen"), c.String("admin-origin"), c.StringSlice("trusted-proxy"))
+			public, err := newSiteHandler(ctx, siteID, hostID, store, registry, siteConfig{gate: securityGate, gatePeer: func(r *http.Request) string { return proxies.ResolveClientIP(r).String() }, public: c.String("public-origin"), admin: c.String("admin-origin"), hybridSearch: search,
 				searchFallbackLocale:  c.String("search-fallback-locale"),
 				contentFallbackLocale: c.String("content-fallback-locale"),
 				newsPublicationName:   c.String("news-publication-name"), patternRedirects: c.Bool("pattern-redirects"),
@@ -157,7 +167,7 @@ func serveCommand(output io.Writer) *cli.Command {
 				wordpressFeedSource: c.String("wordpress-feed-source"), wordpressFeedBase: c.String("wordpress-feed-base"),
 				wordpressEventFeedSource: c.String("wordpress-event-feed-source"), wordpressEventFeedBase: c.String("wordpress-event-feed-base"),
 				aiOrigin: c.String("ai-ollama-origin"), aiRoles: c.StringSlice("ai-role"), imageGeneration: images, externalEditorial: c.Bool("editorial-mcp"),
-				recoveryKey: recoveryKey, recoveryFrom: recoveryFrom, oidcFile: c.String("oidc-config-file")})
+				authenticatorKeyFile: c.String("authenticator-key-file"), recoveryKey: recoveryKey, recoveryFrom: recoveryFrom, oidcFile: c.String("oidc-config-file")})
 			if err != nil {
 				return err
 			}

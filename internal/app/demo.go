@@ -40,9 +40,11 @@ func runDemo(ctx context.Context, s *storage.Store, locale string, w io.Writer) 
 	var selected storage.PublishedItem
 	for _, item := range []struct{ locale, id, title, path, body string }{
 		{"en", "019ac000-0000-7000-8000-000000000005", "Field guide", "/en/resources/field-guide",
-			`[{"type":"paragraph","text":"Record the location and date of each observation."}]`},
+			`{"format":"pressprout.blocks","version":1,"blocks":[
+				{"id":"019ac000-0000-7000-8000-000000000011","type":"core.paragraph","version":1,"attrs":{"text":"Record the location and date of each observation."}}]}`},
 		{"uk", "019ac000-0000-7000-8000-000000000006", "Польовий довідник", "/uk/resources/polovyi-dovidnyk",
-			`[{"type":"paragraph","text":"Запишіть місце й дату кожного спостереження."}]`},
+			`{"format":"pressprout.blocks","version":1,"blocks":[
+				{"id":"019ac000-0000-7000-8000-000000000012","type":"core.paragraph","version":1,"attrs":{"text":"Запишіть місце й дату кожного спостереження."}}]}`},
 	} {
 		id := uuid.MustParse(item.id)
 		snapshot, err := s.GetRevision(ctx, id, demoType.TypeID, 1)

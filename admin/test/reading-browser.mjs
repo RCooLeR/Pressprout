@@ -1,7 +1,9 @@
+import {auditExpandedLayout} from "./expanded-layout.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import {fileURLToPath} from "node:url";
 import {build} from "esbuild";
+import {deskSassPlugin} from "../styles.mjs";
 import {chromium} from "playwright";
 
 test("Reading settings preserves staged entries, paginates published targets and reconciles conflicts", {timeout:60_000}, async () => {
@@ -14,6 +16,8 @@ test("Reading settings preserves staged entries, paginates published targets and
       </DeskLanguageProvider>);`,
     loader:"tsx", resolveDir:fileURLToPath(new URL("..",import.meta.url)),
   },bundle:true,platform:"browser",format:"esm",write:false,jsx:"automatic"});
+  const {outputFiles:styles} = await build({absWorkingDir:fileURLToPath(new URL("../",import.meta.url)),
+    entryPoints:["styles/desk.scss"],plugins:[deskSassPlugin()],bundle:true,write:false,external:["/admin/*"]});
   const origin = "http://desk.localhost";
   const routePrefix = "/api/v1/site/reading";
   const home = {content_id:"a",title:"Майстерня",path:"/uk/workshop"};
@@ -24,13 +28,14 @@ test("Reading settings preserves staged entries, paginates published targets and
   const writes = [], searches = [];
   const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
   try {
-    const page = await browser.newPage({locale:"en-US"});
+    const page = await browser.newPage({locale:"en-US",viewport:{width:2400,height:1200}});
     page.setDefaultTimeout(5000);
     await page.route(origin+"/**", async route=>{
       const request = route.request();
       const {pathname:path, searchParams:params} = new URL(request.url());
       if (path === "/") return route.fulfill({contentType:"text/html",
-        body:'<!doctype html><div id="fixture"></div><script type="module" src="/bundle.js"></script>'});
+        body:'<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css"></head><body class="ps-admin"><div id="fixture"></div><script type="module" src="/bundle.js"></script></body></html>'});
+      if (path === "/style.css") return route.fulfill({contentType:"text/css",body:styles[0].text});
       if (path === "/bundle.js") return route.fulfill({contentType:"application/javascript",body:outputFiles[0].text});
       if (path === routePrefix+"/targets") {
         assert.equal(params.get("locale"),"uk");
@@ -63,6 +68,15 @@ test("Reading settings preserves staged entries, paginates published targets and
     await page.goto(origin);
     await field("Language tag").fill("uk");
     await button("Add language").click();
+    assert.ok((await field("Posts per page").boundingBox()).width<150,"short numeric inputs stay compact on wide screens");
+    const localeCards=page.locator(".ps-reading-locale");
+    const firstCard=await localeCards.nth(0).boundingBox(), secondCard=await localeCards.nth(1).boundingBox();
+    assert.equal(firstCard.y,secondCard.y,"locale profiles share a row when space permits");
+    assert.ok(firstCard.width<=672,"profile fields have a readable maximum line length");
+    await page.setViewportSize({width:390,height:844});
+    assert.ok((await localeCards.nth(1).boundingBox()).y>(await localeCards.nth(0).boundingBox()).y,"locale profiles stack on phones");
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+    await page.setViewportSize({width:2400,height:1200});
     const profile = page.getByRole("group",{name:"Site profile for uk",exact:true});
     const title = "🌿".repeat(120);
     const tagline = "Ростемо разом";
@@ -89,6 +103,8 @@ test("Reading settings preserves staged entries, paginates published targets and
     const postsGroup = page.getByRole("group",{name:"Posts page for uk",exact:true});
     await postsGroup.getByText("Find a published page",{exact:true}).click();
     await postsGroup.getByRole("button",{name:"Choose Дописник",exact:true}).click();
+    if (process.env.PRESSPROUT_EXPANDED_AUDIT) await page.locator(".ps-reading-locale").filter({has:profile}).locator("details").evaluateAll(elements => elements.forEach(element => {element.open = true;}));
+    await auditExpandedLayout(page,"Reading multilingual profiles and page choices");
     assert.equal(await field("Posts per page").inputValue(),"20");
     await field("Posts per page").fill("101");
     assert.equal(await button("Save reading settings").isDisabled(),true);

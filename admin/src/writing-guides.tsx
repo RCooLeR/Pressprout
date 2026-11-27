@@ -147,11 +147,11 @@ export function WritingGuides({onDirty,onBusy}:{onDirty:(dirty:boolean)=>void;on
 
   return <main className="ps-main ps-types" id="main" lang={deskLocale}>
     <div className="ps-page-heading"><h1>{t("Writing guides")}</h1></div>
-    <form className="ps-panel" onSubmit={event=>{event.preventDefault();void change("load");}}>
-      <label>{t("Guide locale")}<input required autoCapitalize="none" maxLength={35} value={locale} disabled={busy || denied}
+    <form className="ps-panel ps-lookup-form" onSubmit={event=>{event.preventDefault();void change("load");}}>
+      <label className="ps-locale-field">{t("Guide locale")}<input required autoCapitalize="none" maxLength={35} aria-describedby="guide-locale-help" value={locale} disabled={busy || denied}
         onChange={event=>setLocale(event.target.value)} /></label>
-      <p>{t("Enter an exact language tag such as uk or en-US.")}</p>
       <button type="submit" disabled={busy || denied}>{t("Load writing guide")}</button>
+      <p className="ps-control-note" id="guide-locale-help">{t("Enter an exact language tag such as uk or en-US.")}</p>
     </form>
     {problem && <p role="alert"><GuideProblem message={problem}/></p>}
     {message && <p role="status">{t(message)}</p>}

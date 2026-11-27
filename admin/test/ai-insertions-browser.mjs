@@ -125,7 +125,7 @@ test("external editorial review stages selected changes and protects the saved d
       canvas.height = 2;
       return canvas.toDataURL("image/jpeg").split(",")[1];
     }),"base64");
-    await page.getByRole("complementary",{name:"Articles",exact:true}).getByText(article.title,{exact:true}).click();
+    await page.getByRole("region",{name:"Articles",exact:true}).getByText(article.title,{exact:true}).click();
     const panel = text("External editorial client");
     await panel.click();
     const create = button("Create external access token");
@@ -175,7 +175,7 @@ test("external editorial review stages selected changes and protects the saved d
     await phraseResult(paragraphReview,"Missing","Нові абзаци").waitFor();
     await phraseResult(seoReview,"Missing","Новий абзац").waitFor();
     assert.equal(await page.getByRole("region",{name:"Proposed cover image",exact:true}).getByRole("region",{name:"Phrase comparison"}).count(),0);
-    assert.equal(await field("Paragraph text").count(),1);
+    assert.equal(await field("Article body").count(),1);
     assert.equal(await text("Proposed paragraph staged. Use Save draft to keep it.").count(),0);
     assert.equal(traffic.length,beforeComparison);
     assert(!JSON.stringify(await context.storageState({indexedDB:true})).includes(privatePhrase));
@@ -183,7 +183,7 @@ test("external editorial review stages selected changes and protects the saved d
     const otherTab = await context.newPage();
     otherTab.setDefaultTimeout(5_000);
     await otherTab.goto("http://desk.localhost/admin/");
-    await otherTab.getByRole("complementary",{name:"Articles",exact:true}).getByText(article.title,{exact:true}).click();
+    await otherTab.getByRole("region",{name:"Articles",exact:true}).getByText(article.title,{exact:true}).click();
     await otherTab.getByText("External editorial client",{exact:true}).click();
     assert.equal(await (await openPhraseCheck(otherTab)).inputValue(),"");
     await otherTab.close();
@@ -236,6 +236,8 @@ test("external editorial review stages selected changes and protects the saved d
     const remaining = {paragraph:proposal.paragraph,seo_description:proposal.seo_description};
     connection = {grant,proposal:remaining,cover_unavailable:true};
     await button("Refresh external proposal").click();
+    // The cover warning is already visible from the preceding availability check.
+    await button("Refresh external proposal").and(page.locator(":enabled")).waitFor();
     await coverWithdrawn.waitFor();
     assert.equal(await acceptCover.count(),0);
     assert.equal(await text(image.name).count(),0);
@@ -245,7 +247,7 @@ test("external editorial review stages selected changes and protects the saved d
     assert.equal(await button("Revoke external access").isEnabled(),true);
     await button("Use proposed search description").click();
     await text("Proposed search description staged. Use Save draft to keep it.").waitFor();
-    await text("Search and social metadata").click();
+    await page.getByRole("navigation", {name:"Search and social metadata"}).getByRole("button", {name:"General"}).click();
     assert.equal(await field("Search description").inputValue(),proposal.seo_description);
     await field("Search description").fill(article.body.seo.description);
     grant = {...grant,id:id(89)};
@@ -266,7 +268,7 @@ test("external editorial review stages selected changes and protects the saved d
     await (await openPhraseCheck(page)).fill(privatePhrase);
     await acceptParagraph.click();
     await text("The saved draft or external access changed. Reload the article and review the current proposal.").waitFor();
-    assert.equal(await field("Paragraph text").count(),1);
+    assert.equal(await field("Article body").count(),1);
     assert.equal(await acceptParagraph.count(),0);
     assert.equal(await page.getByText("Check exact phrases",{exact:true}).count(),0);
     const beforeStaleLanguage = traffic.length;
@@ -277,7 +279,7 @@ test("external editorial review stages selected changes and protects the saved d
     await field("Мова інтерфейсу").selectOption("auto");
     saved = article;
     await page.reload();
-    await page.getByRole("complementary",{name:"Articles",exact:true}).getByText(article.title,{exact:true}).click();
+    await page.getByRole("region",{name:"Articles",exact:true}).getByText(article.title,{exact:true}).click();
     await panel.click();
     await text(image.name).waitFor();
     const publishDraft = button("Publish");
@@ -298,14 +300,14 @@ test("external editorial review stages selected changes and protects the saved d
     await panel.click();
     await text(image.name).waitFor();
     await field("Title").fill("Ручна назва");
-    await field("Paragraph text").fill("Ручна правка.");
+    await field("Article body").fill("Ручна правка.");
     await acceptParagraph.click();
     await text("Proposed paragraph staged. Use Save draft to keep it.").waitFor();
     await panel.click();
     await panel.click();
     await text("This paragraph is already in the working draft.").waitFor();
     assert.equal(await acceptParagraph.isDisabled(),true);
-    await text("Search and social metadata").click();
+    await page.getByRole("navigation", {name:"Search and social metadata"}).getByRole("button", {name:"General"}).click();
     await field("Search description").fill("Мій опис.");
     await text("The search description changed in your working draft.").waitFor();
     assert.equal(await button("Use proposed search description").isDisabled(),true);
@@ -352,7 +354,7 @@ test("external editorial review stages selected changes and protects the saved d
     publisher.setDefaultTimeout(5_000);
     await publisher.setExtraHTTPHeaders({"x-test-session":"publisher"});
     await publisher.goto("http://desk.localhost/admin/");
-    await publisher.getByRole("complementary",{name:"Articles",exact:true})
+    await publisher.getByRole("region",{name:"Articles",exact:true})
       .getByText(saved.title,{exact:true}).click();
     await publisher.getByRole("button",{name:"Publish",exact:true}).click();
     await publisher.getByText("Publication updated.",{exact:true}).waitFor();
@@ -493,8 +495,10 @@ test("saved article stages AI paragraph, search description and library image in
       await use.check();
     };
     await page.goto("http://desk.localhost/admin/");
-    await page.getByRole("complementary",{name:"Articles",exact:true}).getByText(article.title,{exact:true}).click();
-    await page.getByText("Article · uk · Draft revision 4",{exact:true}).waitFor();
+    await page.getByRole("region",{name:"Articles",exact:true}).getByText(article.title,{exact:true}).click();
+    const revisionDetails = page.locator(".ps-publish-revisions");
+    await revisionDetails.locator("summary").click();
+    await revisionDetails.locator("dl > div").filter({has:page.getByText("Draft revision",{exact:true})}).getByText("4",{exact:true}).waitFor();
 
     await page.getByText("Insert text with AI",{exact:true}).click();
     await field("Insertion point").selectOption("end");
@@ -557,7 +561,7 @@ test("saved article stages AI paragraph, search description and library image in
     assert.equal(saved.content_id,article.content_id);
     assert.equal(saved.draft_revision,5);
     assert.equal(saved.published_revision,4);
-    await page.getByText("Article · uk · Draft revision 5",{exact:true}).waitFor();
+    await revisionDetails.locator("dl > div").filter({has:page.getByText("Draft revision",{exact:true})}).getByText("5",{exact:true}).waitFor();
     assert.equal(requests.filter(request => request.method === "POST").length,3);
     assert(!JSON.stringify(requests).includes("локальна фраза"));
   } finally {

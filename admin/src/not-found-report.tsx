@@ -22,7 +22,7 @@ export function NotFoundReport({canPublish, onChoose}: {canPublish: boolean; onC
   }, [attempt]);
 
   return <main id="main" className="ps-main ps-types">
-    <div className="ps-section-heading">
+    <div className="ps-context-heading">
       <h1>404 report</h1>
       <div className="ps-actions">
         <button type="button" disabled={!current} onClick={() => setAttempt(value => value + 1)}>Refresh report</button>
@@ -37,7 +37,7 @@ export function NotFoundReport({canPublish, onChoose}: {canPublish: boolean; onC
     {report && report.items.length === 0 && <p role="status">No missing paths recorded in this period.</p>}
     {report && report.items.length > 0 && <ul className="ps-not-found-list" aria-label="Missing paths">
       {report.items.map(item => <li key={item.path} className="ps-panel">
-        <div className="ps-section-heading">
+        <div className="ps-context-heading">
           <code>{item.path}</code>
           {canPublish && <button type="button" aria-label={`Create redirect for ${item.path}`}
             aria-expanded={source === item.path} onClick={() => setSource(source === item.path ? "" : item.path)}>Create redirect</button>}

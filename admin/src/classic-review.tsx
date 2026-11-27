@@ -151,7 +151,7 @@ export function ClassicReviewPanel({article, body, disabled, apply}: {
     {proposed && current && !applied && <section aria-label={t("Proposed native blocks")}>
       <p>{typeof review?.blocks === "number" && <>{editableBlockCount(locale, review.blocks)} </>}
         {t("The original WordPress source stays in the draft.")}</p>
-      <BlocksEditor value={proposed} change={() => {}} disabled={true} referenceScope={article.content_id}
+      <BlocksEditor preferStructured value={proposed} change={() => {}} disabled={true} referenceScope={article.content_id}
         locale={article.locale} savedOpaque={noOpaqueBlocks}/>
       <button type="button" disabled={disabled || busy || !current} onClick={() => {
         apply(proposed);
