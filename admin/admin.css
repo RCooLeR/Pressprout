@@ -195,6 +195,9 @@ html[data-theme="dark"] .ps-admin {
 .ps-admin .ps-empty p { color: var(--ps-muted); margin-top: .8rem; }
 .ps-admin .ps-editor-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(12.5rem, 16rem); gap: 1.15rem; align-items: start; }
 .ps-admin .ps-panel { background: var(--ps-paper); border: 1px solid var(--ps-border); border-radius: .75rem; padding: clamp(.85rem, 2vw, 1.5rem); }
+.ps-admin .ps-authenticator { color: var(--ps-ink); width: min(32rem, calc(100% - 2rem)); }
+.ps-admin .ps-authenticator::backdrop { background: rgb(0 0 0 / 55%); }
+.ps-admin .ps-authenticator-key { overflow-wrap: anywhere; user-select: all; }
 .ps-admin .ps-theme-design-grid {
   display: grid;
   grid-template-columns: minmax(11rem, 1fr) minmax(0, 2fr);

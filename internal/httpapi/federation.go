@@ -26,8 +26,14 @@ type FederatedProvider interface {
 	Exchange(context.Context, string, federation.Attempt) (federation.Identity, error)
 }
 
+// A passive browser round trip reuses an existing provider session without prompting for credentials.
+type passiveFederation interface {
+	PassiveAuthorizationURL(context.Context, federation.Attempt) (string, error)
+}
+
 func (a *API) federationStatus(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]bool{"enabled": a.federation != nil})
+	_, passive := a.federation.(passiveFederation)
+	writeJSON(w, http.StatusOK, map[string]bool{"enabled": a.federation != nil, "passive": passive})
 }
 
 func (a *API) federationCookie(value string, age int) *http.Cookie {
@@ -46,6 +52,7 @@ type browserFederationAttempt struct {
 	// The Strict session cookie may be absent on the cross-site callback.
 	// Pin its digest at start so a successful login still rotates it.
 	Previous [32]byte `json:"previous,omitzero"`
+	Passive  bool     `json:"passive,omitempty"`
 }
 
 func (a *API) startFederation(w http.ResponseWriter, r *http.Request) {
@@ -53,8 +60,10 @@ func (a *API) startFederation(w http.ResponseWriter, r *http.Request) {
 		problem(w, http.StatusNotFound, "federation-disabled", "Shared sign-in is unavailable.")
 		return
 	}
-	var empty struct{}
-	if !decode(w, r, &empty, 1024) {
+	var input struct {
+		Passive bool `json:"passive"`
+	}
+	if !decode(w, r, &input, 1024) {
 		return
 	}
 	ip := httpserver.ClientIP(r).String()
@@ -74,12 +83,21 @@ func (a *API) startFederation(w http.ResponseWriter, r *http.Request) {
 		failure(w, err)
 		return
 	}
-	location, err := a.federation.AuthorizationURL(r.Context(), attempt)
+	authorize := a.federation.AuthorizationURL
+	if input.Passive {
+		passive, ok := a.federation.(passiveFederation)
+		if !ok {
+			problem(w, 400, "passive-unavailable", "Passive sign-in is unavailable.")
+			return
+		}
+		authorize = passive.PassiveAuthorizationURL
+	}
+	location, err := authorize(r.Context(), attempt)
 	if err != nil {
 		failure(w, err)
 		return
 	}
-	pending := browserFederationAttempt{Attempt: attempt}
+	pending := browserFederationAttempt{Attempt: attempt, Passive: input.Passive}
 	if current, err := r.Cookie(a.cookie); err == nil {
 		pending.Previous, _ = sessionDigest(current.Value)
 	}
@@ -122,6 +140,10 @@ func (a *API) finishFederation(w http.ResponseWriter, r *http.Request) {
 	}
 	valid, err := a.store.ConsumeFederatedAttempt(r.Context(), a.siteID, a.attemptDigest(value))
 	http.SetCookie(w, a.federationCookie("", -1))
+	if err == nil && valid && attempt.Passive && len(q["error"]) == 1 && (q.Get("error") == "login_required" || q.Get("error") == "interaction_required" || q.Get("error") == "consent_required" || q.Get("error") == "account_selection_required") {
+		http.Redirect(w, r, "/admin/?signin=local", http.StatusSeeOther)
+		return
+	}
 	if err != nil || !valid || q.Has("error") || len(q["code"]) != 1 || q.Get("code") == "" ||
 		(q.Has("iss") && (len(q["iss"]) != 1 || q.Get("iss") != a.federation.Issuer())) {
 		denied()
@@ -132,7 +154,7 @@ func (a *API) finishFederation(w http.ResponseWriter, r *http.Request) {
 		denied()
 		return
 	}
-	session, err := a.identity.SignInFederated(r.Context(), a.siteID, identity.Issuer, identity.Subject)
+	session, err := a.identity.SignInWithFederatedAssurance(r.Context(), a.siteID, identity.Issuer, identity.Subject, identity.MFAConfirmed)
 	if err != nil {
 		denied()
 		return

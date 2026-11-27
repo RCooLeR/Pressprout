@@ -30,6 +30,7 @@ import {Reading} from "./reading";
 import {Network} from "./network";
 import {SiteOptions} from "./site-options";
 import {AccountFieldExports} from "./account-field-exports";
+import {AccountAuthenticator} from "./account-authenticator";
 import {Brand} from "./desk-brand";
 import {DeskIcon} from "./desk-icons";
 import type {DeskIconName} from "./desk-icons";
@@ -42,7 +43,7 @@ type View = "overview" | "articles" | "types" | "diagnostics" | "not-found" | "m
 type NavItem = {view: View; label: keyof typeof workspaceMessages; icon: DeskIconName; show: boolean; open: () => void};
 type NavGroup = {key: string; label: keyof typeof deskShellMessages; items: NavItem[]};
 
-export function Workspace({session, close}: {session: Session; close: (message?: string) => void}) {
+export function Workspace({session, close}: {session: Session; close: (message?: string, notice?: string) => void}) {
   const {locale} = useDeskLanguage();
   const t = useMessages(workspaceMessages);
   const shell = useMessages(deskShellMessages);
@@ -311,6 +312,8 @@ export function Workspace({session, close}: {session: Session; close: (message?:
               <a href="/api/v1/session/export" download>{t("Export my account")}</a>
               <AccountFieldExports key={`${session.site_id ?? ""}:${session.user_id ?? session.username}`}/>
             </div>
+            <AccountAuthenticator mayLeave={mayLeave}
+              onEnabled={() => close("", "Authenticator enabled. Sign in with your password and a new code.")} />
             <button className="ps-quiet" type="button" onClick={() => void logout()}>{t("Sign out")}</button>
           </div>
         </header>

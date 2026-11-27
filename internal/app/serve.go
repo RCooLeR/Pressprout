@@ -61,6 +61,7 @@ func serveCommand(output io.Writer) *cli.Command {
 			&cli.StringFlag{Name: "admin-origin", Usage: "Dedicated editor hostname on the public listener", Sources: cli.EnvVars("PRESSPROUT_ADMIN_ORIGIN")},
 			&cli.StringFlag{Name: "oidc-config-file", Usage: "Private JSON settings for the desk's optional OpenID Connect provider", Sources: cli.EnvVars("PRESSPROUT_OIDC_CONFIG_FILE")},
 			accountRecoveryKeyFlag(),
+			&cli.StringFlag{Name: "authenticator-key-file", Usage: "File containing a base64 AES-256 key for local authenticator enrollment", Sources: cli.EnvVars("PRESSPROUT_AUTHENTICATOR_KEY_FILE")},
 			&cli.StringFlag{Name: "account-recovery-from", Usage: "Sender mailbox for password reset emails", Sources: cli.EnvVars("PRESSPROUT_ACCOUNT_RECOVERY_FROM")},
 			&cli.StringFlag{Name: "preview-origin", Usage: "Dedicated host for private draft previews", Sources: cli.EnvVars("PRESSPROUT_PREVIEW_ORIGIN")},
 		}, searchFlags()...),
@@ -157,7 +158,7 @@ func serveCommand(output io.Writer) *cli.Command {
 				wordpressFeedSource: c.String("wordpress-feed-source"), wordpressFeedBase: c.String("wordpress-feed-base"),
 				wordpressEventFeedSource: c.String("wordpress-event-feed-source"), wordpressEventFeedBase: c.String("wordpress-event-feed-base"),
 				aiOrigin: c.String("ai-ollama-origin"), aiRoles: c.StringSlice("ai-role"), imageGeneration: images, externalEditorial: c.Bool("editorial-mcp"),
-				recoveryKey: recoveryKey, recoveryFrom: recoveryFrom, oidcFile: c.String("oidc-config-file")})
+				authenticatorKeyFile: c.String("authenticator-key-file"), recoveryKey: recoveryKey, recoveryFrom: recoveryFrom, oidcFile: c.String("oidc-config-file")})
 			if err != nil {
 				return err
 			}
