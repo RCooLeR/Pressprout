@@ -115,6 +115,16 @@ func (s *Store) UnlinkFederatedIdentity(ctx context.Context, siteID, userID uuid
 // CreateFederatedSession resolves a binding after successful provider
 // verification and atomically writes a bearer digest against its local grant.
 func (s *Store) CreateFederatedSession(ctx context.Context, siteID uuid.UUID, issuer, subject string, token [sha256.Size]byte, expires time.Time) error {
+	return s.createFederatedSession(ctx, siteID, issuer, subject, token, expires, false)
+}
+
+// CreateFederatedSessionWithMFA issues a session after the caller has verified
+// the bound provider identity and its evidence of multi-factor authentication.
+func (s *Store) CreateFederatedSessionWithMFA(ctx context.Context, siteID uuid.UUID, issuer, subject string, token [sha256.Size]byte, expires time.Time) error {
+	return s.createFederatedSession(ctx, siteID, issuer, subject, token, expires, true)
+}
+
+func (s *Store) createFederatedSession(ctx context.Context, siteID uuid.UUID, issuer, subject string, token [sha256.Size]byte, expires time.Time, verifiedMFA bool) error {
 	digest, err := federatedIdentityDigest(siteID, issuer, subject)
 	if err != nil || token == ([sha256.Size]byte{}) || !expires.After(s.now().UTC()) {
 		return ErrInvalid
@@ -143,6 +153,11 @@ func (s *Store) CreateFederatedSession(ctx context.Context, siteID uuid.UUID, is
 		}
 		if err != nil {
 			return err
+		}
+		if !verifiedMFA {
+			if err := s.requireNoUserTOTP(ctx, tx, siteID, userID); err != nil {
+				return err
+			}
 		}
 		return s.insertUserSession(ctx, tx, siteID, userID, version, token, expires)
 	})

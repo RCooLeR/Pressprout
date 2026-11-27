@@ -449,6 +449,20 @@ pressprout federation link --site-id "$SITE_ID" --user-id "$USER_ID" \
 
 Choose **Sign in with your organization** at the desk. Pressprout verifies the identity token, then applies that site's existing grants. A provider outage leaves local password login available. To withdraw shared access, run `pressprout federation unlink` with the same options. It revokes existing sessions for that user on this site. [OpenID Connect subject identifiers](https://openid.net/specs/openid-connect-core-1_0.html#SubjectIDTypes)
 
+When someone opens a linked desk, it can check for an existing provider session using a top-level OpenID Connect request with `prompt=none`. A visitor with a central session goes directly to their linked local account. A visitor without that session sees the ordinary local form and the organization sign-in button. Each project registers its own client ID, client secret and exact callback. Access follows the account's role on that project. Local sign-out ends the desk session; the central account has its own sign-out.
+
+For an installation using the central RCooLeR service, the issuer is `https://sso.rcooler.dev/realms/rcooler`. Use the subject issued to the specific client when linking an account. An email address alone does not establish a link. A team using Kit in another Go project can use the same relying-party package. [Kit SSO integration](https://github.com/RCooLeR/kit/tree/main/webauth/oidcsso)
+
+### Enable an authenticator for a local account
+
+Migrate to schema 219 and provision a dedicated AES-256 key for the installation. All serving replicas need the same key. Keep a recovery copy apart from database backups. For example, generate the key on the host with `(umask 077; openssl rand -base64 32 > /private/pressprout-authenticator.key)` in a new file. Pass its path to `pressprout serve --authenticator-key-file /private/pressprout-authenticator.key` or set `PRESSPROUT_AUTHENTICATOR_KEY_FILE`.
+
+Sign into the desk, open the account menu and choose the authenticator option. Enter the displayed setup key in your authenticator app and confirm with your current local password and the six-digit code. The setup expires after ten minutes. Successful enrollment revokes existing site sessions. Use the next code at sign-in. Password reset preserves enrollment, and all replicas share the counter that prevents reuse of an accepted code.
+
+For a lost device, a trusted operator can verify the member's identity and run `pressprout user authenticator-reset --site-id SITE_UUID --username LOGIN`. This clears that member's factor and revokes their sessions so they can enroll again. An enrolled local account continues to require its factor if a server starts without its encryption key.
+
+To accept central MFA for a locally enrolled account, set `required_acr` in that desk's OIDC config to the exact authentication context its issuer enforces for MFA. Kit requests that context and verifies the signed claim. With no trusted context configured, the member uses their local password and authenticator. Projects that use the central identity provider's own optional OTP policy can leave local enrollment off.
+
 ### Install a theme and switch it live
 
 The standalone executable includes **Starter 1.1.0**. It renders authored heading levels, inline marks, nested lists, approved images and breadcrumbs. Use the same persistent theme directory for the installer, backup command and every server serving this site. Set `PRESSPROUT_THEMES_DIR` to that directory and `SITE_ID` to the UUID returned by `site init`. Installation makes a release available for preview. Activation changes what readers see.

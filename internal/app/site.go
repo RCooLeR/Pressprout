@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 
 	"pressprout/admin"
+	"pressprout/internal/access"
 	"pressprout/internal/content"
 	"pressprout/internal/diagnostics"
 	"pressprout/internal/downloads"
@@ -52,6 +53,7 @@ type siteConfig struct {
 	imageGeneration                                                       *imagegen.Service
 	recoveryKey                                                           *mail.RecoveryKey
 	recoveryFrom                                                          string
+	authenticatorKeyFile                                                  string
 	oidcFile                                                              string
 }
 
@@ -212,6 +214,9 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		})
 	}
 	if c.admin == "" {
+		if c.authenticatorKeyFile != "" {
+			return nil, errors.New("authenticator enrollment requires an admin origin")
+		}
 		if c.oidcFile != "" {
 			return nil, errors.New("OpenID Connect requires an admin origin")
 		}
@@ -226,6 +231,17 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 	}
 	if !separateHost(publicOrigin, adminOrigin) {
 		return nil, errors.New("admin and public origins must use distinct hostnames")
+	}
+	var key *access.AuthenticatorKey
+	if c.authenticatorKeyFile != "" {
+		encoded, err := readBoundedTextFile(c.authenticatorKeyFile, 128)
+		if err != nil {
+			return nil, errors.New("cannot read authenticator key file")
+		}
+		key, err = access.ParseAuthenticatorKey(encoded)
+		if err != nil {
+			return nil, err
+		}
 	}
 	sharedLogin, err := configuredFederatedLogin(c.oidcFile, adminOrigin)
 	if err != nil {
@@ -260,7 +276,7 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		Modules: modules.NewService(registry, store), PrivateFilesDir: c.privateFiles, CurrentTheme: currentTheme,
 		NotFoundMonitor: c.notFoundRecorder != nil, PublicHandler: qualityPublic,
 		TextAssistant: assistant, AssistantRoles: c.aiRoles, ImageGeneration: c.imageGeneration, ExternalEditorial: c.externalEditorial,
-		RecoveryKey: c.recoveryKey, RecoveryFrom: c.recoveryFrom, Federation: sharedLogin})
+		AuthenticatorKey: key, RecoveryKey: c.recoveryKey, RecoveryFrom: c.recoveryFrom, Federation: sharedLogin})
 	if err != nil {
 		return nil, err
 	}

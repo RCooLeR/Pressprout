@@ -225,6 +225,9 @@ func verifyRestore(ctx context.Context, s *storage.Store, registry *extension.Re
 }
 
 func verifyBackupData(ctx context.Context, s *storage.Store, registry *extension.Registry, private, themes string) error {
+	if err := s.VerifyUserTOTP(ctx); err != nil {
+		return err
+	}
 	if err := s.VerifyReadingSettings(ctx); err != nil {
 		return err
 	}

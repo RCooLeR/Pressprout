@@ -77,6 +77,7 @@ type API struct {
 }
 
 type Config struct {
+	AuthenticatorKey          *access.AuthenticatorKey
 	SiteID, HostID            uuid.UUID
 	Store                     *storage.Store
 	AdminOrigin, PublicOrigin *url.URL
@@ -119,7 +120,7 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	composer, _ := c.TextAssistant.(draftComposer)
 	inserter, _ := c.TextAssistant.(blockProposer)
 	media, _ := c.TextAssistant.(mediaRecommender)
-	api := &API{siteID: siteID, hostID: hostID, store: store, identity: access.New(store), origin: origin.Clone(), publicOrigin: publicOrigin.Clone(),
+	api := &API{siteID: siteID, hostID: hostID, store: store, identity: access.NewWithAuthenticator(store, c.AuthenticatorKey), origin: origin.Clone(), publicOrigin: publicOrigin.Clone(),
 		textAssistant: c.TextAssistant, draftComposer: composer, blockProposer: inserter, mediaRecommender: media, assistantRoles: roles, assistantSlots: make(chan struct{}, 2), imageGeneration: c.ImageGeneration,
 		cookie: "__Host-pressprout", preview: c.Previews, traces: c.Traces, traceEvery: c.TraceEvery, notFoundMonitor: c.NotFoundMonitor, modules: c.Modules, privateFilesDir: c.PrivateFilesDir, currentTheme: c.CurrentTheme, publicHandler: c.PublicHandler, mux: mux}
 	api.externalEditorial = c.ExternalEditorial
@@ -158,6 +159,9 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 		}
 	})
 	api.mux.HandleFunc("POST /api/v1/session", api.signIn)
+	api.mux.HandleFunc("GET /api/v1/session/authenticator", api.auth(api.authenticatorStatus))
+	api.mux.HandleFunc("POST /api/v1/session/authenticator/setup", api.auth(api.beginAuthenticator))
+	api.mux.HandleFunc("POST /api/v1/session/authenticator", api.auth(api.enableAuthenticator))
 	api.mux.HandleFunc("GET /api/v1/account-recovery", api.passwordRecoveryStatus)
 	api.mux.HandleFunc("POST /api/v1/account-recovery/request", api.requestPasswordReset)
 	api.mux.HandleFunc("POST /api/v1/account-recovery/reset", api.resetPassword)
@@ -393,6 +397,10 @@ func failure(w http.ResponseWriter, err error) {
 		problem(w, 404, "syndication_unavailable", "The source signing identity is unavailable.")
 	case errors.Is(err, storage.ErrConflict):
 		problem(w, 409, "conflict", "The requested change conflicts with the current state.")
+	case errors.Is(err, access.ErrAuthenticatorRequired):
+		problem(w, 401, "authenticator-required", "Enter your authenticator code.")
+	case errors.Is(err, access.ErrAuthenticatorUnavailable):
+		problem(w, 503, "authenticator-unavailable", "The authenticator service is unavailable.")
 	case errors.Is(err, access.ErrCredentials):
 		problem(w, 401, "credentials", "Sign in with a valid account.")
 	case errors.Is(err, storage.ErrForbidden), errors.Is(err, storage.ErrScheduleForbidden), errors.Is(err, storage.ErrReviewForbidden), errors.Is(err, storage.ErrQualityForbidden), errors.Is(err, storage.ErrPromotionForbidden), errors.Is(err, preview.ErrForbidden):
@@ -562,11 +570,12 @@ func (a *API) signIn(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Username string `json:"username"`
 		Password string `json:"password"`
+		Code     string `json:"code"`
 	}
 	if !decode(w, r, &in, 8<<10) {
 		return
 	}
-	session, err := a.identity.SignIn(r.Context(), a.siteID, in.Username, in.Password, httpserver.ClientIP(r).String())
+	session, err := a.identity.SignInWithAuthenticator(r.Context(), a.siteID, in.Username, in.Password, in.Code, httpserver.ClientIP(r).String())
 	if limited, ok := errors.AsType[*access.RateLimitError](err); ok {
 		w.Header().Set("Retry-After", strconv.Itoa(max(1, int(math.Ceil(limited.RetryAfter.Seconds())))))
 		problem(w, 429, "rate-limit", "Too many sign-in attempts. Try again later.")
