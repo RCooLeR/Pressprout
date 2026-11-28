@@ -80,8 +80,8 @@ test("Classic article composition uses the available desktop width and stacks re
       const sidebar=page.locator(".ps-document-sidebar");
       await sidebar.getByRole("heading",{name:"Publish",exact:true}).waitFor();
       await sidebar.getByRole("button",{name:"Create draft",exact:true}).waitFor();
-      assert.equal(await sidebar.locator(".ps-taxonomy-category > summary").innerText(),"Categories");
-      assert.equal(await sidebar.locator(".ps-taxonomy-tag > summary").innerText(),"Tags");
+      assert.equal(await sidebar.getByRole("region",{name:"Categories",exact:true}).locator(".rc-postbox-title").innerText(),"Categories");
+      assert.equal(await sidebar.getByRole("region",{name:"Tags",exact:true}).locator(".rc-postbox-title").innerText(),"Tags");
     }
     assert.equal(await page.getByLabel("Slug",{exact:true}).evaluate(input=>input.form.id),"article-draft-form");
     const insert=page.locator(".ps-insert-menu > summary");
@@ -109,11 +109,11 @@ test("Classic article composition uses the available desktop width and stacks re
     assert.equal(writes.length,1);
     assert.equal(writes[0].title,longTitle);
     assert.ok(writes[0].body.blocks.length>0);
-    const publishing=page.getByRole("complementary",{name:"Publish",exact:true});
+    const publishing=page.getByRole("region",{name:"Publish",exact:true});
     assert.equal(await publishing.getByRole("button",{name:"Publish",exact:true}).evaluate(button=>button.form.id),"article-publication-form");
     assert.equal(await publishing.getByRole("button",{name:"Save draft",exact:true}).evaluate(button=>button.form.id),"article-draft-form");
-    await publishing.getByRole("link",{name:"Scheduling settings"}).click();
-    assert.ok(await page.locator(".ps-schedule").evaluate(details=>details.open),"the scheduling shortcut reveals the saved article's schedule");
+    await publishing.getByText("Schedule publication",{exact:true}).click();
+    assert.ok(await publishing.locator(".ps-schedule").evaluate(details=>details.open),"the Publish box opens the saved article's schedule");
 
     await button("Switch to dark theme").click();
     assert.equal(await page.locator("html").getAttribute("data-bs-theme"),"dark");
@@ -127,7 +127,9 @@ test("Classic article composition uses the available desktop width and stacks re
       assert.ok(geometry.sidebar.top>=geometry.main.bottom,"document panels follow the main column on phones");
       assert.ok(geometry.sidebar.top-geometry.main.bottom<=24 && geometry.supplement.top>=geometry.sidebar.bottom,
         "Publish is immediately after writing and before SEO and review on phones");
-      await page.locator(".ps-publish-box summary").first().click();
+      const publishToggle=page.getByRole("button",{name:"Toggle panel: Publish",exact:true});
+      if (await publishToggle.getAttribute("aria-expanded")==="true") await publishToggle.click();
+      assert.equal(await publishing.getByRole("button",{name:"Save draft",exact:true}).isVisible(),false);
       await page.getByRole("link",{name:"Publishing settings"}).click();
       assert.ok(await publishing.getByRole("button",{name:"Save draft",exact:true}).isVisible());
       if (width===360) assert.ok(geometry.sidebar.width>300,"stacked document panels use the phone width");

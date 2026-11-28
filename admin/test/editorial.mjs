@@ -62,9 +62,25 @@ async function openMediaVersions(page, name) {
   return details;
 }
 
+// Edit-screen boxes are postboxes (a title and a toggle button); other disclosures are details.
+async function openPostBoxes(locator) {
+  const boxes = locator.locator("xpath=ancestor-or-self::section[contains(concat(' ', normalize-space(@class), ' '), ' rc-postbox ')]");
+  for (let index = 0; index < await boxes.count(); index++) {
+    const toggle = boxes.nth(index).locator(":scope > .rc-postbox-header > .rc-postbox-toggle");
+    if (await toggle.getAttribute("aria-expanded") === "false") await toggle.click();
+  }
+}
+
 async function openDisclosure(page, label) {
-  const summary = page.locator("summary").filter({hasText:new RegExp("^" + label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "$")});
-  await summary.waitFor({state:"attached"});
+  const name = new RegExp("^" + label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "$");
+  const summary = page.locator("summary").filter({hasText:name});
+  const box = page.locator("section.rc-postbox").filter({has:page.locator(":scope > .rc-postbox-header > .rc-postbox-title").filter({hasText:name})});
+  await summary.or(box).first().waitFor({state:"attached"});
+  if (await box.count()) {
+    await openPostBoxes(box.first());
+    return;
+  }
+  await openPostBoxes(summary.first());
   const containers = summary.locator("xpath=ancestor::details");
   for (let index = 0; index < await containers.count(); index++) {
     const container = containers.nth(index);
@@ -778,7 +794,7 @@ async function authorArticleLayout(page, workspace, publicSite, previewSite, slu
       const unavailable = requested();
       await createPreview.click();
       assert.equal((await unavailable).status(), 422);
-      await visible(page.getByRole("complementary", {name:"Publish", exact:true}).getByRole("alert"));
+      await visible(page.getByRole("region", {name:"Publish", exact:true}).getByRole("alert"));
       assert.equal(await openPreview.count(), 0);
       await previewOption.uncheck();
       assert.equal(await field(page, "Theme ID").count(), 0);
@@ -4383,11 +4399,15 @@ test("featured images follow revision and public rendition approval", {timeout: 
     await visible(mediaRow.getByText("Shared with editors", {exact:true}));
 
     const picker = editor.getByRole("group", {name:"Featured image", exact:true});
+    // The Featured image box picks through the media picker dialog.
     const choose = async () => {
-      await button(picker, "Choose image version").click();
-      await field(picker, "Search image versions").fill(filename);
-      await field(picker, "Search image versions").press("Enter");
-      await button(picker, `Select image version ${filename} · image/png · ${version.bytes} bytes · Version ${version.version_id}`).click();
+      await button(picker, "Set featured image").click();
+      const dialog = editor.getByRole("dialog", {name:"Featured image", exact:true});
+      await dialog.getByLabel("Search media", {exact:true}).fill(filename);
+      await button(dialog, "Search").click();
+      await button(dialog, filename).click();
+      await button(dialog, "Set featured image").click();
+      await dialog.waitFor({state:"detached"});
     };
     await openEditorialSession(editor, admin, "browser-editor", password);
     await button(editor, "New article").click();
@@ -4455,7 +4475,7 @@ test("featured images follow revision and public rendition approval", {timeout: 
     await visible(mediaRow.getByText("Operator only", {exact:true}));
     await editor.reload();
     await chooseArticle(editor, title);
-    await visible(picker.getByText(/Image version unavailable/));
+    await visible(picker.getByText(/Image unavailable/));
     await visible(picker.getByText(version.version_id, {exact:true}));
     const saveEditor = async () => {
       const saved = editor.waitForResponse(response => response.request().method() === "PUT" &&
@@ -4583,13 +4603,22 @@ test("inline images use scoped preview and independent public approval", {timeou
     await paragraphText(editor).fill("Field report");
     await insertBodyBlock(editor, "Add image");
     const inlineGroup = editor.getByRole("group", {name:"Inline image", exact:true});
+    // "Add image" opens the media picker, which inserts an image block with the library texts.
+    const pickMedia = async version => {
+      const dialog = editor.getByRole("dialog", {name:"Add media", exact:true});
+      await dialog.getByLabel("Search media", {exact:true}).fill(version.name);
+      await button(dialog, "Search").click();
+      await button(dialog, version.name).click();
+      await button(dialog, "Insert into article").click();
+      await dialog.waitFor({state:"detached"});
+    };
     const selectImage = async (picker, version) => {
       const search = field(picker, "Search image versions");
       await search.fill(version.name);
       await search.press("Enter");
       await button(picker, `Select image version ${version.name} · image/png · ${version.bytes} bytes · Version ${version.version_id}`).click();
     };
-    await selectImage(inlineGroup, original);
+    await pickMedia(original);
     const needsInlineApproval = editor.getByText("An administrator can prepare this version in Media to show it in previews and published articles.", {exact:true});
     await visible(needsInlineApproval);
     const alt = "Alt <text> & image", caption = "Caption <script> plain text";
@@ -4600,7 +4629,7 @@ test("inline images use scoped preview and independent public approval", {timeou
     await needsInlineApproval.waitFor({state:"hidden"});
     await button(editor, "Move block 2 up").click();
     await insertBodyBlock(editor, "Add image");
-    await selectImage(inlineGroup.last(), original);
+    await pickMedia(original);
     await button(editor.locator(".ps-block").last(), "Remove").click();
     assert.equal(await inlineGroup.count(), 1);
 
@@ -6573,8 +6602,8 @@ test("WordPress attribution is visible and read-only across revisions", {timeout
       await field(list, "Search articles").fill(fixture.title);
       await button(list, "Search").click();
       await list.getByRole("button", {name:new RegExp(fixture.title)}).click();
-      const panel = page.locator("details").filter({has:page.getByText("WordPress attribution", {exact:true})});
-      await panel.locator("summary").click();
+      const panel = page.getByRole("region", {name:"WordPress attribution", exact:true});
+      await openDisclosure(page, "WordPress attribution");
       await visible(panel.getByText(fixture.corrected.author_id, {exact:true}));
       const date = panel.locator("time");
       await visible(date);

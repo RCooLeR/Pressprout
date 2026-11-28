@@ -1,7 +1,12 @@
 import {useEffect, useId, useMemo, useRef, useState} from "react";
+import {createPortal} from "react-dom";
 import {useDeskLanguage, useMessages} from "./desk-language";
 import {blockMessages} from "./block-messages";
 import {errorText, parseJSON, writeJSON} from "./api";
+import type {Session} from "./api";
+import {MediaPicker} from "./features/media";
+import type {MediaPick} from "./features/media";
+import {editorMessages} from "./features/editor/editor-messages";
 import {ReferencePicker, referenceID, useReferenceSummaries} from "./reference-picker";
 import {RichTextEditor} from "./rich-editor";
 import {ClassicBody} from "./classic-body";
@@ -324,13 +329,17 @@ export function readBlockDocument(value: string) {
   } catch (error) {return {doc:undefined, problem:errorText(error)};}
 }
 
-export function BlocksEditor({value, change, disabled, referenceScope, locale, savedOpaque, allowSections, sectionOnly, post, flexibleRows, focusFields, onSourceDirty, preferStructured = false}: {
+export function BlocksEditor({value, change, disabled, referenceScope, locale, savedOpaque, allowSections, sectionOnly, post, flexibleRows, focusFields, onSourceDirty, preferStructured = false, session}: {
   value: string; change: (value: string) => void; disabled: boolean; referenceScope: string; locale: string; savedOpaque: ReadonlySet<string>;
+  /** With a session, new images come from the media picker, which copies the library alt text and caption. */
+  session?: Session;
   allowSections?: boolean; sectionOnly?: boolean; post?: boolean; onSourceDirty?:(dirty:boolean)=>void; preferStructured?:boolean;
   flexibleRows?: FlexibleRowChoice[]; focusFields?:(row?:FlexibleRowChoice)=>void;
 }) {
   const {locale: deskLocale} = useDeskLanguage();
   const t = useMessages(blockMessages);
+  const e = useMessages(editorMessages);
+  const [pickingMedia, setPickingMedia] = useState(false);
   const excerptID = useId();
   const pinHelp = useId();
   const [showJSON, setShowJSON] = useState(false);
@@ -407,11 +416,25 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
     const listIDs = type === listType ? [...nativeLists, id] : undefined;
     update([...(blocks ?? []), {id, type, version: type === headingType ? 2 : 1, attrs}], listIDs);
   };
+  const clip = (text: string, limit: number) => Array.from(text).slice(0, limit).join("");
+  // Each picked version becomes an image block with its own copy of the library texts.
+  const insertImages = (picks: MediaPick[]) => {
+    if (!picks.length) return;
+    update([...(blocks ?? []), ...picks.map(pick => ({id: newID(), type: "core.image", version: 1, attrs: {version_id: pick.version.version_id,
+      alt: clip(pick.texts?.alt ?? "", imageTextLimits.alt), caption: clip(pick.texts?.caption ?? "", imageTextLimits.caption)}}))]);
+  };
+  const addMedia = () => session ? setPickingMedia(true) : add("core.image");
   return <div className="ps-block-editor" lang={deskLocale}>
+    {/* The editor sits inside the draft form, and a form inside a form breaks the picker's search: render it in
+        the body, and keep its submit from bubbling (through React) into the draft's onSubmit. */}
+    {pickingMedia && session && createPortal(<div className="ps-media-picker-host" lang={deskLocale} onSubmit={event => event.stopPropagation()}>
+      <MediaPicker session={session} title={t("Add media")} confirmLabel={e("Insert into article")} kind="image" multiple
+        locale={locale || undefined} onSelect={picks => { setPickingMedia(false); insertImages(picks); }} onClose={() => setPickingMedia(false)}/>
+    </div>, document.body)}
     <div className="ps-body-controls">
       <h3 className="visually-hidden">{t("Article body")}</h3>
       {blocks && !showJSON && !disabled && <div className="ps-body-insert-controls">
-        <button type="button" className="btn btn-sm btn-outline-secondary" disabled={disabled || sourcePending} onClick={()=>add("core.image")}>{t("Add media")}</button>
+        <button type="button" className="btn btn-sm btn-outline-secondary" disabled={disabled || sourcePending} onClick={addMedia}>{t("Add media")}</button>
         <details ref={insertMenu} className="ps-insert-menu" onClick={event=>{
           if ((event.target as HTMLElement).closest("button")) {event.currentTarget.open=false;event.currentTarget.querySelector("summary")?.focus();}
         }} onKeyDown={event=>{
@@ -424,7 +447,7 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
         <button type="button" className="ps-primary" disabled={disabled || sourcePending} onClick={() => add("core.rich-text")}>{t("Add rich text")}</button>
         <button type="button" disabled={disabled || sourcePending || !canAddListItem} onClick={() => add(listType)}>{t("Add bulleted list")}</button>
         <button type="button" disabled={disabled || sourcePending || !canAddListItem} onClick={() => add(listType, true)}>{t("Add numbered list")}</button>
-        <button type="button" disabled={disabled || sourcePending} onClick={() => add("core.image")}>{t("Add image")}</button>
+        <button type="button" disabled={disabled || sourcePending} onClick={addMedia}>{t("Add image")}</button>
         {!sectionOnly && <button type="button" disabled={disabled || sourcePending} onClick={() => add(resourceSummaryType)}>{t("Add resource summary")}</button>}
         {allowSections && <button type="button" disabled={disabled || sourcePending || !locale.trim()} onClick={() => add(sectionType)}>{t("Add reusable section")}</button>}
       </div>
