@@ -1,25 +1,48 @@
 import {Diagnostics} from "../../diagnostics";
-import {Network} from "../../network";
-import {NotFoundReport} from "../../not-found-report";
-import {Reading} from "../../reading";
 import {SiteOptions} from "../../site-options";
 import {deskMessage, defineDeskFeature} from "../../desk/registry";
 import {workspaceMessages} from "../../workspace-messages";
+import {BackupsScreen} from "./backups";
+import {DiscussionSettings} from "./discussion";
+import {ExportScreen} from "./export";
+import {GeneralSettings} from "./general";
+import {ImportScreen} from "./import";
+import {Network} from "./network";
+import {NotFoundReport} from "./not-found-report";
+import {Reading} from "./reading";
+import {RedirectsScreen} from "./redirects";
+import {settingsMessages} from "./settings-messages";
+import {toolsMessages} from "./tools-messages";
 
-// Settings (reading, site options, network) and tools (404 report, diagnostics). Owner session:
-// Settings and tools.
+// Settings (General, Reading, Discussion, Site options, the network directory) and Tools (Import,
+// Export, Redirects, 404 report, Backups, Diagnostics), in the WordPress settings and tools
+// layout. Every screen needs a site-wide operator grant; the server checks it again.
 export const settingsFeature = defineDeskFeature({
   key: "settings",
   screens: [
+    {id: "general", path: "settings/general", title: deskMessage(settingsMessages, "General settings"), visible: session => session.can_operate,
+      render: ({session, setDirty, setBusy}) => <GeneralSettings session={session} onDirty={setDirty} onBusy={setBusy}/>},
     {id: "reading", path: "settings/reading", title: deskMessage(workspaceMessages, "Reading settings"), visible: session => session.can_operate,
       render: ({setDirty, setBusy}) => <Reading onDirty={setDirty} onBusy={setBusy}/>},
+    {id: "discussion", path: "settings/discussion", title: deskMessage(settingsMessages, "Discussion settings"), visible: session => session.can_operate,
+      render: ({setDirty, setBusy}) => <DiscussionSettings onDirty={setDirty} onBusy={setBusy}/>},
     {id: "options", path: "settings/options", title: deskMessage(workspaceMessages, "Site options"), visible: session => session.can_operate,
       render: ({setDirty, setBusy}) => <SiteOptions onDirty={setDirty} onBusy={setBusy}/>},
     {id: "network", path: "network", title: deskMessage(workspaceMessages, "Network"), visible: session => Boolean(session.can_manage_network),
       render: ({setDirty, setBusy}) => <Network onDirty={setDirty} onBusy={setBusy}/>},
+    {id: "import", path: "tools/import", title: deskMessage(toolsMessages, "Import"), visible: session => session.can_operate,
+      render: ({setBusy}) => <ImportScreen onBusy={setBusy}/>},
+    {id: "export", path: "tools/export", title: deskMessage(toolsMessages, "Export"), visible: session => session.can_operate,
+      render: ({session, types}) => <ExportScreen types={types} canEdit={session.can_edit}/>},
+    {id: "redirects", path: "tools/redirects", title: deskMessage(toolsMessages, "Redirects"), visible: session => session.can_operate,
+      keepsArticle: true,
+      render: ({location, articles, setBusy}) => <RedirectsScreen view={location.query.get("view") === "prefix" ? "prefix" : "article"}
+        onOpenArticle={id => articles.open(id)} onBusy={setBusy}/>},
     {id: "not-found", path: "tools/404", title: deskMessage(workspaceMessages, "404 report"), visible: session => session.can_operate,
-      keepsArticle: true, untranslated: true,
+      keepsArticle: true,
       render: ({session, articles}) => <NotFoundReport canPublish={session.can_publish} onChoose={(id, path) => articles.open(id, {redirectPath: path})}/>},
+    {id: "backups", path: "tools/backups", title: deskMessage(toolsMessages, "Backups"), visible: session => session.can_operate,
+      render: () => <BackupsScreen/>},
     {id: "diagnostics", path: "tools/diagnostics", title: deskMessage(workspaceMessages, "Diagnostics"), visible: session => session.can_operate,
       keepsArticle: true, untranslated: true,
       // Publication event links from before desk addresses pointed at /admin/?publication_event=.
@@ -27,9 +50,15 @@ export const settingsFeature = defineDeskFeature({
       render: () => <Diagnostics/>},
   ],
   menu: [
+    {section: "settings", screen: "general", order: 5},
     {section: "settings", screen: "reading", order: 10},
+    {section: "settings", screen: "discussion", order: 15},
     {section: "settings", screen: "options", order: 20},
-    {section: "tools", screen: "not-found", order: 10},
+    {section: "tools", screen: "import", order: 10},
+    {section: "tools", screen: "export", order: 15},
+    {section: "tools", screen: "redirects", order: 30},
+    {section: "tools", screen: "not-found", order: 35},
+    {section: "tools", screen: "backups", order: 40},
     {section: "tools", screen: "diagnostics", order: 90},
     {section: "network", screen: "network", order: 10},
   ],

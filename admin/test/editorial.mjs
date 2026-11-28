@@ -5721,7 +5721,7 @@ test("404 report turns a frequently missed path into an article redirect", {time
     await openMenuEntry(operator, "404 report");
     await visible(operator.getByRole("alert").getByText("Report temporarily unavailable."));
     await button(operator, "Refresh report").click();
-    await visible(operator.getByRole("list", {name:"Missing paths"}).getByText(missing, {exact:true}));
+    await visible(operator.getByRole("table", {name:"Missing paths"}).getByText(missing, {exact:true}));
     const downloading = operator.waitForEvent("download");
     await operator.getByRole("link", {name:"Download CSV"}).click();
     const download = await downloading;

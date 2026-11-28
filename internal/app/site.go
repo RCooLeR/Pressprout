@@ -46,6 +46,7 @@ type siteConfig struct {
 	traceCapacity                                                         int
 	traceRetention                                                        time.Duration
 	notFoundRecorder                                                      *httpserver.NotFoundRecorder
+	backupDir                                                             string
 	wordpressCommentFeeds                                                 bool
 	patternRedirects                                                      bool
 	wordpressFeedSource, wordpressFeedBase                                string
@@ -276,7 +277,7 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 	}
 	api, err := httpapi.New(httpapi.Config{SiteID: siteID, HostID: hostID, Store: store, AdminOrigin: adminOrigin, PublicOrigin: publicOrigin, Previews: previews, Traces: traces, TraceEvery: c.traceEvery, Themes: managedThemes,
 		Modules: modules.NewService(registry, store), PrivateFilesDir: c.privateFiles, CurrentTheme: currentTheme,
-		NotFoundMonitor: c.notFoundRecorder != nil, PublicHandler: qualityPublic,
+		NotFoundMonitor: c.notFoundRecorder != nil, BackupDir: c.backupDir, PatternRedirects: c.patternRedirects, PublicHandler: qualityPublic,
 		TextAssistant: assistant, AssistantRoles: c.aiRoles, ImageGeneration: c.imageGeneration, ExternalEditorial: c.externalEditorial,
 		AuthenticatorKey: key, RecoveryKey: c.recoveryKey, RecoveryFrom: c.recoveryFrom, Federation: sharedLogin, SecurityAdmin: gateAdmin(c.gate, siteID.String())})
 	if err != nil {

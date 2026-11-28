@@ -1,0 +1,66 @@
+import {useEffect, useState} from "react";
+import {ListTable, Notice, ScreenHeader} from "@rcooler/react-admin";
+import {api, errorText} from "../../api";
+import type {NotFoundReport as Report} from "../../api";
+import {useDeskLanguage, useMessages} from "../../desk-language";
+import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
+import {DestinationSearch} from "./destination-search";
+import {toolsMessages} from "./tools-messages";
+
+type Miss = Report["items"][number];
+
+// Tools › 404 report: the most requested missing paths on this host. "Create redirect" picks a
+// public article and opens its Redirects box with the path filled in, ready to save.
+export function NotFoundReport({canPublish, onChoose}: {canPublish: boolean; onChoose: (id: string, path: string) => void}) {
+  const t = useMessages(toolsMessages);
+  const {locale} = useDeskLanguage();
+  const labels = useAdminPatternLabels();
+  const [attempt, setAttempt] = useState(0);
+  const [result, setResult] = useState<{attempt: number; report?: Report; error?: string}>();
+  const [source, setSource] = useState("");
+  const current = result?.attempt === attempt ? result : undefined;
+  const report = current?.report;
+  const number = new Intl.NumberFormat(locale);
+  const date = new Intl.DateTimeFormat(locale, {dateStyle: "medium", timeStyle: "short"});
+
+  useEffect(() => {
+    const request = new AbortController();
+    const signal = AbortSignal.any([request.signal, AbortSignal.timeout(10_000)]);
+    api<Report>("/reports/not-found", "GET", undefined, undefined, signal).then(value => {
+      if (!request.signal.aborted) setResult({attempt, report: value});
+    }, error => {
+      if (!request.signal.aborted) setResult({attempt, error: errorText(error)});
+    });
+    return () => request.abort();
+  }, [attempt]);
+
+  return <main id="main" className="ps-main ps-tools-screen ps-not-found" lang={locale}>
+    <ScreenHeader title={t("404 report")} actions={<>
+      <button type="button" className="rc-button" disabled={!current} onClick={() => setAttempt(value => value + 1)}>{t("Refresh report")}</button>
+      <a className="rc-button" href="/api/v1/reports/not-found.csv">{t("Download CSV")}</a>
+    </>}>
+      <p className="ps-screen-lead">{t("Up to 100 of the most requested missing paths on this public host over the last 30 UTC calendar days. The CSV includes all retained paths. The monitor records paths, counts and timestamps and keeps up to 2,048 distinct paths per day. Query strings and visitor details are excluded.")}</p>
+      {current?.error && <Notice tone="error"><span lang="en">{current.error}</span></Notice>}
+      {report && !report.enabled && <Notice tone="info">{t("Collection is disabled on this instance. Set PRESSPROUT_NOT_FOUND_MONITOR=true when starting the server to collect new misses.")}</Notice>}
+    </ScreenHeader>
+    {source && <section className="ps-tool-box ps-not-found-redirect" aria-label={t("Redirect {path} to an article", {path: source})}>
+      <h2>{t("Redirect {path} to an article", {path: source})}</h2>
+      <div className="ps-tool-box-body">
+        <p className="ps-settings-note">{t("Choosing an article opens its Redirects box with this path filled in, ready to save.")}</p>
+        <DestinationSearch key={source} label={t("Redirect destination")} autoFocus onCancel={() => setSource("")}
+          onSelect={choice => onChoose(choice.content_id, source)}/>
+      </div>
+    </section>}
+    {!current && <p role="status">{t("Loading missing paths…")}</p>}
+    {report && <ListTable<Miss> label={t("Missing paths")} rows={report.items} rowKey={item => item.path} labels={labels.listTable}
+      empty={<span role="status">{t("No missing paths recorded in this period.")}</span>}
+      rowActions={item => canPublish ? [{key: "redirect", label: t("Create redirect"), ariaLabel: t("Create redirect for {path}", {path: item.path}),
+        onSelect: () => setSource(source === item.path ? "" : item.path)}] : []}
+      rowClassName={item => item.path === source ? "is-selected" : undefined}
+      columns={[
+        {key: "path", header: t("Path"), primary: true, render: item => <code lang="en">{item.path}</code>},
+        {key: "hits", header: t("Hits"), render: item => number.format(Number(item.hits))},
+        {key: "seen", header: t("Last seen"), render: item => <time dateTime={item.last_seen}>{date.format(new Date(item.last_seen))}</time>},
+      ]}/>}
+  </main>;
+}

@@ -1,9 +1,10 @@
 // Manages directory entries for independently installed sites.
 import {useEffect, useRef, useState} from "react";
-import {api, APIError} from "./api";
-import type {JSONInteger} from "./api";
-import {useDeskLanguage, useMessages} from "./desk-language";
-import {defineMessages} from "./desk-language-packs";
+import {FormActions, FormTable, FormTableRow, Notice, PostBox, ScreenHeader} from "@rcooler/react-admin";
+import {api, APIError} from "../../api";
+import type {JSONInteger} from "../../api";
+import {useDeskLanguage, useMessages} from "../../desk-language";
+import {defineMessages} from "../../desk-language-packs";
 
 const messages = defineMessages({
   "Network sites":"Сайти мережі",
@@ -260,45 +261,48 @@ export function Network({onDirty,onBusy}:{onDirty:(value:boolean)=>void; onBusy:
     setNotice(undefined);
   }
 
+  const success = notice === "Directory entry saved." || notice === "Site reservation saved.";
   return <main id="main" className="ps-main ps-network" lang={locale}>
-    <div className="ps-page-heading"><h1>{t("Network sites")}</h1></div>
-    {!revoked && <p>{t("Register an existing site to keep its public and desk addresses in this directory.")}</p>}
-    {notice && <p className="ps-notice" role={notice === "Directory entry saved." || notice === "Site reservation saved." ? "status" : "alert"}>{t(notice)}</p>}
+    <ScreenHeader title={t("Network sites")}>
+      {!revoked && <p className="ps-screen-lead">{t("Register an existing site to keep its public and desk addresses in this directory.")}</p>}
+      {notice && <Notice tone={success ? "success" : "error"}>{t(notice)}</Notice>}
+    </ScreenHeader>
     {!revoked && <>
       {pending && <p role="status">{t("Loading network sites…")}</p>}
-      {!items && !pending && <button type="button" onClick={() => void load()}>{t("Retry")}</button>}
+      {!items && !pending && <button type="button" className="rc-button" onClick={() => void load()}>{t("Retry")}</button>}
       <div className="ps-network-workspace">
-      {items && <section className="ps-panel ps-network-directory" aria-label={t("Network sites")}>
-        <div className="ps-actions">
-          <button type="button" disabled={pending} onClick={() => pick({draft:empty})}>{t("Register site")}</button>
-          <button type="button" disabled={pending} onClick={() => pick({draft:empty,mode:"provision"})}>{t("Reserve a new site")}</button>
-          <button type="button" disabled={pending} onClick={() => void load()}>{t("Refresh sites")}</button>
+      {items && <section className="ps-network-directory" aria-label={t("Network sites")}>
+        <div className="ps-actions ps-network-toolbar">
+          <button type="button" className="rc-button" disabled={pending} onClick={() => pick({draft:empty})}>{t("Register site")}</button>
+          <button type="button" className="rc-button" disabled={pending} onClick={() => pick({draft:empty,mode:"provision"})}>{t("Reserve a new site")}</button>
+          <button type="button" className="rc-button" disabled={pending} onClick={() => void load()}>{t("Refresh sites")}</button>
         </div>
-        {items.length === 0 ? <p>{t("No sites are registered in this directory.")}</p> :
+        {items.length === 0 ? <p className="ps-network-empty">{t("No sites are registered in this directory.")}</p> :
           <ul className="ps-network-sites">{items.map(item => {
             const publicURL = safeOrigin(item.public_origin);
             const deskURL = safeOrigin(item.desk_origin);
             const awaitingProvision = item.provision_state === "pending";
             return <li key={item.site_id}>
-              <strong><bdi>{item.display_name}</bdi></strong>
-              {item.provision_state && <p>{t(awaitingProvision ? "Pending provisioning" : "Ready")} · <code>{item.provision_key}</code></p>}
+              <strong className="ps-network-name"><bdi>{item.display_name}</bdi></strong>
+              {item.provision_state && <p><span className={awaitingProvision ? "ps-badge is-pending" : "ps-badge"}>{t(awaitingProvision ? "Pending provisioning" : "Ready")}</span> · <code>{item.provision_key}</code></p>}
               {awaitingProvision && <>
                 <p><bdi>{item.public_origin}</bdi> · <bdi>{item.desk_origin}</bdi></p>
                 <p>{t("A host operator completes setup with this local command and supplies the target database and initial account.")}</p>
                 <code>pressprout network provision --key {item.provision_key}</code>
               </>}
-              <div className="ps-actions">
+              <div className="ps-actions ps-network-links">
                 {!awaitingProvision && publicURL && <a href={publicURL} referrerPolicy="no-referrer">{t("Open public site")} <bdi>{publicURL}</bdi></a>}
                 {!awaitingProvision && deskURL && <a href={deskURL} referrerPolicy="no-referrer">{t("Open desk")} <bdi>{deskURL}</bdi></a>}
-                <button type="button" disabled={pending || awaitingProvision} onClick={() => pick({draft:item,saved:item})}>{t("Edit {name}", {name:item.display_name})}</button>
+                <button type="button" className="rc-button" disabled={pending || awaitingProvision} onClick={() => pick({draft:item,saved:item})}>{t("Edit {name}", {name:item.display_name})}</button>
               </div>
             </li>;
           })}</ul>}
-        {next && <button type="button" disabled={pending} onClick={() => void load(next)}>{t("Show more sites")}</button>}
+        {next && <button type="button" className="rc-button" disabled={pending} onClick={() => void load(next)}>{t("Show more sites")}</button>}
       </section>}
-      {draft && <form className="ps-panel ps-network-editor" ref={editorForm} onSubmit={event => {event.preventDefault(); void save();}}>
+      {draft && <form className="ps-network-editor" ref={editorForm} onSubmit={event => {event.preventDefault(); void save();}}>
         <fieldset disabled={pending}>
           <legend>{t(provisioning ? "Reserve a new site" : saved ? "Edit directory entry" : "Register site")}</legend>
+          <FormTable>
           {([
             ...(provisioning ? [["key","Provision key", validKey(draft.key), "Use 1 to 48 lowercase letters, digits or hyphens. Start with a letter."]] as const : [
               ["site_id","Site ID", validID(draft.site_id), "Enter a nonzero UUID."],
@@ -307,28 +311,28 @@ export function Network({onDirty,onBusy}:{onDirty:(value:boolean)=>void; onBusy:
             ["display_name","Display name", validName(draft.display_name), "Enter a name of up to 120 characters."],
             ["public_origin","Public origin", !!publicLink, "Use an HTTPS origin or a loopback HTTP origin without a path."],
             ["desk_origin","Desk origin", !!deskLink, "Use an HTTPS origin or a loopback HTTP origin without a path."],
-          ] as const).map(([key,label,valid,help]) => <div key={key}>
-            <label>{t(label)}<input type="text" value={draft[key] ?? ""} readOnly={!!saved && (key === "site_id" || key === "host_id")}
+          ] as const).map(([key,label,valid,help]) => <FormTableRow key={key} label={t(label)}
+            description={(key === "key" || (key === "public_origin" || key === "desk_origin") && !saved || draft[key] && !valid) ? t(help) : undefined}>
+            {control => <input {...control} className="form-control" type="text" value={draft[key] ?? ""} readOnly={!!saved && (key === "site_id" || key === "host_id")}
               required aria-invalid={!!draft[key] && !valid}
-              onChange={event => setEditor({saved,mode,draft:{...draft,[key]:event.target.value}})}/></label>
-            {(key === "key" || (key === "public_origin" || key === "desk_origin") && !saved || draft[key] && !valid) && <p>{t(help)}</p>}
-          </div>)}
-          {!distinct && <p>{t("Enter two distinct addresses.")}</p>}
-          <div className="ps-actions">
-            <button type="submit" className="ps-primary" disabled={!dirty || conflict || !complete}>
+              onChange={event => setEditor({saved,mode,draft:{...draft,[key]:event.target.value}})}/>}
+          </FormTableRow>)}
+          </FormTable>
+          {!distinct && <p className="rc-form-error">{t("Enter two distinct addresses.")}</p>}
+          <FormActions>
+            <button type="submit" className="ps-primary btn btn-primary" disabled={!dirty || conflict || !complete}>
               {t(provisioning ? "Save site reservation" : "Save directory entry")}</button>
-            <button type="button" onClick={() => pick()}>{t("Cancel")}</button>
-          </div>
+            <button type="button" className="rc-button" onClick={() => pick()}>{t("Cancel")}</button>
+          </FormActions>
         </fieldset>
-        {conflict && saved && !latest && <button type="button" disabled={pending} onClick={() => void reloadEntry(saved)}>{t("Reload saved details")}</button>}
-        {latest && <section>
-          <h2>{t("Latest saved details")}</h2>
+        {conflict && saved && !latest && <button type="button" className="rc-button" disabled={pending} onClick={() => void reloadEntry(saved)}>{t("Reload saved details")}</button>}
+        {latest && <PostBox title={t("Latest saved details")} className="ps-network-latest">
           <p><bdi>{latest.display_name}</bdi> · <bdi>{latest.public_origin}</bdi> · <bdi>{latest.desk_origin}</bdi></p>
           <div className="ps-actions">
-            <button type="button" onClick={() => useLatest(true)}>{t("Keep my edits")}</button>
-            <button type="button" onClick={() => useLatest(false)}>{t("Use saved details")}</button>
+            <button type="button" className="rc-button" onClick={() => useLatest(true)}>{t("Keep my edits")}</button>
+            <button type="button" className="rc-button" onClick={() => useLatest(false)}>{t("Use saved details")}</button>
           </div>
-        </section>}
+        </PostBox>}
       </form>}
       </div>
     </>}

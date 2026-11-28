@@ -99,7 +99,7 @@ Keep a feature's files together:
 | Unit tests | `admin/test/<feature>-*.test.mjs`, run by `npm test` |
 | Browser tests | `admin/test/<feature>-*.browser.mjs`, run by `npm run test:browser` |
 
-Build list, edit and settings screens from web-kit's `@rcooler/react-admin`: `ScreenHeader`, `Notice`, `ListTable` with views, search, bulk actions, filters and pagination, `PostBox`, `FormTable` and `ScreenOptions`. `useAdminPatternLabels()` in `admin/src/desk/admin-pattern-labels.ts` supplies their texts in the desk's languages. Trash (`admin/src/features/content/trash.tsx`) and Reading settings (`admin/src/reading.tsx`) use them.
+Build list, edit and settings screens from web-kit's `@rcooler/react-admin`: `ScreenHeader`, `Notice`, `ListTable` with views, search, bulk actions, filters and pagination, `PostBox`, `FormTable` and `ScreenOptions`. `useAdminPatternLabels()` in `admin/src/desk/admin-pattern-labels.ts` supplies their texts in the desk's languages. Trash (`admin/src/features/content/trash.tsx`) and Reading settings (`admin/src/features/settings/reading.tsx`) use them.
 
 ### Install your first site
 
@@ -124,7 +124,7 @@ Open the public site at `http://localhost:8080/`. A fresh installation opens the
 2. Under **Homepage content** for each language, choose **Latest articles** or **Published article or page**. Search by title and select the publication. You can use a static page in one language and the latest articles in another.
 3. Select **Save reading settings** and visit the public root. A browser that prefers Ukrainian opens the Ukrainian selection. A visitor with no matching language opens the default. Link directly to `/uk/` or `/en/` to choose a configured language.
 
-Each language has its own **Site title** and **Tagline** on this screen. For example, an English edition can use *Coast Journal* while its Ukrainian edition uses *Приморські записки*. The title accepts up to 120 Unicode characters and the tagline up to 280, each on one line. Clear a field and save to return to its default.
+Each language has its own **Site title** and **Tagline** in **General settings**, which also shows the public site address. For example, an English edition can use *Coast Journal* while its Ukrainian edition uses *Приморські записки*. The title accepts up to 120 Unicode characters and the tagline up to 280, each on one line. Clear a field and save to return to its default.
 
 The language's main archive shows the site title as its heading and the tagline as its introduction. An article keeps its editorial headline and SEO description. Its public head supplies the site name for social sharing and structured data. Themes can display either field, and a private preview uses the values from when its link was issued. The localized article feeds use the title for the subscription, the tagline for the RSS channel description and the Atom subtitle. Renaming an edition preserves existing subscription and article IDs. [Theme data](docs/themes-and-modules.md#deterministic-selection-and-inheritance) · [WordPress General settings](https://wordpress.org/documentation/article/settings-general-screen/)
 
@@ -692,6 +692,8 @@ go run ./cmd/pressprout import wordpress apply --wxr testdata/wordpress/export.x
 
 Register the destination types first, including the [example book definition](testdata/resource-type.json) for this mapping. The default apply creates drafts. To publish eligible records, pass `--publish` and `--host-id` after reviewing the reconciliation report. Re-running the same import resumes by source identity. Locally edited drafts are reported as conflicts. The report counts every outcome and prioritizes the earliest conflicts and rejections when retaining up to 1,000 item details.
 
+A site operator can run the same import in the desk under **Tools › Import**. **Check export** uploads the WXR and an optional ACF Local JSON file and shows the inventory without writing anything. Add the mapping file, choose **Publish eligible articles on this site** if wanted, and select **Import articles**. The desk follows the server's progress, then shows the outcome counts, the items that need review and a downloadable report. The desk import runs as the signed-in operator and publishes to the serving host. Attachments, featured and inline images still need the command with `--uploads-dir`. One check or import runs on a server at a time and a request ends after 30 minutes; start it again to resume from the checkpoints. The endpoints are `POST /api/v1/import/wordpress/inventory` and `POST /api/v1/import/wordpress/apply`, which answers with NDJSON progress lines and a final report line.
+
 To preserve editorial ownership, add an `authors` object to the mapping file. Use the exact WXR `dc:creator` login as the key and the UUID of an existing user on this destination site as its value. For example, `"authors": {"maria": "019ac000-0000-7000-8000-000000000042"}` assigns Maria's imported articles to that user. A missing, ambiguous or unmapped creator produces an item conflict when the object is present, including when it is empty. Omit the object to create new items under the import operator and retain existing ownership on replay. The revision history shows the mapped author and records the operator as the editor. Account provisioning and role grants are separate operations.
 
 For source posts with status `publish`, archives, RSS and article structured data use the original UTC `wp:post_date_gmt`. A missing or all-zero date preserves any previously imported date. Without one, publication uses the local publication time. A malformed or contradictory date holds the draft for review even with `--publish`. Inspect the reconciliation report's `attribution.historical_publication_held_ids` for up to 100 affected source IDs. A draft-only correction leaves the public article and sitemap unchanged until the corrected revision is published. Atom and sitemap expose the time of that local publication as the update time. [WordPress WXR exporter](https://developer.wordpress.org/reference/functions/export_wp/)
@@ -967,6 +969,8 @@ pressprout seo pattern-redirects list
 Enable the rules with `--pattern-redirects` on `serve` and on `verify-urls`. Each prefix must end in a single `/*`. The redirect preserves the remaining path segments and drops the query string. Exact routes and password gates take precedence. Among overlapping rules, only the longest matching prefix can supply a destination. If that article is unavailable, the reader gets the site's normal missing-page response. Existing exact redirects continue to use their own status.
 
 To change or remove a rule, use the version returned by `list`, for example `pressprout seo pattern-redirects remove --source '/en/library/*' --expected-version 1`. Unpublishing or trashing an article on schema 203 or later protects its former canonical path and aliases from subtree redirects. Paths already vacated before the upgrade can be identified only when their removal was recorded.
+
+In the desk, a site operator manages these rules under **Tools › Redirects › Prefix redirects**, and the same screen's **Article redirects** lists every exact article redirect on the host with its destination, status and language. Adding a redirect there picks a public article; changing or removing one uses the article's current version through `/api/v1/content/{id}/redirects`. Moving an article keeps its former address as a 308 redirect, and withdrawing it removes its redirects. API clients list the host's redirects with `GET /api/v1/redirects` and manage prefix rules through `/api/v1/redirects/patterns`.
 
 #### Import WordPress categories and tags
 
@@ -1329,6 +1333,8 @@ go run ./cmd/pressprout --dsn-file "$SOURCE_DSN_FILE" backup \
   --private-files-dir /srv/library/private --themes-dir /srv/library/themes
 ```
 
+To show backup status in the desk, start `serve` with `--backup-dir` (or `PRESSPROUT_BACKUP_DIR`) set to the folder that holds the bundles, such as `/backups`. **Tools › Backups** then lists each bundle from its manifest with its creation time, database family, module count and inventory size, and marks folders without a manifest as unfinished. The desk reads only these manifests and cannot start, download or restore a backup. Site operators can read the same list from `GET /api/v1/backups`.
+
 The completed bundle has a `manifest.json`, a streamed `files.ndjson` inventory, a native `database.dump` and the asset files. The manifest records the database family, site, module versions and integrity digests. Store bundles as private operational data. Restore from a trusted source because native dumps can contain database code. SHA-256 detects changed bytes. Authenticating the source and encrypting backup storage are deployment responsibilities.
 
 Provision an empty database on the same engine family and a new path for restored assets. Keep servers and workers pointed away from the target. Use a matching Pressprout binary. These examples use `PRESSPROUT_DB_ENGINE` for the engine and separate DSN files for source and destination.
@@ -1435,6 +1441,8 @@ Inspect and adjust the site's limits with the operator CLI. Pass the `version` r
 pressprout discussion limits show --site-id "$PRESSPROUT_SITE_ID"
 pressprout discussion limits set --site-id "$PRESSPROUT_SITE_ID" --expected-version 0 --client 8 --site 180
 ```
+
+The same limits are under **Settings › Discussion** in the desk. API clients read them with `GET /api/v1/site/discussion` and save with `PUT`, sending the version from the `ETag` in `If-Match`.
 
 Serving uses the direct peer address by default. Behind a reverse proxy, opt in with `pressprout serve --trusted-proxy` and specify the IP address or CIDR of each trusted hop. Configure the edge to replace `X-Forwarded-For` with the observed client address, or have each trusted proxy append its observed peer. The server walks the chain from the right and uses the first address outside the trusted networks. [Storage and recovery](docs/storage.md#database-adapters-and-schema-lifecycle) · [Theme contract](docs/themes-and-modules.md#public-discussion)
 
