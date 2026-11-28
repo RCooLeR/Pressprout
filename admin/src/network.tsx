@@ -3,8 +3,9 @@ import {useEffect, useRef, useState} from "react";
 import {api, APIError} from "./api";
 import type {JSONInteger} from "./api";
 import {useDeskLanguage, useMessages} from "./desk-language";
+import {defineMessages} from "./desk-language-packs";
 
-const messages = {
+const messages = defineMessages({
   "Network sites":"Сайти мережі",
   "Register an existing site to keep its public and desk addresses in this directory.":"Зареєструйте наявний сайт, щоб зберегти його публічну адресу й адресу редакції в цьому каталозі.",
   "Loading network sites…":"Завантаження сайтів мережі…",
@@ -49,7 +50,10 @@ const messages = {
   "Use saved details":"Використати збережені дані",
   "Your network access is no longer available.":"Ви більше не маєте доступу до мережі.",
   "Discard your unsaved directory edits?":"Відхилити незбережені правки каталогу?",
-} as const;
+} as const, {pl: {
+  "Keep my edits": "Zachowaj moje zmiany",
+  "Retry": "Spróbuj ponownie",
+}});
 
 type Draft = {site_id:string; host_id:string; display_name:string; public_origin:string; desk_origin:string; key?:string};
 type Site = Omit<Draft,"key"> & {version:JSONInteger; provision_key?:string; provision_state?:"pending" | "ready"};

@@ -7,6 +7,7 @@ import {dirname, join} from "node:path";
 import test from "node:test";
 import {promisify} from "node:util";
 import {chromium} from "playwright";
+import {menuEntry, openMenuEntry, reloadDesk} from "./desk-menu.mjs";
 
 function origin(name, required = true) {
   const value = process.env[name];
@@ -24,7 +25,7 @@ async function articleLibrary(page) {
   if (!await library.isVisible()) {
     const back = page.getByRole("button", {name:"All articles", exact:true});
     if (await back.isVisible()) await back.click();
-    else await page.getByRole("button", {name:"Articles", exact:true}).click();
+    else await openMenuEntry(page, "Articles");
   }
   await library.waitFor({state:"visible"});
   return library;
@@ -101,9 +102,11 @@ async function fillHeading(page, value, index = 0) {
 async function fulfillAdminAsset(route, path) {
   if (!path.startsWith("/admin/")) return false;
   const name = path.slice("/admin/".length);
-  if (!name || name === "admin.css") {
-    const body = await readFile(new URL(name ? "../dist/admin.css" : "../index.html", import.meta.url));
-    await route.fulfill({contentType:name ? "text/css" : "text/html", body});
+  // Desk addresses (media, articles/<id>) open the desk like the server's own fallback.
+  if (!name || name === "admin.css" || /^[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*$/.test(name) && !name.startsWith("chunks/")) {
+    const html = name !== "admin.css";
+    const body = await readFile(new URL(html ? "../index.html" : "../dist/admin.css", import.meta.url));
+    await route.fulfill({contentType:html ? "text/html" : "text/css", body});
   } else if (/^[a-zA-Z0-9_/-]+\.js$/.test(name)) {
     const body = await readFile(new URL(`../dist/${name}`, import.meta.url));
     await route.fulfill({contentType:"text/javascript", body});
@@ -252,7 +255,7 @@ async function authorNestedACF(page, slug) {
 async function authorSchemaDefaults(page, workspace, admin, slug) {
   const group = (within, name) => within.getByRole("group", {name, exact: true});
   const editSchema = async within => {
-    await button(within, "Content types").click();
+    await openMenuEntry(within, "Content types");
     await field(within, "Content type").selectOption({label: "ACF field report"});
     await visible(within.getByRole("heading", {name: "ACF field report fields", exact: true}));
   };
@@ -315,7 +318,7 @@ async function authorSchemaDefaults(page, workspace, admin, slug) {
     await saved(page);
   } finally { await second.close(); }
 
-  await button(page, "Articles").click();
+  await openMenuEntry(page, "Articles");
   await chooseArticle(page, `ACF field report ${slug}`);
   const feature = group(group(page, "sections · Row 1"), "feature");
   const details = number => group(group(feature, `entries · Row ${number}`), "details · Row 1");
@@ -364,7 +367,7 @@ async function authorRelatedArticles(page, browser, admin, password, slug) {
 
   // Enable the picker on a registered type using the operator's schema editor.
   await page.reload();
-  await button(page, "Content types").click();
+  await openMenuEntry(page, "Content types");
   await field(page, "Content type").selectOption({label});
   await visible(page.getByRole("heading", {name:`${label} fields`, exact:true}));
   const editor = field(page.getByRole("group", {name:"Related article",exact:true}), "Reference editor");
@@ -372,7 +375,7 @@ async function authorRelatedArticles(page, browser, admin, password, slug) {
   await editor.selectOption({label:"Article picker"});
   await button(page, "Save schema").click();
   await visible(page.getByText("Schema updated.", {exact:true}));
-  await button(page, "Articles").click();
+  await openMenuEntry(page, "Articles");
   await button(page, "New article").click();
   await field(page, "Content type").selectOption({label});
   await field(page, "Locale").fill("uk");
@@ -491,7 +494,7 @@ async function authorMediaReferences(page, browser, admin, password, slug) {
   assert.match(misleading.detected_type, /^text\/plain/);
 
   await page.reload();
-  await button(page, "Content types").click();
+  await openMenuEntry(page, "Content types");
   await field(page, "Content type").selectOption({label});
   await visible(page.getByRole("heading", {name:`${label} fields`,exact:true}));
   for (const [name, mode] of [["Photo version", "Image version picker"], ["Evidence file", "File version picker"]]) {
@@ -501,7 +504,7 @@ async function authorMediaReferences(page, browser, admin, password, slug) {
   }
   await button(page, "Save schema").click();
   await visible(page.getByText("Schema updated.", {exact:true}));
-  await button(page, "Media").click();
+  await openMenuEntry(page, "Media");
   const versionRow = version => page.getByRole("listitem").filter({has:page.getByText(version.version_id, {exact:true})});
   await button(versionRow(misleading), "Share with editors").click();
   await visible(versionRow(misleading).getByText("Shared with editors", {exact:true}));
@@ -518,7 +521,7 @@ async function authorMediaReferences(page, browser, admin, password, slug) {
   try {
     const editor = await editorContext.newPage();
     await signIn(editor, admin, "browser-editor", password);
-    assert.equal(await button(editor, "Media").count(), 0);
+    assert.equal(await menuEntry(editor, "Media").count(), 0);
     await button(editor, "New article").click();
     await field(editor, "Content type").selectOption({label});
     await field(editor, "Title").fill(title);
@@ -628,7 +631,7 @@ async function authorPagedSchema(page, slug) {
   })).status, {namespace: "browser", key: `paged_${slug.replaceAll("-", "_")}`, label, fields});
   assert.equal(created, 201);
   await page.reload();
-  await button(page, "Content types").click();
+  await openMenuEntry(page, "Content types");
   await field(page, "Content type").selectOption({label});
   const pages = page.getByRole("navigation", {name: "Schema field pages"});
   const group = name => page.getByRole("group", {name, exact: true});
@@ -670,7 +673,7 @@ async function authorPagedSchema(page, slug) {
   assert.equal(stored[50].key, "moved_field");
   assert.equal(stored[50].editor_default, "x");
   assert.equal(stored[52].parent_id, fields[0].id);
-  await button(page, "Articles").click();
+  await openMenuEntry(page, "Articles");
 }
 
 async function authorArticleLayout(page, workspace, publicSite, previewSite, slug) {
@@ -804,9 +807,9 @@ async function authorArticleLayout(page, workspace, publicSite, previewSite, slu
     await visible(page.getByText("Article moved to Trash.", {exact:true}));
     assert.equal((await reader.reload())?.status(), 404);
     await button(page.getByRole("navigation", {name:"Article views"}), "Trash").click();
-    const retained = page.getByRole("article", {name:title, exact:true});
+    const retained = page.getByRole("row").filter({has: page.getByText(title, {exact:true})});
     await visible(retained);
-    await button(retained, "Restore as draft").click();
+    await retained.getByRole("button", {name:`Restore ${title} as draft`, exact:true}).click();
     await visible(page.getByText("Article restored as an unpublished draft.", {exact:true}));
     assert.equal(await retained.count(), 0);
     await button(page, "Open restored draft").click();
@@ -830,7 +833,7 @@ async function authorNavigation(page, second, title) {
   const putMenu = (within, locale) => within.waitForResponse(response =>
     response.request().method() === "PUT" && new URL(response.url()).pathname === `/api/v1/navigation/${locale}/primary`);
   const navigate = async within => {
-    await button(within, "Navigation").click();
+    await openMenuEntry(within, "Navigation");
     await visible(menu(within, "en"));
   };
   const changeLocale = async (within, locale) => {
@@ -1017,7 +1020,7 @@ async function authorNavigation(page, second, title) {
 }
 
 async function assertNavigationDenied(page) {
-  assert.equal(await button(page, "Navigation").count(), 0);
+  assert.equal(await menuEntry(page, "Navigation").count(), 0);
   const statuses = await page.evaluate(async () => {
     const endpoint = "/api/v1/navigation/en/primary";
     const read = await fetch(endpoint);
@@ -1078,7 +1081,7 @@ async function inspectRepeatedSQL(page) {
   };
   await page.route(endpoint, diagnosticFixture);
   try {
-    await button(page, "Diagnostics").click();
+    await openMenuEntry(page, "Diagnostics");
     await visible(page.getByRole("heading", {name:"Request diagnostics"}));
     const [repeated, single, missing, forbidden] = records.map(({id}) => page.locator(`[data-trace-id="${id}"]`));
     await visible(repeated.locator("summary"));
@@ -1130,7 +1133,7 @@ async function inspectRepeatedSQL(page) {
     releaseDelayedResponse?.();
     await page.unroute(endpoint, diagnosticFixture);
   }
-  await button(page, "Articles").click();
+  await openMenuEntry(page, "Articles");
 }
 
 test("diagnostics load selected traces and recover from unavailable details", {timeout: 30000}, async () => {
@@ -1208,17 +1211,17 @@ test("desk pages fit phone, tablet and desktop viewports", {timeout:120_000}, as
     await page.getByRole("textbox", {name:"Article body", exact:true}).fill("Even in winter, the garden has a story to tell. Look for seed heads, evergreen leaves and the first signs of new growth.");
     await button(page, "Create draft").click();
     await visible(page.getByText("Draft created.", {exact:true}));
-    const destinations = await page.locator(".ps-nav nav button").allTextContents();
+    const destinations = [...new Set(await page.locator("nav.rc-admin-menu a").evaluateAll(links => links.map(link => link.getAttribute("href"))))];
     assert.ok(destinations.length > 15);
-    for (const name of destinations) {
-      const navButton = page.locator(".ps-nav nav").getByRole("button", {name, exact:true});
-      await navButton.click();
+    for (const href of destinations) {
+      // Flyout entries sit off screen until hovered; a DOM click follows the link like a reader's.
+      await page.locator(`nav.rc-admin-menu a[href="${href}"]`).first().evaluate(link => link.click());
       await page.locator("main#main").waitFor();
-      await inspect(name);
+      await inspect(href.replace(/^\/admin\/?/, "") || "index");
     }
     await page.setViewportSize({width:360, height:900});
     await button(page, "Menu").click();
-    await page.locator(".ps-nav nav").getByRole("button", {name:"Articles", exact:true}).click();
+    await openMenuEntry(page, "Articles");
     const library = page.getByRole("region", {name:"Articles", exact:true});
     await field(library, "Search articles").fill(articleTitle);
     await button(library, "Search").click();
@@ -1348,7 +1351,7 @@ test("Reading settings routes readers by language and falls back from an unavail
     await signIn(editor, admin, "first-site-editor", password);
     const settingsPath = "/api/v1/site/reading";
     const diagnosticsURL = new URL("/api/v1/diagnostics",admin).href;
-    assert.equal(await button(editor, "Reading settings").count(), 0);
+    assert.equal(await menuEntry(editor, "Reading settings").count(), 0);
     assert.equal((await editor.request.get(new URL(settingsPath,admin).href)).status(),403);
     assert.equal((await editor.request.get(diagnosticsURL)).status(),403);
     const headers = {Origin:admin.origin};
@@ -1424,11 +1427,11 @@ test("Reading settings routes readers by language and falls back from an unavail
         "SELECT version,default_locale", "WHERE site_id="]) assert.equal(captured.raw.includes(raw),false);
     };
     await redirect("uk",archive("en"));
-    await button(desk,"Reading settings").click();
+    await openMenuEntry(desk, "Reading settings");
     await field(desk,"Language tag").fill("uk");
     await button(desk,"Add language").click();
     desk.once("dialog",dialog=>dialog.dismiss());
-    await button(desk,"Articles").click();
+    await openMenuEntry(desk, "Articles");
     await visible(desk.getByRole("heading",{name:"Reading settings",exact:true}));
     const home = locale=>desk.getByRole("group",{name:`Homepage for ${locale}`,exact:true});
     const pick = async (locale,entry) => {
@@ -1525,7 +1528,7 @@ test("Posts pages render paged local Posts and restore normal Page content when 
       entry.assigned.version = (await changed.json()).version;
     }
 
-    await button(desk,"Reading settings").click();
+    await openMenuEntry(desk, "Reading settings");
     await field(desk,"Language tag").fill("uk");
     await button(desk,"Add language").click();
     await field(desk,"Posts per page").fill("1");
@@ -1591,7 +1594,7 @@ test("Posts pages render paged local Posts and restore normal Page content when 
     assert.equal(withdrawn.status(),200);
     assert.equal((await load(target.path)).status(),404);
     await desk.reload();
-    await button(desk,"Reading settings").click();
+    await openMenuEntry(desk, "Reading settings");
     await visible(group("uk").getByRole("status").filter({hasText:"The saved Posts page is no longer available."}));
     await field(desk,"Posts per page").fill("2");
     await save("Save reading settings","Reading settings saved.");
@@ -1661,7 +1664,7 @@ test("Reading feed settings change RSS and Atom independently of article archive
       await create(locale,"draft",`Never syndicated draft ${locale}`,[{type:"paragraph",text:"draft feed canary"}]);
       editions.push({locale,text,latest});
     }
-    await button(desk,"Reading settings").click();
+    await openMenuEntry(desk, "Reading settings");
     assert.equal(await field(desk,"Feed items").inputValue(),"20");
     assert.equal(await field(desk,"Feed content").inputValue(),"links");
     await field(desk,"Posts per page").fill("1");
@@ -2032,7 +2035,7 @@ test("content quality finds, assigns, and resolves findings for the saved revisi
     await button(link,"Save assignment").click();
     await visible(link.getByText(/browser-editor/));
 
-    await button(page,"Quality").click();
+    await openMenuEntry(page, "Quality");
     const queue = page.getByRole("region",{name:"Quality findings"});
     const queued = queue.getByRole("listitem").filter({has:page.getByText(path,{exact:true})});
     await visible(queued);
@@ -2065,7 +2068,7 @@ test("media rights history and territorial expiration stay separate from file ve
       return {status:response.status, result:await response.json()};
     }, name);
     assert.equal(upload.status, 201);
-    await button(page, "Media").click();
+    await openMenuEntry(page, "Media");
     const version = page.getByRole("listitem").filter({has:page.getByText(name,{exact:true})});
     await button(version, "Media rights").click();
     const editor = page.getByRole("region",{name:"Media rights editor"});
@@ -2173,7 +2176,7 @@ test("Downloads desk reports package transfers only to site operators", {timeout
     for (const account of ["browser-editor", "browser-local-editor"]) {
       const restricted = await browser.newPage({locale: "en-US"});
       await openEditorialSession(restricted, admin, account, password);
-      assert.equal(await button(restricted, "Downloads").count(), 0);
+      assert.equal(await menuEntry(restricted, "Downloads").count(), 0);
       for (const url of [apiURL, statisticsURL]) {
         const response = await restricted.request.get(url);
         assert.equal(response.status(), 403);
@@ -2188,7 +2191,7 @@ test("Downloads desk reports package transfers only to site operators", {timeout
       url.searchParams.set("limit", "1");
       await route.fulfill({response:await route.fetch({url:url.href})});
     });
-    await button(operator, "Downloads").click();
+    await openMenuEntry(operator, "Downloads");
     const catalog = operator.getByRole("table", {name:"Download packages"});
     await visible(catalog);
     await button(operator, "Load more packages").click();
@@ -2357,7 +2360,7 @@ test("publication event lookup works with sampling disabled and supersedes stale
       history.replaceState({source:"desk"}, "");
       return history.length;
     });
-    await button(page, "Diagnostics").click();
+    await openMenuEntry(page, "Diagnostics");
     await visible(page.getByText(/Sampling is disabled/));
     const section = page.getByRole("region", {name:"Publication events"});
     const input = field(section, "Publication event ID");
@@ -2366,9 +2369,10 @@ test("publication event lookup works with sampling disabled and supersedes stale
     await lookup.click();
     const table = section.getByRole("table", {name:"Worker deliveries"});
     await visible(table);
-    const selectedURL = `${desk}/admin/?source=desk&publication_event=${eventID}#main`;
+    // Opening Diagnostics from the menu added one entry; looking up an event only rewrites it.
+    const selectedURL = `${desk}/admin/tools/diagnostics?publication_event=${eventID}`;
     assert.equal(page.url(), selectedURL);
-    assert.deepEqual(await page.evaluate(() => [history.length, history.state]), [historyLength, {source:"desk"}]);
+    assert.deepEqual(await page.evaluate(() => [history.length, history.state]), [historyLength + 1, {source:"desk"}]);
     assert.equal(firstPageRequests, 1);
     assert.equal(await table.locator("tbody tr").count(), 32);
     await visible(table.getByRole("row").filter({hasText:"worker-01"}).getByText(/Next eligible attempt/));
@@ -2403,12 +2407,12 @@ test("publication event lookup works with sampling disabled and supersedes stale
     await visible(table);
     assert.equal(await input.inputValue(), eventID);
     assert.equal(firstPageRequests, 3);
-    await button(page, "Articles").click();
-    await page.waitForURL(`${desk}/admin/?source=desk#main`);
-    assert.deepEqual(await page.evaluate(() => [history.length, history.state]), [historyLength, {source:"desk"}]);
+    await openMenuEntry(page, "Articles");
+    await page.waitForURL(`${desk}/admin/articles`);
+    assert.deepEqual(await page.evaluate(() => [history.length, history.state]), [historyLength + 2, {source:"desk"}]);
     await page.reload();
     await visible(page.getByRole("heading", {name:"Articles", exact:true}));
-    await button(page, "Diagnostics").click();
+    await openMenuEntry(page, "Diagnostics");
     assert.equal(await input.inputValue(), "");
     assert.equal(firstPageRequests, 3);
   } finally { await browser.close(); }
@@ -2438,7 +2442,7 @@ test("translation quality policy retains deadlines and the inspected source revi
     const changed = await page.request.put(api(`/content/${source.content_id}`), {headers:{...headers,"If-Match":`"${source.version}"`},
       data:{title:"Updated source " + suffix, slug:input.slug, body:[], values:[]}});
     assert.equal(changed.status(), 200);
-    await button(page, "Articles").click();
+    await openMenuEntry(page, "Articles");
     await chooseArticle(page, childTitle);
     await page.locator("summary").filter({hasText:/^Review date and translation source$/}).click();
     await visible(page.getByText("The source edition has changed since this translation was reviewed.", {exact:true}));
@@ -2493,7 +2497,7 @@ test("editorial review pins discussions and publication approval to the submitte
       await visible(editor.getByText("Draft saved.", {exact:true}));
     };
     const openQueue = async (articleTitle, revision) => {
-      await button(reviewer, "Reviews").click();
+      await openMenuEntry(reviewer, "Reviews");
       await field(reviewer, "Assigned to me").check();
       await button(reviewer, articleTitle).click();
       await visible(region(reviewer, revision));
@@ -2545,7 +2549,7 @@ test("editorial review pins discussions and publication approval to the submitte
     await edit(finalTitle);
     // Reopen the article at its latest version to distinguish a review hold
     // from a stale editor failing the ordinary article version precondition.
-    await button(reviewer, "Reviews").click();
+    await openMenuEntry(reviewer, "Reviews");
     await field(reviewer, "Pending only").uncheck();
     await reviewer.getByRole("button", {name:new RegExp(title)}).first().click();
     await visible(region(reviewer, 2));
@@ -2813,7 +2817,7 @@ test("reference usage shows article and media occurrences without disclosing res
     const articleURL = new URL(`content/${target.content_id}/usage`, base).href;
     const imageURL = new URL(`media/versions/${media.version_id}/usage`, base).href;
 
-    await button(page, "Articles").click();
+    await openMenuEntry(page, "Articles");
     await chooseArticle(page, targetTitle);
     await openDisclosure(page, "Where used");
     const articleUsage = page.getByRole("region", {name:"Reference usage"});
@@ -2823,7 +2827,7 @@ test("reference usage shows article and media occurrences without disclosing res
     await field(articleUsage, "Revision selection").selectOption("public");
     await visible(articleUsage.getByText("No references in this revision selection.", {exact:true}));
 
-    await button(page, "Media").click();
+    await openMenuEntry(page, "Media");
     const mediaRow = page.getByRole("listitem").filter({hasText:imageName});
     await button(mediaRow, "View usage").click();
     const usage = page.getByRole("region", {name:"Media reference usage"});
@@ -2935,7 +2939,7 @@ test("selective reference changes preserve unselected pins and immutable media h
     const replacement = await upload(`replacement-${suffix}.png`, original.file_id);
     const mediaDraft = await create(type.type_id, `media-${suffix}`, `Media edition ${suffix}`,
       [block("core.image", {version_id:original.version_id,alt:"Picture description",caption:"Picture caption"})]);
-    await button(page, "Media").click();
+    await openMenuEntry(page, "Media");
     const row = page.getByRole("listitem").filter({hasText:replacement.name});
     await button(row, "Versions and replacement").click();
     await button(page.getByRole("listitem").filter({hasText:original.name}), "View usage").click();
@@ -2958,8 +2962,8 @@ test("selective reference changes preserve unselected pins and immutable media h
     await approve(imageSection);
     const pinnedImage = await create(type.type_id, `pinned-image-${suffix}`, `Pinned image edition ${suffix}`,
       [block("core.section", {section_id:imageSection.content_id,revision:1})]);
-    await button(page, "Articles").click();
-    await button(page, "Media").click();
+    await openMenuEntry(page, "Articles");
+    await openMenuEntry(page, "Media");
     await button(row, "Versions and replacement").click();
     await button(page.getByRole("listitem").filter({hasText:original.name}), "View usage").click();
     const inherited = page.getByRole("region", {name:"Media reference usage"}).getByRole("listitem").filter({hasText:pinnedImage.title});
@@ -3010,7 +3014,7 @@ test("editorial campaign proposals become schedules only after publisher authori
     await write(publisher, "POST", `content/${english.content_id}/publication`, 200,
       {revision:english.draft_revision, path:englishPath, visibility:"public"}, english.version);
     const openDesk = async page => {
-      await button(page, "Calendar").click();
+      await openMenuEntry(page, "Calendar");
       await page.getByText("Publication campaigns", {exact:true}).click();
       return page.getByRole("region", {name:"Publication campaign desk"});
     };
@@ -3105,7 +3109,7 @@ test("editorial calendar groups scheduled revisions by civil date and respects o
     assert.equal(secondPage.next, undefined);
 
     const renderDates = async editor => {
-      await button(editor, "Calendar").click();
+      await openMenuEntry(editor, "Calendar");
       await visible(editor.getByRole("heading", {name:"Editorial calendar"}));
       await field(editor, "Time zone").fill("America/New_York");
       await field(editor, "From").fill(date);
@@ -3381,7 +3385,7 @@ test("publication outcomes and sampled traces link to durable worker deliveries"
     await openEditorialSession(publisher, admin, "browser-publisher", password);
     await publisher.goto(publishedURL.href);
     await visible(publisher.getByRole("heading", {name:"Articles", exact:true}));
-    assert.equal(await button(publisher, "Diagnostics").count(), 0);
+    assert.equal(await menuEntry(publisher, "Diagnostics").count(), 0);
     assert.equal((await publisher.request.get(event.url())).status(), 403);
   } finally { await browser.close(); }
 });
@@ -3716,7 +3720,7 @@ test("ACF WYSIWYG occurrences preserve source and author supported HTML", {timeo
       {id:copy, parent_id:sections, key:"copy", label:"Section copy", kind:"text"},
     ]});
     await page.reload();
-    await button(page, "Content types").click();
+    await openMenuEntry(page, "Content types");
     await field(page, "Content type").selectOption({label:title});
     const schemaField = page.getByRole("group", {name:"Section copy", exact:true});
     const editorHint = field(schemaField, "Text editor");
@@ -3887,7 +3891,7 @@ test("bilingual schema editing preserves local defaults and reconciles a concurr
     workspace.setDefaultTimeout(9000);
     const page = await workspace.newPage();
     await openEditorialSession(page, admin, "browser-admin", password);
-    await button(page, "Content types").click();
+    await openMenuEntry(page, "Content types");
     await page.getByText("Register a content type", {exact:true}).click();
     const label = "Польова картка $&";
     await field(page, "Type label").fill(label);
@@ -4009,7 +4013,7 @@ test("ordered article reference lists preserve parent scope and occurrence IDs",
       return {english, ukrainian, other};
     }, {slug, targetType, typeID, rows, related, note, optional, label});
     await page.reload();
-    await button(page, "Content types").click();
+    await openMenuEntry(page, "Content types");
     await field(page, "Content type").selectOption({label});
     await visible(page.getByRole("heading", {name:`${label} fields`, exact:true}));
     await button(page, "Add field").click();
@@ -4031,7 +4035,7 @@ test("ordered article reference lists preserve parent scope and occurrence IDs",
     assert.equal(configured.reference_list, true);
     assert.equal(configured.public, true);
     assert.equal(configured.max_rows, 3);
-    await button(page, "Articles").click();
+    await openMenuEntry(page, "Articles");
     await button(page, "New article").click();
     await field(page, "Content type").selectOption({label});
     await field(page, "Locale").fill("uk");
@@ -4173,7 +4177,7 @@ test("ordered image galleries preserve draft versions and require public opt-in"
 
     await page.reload();
     const schema = async () => {
-      await button(page, "Content types").click();
+      await openMenuEntry(page, "Content types");
       await field(page, "Content type").selectOption({label});
       await visible(page.getByRole("heading", {name:`${label} fields`, exact:true}));
     };
@@ -4266,7 +4270,7 @@ test("ordered image galleries preserve draft versions and require public opt-in"
       return {status:response.status, type:response.headers.get("content-type")};
     }, path(version));
     assert.equal((await readImage(original)).status, 404);
-    await button(page, "Articles").click();
+    await openMenuEntry(page, "Articles");
     const openDraft = within => chooseArticle(within, title);
     await openDraft(page);
     await field(page, "Path").fill(`/en/${slug}`);
@@ -4337,7 +4341,7 @@ test("featured images follow revision and public rendition approval", {timeout: 
     const slug = `cover-${randomUUID().slice(0, 8)}`, title = `Featured image ${slug}`, route = `/en/${slug}`;
     const filename = `${slug}.png`;
     await openEditorialSession(page, admin, "browser-admin", password);
-    await button(page, "Media").click();
+    await openMenuEntry(page, "Media");
     const png = await page.evaluate(() => {
       const canvas = document.createElement("canvas");
       canvas.width = 16;
@@ -4453,7 +4457,7 @@ test("featured images follow revision and public rendition approval", {timeout: 
 
     const openPublishedArticle = async () => {
       // Other sessions can create revisions while this workspace is on Media.
-      await button(page, "Articles").click();
+      await openMenuEntry(page, "Articles");
       await chooseArticle(page, revisedTitle);
     };
     await openPublishedArticle();
@@ -4466,7 +4470,7 @@ test("featured images follow revision and public rendition approval", {timeout: 
     await visible(cover);
     await cover.evaluate(image => image.decode());
 
-    await button(page, "Media").click();
+    await openMenuEntry(page, "Media");
     await button(mediaRow, "Revoke public featured image").click();
     await visible(button(mediaRow, "Prepare public featured image"));
     await fetchRendition(404);
@@ -4514,7 +4518,7 @@ test("inline images use scoped preview and independent public approval", {timeou
     const operator = await workspace.newPage(), editor = await editors.newPage(), reader = await workspace.newPage();
     const slug = `inline-${randomUUID().slice(0, 8)}`, title = `Inline image ${slug}`, route = `/en/${slug}`;
     await signIn(operator, admin, "browser-admin", password);
-    await button(operator, "Media").click();
+    await openMenuEntry(operator, "Media");
     const upload = async (suffix, color) => {
       const png = await operator.evaluate(color => {
         const canvas = document.createElement("canvas");
@@ -4616,7 +4620,7 @@ test("inline images use scoped preview and independent public approval", {timeou
       }
     }
 
-    await button(operator, "Articles").click();
+    await openMenuEntry(operator, "Articles");
     await chooseArticle(operator, title);
     await field(operator, "Path").fill(route);
     await button(operator, "Publish").click();
@@ -4630,7 +4634,7 @@ test("inline images use scoped preview and independent public approval", {timeou
     await visible(liveImage);
     await liveImage.evaluate(image => image.decode());
     await visible(reader.locator("figcaption").filter({hasText:caption}));
-    await button(operator, "Media").click();
+    await openMenuEntry(operator, "Media");
     await button(row, "Revoke public inline image").click();
     await visible(button(row, "Prepare public inline image"));
     await visible(button(row, "Revoke public featured image"));
@@ -4896,11 +4900,11 @@ test("resource summary authoring retains opaque blocks and stable IDs", {timeout
     assert.match(authored.id, /^[0-9a-f-]{36}$/);
     assert.deepEqual(authored, {id:authored.id, type:summaryType, version:1,
       attrs:{content_id:resource.content_id, label:" Survey <guide> "}});
-    await page.reload();
+    await reloadDesk(page);
     await openArticle();
     await visible(picker.getByText("Survey guide (en)", {exact:true}));
     summaryAvailable = false;
-    await page.reload();
+    await reloadDesk(page);
     await openArticle();
     await visible(picker.getByText(/Article unavailable/));
     await label.fill("");
@@ -4986,7 +4990,7 @@ test("module block render timings reach the request diagnostics desk", {timeout:
     });
     const deskResponse = page.waitForResponse(response =>
       new URL(response.url()).pathname === "/api/v1/diagnostics" && new URL(response.url()).search === "?view=summary");
-    await button(page, "Diagnostics").click();
+    await openMenuEntry(page, "Diagnostics");
     const deskSamples = await (await deskResponse).json();
     assert.equal(deskSamples.enabled, true);
     assert.deepEqual(Object.keys(deskSamples.items[0]).sort(), ["cache", "duration_us", "id", "method", "outcome", "started_at"]);
@@ -5010,7 +5014,7 @@ test("module block render timings reach the request diagnostics desk", {timeout:
     await visible(cachedTrace.getByRole("link", {name:"Open trace JSON"}));
     assert.equal(await cachedTrace.getByRole("table", {name:"Module block renders"}).count(), 0);
     assert.deepEqual(deskRequests, ["/api/v1/diagnostics?view=summary", tracePath, `/api/v1/diagnostics/${hit.id}`]);
-    await button(page, "Articles").click();
+    await openMenuEntry(page, "Articles");
     await chooseArticle(page, `Timed resource ${suffix}`);
     const traceRoute = `/api/v1/content/${target.draft.content_id}/diagnostics`;
     const explicitResponse = page.waitForResponse(response => new URL(response.url()).pathname === traceRoute);
@@ -5653,7 +5657,7 @@ test("404 report turns a frequently missed path into an article redirect", {time
 
     assert.equal((await operator.request.get(endpoint)).status(), 401);
     await openEditorialSession(publisher, admin, "browser-publisher", password);
-    assert.equal(await button(publisher, "404 report").count(), 0);
+    assert.equal(await menuEntry(publisher, "404 report").count(), 0);
     assert.equal((await publisher.request.get(endpoint)).status(), 403);
     await openEditorialSession(operator, admin, "browser-admin", password);
     await button(operator, "New article").click();
@@ -5689,11 +5693,11 @@ test("404 report turns a frequently missed path into an article redirect", {time
 
     await field(operator, "Title").fill(`${title} unsaved`);
     operator.once("dialog", dialog => dialog.dismiss());
-    await button(operator, "404 report").click();
+    await openMenuEntry(operator, "404 report");
     assert.equal(await field(operator, "Title").inputValue(), `${title} unsaved`);
     operator.once("dialog", dialog => dialog.accept());
     await operator.route(endpoint, route => route.fulfill({status:503, json:{title:"Report temporarily unavailable."}}), {times:1});
-    await button(operator, "404 report").click();
+    await openMenuEntry(operator, "404 report");
     await visible(operator.getByRole("alert").getByText("Report temporarily unavailable."));
     await button(operator, "Refresh report").click();
     await visible(operator.getByRole("list", {name:"Missing paths"}).getByText(missing, {exact:true}));
@@ -5714,14 +5718,14 @@ test("404 report turns a frequently missed path into an article redirect", {time
     await visible(field(operator, "Redirect path"));
     assert.equal(await field(operator, "Redirect path").inputValue(), missing);
     operator.once("dialog", dialog => dialog.dismiss());
-    await button(operator, "404 report").click();
+    await openMenuEntry(operator, "404 report");
     assert.equal(await field(operator, "Redirect path").inputValue(), missing);
     await button(operator, "Add redirect").click();
     await visible(operator.getByText("Redirect added.", {exact:true}));
     const redirected = await requestPublic(missing);
     assert.equal(redirected.status(), 301);
     assert.equal(new URL(redirected.headers().location, publicSite).pathname, canonical);
-    await button(operator, "404 report").click();
+    await openMenuEntry(operator, "404 report");
     await visible(operator.getByRole("heading", {name:"404 report"}));
   } finally { await browser.close(); }
 });
@@ -5740,7 +5744,7 @@ test("operator mail desk reviews unknown delivery and reconciles the reviewed at
     const operator = await workspace.newPage(), editor = await restricted.newPage();
     assert.equal((await operator.request.get(endpoint)).status(), 401);
     await signIn(editor, admin, "browser-mail-editor", password);
-    assert.equal(await button(editor, "Mail").count(), 0);
+    assert.equal(await menuEntry(editor, "Mail").count(), 0);
     assert.equal((await editor.request.get(endpoint)).status(), 403);
     assert.equal((await editor.request.get(message)).status(), 403);
     assert.equal((await editor.request.post(action, {headers:{Origin:admin.origin}, data:reconcile})).status(), 403);
@@ -5756,7 +5760,7 @@ test("operator mail desk reviews unknown delivery and reconciles the reviewed at
     const second = await workspace.newPage();
     await second.goto(new URL("/admin/", admin).href);
     const openUnknown = async page => {
-      await button(page, "Mail").click();
+      await openMenuEntry(page, "Mail");
       await field(page, "Delivery state").selectOption("unknown");
       await page.getByRole("button", {name: new RegExp(mailID)}).click();
       await visible(page.getByRole("heading", {name:"Attempt 1", exact:true}));
@@ -5809,7 +5813,7 @@ test("publishing desk through a real browser", {timeout: 300000}, async () => {
     const route = `/en/${slug}`;
 
     await signIn(page, admin, "browser-admin", password);
-    await visible(button(page, "Content types"));
+    await visible(menuEntry(page, "Content types"));
     await authorNestedACF(page, slug);
     await authorSchemaDefaults(page, workspace, admin, slug);
     await authorPagedSchema(page, slug);
@@ -5961,7 +5965,7 @@ test("publishing desk through a real browser", {timeout: 300000}, async () => {
     assert.deepEqual(sample.template_lookup.packages, [
       "pressprout.layout-demo@1.1.0", "pressprout.archive-demo-child@1.1.0", "pressprout.archive-demo@1.1.0",
     ]);
-    await button(page, "Diagnostics").click();
+    await openMenuEntry(page, "Diagnostics");
     const trace = page.locator(`[data-trace-id="${sample.id}"]`);
     await trace.locator("summary").click();
     await visible(trace.getByText(source, {exact: true}));
@@ -5989,7 +5993,7 @@ test("publishing desk through a real browser", {timeout: 300000}, async () => {
       } finally { await context.close(); }
     }
 
-    await button(page, "Content types").click();
+    await openMenuEntry(page, "Content types");
     await field(page, "Content type").selectOption({label: "Book"});
     await visible(page.getByRole("heading", {name: "Book fields"}));
     await button(page, "Add field").click();
@@ -6071,13 +6075,13 @@ test("publishing desk through a real browser", {timeout: 300000}, async () => {
     const editor = await limited.newPage();
     await signIn(editor, admin, "browser-editor", password);
     await assertNavigationDenied(editor);
-    assert.equal(await button(editor, "Content types").count(), 0);
+    assert.equal(await menuEntry(editor, "Content types").count(), 0);
     const exportDenied = await editor.evaluate(async typeID => (await fetch(`/api/v1/types/${typeID}/export`)).status, exported.definition.type_id);
     assert.equal(exportDenied, 403);
     await chooseArticle(editor, `${title} revised`);
     await visible(button(editor, "Save draft"));
     assert.equal(await button(editor, "Publish").count(), 0);
-    assert.equal(await button(editor, "Diagnostics").count(), 0);
+    assert.equal(await menuEntry(editor, "Diagnostics").count(), 0);
     await button(editor, "Add publication_year").click();
     // One more than JavaScript's safe-integer range must survive two JSON round trips.
     await field(editor, "publication_year").fill("9007199254740993");
@@ -6144,7 +6148,7 @@ test("navigation term targets retain identity across slug changes", {timeout: 90
     await button(page, "Publish").click();
     await visible(page.getByText("Publication updated.", {exact:true}));
 
-    await button(page, "Navigation").click();
+    await openMenuEntry(page, "Navigation");
     await visible(page.getByRole("heading", {name:"primary · en", exact:true}));
     const currentCount = await page.getByRole("group", {name:/^Menu item [0-9]+$/}).count();
     const groupNumber = currentCount + 1;
@@ -6201,7 +6205,7 @@ test("navigation term targets retain identity across slug changes", {timeout: 90
     ]});
 
     await page.reload();
-    await button(page, "Navigation").click();
+    await openMenuEntry(page, "Navigation");
     await visible(page.getByRole("heading", {name:"primary · en", exact:true}));
     assert.equal(await categorySelect.inputValue(), categoryID);
     assert.equal(await rowField(tagRow, "Category or tag").inputValue(), tagID);
@@ -6233,7 +6237,7 @@ test("taxonomy aliases follow renames and can be released for reuse", {timeout: 
     const page = await browser.newPage({locale: "en-US"});
     page.setDefaultTimeout(9000);
     await openEditorialSession(page, admin, "browser-taxonomy-admin", password);
-    await button(page, "Categories and tags").click();
+    await openMenuEntry(page, "Categories and tags");
     const editor = page.getByRole("region", {name:"New term", exact:true})
       .or(page.getByRole("region", {name:"Edit category", exact:true}));
     const base = `trail-${randomUUID().slice(0, 8)}`;
@@ -6361,7 +6365,7 @@ test("taxonomy localization review preserves competing edits", {timeout: 90000},
     await field(newTerm, "Archive slug").fill(slug);
     await button(newTerm, "Create term").click();
     await visible(first.getByText("Term created.", {exact:true}));
-    await button(second, "Categories and tags").click();
+    await openMenuEntry(second, "Categories and tags");
     await openTerm(second, "Original label", slug);
 
     await field(region(first), "Label").fill("First operator label");
@@ -6426,7 +6430,7 @@ test("taxonomy translations retain identity in localized menus", {timeout: 90000
     }, reserved);
     assert.equal(blocker.status, 201);
 
-    await button(page, "Categories and tags").click();
+    await openMenuEntry(page, "Categories and tags");
     const create = page.getByRole("region", {name:"New term", exact:true});
     await field(create, "Label").fill(english);
     await field(create, "Archive slug").fill(original);
@@ -6481,7 +6485,7 @@ test("taxonomy translations retain identity in localized menus", {timeout: 90000
     assert.equal(await aliases.getByRole("link", {name:archive("en",original), exact:true}).count(), 0);
     await visible(translations.getByRole("link", {name:archive("en",newEnglish), exact:true}));
 
-    await button(page, "Articles").click();
+    await openMenuEntry(page, "Articles");
     await button(page, "New article").click();
     await field(page, "Content type").selectOption({label:"Book"});
     await field(page, "Locale").fill("uk");
@@ -6493,7 +6497,7 @@ test("taxonomy translations retain identity in localized menus", {timeout: 90000
     await field(page, "Path").fill(route);
     await button(page, "Publish").click();
     await visible(page.getByText("Publication updated.", {exact:true}));
-    await button(page, "Navigation").click();
+    await openMenuEntry(page, "Navigation");
     await field(page, "Locale").fill("uk");
     await button(page, "Load menu").click();
     await visible(page.getByRole("heading", {name:"primary · uk", exact:true}));

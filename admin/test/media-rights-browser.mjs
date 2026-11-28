@@ -5,6 +5,7 @@ import {createServer} from "node:http";
 import {fileURLToPath} from "node:url";
 import {build} from "esbuild";
 import {chromium} from "playwright";
+import {menuEntry, openMenuEntry} from "./desk-menu.mjs";
 
 test("publishing desk keeps rights usage and replacement in the selected stage", {timeout: 60_000}, async () => {
   const {outputFiles} = await build({
@@ -83,9 +84,9 @@ test("publishing desk keeps rights usage and replacement in the selected stage",
     const stage = page.getByLabel("Revision selection");
     const whereUsed = page.getByText("Where used", {exact: true});
     const openReport = async () => {
-      await button("Media rights").click();
+      await openMenuEntry(page, "Media rights");
       await page.getByRole("heading", {name: "Expiring media rights"}).waitFor();
-      assert.equal(await button("Media").count(), 0);
+      assert.equal(await menuEntry(page, "Library").count(), 0);
     };
     const find = () => button("Find expiring rights").click();
     const chooseReplacement = async () => {

@@ -4,6 +4,7 @@ import {fileURLToPath} from "node:url";
 import {build} from "esbuild";
 import {deskSassPlugin} from "../styles.mjs";
 import {chromium} from "playwright";
+import {menuEntry, openMenuEntry} from "./desk-menu.mjs";
 
 test("operators create packages with terms and retain unsaved edits while reviewing version history", {timeout:60_000}, async () => {
   const {outputFiles} = await build({entryPoints:[fileURLToPath(new URL("../src/main.tsx", import.meta.url))],
@@ -25,7 +26,7 @@ test("operators create packages with terms and retain unsaved edits while review
       const url = new URL(request.url());
       const method = request.method();
       const json = (payload, status=200) => route.fulfill({json:payload,status});
-      if (url.pathname === "/admin/") return route.fulfill({contentType:"text/html",
+      if (/^\/admin\/[^.]*$/.test(url.pathname)) return route.fulfill({contentType:"text/html",
         body:'<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css"><body class="ps-admin"><div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script>'});
       if (url.pathname === "/style.css") return route.fulfill({contentType:"text/css",body:styles[0].text});
       if (url.pathname === "/bundle.js") return route.fulfill({contentType:"application/javascript",body:outputFiles[0].text});
@@ -61,7 +62,7 @@ test("operators create packages with terms and retain unsaved edits while review
     page.setDefaultTimeout(6_000);
     const button = (name, scope=page) => scope.getByRole("button",{name,exact:true});
     await page.goto(origin+"/admin/");
-    await button("Media").click();
+    await openMenuEntry(page, "Media");
     await button("Prepare download package").click();
     const create = button("Create package");
     const input = page.getByRole("textbox",{name:"Download terms (optional)",exact:true});
@@ -79,7 +80,7 @@ test("operators create packages with terms and retain unsaved edits while review
     assert.deepEqual({...created,quota:undefined},{version_id:id(5),label:"guide.pdf",terms:"Follow the field guide.\nKeep a copy.",quota:undefined,download_limit:17});
     assert.match(createdBody,/"quota":9007199254740997[,}]/);
 
-    await button("Downloads").click();
+    await openMenuEntry(page, "Downloads");
     const row = page.getByRole("row").filter({hasText:packageID});
     await row.getByRole("cell",{name:"9,007,199,254,740,997",exact:true}).waitFor();
     await row.getByRole("cell",{name:"Unlimited",exact:true}).waitFor();

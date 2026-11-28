@@ -13,15 +13,12 @@
 @use "base";
 @use "sign-in";
 @use "shell";
-@use "library";
+@use "admin-patterns";
 @use "article-details";
-@use "overview";
-@use "settings";
 @use "code-field";
 @use "editor";
 @use "classic-body";
 @use "article-seo";
-@use "menus";
-@use "taxonomy";
 @use "management";
+@use "features";
 @use "article-workflow";

@@ -37,7 +37,7 @@ test("two tabs recover one approved artwork job and stage it in one ordinary dra
       const request = route.request();
       const url = new URL(request.url());
       const path = url.pathname, method = request.method();
-      if (path === "/admin/") return route.fulfill({contentType:"text/html",
+      if (/^\/admin\/[^.]*$/.test(path)) return route.fulfill({contentType:"text/html",
         body:'<div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script>'});
       if (path === "/bundle.js") return route.fulfill({contentType:"application/javascript",body:outputFiles[0].text});
       if (method !== "GET") writes.push({path,method,tag:request.headers()["if-match"],body:request.postDataJSON()});

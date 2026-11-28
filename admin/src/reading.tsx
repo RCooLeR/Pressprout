@@ -1,11 +1,15 @@
 import {useEffect, useId, useRef, useState} from "react";
 import {api, APIError} from "./api";
 import type {JSONInteger} from "./api";
+import {FormActions, FormTable, FormTableRow, Notice, PostBox, ScreenHeader} from "@rcooler/react-admin";
 import {useDeskLanguage, useMessages} from "./desk-language";
+import {useAdminPatternLabels} from "./desk/admin-pattern-labels";
+import {defineMessages} from "./desk-language-packs";
 
-const messages = {
+const messages = defineMessages({
   "Reading settings":"Налаштування читання",
   "Homepage content":"Вміст головної сторінки",
+  "Languages":"Мови",
   "Site profile for {language}":"Профіль сайту для {language}",
   "Site title":"Назва сайту",
   "Tagline":"Слоган",
@@ -61,7 +65,11 @@ const messages = {
   "Keep my changes":"Залишити мої зміни",
   "Use saved settings":"Використати збережені налаштування",
   "Could not save reading settings. Check that each chosen page is still public.":"Не вдалося зберегти налаштування читання. Перевірте, чи всі вибрані сторінки досі публічні.",
-} as const;
+} as const, {pl: {
+  "Reading settings": "Ustawienia czytania",
+  "Search": "Szukaj",
+  "Retry": "Spróbuj ponownie",
+}});
 
 const profileFields = [
   {key:"site_title", label:"Site title", limit:120},
@@ -106,8 +114,8 @@ function canonicalTag(raw: string) {
 export function Reading({onDirty,onBusy}: {onDirty:(value:boolean)=>void; onBusy:(value:boolean)=>void}) {
   const t = useMessages(messages);
   const {locale} = useDeskLanguage();
+  const labels = useAdminPatternLabels();
   const radio = useId();
-  const sizeHelp = useId();
   const feedHelp = useId();
   const [saved, setSaved] = useState<Receipt>();
   const [draft, setDraft] = useState<Draft>();
@@ -210,107 +218,114 @@ export function Reading({onDirty,onBusy}: {onDirty:(value:boolean)=>void; onBusy
     setConflict(false);
   }
 
+  const saved_ = notice === "Reading settings saved.";
   return <main id="main" className="ps-main ps-reading" lang={locale}>
-    <h1>{t("Reading settings")}</h1>
-    {notice && <p role={notice === "Reading settings saved." ? "status" : "alert"}>{t(notice)}</p>}
+    <ScreenHeader title={t("Reading settings")}>
+      {notice && <Notice tone={saved_ ? "success" : "error"} dismissLabel={labels.dismiss}
+        onDismiss={saved_ ? () => setNotice(undefined) : undefined}>{t(notice)}</Notice>}
+    </ScreenHeader>
     {!draft && (!notice ? <p role="status">{t("Loading reading settings…")}</p> :
-      <button type="button" onClick={()=>{setNotice(undefined);setAttempt(value=>value+1);}}>{t("Retry")}</button>)}
+      <button type="button" className="rc-button" onClick={()=>{setNotice(undefined);setAttempt(value=>value+1);}}>{t("Retry")}</button>)}
     {draft && <form className="ps-reading-form" onSubmit={event=>{event.preventDefault();void save();}}>
-      <div className="ps-reading-global d-flex flex-wrap align-items-start gap-4">
-      <div className="ps-reading-pagination">
-      <label>{t("Posts per page")}
-        <input className="form-control" type="text" inputMode="numeric" value={draft.posts_per_page} disabled={pending} aria-invalid={!pageSizeValid}
-          aria-describedby={pageSizeValid ? undefined : sizeHelp}
-          onChange={event=>setDraft({...draft,posts_per_page:event.target.value})}/>
-      </label>
-      {!pageSizeValid && <p id={sizeHelp} role="status">{t("Enter a whole number from 1 to 100.")}</p>}
-      </div>
-      <fieldset className="ps-reading-feeds" disabled={pending}>
-        <legend>{t("Syndication feeds")}</legend>
-        <label>{t("Feed items")}
-          <input className="form-control" type="text" inputMode="numeric" value={draft.feed_items} aria-invalid={!feedSizeValid}
-            aria-describedby={feedSizeValid ? undefined : feedHelp}
-            onChange={event=>setDraft({...draft,feed_items:event.target.value})}/>
-        </label>
-        {!feedSizeValid && <p id={feedHelp} role="status">{t("Enter a whole number from 1 to 100.")}</p>}
-        <label>{t("Feed content")}
-          <select className="form-select" aria-label={t("Feed content")} value={draft.feed_content}
-            onChange={event=>{
-              const value = event.target.value;
-              if (Object.hasOwn(feedModes,value)) setDraft({...draft,feed_content:value as FeedMode});
-            }}>
-            <option value="links">{t(feedModes.links)}</option>
-            <option value="excerpt">{t(feedModes.excerpt)}</option>
-            <option value="full">{t(feedModes.full)}</option>
-          </select>
-        </label>
-      </fieldset>
-      </div>
-      <fieldset className="ps-reading-default" disabled={pending}>
-        <legend>{t("Select a default language")}</legend>
-        {draft.locales.map(row=><label className="ps-checkbox" key={row.locale}>
-          <input type="radio" name={radio} value={row.locale} checked={draft.default_locale === row.locale}
-            onChange={()=>setDraft({...draft,default_locale:row.locale})}/>
-          {t("{language} as default",{language:row.locale})}
-        </label>)}
-      </fieldset>
-      <div className="ps-reading-locales d-flex flex-wrap gap-4">
-      {draft.locales.map(row=><div className="ps-reading-locale card" key={row.locale}>
-        <fieldset className="ps-reading-profile" disabled={pending}>
-          <legend>{t("Site profile for {language}",{language:row.locale})}</legend>
-          {profileFields.map(field=><ProfileInput key={field.key} field={field} language={row.locale}
-            value={row[field.key] ?? ""} onChange={value=>editLocale(row.locale,{[field.key]:value})}/>)}
-        </fieldset>
-        <fieldset disabled={pending}>
-          <legend>{t("Homepage for {language}",{language:row.locale})}</legend>
-          <label>{t("Homepage content")}
-            <select className="form-select" aria-label={t("Homepage content")} value={row.content_id === undefined ? "latest" : "static"}
-              onChange={event=>editLocale(row.locale,{content_id:event.target.value === "latest" ? undefined : ""})}>
-              <option value="latest">{t("Latest articles")}</option>
-              <option value="static">{t("Published article or page")}</option>
-            </select>
-          </label>
-          {row.content_id !== undefined && <Picker kind="homepage" language={row.locale} selected={row.content_id}
-            choose={target=>editLocale(row.locale,{content_id:target.content_id})}/>}
-        </fieldset>
-        <fieldset disabled={pending}>
-          <legend>{t("Posts page for {language}",{language:row.locale})}</legend>
-          <Picker kind="posts-page" language={row.locale} selected={row.posts_page_id}
-            choose={target=>editLocale(row.locale,{posts_page_id:target.content_id})}/>
-          {row.posts_page_id && <button type="button" onClick={()=>editLocale(row.locale,{posts_page_id:undefined})}>{t("Clear Posts page")}</button>}
-        </fieldset>
-        <button type="button" disabled={pending || draft.locales.length <= 1} onClick={()=>remove(row.locale)}>{t("Remove {language}",{language:row.locale})}</button>
-      </div>)}
-      </div>
-      <div className="ps-reading-add d-flex flex-wrap align-items-end gap-2">
-      <label>{t("Language tag")}<input className="form-control" value={tag} disabled={pending || draft.locales.length >= localeLimit} maxLength={35} onChange={event=>{setTag(event.target.value);setTagProblem(undefined);}}
-        onKeyDown={event=>{if(event.key === "Enter"){event.preventDefault();add();}}}/></label>
-      <button type="button" disabled={pending || !tag.trim() || draft.locales.length >= localeLimit} onClick={add}>{t("Add language")}</button>
-      </div>
-      {draft.locales.length >= localeLimit && <p>{t("You can configure up to 32 languages.")}</p>}
-      {tagProblem && <p role="alert">{t(tagProblem)}</p>}
-      <div className="ps-actions">
+      <FormTable>
+        <FormTableRow label={t("Posts per page")}
+          error={pageSizeValid ? undefined : <span role="status">{t("Enter a whole number from 1 to 100.")}</span>}>
+          {control => <input {...control} className="form-control ps-reading-number" type="text" inputMode="numeric" value={draft.posts_per_page}
+            disabled={pending} onChange={event=>setDraft({...draft,posts_per_page:event.target.value})}/>}
+        </FormTableRow>
+        <FormTableRow group label={t("Syndication feeds")} disabled={pending}>
+          {() => <div className="ps-reading-feeds">
+            <label>{t("Feed items")}
+              <input className="form-control ps-reading-number" type="text" inputMode="numeric" value={draft.feed_items} aria-invalid={!feedSizeValid}
+                aria-describedby={feedSizeValid ? undefined : feedHelp}
+                onChange={event=>setDraft({...draft,feed_items:event.target.value})}/>
+            </label>
+            {!feedSizeValid && <p id={feedHelp} role="status">{t("Enter a whole number from 1 to 100.")}</p>}
+            <label>{t("Feed content")}
+              <select className="form-select" aria-label={t("Feed content")} value={draft.feed_content}
+                onChange={event=>{
+                  const value = event.target.value;
+                  if (Object.hasOwn(feedModes,value)) setDraft({...draft,feed_content:value as FeedMode});
+                }}>
+                <option value="links">{t(feedModes.links)}</option>
+                <option value="excerpt">{t(feedModes.excerpt)}</option>
+                <option value="full">{t(feedModes.full)}</option>
+              </select>
+            </label>
+          </div>}
+        </FormTableRow>
+        <FormTableRow group label={t("Select a default language")} disabled={pending} className="ps-reading-default">
+          {() => draft.locales.map(row=><label className="ps-checkbox" key={row.locale}>
+            <input type="radio" name={radio} value={row.locale} checked={draft.default_locale === row.locale}
+              onChange={()=>setDraft({...draft,default_locale:row.locale})}/>
+            {t("{language} as default",{language:row.locale})}
+          </label>)}
+        </FormTableRow>
+        <FormTableRow group label={t("Languages")}>
+          {() => <div className="ps-reading-locales">
+            {draft.locales.map(row=><div className="ps-reading-locale card" key={row.locale}>
+              <fieldset className="ps-reading-profile" disabled={pending}>
+                <legend>{t("Site profile for {language}",{language:row.locale})}</legend>
+                {profileFields.map(field=><ProfileInput key={field.key} field={field} language={row.locale}
+                  value={row[field.key] ?? ""} onChange={value=>editLocale(row.locale,{[field.key]:value})}/>)}
+              </fieldset>
+              <fieldset disabled={pending}>
+                <legend>{t("Homepage for {language}",{language:row.locale})}</legend>
+                <label>{t("Homepage content")}
+                  <select className="form-select" aria-label={t("Homepage content")} value={row.content_id === undefined ? "latest" : "static"}
+                    onChange={event=>editLocale(row.locale,{content_id:event.target.value === "latest" ? undefined : ""})}>
+                    <option value="latest">{t("Latest articles")}</option>
+                    <option value="static">{t("Published article or page")}</option>
+                  </select>
+                </label>
+                {row.content_id !== undefined && <Picker kind="homepage" language={row.locale} selected={row.content_id}
+                  choose={target=>editLocale(row.locale,{content_id:target.content_id})}/>}
+              </fieldset>
+              <fieldset disabled={pending}>
+                <legend>{t("Posts page for {language}",{language:row.locale})}</legend>
+                <Picker kind="posts-page" language={row.locale} selected={row.posts_page_id}
+                  choose={target=>editLocale(row.locale,{posts_page_id:target.content_id})}/>
+                {row.posts_page_id && <button type="button" onClick={()=>editLocale(row.locale,{posts_page_id:undefined})}>{t("Clear Posts page")}</button>}
+              </fieldset>
+              <button type="button" disabled={pending || draft.locales.length <= 1} onClick={()=>remove(row.locale)}>{t("Remove {language}",{language:row.locale})}</button>
+            </div>)}
+          </div>}
+        </FormTableRow>
+        <FormTableRow label={t("Language tag")}
+          description={draft.locales.length >= localeLimit ? t("You can configure up to 32 languages.") : undefined}
+          error={tagProblem ? <span role="alert">{t(tagProblem)}</span> : undefined}>
+          {control => <div className="ps-reading-add">
+            <input {...control} className="form-control" value={tag} disabled={pending || draft.locales.length >= localeLimit} maxLength={35}
+              onChange={event=>{setTag(event.target.value);setTagProblem(undefined);}}
+              onKeyDown={event=>{if(event.key === "Enter"){event.preventDefault();add();}}}/>
+            <button type="button" disabled={pending || !tag.trim() || draft.locales.length >= localeLimit} onClick={add}>{t("Add language")}</button>
+          </div>}
+        </FormTableRow>
+      </FormTable>
+      <FormActions>
         <button type="submit" className="ps-primary btn btn-primary" disabled={pending || !dirty || !complete || !pageSizeValid || !feedSizeValid || !profilesValid || conflict}>{t("Save reading settings")}</button>
         <button type="button" disabled={pending || fingerprint(defaults) === fingerprint(draft)}
           onClick={()=>setDraft(defaults)}>{t("Reset to defaults")}</button>
-      </div>
+      </FormActions>
     </form>}
-    {conflict && <section>
-      <p role="alert">{t("Reading settings changed elsewhere. Your edits are still here.")}</p>
-      {!latest ? <button type="button" disabled={pending} onClick={()=>void review()}>{t("Review saved settings")}</button> : <>
-        <h2>{t("Latest saved settings")}</h2>
-        <p>{t("Posts per page")} {latest.posts_per_page ?? defaults.posts_per_page}</p>
-        <p>{t("Feed items")} {latest.feed_items ?? defaults.feed_items} · {t(feedModes[latest.feed_content ?? defaults.feed_content])}</p>
-        <ul>{latest.locales.map(row=><li key={row.locale}>
-          {row.locale === latest.default_locale ? t("{language} as default",{language:row.locale}) : row.locale}
-          {profileFields.map(field=>row[field.key] && <p key={field.key}>{t(field.label)} <bdi lang={row.locale}>{row[field.key]}</bdi></p>)}
-          <SavedTarget kind="homepage" language={row.locale} selected={row.content_id}/>
-          <SavedTarget kind="posts-page" language={row.locale} selected={row.posts_page_id}/>
-        </li>)}</ul>
+    {conflict && <Notice tone="warning">
+      <p>{t("Reading settings changed elsewhere. Your edits are still here.")}</p>
+      {!latest && <button type="button" className="rc-button" disabled={pending} onClick={()=>void review()}>{t("Review saved settings")}</button>}
+    </Notice>}
+    {conflict && latest && <PostBox title={t("Latest saved settings")} className="ps-reading-latest">
+      <p>{t("Posts per page")} {latest.posts_per_page ?? defaults.posts_per_page}</p>
+      <p>{t("Feed items")} {latest.feed_items ?? defaults.feed_items} · {t(feedModes[latest.feed_content ?? defaults.feed_content])}</p>
+      <ul>{latest.locales.map(row=><li key={row.locale}>
+        {row.locale === latest.default_locale ? t("{language} as default",{language:row.locale}) : row.locale}
+        {profileFields.map(field=>row[field.key] && <p key={field.key}>{t(field.label)} <bdi lang={row.locale}>{row[field.key]}</bdi></p>)}
+        <SavedTarget kind="homepage" language={row.locale} selected={row.content_id}/>
+        <SavedTarget kind="posts-page" language={row.locale} selected={row.posts_page_id}/>
+      </li>)}</ul>
+      <div className="ps-actions">
         <button type="button" onClick={()=>reconcile(false)}>{t("Keep my changes")}</button>
         <button type="button" onClick={()=>reconcile(true)}>{t("Use saved settings")}</button>
-      </>}
-    </section>}
+      </div>
+    </PostBox>}
   </main>;
 }
 

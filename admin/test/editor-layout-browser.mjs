@@ -4,6 +4,7 @@ import {fileURLToPath} from "node:url";
 import {build} from "esbuild";
 import {deskSassPlugin} from "../styles.mjs";
 import {chromium} from "playwright";
+import {reloadDesk} from "./desk-menu.mjs";
 
 test("Classic article composition uses the available desktop width and stacks readable editor panels on phones", {timeout:60_000}, async () => {
   const root=fileURLToPath(new URL("../",import.meta.url));
@@ -24,7 +25,7 @@ test("Classic article composition uses the available desktop width and stacks re
     await page.route(origin+"/**",route=>{
       const request=route.request(),url=new URL(request.url()),path=url.pathname;
       const reply=json=>route.fulfill({json});
-      if (path==="/admin/") return route.fulfill({contentType:"text/html",body:'<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+css+'</style><body class="ps-admin"><div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script>'});
+      if (/^\/admin\/[^.]*$/.test(path)) return route.fulfill({contentType:"text/html",body:'<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+css+'</style><body class="ps-admin"><div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script>'});
       if (path==="/bundle.js") return route.fulfill({contentType:"text/javascript",body:javascript});
       if (path==="/api/v1/session") return reply({username:"author",role:"publisher",can_edit:true,can_publish:true,public_origin:"https://public.example"});
       if (path==="/api/v1/types") return reply({items:[type]});
@@ -59,7 +60,7 @@ test("Classic article composition uses the available desktop width and stacks re
     const bounds=()=>page.evaluate(()=>{
       const box=selector=>document.querySelector(selector).getBoundingClientRect().toJSON();
       return {main:box(".ps-editor-main"),sidebar:box(".ps-document-sidebar"),supplement:box(".ps-editor-supplement"),
-        nav:box(".ps-nav"),documentWidth:document.documentElement.scrollWidth};
+        nav:box(".rc-admin-menu-frame"),documentWidth:document.documentElement.scrollWidth};
     });
     for (const width of [2400,1440]) {
       await page.setViewportSize({width,height:1200});
@@ -145,7 +146,7 @@ test("Classic article composition uses the available desktop width and stacks re
       }
     }
     article={...article,published_revision:article.draft_revision,visibility:"public",path:"/en/classic-layout"};
-    await page.reload();
+    await reloadDesk(page);
     await page.getByRole("region",{name:"Articles",exact:true}).getByRole("button",{name:longTitle,exact:true}).click();
     assert.equal(await field("Title").inputValue(),longTitle);
     assert.equal(await field("Article body").innerText(),bodyText);

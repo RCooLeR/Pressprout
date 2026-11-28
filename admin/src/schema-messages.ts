@@ -1,4 +1,5 @@
-export const schemaMessages = {
+import {defineMessages} from "./desk-language-packs";
+export const schemaMessages = defineMessages({
   "text": "Текст",
   "integer": "Ціле число",
   "decimal": "Десяткове число",
@@ -107,6 +108,20 @@ export const schemaMessages = {
   "The service is temporarily unavailable.": "Сервіс тимчасово недоступний.",
   "This account cannot perform this action.": "Цей обліковий запис не має дозволу на цю дію.",
   "The request could not be completed.": "Не вдалося виконати запит.",
-} as const;
+} as const, {pl: {
+  "The service is temporarily unavailable.": "Usługa jest chwilowo niedostępna.",
+  "The request could not be completed.": "Nie udało się wykonać żądania.",
+  "Content types": "Typy treści",
+  "Clear search": "Wyczyść wyszukiwanie",
+  "Keep my edits": "Zachowaj moje zmiany",
+  "Content type": "Typ treści",
+  "Select a type": "Wybierz typ",
+  "This version has changed. Reload it before saving again.": "Ta wersja została zmieniona. Wczytaj ją ponownie, zanim zapiszesz.",
+  "The submitted content is invalid.": "Przesłane dane są nieprawidłowe.",
+  "The resource was not found.": "Nie znaleziono zasobu.",
+  "Remove": "Usuń",
+  "Include in reader search when placed in the article body": "Uwzględnij w wyszukiwarce po wstawieniu do treści artykułu",
+  "Only published row blocks with public, unrestricted text are searchable.": "Wyszukiwarka uwzględnia opublikowane bloki wierszy z publicznym tekstem bez ograniczeń.",
+}});
 
 export type SchemaMessage = keyof typeof schemaMessages;

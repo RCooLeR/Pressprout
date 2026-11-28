@@ -31,7 +31,7 @@ test("publishers manage a private edition password from the article editor", {ti
       const path = new URL(request.url()).pathname;
       const account = request.headers()["x-fixture-account"];
       requests.push({account, path, method, url:request.url()});
-      if (path === "/admin/") return route.fulfill({contentType:"text/html",
+      if (/^\/admin\/[^.]*$/.test(path)) return route.fulfill({contentType:"text/html",
         body:'<div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script>'});
       if (path === "/bundle.js") return route.fulfill({contentType:"application/javascript", body:outputFiles[0].text});
       if (path === "/api/v1/session") return route.fulfill({json:{username:"fixture", role:account === "translator" ? "translator" : "publisher",

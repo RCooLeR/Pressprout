@@ -1,4 +1,5 @@
-export const taxonomyMessages = {
+import {defineMessages} from "./desk-language-packs";
+export const taxonomyMessages = defineMessages({
   "Separate tags with commas.": "Розділяйте позначки комами.",
   "Tag name": "Назва позначки",
   "Add tag": "Додати позначку",
@@ -49,4 +50,7 @@ export const taxonomyMessages = {
   "Creating…": "Створення…",
   "Create and select": "Створити та вибрати",
   "Cancel": "Скасувати",
-} as const;
+} as const, {pl: {
+  "Categories and tags": "Kategorie i tagi",
+  "Locale": "Język treści",
+}});

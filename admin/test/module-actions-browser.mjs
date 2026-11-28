@@ -26,7 +26,7 @@ test("article module actions run against the published revision and recover from
       const request = route.request();
       const url = new URL(request.url());
       const json = payload => route.fulfill({json:payload});
-      if (url.pathname==="/admin/") return route.fulfill({contentType:"text/html",
+      if (/^\/admin\/[^.]*$/.test(url.pathname)) return route.fulfill({contentType:"text/html",
         body:'<div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script>'});
       if (url.pathname==="/bundle.js") return route.fulfill({contentType:"application/javascript",body:outputFiles[0].text});
       if (url.pathname==="/api/v1/session") return json({username:"operator",role:"admin",

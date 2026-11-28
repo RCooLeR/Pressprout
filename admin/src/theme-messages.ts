@@ -1,4 +1,5 @@
-export const themeMessages = {
+import {defineMessages} from "./desk-language-packs";
+export const themeMessages = defineMessages({
   "Edit design from {version}": "Редагувати оформлення з версії {version}",
   "Themes": "Теми",
   "Theme selection": "Вибір теми",
@@ -34,4 +35,6 @@ export const themeMessages = {
   "The default theme was restored.": "Тему за замовчуванням відновлено.",
   "The theme selection changed. Review the updated releases before applying a change.": "Налаштування теми змінилися. Перевірте оновлені випуски, перш ніж застосовувати зміну.",
   "Could not update the theme selection.": "Не вдалося оновити налаштування теми."
-};
+}, {pl: {
+  "Themes": "Motywy",
+}});

@@ -11,6 +11,9 @@ import (
 func TestHandlerServesEmbeddedAdmin(t *testing.T) {
 	for _, tt := range []struct{ path, contentType, marker string }{
 		{"/admin/", "text/html", `<script type="module" src="/admin/admin.js"></script>`},
+		{"/admin/media", "text/html", `<script type="module" src="/admin/admin.js"></script>`},
+		{"/admin/articles/019ac000-0000-7000-8000-000000000001", "text/html", `<div id="pressprout-admin">`},
+		{"/admin/tools/404", "text/html", `<div id="pressprout-admin">`},
 		{"/admin/admin.js", "text/javascript", "Publishing desk"},
 		{"/admin/admin.css", "text/css", ".ps-admin"},
 		{"/admin/admin.css", "text/css", "--bs-"},
@@ -42,6 +45,11 @@ func TestHandlerServesEmbeddedAdmin(t *testing.T) {
 		{http.MethodGet, "/admin/desk.css", http.StatusNotFound},
 		{http.MethodGet, "/admin/editor.css", http.StatusNotFound},
 		{http.MethodGet, "/admin/social/missing.png", http.StatusNotFound},
+		{http.MethodGet, "/admin/chunks/missing", http.StatusNotFound},
+		{http.MethodGet, "/admin/social/unknown", http.StatusNotFound},
+		{http.MethodGet, "/admin/articles/new.json", http.StatusNotFound},
+		{http.MethodGet, "/admin/a%20b", http.StatusNotFound},
+		{http.MethodPost, "/admin/media", http.StatusMethodNotAllowed},
 	} {
 		response := httptest.NewRecorder()
 		Handler().ServeHTTP(response, httptest.NewRequest(tt.method, tt.path, nil))

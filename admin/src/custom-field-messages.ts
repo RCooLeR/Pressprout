@@ -1,7 +1,7 @@
-import {deskPlural, fillDeskMessage} from "./desk-language-packs";
+import {defineMessages, deskPlural, fillDeskMessage} from "./desk-language-packs";
 import type {DeskLocale, PluralCatalog} from "./desk-language-packs";
 
-export const fieldMessages = {
+export const fieldMessages = defineMessages({
   "Enter a signed 64-bit integer.": "Введіть 64-бітове ціле число зі знаком.",
   "Enter valid JSON.": "Введіть дійсний JSON.",
   "{label} needs at least {count}.": "Для поля «{label}» потрібно щонайменше {count}.",
@@ -46,7 +46,24 @@ export const fieldMessages = {
   "Retry article details": "Повторити завантаження відомостей про статтю",
   "Retry media details": "Повторити завантаження відомостей про медіа",
   "Field tabs": "Вкладки полів",
-} as const;
+} as const, {pl: {
+  "Remove": "Usuń",
+  "Custom fields": "Pola własne",
+  "Add {label}": "Dodaj pole „{label}”",
+  "Add {label} row": "Dodaj wiersz w polu „{label}”",
+  "{label} · Row {number}": "{label} · Wiersz {number}",
+  "Remove row": "Usuń wiersz",
+  "Remove value": "Usuń wartość",
+  "Move row up": "Przenieś wiersz w górę",
+  "Move row down": "Przenieś wiersz w dół",
+  "Choose an option": "Wybierz opcję",
+  "No layouts available": "Brak dostępnych układów",
+  "{label} layout": "Układ pola „{label}”",
+  "{label} needs at least {count}.": "Pole „{label}”: wymagane minimum to {count}.",
+  "{label} allows at most {count}.": "Pole „{label}”: dopuszczalne maksimum to {count}.",
+  "Add {count} more {label} {rows} to reach the minimum of {minimum}.": "Dodaj jeszcze {quantity} w układzie „{label}”, aby osiągnąć minimum ({minimum}).",
+  "Field tabs": "Karty pól",
+}});
 
 export function fillFieldMessage(template: string, values: Record<string, string>) {
   return fillDeskMessage(template,values);

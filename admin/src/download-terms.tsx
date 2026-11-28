@@ -2,8 +2,9 @@ import {useEffect, useState} from "react";
 import {api, APIError} from "./api";
 import type {JSONInteger} from "./api";
 import {useDeskLanguage, useMessages} from "./desk-language";
+import {defineMessages} from "./desk-language-packs";
 
-export const downloadTermsMessages = {
+export const downloadTermsMessages = defineMessages({
   "Download terms": "Умови завантаження",
   "Download terms (optional)": "Умови завантаження (необов’язково)",
   "Leave blank to allow downloads without accepting terms.": "Залиште поле порожнім, щоб дозволити завантаження без прийняття умов.",
@@ -33,7 +34,10 @@ export const downloadTermsMessages = {
   "Could not load this version.": "Не вдалося завантажити цю версію.",
   "Choose a version earlier than the current one.": "Виберіть версію, що передує поточній.",
   "Leave without saving your changes?": "Вийти без збереження змін?",
-} as const;
+} as const, {pl: {
+  "Leave without saving your changes?": "Opuścić stronę bez zapisywania zmian?",
+  "Keep my edits": "Zachowaj moje zmiany",
+}});
 
 const utf8 = new TextEncoder();
 export const termsWithinLimit = (text: string) => utf8.encode(text).length <= 16 * 1024;

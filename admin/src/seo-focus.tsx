@@ -4,8 +4,9 @@ import type {JSONInteger} from "./api";
 import {useDeskLanguage, useMessages} from "./desk-language";
 import {focusCounter, focusDocument, wordTokenizer} from "./seo-focus-values";
 import {SEOReadabilityPanel} from "./seo-readability";
+import {defineMessages} from "./desk-language-packs";
 
-const messages = {
+const messages = defineMessages({
   "SEO focus phrases": "Ключові фрази для пошуку",
   "Primary phrase": "Основна фраза",
   "Related phrase {number}": "Пов’язана фраза {number}",
@@ -45,7 +46,9 @@ const messages = {
   "Headings": "Заголовки розділів",
   "Body text": "Текст матеріалу",
   "Body and metadata counts are unavailable until the draft JSON is valid.": "Щоб підрахувати збіги в тексті й метаданих, виправте JSON чернетки.",
-} as const;
+} as const, {pl: {
+  "Slug": "Identyfikator w adresie",
+}});
 
 type Draft = {title:string; slug:string; body:string; locale:string};
 type Focus = {version:JSONInteger; phrases:string[]; related?:string[][]};

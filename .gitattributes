@@ -1,0 +1,9 @@
+# Bytes the Go binary embeds stay LF in every checkout, whatever core.autocrlf says: the
+# generated desk bundle (so the CI dist check and Windows builds agree) and the visual theme
+# (whose release digest and templates are checked byte for byte).
+admin/dist/**/*.js text eol=lf
+admin/dist/**/*.css text eol=lf
+admin/dist/**/*.txt text eol=lf
+internal/themes/visual/**/*.html text eol=lf
+internal/themes/visual/**/*.css text eol=lf
+internal/themes/visual/**/*.json text eol=lf

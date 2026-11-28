@@ -6,6 +6,7 @@ import {fileURLToPath} from "node:url";
 import {build} from "esbuild";
 import {deskSassPlugin} from "../styles.mjs";
 import {chromium} from "playwright";
+import {menuEntry, openMenuEntry} from "./desk-menu.mjs";
 
 test("optional desk destinations and recovery screens fit desktop and narrow viewports", {timeout:60000}, async () => {
   const {outputFiles} = await build({entryPoints:[fileURLToPath(new URL("../src/main.tsx",import.meta.url))],bundle:true,platform:"browser",format:"esm",write:false,jsx:"automatic"});
@@ -26,7 +27,7 @@ test("optional desk destinations and recovery screens fit desktop and narrow vie
     page.on("pageerror",error => errors.push(error.message));
     await page.route(origin + "/**",async route => {
       const {pathname:path} = new URL(route.request().url());
-      if (path === "/admin/") return route.fulfill({contentType:"text/html",body:'<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css"></head><body class="ps-admin"><div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script></body></html>'});
+      if (/^\/admin\/[^.]*$/.test(path)) return route.fulfill({contentType:"text/html",body:'<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css"></head><body class="ps-admin"><div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script></body></html>'});
       if (path === "/style.css") return route.fulfill({contentType:"text/css",body:css});
       if (path === "/bundle.js") return route.fulfill({contentType:"text/javascript",body:outputFiles[0].text});
       if (path === "/api/v1/session") return mode === "anonymous" ? route.fulfill({status:401,json:{}}) : route.fulfill({json:{username:"layout-editor",role:mode === "operator" ? "admin" : "editor",site_id:id(1),user_id:id(2),public_origin:"https://example.test",can_edit:true,can_publish:true,can_operate:mode === "operator",aegrail_gate:true,can_manage_network:true,can_review_media_rights:true}});
@@ -81,7 +82,8 @@ test("optional desk destinations and recovery screens fit desktop and narrow vie
       assert.equal(await account.evaluate(element => element.open),false);
       assert.equal(await accountToggle.evaluate(element => element === document.activeElement),true);
       await accountToggle.click();
-      await page.locator(".ps-nav-head .ps-brand").click();
+      // A click on empty page below the account panel: outside the menu, and it opens nothing.
+      await page.mouse.click(width - 5, 995);
       assert.equal(await account.evaluate(element => element.open),false);
       await accountToggle.click();
       await exportsToggle.click();
@@ -95,21 +97,21 @@ test("optional desk destinations and recovery screens fit desktop and narrow vie
       assert.equal(await page.getByRole("dialog").count(),0);
       assert.equal(await account.evaluate(element => element.open),true);
       await accountToggle.click();
-      if (width <= 960) {
+      if (width <= 760) {
         await button("Menu").click();
-        await button("Aegrail Gate").focus();
+        await menuEntry(page, "Aegrail Gate").focus();
         await page.keyboard.press("Escape");
         assert.equal(await button("Menu").getAttribute("aria-expanded"),"false");
         assert.equal(await button("Menu").evaluate(element => element === document.activeElement),true);
         await button("Menu").click();
       }
-      await button("Aegrail Gate").click();
+      await openMenuEntry(page, "Aegrail Gate");
       await page.getByRole("heading",{name:"Aegrail Gate",exact:true}).waitFor();
       await page.frameLocator("iframe").getByRole("heading",{name:"Host security events"}).waitFor();
-      if (width <= 960) assert.equal(await page.locator("main").evaluate(element => element === document.activeElement),true);
+      if (width <= 760) assert.equal(await page.locator("main").evaluate(element => element === document.activeElement),true);
       await audit(`gate-${width}`);
-      if (width <= 960) await button("Menu").click();
-      await button("Network").click();
+      if (width <= 760) await button("Menu").click();
+      await openMenuEntry(page, "Network");
       await page.getByRole("heading",{name:"Network sites",exact:true}).waitFor();
       await page.getByText("Reserved editorial workspace",{exact:true}).waitFor();
       await audit(`network-${width}`);
@@ -118,8 +120,8 @@ test("optional desk destinations and recovery screens fit desktop and narrow vie
       await audit(`network-register-${width}`);
       mode="editor";
       await page.reload();
-      if (width <= 960) await button("Menu").click();
-      await button("Media rights").click();
+      if (width <= 760) await button("Menu").click();
+      await openMenuEntry(page, "Media rights");
       await page.getByRole("heading",{name:"Expiring media rights",exact:true}).waitFor();
       await button("Find expiring rights").click();
       await page.getByText("Photo with a detailed editorial rights description",{exact:true}).waitFor();

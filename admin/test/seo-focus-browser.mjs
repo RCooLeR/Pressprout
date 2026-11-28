@@ -28,7 +28,7 @@ test("a saved article analyzes primary and related focus groups separately and r
       const path = new URL(request.url()).pathname;
       const method = request.method();
       const json = (payload, status=200) => route.fulfill({json:payload, status});
-      if (path === "/admin/") return route.fulfill({contentType:"text/html",
+      if (/^\/admin\/[^.]*$/.test(path)) return route.fulfill({contentType:"text/html",
         body:'<!doctype html><div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script>'});
       if (path === "/bundle.js") return route.fulfill({contentType:"application/javascript", body:outputFiles[0].text});
       if (path === "/api/v1/session") return json({username:"reviewer", role:"editor",

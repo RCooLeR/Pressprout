@@ -1,9 +1,10 @@
 import {useEffect, useState} from "react";
 import {api, APIError} from "./api";
 import {useMessages} from "./desk-language";
+import {defineMessages} from "./desk-language-packs";
 
 const endpoint = "/session/export/fields";
-const messages = {
+const messages = defineMessages({
   "Export my profile fields":"Експортувати мої поля профілю",
   "Loading saved field groups…":"Завантаження збережених груп полів…",
   "No profile fields have been saved.":"Поля профілю ще не збережено.",
@@ -11,7 +12,10 @@ const messages = {
   "Retry":"Спробувати ще раз",
   "More saved field groups":"Більше збережених груп полів",
   "Download {title} (JSON)":"Завантажити «{title}» (JSON)",
-} as const;
+} as const, {pl: {
+  "Export my profile fields": "Eksportuj pola mojego profilu",
+  "Retry": "Spróbuj ponownie",
+}});
 
 type Page = {items:{key:string;title:string}[];next?:string};
 

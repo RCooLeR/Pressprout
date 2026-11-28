@@ -1,4 +1,5 @@
-export const aiImageMessages = {
+import {defineMessages} from "./desk-language-packs";
+export const aiImageMessages = defineMessages({
   "Find an image with AI": "Знайти зображення за допомогою ШІ",
   "The local text model receives your brief, the article language, the placement and up to 12 matching filenames. No pixels are shared. Operator searches can include prepared operator-only images.": "Локальна текстова модель отримує ваш опис, мову статті, місце розміщення та до 12 відповідних назв файлів. Самі зображення не надсилаються. Оператори можуть шукати серед підготовлених зображень, доступних лише операторам.",
   "Image-search brief": "Опис для пошуку зображення",
@@ -149,7 +150,11 @@ export const aiImageMessages = {
   "There is no proposed image to add.": "Немає запропонованого зображення, яке можна додати.",
   "The featured image changed while this suggestion was being reviewed. Your current selection is kept.": "Головне зображення змінилося під час перевірки пропозиції. Поточний вибір збережено.",
   "The request could not be completed.": "Не вдалося виконати запит.",
-};
+}, {pl: {
+  "The request could not be completed.": "Nie udało się wykonać żądania.",
+  "Featured image": "Obraz wyróżniający",
+  "Version": "Wersja",
+}});
 
 export type AIImageMessage = keyof typeof aiImageMessages;
 

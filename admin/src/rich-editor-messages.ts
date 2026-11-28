@@ -1,4 +1,5 @@
 import {richHTMLLimits} from "./rich-html";
+import {defineMessages} from "./desk-language-packs";
 
 const {maxSourceBytes, maxNodes, maxDepth} = richHTMLLimits;
 export const sizeProblem = `The HTML would exceed ${maxSourceBytes / 1024} KiB.` as const;
@@ -6,7 +7,7 @@ export const nodesProblem = `The field would exceed ${maxNodes.toLocaleString("e
 export const depthProblem = `The formatting would exceed ${maxDepth} levels of HTML nesting.` as const;
 export type RichHTMLLimitProblem = typeof sizeProblem | typeof nodesProblem | typeof depthProblem;
 
-export const richEditorMessages = {
+export const richEditorMessages = defineMessages({
   "Paragraph text":"Текст абзацу",
   "Quotation text": "Текст цитати",
   "Rich text": "Форматований текст",
@@ -61,7 +62,14 @@ export const richEditorMessages = {
   "HTML source": "Вихідний HTML",
   "This HTML has content that the visual editor cannot preserve. Edit the HTML source to use the visual editor.": "Цей HTML містить елементи, які візуальний редактор не може зберегти. Відредагуйте вихідний HTML, щоб скористатися візуальним редактором.",
   "Try a smaller edit or switch to HTML source.": "Спробуйте внести меншу зміну або перейдіть до вихідного HTML.",
-};
+}, {pl: {
+  "Paragraph": "Akapit",
+  "Rich text": "Tekst formatowany",
+  "Numbered list": "Lista numerowana",
+  "Bulleted list": "Lista punktowana",
+  "Heading text": "Treść nagłówka",
+  "Paragraph text": "Treść akapitu",
+}});
 
 export const richHTMLLimitMessages = {
   [sizeProblem]: `Розмір HTML перевищить ${maxSourceBytes / 1024} КіБ.`,

@@ -1,4 +1,5 @@
-export const imagePickerMessages = {
+import {defineMessages} from "./desk-language-packs";
+export const imagePickerMessages = defineMessages({
   "Preview image": "Переглянути зображення",
   "Hide preview": "Сховати перегляд",
   "Choose an image version.": "Виберіть версію зображення.",
@@ -20,4 +21,6 @@ export const imagePickerMessages = {
   "Select image version {label}": "Вибрати версію зображення {label}",
   "More image versions": "Більше версій зображень",
   "{name} · {type} · {bytes} bytes · Version {id}": "{name} · {type} · {bytes} Б · Версія {id}"
-};
+}, {pl: {
+  "Search": "Szukaj",
+}});

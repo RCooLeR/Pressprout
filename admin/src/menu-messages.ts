@@ -1,4 +1,5 @@
-export const menuMessages = {
+import {defineMessages} from "./desk-language-packs";
+export const menuMessages = defineMessages({
   "Select a category or tag": "Виберіть категорію або тег",
   "Select an article": "Виберіть статтю",
   "Category or tag": "Категорія або тег",
@@ -63,4 +64,9 @@ export const menuMessages = {
   "Drag items to reorder. Drop below an item to nest it. Expand Edit for labels, link settings and keyboard move controls. Up to four levels.": "Перетягуйте пункти, щоб змінити порядок. Перетягніть під пункт, щоб створити підменю. Розгорніть редагування для зміни назв, посилань та переміщення клавіатурою. До чотирьох рівнів.",
   "Categories and tags": "Категорії та позначки",
   "Edit": "Редагувати"
-} as const;
+} as const, {pl: {
+  "Articles": "Artykuły",
+  "Categories and tags": "Kategorie i tagi",
+  "Article": "Artykuł",
+  "Locale": "Język treści",
+}});

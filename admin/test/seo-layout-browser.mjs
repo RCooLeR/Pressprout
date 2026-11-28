@@ -33,7 +33,7 @@ test("SEO keeps phrase actions and real results together across widths and owns 
       const context=await browser.newContext({locale:"en-US",viewport:{width:1440,height:1100}});
       await context.route(origin+"/**",route=>{
         const request=route.request(),path=new URL(request.url()).pathname;
-        if(path==="/admin/")return route.fulfill({contentType:"text/html",body:'<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+css+'</style><body class="ps-admin"><div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script>'});
+        if(/^\/admin\/[^.]*$/.test(path))return route.fulfill({contentType:"text/html",body:'<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+css+'</style><body class="ps-admin"><div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script>'});
         if(path==="/bundle.js")return route.fulfill({contentType:"text/javascript",body:javascript});
         if(path==="/api/v1/session")return route.fulfill({json:{username:editable?"author":"reviewer",role:editable?"editor":"publisher",can_edit:editable,public_origin:"https://public.example"}});
         if(path==="/api/v1/types")return route.fulfill({json:{items:[type]}});

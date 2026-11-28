@@ -1,22 +1,37 @@
-import {polishDeskMessages} from "./desk-language-pl";
-
-// Add a pack here and provide its translations by English source message.
-// The Ukrainian catalog is maintained alongside the modules it translates.
+// Add a pack here. Each module's catalog maps its English source messages to Ukrainian and
+// carries its other translations beside them through defineMessages.
 export const deskLanguagePacks = {
   en: {name:"English", title:"Pressprout Admin", languageLabel:"Interface language", auto:"Browser default"},
   uk: {name:"Українська", title:"Панель керування Pressprout", languageLabel:"Мова інтерфейсу", auto:"Як у браузері"},
   pl: {
     name:"Polski", title:"Panel administracyjny Pressprout", languageLabel:"Język interfejsu", auto:"Domyślny język przeglądarki",
     coverage:"Logowanie, nawigacja i podstawowa edycja są dostępne po polsku. Pozostałe narzędzia mogą wyświetlać tekst angielski.",
-    messages:polishDeskMessages,
   },
 } satisfies Record<string,{
   name:string; title:string; languageLabel:string; auto:string;
-  coverage?:string; messages?:Readonly<Record<string,string>>;
+  coverage?:string;
 }>;
 
 export type DeskLocale = keyof typeof deskLanguagePacks;
 export const deskLocales = Object.keys(deskLanguagePacks) as DeskLocale[];
+
+// English is the source and Ukrainian the catalog's own values; every other pack translates
+// a catalog's English keys beside it. Missing entries fall back to English.
+export type TranslatedLocale = Exclude<DeskLocale, "en" | "uk">;
+export type CatalogTranslations<C> = Partial<Record<TranslatedLocale, Partial<Record<Extract<keyof C, string>, string>>>>;
+const catalogTranslations = new WeakMap<object, CatalogTranslations<Readonly<Record<string, string>>>>();
+
+// A feature declares its catalog once, with its Polish (and later languages) next to the
+// Ukrainian, so no shared language file changes when a feature adds messages.
+export function defineMessages<C extends Readonly<Record<string, string>>>(uk: C, translations: CatalogTranslations<C> = {}): C {
+  catalogTranslations.set(uk, translations as CatalogTranslations<Readonly<Record<string, string>>>);
+  return uk;
+}
+
+export function catalogTranslation(locale: TranslatedLocale, catalog: object, key: string): string | undefined {
+  const messages = catalogTranslations.get(catalog)?.[locale];
+  return messages && Object.hasOwn(messages, key) ? messages[key] : undefined;
+}
 
 export function pickDeskLocale(tags: readonly string[]): DeskLocale | undefined {
   for (const tag of tags) {

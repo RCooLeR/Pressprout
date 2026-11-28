@@ -1,154 +1,148 @@
-// Application navigation, account controls, and the shared working area.
+// The desk frame: the admin layout of @rcooler/react-admin (see _admin-patterns.scss), the top
+// bar's brand and account tools, and the shared working area every screen renders into.
 
 .ps-admin {
-  .ps-shell {
-    display: flex;
-    min-height: 100vh;
-  }
-
-  .ps-nav {
-    flex: 0 0 auto;
-    width: clamp(13rem, 15vw, 15.5rem);
-    position: sticky;
-    top: 0;
-    height: 100dvh;
-    overflow: hidden;
+  .rc-admin-content {
+    --ps-workspace-gutter: clamp(.875rem, 1.4vw, 1.6rem);
     display: flex;
     flex-direction: column;
-    gap: .5rem;
-    padding: 1rem .65rem .75rem;
-    background: var(--ps-paper);
-    border-right: 1px solid var(--ps-border);
   }
 
-  .ps-nav-head {
+  // The screen wrapper carries lang and data-screen only; its children lay out as before.
+  .ps-screen {
+    display: contents;
+  }
+
+  // The top bar's content beside the phone menu button: brand, site links, account tools.
+  .ps-topbar {
     display: flex;
+    flex: 1 1 auto;
     align-items: center;
-    justify-content: space-between;
-    gap: .5rem;
-    min-height: 2.25rem;
-    padding-inline: .4rem;
-  }
-
-  .ps-nav-toggle {
-    display: none;
-  }
-
-  .ps-nav-body, .ps-nav-body nav {
-    display: flex;
-    flex-direction: column;
+    min-width: 0;
     gap: .25rem;
   }
 
-  .ps-nav-body {
-    overflow-y: auto;
-    min-height: 0;
-  }
-
-  .ps-nav-group {
-    display: flex;
-    flex-direction: column;
-    gap: .1rem;
-    margin-top: .5rem;
-  }
-
-  .ps-nav-label {
-    padding: .35rem .6rem .2rem;
-    color: var(--ps-muted);
-    font-size: .72rem;
-    font-weight: 650;
-    letter-spacing: .07em;
-    text-transform: uppercase;
-  }
-
-  .ps-nav-item {
-    display: flex;
+  .ps-bar-brand {
+    display: inline-flex;
     align-items: center;
-    gap: .65rem;
-    width: 100%;
-    min-height: 2.2rem;
-    padding: .35rem .6rem;
-    border: 0;
-    border-radius: .5rem;
-    background: transparent;
-    color: var(--ps-ink);
-    font-weight: 500;
-    text-align: start;
+    flex: 0 0 auto;
+    width: var(--rc-admin-menu-width);
+    min-height: var(--rc-admin-bar-height);
+    padding-inline: 14px;
+    color: var(--ps-bar-ink);
+    text-decoration: none;
   }
 
-  .ps-nav-item .ps-icon-glyph {
-    flex: none;
-    color: var(--ps-muted);
+  .rc-admin-layout[data-folded="true"] .ps-bar-brand {
+    width: var(--rc-admin-menu-folded-width);
+    justify-content: center;
+    padding: 0;
   }
 
-  .ps-nav-item:hover:not(:disabled) {
-    background: var(--ps-wash);
+  .rc-admin-layout[data-folded="true"] .ps-bar-brand .ps-wordmark {
+    display: none;
   }
 
-  .ps-nav-item[aria-current="page"] {
-    background: var(--ps-soft);
-    color: var(--ps-green);
-    font-weight: 650;
+  .ps-bar-brand .ps-brand {
+    --ps-brand-cut: var(--ps-bar-bg);
+    color: inherit;
   }
 
-  .ps-nav-item[aria-current="page"] .ps-icon-glyph {
-    color: currentColor;
+  .ps-bar-brand .ps-brand-mark {
+    color: var(--ps-menu-hover);
   }
 
-  .ps-frame {
-    --ps-workspace-gutter: clamp(.875rem, 1.4vw, 1.6rem);
-    flex: 1 1 auto;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-  }
-
-  .ps-topbar {
-    position: relative;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: .5rem 1rem;
-    min-height: 3.5rem;
-    padding: .45rem clamp(1rem, 2.4vw, 2rem);
-    border-bottom: 1px solid var(--ps-border);
-    background: var(--ps-paper);
+  .ps-bar-brand .ps-wordmark {
+    font-size: 1.15rem;
   }
 
   .ps-topbar-tools, .ps-account {
     display: flex;
     align-items: center;
-    gap: .45rem;
+    gap: .25rem;
+  }
+
+  .ps-topbar-tools {
+    flex: 1 1 auto;
+    min-width: 0;
   }
 
   .ps-account {
-    color: var(--ps-muted);
-    flex-wrap: wrap;
-    max-width: 100%;
-    gap: .45rem .8rem;
+    position: static;
+    flex: 0 1 auto;
+    flex-wrap: nowrap;
+    min-width: 0;
+    padding-inline-end: .5rem;
+  }
+
+  .rc-admin-bar :is(a, button, summary) {
+    color: var(--ps-bar-ink);
+  }
+
+  .rc-admin-bar button:not(.rc-admin-bar-menu), .rc-admin-bar .ps-link-button {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    min-height: var(--rc-admin-bar-height);
+    padding: 0 .7rem;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    font-size: .9rem;
+    font-weight: 500;
+    text-decoration: none;
+  }
+
+  .rc-admin-bar :is(button, .ps-link-button, summary):hover {
+    background: transparent;
+    color: var(--ps-menu-hover);
   }
 
   .ps-account .ps-desk-language {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: .35rem;
+  }
+
+  .ps-account .ps-desk-language label,
+  .ps-account .ps-desk-language small,
+  .rc-admin-bar .ps-view-site span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .ps-account .ps-desk-language {
+    min-width: 0;
   }
 
   .ps-account .ps-desk-language select {
     width: auto;
-    max-width: 100%;
+    min-width: 3.5rem;
+    max-width: 11rem;
     margin: 0;
+    padding: .2rem 1.6rem .2rem .55rem;
+    border-color: rgb(255 255 255 / .22);
+    background-color: transparent;
+    color: var(--ps-bar-ink);
+    font-size: .875rem;
+  }
+
+  .ps-account .ps-desk-language option {
+    color: var(--ps-ink);
+    background: var(--ps-paper);
   }
 
   .ps-account-menu > summary {
     display: flex;
     align-items: center;
     gap: .4rem;
-    padding: .4rem .25rem;
-    color: var(--ps-ink);
+    min-height: var(--rc-admin-bar-height);
+    padding: 0 .55rem;
     list-style: none;
+    font-weight: 500;
   }
 
   .ps-account-menu > summary::after {
@@ -167,15 +161,20 @@
     text-overflow: ellipsis;
   }
 
-  .ps-sign-out svg {
-    display: none;
+  .ps-sign-out span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .ps-account-panel {
     position: absolute;
-    inset: calc(100% + .25rem) 1rem auto auto;
+    inset: calc(100% + .25rem) .75rem auto auto;
     z-index: 8;
-    width: min(19rem, 95%);
+    width: min(19rem, 95vw);
     max-height: min(32rem, calc(100dvh - 8rem));
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -183,11 +182,20 @@
     border: 1px solid var(--ps-border);
     border-radius: .6rem;
     background: var(--ps-paper);
-    box-shadow: 0 .5rem 1.5rem rgb(0 0 0 / .12);
+    color: var(--ps-ink);
+    box-shadow: 0 .5rem 1.5rem rgb(0 0 0 / .18);
     display: flex;
     flex-direction: column;
     gap: .7rem;
     overflow-wrap: anywhere;
+  }
+
+  .ps-account-panel :is(a, button, summary) {
+    color: inherit;
+  }
+
+  .ps-account-panel a {
+    color: var(--ps-green);
   }
 
   .ps-skip {
@@ -274,7 +282,7 @@
     max-width: 76rem;
   }
 
-  .ps-frame h1 {
+  .rc-admin-content h1 {
     font-size: clamp(1.45rem, 1.8vw, 1.8rem);
   }
 
@@ -298,13 +306,13 @@
     align-self: flex-start;
   }
 
-  .ps-frame > main.ps-panel {
+  .ps-screen > main.ps-panel {
     width: min(calc(100% - 2 * var(--ps-workspace-gutter)), 70rem);
     margin: clamp(1rem, 2vw, 1.75rem) var(--ps-workspace-gutter);
     overflow-wrap: anywhere;
   }
 
-  .ps-frame > main.ps-panel > h1 {
+  .ps-screen > main.ps-panel > h1 {
     margin-bottom: 1rem;
   }
 
@@ -318,8 +326,37 @@
   }
 }
 
-@media (max-width: 45rem) {
+
+@media (max-width: 47.5rem) {
   .ps-admin {
+    .ps-bar-brand, .rc-admin-layout[data-folded="true"] .ps-bar-brand {
+      width: auto;
+      padding-inline: .25rem;
+    }
+
+    .ps-bar-brand .ps-wordmark, .ps-account-menu bdi {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    .ps-account .ps-desk-language select {
+      max-width: 6.5rem;
+    }
+
+    // Every tool keeps a 44 px target in the 320 px top bar.
+    .rc-admin-bar button:not(.rc-admin-bar-menu), .rc-admin-bar .ps-link-button, .ps-account-menu > summary {
+      min-width: 2.5rem;
+      padding-inline: .4rem;
+    }
+
+    .ps-account {
+      gap: 0;
+      padding-inline-end: .15rem;
+    }
+
     .ps-workspace {
       display: block;
     }
@@ -344,85 +381,6 @@
 
     .ps-sidebar li + li {
       margin-top: 0;
-    }
-
-    .ps-account .ps-desk-language label, .ps-account-menu bdi {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-    }
-
-    .ps-topbar {
-      gap: .25rem;
-      padding: .35rem .6rem;
-    }
-
-    .ps-account, .ps-topbar-tools {
-      gap: .25rem;
-    }
-
-    .ps-view-site span, .ps-sign-out span {
-      display: none;
-    }
-
-    .ps-sign-out svg {
-      display: block;
-    }
-
-    .ps-view-site, .ps-sign-out {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 2.25rem;
-      height: 2.25rem;
-      padding: 0;
-    }
-  }
-}
-
-@media (max-width: 60rem) {
-  .ps-admin {
-    .ps-shell {
-      display: block;
-    }
-
-    .ps-nav {
-      position: static;
-      width: 100%;
-      height: auto;
-      overflow: visible;
-      padding: .55rem .75rem;
-      border-right: 0;
-      border-bottom: 1px solid var(--ps-border);
-    }
-
-    .ps-nav-toggle {
-      display: inline-flex;
-    }
-
-    .ps-nav[data-open="false"] .ps-nav-body {
-      display: none;
-    }
-
-    .ps-nav-body {
-      padding-bottom: .5rem;
-    }
-
-    .ps-nav[data-open="true"] .ps-nav-body {
-      max-height: 68dvh;
-      overflow-y: auto;
-    }
-
-    .ps-nav-body nav {
-      flex-flow: row wrap;
-      gap: .5rem 1rem;
-      align-items: flex-start;
-    }
-
-    .ps-nav-body nav > .ps-nav-group {
-      flex: 1 1 12.5rem;
     }
   }
 }

@@ -21,7 +21,7 @@ interface PublicationEvent {
 }
 
 function eventURL(id: string) {
-  return `/admin/?publication_event=${encodeURIComponent(id)}`;
+  return `/admin/tools/diagnostics?publication_event=${encodeURIComponent(id)}`;
 }
 
 export function PublicationEventLink({id, label = "View publication event"}: {id: string; label?: string}) {

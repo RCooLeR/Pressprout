@@ -1,4 +1,5 @@
-export const aiWritingMessages = {
+import {defineMessages} from "./desk-language-packs";
+export const aiWritingMessages = defineMessages({
   "Compose with AI": "Створити текст за допомогою ШІ",
   "The local model receives your brief and the article language. Pressprout uses the form ID and content type to match its reply to this draft. Your current inputs are not shared.": "Локальна модель отримує ваше завдання та мову матеріалу. Pressprout використовує ідентифікатор форми й тип вмісту, щоб зіставити відповідь із цією чернеткою. Поточний вміст форми не передається.",
   "Composition brief": "Завдання для створення тексту",
@@ -115,7 +116,10 @@ export const aiWritingMessages = {
   "This field changed. Keep your edits or request new suggestions after saving.": "Поле змінилося. Залиште свої зміни або збережіть їх і надішліть новий запит пропозицій.",
   "Keep the rich-text boundary spaces and structural line breaks unchanged.": "Залиште крайові пробіли та структурні розриви рядків у форматованому тексті.",
   "The request could not be completed.": "Не вдалося виконати запит.",
-} as const;
+} as const, {pl: {
+  "The request could not be completed.": "Nie udało się wykonać żądania.",
+  "Title": "Tytuł",
+}});
 
 export type AIWritingMessage = keyof typeof aiWritingMessages;
 export type AIWritingTranslator = (key: AIWritingMessage, values?: Record<string, string | number>) => string;

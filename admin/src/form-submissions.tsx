@@ -2,6 +2,7 @@ import {useCallback, useEffect, useRef, useState} from "react";
 import type {FormEvent} from "react";
 import {api, errorText, writeJSON} from "./api";
 import {useDeskLanguage, useMessages} from "./desk-language";
+import {defineMessages} from "./desk-language-packs";
 
 interface Submission {
   form_key: string;
@@ -24,7 +25,7 @@ const endpoint = "/form-submissions";
 const submissionPath = ({form_key, submission_id}: Submission) =>
   endpoint + "/" + encodeURIComponent(form_key) + "/" + encodeURIComponent(submission_id);
 
-const messages = {
+const messages = defineMessages({
   "Contributions": "Внески читачів",
   "Loading contributions…": "Завантаження внесків…",
   "No contributions yet.": "Внесків ще немає.",
@@ -52,7 +53,14 @@ const messages = {
   "Creating draft…": "Створення чернетки…",
   "Could not create the draft.": "Не вдалося створити чернетку.",
   "Only editors with access across languages can create a draft from a contribution with no language.": "Створити чернетку з внеску без зазначеної мови можуть лише редактори з доступом до всіх мов.",
-};
+}, {pl: {
+  "Contributions": "Zgłoszenia czytelników",
+  "Load more": "Wczytaj więcej",
+  "Title": "Tytuł",
+  "Slug": "Identyfikator w adresie",
+  "Create draft": "Utwórz szkic",
+  "Retry": "Spróbuj ponownie",
+}});
 
 function ReceiptTime({value}: {value: string}) {
   const {locale} = useDeskLanguage();

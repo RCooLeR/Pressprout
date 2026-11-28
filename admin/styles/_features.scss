@@ -1,0 +1,11 @@
+// One line per desk feature. A feature keeps its screen rules in features/_<feature>.scss,
+// nested under .ps-admin, and adds its line here in alphabetical order.
+@use "features/content";
+@use "features/editorial";
+@use "features/media";
+@use "features/menus";
+@use "features/overview";
+@use "features/settings";
+@use "features/taxonomies";
+@use "features/types";
+@use "features/users";

@@ -35,7 +35,7 @@ test("article fields persist native colors, dates, precise instants and code/HTM
     await page.route(origin+"/**",async route=>{
       const request=route.request(),path=new URL(request.url()).pathname;
       const reply=json=>route.fulfill({json});
-      if (path==="/admin/") return route.fulfill({contentType:"text/html",
+      if (/^\/admin\/[^.]*$/.test(path)) return route.fulfill({contentType:"text/html",
         body:'<!doctype html><div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script>'});
       if (path==="/bundle.js") return route.fulfill({contentType:"application/javascript",body:outputFiles[0].text});
       if (path==="/api/v1/session") return reply({username:"author",role:"editor",can_edit:true,can_operate:false,public_origin:"https://public.example"});

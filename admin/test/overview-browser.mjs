@@ -29,7 +29,7 @@ test("the overview summarizes existing desk queues and keeps the theme choice", 
     await context.route(origin + "/**", async route => {
       const request = route.request();
       const {pathname:path, searchParams:query} = new URL(request.url());
-      if (path === "/admin/") return route.fulfill({contentType:"text/html",
+      if (/^\/admin\/[^.]*$/.test(path)) return route.fulfill({contentType:"text/html",
         body:'<!doctype html><html lang="en"><link rel="stylesheet" href="/admin.css"><body class="ps-admin"><div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script></body></html>'});
       if (path === "/admin.css") return route.fulfill({contentType:"text/css", body:css});
       if (path === "/bundle.js") return route.fulfill({contentType:"application/javascript", body:outputFiles[0].text});
@@ -60,7 +60,7 @@ test("the overview summarizes existing desk queues and keeps the theme choice", 
     const button = name => page.getByRole("button", {name, exact:true});
     const nav = page.getByRole("navigation", {name:"Workspace", exact:true});
 
-    await nav.getByRole("button", {name:"Overview", exact:true}).click();
+    await nav.getByRole("link", {name:"Overview", exact:true}).click();
     await page.getByRole("heading", {name:"Overview", exact:true}).waitFor();
     await page.locator(".ps-overview-card strong").filter({hasText:"2+"}).waitFor();
     assert.deepEqual(await page.locator(".ps-overview-card strong").allTextContents(), ["2+", "1", "1"]);
@@ -77,12 +77,12 @@ test("the overview summarizes existing desk queues and keeps the theme choice", 
     assert.match(await page.locator(".ps-overview-upcoming time").textContent(), /9:00/);
 
     await page.locator(".ps-overview-card").filter({hasText:"Mail with unknown outcome"}).click();
-    assert.equal(await nav.getByRole("button", {name:"Mail", exact:true}).getAttribute("aria-current"), "page");
-    await nav.getByRole("button", {name:"Overview", exact:true}).click();
+    assert.equal(await nav.getByRole("link", {name:"Mail", exact:true}).getAttribute("aria-current"), "page");
+    await nav.getByRole("link", {name:"Overview", exact:true}).click();
     await rows.nth(0).getByRole("button").click();
     await page.getByRole("heading", {name:"Edit article", exact:true}).waitFor();
     assert.equal(await page.getByLabel("Title", {exact:true}).inputValue(), "Live with edits");
-    assert.equal(await nav.getByRole("button", {name:"Articles", exact:true}).getAttribute("aria-current"), "page");
+    assert.equal(await nav.getByRole("link", {name:"All articles", exact:true}).getAttribute("aria-current"), "page");
 
     await button("Switch to dark theme").click();
     assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), "dark");
@@ -94,7 +94,7 @@ test("the overview summarizes existing desk queues and keeps the theme choice", 
     operate = false;
     requests.length = 0;
     await page.reload();
-    await nav.getByRole("button", {name:"Overview", exact:true}).click();
+    await nav.getByRole("link", {name:"Overview", exact:true}).click();
     await page.locator(".ps-overview-card strong").filter({hasText:"2+"}).waitFor();
     assert.equal(await page.locator(".ps-overview-card").count(), 2);
     assert.equal(requests.some(item => item.path === "/api/v1/mail"), false);

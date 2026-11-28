@@ -1,6 +1,6 @@
 import {createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useState} from "react";
 import type {ReactNode} from "react";
-import {deskLanguagePacks, deskLocales, fillDeskMessage, pickDeskLocale} from "./desk-language-packs";
+import {catalogTranslation, deskLanguagePacks, deskLocales, fillDeskMessage, pickDeskLocale} from "./desk-language-packs";
 import type {DeskLocale} from "./desk-language-packs";
 
 export type {DeskLocale} from "./desk-language-packs";
@@ -70,9 +70,7 @@ export function useDeskLanguage() { return useContext(LanguageContext); }
 type MessageCatalog = Readonly<Record<string, string>>;
 type MessageValues = Readonly<Record<string, string | number>>;
 export function translateMessage<C extends MessageCatalog>(locale: DeskLocale, catalog: C, key: Extract<keyof C, string>, values?: MessageValues): string {
-  const pack = deskLanguagePacks[locale];
-  const messages = "messages" in pack ? pack.messages : undefined;
-  const template = locale === "uk" ? catalog[key] : messages && Object.hasOwn(messages,key) ? messages[key] : key;
+  const template = locale === "uk" ? catalog[key] : locale === "en" ? key : catalogTranslation(locale, catalog, key) ?? key;
   return fillDeskMessage(template,values);
 }
 

@@ -1,4 +1,5 @@
-export const typeToolsMessages = {
+import {defineMessages} from "./desk-language-packs";
+export const typeToolsMessages = defineMessages({
   "Export active schema": "Експортувати активну схему",
   "Register a content type": "Зареєструвати тип вмісту",
   "Type label": "Назва типу",
@@ -40,7 +41,12 @@ export const typeToolsMessages = {
   "The service is temporarily unavailable.": "Сервіс тимчасово недоступний.",
   "The request could not be completed.": "Не вдалося виконати запит.",
   "API error ({status}).": "Помилка API ({status}).",
-};
+}, {pl: {
+  "The service is temporarily unavailable.": "Usługa jest chwilowo niedostępna.",
+  "The request could not be completed.": "Nie udało się wykonać żądania.",
+  "This version has changed. Reload it before saving again.": "Ta wersja została zmieniona. Wczytaj ją ponownie, zanim zapiszesz.",
+  "The submitted content is invalid.": "Przesłane dane są nieprawidłowe.",
+}});
 
 export type TypeToolsMessage = keyof typeof typeToolsMessages;
 

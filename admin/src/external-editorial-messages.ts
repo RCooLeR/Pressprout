@@ -1,4 +1,5 @@
-export const externalEditorialMessages = {
+import {defineMessages} from "./desk-language-packs";
+export const externalEditorialMessages = defineMessages({
   "External editorial client": "Зовнішній редакційний клієнт",
   "Saved title and paragraph excerpts": "Збережений заголовок і уривки абзаців",
   "Saved search description": "Збережений опис для пошуку",
@@ -65,7 +66,11 @@ export const externalEditorialMessages = {
   "The cover image changed in your working draft.": "Обкладинка змінилася у вашій робочій чернетці.",
   "The proposed image is unavailable as a cover.": "Запропоноване зображення недоступне як обкладинка.",
   "The request could not be completed.": "Не вдалося виконати запит.",
-};
+}, {pl: {
+  "The request could not be completed.": "Nie udało się wykonać żądania.",
+  "Paragraph": "Akapit",
+  "Search description": "Opis w wyszukiwarce",
+}});
 
 export type ExternalEditorialMessage = keyof typeof externalEditorialMessages;
 

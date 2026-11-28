@@ -5,8 +5,9 @@ import {useDeskLanguage, useMessages} from "./desk-language";
 import {parseFieldValues} from "./field-permissions";
 import type {FieldValue} from "./field-permissions";
 import {FieldsEditor} from "./fields";
+import {defineMessages} from "./desk-language-packs";
 
-const messages = {
+const messages = defineMessages({
   "Site options":"Параметри сайту",
   "Options pages":"Сторінки параметрів",
   "Loading options pages…":"Завантаження сторінок параметрів…",
@@ -32,7 +33,11 @@ const messages = {
   "Keep my edits":"Залишити мої правки",
   "Use saved options":"Використати збережені параметри",
   "Leave this options edition without saving your changes?":"Залишити цю мовну версію параметрів без збереження змін?",
-} as const;
+} as const, {pl: {
+  "Site options": "Opcje witryny",
+  "Keep my edits": "Zachowaj moje zmiany",
+  "Retry": "Spróbuj ponownie",
+}});
 
 const termMessages = {
   "Field groups":"Групи полів",

@@ -4,6 +4,7 @@ import {fileURLToPath} from "node:url";
 import test from "node:test";
 import {build} from "esbuild";
 import {chromium} from "playwright";
+import {openMenuEntry} from "./desk-menu.mjs";
 
 test("contribution review paginates privately and hands draft creation to the article editor", {timeout:60_000}, async () => {
   const {outputFiles} = await build({entryPoints:[fileURLToPath(new URL("../src/main.tsx", import.meta.url))],
@@ -31,7 +32,7 @@ test("contribution review paginates privately and hands draft creation to the ar
       const url = new URL(request.url());
       const path = url.pathname;
       const account = request.headers()["x-fixture-account"];
-      if (path === "/admin/") return route.fulfill({contentType:"text/html",
+      if (/^\/admin\/[^.]*$/.test(path)) return route.fulfill({contentType:"text/html",
         body:'<div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script>'});
       if (path === "/bundle.js") return route.fulfill({contentType:"application/javascript", body:outputFiles[0].text});
       if (path === "/api/v1/session") return route.fulfill({json:{username:"fixture", role:"fixture",
@@ -74,7 +75,7 @@ test("contribution review paginates privately and hands draft creation to the ar
     assert.equal(await button(unrelated, "Contributions").count(), 0);
     assert.deepEqual(listReads, []);
 
-    await button(reviewer, "Contributions").click();
+    await openMenuEntry(reviewer, "Contributions");
     await reviewer.getByRole("button", {name:/pinned/}).click();
     await reviewer.getByRole("alert").filter({hasText:"Temporary failure."}).waitFor();
     await button(reviewer, "Retry").click();
@@ -82,7 +83,7 @@ test("contribution review paginates privately and hands draft creation to the ar
     assert.equal(await reviewer.locator("img").count(), 0);
     assert.equal(await button(reviewer, "Create draft").count(), 0);
 
-    await button(editor, "Contributions").click();
+    await openMenuEntry(editor, "Contributions");
     await button(editor, "Load more").click();
     await editor.getByRole("button", {name:/legacy/}).click();
     await heading(editor, "Contribution details").waitFor();
@@ -102,7 +103,7 @@ test("contribution review paginates privately and hands draft creation to the ar
     assert.equal(await editor.getByRole("textbox", {name:"Назва", exact:true}).inputValue(), article.title);
     const body = {title:article.title, slug:article.slug, locale:article.locale};
     assert.deepEqual(draftWrites, [{method:"POST", body}, {method:"POST", body}]);
-    await button(editor, "Внески читачів").click();
+    await openMenuEntry(editor, "Внески читачів");
     await button(editor, "Завантажити ще").click();
     await editor.getByRole("button", {name:/legacy/}).click();
     await button(editor, "Відкрити статтю").click();
