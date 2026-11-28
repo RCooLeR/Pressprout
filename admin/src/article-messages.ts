@@ -2,7 +2,6 @@ import {defineMessages} from "./desk-language-packs";
 export const articleMessages = defineMessages({
   "Language": "Мова",
   "Publishing settings": "Налаштування публікації",
-  "Scheduling settings": "Налаштувати розклад",
   "Edit article": "Редагувати статтю",
   "All articles": "Усі статті",
   "Permalink": "Постійне посилання",

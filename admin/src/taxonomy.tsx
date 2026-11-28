@@ -4,20 +4,29 @@ import {api, errorText} from "./api";
 import {useMessages} from "./desk-language";
 import {taxonomyMessages} from "./taxonomy-messages";
 import {suggestTermSlug} from "./taxonomy-values";
+import {defaultTermOrder, orderTerms} from "./features/taxonomies/term-tree";
+import {TreeSelect} from "./features/taxonomies/ui/tree-select";
 
 type Kind = "category" | "tag";
-interface Term {term_id: string; kind: Kind; label: string; slug?: string;}
+interface Term {term_id: string; kind: Kind; label: string; slug?: string; parent_id?: string;}
 interface TermPage {items: Term[]; next?: string;}
 interface SelectorProps {
   locale: string; value: string; disabled: boolean; change: (value: string) => void; kind?: Kind; canCreate?: boolean;
 }
 
-export function TaxonomySelector(props: SelectorProps) {
-  if (props.kind) return <MappingSelector key={`${props.locale}/${props.kind}`} {...props} kind={props.kind}/>;
-  return <div className="ps-article-taxonomies">
-    <CategorySelector key={`${props.locale}/category`} {...props}/>
-    <TagSelector key={`${props.locale}/tag`} {...props}/>
-  </div>;
+/** A single-term picker for one taxonomy (WordPress import mappings). */
+export function TaxonomySelector(props: SelectorProps & {kind: Kind}) {
+  return <MappingSelector key={`${props.locale}/${props.kind}`} {...props}/>;
+}
+
+/** The article's Categories box: the category tree as checkboxes, and a new category with its parent. */
+export function CategoryBox(props: SelectorProps) {
+  return <CategorySelector key={`${props.locale}/category`} {...props}/>;
+}
+
+/** The article's Tags box: names separated by commas, assigned tags as removable chips. */
+export function TagBox(props: SelectorProps) {
+  return <TagSelector key={`${props.locale}/tag`} {...props}/>;
 }
 
 function useTerms({locale, value, disabled, change, kind, canCreate = false, single = false}: SelectorProps & {kind: Kind; single?: boolean}) {
@@ -31,6 +40,7 @@ function useTerms({locale, value, disabled, change, kind, canCreate = false, sin
   const [creating, setCreating] = useState(false);
   const [label, setLabel] = useState("");
   const [slug, setSlug] = useState("");
+  const [parent, setParent] = useState("");
   const [adding, setAdding] = useState(false);
   const request = useRef<AbortController | null>(null);
   const currentLocale = useRef(locale);
@@ -45,7 +55,9 @@ function useTerms({locale, value, disabled, change, kind, canCreate = false, sin
   const query = (isTags ? label : search).trim().toLocaleLowerCase();
   const matches = known.filter(term => term.label.toLocaleLowerCase().includes(query));
 
-  const resolveAll = !!query || isTags && selected.size > 0;
+  // A category tree needs every category: a parent may be on a later page.
+  const tree = kind === "category" && !single;
+  const resolveAll = !!query || isTags && selected.size > 0 || tree;
   const resolveAllRef = useRef(resolveAll);
   resolveAllRef.current = resolveAll;
 
@@ -95,11 +107,13 @@ function useTerms({locale, value, disabled, change, kind, canCreate = false, sin
     if (disabled || adding || !canCreate || !label.trim()) return;
     setAdding(true); setProblem("");
     try {
-      const term = await api<Term>("/taxonomy/terms", "POST", {locale, kind, label:label.trim(), slug:encodeURIComponent(slug.trim() || suggestTermSlug(label))});
+      const term = await api<Term>("/taxonomy/terms", "POST", {locale, kind, label:label.trim(), slug:encodeURIComponent(slug.trim() || suggestTermSlug(label)),
+        ...(tree && parent ? {parent_id:parent} : {})});
       if (currentLocale.current !== locale) return;
-      setPage(previous => ({...previous, items:[...previous.items.filter(item => item.term_id !== term.term_id),term]}));
-      toggle(term.term_id,true);
-      setCreating(false); setLabel(""); setSlug(""); setSearch("");
+      const created = {...term, parent_id:term.parent_id ?? (tree && parent ? parent : undefined)};
+      setPage(previous => ({...previous, items:[...previous.items.filter(item => item.term_id !== created.term_id),created]}));
+      toggle(created.term_id,true);
+      setCreating(false); setLabel(""); setSlug(""); setParent(""); setSearch("");
     } catch (error) {if (currentLocale.current === locale) setProblem(errorText(error));}
     finally {setAdding(false);}
   }
@@ -108,15 +122,15 @@ function useTerms({locale, value, disabled, change, kind, canCreate = false, sin
     setPage(previous => ({...previous,items:[...previous.items.filter(item => item.term_id !== term.term_id),term]}));
   }
 
-  return {t,kind,locale,disabled,canCreate,single,expanded,setExpanded,page,loading,problem,search,setSearch,
-    creating,setCreating,label,setLabel,slug,setSlug,adding,known,assigned,query,matches,selected,toggle,create,remember,load};
+  return {t,kind,locale,disabled,canCreate,single,tree,expanded,setExpanded,page,loading,problem,search,setSearch,
+    creating,setCreating,label,setLabel,slug,setSlug,parent,setParent,adding,known,assigned,query,matches,selected,toggle,create,remember,load};
 }
 
 type TermController = ReturnType<typeof useTerms>;
 
 function CategorySelector(props: SelectorProps) {
   const terms = useTerms({...props,kind:"category"});
-  return <TaxonomyPanel terms={terms} title={terms.t("Categories")}>
+  return <TaxonomyPanel terms={terms} title={terms.t("Categories")} bare>
     <CategoryChecklist terms={terms}/>
     <TermCreation terms={terms}/>
   </TaxonomyPanel>;
@@ -163,7 +177,7 @@ function TagSelector(props: SelectorProps) {
       }
     } finally {submitting.current = false;setAdding(false);}
   }
-  return <TaxonomyPanel terms={terms} title={t("Tags")}>
+  return <TaxonomyPanel terms={terms} title={t("Tags")} bare>
     <div className="ps-tag-entry">
       <label><span className="visually-hidden">{t("Tag name")}</span><input className="form-control" value={label} aria-describedby={helpID} disabled={disabled || adding}
         onChange={event => {setLabel(event.target.value);setBatchProblem("");}} onKeyDown={event => {if (event.key === "Enter" && !event.nativeEvent.isComposing) {event.preventDefault(); void addTag();}}}/></label>
@@ -191,35 +205,44 @@ function MappingSelector(props: SelectorProps & {kind: Kind}) {
 }
 
 function CategoryChecklist({terms}: {terms: TermController}) {
-  const {t,kind,search,setSearch,disabled,adding,matches,selected,toggle} = terms;
+  const {t,kind,locale,tree,search,setSearch,disabled,adding,matches,query,selected,toggle} = terms;
+  // The tree reads as in the familiar category box: children under their parent. A search lists matches flat.
+  const rows = tree && !query ? orderTerms(matches.map(term => ({...term, slug:term.slug ?? ""})), defaultTermOrder, locale, true)
+    : matches.map(term => ({term, depth:0}));
   return <>
     <label>{t("Find terms")}<input className="form-control" type="search" value={search} onChange={event => setSearch(event.target.value)}/></label>
     <fieldset disabled={disabled || adding}>
       <legend className="visually-hidden">{kind === "category" ? t("Categories") : t("Tags")}</legend>
-      <div className="ps-taxonomy-options">{matches.map(term => <label className="ps-checkbox" key={term.term_id}>
-        <input type="checkbox" checked={selected.has(term.term_id)} onChange={event => toggle(term.term_id,event.target.checked)}/>{term.label}
-      </label>)}</div>
+      <div className={tree ? "ps-taxonomy-options ps-category-tree" : "ps-taxonomy-options"}>{rows.map(({term, depth}) =>
+        <label className="ps-checkbox" key={term.term_id} data-depth={depth || undefined}
+          style={depth ? {paddingInlineStart:`${depth * 1.25}rem`} : undefined}>
+          <input type="checkbox" checked={selected.has(term.term_id)} onChange={event => toggle(term.term_id,event.target.checked)}/>{term.label}
+        </label>)}</div>
     </fieldset>
   </>;
 }
 
 function TermCreation({terms}: {terms: TermController}) {
-  const {t,kind,canCreate,creating,setCreating,disabled,adding,label,setLabel,slug,setSlug,create} = terms;
+  const {t,kind,locale,tree,known,canCreate,creating,setCreating,disabled,adding,label,setLabel,slug,setSlug,parent,setParent,create} = terms;
   if (!canCreate) return null;
   if (!creating) return <button type="button" className="ps-add-category" disabled={disabled || adding} onClick={() => setCreating(true)}>{t(kind === "category" ? "Add new category" : "Add new term")}</button>;
   return <fieldset disabled={disabled || adding} className="ps-term-create">
     <legend>{t(kind === "category" ? "New category" : "New term")}</legend>
     <label>{t("Label")}<input className="form-control" value={label} onChange={event => setLabel(event.target.value)}/></label>
     <label>{t("Archive slug")}<input className="form-control" value={slug || suggestTermSlug(label)} onChange={event => setSlug(event.target.value)}/></label>
+    {tree && <label>{t("Parent category")}<TreeSelect className="form-select" aria-label={t("Parent category")} value={parent} noneLabel={t("None (top level)")} onChange={setParent}
+      options={orderTerms(known.map(term => ({...term, slug:term.slug ?? ""})), defaultTermOrder, locale, true)
+        .map(({term, depth}) => ({value:term.term_id, label:term.label, depth}))}/></label>}
     <div className="ps-actions"><button type="button" className="ps-primary" disabled={!label.trim()} onClick={() => void create()}>{adding ? t("Creating…") : t("Create and select")}</button>
       <button type="button" onClick={() => setCreating(false)}>{t("Cancel")}</button></div>
   </fieldset>;
 }
 
-function TaxonomyPanel({terms,title,children}: {terms: TermController;title: string;children: ReactNode}) {
+function TaxonomyPanel({terms,title,children,bare = false}: {terms: TermController;title: string;children: ReactNode;
+  /** Inside a postbox, which carries the title and the collapse control. */
+  bare?: boolean}) {
   const {t,kind,locale,expanded,setExpanded,problem,loading,known,matches,query,page,load} = terms;
-  return <details open={expanded} className={`ps-taxonomy-selector ps-taxonomy-${kind}`} onToggle={event => setExpanded(event.currentTarget.open)}>
-    <summary>{title}</summary>
+  const content = <>
     {expanded && !locale && <p>{t("Choose the article locale to see its terms.")}</p>}
     {expanded && locale && <div className="ps-taxonomy-picker">
       {children}
@@ -230,5 +253,10 @@ function TaxonomyPanel({terms,title,children}: {terms: TermController;title: str
       {problem && <button type="button" disabled={loading} onClick={() => void load().catch(() => {})}>{t("Retry loading terms")}</button>}
       {page.next && <button type="button" disabled={loading} onClick={() => void load(page.next).catch(() => {})}>{t("Load more terms")}</button>}
     </div>}
+  </>;
+  if (bare) return <div className={`ps-taxonomy-selector ps-taxonomy-${kind}`}>{content}</div>;
+  return <details open={expanded} className={`ps-taxonomy-selector ps-taxonomy-${kind}`} onToggle={event => setExpanded(event.currentTarget.open)}>
+    <summary>{title}</summary>
+    {content}
   </details>;
 }
