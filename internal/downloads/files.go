@@ -129,8 +129,21 @@ func writeStagedBlob(ctx context.Context, root *os.Root, expected string, write 
 	}
 	// A hard link publishes the complete blob atomically and cannot overwrite
 	// an existing immutable version, including during concurrent imports.
-	if err = root.Link(stage, blob.Checksum); errors.Is(err, os.ErrExist) {
-		err = verifyExistingBlob(ctx, root, blob.Checksum, blob.Size)
+	for attempt := 0; ; attempt++ {
+		if err = root.Link(stage, blob.Checksum); errors.Is(err, os.ErrExist) {
+			err = verifyExistingBlob(ctx, root, blob.Checksum, blob.Size)
+			if err == nil {
+				// A reused blob is about to be referenced again: a fresh file
+				// time keeps the media prune away for its grace period.
+				now := time.Now()
+				err = root.Chtimes(blob.Checksum, now, now)
+			}
+			if errors.Is(err, os.ErrNotExist) && attempt == 0 {
+				// The media prune took the old copy meanwhile; install ours.
+				continue
+			}
+		}
+		break
 	}
 	if err != nil {
 		return storage.PrivateFileVersion{}, err

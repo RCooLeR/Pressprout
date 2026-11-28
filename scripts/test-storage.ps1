@@ -98,6 +98,7 @@ $httpBin = Join-Path $buildDir 'httpapi.test'
 $importBin = Join-Path $buildDir 'importer.test'
 $moduleBin = Join-Path $buildDir 'resourcetools.test'
 $mailBin = Join-Path $buildDir 'mail.test'
+$downloadsBin = Join-Path $buildDir 'downloads.test'
 $workerBin = Join-Path $buildDir 'pressprout-worker'
 $priorLoader = Join-Path $buildDir 'prior-ld.so'
 $priorLibc = Join-Path $buildDir 'libc.so.6'
@@ -285,6 +286,8 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'Importer test build failed.' }
         go test -c -o $moduleBin ./internal/modules/resourcetools
         if ($LASTEXITCODE -ne 0) { throw 'Resource Tools test build failed.' }
+        go test -c -o $downloadsBin ./internal/downloads
+        if ($LASTEXITCODE -ne 0) { throw 'Downloads test build failed.' }
         if ($Engine -contains 'postgres') {
             go test -c -o $mailBin ./internal/mail
             if ($LASTEXITCODE -ne 0) { throw 'Mail worker test build failed.' }
@@ -373,6 +376,10 @@ try {
                 if ($LASTEXITCODE -ne 0) { throw 'Could not prepare HTTP test binary.' }
             }
             if ($fullRun) {
+                docker cp $downloadsBin "${containerID}:/tmp/downloads.test"
+                if ($LASTEXITCODE -ne 0) { throw 'Could not copy downloads test binary.' }
+                docker exec $containerID chmod 755 /tmp/downloads.test
+                if ($LASTEXITCODE -ne 0) { throw 'Could not prepare downloads test binary.' }
                 docker cp $workerBin "${containerID}:/tmp/pressprout-worker"
                 if ($LASTEXITCODE -ne 0) { throw 'Could not copy worker CLI.' }
                 docker exec $containerID chmod 755 /tmp/pressprout-worker
@@ -501,6 +508,10 @@ try {
                     Invoke-ManagedDatabaseContract httpapi.test TestTypeFieldsHTTPContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestDownloadDeskHTTPContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestSecurityHTTPContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestContentPurgeContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestPrivateBlobReleaseContract -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestLifecycleHTTPContract -Required
+                    Invoke-ManagedDatabaseContract downloads.test TestMediaPruneContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestPatternRedirectContract -Required
                     Invoke-ManagedDatabaseContract app.test TestPatternRedirectHTTPAndCLIContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestPatternRedirectMigrationContract -Required

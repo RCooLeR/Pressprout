@@ -37,6 +37,10 @@ type Snapshot struct {
 	TermIDs         []uuid.UUID
 	CreatedAt       time.Time
 	Attribution     WordPressAttribution
+	// DroppedTermIDs lists terms a restored revision named that no longer
+	// have a localization in the article's language; the restore leaves
+	// them out instead of failing.
+	DroppedTermIDs []uuid.UUID `json:"dropped_term_ids,omitempty"`
 }
 type CreateDraftInput struct {
 	SiteID                 uuid.UUID         `json:"site_id"`

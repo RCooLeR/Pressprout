@@ -2014,7 +2014,7 @@
       "post": {
         "operationId": "restoreRevision",
         "summary": "Restore the selected revision as a new draft",
-        "description": "The new draft uses the retained revision's layout selection.",
+        "description": "The new draft uses the retained revision's layout selection. Terms deleted in the article's language since that revision are left out and listed in dropped_term_ids.",
         "parameters": [
           {
             "$ref": "#/components/parameters/origin"
@@ -2230,18 +2230,35 @@
       "delete": {
         "operationId": "deleteTaxonomyTermLocalization",
         "summary": "Delete one localization of a term",
-        "description": "Requires a site-wide operator grant. Removes the localization's label, slug, description, archive addresses and term field values. A term that a current article revision (draft or published) or a menu in that locale uses is refused with the taxonomy-term-in-use problem type and the counts. Earlier revisions keep their assignments. Deleting the last localization moves the term's children to its parent.",
+        "description": "Requires a site-wide operator grant. Works like deleting a term in WordPress: every article in the locale whose current draft or published revision has the term gets new revisions without it (a live article's copy is republished at its address and visibility), and menu entries that link to the term's archive are removed with an audited menu version; a removed entry's children move up. Earlier revisions keep the term. Then the localization's label, slug, description, archive addresses and term field values go. Deleting the last localization moves the term's children to its parent. If an article cannot be rewritten, the localization stays and the taxonomy-term-in-use problem reports what still uses it and what already changed; repeating the request continues.",
         "parameters": [
           {"$ref":"#/components/parameters/origin"},
           {"name":"locale","in":"query","required":true,"schema":{"type":"string"},"description":"Locale of the localization to delete."}
         ],
         "responses": {
-          "204":{"description":"Deleted"},
+          "200":{"description":"Deleted, with what changed","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TaxonomyTermDeletion"}}}},
           "404":{"$ref":"#/components/responses/Problem"},
-          "409":{"description":"The term is in use in this locale.","content":{"application/problem+json":{"schema":{"allOf":[
+          "409":{"description":"Some articles could not be updated without the term.","content":{"application/problem+json":{"schema":{"allOf":[
             {"$ref":"#/components/schemas/Problem"},
-            {"properties":{"articles":{"type":"integer","description":"Articles in the locale whose draft or published revision has the term."},"menus":{"type":"integer","description":"Menus in the locale that link to the term."}},"required":["articles","menus"]}
+            {"properties":{"articles":{"type":"integer","description":"Articles in the locale whose draft or published revision still has the term."},"menus":{"type":"integer","description":"Menus in the locale that still link to the term."},"changed":{"$ref":"#/components/schemas/TaxonomyTermDeletion"}},"required":["articles","menus","changed"]}
           ]}}}},
+          "default":{"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/taxonomy/terms/{id}/usage": {
+      "parameters": [
+        {"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}
+      ],
+      "get": {
+        "operationId": "taxonomyTermUsage",
+        "summary": "Count what deleting one localization of a term changes",
+        "description": "Requires a site-wide operator grant. For the confirmation before deleting: articles in the locale whose current draft or published revision has the term, how many of them are live, and the menus and menu entries that link to the term's archive.",
+        "parameters": [
+          {"name":"locale","in":"query","required":true,"schema":{"type":"string"},"description":"Locale of the localization."}
+        ],
+        "responses": {
+          "200":{"description":"Usage counts","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TaxonomyTermUsage"}}}},
           "default":{"$ref":"#/components/responses/Problem"}
         }
       }
@@ -4893,6 +4910,23 @@
             "$ref": "#/components/responses/Problem"
           }
         }
+      },
+      "delete": {
+        "operationId": "purgeArticle",
+        "summary": "Delete a trashed article permanently",
+        "description": "Requires a site-wide operator grant; accounts that cannot manage Trash get 404 for a trashed article. The article must be in Trash (otherwise the content-not-trashed problem). Removes the article with every revision, term assignment, field and search projection, media and article reference, schedule, review, discussion, redirect and route, worker event and module projection in one transaction. Menu entries that link to it are removed with an audited menu version; download packages pinned to it are revoked and unpinned; form receipts, quality policies, translation groups and the posts page setting stop naming it. A purge record keeps its identity, type, language, provenance, counts and times, never its content. A reusable section that current revisions of other articles embed, or an article whose worker delivery is leased right now, is refused with the content-purge-blocked problem.",
+        "parameters": [
+          {"$ref": "#/components/parameters/origin"},
+          {"$ref": "#/components/parameters/ifMatch"}
+        ],
+        "responses": {
+          "200": {"description":"The purge record","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ContentPurge"}}}},
+          "409": {"description":"Not in Trash, or blocked.","content":{"application/problem+json":{"schema":{"allOf":[
+            {"$ref":"#/components/schemas/Problem"},
+            {"properties":{"sections":{"type":"integer","description":"Other articles whose current draft or published revision embeds this section."},"leased_deliveries":{"type":"integer","description":"Worker deliveries of the article's events held right now."}}}
+          ]}}}},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
       }
     },
     "/content/{id}/trash": {
@@ -7195,6 +7229,48 @@
           "published_at": {"type":"string","format":"date-time"}
         }
       },
+      "ContentPurge": {
+        "type": "object",
+        "description": "Record kept after an article is deleted permanently. It holds no title, slug, body or field value.",
+        "properties": {
+          "content_id": {"type":"string","format":"uuid"},
+          "type_id": {"type":"string","format":"uuid"},
+          "locale": {"type":"string"},
+          "translation_group_id": {"type":"string","format":"uuid"},
+          "owner_id": {"type":"string","format":"uuid"},
+          "actor_id": {"type":"string","format":"uuid"},
+          "revisions": {"type":"integer","description":"Revisions the article had."},
+          "publication_generation": {"type":"integer"},
+          "audit_entries": {"type":"integer","description":"Publication audit entries removed with it."},
+          "first_revision_at": {"type":"string","format":"date-time"},
+          "wordpress_source_key": {"type":"string","description":"WordPress import source, when the article came from one."},
+          "wordpress_external_id": {"type":"integer"},
+          "purged_at": {"type":"string","format":"date-time"},
+          "menu_items": {"type":"integer","description":"Menu entries removed with the article."},
+          "revoked_packages": {"type":"integer","description":"Download packages pinned to the article, now revoked and unpinned."}
+        },
+        "required": ["content_id","type_id","locale","translation_group_id","owner_id","actor_id","revisions","publication_generation","audit_entries","purged_at","menu_items","revoked_packages"]
+      },
+      "TaxonomyTermUsage": {
+        "type": "object",
+        "properties": {
+          "articles": {"type":"integer","description":"Articles in the locale whose current draft or published revision has the term; each gets new revisions without it."},
+          "published": {"type":"integer","description":"Of those, articles whose live revision has the term."},
+          "menus": {"type":"integer"},
+          "menu_items": {"type":"integer"}
+        },
+        "required": ["articles","published","menus","menu_items"]
+      },
+      "TaxonomyTermDeletion": {
+        "type": "object",
+        "properties": {
+          "articles": {"type":"integer","description":"Articles that got new revisions without the term."},
+          "published": {"type":"integer","description":"Of those, articles whose live revision was replaced."},
+          "menu_items": {"type":"integer","description":"Menu entries removed."},
+          "menus": {"type":"integer","description":"Menus they were in."}
+        },
+        "required": ["articles","published","menu_items","menus"]
+      },
       "Article": {
         "type": "object",
         "properties": {
@@ -7203,6 +7279,7 @@
             "$ref": "#/components/schemas/ModuleOverrides"
           },
           "wordpress_attribution": {"$ref":"#/components/schemas/WordPressAttribution"},
+          "dropped_term_ids": {"type":"array","items":{"type":"string","format":"uuid"},"readOnly":true,"description":"Only in a revision restore: terms the restored revision named that no longer have a localization in the article's language. The new draft leaves them out."},
           "trashed": {"type":"boolean","default":false},
           "content_id": {
             "type": "string",

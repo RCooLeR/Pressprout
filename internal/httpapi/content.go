@@ -25,6 +25,7 @@ type article struct {
 	LayoutKey              string                       `json:"layout_key"`
 	FeaturedImageVersionID *uuid.UUID                   `json:"featured_image_version_id,omitempty"`
 	ModuleOverrides        map[string]int64             `json:"module_overrides,omitempty"`
+	DroppedTermIDs         []uuid.UUID                  `json:"dropped_term_ids,omitempty"`
 }
 
 type draft struct {
@@ -45,7 +46,7 @@ type draftFields struct {
 func view(status storage.ContentStatus, snap storage.Snapshot) article {
 	result := article{ContentStatus: status, Title: snap.Title, Slug: snap.Slug, Body: snap.Body,
 		Values: snap.Values, SchemaVersion: snap.SchemaVersion, TermIDs: snap.TermIDs, LayoutKey: snap.LayoutKey,
-		FeaturedImageVersionID: snap.FeaturedImageVersionID, WordPressAttribution: snap.Attribution, ModuleOverrides: snap.ModuleOverrides}
+		FeaturedImageVersionID: snap.FeaturedImageVersionID, WordPressAttribution: snap.Attribution, ModuleOverrides: snap.ModuleOverrides, DroppedTermIDs: snap.DroppedTermIDs}
 	if snap.SharedEditionID != uuid.Nil {
 		result.SharedEditionID = &snap.SharedEditionID
 	}

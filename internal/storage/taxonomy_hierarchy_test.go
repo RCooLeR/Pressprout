@@ -150,19 +150,21 @@ func testTaxonomyHierarchy(t *testing.T, ctx context.Context, store *Store, engi
 		t.Fatalf("tag count %d", got)
 	}
 
-	// Deleting: a localization used by a current revision or a menu stays.
-	var inUse *TaxonomyTermInUse
-	if err := store.DeleteTaxonomyLocalization(ctx, contractSite, seeds.ID, "en"); !errors.As(err, &inUse) || inUse.Articles != 2 || inUse.Menus != 0 {
-		t.Fatalf("deleting a used term returned %v (%+v)", err, inUse)
+	// Deleting works like WordPress: the confirmation counts what changes.
+	usage, err := store.TaxonomyTermUsage(ctx, contractSite, seeds.ID, "en")
+	if err != nil || usage != (TaxonomyTermUsage{Articles: 2, Published: 1}) {
+		t.Fatalf("usage before deletion returned %+v, %v", usage, err)
 	}
-	if !errors.Is(store.DeleteTaxonomyLocalization(ctx, contractSite, seeds.ID, "pl"), ErrNotFound) ||
-		!errors.Is(store.DeleteTaxonomyLocalization(ctx, uuid.New(), seeds.ID, "en"), ErrNotFound) {
-		t.Fatal("deleting a missing localization did not report not found")
+	if _, err := store.DeleteTaxonomyLocalization(ctx, contractSite, contractActor, seeds.ID, "pl"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("deleting a missing localization returned %v", err)
+	}
+	if _, err := store.DeleteTaxonomyLocalization(ctx, uuid.New(), contractActor, seeds.ID, "en"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("deleting another site's localization returned %v", err)
 	}
 	// The uk localization is unused: deleting it frees its address and keeps
 	// the English term, its hierarchy and its children.
-	if err := store.DeleteTaxonomyLocalization(ctx, contractSite, seeds.ID, "uk"); err != nil {
-		t.Fatal(err)
+	if deleted, err := store.DeleteTaxonomyLocalization(ctx, contractSite, contractActor, seeds.ID, "uk"); err != nil || deleted != (TaxonomyTermDeletion{}) {
+		t.Fatalf("deleting an unused localization returned %+v, %v", deleted, err)
 	}
 	if _, err := store.RegisterTaxonomyTerm(ctx, TaxonomyTermInput{SiteID: contractSite, Kind: "category", Locale: "uk",
 		Label: "Інше насіння", Slug: "h-насіння"}); err != nil {
@@ -174,23 +176,34 @@ func testTaxonomyHierarchy(t *testing.T, ctx context.Context, store *Store, engi
 	if list("en", "category")[seeds.ID].ParentID != garden.ID {
 		t.Fatal("deleting one localization changed the shared parent")
 	}
-	// Removing the term from the current revisions allows deletion; earlier
-	// revisions keep their assignment, so the logical term stays hidden.
-	save := func(snap Snapshot, version int64, terms []uuid.UUID) Snapshot {
-		t.Helper()
-		next, err := store.SaveDraft(ctx, SaveDraftInput{ContentID: snap.ContentID, TypeID: contractType, EditorID: contractActor,
-			ExpectedVersion: version, Title: "Hierarchy fixture", Slug: "hierarchy", Body: []byte(`[]`), TermIDs: terms})
-		if err != nil {
-			t.Fatal(err)
-		}
-		return next
+	// The English localization is used by a live article and a draft. Each
+	// gets a new revision without it; the live one replaces the publication.
+	deleted, err := store.DeleteTaxonomyLocalization(ctx, contractSite, contractActor, seeds.ID, "en")
+	if err != nil || deleted != (TaxonomyTermDeletion{Articles: 2, Published: 1}) {
+		t.Fatalf("deleting a used localization returned %+v, %v", deleted, err)
 	}
-	// Publishing advanced the article's version.
-	cleared := save(published, published.Version+1, []uuid.UUID{tag.ID})
-	publish(cleared, "/en/hierarchy-published")
-	save(unpublished, unpublished.Version, []uuid.UUID{})
-	if err := store.DeleteTaxonomyLocalization(ctx, contractSite, seeds.ID, "en"); err != nil {
-		t.Fatalf("deleting an unused localization: %v", err)
+	live, err := store.ContentStatus(ctx, contractSite, published.ContentID)
+	if err != nil || live.PublishedRevision == nil || *live.PublishedRevision != published.Revision+1 ||
+		live.DraftRevision != published.Revision+1 || live.Path == nil || *live.Path != "/en/hierarchy-published" {
+		t.Fatalf("live article after deletion: %+v, %v", live, err)
+	}
+	copied, err := store.GetRevision(ctx, published.ContentID, contractType, published.Revision+1)
+	if err != nil || len(copied.TermIDs) != 1 || copied.TermIDs[0] != tag.ID || copied.Title != "Hierarchy fixture" || copied.EditorID != contractActor {
+		t.Fatalf("live copy kept %+v, %v", copied, err)
+	}
+	history, err := store.GetRevision(ctx, published.ContentID, contractType, published.Revision)
+	if err != nil || len(history.TermIDs) != 2 {
+		t.Fatalf("earlier revision lost its terms: %+v, %v", history.TermIDs, err)
+	}
+	pending, err := store.ContentStatus(ctx, contractSite, unpublished.ContentID)
+	if err != nil || pending.PublishedRevision != nil || pending.DraftRevision != unpublished.Revision+1 || pending.Version != unpublished.Version+1 {
+		t.Fatalf("draft after deletion: %+v, %v", pending, err)
+	}
+	if draftCopy, err := store.GetRevision(ctx, unpublished.ContentID, contractType, pending.DraftRevision); err != nil || len(draftCopy.TermIDs) != 0 {
+		t.Fatalf("draft copy kept %+v, %v", draftCopy.TermIDs, err)
+	}
+	if got := *list("en", "tag")[tag.ID].Count; got != 1 {
+		t.Fatalf("tag count after deletion %d", got)
 	}
 	after := list("en", "category")
 	if _, ok := after[seeds.ID]; ok {
@@ -207,10 +220,16 @@ func testTaxonomyHierarchy(t *testing.T, ctx context.Context, store *Store, engi
 		store.id(contractSite), store.id(seeds.ID)).Scan(&retained); err != nil || !retained {
 		t.Fatalf("a term named by earlier revisions was removed: %v", err)
 	}
+	// Restoring a revision that names the deleted term leaves it out.
+	restored, err := store.RestoreRevision(ctx, RestoreRevisionInput{Scope: EditorialScope{SiteID: contractSite},
+		ContentID: unpublished.ContentID, EditorID: contractActor, Revision: unpublished.Revision, ExpectedVersion: pending.Version})
+	if err != nil || len(restored.TermIDs) != 0 || len(restored.DroppedTermIDs) != 1 || restored.DroppedTermIDs[0] != seeds.ID {
+		t.Fatalf("restoring a revision with a deleted term returned %+v, %v", restored, err)
+	}
 	// An unused term without revisions disappears entirely with its last
 	// localization.
 	spare := register(TaxonomyTermInput{Kind: "tag", Locale: "en", Label: "Spare", Slug: "h-spare"})
-	if err := store.DeleteTaxonomyLocalization(ctx, contractSite, spare.ID, "en"); err != nil {
+	if _, err := store.DeleteTaxonomyLocalization(ctx, contractSite, contractActor, spare.ID, "en"); err != nil {
 		t.Fatal(err)
 	}
 	if err := store.db.QueryRowContext(ctx, store.bind(`SELECT EXISTS (SELECT 1 FROM taxonomy_terms WHERE site_id=? AND term_id=?)`),

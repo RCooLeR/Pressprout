@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"strings"
 
 	"github.com/google/uuid"
 )
@@ -67,6 +68,12 @@ func (s *Store) setImageRendition(ctx context.Context, site, version uuid.UUID, 
 		if rendition != nil && !IsEditorialImage(detected) {
 			return ErrInvalid
 		}
+		var previous string
+		err = tx.QueryRowContext(ctx, s.bind(`SELECT checksum FROM `+table+` WHERE site_id=? AND version_id=?`), s.id(site), s.id(version)).Scan(&previous)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return err
+		}
+		previous = strings.TrimSpace(previous)
 		rows, err := tx.ExecContext(ctx, s.bind(`DELETE FROM `+table+` WHERE site_id=? AND version_id=?`), s.id(site), s.id(version))
 		if err != nil {
 			return err
@@ -75,6 +82,12 @@ func (s *Store) setImageRendition(ctx context.Context, site, version uuid.UUID, 
 			_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO `+table+` (site_id,version_id,checksum,byte_length,width,height)
 				VALUES (?,?,?,?,?,?)`), s.id(site), s.id(version), rendition.Checksum, rendition.Size, rendition.Width, rendition.Height)
 			if err != nil {
+				return err
+			}
+		}
+		// A withdrawn or replaced rendition releases its bytes to the media prune.
+		if previous != "" && (rendition == nil || rendition.Checksum != previous) {
+			if err := s.releaseBlobs(ctx, tx, []string{previous}); err != nil {
 				return err
 			}
 		}

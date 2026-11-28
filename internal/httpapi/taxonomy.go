@@ -273,8 +273,49 @@ func (a *API) taxonomyTerms(w http.ResponseWriter, r *http.Request, p access.Pri
 	writeJSON(w, http.StatusOK, page)
 }
 
-// deleteTaxonomyTerm removes one localization of a term. A term in use by a
-// current article revision or a menu in that locale is refused with counts.
+// termLocale reads the one locale query parameter of a term's language.
+func termLocale(w http.ResponseWriter, r *http.Request, action string) (string, bool) {
+	query, err := url.ParseQuery(r.URL.RawQuery)
+	valid := err == nil && len(r.URL.RawQuery) <= 1<<10
+	for key, values := range query {
+		valid = valid && key == "locale" && len(values) == 1
+	}
+	locale, err := storage.CanonicalLocale(query.Get("locale"))
+	if !valid || err != nil {
+		problem(w, http.StatusBadRequest, "query", "Name the term language to "+action+" with locale.")
+		return "", false
+	}
+	return locale, true
+}
+
+// taxonomyTermUsage counts what deleting one localization changes: articles
+// that get new revisions (and how many of them are live) and menu entries.
+func (a *API) taxonomyTermUsage(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	if !p.Allows(access.Operate, "", uuid.Nil) {
+		problem(w, http.StatusForbidden, "forbidden", "Deleting terms requires a site-wide operator grant.")
+		return
+	}
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	locale, ok := termLocale(w, r, "check")
+	if !ok {
+		return
+	}
+	usage, err := a.store.TaxonomyTermUsage(r.Context(), a.siteID, id, locale)
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, usage)
+}
+
+// deleteTaxonomyTerm removes one localization of a term like WordPress: the
+// articles that use it in that locale get new revisions without it (live
+// ones are republished) and menu entries linking to it are removed. If an
+// article cannot be rewritten, the term stays and the refusal counts what
+// still uses it and what already changed.
 func (a *API) deleteTaxonomyTerm(w http.ResponseWriter, r *http.Request, p access.Principal) {
 	if !p.Allows(access.Operate, "", uuid.Nil) {
 		problem(w, http.StatusForbidden, "forbidden", "Deleting terms requires a site-wide operator grant.")
@@ -284,25 +325,19 @@ func (a *API) deleteTaxonomyTerm(w http.ResponseWriter, r *http.Request, p acces
 	if !ok {
 		return
 	}
-	query, err := url.ParseQuery(r.URL.RawQuery)
-	valid := err == nil && len(r.URL.RawQuery) <= 1<<10
-	for key, values := range query {
-		valid = valid && key == "locale" && len(values) == 1
-	}
-	locale, err := storage.CanonicalLocale(query.Get("locale"))
-	if !valid || err != nil {
-		problem(w, http.StatusBadRequest, "query", "Name the term language to delete with locale.")
+	locale, ok := termLocale(w, r, "delete")
+	if !ok {
 		return
 	}
-	err = a.store.DeleteTaxonomyLocalization(r.Context(), a.siteID, id, locale)
+	deleted, err := a.store.DeleteTaxonomyLocalization(r.Context(), a.siteID, p.UserID, id, locale)
 	var inUse *storage.TaxonomyTermInUse
 	if errors.As(err, &inUse) {
 		w.Header().Set("Content-Type", "application/problem+json")
 		w.WriteHeader(http.StatusConflict)
 		json.NewEncoder(w).Encode(map[string]any{
 			"type": "urn:pressprout:problem:taxonomy-term-in-use", "status": http.StatusConflict,
-			"title":    "Remove this term from the articles and menus that use it in this language, then delete it.",
-			"articles": inUse.Articles, "menus": inUse.Menus,
+			"title":    "Some articles could not be updated without this term. Edit them, then delete it again.",
+			"articles": inUse.Articles, "menus": inUse.Menus, "changed": deleted,
 		})
 		return
 	}
@@ -310,5 +345,5 @@ func (a *API) deleteTaxonomyTerm(w http.ResponseWriter, r *http.Request, p acces
 		failure(w, err)
 		return
 	}
-	w.WriteHeader(http.StatusNoContent)
+	writeJSON(w, http.StatusOK, deleted)
 }

@@ -268,7 +268,19 @@ To upload, choose **Add new media file** and select files, or drop them anywhere
 
 Select a file to open its attachment details. Set its **Alternative text** and **Caption** for each content language: editors start from these texts when they insert the image, and each article keeps its own copy, so a later change here leaves saved articles untouched. The **Versions** tab uploads a replacement version and shows earlier ones; **Rights**, **Usage** and **Download package** apply to the version shown.
 
-**Delete permanently** removes a file with all its versions, rights history, description, texts and prepared public images. Files that an article revision (including older revisions) or a download package uses are kept and reported; remove those references first. Choose **Bulk select** in the grid, or the bulk action in the list, to delete several files at once. The stored bytes remain in the private files directory.
+**Delete permanently** removes a file with all its versions, rights history, description, texts and prepared public images. Files that an article revision (including older revisions) or a download package uses are kept and reported; remove those references first. Choose **Bulk select** in the grid, or the bulk action in the list, to delete several files at once. The stored bytes remain in the private files directory until a media prune removes them.
+
+### Prune unused media files
+
+Deleting a media file, or withdrawing a prepared public image, keeps the stored bytes in the private files directory and its S3 mirror, because a database backup taken earlier may still name them. `pressprout media prune` deletes the originals and renditions that no record has named for a grace period. It is a dry run unless you add `--apply`, and it reports files and bytes for each store as JSON:
+
+```sh
+pressprout media prune --private-files-dir /srv/pressprout/private
+pressprout media prune --private-files-dir /srv/pressprout/private --apply
+pressprout media prune --private-files-dir /srv/pressprout/private --download-s3-config-file /run/secrets/download-mirror.json --apply
+```
+
+The default grace period is 30 days (`--grace 720h`, at least `24h`); keep it longer than the age of the oldest database backup you might restore without its files. A file is deleted only when no file version of any site and no prepared public image names it, and both its release time and its file time are older than the grace period. `deleted` counts what the run deleted (or would delete), `referenced` what live records still use, `waiting` what is still inside the grace period, and `unclocked` unreferenced files without a release time, such as leftovers from an interrupted upload; an applied run starts their grace period, so a later run removes them. With `--download-s3-config-file`, each site's copy in the mirror follows the same rules. Backup bundles and files that are not named by their SHA-256 digest are never touched. The command refuses to run while a restore is in progress. [Media prune](docs/storage.md#permanent-deletion-and-media-prune)
 
 ### Review an expiring image license
 
@@ -1110,7 +1122,7 @@ If another operator saves the same localization while you are editing, the desk 
 
 To add another language, open the term: under **Languages**, each site language without a translation has a row for its name and slug, and that language's tab opens a form with the description too. The add form also takes names in the site's other languages. Open an existing translation from **Languages** to edit it. All editions share the term ID. Each keeps its own name, address and rename history. If someone has already created that language, the desk keeps what you entered for review.
 
-**Delete** removes one language of a term: its name, slug, description, archive addresses and private fields in that language. Its articles stay. A term still used in that language by the current draft or published version of an article, or by a menu, cannot be deleted: remove it there first. Earlier revisions keep their assignments. When a category loses its last language, its subcategories move up to its parent.
+**Delete** removes one language of a term, as WordPress deletes a term: its name, slug, description, archive addresses and private fields in that language go, and so does the term from the articles and menus that use it in that language. The confirmation says how many articles get a new revision without it, how many of them are live on the site, and how many menu items are removed. Each article gets a new draft revision without the term; a live article also gets a copy of its live revision without the term, published at the same address, so the site changes at once. A menu item that links to the term goes, and its child items move up. Earlier revisions keep their assignments, and restoring one leaves the deleted term out with a notice instead of failing. If an article cannot be republished (for example, its live revision embeds a section revision that is no longer approved), the term stays and the desk links to the articles that still use it. When a category loses its last language, its subcategories move up to its parent. The API counts the changes with `GET /api/v1/taxonomy/terms/{id}/usage?locale=en`.
 
 You can also create and list editions from the CLI. The `translate` command creates a localization once. A second call for the same term and locale returns a conflict. Listing uses an exclusive locale cursor in `next`.
 
@@ -1542,6 +1554,8 @@ Add `--layout brief` to either draft command to assign the named layout. The fla
 To publish later, save the intended revision, enter its public path and open **Schedule publication**. Enter the time in the browser's displayed time zone. If the clock moves back and that minute occurs twice, choose an occurrence by its UTC offset. The saved schedule shows the revision and offset so you can verify both before closing the desk.
 
 Publishers can use **Move to Trash** to withdraw an article and cancel its pending schedule. **Restore as draft** in Trash returns the saved article and its history to the desk. Trusted operators can perform the same transitions with `content trash --file change.json` and `content restore-trash --file change.json`. Supply `site_id`, `content_id`, `actor_id` and `expected_version`. Use the new version from the trash receipt when restoring.
+
+Site operators can also choose **Delete permanently** in Trash, for one article or as a bulk action. The confirmation names every article and its language. Deleting removes the article with all its revisions, comments, reviews, schedules and redirects, removes menu items that link to it (their child items move up), and revokes download packages pinned to it. A purge record keeps only that the article existed: its ID, type, language, owner, the operator, counts and times, never its title or text. A reusable section that another article still embeds cannot be deleted. From the CLI, run `content purge --file purge.json` with `site_id`, `content_id`, `actor_id` and the `expected_version` from the trash receipt; the API is `DELETE /api/v1/content/{id}` with `If-Match`. The deleted article's media files stay until a [media prune](#prune-unused-media-files).
 
 Save `publish.json` and run `go run ./cmd/pressprout content publish --file publish.json`. This publishes revision 2 at `http://localhost:8080/en/resources/trail-notebook` and advances the version to 3. To publish immediately after creation, use revision 1 and expected version 1.
 

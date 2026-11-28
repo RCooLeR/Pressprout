@@ -8,7 +8,8 @@ import type {DeskLocation} from "../../desk/router";
 import {TermFields} from "../../site-options";
 import {suggestTermSlug} from "../../taxonomy-values";
 import {addTranslation, deleteTerm, saveTerm, termProblem} from "./term-api";
-import type {Term, TermLocalization} from "./term-api";
+import type {Term, TermDeletion, TermLocalization} from "./term-api";
+import {chosenUsage, deletionQuestion, deletionSummary} from "./term-delete";
 import {TermAddresses} from "./term-addresses";
 import {TermLanguages} from "./term-languages";
 import {problemMessage} from "./term-problems";
@@ -70,7 +71,11 @@ export function TermEditView(props: EditViewProps) {
   } else {
     body = <TermEditForm key={`${termID}/${locale}`} {...props} term={term} translations={translations ?? [term]} locales={locales} titleID={titleID}
       onSaved={() => { onNotices([{tone: "success", text: t(texts.updated), at: location.href}]); refresh(); }}
-      onDeleted={() => { onNotices([{tone: "success", text: t(texts.deleted), at: listHref}]); library.reload(); navigate(listHref, {force: true}); }}
+      onDeleted={changed => {
+        onNotices([{tone: "success", text: [t(texts.deleted), deletionSummary(t, changed)].filter(Boolean).join(" "), at: listHref}]);
+        library.reload();
+        navigate(listHref, {force: true});
+      }}
       onTranslated={() => { onNotices([{tone: "success", text: t("Translation added."), at: location.href}]); refresh(); }}/>;
   }
   return <main className="ps-main ps-terms ps-term-edit" id="main" data-taxonomy={taxonomy.key}>
@@ -90,7 +95,7 @@ const draftOf = (term: Term): Draft => ({label: term.label, slug: term.slug, des
 
 function TermEditForm({taxonomy, term, translations, locales, library, onDirty, onBusy, publicOrigin, titleID, onSaved, onDeleted, onTranslated}: EditViewProps & {
   term: Term; translations: readonly Term[]; locales: readonly string[]; titleID: string;
-  onSaved: () => void; onDeleted: () => void; onTranslated: () => void;
+  onSaved: () => void; onDeleted: (changed: TermDeletion) => void; onTranslated: () => void;
 }) {
   const t = useMessages(taxonomiesMessages);
   const labels = useAdminPatternLabels();
@@ -144,19 +149,23 @@ function TermEditForm({taxonomy, term, translations, locales, library, onDirty, 
   }
 
   async function remove() {
-    if (locked || !window.confirm(t("Delete “{name}” in {language}? Its articles stay. Its archive address and fields in this language are removed.",
-      {name: baseline.label, language}))) return;
+    if (locked) return;
     setSaving(true);
     setProblem("");
+    // The confirmation counts the articles and menu items that change.
+    if (!window.confirm(deletionQuestion(t, [baseline], language, await chosenUsage([term], locale)))) {
+      setSaving(false);
+      return;
+    }
     try {
-      await deleteTerm(term.term_id, locale);
+      const changed = await deleteTerm(term.term_id, locale);
       onDirty(false);
-      onDeleted();
+      onDeleted(changed);
     } catch (error) {
       const refused = termProblem(error);
       setProblem(refused.kind === "in-use"
-        ? <>{t("“{name}” is still used in this language (articles: {articles}, menus: {menus}). Remove it from them first.",
-          {name: baseline.label, articles: refused.articles, menus: refused.menus})} <a href={termArticlesHref(term.term_id, locale)}>{t("Show these articles")}</a></>
+        ? <>{t("“{name}” stays: some articles could not get a revision without it (articles: {articles}). Edit them, then delete it again.",
+          {name: baseline.label, articles: refused.articles})} <a href={termArticlesHref(term.term_id, locale)}>{t("Show these articles")}</a></>
         : problemMessage(t, refused));
       setSaving(false);
     }
