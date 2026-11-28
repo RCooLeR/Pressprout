@@ -68,3 +68,18 @@ test("Every Security message has a Polish translation that keeps its placeholder
     assert.deepEqual(placeholders(securityMessages[key]), placeholders(key), `Ukrainian ${key}`);
   }
 });
+
+test("Live traffic filters by Gate action and by text in the address, route or request ID", async () => {
+  const {filterHits} = await load();
+  const hits = [
+    {action:"allowed", ip:"192.0.2.7", route:"Site page", request_id:"aa11"},
+    {action:"blocked", ip:"203.0.113.9", route:"/wp-login.php", request_id:"bb22"},
+    {action:"detected", route:"/api/…", request_id:"cc33"},
+  ];
+  assert.equal(filterHits(hits, "", "").length, 3);
+  assert.deepEqual(filterHits(hits, "blocked", "").map(hit => hit.request_id), ["bb22"]);
+  assert.deepEqual(filterHits(hits, "", " 203.0.113 ").map(hit => hit.request_id), ["bb22"]);
+  assert.deepEqual(filterHits(hits, "", "WP-LOGIN").map(hit => hit.request_id), ["bb22"]);
+  assert.deepEqual(filterHits(hits, "", "cc3").map(hit => hit.request_id), ["cc33"]);
+  assert.equal(filterHits(hits, "allowed", "bb22").length, 0);
+});

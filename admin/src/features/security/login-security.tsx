@@ -10,10 +10,17 @@ import type {SecurityMessage} from "./common";
 import {useGate} from "./gate";
 import type {Gate} from "./gate";
 import {authenticatorAdoption, clearLockout, lockouts} from "./security-api";
-import type {AccountRef, GateProtection, LockedAccount, RoleAdoption} from "./security-api";
+import type {AccountRef, GateBlock, GateProtection, LockedAccount, RoleAdoption} from "./security-api";
 import {securityMessages} from "./security-messages";
 import {addressLockouts, adoptionTotals, gateLoginFields, lines, percent, whole, withProtection} from "./security-model";
 import {ConfirmButton, RelativeTime, StatTiles, useNow, useResource} from "./ui/parts";
+
+const blockReasons: Record<string, SecurityMessage> = {
+  "rate-limit": "Too many requests",
+  "not-found": "Too many missing pages",
+  "login-failures": "Failed sign-ins",
+  "password-reset": "Password recovery attempts",
+};
 
 // Security › Login security: accounts and addresses locked out now, second-factor adoption per
 // role and Aegrail Gate's brute-force settings. Per-account actions (an authenticator reset,
@@ -55,6 +62,7 @@ export function SecurityLogin({session, onBusy}: {session: Session; onBusy: (bus
       {outcome?.cleared && <Notice tone="success" dismissLabel={labels.dismiss} onDismiss={() => setOutcome(undefined)}>{t("Attempts of {account} were cleared.", {account: outcome.cleared})}</Notice>}
       {outcome?.problem && <Notice tone="error">{t("Could not clear the lockout.")} <span lang="en">{outcome.problem}</span></Notice>}
       {adoption.data && !adoption.data.enrollment_available && <Notice tone="warning">{t("This server has no authenticator key, so nobody can set up an authenticator. Start it with --authenticator-key-file.")}</Notice>}
+      <GateNotices gate={gate}/>
     </>}>
     <StatTiles label={t("Login security at a glance")} tiles={[
       {key: "accounts", label: t("Accounts locked out"), value: locks.data ? number(locks.data.accounts.length) : "…", tone: locks.data?.accounts.length ? "warn" : undefined},
@@ -89,6 +97,22 @@ export function SecurityLogin({session, onBusy}: {session: Session; onBusy: (bus
           <p className="ps-security-note">{t("Client addresses are stored only as one-way digests, so they are counted, never listed. Each lockout ends with its counting window.")}</p>
           {locks.data.unscoped > 0 && <p className="ps-security-note">{t("{count} older lockouts are not classified yet.", {count: number(locks.data.unscoped)})}</p>}
         </PostBox>}
+        {gate.data?.blocks && <>
+          <h2 className="ps-security-heading">{t("Addresses Gate locked out")}</h2>
+          <ListTable<GateBlock> label={t("Addresses Gate locked out")} rows={gate.data.blocks} rowKey={block => block.ip} labels={labels.listTable}
+            empty={t("No address is locked out by Gate.")}
+            filters={<button type="button" className="rc-button" disabled={gate.loading} onClick={gate.reload}>{t("Refresh")}</button>}
+            columns={[
+              {key: "address", header: t("Address"), primary: true, render: block => <code lang="en">{block.ip}</code>},
+              {key: "reason", header: t("Reason"), render: block => blockReasons[block.reason] ? t(blockReasons[block.reason]) : block.reason},
+              {key: "until", header: t("Locked until"), render: block => <RelativeTime value={block.until} now={now} locale={locale}/>},
+              {key: "release", header: <span className="visually-hidden">{t("Actions")}</span>, label: t("Actions"), render: block =>
+                <ConfirmButton label={t("Release")} ariaLabel={t("Release {address}", {address: block.ip})}
+                  question={t("Let {address} send requests again now?", {address: block.ip})} confirmLabel={t("Release")} cancelLabel={t("Cancel")}
+                  disabled={gate.pending} onConfirm={() => void gate.release(block.ip)}/>},
+            ]}/>
+          <p className="ps-security-note">{t("Gate keeps these locks in this server process; they end on their own and with a restart.")}</p>
+        </>}
         {adoption.error !== undefined && <LoadProblem message={t("Could not load authenticator adoption.")} error={adoption.error} retry={adoption.reload}/>}
         <h2 className="ps-security-heading">{t("Authenticators by role")}</h2>
         <ListTable<RoleAdoption> label={t("Authenticators by role")} rows={adoption.data?.roles ?? []} rowKey={role => role.role} labels={labels.listTable}
@@ -151,7 +175,6 @@ function GateBruteForce({gate}: {gate: Gate}) {
     gateLoginFields.forEach((field, index) => { patch[field.key] = numbers[index]; });
     void gate.apply(withProtection(gate.data!.active.policy, patch));
   }}>
-    <GateNotices gate={gate}/>
     <FormTable className="ps-security-stacked">
       <FormTableRow label={t("Lockouts")} group>
         {() => <>
@@ -178,7 +201,7 @@ function GateBruteForce({gate}: {gate: Gate}) {
     <FormActions>
       <button type="submit" className="ps-primary btn btn-primary" disabled={gate.pending || !valid}>{t("Save brute-force settings")}</button>
     </FormActions>
-    <p className="ps-security-note">{t("Addresses Gate has locked out right now are in the firewall panel, where you can release them.")}{" "}
-      <a href={gatePanelHref("brute")}>{t("Open brute-force protection")}</a></p>
+    {!gate.data.blocks && <p className="ps-security-note">{t("Addresses Gate has locked out right now are in the firewall panel, where you can release them.")}{" "}
+      <a href={gatePanelHref("brute")}>{t("Open brute-force protection")}</a></p>}
   </form>;
 }

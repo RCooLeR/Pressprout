@@ -2,8 +2,8 @@ import {useCallback, useEffect, useState} from "react";
 import type {ReactNode} from "react";
 
 // Small product-neutral pieces of the Security screens. Extraction candidates for
-// @rcooler/react-admin (see the session note): StatusPill, StatTiles, RelativeTime, ConfirmButton
-// and useResource. Tools › Mail has its own StatusPill, ConfirmButton and useNow with the same
+// @rcooler/react-admin (see the session note): StatusPill, StatTiles, RelativeTime, ConfirmButton,
+// useResource and useRefreshEvery. Tools › Mail has its own StatusPill, ConfirmButton and useNow with the same
 // intent; extraction should merge them.
 
 export type StatusTone = "ok" | "bad" | "warn" | "neutral";
@@ -94,4 +94,13 @@ export function useResource<T>(load: ((signal: AbortSignal) => Promise<T>) | und
   const reload = useCallback(() => setAttempt(value => value + 1), []);
   const replace = useCallback((data: T) => setState(previous => ({attempt: previous?.attempt ?? 0, data})), []);
   return {data: state?.data, error: state?.attempt === attempt ? state.error : undefined, loading: Boolean(load) && state?.attempt !== attempt, reload, replace};
+}
+
+/** Calls refresh every interval while active and the page is visible. */
+export function useRefreshEvery(refresh: () => void, intervalMs: number, active: boolean) {
+  useEffect(() => {
+    if (!active) return;
+    const timer = window.setInterval(() => { if (document.visibilityState === "visible") refresh(); }, intervalMs);
+    return () => window.clearInterval(timer);
+  }, [refresh, intervalMs, active]);
 }

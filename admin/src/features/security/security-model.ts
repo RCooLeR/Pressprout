@@ -80,3 +80,10 @@ export const isAddressScope = (scope: string) => scope === "source" || scope.end
 export function addressLockouts(scopes: Readonly<Record<string, number>>): number {
   return Object.entries(scopes).filter(([scope]) => isAddressScope(scope)).reduce((sum, [, count]) => sum + count, 0);
 }
+
+/** Live traffic filtered by Gate action and by text in the address, route or request ID. */
+export function filterHits<H extends {action: string; ip?: string; route: string; request_id: string}>(hits: readonly H[], action: string, query: string): H[] {
+  const needle = query.trim().toLowerCase();
+  return hits.filter(hit => (!action || hit.action === action) &&
+    (!needle || `${hit.ip ?? ""} ${hit.route} ${hit.request_id}`.toLowerCase().includes(needle)));
+}

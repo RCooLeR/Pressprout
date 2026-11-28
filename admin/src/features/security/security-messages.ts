@@ -111,8 +111,8 @@ export const securityMessages = defineMessages({
   "This site is not linked to an Aegrail Hub. The Hub offers no site-scoped access for a CMS yet, so no findings are shown here.":
     "Цей сайт не пов’язаний з Aegrail Hub. Hub поки не надає CMS доступу в межах одного сайту, тому знахідок тут немає.",
 
-  "Requests the firewall flagged or refused, and refusals by the site's own block list. Visit statistics are in Analytics.":
-    "Запити, які брандмауер позначив або відхилив, і відмови власного списку блокування сайту. Статистика відвідувань — в Аналітиці.",
+  "Requests passing the firewall now, the ones it flagged or refused, and refusals by the site's own block list. Visit statistics are in Analytics.":
+    "Запити, що зараз проходять брандмауер, ті, які він позначив або відхилив, і відмови власного списку блокування сайту. Статистика відвідувань — в Аналітиці.",
   "Firewall rule events": "Події правил брандмауера",
   "No events of this kind in the last 24 hours.": "За останні 24 години таких подій немає.",
   "Filter events by action": "Фільтрувати події за дією",
@@ -264,6 +264,43 @@ export const securityMessages = defineMessages({
 
   "The firewall's own panel: the rule catalog, exceptions, live traffic with client addresses, temporary lockouts and policy history.":
     "Власна панель брандмауера: каталог правил, винятки, живий трафік з адресами клієнтів, тимчасові блокування та історія політики.",
+
+  "Allowed": "Пропущено",
+  "Rejected": "Відхилено",
+  "Aborted": "Перервано",
+  "Gate action": "Дія Gate",
+  "Any action": "Будь-яка дія",
+  "Search address, route or request ID": "Пошук адреси, маршруту чи ID запиту",
+  "Pause": "Призупинити",
+  "Resume": "Продовжити",
+  "Address": "Адреса",
+  "Request": "Запит",
+  "HTTP status": "Статус HTTP",
+  "Crawler": "Пошуковий бот",
+  "Block": "Заблокувати",
+  "Block {address} in Aegrail Gate": "Заблокувати {address} в Aegrail Gate",
+  "Block {address} in Aegrail Gate?": "Заблокувати {address} в Aegrail Gate?",
+  "No requests match these filters.": "Жоден запит не відповідає цим фільтрам.",
+  "No requests in the last 24 hours.": "За останні 24 години запитів немає.",
+  "Refreshes every five seconds while this screen is open.": "Оновлюється кожні п’ять секунд, доки цей екран відкрито.",
+  "Paused. Resume to see new requests.": "Призупинено. Продовжте, щоб бачити нові запити.",
+  "Gate keeps up to 512 requests for 24 hours in this server process; a restart clears them.":
+    "Gate зберігає до 512 запитів упродовж 24 годин у цьому процесі сервера; перезапуск їх очищає.",
+  "The temporary block of {address} was released.": "Тимчасове блокування {address} знято.",
+  "Firewall panel": "Панель брандмауера",
+  "The rule catalog, exceptions and policy history are in the firewall panel.": "Каталог правил, винятки та історія політики — у панелі брандмауера.",
+  "Addresses Gate locked out": "Адреси, заблоковані Gate",
+  "No address is locked out by Gate.": "Gate не блокує жодної адреси.",
+  "Reason": "Причина",
+  "Release": "Розблокувати",
+  "Release {address}": "Розблокувати {address}",
+  "Let {address} send requests again now?": "Дозволити {address} знову надсилати запити зараз?",
+  "Gate keeps these locks in this server process; they end on their own and with a restart.":
+    "Gate тримає ці блокування в цьому процесі сервера; вони закінчуються самі та після перезапуску.",
+  "Too many requests": "Забагато запитів",
+  "Too many missing pages": "Забагато відсутніх сторінок",
+  "Failed sign-ins": "Невдалі входи",
+  "Password recovery attempts": "Спроби відновлення пароля",
 } as const, {pl: {
   "Security": "Bezpieczeństwo",
   "Status": "Stan",
@@ -373,8 +410,8 @@ export const securityMessages = defineMessages({
   "This site is not linked to an Aegrail Hub. The Hub offers no site-scoped access for a CMS yet, so no findings are shown here.":
     "Ta witryna nie jest połączona z Aegrail Hub. Hub nie oferuje jeszcze systemom CMS dostępu ograniczonego do jednej witryny, więc nie ma tu ustaleń.",
 
-  "Requests the firewall flagged or refused, and refusals by the site's own block list. Visit statistics are in Analytics.":
-    "Żądania oznaczone lub odrzucone przez zaporę oraz odmowy własnej listy blokowanych. Statystyki odwiedzin są w Analityce.",
+  "Requests passing the firewall now, the ones it flagged or refused, and refusals by the site's own block list. Visit statistics are in Analytics.":
+    "Żądania przechodzące teraz przez zaporę, te oznaczone lub odrzucone przez nią oraz odmowy własnej listy blokowanych. Statystyki odwiedzin są w Analityce.",
   "Firewall rule events": "Zdarzenia reguł zapory",
   "No events of this kind in the last 24 hours.": "Brak takich zdarzeń w ostatnich 24 godzinach.",
   "Filter events by action": "Filtruj zdarzenia według działania",
@@ -526,4 +563,41 @@ export const securityMessages = defineMessages({
 
   "The firewall's own panel: the rule catalog, exceptions, live traffic with client addresses, temporary lockouts and policy history.":
     "Własny panel zapory: katalog reguł, wyjątki, ruch na żywo z adresami klientów, tymczasowe blokady i historia zasad.",
+
+  "Allowed": "Przepuszczone",
+  "Rejected": "Odrzucone",
+  "Aborted": "Przerwane",
+  "Gate action": "Działanie Gate",
+  "Any action": "Dowolne działanie",
+  "Search address, route or request ID": "Szukaj adresu, trasy lub ID żądania",
+  "Pause": "Wstrzymaj",
+  "Resume": "Wznów",
+  "Address": "Adres",
+  "Request": "Żądanie",
+  "HTTP status": "Status HTTP",
+  "Crawler": "Robot",
+  "Block": "Zablokuj",
+  "Block {address} in Aegrail Gate": "Zablokuj {address} w Aegrail Gate",
+  "Block {address} in Aegrail Gate?": "Zablokować {address} w Aegrail Gate?",
+  "No requests match these filters.": "Żadne żądanie nie pasuje do tych filtrów.",
+  "No requests in the last 24 hours.": "Brak żądań w ostatnich 24 godzinach.",
+  "Refreshes every five seconds while this screen is open.": "Odświeża się co pięć sekund, gdy ten ekran jest otwarty.",
+  "Paused. Resume to see new requests.": "Wstrzymano. Wznów, aby zobaczyć nowe żądania.",
+  "Gate keeps up to 512 requests for 24 hours in this server process; a restart clears them.":
+    "Gate przechowuje do 512 żądań przez 24 godziny w tym procesie serwera; restart je usuwa.",
+  "The temporary block of {address} was released.": "Zdjęto tymczasową blokadę {address}.",
+  "Firewall panel": "Panel zapory",
+  "The rule catalog, exceptions and policy history are in the firewall panel.": "Katalog reguł, wyjątki i historia zasad są w panelu zapory.",
+  "Addresses Gate locked out": "Adresy zablokowane przez Gate",
+  "No address is locked out by Gate.": "Gate nie blokuje żadnego adresu.",
+  "Reason": "Powód",
+  "Release": "Odblokuj",
+  "Release {address}": "Odblokuj {address}",
+  "Let {address} send requests again now?": "Pozwolić {address} ponownie wysyłać żądania teraz?",
+  "Gate keeps these locks in this server process; they end on their own and with a restart.":
+    "Gate trzyma te blokady w tym procesie serwera; kończą się same oraz po restarcie.",
+  "Too many requests": "Zbyt wiele żądań",
+  "Too many missing pages": "Zbyt wiele brakujących stron",
+  "Failed sign-ins": "Nieudane logowania",
+  "Password recovery attempts": "Próby odzyskiwania hasła",
 }});
