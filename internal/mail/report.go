@@ -1,0 +1,78 @@
+package mail
+
+import (
+	"slices"
+)
+
+// TransportReport describes a worker's delivery configuration for the desk.
+// It never carries a password, token, username or file path: credentials are
+// reported only as present or absent.
+type TransportReport struct {
+	// Configuration is "routes" for a routes file, "smtp" for the individual
+	// SMTP settings, or "none" when the worker has no mail transport.
+	Configuration string             `json:"configuration"`
+	Default       string             `json:"default,omitempty"`
+	Fallback      string             `json:"fallback,omitempty"`
+	SenderRoutes  int                `json:"sender_routes"`
+	Connections   []ConnectionReport `json:"connections"`
+	RecoveryKey   bool               `json:"recovery_key"`
+	FailureAlerts bool               `json:"failure_alerts"`
+}
+
+// ConnectionReport describes one relay without its credentials.
+type ConnectionReport struct {
+	// Key is the alias recorded with each attempt; empty for individual SMTP settings.
+	Key       string `json:"key,omitempty"`
+	Transport string `json:"transport"`
+	Address   string `json:"address,omitempty"`
+	// Security is "starttls", "implicit" or "plain" for SMTP and "https" for Postmark.
+	Security        string `json:"security"`
+	Authentication  bool   `json:"authentication"`
+	FromAddress     string `json:"from_address,omitempty"`
+	MatchReturnPath bool   `json:"match_return_path,omitempty"`
+	MessageStream   string `json:"message_stream,omitempty"`
+	// Fallback is the connection a retry after a temporary failure uses.
+	Fallback string `json:"fallback,omitempty"`
+}
+
+// Describe reports a worker's transport. A nil delivery reports "none".
+func Describe(delivery Delivery, failureAlerts bool) TransportReport {
+	report := TransportReport{Configuration: "none", Connections: []ConnectionReport{}, FailureAlerts: failureAlerts}
+	switch d := delivery.(type) {
+	case *SMTP:
+		report.Configuration = "smtp"
+		connection, recovery := describeTransport(d)
+		report.Connections = append(report.Connections, connection)
+		report.RecoveryKey = recovery
+	case *Routes:
+		report.Configuration, report.Default, report.SenderRoutes = "routes", d.defaultKey, len(d.senders)
+		report.Fallback = d.connections[d.defaultKey].fallback
+		keys := make([]string, 0, len(d.connections))
+		for key := range d.connections {
+			keys = append(keys, key)
+		}
+		slices.Sort(keys)
+		for _, key := range keys {
+			named := d.connections[key]
+			connection, recovery := describeTransport(named.transport)
+			connection.Key, connection.Fallback = key, named.fallback
+			report.Connections = append(report.Connections, connection)
+			report.RecoveryKey = report.RecoveryKey || recovery
+		}
+	}
+	return report
+}
+
+func describeTransport(transport claimTransport) (ConnectionReport, bool) {
+	switch t := transport.(type) {
+	case *SMTP:
+		return ConnectionReport{Transport: "smtp", Address: t.config.Address, Security: t.config.Mode,
+			Authentication: t.config.Username != "", FromAddress: t.config.FromAddress, MatchReturnPath: t.config.MatchReturnPath,
+		}, t.config.RecoveryKey != nil
+	case *postmarkTransport:
+		return ConnectionReport{Transport: "postmark", Security: "https", Authentication: t.token != "",
+			FromAddress: t.from, MessageStream: t.stream}, t.recoveryKey != nil
+	default:
+		return ConnectionReport{Transport: "other"}, false
+	}
+}

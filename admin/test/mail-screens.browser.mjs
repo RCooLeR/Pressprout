@@ -1,0 +1,392 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {fileURLToPath} from "node:url";
+import {build} from "esbuild";
+import {chromium} from "playwright";
+import {deskSassPlugin} from "../styles.mjs";
+import {menuEntry, openMenuEntry} from "./desk-menu.mjs";
+import {auditExpandedLayout} from "./expanded-layout.mjs";
+
+// Tools › Mail against a mocked API: the log (views, notification filter, search, pages,
+// details, resolving an unknown delivery and a stale decision), the template editor (preview,
+// refused text, save, test send followed to the relay's answer, reset, languages), the
+// transport report, Ukrainian, phone width and an editor without the operator grant.
+const root = fileURLToPath(new URL("../", import.meta.url));
+const bundle = build({entryPoints:[root + "src/main.tsx"], bundle:true, platform:"browser", format:"esm", write:false, jsx:"automatic"});
+const stylesheet = build({absWorkingDir:root, entryPoints:["styles/desk.scss"], plugins:[deskSassPlugin()], bundle:true, write:false, external:["/admin/*"]});
+const origin = "http://mail.localhost";
+const id = number => `019ac000-0000-7000-8000-${String(number).padStart(12, "0")}`;
+const minutesAgo = minutes => new Date(Date.now() - minutes * 60_000).toISOString();
+
+const builtIn = {
+  "account.password_reset": {en: {subject:"Reset your Pressprout password", body:"Open this link within 30 minutes.\n\n{{reset_link}}\n\nIgnore this email otherwise."},
+    uk: {subject:"Відновлення пароля Pressprout", body:"Відкрийте посилання.\n\n{{reset_link}}"}, pl: {subject:"Ustaw nowe hasło", body:"Otwórz link.\n\n{{reset_link}}"}},
+  "account.password_changed": {en: {subject:"Your Pressprout password was changed", body:"Your password was reset."}},
+  "form.submit": {en: {subject:"New form submission", body:"A new submission was received for {{form_title}}. Receipt {{receipt_id}}"}},
+};
+const variables = {
+  "account.password_reset": [{name:"reset_link", required:true, body_only:true, sample:"https://desk.example.org/admin/#reset-password=sample-link-for-preview"}, {name:"expires_minutes", sample:"30"}],
+  "account.password_changed": [],
+  "form.submit": [{name:"form_title", sample:"Seed library request"}, {name:"receipt_id", sample:"019ac000-0000-7000-8000-00000000f0f0"}],
+};
+const escapeHTML = value => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&#34;");
+
+function mailItem(number, state, action, extra = {}) {
+  return {mail_id:id(number), state, attempts:state === "queued" ? 0 : 1, created_at:minutesAgo(number), available_at:minutesAgo(number),
+    retain_until:new Date(Date.now() + 6 * 86400_000).toISOString(), action, template:action === "form.submit" ? "public-form.v1" : `${action}.v1`, locale:"en", ...extra};
+}
+
+async function openDesk(browser, {viewport = {width:1280, height:900}, language, operate = true, workerAge = 1} = {}) {
+  const [{outputFiles}, {outputFiles:css}] = await Promise.all([bundle, stylesheet]);
+  const state = {
+    mail: [
+      mailItem(1, "unknown", "account.password_reset", {outcome_code:"smtp_ack_lost", locale:"uk", template:"account.password_reset.site-v3"}),
+      mailItem(2, "accepted", "form.submit", {outcome_code:"smtp_250"}),
+      mailItem(3, "failed", "account.password_changed", {outcome_code:"smtp_550", attempts:5, locale:"pl"}),
+      mailItem(4, "queued", "form.submit", {locale:"uk"}),
+      mailItem(5, "unknown", "mail.test", {outcome_code:"smtp_ack_lost", template:"mail.test"}),
+    ],
+    decisions: {},
+    saved: {},
+    tests: {},
+    reconciles: [],
+    staleOnce: new Set([id(5)]),
+  };
+  const calls = [];
+  const context = await browser.newContext({locale:"en-US", viewport});
+  if (language) await context.addInitScript(value => localStorage.setItem("pressprout.desk.language", value), language);
+  const detail = item => ({...item, history:item.state === "queued" ? [] : [{number:1, started_at:item.created_at, finished_at:item.created_at,
+    outcome:item.state === "accepted" ? "accepted" : item.state, outcome_code:item.outcome_code, connection_key:"primary"}], decisions:state.decisions[item.mail_id] ?? []});
+  const view = (notification, locale) => {
+    const saved = state.saved[`${notification}/${locale}`];
+    const own = builtIn[notification][locale];
+    const fallback = own ?? builtIn[notification].en;
+    const base = {notification, locale, variables:variables[notification], default:fallback, default_locale:own ? locale : "en"};
+    return saved ? {...base, source:"site", subject:saved.subject, body:saved.body, version:saved.version, updated_at:saved.updated_at}
+      : {...base, source:own ? "built-in" : "fallback", subject:fallback.subject, body:fallback.body, version:0};
+  };
+  const problems = (notification, text) => {
+    const found = [];
+    if (!text.subject.trim()) found.push({field:"subject", code:"required"});
+    for (const [, name] of `${text.subject} ${text.body}`.matchAll(/\{\{\s*([^{}]*?)\s*\}\}/g)) {
+      if (!variables[notification].some(variable => variable.name === name)) found.push({field:"body", code:"unknown-variable", variable:name});
+    }
+    if (notification === "account.password_reset" && !text.body.includes("{{reset_link}}")) found.push({field:"body", code:"missing-variable", variable:"reset_link"});
+    return found;
+  };
+  await context.route(origin + "/**", async route => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const path = url.pathname;
+    const method = request.method();
+    const reply = (json, status = 200) => route.fulfill({status, json});
+    if (/^\/admin\/[^.]*$/.test(path)) return route.fulfill({contentType:"text/html", body:'<!doctype html><html lang="en"><meta name="viewport" content="width=device-width, initial-scale=1">' +
+      '<link rel="stylesheet" href="/admin.css"><body class="ps-admin"><div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script></body></html>'});
+    if (path === "/admin.css") return route.fulfill({contentType:"text/css", body:css[0].text});
+    if (path === "/bundle.js") return route.fulfill({contentType:"text/javascript", body:outputFiles[0].text});
+    if (path.startsWith("/api/")) calls.push({method, path, query:Object.fromEntries(url.searchParams), body:method === "GET" ? undefined : request.postDataJSON?.()});
+    if (path === "/api/v1/session") return reply({username:operate ? "operator" : "editor", role:operate ? "admin" : "editor", can_edit:true, can_publish:true,
+      can_operate:operate, public_origin:"https://public.example", user_id:id(900)});
+    if (path === "/api/v1/types") return reply({items:[{type_id:id(90), key:"post", label:"Post"}]});
+    if (path === "/api/v1/mail/health") {
+      const counts = {queued:0, leased:0, accepted:0, failed:0, unknown:0};
+      for (const item of state.mail) counts[item.state]++;
+      return reply({checked_at:new Date().toISOString(), since:minutesAgo(7 * 1440), counts, oldest_due_at:minutesAgo(4), test_sender:true,
+        connections:[{key:"transactional", outcomes:{accepted:41, transient:3, unknown:1}, last_attempt_at:minutesAgo(6), last_outcome:"accepted", last_code:"smtp_250"},
+          {key:"retired", outcomes:{failed:1}, last_attempt_at:minutesAgo(3000), last_outcome:"failed", last_code:"smtp_535"}],
+        workers:[{worker_id:id(800), started_at:minutesAgo(240), reported_at:minutesAgo(workerAge), transport:{configuration:"routes", default:"transactional", fallback:"backup",
+          sender_routes:1, recovery_key:true, failure_alerts:false, connections:[
+            {key:"backup", transport:"smtp", address:"standby.example.org:465", security:"implicit", authentication:true, fallback:""},
+            {key:"postmark", transport:"postmark", security:"https", authentication:true, from_address:"notices@example.org", message_stream:"outbound"},
+            {key:"transactional", transport:"smtp", address:"smtp.example.org:587", security:"starttls", authentication:true, fallback:"backup"}]}}]});
+    }
+    if (path === "/api/v1/mail" && method === "GET") {
+      const q = (url.searchParams.get("q") ?? "").toLowerCase(), stateFilter = url.searchParams.get("state"), action = url.searchParams.get("action");
+      const after = url.searchParams.get("after");
+      let items = state.mail.filter(item => (!stateFilter || item.state === stateFilter) && (!action || item.action === action) &&
+        (!q || item.mail_id === q || item.outcome_code === q)).sort((a, b) => a.mail_id < b.mail_id ? 1 : -1);
+      if (after) items = items.filter(item => item.mail_id < after);
+      const page = items.slice(0, 3);
+      return reply({items:page, ...(items.length > 3 ? {next:page.at(-1).mail_id} : {})});
+    }
+    if (path === "/api/v1/mail/test" && method === "POST") {
+      const queued = mailItem(50, "queued", "mail.test", {template:"mail.test", created_at:new Date().toISOString()});
+      state.mail.push(queued);
+      state.tests[queued.mail_id] = 0;
+      return reply(queued, 202);
+    }
+    const mail = path.match(/^\/api\/v1\/mail\/([0-9a-f-]{36})(\/reconcile)?$/);
+    if (mail) {
+      const item = state.mail.find(entry => entry.mail_id === mail[1]);
+      if (!item) return reply({type:"urn:pressprout:problem:not-found", status:404, title:"The resource was not found."}, 404);
+      if (mail[2]) {
+        const body = request.postDataJSON();
+        state.reconciles.push(body);
+        if (state.staleOnce.delete(item.mail_id)) {
+          item.state = "failed";
+          return reply({type:"urn:pressprout:problem:conflict", status:409, title:"The requested change conflicts with the current state."}, 409);
+        }
+        item.state = body.outcome === "resend" ? "queued" : body.outcome;
+        state.decisions[item.mail_id] = [...state.decisions[item.mail_id] ?? [], {decision_id:id(700), attempt:body.expected_attempt, resolution:body.outcome,
+          decided_at:new Date().toISOString(), actor_id:id(900)}];
+        return reply(item);
+      }
+      if (item.mail_id in state.tests && ++state.tests[item.mail_id] >= 2) item.state = "accepted";
+      return reply(item.mail_id in state.tests && item.state === "accepted"
+        ? {...detail(item), history:[{number:1, started_at:item.created_at, finished_at:item.created_at, outcome:"accepted", outcome_code:"smtp_250", connection_key:"transactional"}]}
+        : detail(item));
+    }
+    if (path === "/api/v1/mail/templates") {
+      return reply({locales:["en", "pl", "uk", ...Object.keys(state.saved).map(key => key.split("/")[1])].filter((v, i, all) => all.indexOf(v) === i).sort(),
+        notifications:Object.keys(builtIn).map(key => ({key, variables:variables[key], built_in_locales:Object.keys(builtIn[key]).sort(),
+          saved:Object.entries(state.saved).filter(([name]) => name.startsWith(key + "/")).map(([name, saved]) => ({notification:key, locale:name.split("/")[1], subject:saved.subject, body:"", version:saved.version, updated_at:saved.updated_at}))}))});
+    }
+    const template = path.match(/^\/api\/v1\/mail\/templates\/([a-z_.]+)\/([A-Za-z-]+)(\/preview|\/test)?$/);
+    if (template) {
+      const [, notification, locale, action] = template;
+      if (!builtIn[notification]) return reply({type:"urn:pressprout:problem:not-found", status:404, title:"No such notification or language."}, 404);
+      const key = `${notification}/${locale}`;
+      if (action === "/preview") {
+        const body = request.postDataJSON();
+        const fill = text => text.replace(/\{\{\s*([a-z_]+)\s*\}\}/g, (_, name) => variables[notification].find(variable => variable.name === name)?.sample ?? "");
+        const text = fill(body.body.replace(/\r\n/g, "\n"));
+        return reply({subject:fill(body.subject), text, problems:problems(notification, body),
+          html:`<!DOCTYPE html><html lang="${locale}"><body><p>${escapeHTML(text).replace(/\n\n/g, "</p><p>").replace(/(https:\/\/[^\s<]+)/g, '<a href="$1">$1</a>')}</p></body></html>`});
+      }
+      if (action === "/test") {
+        const body = request.postDataJSON();
+        const found = problems(notification, body);
+        if (found.length) return reply({type:"urn:pressprout:problem:template", status:422, title:"The template cannot be used.", problems:found}, 422);
+        const queued = mailItem(60 + Object.keys(state.tests).length, "queued", "mail.test", {template:`${notification}.test`, locale, created_at:new Date().toISOString()});
+        state.mail.push(queued);
+        state.tests[queued.mail_id] = 0;
+        return reply(queued, 202);
+      }
+      if (method === "GET") return reply(view(notification, locale));
+      if (method === "PUT") {
+        const body = request.postDataJSON();
+        const found = problems(notification, body);
+        if (found.length) return reply({type:"urn:pressprout:problem:template", status:422, title:"The template cannot be used.", problems:found}, 422);
+        if ((state.saved[key]?.version ?? 0) !== body.expected_version) return reply({type:"urn:pressprout:problem:conflict", status:409, title:"conflict"}, 409);
+        state.saved[key] = {subject:body.subject, body:body.body, version:body.expected_version + 1, updated_at:new Date().toISOString()};
+        return reply(view(notification, locale));
+      }
+      if (method === "DELETE") {
+        if (String(state.saved[key]?.version) !== url.searchParams.get("expected_version")) return reply({type:"urn:pressprout:problem:conflict", status:409, title:"conflict"}, 409);
+        delete state.saved[key];
+        return reply(view(notification, locale));
+      }
+    }
+    return reply({items:[]});
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(8000);
+  const errors = [];
+  page.on("pageerror", error => errors.push(error));
+  return {page, state, calls, context, errors};
+}
+
+const overflows = page => page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+const launch = () => chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+
+test("Mail log filters by state, notification and search, opens details and resolves unknown deliveries", {timeout:90_000}, async () => {
+  const browser = await launch();
+  try {
+    const {page, calls, state, errors} = await openDesk(browser);
+    await page.goto(origin + "/admin/");
+    await openMenuEntry(page, "Mail");
+    await page.waitForURL(/\/admin\/tools\/mail$/);
+    await page.getByRole("heading", {name:"Mail", exact:true}).waitFor();
+    const tabs = page.getByRole("navigation", {name:"Mail sections", exact:true});
+    assert.equal(await tabs.getByRole("link", {name:"Log", exact:true}).getAttribute("aria-current"), "page");
+    const table = page.getByRole("table", {name:"Mail messages", exact:true});
+    await table.getByRole("link", {name:"Test message", exact:true}).waitFor();
+    const views = page.getByRole("list", {name:"Filter by delivery state", exact:true});
+    await views.getByRole("link", {name:/All\s*\(5\)/}).waitFor();
+    assert.equal(await table.locator("tbody tr").count(), 3);
+    await page.getByRole("button", {name:"Next page", exact:true}).first().click();
+    await table.getByRole("link", {name:"Password reset link", exact:true}).waitFor();
+    await table.getByRole("link", {name:"Password changed", exact:true}).waitFor({state:"detached"});
+    assert.equal(calls.filter(call => call.path === "/api/v1/mail").at(-1).query.after, id(3));
+    await auditExpandedLayout(page, "Mail log");
+
+    await views.getByRole("link", {name:/Unknown\s*\(2\)/}).click();
+    await page.waitForURL(/state=unknown/);
+    await table.getByRole("link", {name:"Test message", exact:true}).waitFor();
+    assert.equal(await table.locator("tbody tr").count(), 2);
+    assert.equal(calls.filter(call => call.path === "/api/v1/mail").at(-1).query.state, "unknown");
+
+    await page.getByLabel("Notification", {exact:true}).selectOption("account.password_reset");
+    await page.getByRole("button", {name:"Filter", exact:true}).click();
+    await page.waitForURL(/action=account.password_reset/);
+    await table.getByRole("link", {name:"Test message", exact:true}).waitFor({state:"detached"});
+    assert.equal(await table.locator("tbody tr").count(), 1);
+
+    await page.goto(origin + "/admin/tools/mail");
+    await page.getByLabel("Search by mail ID or outcome code", {exact:true}).fill("SMTP_550");
+    await page.getByRole("button", {name:"Search mail", exact:true}).click();
+    await page.waitForURL(/q=SMTP_550/);
+    await table.getByRole("link", {name:"Password changed", exact:true}).waitFor();
+    assert.equal(await table.locator("tbody tr").count(), 1);
+    await page.getByLabel("Search by mail ID or outcome code", {exact:true}).fill("someone@example.org");
+    await page.getByRole("button", {name:"Search mail", exact:true}).click();
+    await page.getByText("No mail matches “someone@example.org”.", {exact:true}).waitFor();
+
+    // Details and the reviewed decision; the page reloads the message before we read it.
+    await page.goto(origin + "/admin/tools/mail?state=unknown");
+    await table.getByRole("link", {name:"Password reset link", exact:true}).click();
+    await page.waitForURL(new RegExp(`/admin/tools/mail/${id(1)}$`));
+    await page.getByText("Site template, version 3", {exact:true}).waitFor();
+    const attempts = page.getByRole("table", {name:"Delivery attempts", exact:true});
+    await attempts.getByText("primary", {exact:true}).waitFor();
+    const resend = page.getByRole("button", {name:"Queue resend", exact:true});
+    assert.equal(await resend.isDisabled(), true);
+    await page.getByLabel("I accept that resending may deliver a duplicate.", {exact:true}).check();
+    await resend.click();
+    await page.getByRole("table", {name:"Operator decisions", exact:true}).getByText("Queued for resend", {exact:true}).waitFor();
+    await page.getByText("Queued for resend.", {exact:true}).waitFor();
+    assert.deepEqual(state.reconciles.at(-1), {outcome:"resend", expected_attempt:1, accept_duplicate:true});
+    assert.equal(await page.getByRole("button", {name:"Mark failed", exact:true}).count(), 0);
+    await auditExpandedLayout(page, "Mail details after a decision");
+
+    await page.goto(origin + `/admin/tools/mail/${id(5)}`);
+    await page.getByRole("button", {name:"Mark failed", exact:true}).click();
+    await page.getByText("Mail status changed. Review the latest status before taking another action.", {exact:true}).waitFor();
+    await page.getByText("A failed message cannot be sent again", {exact:false}).waitFor();
+    await page.goto(origin + "/admin/tools/mail/" + id(99));
+    await page.getByText("This message is not in the log.", {exact:false}).waitFor();
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+test("Template editor previews, refuses unsafe text, saves, sends a test and resets", {timeout:120_000}, async () => {
+  const browser = await launch();
+  try {
+    const {page, calls, state, errors} = await openDesk(browser);
+    await page.goto(origin + "/admin/tools/mail/templates");
+    const list = page.getByRole("table", {name:"Notifications", exact:true});
+    await list.getByRole("link", {name:"Password reset link", exact:true}).waitFor();
+    assert.equal(await list.locator("tbody tr").count(), 3);
+    await list.locator("tbody tr").nth(2).getByRole("link", {name:/Polish\s*Not translated/}).waitFor();
+    await auditExpandedLayout(page, "Mail templates list");
+    await list.getByRole("link", {name:"Password reset link", exact:true}).click();
+    await page.waitForURL(/templates\?notification=account\.password_reset&locale=en$/);
+    await page.getByRole("heading", {name:"Password reset link", exact:true}).waitFor();
+    const subject = page.getByLabel("Subject", {exact:true}), body = page.getByLabel("Message", {exact:true});
+    assert.equal(await subject.inputValue(), "Reset your Pressprout password");
+    await page.getByText("Built-in text", {exact:true}).waitFor();
+    const preview = page.getByRole("document", {name:"HTML preview", exact:true});
+    await preview.getByRole("link", {name:"https://desk.example.org/admin/#reset-password=sample-link-for-preview", exact:true}).waitFor();
+
+    // A link in the subject is refused before saving, a missing link by the server.
+    await body.fill("Hello <b>friend</b>\n\nNo link here {{password}}");
+    await page.getByText("The message must contain {{reset_link}}.", {exact:true}).waitFor();
+    await page.getByText("{{password}} is not a variable of this notification.", {exact:true}).waitFor();
+    assert.equal(await body.getAttribute("aria-invalid"), "true");
+    await page.getByRole("button", {name:"Save template", exact:true}).click();
+    await page.getByText("The template cannot be saved. Correct the marked problems.", {exact:true}).waitFor();
+    assert.equal(state.saved["account.password_reset/en"], undefined);
+
+    await body.fill("Hello <b>friend</b>\n\nOpen ");
+    await body.press("End");
+    await page.getByRole("button", {name:"Insert {{reset_link}}", exact:true}).click();
+    await page.getByRole("button", {name:"Insert {{expires_minutes}}", exact:true}).click();
+    assert.equal(await body.inputValue(), "Hello <b>friend</b>\n\nOpen {{reset_link}}{{expires_minutes}}");
+    await page.getByText("The message must contain {{reset_link}}.", {exact:true}).waitFor({state:"detached"});
+    // The HTML part shows the markup as text; nothing from the draft becomes an element.
+    await preview.getByText("Hello <b>friend</b>", {exact:true}).waitFor();
+    assert.equal(await preview.locator("b").count(), 0);
+    await page.getByRole("button", {name:"Plain text", exact:true}).click();
+    await page.locator(".ps-mail-preview-text").getByText("Hello <b>friend</b>", {exact:false}).waitFor();
+    await subject.fill("Reset at Garden Commons");
+    await page.getByRole("button", {name:"Save template", exact:true}).click();
+    await page.getByText("Customized, version 1", {exact:true}).waitFor();
+    await page.getByText("Template saved. New messages use it right away.", {exact:true}).waitFor();
+    assert.equal(state.saved["account.password_reset/en"].subject, "Reset at Garden Commons");
+    assert.equal(await page.getByRole("button", {name:"Save template", exact:true}).isDisabled(), true);
+    await auditExpandedLayout(page, "Mail template editor");
+
+    // The test follows the queue until the relay answers.
+    await page.getByRole("button", {name:"Send test", exact:true}).click();
+    await page.getByText("Accepted by transactional.", {exact:true}).waitFor({timeout:15_000});
+    const sent = calls.find(call => call.path === "/api/v1/mail/templates/account.password_reset/en/test");
+    assert.deepEqual(sent.body, {subject:"Reset at Garden Commons", body:"Hello <b>friend</b>\n\nOpen {{reset_link}}{{expires_minutes}}"});
+    assert.match(await page.getByRole("link", {name:"View in log", exact:true}).getAttribute("href"), /\/admin\/tools\/mail\/019ac000-/);
+
+    await page.getByRole("button", {name:"Reset to built-in default", exact:true}).click();
+    await page.getByRole("button", {name:"Reset", exact:true}).click();
+    await page.getByText("Built-in text", {exact:true}).waitFor();
+    await page.getByText("The built-in text applies again.", {exact:true}).waitFor();
+    assert.equal(await subject.inputValue(), "Reset your Pressprout password");
+    assert.equal(state.saved["account.password_reset/en"], undefined);
+
+    // Languages: tabs and another language by code.
+    await page.getByRole("navigation", {name:"Template language", exact:true}).getByRole("link", {name:"Ukrainian", exact:true}).click();
+    await page.waitForURL(/locale=uk$/);
+    await page.getByLabel("Subject", {exact:true}).and(page.locator('[lang="uk"]')).waitFor();
+    assert.equal(await subject.inputValue(), "Відновлення пароля Pressprout");
+    await page.getByLabel("Another language", {exact:true}).fill("de-at");
+    await page.getByRole("button", {name:"Open language", exact:true}).click();
+    await page.waitForURL(/locale=de-AT$/);
+    await page.getByText("No text in this language yet; English is used.", {exact:true}).waitFor();
+    await page.goto(origin + "/admin/tools/mail/templates?notification=account.unknown&locale=en");
+    await page.getByText("This notification or language does not exist.", {exact:true}).waitFor();
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+test("Transport shows the worker's redacted configuration, health and a test message", {timeout:90_000}, async () => {
+  const browser = await launch();
+  try {
+    const {page, errors} = await openDesk(browser);
+    await page.goto(origin + "/admin/tools/mail/transport");
+    await page.getByText("Routes file with 3 connections and 1 sender routes", {exact:true}).waitFor();
+    await page.getByText("Reporting", {exact:true}).waitFor();
+    await page.getByText("2 messages have an unknown outcome and wait for your review.", {exact:false}).waitFor();
+    assert.match(await page.getByRole("link", {name:"Review unknown mail", exact:true}).getAttribute("href"), /\/admin\/tools\/mail\?state=unknown$/);
+    const connections = page.getByRole("table", {name:"Connections", exact:true});
+    assert.equal(await connections.locator("tbody tr").count(), 4);
+    await connections.getByText("smtp.example.org:587", {exact:true}).waitFor();
+    await connections.getByText("41 sent · 3 retried · 1 unknown", {exact:true}).waitFor();
+    await connections.getByText("Not in the reported configuration", {exact:true}).waitFor();
+    const text = await page.locator("main").innerText();
+    assert.doesNotMatch(text, /password_file|token_file|route-secret/i);
+    await auditExpandedLayout(page, "Mail transport");
+    await page.getByRole("button", {name:"Send test message", exact:true}).click();
+    await page.getByText("Accepted by transactional.", {exact:true}).waitFor({timeout:15_000});
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+test("A stopped worker, Ukrainian, phone width and an editor without the operator grant", {timeout:90_000}, async () => {
+  const browser = await launch();
+  try {
+    const stopped = await openDesk(browser, {workerAge:30});
+    await stopped.page.goto(origin + "/admin/tools/mail/transport");
+    await stopped.page.getByText("Not reporting", {exact:true}).waitFor();
+    await stopped.context.close();
+
+    const ukrainian = await openDesk(browser, {language:"uk", viewport:{width:390, height:844}});
+    await ukrainian.page.goto(origin + "/admin/tools/mail");
+    await ukrainian.page.getByRole("heading", {name:"Пошта", exact:true}).waitFor();
+    await ukrainian.page.getByRole("navigation", {name:"Розділи пошти", exact:true}).getByRole("link", {name:"Шаблони", exact:true}).click();
+    await ukrainian.page.getByRole("table", {name:"Сповіщення", exact:true}).getByRole("link", {name:"Посилання для відновлення пароля", exact:true}).waitFor();
+    assert.equal(await overflows(ukrainian.page), false);
+    await ukrainian.page.goto(origin + "/admin/tools/mail/templates?notification=form.submit&locale=uk");
+    await ukrainian.page.getByText("Тексту цією мовою ще немає; використовується мова: Англійська.", {exact:true}).waitFor();
+    assert.equal(await overflows(ukrainian.page), false);
+    await ukrainian.page.goto(origin + "/admin/tools/mail/transport");
+    await ukrainian.page.getByText("Звітує", {exact:true}).waitFor();
+    assert.equal(await overflows(ukrainian.page), false);
+    assert.deepEqual(ukrainian.errors, []);
+    await ukrainian.context.close();
+
+    const editor = await openDesk(browser, {operate:false});
+    await editor.page.goto(origin + "/admin/");
+    await editor.page.locator("nav.rc-admin-menu").waitFor();
+    assert.equal(await menuEntry(editor.page, "Mail").count(), 0);
+    await editor.page.goto(origin + "/admin/tools/mail/transport");
+    await editor.page.getByRole("heading", {name:"Mail", exact:true}).waitFor({state:"detached", timeout:3000}).catch(() => undefined);
+    assert.equal(editor.calls.some(call => call.path.startsWith("/api/v1/mail")), false);
+  } finally { await browser.close(); }
+});

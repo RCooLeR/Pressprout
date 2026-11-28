@@ -77,6 +77,7 @@ type API struct {
 	externalEditorial    bool
 	recoveryKey          *mail.RecoveryKey
 	recoveryFrom         string
+	mailFrom             string
 	federation           FederatedProvider
 	mux                  editorialMux
 }
@@ -108,6 +109,8 @@ type Config struct {
 	BackupDir string
 	// PatternRedirects reports whether the public server applies prefix redirects.
 	PatternRedirects bool
+	// MailFrom is the sender of desk test messages; empty disables them.
+	MailFrom string
 }
 
 func New(c Config) (*API, error) {
@@ -161,6 +164,10 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 		return nil, errors.New("account recovery requires a key, sender mailbox and admin origin without a path or credentials")
 	}
 	api.recoveryKey, api.recoveryFrom = c.RecoveryKey, c.RecoveryFrom
+	if c.MailFrom != "" && !storage.ValidMailAddress(c.MailFrom) {
+		return nil, errors.New("the desk test message sender must be a bare mailbox")
+	}
+	api.mailFrom = c.MailFrom
 	if api.externalEditorial {
 		api.registerExternalEditorial()
 	}
@@ -208,6 +215,7 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.mux.HandleFunc("GET /api/v1/mail", api.auth(api.mailLog))
 	api.mux.HandleFunc("GET /api/v1/mail/{id}", api.auth(api.mailLog))
 	api.mux.HandleFunc("POST /api/v1/mail/{id}/reconcile", api.auth(api.mailLog))
+	api.registerMailTemplates()
 	api.mux.HandleFunc("GET /api/v1/media/files", api.auth(api.mediaFiles))
 	api.mux.HandleFunc("GET /api/v1/media/image-generations", api.auth(api.listImageGenerations))
 	api.mux.HandleFunc("POST /api/v1/media/image-generations", api.auth(api.createImageGeneration))

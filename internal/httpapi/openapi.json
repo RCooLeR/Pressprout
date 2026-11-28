@@ -2868,15 +2868,17 @@
       "get": {
         "operationId": "listMail",
         "summary": "List redacted mail outcomes for the operator's site",
-        "description": "Returns descending mail IDs. Pass next as after to continue the same filter.",
+        "description": "Returns descending mail IDs with the notification that queued each message. Pass next as after to continue the same filter. Addresses, subjects and message text are never listed or searched.",
         "parameters": [
           {"name":"state","in":"query","schema":{"$ref":"#/components/schemas/MailState"}},
+          {"name":"action","in":"query","description":"Initiating action, such as account.password_reset, form.submit or mail.test.","schema":{"type":"string","maxLength":64}},
+          {"name":"q","in":"query","description":"A mail ID, or an outcome code such as smtp_550. Any other text matches nothing.","schema":{"type":"string","maxLength":64}},
           {"$ref":"#/components/parameters/after"},
           {"$ref":"#/components/parameters/limit"}
         ],
         "responses": {
           "200": {"description":"A page of mail outcomes","content":{"application/json":{"schema":{
-            "type":"object","required":["items"],"properties":{"items":{"type":"array","items":{"$ref":"#/components/schemas/MailStatus"}},"next":{"type":"string","format":"uuid"}}
+            "type":"object","required":["items"],"properties":{"items":{"type":"array","items":{"$ref":"#/components/schemas/MailLogItem"}},"next":{"type":"string","format":"uuid"}}
           }}}},
           "default": {"$ref":"#/components/responses/Problem"}
         }
@@ -2906,6 +2908,126 @@
         "responses": {
           "200": {"description":"Updated delivery state","content":{"application/json":{"schema":{"$ref":"#/components/schemas/MailStatus"}}}},
           "409": {"$ref":"#/components/responses/Problem"},
+          "default": {"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/mail/health": {
+      "get": {
+        "operationId": "getMailHealth",
+        "summary": "Summarize the mail queue, each connection's recent attempts and the workers' redacted transport",
+        "description": "Requires a site-wide operator. Counts cover the queue's seven-day retention. Each worker reports its configuration at start and every minute; credentials appear only as present or absent.",
+        "responses": {
+          "200": {"description":"Queue and transport health","content":{"application/json":{"schema":{"$ref":"#/components/schemas/MailHealth"}}}},
+          "default": {"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/mail/test": {
+      "post": {
+        "operationId": "sendMailTransportTest",
+        "summary": "Queue a test message to the signed-in operator's own recovery address",
+        "description": "The message goes through the queue and the worker like every notification. Follow it with getMail.",
+        "parameters": [{"$ref":"#/components/parameters/origin"}],
+        "requestBody": {"required":false,"content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"properties":{"locale":{"type":"string","description":"Language of the test text; en, uk or pl."}}}}}},
+        "responses": {
+          "202": {"description":"Queued test message","content":{"application/json":{"schema":{"$ref":"#/components/schemas/MailStatus"}}}},
+          "409": {"description":"No desk test sender is configured (mail-sender) or the account has no recovery address (operator-mailbox)","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
+          "default": {"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/mail/templates": {
+      "get": {
+        "operationId": "listMailTemplates",
+        "summary": "List the notifications sent by mail, their variables, built-in languages and the site's saved templates",
+        "responses": {
+          "200": {"description":"Notifications and saved template versions (bodies omitted)","content":{"application/json":{"schema":{
+            "type":"object","required":["notifications","locales"],"properties":{
+              "notifications":{"type":"array","items":{"type":"object","required":["key","variables","built_in_locales","saved"],"properties":{
+                "key":{"type":"string"},"variables":{"type":"array","items":{"$ref":"#/components/schemas/MailTemplateVariable"}},
+                "built_in_locales":{"type":"array","items":{"type":"string"}},"saved":{"type":"array","items":{"$ref":"#/components/schemas/MailTemplate"}}
+              }}},
+              "locales":{"type":"array","items":{"type":"string"},"description":"Languages with a built-in or saved text."}
+            }
+          }}}},
+          "default": {"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/mail/templates/{notification}/{locale}": {
+      "parameters": [
+        {"name":"notification","in":"path","required":true,"schema":{"type":"string","enum":["account.password_reset","account.password_changed","form.submit"]}},
+        {"name":"locale","in":"path","required":true,"schema":{"type":"string","maxLength":35},"description":"BCP 47 language tag."}
+      ],
+      "get": {
+        "operationId": "getMailTemplate",
+        "summary": "Read the text a notification uses in one language",
+        "responses": {
+          "200": {"description":"The saved text, or the built-in or fallback text that applies","content":{"application/json":{"schema":{"$ref":"#/components/schemas/MailTemplateView"}}}},
+          "default": {"$ref":"#/components/responses/Problem"}
+        }
+      },
+      "put": {
+        "operationId": "saveMailTemplate",
+        "summary": "Save the site's text for a notification in one language",
+        "description": "Placeholders such as {{reset_link}} name the notification's variables; there is no other template syntax. Pass expected_version 0 to create.",
+        "parameters": [{"$ref":"#/components/parameters/origin"}],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/MailTemplateInput"}}}},
+        "responses": {
+          "200": {"description":"The saved template","content":{"application/json":{"schema":{"$ref":"#/components/schemas/MailTemplateView"}}}},
+          "409": {"description":"The template changed since it was read","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
+          "422": {"description":"The text cannot be used","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/MailTemplateProblem"}}}},
+          "default": {"$ref":"#/components/responses/Problem"}
+        }
+      },
+      "delete": {
+        "operationId": "resetMailTemplate",
+        "summary": "Remove the site's text so the built-in text applies again",
+        "parameters": [{"$ref":"#/components/parameters/origin"},{"name":"expected_version","in":"query","required":true,"schema":{"type":"integer","format":"int64","minimum":1}}],
+        "responses": {
+          "200": {"description":"The text that applies now","content":{"application/json":{"schema":{"$ref":"#/components/schemas/MailTemplateView"}}}},
+          "409": {"description":"The template changed since it was read","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
+          "default": {"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/mail/templates/{notification}/{locale}/preview": {
+      "parameters": [
+        {"name":"notification","in":"path","required":true,"schema":{"type":"string"}},
+        {"name":"locale","in":"path","required":true,"schema":{"type":"string","maxLength":35}}
+      ],
+      "post": {
+        "operationId": "previewMailTemplate",
+        "summary": "Render a draft text with sample values, as plain text and as the HTML part built from it",
+        "parameters": [{"$ref":"#/components/parameters/origin"}],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/MailTemplateInput"}}}},
+        "responses": {
+          "200": {"description":"Rendered sample and any problems","content":{"application/json":{"schema":{
+            "type":"object","required":["subject","text","html","problems"],"properties":{
+              "subject":{"type":"string"},"text":{"type":"string"},"html":{"type":"string","description":"Every character of the text escaped; web addresses linked."},
+              "problems":{"type":"array","items":{"$ref":"#/components/schemas/MailTemplateProblemItem"}}
+            }
+          }}}},
+          "default": {"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/mail/templates/{notification}/{locale}/test": {
+      "parameters": [
+        {"name":"notification","in":"path","required":true,"schema":{"type":"string"}},
+        {"name":"locale","in":"path","required":true,"schema":{"type":"string","maxLength":35}}
+      ],
+      "post": {
+        "operationId": "sendMailTemplateTest",
+        "summary": "Queue a draft text with sample values to the signed-in operator's own recovery address",
+        "description": "The subject is marked as a test and the sample values, including any reset link, do not work.",
+        "parameters": [{"$ref":"#/components/parameters/origin"}],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/MailTemplateInput"}}}},
+        "responses": {
+          "202": {"description":"Queued test message","content":{"application/json":{"schema":{"$ref":"#/components/schemas/MailStatus"}}}},
+          "409": {"description":"No desk test sender or recovery address","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
+          "422": {"description":"The text cannot be used","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/MailTemplateProblem"}}}},
           "default": {"$ref":"#/components/responses/Problem"}
         }
       }
@@ -5523,7 +5645,7 @@
         }
       },
       "MailDetail": {
-        "allOf":[{"$ref":"#/components/schemas/MailStatus"},{"type":"object","required":["history","decisions"],"properties":{
+        "allOf":[{"$ref":"#/components/schemas/MailStatus"},{"$ref":"#/components/schemas/MailNotice"},{"type":"object","required":["history","decisions"],"properties":{
           "history":{"type":"array","maxItems":20,"items":{"type":"object","required":["number","started_at","outcome"],"properties":{
             "number":{"type":"integer","minimum":1},"started_at":{"type":"string","format":"date-time"},"finished_at":{"type":"string","format":"date-time"},
             "outcome":{"type":"string"},"outcome_code":{"type":"string"},"connection_key":{"type":"string","pattern":"^[a-z][a-z0-9_-]{0,31}$"}
@@ -5534,6 +5656,89 @@
             "decided_at":{"type":"string","format":"date-time"}
           }}}
         }}]
+      },
+      "MailNotice": {
+        "type":"object","required":["action","template","locale"],
+        "properties":{
+          "action":{"type":"string","description":"Initiating action: account.password_reset, account.password_changed, form.submit, mail.test or an operator action."},
+          "template":{"type":"string","description":"Template version: a built-in name such as public-form.v1, <notification>.site-v<version> for a site's text, or <notification>.test."},
+          "locale":{"type":"string"}
+        }
+      },
+      "MailLogItem": {"allOf":[{"$ref":"#/components/schemas/MailStatus"},{"$ref":"#/components/schemas/MailNotice"}]},
+      "MailTemplateVariable": {
+        "type":"object","required":["name","sample"],
+        "properties":{
+          "name":{"type":"string"},"required":{"type":"boolean","description":"Must appear in the body."},
+          "body_only":{"type":"boolean","description":"A secret value that may not appear in the subject."},"sample":{"type":"string"}
+        }
+      },
+      "MailTemplate": {
+        "type":"object","required":["notification","locale","subject","body","version","updated_at"],
+        "properties":{
+          "notification":{"type":"string"},"locale":{"type":"string"},"subject":{"type":"string","maxLength":200},"body":{"type":"string"},
+          "version":{"type":"integer","format":"int64","minimum":1},"updated_at":{"type":"string","format":"date-time"},"updated_by":{"type":"string","format":"uuid"}
+        }
+      },
+      "MailTemplateView": {
+        "type":"object","required":["notification","locale","variables","source","subject","body","version","default","default_locale"],
+        "properties":{
+          "notification":{"type":"string"},"locale":{"type":"string"},
+          "variables":{"type":"array","items":{"$ref":"#/components/schemas/MailTemplateVariable"}},
+          "source":{"type":"string","enum":["site","built-in","fallback"],"description":"fallback: no text in this language, another language's text applies."},
+          "subject":{"type":"string"},"body":{"type":"string"},"version":{"type":"integer","format":"int64","minimum":0,"description":"0 without a saved text."},
+          "updated_at":{"type":"string","format":"date-time"},"updated_by":{"type":"string","format":"uuid"},
+          "default":{"type":"object","required":["subject","body"],"properties":{"subject":{"type":"string"},"body":{"type":"string"}}},
+          "default_locale":{"type":"string","description":"Language of the text that applies without a saved one."}
+        }
+      },
+      "MailTemplateInput": {
+        "type":"object","additionalProperties":false,"required":["subject","body"],
+        "properties":{
+          "subject":{"type":"string","maxLength":200},"body":{"type":"string","maxLength":16384},
+          "expected_version":{"type":"integer","format":"int64","minimum":0,"description":"Required when saving."}
+        }
+      },
+      "MailTemplateProblemItem": {
+        "type":"object","required":["field","code"],
+        "properties":{
+          "field":{"type":"string","enum":["subject","body"]},
+          "code":{"type":"string","enum":["required","too-long","multiple-lines","invalid-text","malformed-placeholder","unknown-variable","variable-not-allowed","missing-variable"]},
+          "variable":{"type":"string"}
+        }
+      },
+      "MailTemplateProblem": {
+        "allOf":[{"$ref":"#/components/schemas/Problem"},{"type":"object","required":["problems"],"properties":{"problems":{"type":"array","items":{"$ref":"#/components/schemas/MailTemplateProblemItem"}}}}]
+      },
+      "MailHealth": {
+        "type":"object","required":["checked_at","since","counts","connections","workers","test_sender"],
+        "properties":{
+          "checked_at":{"type":"string","format":"date-time"},"since":{"type":"string","format":"date-time"},
+          "counts":{"type":"object","additionalProperties":{"type":"integer","minimum":0},"description":"Messages by MailState."},
+          "oldest_due_at":{"type":"string","format":"date-time","description":"When the longest-waiting queued message became due."},
+          "connections":{"type":"array","items":{"type":"object","required":["key","outcomes","last_attempt_at","last_outcome"],"properties":{
+            "key":{"type":"string","description":"Connection alias; empty for the individual SMTP settings."},
+            "outcomes":{"type":"object","additionalProperties":{"type":"integer"}},
+            "last_attempt_at":{"type":"string","format":"date-time"},"last_outcome":{"type":"string"},"last_code":{"type":"string"}
+          }}},
+          "workers":{"type":"array","maxItems":20,"items":{"type":"object","required":["worker_id","started_at","reported_at"],"properties":{
+            "worker_id":{"type":"string","format":"uuid"},"started_at":{"type":"string","format":"date-time"},"reported_at":{"type":"string","format":"date-time"},
+            "transport":{"$ref":"#/components/schemas/MailTransportReport"}
+          }}},
+          "test_sender":{"type":"boolean","description":"Whether the desk can send test messages."}
+        }
+      },
+      "MailTransportReport": {
+        "type":"object","required":["configuration","sender_routes","connections","recovery_key","failure_alerts"],
+        "properties":{
+          "configuration":{"type":"string","enum":["routes","smtp","none"]},"default":{"type":"string"},"fallback":{"type":"string"},
+          "sender_routes":{"type":"integer","minimum":0},"recovery_key":{"type":"boolean"},"failure_alerts":{"type":"boolean"},
+          "connections":{"type":"array","items":{"type":"object","required":["transport","security","authentication"],"properties":{
+            "key":{"type":"string"},"transport":{"type":"string","enum":["smtp","postmark","other"]},"address":{"type":"string","description":"SMTP host and port."},
+            "security":{"type":"string","description":"starttls, implicit, plain or https."},"authentication":{"type":"boolean","description":"Credentials present; never shown."},
+            "from_address":{"type":"string"},"match_return_path":{"type":"boolean"},"message_stream":{"type":"string"},"fallback":{"type":"string"}
+          }}}
+        }
       },
       "ArticleRedirect": {
         "type":"object","required":["path","status"],
