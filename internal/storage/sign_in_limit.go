@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"database/sql"
 	"errors"
+	"regexp"
 	"strings"
 	"time"
 
@@ -16,15 +17,26 @@ import (
 const signInLimitRetention = 24 * time.Hour
 
 // SignInBucket limits attempts using a digest of an account or source identifier.
+// Scope names what the digest counts ("account", "source", ...). It is stored
+// with the limit so operators can see active lockouts per kind; the identifier
+// itself is never stored.
 type SignInBucket struct {
 	Digest [32]byte
 	Limit  int
+	Scope  string
 }
+
+var signInScopePattern = regexp.MustCompile(`^[a-z][a-z-]{0,31}$`)
 
 // SignInBucketDigest derives the stored key for an account or client source.
 // Account erasure uses the same key to clear only the subject's name bucket.
 func SignInBucketDigest(siteID uuid.UUID, scope, value string) [32]byte {
 	return sha256.Sum256([]byte(siteID.String() + ":" + scope + ":" + value))
+}
+
+// NewSignInBucket derives the bucket of one scope and identifier.
+func NewSignInBucket(siteID uuid.UUID, scope, value string, limit int) SignInBucket {
+	return SignInBucket{Digest: SignInBucketDigest(siteID, scope, value), Limit: limit, Scope: scope}
 }
 
 // ReserveSignIn records an attempt in each ordered rate-limit bucket. A positive
@@ -47,10 +59,14 @@ func (s *Store) ReserveSignIn(ctx context.Context, siteID uuid.UUID, now time.Ti
 }
 
 func (s *Store) reserveSignInBucket(ctx context.Context, tx *sql.Tx, siteID uuid.UUID, now time.Time, window time.Duration, bucket SignInBucket) (time.Duration, error) {
-	if bucket.Limit < 1 || window < time.Second {
+	if bucket.Limit < 1 || window < time.Second || (bucket.Scope != "" && !signInScopePattern.MatchString(bucket.Scope)) {
 		return 0, ErrInvalid
 	}
-	insert := "INSERT INTO sign_in_limits(site_id,bucket,attempts,expires_at) VALUES (?,?,0,?)"
+	var scope any
+	if bucket.Scope != "" {
+		scope = bucket.Scope
+	}
+	insert := "INSERT INTO sign_in_limits(site_id,bucket,attempts,expires_at,scope,attempt_limit) VALUES (?,?,0,?,?,?)"
 	if s.engine == PostgreSQL {
 		insert += " ON CONFLICT(site_id,bucket) DO NOTHING"
 	} else {
@@ -58,12 +74,14 @@ func (s *Store) reserveSignInBucket(ctx context.Context, tx *sql.Tx, siteID uuid
 	}
 	var attempts int
 	var expires time.Time
+	var storedScope sql.NullString
+	var storedLimit sql.NullInt64
 	for {
-		if _, err := tx.ExecContext(ctx, s.bind(insert), s.id(siteID), bucket.Digest[:], now.Add(window)); err != nil {
+		if _, err := tx.ExecContext(ctx, s.bind(insert), s.id(siteID), bucket.Digest[:], now.Add(window), scope, bucket.Limit); err != nil {
 			return 0, err
 		}
-		err := tx.QueryRowContext(ctx, s.bind(`SELECT attempts,expires_at FROM sign_in_limits
-			WHERE site_id=? AND bucket=? FOR UPDATE`), s.id(siteID), bucket.Digest[:]).Scan(&attempts, &expires)
+		err := tx.QueryRowContext(ctx, s.bind(`SELECT attempts,expires_at,scope,attempt_limit FROM sign_in_limits
+			WHERE site_id=? AND bucket=? FOR UPDATE`), s.id(siteID), bucket.Digest[:]).Scan(&attempts, &expires, &storedScope, &storedLimit)
 		if err == nil {
 			break
 		}
@@ -77,10 +95,18 @@ func (s *Store) reserveSignInBucket(ctx context.Context, tx *sql.Tx, siteID uuid
 		attempts, expires = 0, now.Add(window)
 	}
 	if attempts >= bucket.Limit {
+		// Keep the reported limit true after an operator lowered it.
+		if storedLimit.Int64 != int64(bucket.Limit) || storedScope.String != bucket.Scope {
+			_, err := tx.ExecContext(ctx, s.bind("UPDATE sign_in_limits SET scope=?,attempt_limit=? WHERE site_id=? AND bucket=?"),
+				scope, bucket.Limit, s.id(siteID), bucket.Digest[:])
+			if err != nil {
+				return 0, err
+			}
+		}
 		return expires.Sub(now), nil
 	}
-	_, err := tx.ExecContext(ctx, s.bind("UPDATE sign_in_limits SET attempts=?,expires_at=? WHERE site_id=? AND bucket=?"),
-		attempts+1, expires, s.id(siteID), bucket.Digest[:])
+	_, err := tx.ExecContext(ctx, s.bind("UPDATE sign_in_limits SET attempts=?,expires_at=?,scope=?,attempt_limit=? WHERE site_id=? AND bucket=?"),
+		attempts+1, expires, scope, bucket.Limit, s.id(siteID), bucket.Digest[:])
 	return 0, err
 }
 
@@ -131,4 +157,145 @@ func (s *Store) PruneSignInLimits(ctx context.Context, siteID uuid.UUID) (bool, 
 		return err
 	})
 	return err == nil && more, err
+}
+
+// The scopes whose identifier is an account name, as the access service and
+// account erasure derive them.
+const (
+	signInAccountScope = "account"
+	resetAccountScope  = "password-reset-account"
+)
+
+// SignInLockout is a bucket that has used its quota and still refuses attempts.
+// Account buckets that count a current user's name carry that account.
+type SignInLockout struct {
+	Scope    string
+	Attempts int
+	Limit    int
+	Until    time.Time
+	UserID   uuid.UUID
+	Username string
+}
+
+// SignInLockoutReport lists the live accounts that are locked out and counts
+// every locked bucket by scope, including source buckets (client addresses are
+// never stored, only their digests) and names that match no account.
+type SignInLockoutReport struct {
+	CheckedAt time.Time
+	Accounts  []SignInLockout
+	Scopes    map[string]int
+	// Unscoped counts locked buckets written before scopes were stored.
+	Unscoped int
+}
+
+// maxReportedLockouts bounds one report. Buckets expire within the sign-in window.
+const maxReportedLockouts = 5000
+
+// SignInLockouts reports the site's current lockouts.
+func (s *Store) SignInLockouts(ctx context.Context, siteID uuid.UUID) (SignInLockoutReport, error) {
+	if siteID == uuid.Nil {
+		return SignInLockoutReport{}, ErrInvalid
+	}
+	now := s.now().UTC().Truncate(time.Microsecond)
+	report := SignInLockoutReport{CheckedAt: now, Accounts: []SignInLockout{}, Scopes: map[string]int{}}
+	rows, err := s.db.QueryContext(ctx, s.bind(`SELECT bucket,scope,attempts,attempt_limit,expires_at FROM sign_in_limits
+		WHERE site_id=? AND expires_at>? AND attempt_limit IS NOT NULL AND attempts>=attempt_limit
+		ORDER BY expires_at DESC LIMIT ?`), s.id(siteID), now, maxReportedLockouts)
+	if err != nil {
+		return report, err
+	}
+	type locked struct {
+		digest [32]byte
+		lock   SignInLockout
+	}
+	var accounts []locked
+	for rows.Next() {
+		var bucket []byte
+		var scope sql.NullString
+		var lock SignInLockout
+		var limit int64
+		if err := rows.Scan(&bucket, &scope, &lock.Attempts, &limit, &lock.Until); err != nil {
+			rows.Close()
+			return report, err
+		}
+		lock.Limit, lock.Until = int(limit), lock.Until.UTC()
+		if !scope.Valid {
+			report.Unscoped++
+			continue
+		}
+		lock.Scope = scope.String
+		report.Scopes[lock.Scope]++
+		if len(bucket) == sha256.Size && (lock.Scope == signInAccountScope || lock.Scope == resetAccountScope) {
+			accounts = append(accounts, locked{digest: [32]byte(bucket), lock: lock})
+		}
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil || len(accounts) == 0 {
+		return report, err
+	}
+	// Name digests are recomputed from live accounts; nothing maps a digest back to text.
+	users, err := s.db.QueryContext(ctx, s.bind(`SELECT user_id,username FROM site_users
+		WHERE site_id=? AND username IS NOT NULL AND erased_at IS NULL`), s.id(siteID))
+	if err != nil {
+		return report, err
+	}
+	type account struct {
+		id   uuid.UUID
+		name string
+	}
+	names := make(map[[32]byte]account)
+	for users.Next() {
+		var id uuid.UUID
+		var name string
+		if err := users.Scan(&id, &name); err != nil {
+			users.Close()
+			return report, err
+		}
+		key := strings.ToLower(name)
+		names[SignInBucketDigest(siteID, signInAccountScope, key)] = account{id, name}
+		names[SignInBucketDigest(siteID, resetAccountScope, key)] = account{id, name}
+	}
+	users.Close()
+	if err := users.Err(); err != nil {
+		return report, err
+	}
+	for _, item := range accounts {
+		if user, ok := names[item.digest]; ok {
+			item.lock.UserID, item.lock.Username = user.id, user.name
+			report.Accounts = append(report.Accounts, item.lock)
+		}
+	}
+	return report, nil
+}
+
+// ClearSignInLockout forgets the attempt counts of one live account's name
+// buckets (sign-in and password reset). Source buckets stay: they count client
+// addresses, which an account action must not release. It reports whether a
+// bucket existed.
+func (s *Store) ClearSignInLockout(ctx context.Context, siteID, userID uuid.UUID) (bool, error) {
+	if siteID == uuid.Nil || userID == uuid.Nil {
+		return false, ErrInvalid
+	}
+	var cleared bool
+	err := s.runWrite(ctx, func(tx *sql.Tx) error {
+		var name string
+		err := tx.QueryRowContext(ctx, s.bind(`SELECT username FROM site_users
+			WHERE site_id=? AND user_id=? AND username IS NOT NULL AND erased_at IS NULL`), s.id(siteID), s.id(userID)).Scan(&name)
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrNotFound
+		}
+		if err != nil {
+			return err
+		}
+		name = strings.ToLower(name)
+		signIn, reset := SignInBucketDigest(siteID, signInAccountScope, name), SignInBucketDigest(siteID, resetAccountScope, name)
+		result, err := tx.ExecContext(ctx, s.bind(`DELETE FROM sign_in_limits WHERE site_id=? AND bucket IN (?,?)`), s.id(siteID), signIn[:], reset[:])
+		if err != nil {
+			return err
+		}
+		affected, err := result.RowsAffected()
+		cleared = affected > 0
+		return err
+	})
+	return cleared, err
 }

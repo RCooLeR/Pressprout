@@ -93,8 +93,8 @@ func (a *API) startFederation(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	ip := httpserver.ClientIP(r).String()
-	bucket := storage.SignInBucket{Digest: storage.SignInBucketDigest(a.siteID, "oidc-source", ip), Limit: 40}
-	wait, err := a.store.ReserveSignIn(r.Context(), a.siteID, time.Now().UTC(), 15*time.Minute, bucket)
+	bucket := storage.OIDCSourceLimit.Bucket(a.siteID, ip)
+	wait, err := a.store.ReserveSignIn(r.Context(), a.siteID, time.Now().UTC(), storage.OIDCSourceLimit.Window, bucket)
 	if err != nil {
 		failure(w, err)
 		return

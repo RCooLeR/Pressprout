@@ -1,0 +1,95 @@
+import {api, APIError} from "../../api";
+
+// The Security section's own endpoints (sign-in limits, lockouts, authenticator adoption, IP
+// lists) and the Aegrail Gate state endpoint, which answers JSON with Accept: application/json.
+
+export interface SignInPolicy {
+  window_minutes: number; account_attempts: number; source_attempts: number;
+  reset_account_attempts: number; reset_source_attempts: number; reset_confirm_attempts: number;
+  version: number; updated_at?: string; updated_by?: string;
+}
+export type SignInPolicyValues = Omit<SignInPolicy, "version" | "updated_at" | "updated_by">;
+export interface FixedLimit {scope: string; attempts: number; window_minutes: number;}
+export interface SignInLimits {policy: SignInPolicy; defaults: SignInPolicy; fixed: FixedLimit[];}
+
+export interface LockedAccount {user_id: string; username: string; scope: "account" | "password-reset-account"; attempts: number; limit: number; until: string;}
+export interface LockoutReport {checked_at: string; accounts: LockedAccount[]; scopes: Record<string, number>; unscoped: number;}
+
+export interface RoleAdoption {role: string; users: number; authenticator: number; linked_sign_in: number;}
+export interface AccountRef {user_id: string; username: string;}
+export interface AuthenticatorAdoption {enrollment_available: boolean; roles: RoleAdoption[]; operators_without: AccountRef[]; operators_without_total: number;}
+
+export type IPAction = "allow" | "block";
+export interface IPRule {
+  id: string; network: string; action: IPAction; note: string; created_at: string;
+  created_by?: string; created_by_name?: string; hits?: {count: number; last: string};
+}
+export interface IPLists {
+  rules: IPRule[]; enforced: boolean; limit_per_list: number; refresh_seconds: number;
+  counting_since?: string; client_address?: string;
+}
+
+export const signInLimits = (signal?: AbortSignal) => api<SignInLimits>("/security/sign-in-limits", "GET", undefined, undefined, signal);
+export const saveSignInLimits = (values: SignInPolicyValues, version: number) =>
+  api<SignInLimits>("/security/sign-in-limits", "PUT", values, version);
+export const lockouts = (signal?: AbortSignal) => api<LockoutReport>("/security/lockouts", "GET", undefined, undefined, signal);
+export const clearLockout = (userID: string) => api<null>(`/security/lockouts/${encodeURIComponent(userID)}`, "DELETE");
+export const authenticatorAdoption = (signal?: AbortSignal) => api<AuthenticatorAdoption>("/security/authenticators", "GET", undefined, undefined, signal);
+export const ipLists = (signal?: AbortSignal) => api<IPLists>("/security/ip-rules", "GET", undefined, undefined, signal);
+export const addIPRule = (rule: {network: string; action: IPAction; note: string; confirm_own_network?: boolean}) => api<IPRule>("/security/ip-rules", "POST", rule);
+export const removeIPRule = (id: string) => api<null>(`/security/ip-rules/${encodeURIComponent(id)}`, "DELETE");
+
+/** The problem code of an API error, the part after urn:pressprout:problem:. */
+export function problemCode(error: unknown): string {
+  if (!(error instanceof APIError)) return "";
+  const type = (error.payload as {type?: unknown} | null)?.type;
+  return typeof type === "string" ? type.replace(/^urn:pressprout:problem:/, "") : "";
+}
+
+/** Whether a save failed because someone saved first. */
+export const isConflict = (error: unknown) => error instanceof APIError && error.status === 409;
+
+// Aegrail Gate, as its scoped JSON state describes it (AegrailGateState in openapi.json).
+
+export interface GateProtection {
+  rate_enabled: boolean; requests_per_minute: number; not_found_per_minute: number;
+  crawler_requests_per_minute: number; crawler_not_found_per_minute: number;
+  login_failures: number; reset_attempts: number; window_minutes: number; lockout_minutes: number;
+  brute_force: boolean; wordpress_probes: boolean;
+  allow_ips: string[]; block_ips: string[]; login_paths: string[]; reset_paths: string[]; ignore_404: string[];
+}
+export interface GatePolicy {
+  schema_version: number; mode: "detect-only" | "enforce";
+  exceptions: {rule_id: number; route: string; method: string}[];
+  paranoia_level?: number; disabled_rules?: number[]; protection?: GateProtection;
+}
+export interface GateRevision {version: number; created_at: string; operation: string; policy: GatePolicy;}
+export interface GateEvent {time: string; site_id: string; route: string; rule_id: number; action: string; request_id: string;}
+export interface GateSite {id: string; active: GateRevision; history: GateRevision[]; events: GateEvent[];}
+
+/** A refusal from the Gate panel: its answers are plain text, not problem details. */
+export class GateError extends Error {
+  constructor(readonly status: number, message: string) { super(message); }
+}
+
+const gatePath = "/api/v1/security/aegrail-gate";
+
+async function gateRequest(init: RequestInit): Promise<GateSite> {
+  const response = await fetch(gatePath, {credentials: "same-origin", ...init, headers: {Accept: "application/json", ...(init.body ? {"Content-Type": "application/json"} : {})}});
+  const text = await response.text();
+  if (!response.ok) {
+    let message = text.trim();
+    try { message = (JSON.parse(text) as {title?: string}).title ?? message; } catch { /* plain text */ }
+    throw new GateError(response.status, message || `Request failed (${response.status}).`);
+  }
+  const state = JSON.parse(text) as {sites?: GateSite[]};
+  const site = state.sites?.[0];
+  if (!site) throw new GateError(response.status, "The firewall reported no site.");
+  return site;
+}
+
+export const gateState = (signal?: AbortSignal) => gateRequest({method: "GET", signal});
+
+/** Applies a complete policy when the active revision is still expectedVersion. */
+export const applyGatePolicy = (siteID: string, expectedVersion: number, policy: GatePolicy) =>
+  gateRequest({method: "POST", body: JSON.stringify({site_id: siteID, expected_version: expectedVersion, action: "apply", policy})});

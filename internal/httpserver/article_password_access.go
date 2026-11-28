@@ -132,9 +132,9 @@ func (a *ArticlePasswordAccess) unlock(w http.ResponseWriter, r *http.Request, g
 		return
 	}
 	now := a.now()
-	wait, err := a.store.ReserveSignIn(r.Context(), a.site, now, 15*time.Minute,
-		storage.SignInBucket{Digest: storage.SignInBucketDigest(a.site, "article-password-source", ClientIP(r).String()), Limit: 40},
-		storage.SignInBucket{Digest: storage.SignInBucketDigest(a.site, "article-password-edition", gate.ContentID.String()), Limit: 100})
+	wait, err := a.store.ReserveSignIn(r.Context(), a.site, now, storage.ArticlePasswordSourceLimit.Window,
+		storage.ArticlePasswordSourceLimit.Bucket(a.site, ClientIP(r).String()),
+		storage.ArticlePasswordEditionLimit.Bucket(a.site, gate.ContentID.String()))
 	if err != nil {
 		publicError(w, r, http.StatusServiceUnavailable)
 		return

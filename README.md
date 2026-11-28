@@ -538,6 +538,18 @@ For a lost device, a trusted operator can verify the member's identity and run `
 
 To accept central MFA for a locally enrolled account, set `required_acr` in that desk's OIDC config to the exact authentication context its issuer enforces for MFA. Kit requests that context and verifies the signed claim. With no trusted context configured, the member uses their local password and authenticator. Projects that use the central identity provider's own optional OTP policy can leave local enrollment off.
 
+### Protect the site from the Security section
+
+Site operators find these screens under **Security** in the desk, in every build (schema 232):
+
+- **Status**: the Aegrail Gate mode and policy revision (when the server runs Gate), the newest firewall events, and counts of blocked networks, current lockouts and accounts with an authenticator. Each count opens its screen.
+- **IP lists**: the site's own allow and block lists. A blocked address or CIDR network gets 403 on the public origin and on the admin origin's sign-in, password recovery and linked sign-in start; signed-in sessions keep the desk, so an operator can remove a mistaken entry. An allowed network is exempt from every block entry and from the per-address sign-in limit; account limits still apply. Blocking a network that includes your own address asks for confirmation. Networks broader than IPv4 /8 or IPv6 /16 are refused, and each list holds up to 256 entries. The serving process applies a change at once; other processes of the site reload the lists within 15 seconds. Refusal counts belong to each server process and restart with it.
+- **Rate limits**: the attempt limits of password sign-in (per account name and per client address) and of password recovery, with one counting window that is also the longest lockout. Defaults: 15 minutes, 10 per account, 40 per address, 5 reset requests per account, 30 per address and 40 new-password submissions per address. Saving keeps the attempts already counted. The fixed limits of linked sign-in and password-protected articles and downloads are listed read-only.
+- **Login security**: the accounts locked out now (with **Clear** to let one try again at once), counts of other exhausted limits, and authenticator adoption per role with the operators who have none. Client addresses are stored only as digests and are never listed.
+- **Traffic**: Gate's sanitized rule events and the refusals of the site's block list. Visit statistics are not part of Security.
+
+With an Aegrail Gate build, the same screens also edit Gate's allow and block lists, request rates and brute-force settings through its versioned policy, and **Security → Aegrail Gate** opens Gate's own panel for the rule catalog, exceptions, live traffic and temporary lockouts. [Aegrail Gate](docs/aegrail-gate.md)
+
 ### Install a theme and switch it live
 
 The standalone executable includes **Starter 1.1.0**. It renders authored heading levels, inline marks, nested lists, approved images and breadcrumbs. Use the same persistent theme directory for the installer, backup command and every server serving this site. Set `PRESSPROUT_THEMES_DIR` to that directory and `SITE_ID` to the UUID returned by `site init`. Installation makes a release available for preview. Activation changes what readers see.
