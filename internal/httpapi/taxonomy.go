@@ -29,14 +29,15 @@ func (a *API) taxonomyTranslations(w http.ResponseWriter, r *http.Request, p acc
 			return
 		}
 		var in struct {
-			Locale string `json:"locale"`
-			Label  string `json:"label"`
-			Slug   string `json:"slug"`
+			Locale      string `json:"locale"`
+			Label       string `json:"label"`
+			Slug        string `json:"slug"`
+			Description string `json:"description"`
 		}
-		if !decode(w, r, &in, 8<<10) {
+		if !decode(w, r, &in, 32<<10) {
 			return
 		}
-		term, err := a.store.CreateTaxonomyTranslation(ctx, a.siteID, id, in.Locale, in.Label, in.Slug)
+		term, err := a.store.CreateTaxonomyTranslation(ctx, a.siteID, id, in.Locale, in.Label, in.Slug, in.Description)
 		if err != nil {
 			if errors.Is(err, storage.ErrTaxonomyTranslationExists) {
 				problem(w, http.StatusConflict, "taxonomy-translation-exists", "This term already has a translation for that locale.")
@@ -175,18 +176,41 @@ func (a *API) taxonomyTerms(w http.ResponseWriter, r *http.Request, p access.Pri
 			return
 		}
 		var in struct {
-			ID       uuid.UUID                         `json:"term_id,omitempty"`
-			Kind     string                            `json:"kind"`
-			Locale   string                            `json:"locale"`
-			Label    string                            `json:"label"`
-			Slug     string                            `json:"slug"`
-			Expected *storage.TaxonomyTermLocalization `json:"expected,omitempty"`
+			ID          uuid.UUID                         `json:"term_id,omitempty"`
+			Kind        string                            `json:"kind"`
+			Locale      string                            `json:"locale"`
+			Label       string                            `json:"label"`
+			Slug        string                            `json:"slug"`
+			Description *string                           `json:"description,omitempty"`
+			ParentID    *string                           `json:"parent_id,omitempty"`
+			Expected    *storage.TaxonomyTermLocalization `json:"expected,omitempty"`
 		}
-		if !decode(w, r, &in, 8<<10) {
+		if !decode(w, r, &in, 64<<10) {
 			return
 		}
+		// An absent parent keeps the stored one; an empty string moves the
+		// term to the top level.
+		var parent *uuid.UUID
+		if in.ParentID != nil {
+			value := uuid.Nil
+			if *in.ParentID != "" {
+				parsed, err := uuid.Parse(*in.ParentID)
+				if err != nil || parsed == uuid.Nil {
+					problem(w, http.StatusUnprocessableEntity, "taxonomy-parent", "Choose a parent category from this site.")
+					return
+				}
+				value = parsed
+			}
+			parent = &value
+		}
 		term, err := a.store.RegisterTaxonomyTerm(r.Context(), storage.TaxonomyTermInput{SiteID: a.siteID,
-			TermID: in.ID, Kind: in.Kind, Locale: in.Locale, Label: in.Label, Slug: in.Slug, Expected: in.Expected})
+			TermID: in.ID, Kind: in.Kind, Locale: in.Locale, Label: in.Label, Slug: in.Slug,
+			Description: in.Description, ParentID: parent, Expected: in.Expected})
+		if errors.Is(err, storage.ErrTaxonomyParent) {
+			problem(w, http.StatusUnprocessableEntity, "taxonomy-parent",
+				"Choose a parent category that is neither this category nor one of its subcategories. Tags have no parent.")
+			return
+		}
 		if err != nil {
 			var conflict *storage.TaxonomyLocalizationConflict
 			if errors.As(err, &conflict) {
@@ -226,7 +250,16 @@ func (a *API) taxonomyTerms(w http.ResponseWriter, r *http.Request, p access.Pri
 	if !ok {
 		return
 	}
-	items, err := a.store.ListTaxonomyTerms(r.Context(), a.siteID, locale, r.URL.Query().Get("kind"), after, limit+1)
+	list := a.store.ListTaxonomyTerms
+	switch r.URL.Query().Get("counts") {
+	case "":
+	case "1":
+		list = a.store.ListTaxonomyTermsWithCounts
+	default:
+		problem(w, http.StatusBadRequest, "query", "Use counts=1 to include article counts.")
+		return
+	}
+	items, err := list(r.Context(), a.siteID, locale, r.URL.Query().Get("kind"), after, limit+1)
 	if err != nil {
 		failure(w, err)
 		return
@@ -238,4 +271,44 @@ func (a *API) taxonomyTerms(w http.ResponseWriter, r *http.Request, p access.Pri
 	}
 	page["items"] = items
 	writeJSON(w, http.StatusOK, page)
+}
+
+// deleteTaxonomyTerm removes one localization of a term. A term in use by a
+// current article revision or a menu in that locale is refused with counts.
+func (a *API) deleteTaxonomyTerm(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	if !p.Allows(access.Operate, "", uuid.Nil) {
+		problem(w, http.StatusForbidden, "forbidden", "Deleting terms requires a site-wide operator grant.")
+		return
+	}
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	query, err := url.ParseQuery(r.URL.RawQuery)
+	valid := err == nil && len(r.URL.RawQuery) <= 1<<10
+	for key, values := range query {
+		valid = valid && key == "locale" && len(values) == 1
+	}
+	locale, err := storage.CanonicalLocale(query.Get("locale"))
+	if !valid || err != nil {
+		problem(w, http.StatusBadRequest, "query", "Name the term language to delete with locale.")
+		return
+	}
+	err = a.store.DeleteTaxonomyLocalization(r.Context(), a.siteID, id, locale)
+	var inUse *storage.TaxonomyTermInUse
+	if errors.As(err, &inUse) {
+		w.Header().Set("Content-Type", "application/problem+json")
+		w.WriteHeader(http.StatusConflict)
+		json.NewEncoder(w).Encode(map[string]any{
+			"type": "urn:pressprout:problem:taxonomy-term-in-use", "status": http.StatusConflict,
+			"title":    "Remove this term from the articles and menus that use it in this language, then delete it.",
+			"articles": inUse.Articles, "menus": inUse.Menus,
+		})
+		return
+	}
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }

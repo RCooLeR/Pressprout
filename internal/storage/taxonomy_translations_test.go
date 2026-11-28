@@ -25,7 +25,7 @@ func TestTaxonomyTranslationsContract(t *testing.T) {
 	}
 	source.TermID = term.ID
 	create := func(db *Store, locale, label, slug string) (TaxonomyTerm, error) {
-		return db.CreateTaxonomyTranslation(ctx, contractSite, term.ID, locale, label, slug)
+		return db.CreateTaxonomyTranslation(ctx, contractSite, term.ID, locale, label, slug, "")
 	}
 	if _, err := create(store, "EN", source.Label, source.Slug); !errors.Is(err, ErrTaxonomyTranslationExists) || !errors.Is(err, ErrConflict) {
 		t.Fatalf("repeat create did not preserve the existing locale: %v", err)
@@ -34,7 +34,7 @@ func TestTaxonomyTranslationsContract(t *testing.T) {
 		t.Fatalf("create did not reject a change to an existing locale: %v", err)
 	}
 	for _, key := range [][2]uuid.UUID{{uuid.New(), term.ID}, {contractSite, uuid.New()}} {
-		if _, err := store.CreateTaxonomyTranslation(ctx, key[0], key[1], "de", "Label", "label"); !errors.Is(err, ErrNotFound) {
+		if _, err := store.CreateTaxonomyTranslation(ctx, key[0], key[1], "de", "Label", "label", ""); !errors.Is(err, ErrNotFound) {
 			t.Fatalf("invalid owner created a translation: %v", err)
 		}
 		if _, err := store.ListTaxonomyTranslations(ctx, key[0], key[1], "", 10); !errors.Is(err, ErrNotFound) {
