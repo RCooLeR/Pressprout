@@ -28,6 +28,7 @@ type snapshot struct {
 	partials      map[string]string
 	partialOwners map[string]string
 	packages      []string
+	parents       []ParentRelease
 	urls          map[string]string
 	catalogs      i18n.Catalogs
 	files         map[string][]byte
@@ -179,13 +180,18 @@ func buildSnapshot(root *os.Root, m manifest, files map[string][]byte, chain map
 	owner := m.ID + "@" + m.Version
 	s := snapshot{
 		release: Release{
-			Reference:     Reference{ID: m.ID, Version: m.Version},
-			ThemeAPI:      m.ThemeAPI,
-			DefaultLocale: m.DefaultLocale,
-			Entrypoints:   m.Entrypoints,
-			Layouts:       make(map[string]string),
-			Navigation:    make(map[string]string),
-			Assets:        m.Assets,
+			Reference:           Reference{ID: m.ID, Version: m.Version},
+			Name:                m.Name,
+			Description:         m.Description,
+			Author:              m.Author,
+			Screenshot:          m.Screenshot,
+			ThemeAPI:            m.ThemeAPI,
+			DefaultLocale:       m.DefaultLocale,
+			Entrypoints:         m.Entrypoints,
+			Layouts:             make(map[string]string),
+			Navigation:          make(map[string]string),
+			NavigationLocations: make(map[string]string),
+			Assets:              m.Assets,
 		},
 		entries:       make(map[string]string),
 		owners:        make(map[string]string),
@@ -209,8 +215,10 @@ func buildSnapshot(root *os.Root, m manifest, files map[string][]byte, chain map
 		s.owners = parent.owners
 		s.partialOwners = parent.partialOwners
 		s.packages = append(s.packages, parent.packages...)
+		s.parents = append([]ParentRelease{{Reference: parent.release.Reference, Name: parent.release.Name}}, parent.parents...)
 		maps.Copy(s.release.Layouts, parent.release.Layouts)
 		maps.Copy(s.release.Navigation, parent.release.Navigation)
+		maps.Copy(s.release.NavigationLocations, parent.release.NavigationLocations)
 		s.catalogs = parent.catalogs
 		if s.release.DefaultLocale == "" {
 			s.release.DefaultLocale = parent.release.DefaultLocale
@@ -226,6 +234,10 @@ func buildSnapshot(root *os.Root, m manifest, files map[string][]byte, chain map
 	maps.Copy(s.release.Navigation, m.Navigation)
 	if len(s.release.Navigation) == 0 {
 		s.release.Navigation = nil
+	}
+	maps.Copy(s.release.NavigationLocations, m.NavigationLocations)
+	if len(s.release.NavigationLocations) == 0 {
+		s.release.NavigationLocations = nil
 	}
 	s.release.Digest = packageDigest(files, parentDigest)
 	for _, name := range slices.Sorted(maps.Keys(files)) {

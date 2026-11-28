@@ -505,6 +505,10 @@ Version 226 adds `mail_templates`: a site's own subject (at most 200 characters,
 
 Version 227 adds `mail_worker_reports`: each worker's redacted transport description (connection aliases, relay host and port, security, whether credentials are present, sender overrides and fallback), written at start and every minute at database time. Reports older than the mail retention are removed on the next write; the table holds no secrets and its down migration drops it. The desk combines the latest reports with per-connection attempt outcomes over the same window. [Health queries](../internal/storage/mail_health.go)
 
+## Theme activation history
+
+`theme_activations` keeps one row per generation of a site's theme selection: the activated release (empty for the built-in theme) and, for desk changes, the account. Version 228 adds `activated_at`, the UTC time a generation was recorded, for desk and command-line changes alike; earlier rows keep it empty. The desk pages through the generations newest first and joins `site_users` for the account's username, which an erased account no longer has. A downgrade refuses while any activation time is recorded. [Activation history](../internal/storage/theme.go) · [Contract](../internal/storage/theme_management_test.go)
+
 ## Editorial media rights queries
 
 Rights are versioned per media version and territory. The editorial expiry report matches current terms in a half-open UTC interval against shared media actually used in the selected draft, scheduled or public revision. It filters access before pagination, breaks expiry ties by version and territory, and loads display names for the returned page. For an account restricted to one article, duplicate occurrences of the same media version are collapsed before joining its rights. [Report query](../internal/storage/media_rights.go)
@@ -526,6 +530,7 @@ Run the same behavioral suite on all three certified lines, including populated 
 - Recovery and access checks restore database plus media onto a clean installation. Verify asset checksums, revision references, retained schemas, outbox replay and private-search/download boundaries.
 - Media library checks cover the file view, type, month, prefix and attachment filters, per-locale library texts with revision conflicts, and deletion that keeps attached files and removes every owned row.
 - Navigation checks cover menu names, deletion with its audit tombstone and continued versions, location assignments per locale with their fallback and cache invalidation (menu saves, linked publications, clearing, deletion), and the downgrade guards.
+- Theme selection checks cover competing activations of one generation, attribution to the session's account, withdrawn grants, the activation history with its paging, actor names and times (empty before schema 228), and the downgrade guards for attribution and times.
 - Type settings checks cover defaults before the first save, version conflicts, unchanged saves, the distinction between no editor box list and an empty one, the listing join and site isolation.
 - Mail template checks cover version conflicts, unchanged saves, validation, locale candidates, the form notification built from a saved text, log filters that never match addresses, queue and connection health, worker reports, the operator's own test address, the downgrade guard and site isolation.
 - Engine semantics checks verify Unicode/path uniqueness, UTC precision, numeric limits, JSON validation, isolation/deadlock handling and multilingual search behavior against their declared contracts.

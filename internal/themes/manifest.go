@@ -8,8 +8,11 @@ import (
 	"path"
 	"regexp"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"pressprout/internal/apiversion"
+	article "pressprout/internal/content"
 	"pressprout/internal/rendering"
 	"pressprout/internal/storage"
 )
@@ -26,26 +29,92 @@ type identity struct {
 
 type manifest struct {
 	identity
+	// Name, Description and Author describe this package in the desk. A
+	// child does not inherit them: each release names itself.
+	Name        string `json:"name,omitempty"`
+	Description string `json:"description,omitempty"`
+	Author      string `json:"author,omitempty"`
+	// Screenshot names a raster image asset declared in this manifest.
+	Screenshot    string                           `json:"screenshot,omitempty"`
 	ThemeAPI      string                           `json:"theme_api"`
 	DefaultLocale string                           `json:"default_locale,omitempty"`
 	Parent        *identity                        `json:"parent,omitempty"`
 	Entrypoints   []string                         `json:"entrypoints,omitempty"`
 	Layouts       map[string]string                `json:"layouts,omitempty"`
 	Navigation    rendering.NavigationDeclarations `json:"navigation,omitempty"`
-	Assets        map[string]string                `json:"assets,omitempty"`
-	Checksums     map[string]string                `json:"checksums,omitempty"`
-	VisualDesign  *VisualDesign                    `json:"visual_design,omitempty"`
+	// NavigationLocations labels menu locations for the desk; a child
+	// inherits its parent's labels and can replace them one by one.
+	NavigationLocations map[string]string `json:"navigation_locations,omitempty"`
+	Assets              map[string]string `json:"assets,omitempty"`
+	Checksums           map[string]string `json:"checksums,omitempty"`
+	VisualDesign        *VisualDesign     `json:"visual_design,omitempty"`
 }
 
 type Release struct {
 	Reference
-	ThemeAPI      string            `json:"theme_api"`
-	DefaultLocale string            `json:"default_locale,omitempty"`
-	Parent        *Reference        `json:"parent,omitempty"`
-	Entrypoints   []string          `json:"entrypoints,omitempty"`
-	Layouts       map[string]string `json:"layouts,omitempty"`
-	Navigation    map[string]string `json:"navigation,omitempty"`
-	Assets        map[string]string `json:"assets,omitempty"`
+	Name                string            `json:"name,omitempty"`
+	Description         string            `json:"description,omitempty"`
+	Author              string            `json:"author,omitempty"`
+	Screenshot          string            `json:"screenshot,omitempty"`
+	ThemeAPI            string            `json:"theme_api"`
+	DefaultLocale       string            `json:"default_locale,omitempty"`
+	Parent              *Reference        `json:"parent,omitempty"`
+	Entrypoints         []string          `json:"entrypoints,omitempty"`
+	Layouts             map[string]string `json:"layouts,omitempty"`
+	Navigation          map[string]string `json:"navigation,omitempty"`
+	NavigationLocations map[string]string `json:"navigation_locations,omitempty"`
+	Assets              map[string]string `json:"assets,omitempty"`
+}
+
+// Limits for the descriptive manifest text, counted in characters.
+const (
+	maxThemeNameLength        = 120
+	maxThemeDescriptionLength = 1000
+	maxNavigationLabels       = 64
+)
+
+// screenshotTypes are the asset types a screenshot may use. Scriptable
+// formats such as SVG stay out: the desk serves the bytes from its own origin.
+var screenshotTypes = map[string]bool{".avif": true, ".gif": true, ".jpg": true, ".jpeg": true, ".png": true, ".webp": true}
+
+// plainText accepts nonblank, trimmed text without control or format
+// characters, the rule layout labels follow.
+func plainText(text string, limit int) bool {
+	return text != "" && strings.TrimSpace(text) == text && utf8.ValidString(text) &&
+		utf8.RuneCountInString(text) <= limit && strings.IndexFunc(text, func(r rune) bool {
+		return unicode.IsControl(r) || unicode.Is(unicode.Cf, r)
+	}) < 0
+}
+
+// paragraphText also accepts line breaks between paragraphs of a description.
+func paragraphText(text string, limit int) bool {
+	return plainText(strings.NewReplacer("\r\n", " ", "\n", " ").Replace(text), limit)
+}
+
+func validDescriptiveFields(m manifest) error {
+	for _, field := range []struct{ name, value string }{{"name", m.Name}, {"author", m.Author}} {
+		if field.value != "" && !plainText(field.value, maxThemeNameLength) {
+			return fmt.Errorf("theme.json %s must be one line of plain text up to %d characters", field.name, maxThemeNameLength)
+		}
+	}
+	if m.Description != "" && !paragraphText(m.Description, maxThemeDescriptionLength) {
+		return fmt.Errorf("theme.json description must be plain text up to %d characters", maxThemeDescriptionLength)
+	}
+	if m.Screenshot != "" {
+		file, ok := m.Assets[m.Screenshot]
+		if !ok || !screenshotTypes[strings.ToLower(path.Ext(file))] {
+			return errors.New("theme.json screenshot must name a PNG, JPEG, WebP, AVIF or GIF asset declared in the same manifest")
+		}
+	}
+	if len(m.NavigationLocations) > maxNavigationLabels {
+		return fmt.Errorf("theme.json labels at most %d navigation locations", maxNavigationLabels)
+	}
+	for key, label := range m.NavigationLocations {
+		if !article.ValidNavigationKey(key) || !plainText(label, maxThemeNameLength) {
+			return fmt.Errorf("invalid navigation location label for %q", key)
+		}
+	}
+	return nil
 }
 
 var (
@@ -95,6 +164,9 @@ func parseManifest(files map[string][]byte) (manifest, error) {
 	}
 	if m.Parent != nil && !validIdentity(m.Parent.ID, m.Parent.Version) {
 		return m, errors.New("invalid parent release")
+	}
+	if err := validDescriptiveFields(m); err != nil {
+		return m, err
 	}
 	seen := make(map[string]bool)
 	for _, entry := range m.Entrypoints {

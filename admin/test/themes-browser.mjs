@@ -1,263 +1,190 @@
-import {auditExpandedLayout} from "./expanded-layout.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
-import {fileURLToPath} from "node:url";
-import {build} from "esbuild";
 import {chromium} from "playwright";
 import {openMenuEntry} from "./desk-menu.mjs";
+import {article, calls, openDesk, origin, release, themeAPI} from "./themes-desk.mjs";
 
-test("the theme desk confirms site-wide changes and article previews use installed or manual releases", {timeout:60_000}, async () => {
-  const {outputFiles} = await build({entryPoints:[fileURLToPath(new URL("../src/main.tsx", import.meta.url))],
-    bundle:true, platform:"browser", format:"esm", write:false, jsx:"automatic"});
-  const origin = "http://desk.localhost";
-  const release = (id, version, digit) => ({id, version, digest:digit.repeat(64)});
-  const first = release("pressprout.archive", "1.10.0", "a");
-  const second = release("pressprout.archive", "1.2.0", "b");
-  const third = release("pressprout.layout", "2.0.0", "c");
-  const visual = release("pressprout-visual.s1000000000004000.s8000000000000010", "1.0.0", "d");
-  const siteID = "10000000-0000-4000-8000-000000000010";
-  const designPath = "/api/v1/themes/design";
-  const defaults = {accent:"#a34831",surface:"#faf6ea",text:"#262321",width:"reading",font:"sans",header:"title-tagline"};
-  let savedDesign;
-  const type = {type_id:"10000000-0000-4000-8000-000000000002", key:"article", label:"Article"};
-  const article = {
-    content_id:"10000000-0000-4000-8000-000000000001", type_id:type.type_id, title:"Draft for preview", locale:"en",
-    slug:"draft-for-preview", version:3, draft_revision:2, schema_version:1, values:[],
-    body:{format:"pressprout.blocks", version:1, blocks:[]},
-  };
-  const actor = "10000000-0000-4000-8000-000000000009";
-  const selectionPath = "/api/v1/themes/selection";
-  const releasesPath = "/api/v1/themes/releases";
-  const previewsPath = `/api/v1/content/${article.content_id}/previews`;
-  const large = "9007199254740993";
-  let selection = {generation:"0", active:null, previous:null};
-  const requests = [];
-  let releaseWrite;
-  const allowWrite = new Promise(resolve => { releaseWrite = resolve; });
-  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+// Appearance → Themes on a mocked API under the admin CSP: the grid groups releases per theme,
+// details describe child themes, every site-wide change is reviewed with its digest (including a
+// stale generation), the history lists activations, and article previews still pick releases.
+test("the themes grid, details, reviewed activation, rollback and history", {timeout: 90_000}, async () => {
+  const archive10 = release("pressprout.archive", "1.10.0", "a");
+  const archive2 = release("pressprout.archive", "1.2.0", "b");
+  const layout = release("pressprout.layout", "2.0.0", "c");
+  const archiveDetails = {name: "Archive Demo", author: "Pressprout", description: "Archive templates for category pages.\nIncludes a resource archive.",
+    navigation: [{location: "primary", label: "Main menu", templates: ["archive.html"]}],
+    templates: [{name: "archive.html", package: "pressprout.archive@1.10.0"}], locales: ["en", "uk"]};
+  const api = themeAPI({
+    releases: [archive10, archive2, layout],
+    details: {
+      "pressprout.archive@1.10.0": {...archiveDetails, screenshot: true},
+      "pressprout.archive@1.2.0": archiveDetails,
+      "pressprout.layout@2.0.0": {name: "Layout Demo", parents: [{...archive10, name: "Archive Demo"}],
+        templates: [{name: "archive.html", package: "pressprout.archive@1.10.0"}, {name: "layout-field-dispatch.html", package: "pressprout.layout@2.0.0"}],
+        partials: [{name: "credits.html", package: "pressprout.archive@1.10.0"}],
+        navigation: [{location: "primary", label: "Main menu", templates: ["archive.html"]}, {location: "trail-menu", label: "Trail links", templates: ["single-resource.html"]}],
+        layouts: [{key: "field-dispatch", label: "Field dispatch"}], locales: ["en", "uk"]},
+    },
+    selection: {generation: "9007199254740993", active: null, previous: null},
+  });
+  const browser = await chromium.launch({channel: process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  let releaseWrite = () => {};
   try {
-    const open = async role => {
-      const context = await browser.newContext({locale:"en-US"});
-      await context.route(origin + "/**", async route => {
-        const request = route.request();
-        const {pathname:path, searchParams} = new URL(request.url());
-        const method = request.method();
-        if (/^\/admin\/[^.]*$/.test(path)) return route.fulfill({contentType:"text/html",
-          body:'<!doctype html><div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script>'});
-        if (path === "/bundle.js") return route.fulfill({contentType:"application/javascript", body:outputFiles[0].text});
-        const body = request.postDataJSON();
-        const tag = request.headers()["if-match"];
-        requests.push({role, path, method, tag, body, query:searchParams.toString()});
-        if (path === "/api/v1/session") return route.fulfill({json:{
-          username:role, role, can_edit:true, public_origin:"https://public.example", site_id:siteID,
-          can_list_theme_releases:role !== "legacy", can_manage_themes:role === "administrator",
-        }});
-        const selectionResponse = () => route.fulfill({contentType:"application/json",
-          body:JSON.stringify(selection).replace(JSON.stringify(selection.generation), selection.generation)});
-        if (path === selectionPath && method === "GET") return selectionResponse();
-        if (path === selectionPath && method === "PUT") {
-          await allowWrite;
-          selection = {generation:large, active:body, previous:null, actor_id:actor};
-          return selectionResponse();
-        }
-        if (path === selectionPath + "/rollback") {
-          if (selection.generation === large) {
-            selection = {generation:"9007199254740994", active:third, previous:second, actor_id:actor};
-            return route.fulfill({status:412, json:{detail:"Theme generation changed."}});
-          }
-          selection = {generation:"9007199254740995", active:second, previous:third, actor_id:actor};
-          return selectionResponse();
-        }
-        if (path === designPath+"/menus/en" || path === designPath+"/menus/uk") {
-          assert.equal(role, "administrator");
-          assert.equal(searchParams.get("limit"),"25");
-          return route.fulfill({json:{items:[{key:"journal-links",version:1}]}});
-        }
-        if (path === designPath) {
-          assert.equal(role, "administrator");
-          if (method === "POST") {
-            savedDesign = body.design;
-            return route.fulfill({status:201,json:{design:savedDesign,release:visual}});
-          }
-          if (searchParams.has("id")) {
-            assert.deepEqual(Object.fromEntries(searchParams), visual);
-            return route.fulfill({json:{design:savedDesign,release:visual}});
-          }
-          return route.fulfill({json:{design:defaults}});
-        }
-        if (path === releasesPath) {
-          if (role === "catalog-unavailable") return route.fulfill({status:503, json:{detail:"Release library unavailable."}});
-          return route.fulfill({json:searchParams.get("after") ? {items:[third]} : {items:[first, second, ...(savedDesign ? [visual] : [])], next:"page 2"}});
-        }
-        if (path === previewsPath) return route.fulfill({json:{url:"https://public.example/admin-preview", expires_at:"2026-12-01T12:00:00Z"}});
-        if (path === "/api/v1/types") return route.fulfill({json:{items:[type]}});
-        if (path === "/api/v1/types/" + type.type_id) return route.fulfill({json:{version:1, definition:{...type, fields:[]}}});
-        if (path === "/api/v1/content") return route.fulfill({json:{items:[article]}});
-        if (path === "/api/v1/content/" + article.content_id) return route.fulfill({json:article});
-        return route.fulfill({json:{items:[], layouts:[]}});
-      });
-      const page = await context.newPage();
-      page.setDefaultTimeout(5_000);
-      await page.goto(origin + "/admin/");
-      return page;
-    };
-    const button = (page, name) => page.getByRole("button", {name, exact:true});
-    const nav = page => page.getByRole("navigation");
-    const heading = (page, name) => page.getByRole("heading", {name, exact:true});
-    const language = (page, name) => page.getByRole("combobox", {name, exact:true});
-    const calls = (role, path, method) => requests.filter(item => item.role === role && item.path === path && item.method === method);
-    const beginPreview = async page => {
-      await page.locator(".ps-article-library").getByText(article.title, {exact:true}).click();
-      await heading(page, "Edit article").waitFor();
-      await page.locator(".ps-publish-options > summary").click();
-      await page.getByRole("checkbox", {name:"Preview an installed theme", exact:true}).check();
-    };
+    const {page, errors} = await openDesk(browser, api, "administrator");
+    const button = name => page.getByRole("button", {name, exact: true});
+    const heading = name => page.getByRole("heading", {name, exact: true});
+    await page.getByRole("navigation").getByRole("link", {name: "Themes", exact: true}).waitFor();
+    assert.equal(calls(api, "administrator", "/api/v1/themes/releases", "GET").length, 0);
+    await openMenuEntry(page, "Themes");
+    await heading("Themes").waitFor();
 
-    const administrator = await open("administrator");
-    await nav(administrator).getByRole("link", {name:"Themes", exact:true}).waitFor();
-    assert.equal(calls("administrator", releasesPath, "GET").length, 0);
-    assert.equal(calls("administrator", selectionPath, "GET").length, 0);
-    await openMenuEntry(administrator, "Themes");
-    await heading(administrator, "Theme selection").waitFor();
-    await button(administrator, "Review activation of pressprout.archive 1.10.0").waitFor();
-    assert.deepEqual(await administrator.locator(".ps-theme-releases li button").allTextContents(),
-      ["Review activation of pressprout.archive 1.10.0", "Review activation of pressprout.archive 1.2.0"]);
-    await button(administrator, "Load more theme releases").click();
-    await button(administrator, "Review activation of pressprout.layout 2.0.0").waitFor();
-    assert.equal(new URLSearchParams(calls("administrator", releasesPath, "GET")[1].query).get("after"), "page 2");
-    await button(administrator, "Review activation of pressprout.archive 1.2.0").click();
-    const approval = administrator.getByRole("region", {name:"Review theme change", exact:true});
-    assert.equal(await approval.getByText(second.digest, {exact:true}).count(), 1);
-    assert.equal(calls("administrator", selectionPath, "PUT").length, 0);
-    const started = administrator.waitForRequest(request => request.method() === "PUT" && request.url().endsWith(selectionPath));
-    await button(administrator, "Activate this release").click();
+    // One card per theme, the built-in theme active first; names and screenshots come from details.
+    const cards = page.locator(".ps-theme-card h2");
+    await page.locator('[data-theme-id="pressprout.layout"] h2').filter({hasText: "Layout Demo"}).waitFor();
+    assert.deepEqual(await cards.allInnerTexts(), ["Active: Default theme", "Archive Demo", "Layout Demo"]);
+    await page.locator('[data-theme-id="pressprout.archive"]').getByText("1.10.0 · 2 releases · by Pressprout", {exact: true}).waitFor();
+    await page.locator('[data-theme-id="pressprout.layout"]').getByText("Child of Archive Demo 1.10.0", {exact: true}).waitFor();
+    const screenshot = page.locator('[data-theme-id="pressprout.archive"] img');
+    await screenshot.waitFor();
+    assert.ok(await screenshot.evaluate(image => image.complete && image.naturalWidth > 0), "the same-origin screenshot loads under the CSP");
+    assert.match(await screenshot.getAttribute("src"), /^\/api\/v1\/themes\/releases\/pressprout\.archive\/1\.10\.0\/screenshot\?digest=a{64}$/);
+    assert.equal(calls(api, "administrator", "/api/v1/themes/releases/pressprout.archive/1.2.0", "GET").length, 0, "only the card's release is described");
+    await page.getByRole("searchbox", {name: "Search installed themes"}).fill("layout");
+    assert.deepEqual(await page.locator(".ps-theme-card").evaluateAll(items => items.map(item => item.dataset.themeId)), ["pressprout.layout"]);
+    await page.getByRole("searchbox", {name: "Search installed themes"}).fill("");
+
+    // Activation is reviewed with the exact digest and sent with the generation the reader saw.
+    let allow;
+    api.state.hold = new Promise(resolve => { allow = resolve; });
+    releaseWrite = () => allow();
+    await button("Activate Archive Demo").click();
+    const review = page.getByRole("region", {name: "Review theme change", exact: true});
+    await review.getByText(archive10.digest, {exact: true}).waitFor();
+    const started = page.waitForRequest(request => request.method() === "PUT" && request.url().endsWith("/api/v1/themes/selection"));
+    await review.getByRole("button", {name: "Activate this release", exact: true}).click();
     await started;
-    await language(administrator, "Interface language").selectOption("uk");
-    assert.equal(await button(administrator, "Активувати цей випуск").isDisabled(), true);
-    assert.equal(calls("administrator", selectionPath, "PUT").length, 1);
-    assert.deepEqual(calls("administrator", selectionPath, "PUT").map(({tag, body}) => ({tag, body})), [{tag:'"0"', body:second}]);
+    await page.getByRole("combobox", {name: "Interface language", exact: true}).selectOption("uk");
+    assert.equal(await button("Активувати цей випуск").isDisabled(), true);
     releaseWrite();
-    await administrator.getByRole("status").filter({hasText:"Випуск теми активовано."}).waitFor();
-    assert.equal(await administrator.getByText(large, {exact:true}).count(), 1);
-    assert.equal(await administrator.getByText(actor, {exact:true}).count(), 1);
-    assert.equal(calls("administrator", releasesPath, "GET").length, 2);
+    await page.getByRole("status").filter({hasText: "Випуск теми активовано."}).waitFor();
+    assert.deepEqual(calls(api, "administrator", "/api/v1/themes/selection", "PUT").map(({tag, body}) => ({tag, body})),
+      [{tag: '"9007199254740993"', body: archive10}]);
+    await page.getByRole("combobox", {name: "Мова інтерфейсу", exact: true}).selectOption("en");
+    await page.locator('[data-theme-id="pressprout.archive"].is-active').waitFor();
+    assert.equal(await page.locator(".ps-theme-card").first().getAttribute("data-theme-id"), "pressprout.archive");
 
-    await button(administrator, "Перевірити відновлення").click();
-    await button(administrator, "Відновити тему за замовчуванням").click();
-    await administrator.getByRole("status").filter({hasText:"Налаштування теми змінилися."}).waitFor();
-    await administrator.getByText("9007199254740994", {exact:true}).waitFor();
-    assert.equal(await button(administrator, "Відновити попередній випуск").count(), 0);
-    assert.equal(await button(administrator, "Відновити тему за замовчуванням").count(), 0);
-    assert.equal(calls("administrator", selectionPath + "/rollback", "POST").length, 1);
-    assert.equal(calls("administrator", selectionPath, "GET").length, 2);
-    await button(administrator, "Перевірити відновлення").click();
-    await button(administrator, "Відновити попередній випуск").click();
-    await administrator.getByRole("status").filter({hasText:"Попередній випуск відновлено."}).waitFor();
-    assert.deepEqual(calls("administrator", selectionPath + "/rollback", "POST").map(({tag, body}) => ({tag, body})),
-      [{tag:`"${large}"`, body:{}}, {tag:'"9007199254740994"', body:{}}]);
+    // Details: a child theme, its parent chain, template owners, location labels and a preview link.
+    await page.locator('[data-theme-id="pressprout.layout"]').getByRole("link", {name: "Theme details: Layout Demo"}).first().click();
+    const dialog = page.getByRole("dialog", {name: "Theme details", exact: true});
+    await dialog.getByRole("heading", {name: "Layout Demo", exact: true}).waitFor();
+    assert.match(page.url(), /\/admin\/themes\?theme=pressprout\.layout$/);
+    await dialog.getByText("Child theme of", {exact: false}).waitFor();
+    assert.equal(await dialog.getByRole("link", {name: "Archive Demo 1.10.0", exact: true}).getAttribute("href"), "/admin/themes?theme=pressprout.archive");
+    const templateRows = await dialog.locator('section[aria-labelledby="ps-theme-templates"] tr').allInnerTexts();
+    assert.deepEqual(templateRows.map(row => row.replace(/\s+/g, " ").trim()),
+      ["archive.html Archive Demo 1.10.0", "layout-field-dispatch.html This theme", "partials/credits.html Archive Demo 1.10.0"]);
+    const locationRows = await dialog.locator('section[aria-labelledby="ps-theme-locations"] table tr').allInnerTexts();
+    assert.deepEqual(locationRows.map(row => row.replace(/\s+/g, " ").trim()),
+      ["Main menu primary archive.html", "Trail links trail-menu single-resource.html"]);
+    await dialog.getByText("en (default), uk", {exact: true}).waitFor();
+    await dialog.getByText("Live preview with an article", {exact: true}).click();
+    await dialog.getByRole("button", {name: `Create a preview link for “${article.title}”`}).click();
+    assert.equal(await dialog.getByRole("link", {name: "Open preview ↗", exact: true}).getAttribute("target"), "_blank");
+    assert.deepEqual(calls(api, "administrator", `/api/v1/content/${article.content_id}/previews`, "POST")[0].body,
+      {revision: 2, theme: {id: layout.id, version: layout.version}});
+    await dialog.getByRole("button", {name: "Activate Layout Demo 2.0.0", exact: true}).click();
+    await dialog.getByRole("region", {name: "Review theme change"}).getByText(layout.digest, {exact: true}).waitFor();
+    await dialog.getByRole("button", {name: "Cancel theme change", exact: true}).click();
+    await dialog.getByRole("button", {name: "Next theme", exact: true}).click();
+    await dialog.getByRole("heading", {name: "Archive Demo", exact: true}).waitFor();
+    await dialog.getByText("Includes a resource archive.", {exact: true}).waitFor();
+    assert.equal(await dialog.getByRole("img", {name: "Screenshot of Archive Demo"}).evaluate(image => image.naturalWidth > 0), true);
+    await dialog.getByRole("button", {name: "Close details", exact: true}).click();
+    await dialog.waitFor({state: "detached"});
+    assert.match(page.url(), /\/admin\/themes$/);
+    assert.equal(calls(api, "administrator", "/api/v1/themes/selection", "PUT").length, 1);
 
-    const ukrainianTemplate = administrator.locator("summary").filter({hasText:"Шаблон статті"});
-    await ukrainianTemplate.click();
-    await button(administrator,"Перемістити нижче: Навігаційний шлях").waitFor();
-    await ukrainianTemplate.click();
-    await language(administrator, "Мова інтерфейсу").selectOption("en");
-    const example = administrator.getByRole("region",{name:"Example page",exact:true});
-    await example.getByText("Notes from the garden",{exact:true}).waitFor();
-    const designField = name => administrator.getByLabel(name,{exact:true});
-    await designField("Accent color").fill("#7d432a");
-    await designField("Surface color").fill("#f3eefa");
-    await designField("Text color").fill("#211c30");
-    await designField("Content width").selectOption("wide");
-    await designField("Typeface").selectOption("serif");
-    const blockOrder = selector => example.locator(selector+" > [data-example-block]")
-      .evaluateAll(items=>items.map(item=>item.dataset.exampleBlock));
-    for (const name of ["Article template","Archive template","Shared header part"]) {
-      await administrator.locator("summary").filter({hasText:name}).click();
-    }
-    await button(administrator,"Move Breadcrumbs down").click();
-    assert.deepEqual(await blockOrder('[data-example-template="article"]'),
-      ["title","breadcrumbs","reading-time","featured-image","body","discussion"]);
-    await button(administrator,"Move Results up").click();
-    assert.deepEqual(await blockOrder('[data-example-template="archive"]'),["title","translations","results","search","pagination"]);
-    await button(administrator,"Move Results down").click();
-    assert.deepEqual(await blockOrder('[data-example-template="archive"]'),["title","translations","search","results","pagination"]);
-    await designField("Example template").selectOption("article");
-    await button(administrator,"Move Navigation up").click();
-    assert.deepEqual(await blockOrder("header"),["navigation","identity"]);
-    await designField("Site header").selectOption("hidden");
-    assert.equal(await example.getByText("Field Journal",{exact:true}).count(),0);
-    assert.deepEqual(await blockOrder("header"),["navigation"]);
-    await administrator.locator("summary").filter({hasText:"Shared site parts"}).click();
-    const saveVersion = button(administrator,"Save a version for preview");
-    await designField("Header message").fill("🌿".repeat(201));
-    assert.equal(await saveVersion.isDisabled(),true);
-    await designField("Header message").fill("News & <Events>");
-    await designField("Footer note").fill("Published by the journal");
-    await designField("Managed menu").selectOption("journal-links");
-    await designField("Menu placement").selectOption("footer");
-    assert.deepEqual(await blockOrder("header"),["identity"]);
-    assert.deepEqual(await blockOrder("footer"),["navigation"]);
-    await example.locator("header").getByText("News & <Events>",{exact:true}).waitFor();
-    await example.locator("footer").getByText("Published by the journal",{exact:true}).waitFor();
-    await designField("Part language").selectOption("uk");
-    assert.equal(await designField("Managed menu").inputValue(),"journal-links");
-    await designField("Header message").fill("Новини редакції");
-    await designField("Footer note").fill("Сторінки журналу");
-    assert.equal(await example.locator("header").getByText("Новини редакції",{exact:true}).getAttribute("lang"),"uk");
-    assert.deepEqual(await example.locator(".ps-theme-example").evaluate(element=>{
-      const style = getComputedStyle(element);
-      return [style.backgroundColor,style.color,style.fontFamily,element.dataset.width];
-    }),["rgb(243, 238, 250)","rgb(33, 28, 48)","Georgia, serif","wide"]);
-    await auditExpandedLayout(administrator, "Theme visual parts order and translations");
-    await saveVersion.click();
-    await heading(administrator,"Saved design version").waitFor();
-    assert.deepEqual(calls("administrator",designPath,"POST")[0].body.design,{
-      accent:"#7d432a",surface:"#f3eefa",text:"#211c30",width:"wide",font:"serif",header:"hidden",
-      templates:{article:["title","breadcrumbs","reading-time","featured-image","body","discussion"],header:["navigation","identity"]},
-      parts:{header_copy:{en:"News & <Events>",uk:"Новини редакції"},footer_copy:{en:"Published by the journal",uk:"Сторінки журналу"},
-        menu:{key:"journal-links",placement:"footer"}},
-    });
-    assert.equal(calls("administrator",selectionPath,"PUT").length,1);
-    await button(administrator,"Edit design from 1.0.0").click();
-    assert.equal(await designField("Surface color").inputValue(),"#f3eefa");
-    assert.deepEqual(await blockOrder('[data-example-template="article"]'),
-      ["title","breadcrumbs","reading-time","featured-image","body","discussion"]);
-    await example.locator("footer").getByText("Сторінки журналу",{exact:true}).waitFor();
-    await button(administrator,"Review activation of saved design").click();
-    assert.equal(await approval.getByText(visual.digest,{exact:true}).count(),1);
-    assert.equal(calls("administrator",selectionPath,"PUT").length,1);
-    await button(administrator,"Cancel theme change").click();
+    // Rollback: a stale generation reloads the selection for a new review.
+    api.state.rollbackConflict = true;
+    await button("Review rollback").click();
+    await button("Restore the default theme").click();
+    await page.getByRole("alert").filter({hasText: "The theme selection changed."}).waitFor();
+    await page.locator(".ps-theme-selection").getByText("Layout Demo 2.0.0", {exact: true}).waitFor();
+    assert.equal(await button("Restore the default theme").count(), 0);
+    await button("Review rollback").click();
+    await page.getByRole("region", {name: "Review theme change"}).getByText("Restore Archive Demo 1.10.0, the previous release.", {exact: false}).waitFor();
+    await button("Restore the previous release").click();
+    await page.getByRole("status").filter({hasText: "The previous release was restored."}).waitFor();
+    const rollbacks = calls(api, "administrator", "/api/v1/themes/selection/rollback", "POST");
+    assert.deepEqual(rollbacks.map(({tag, body}) => ({tag, body})), [{tag: '"9007199254740994"', body: {}}, {tag: '"9007199254740995"', body: {}}]);
 
-    const editor = await open("editor");
-    await beginPreview(editor);
-    assert.equal(await nav(editor).getByRole("link", {name:"Themes", exact:true}).count(), 0);
-    await button(editor, "Choose pressprout.archive 1.10.0").click();
-    await button(editor, "Create preview link").click();
-    await editor.getByRole("link", {name:"Open preview ↗", exact:true}).waitFor();
-    assert.deepEqual(calls("editor", previewsPath, "POST")[0].body, {revision:2, theme:{id:first.id, version:first.version}});
-    assert.equal(calls("editor", selectionPath, "GET").length, 0);
-    assert.equal(calls("editor", designPath, "GET").length, 0);
-    await button(editor, "Choose "+visual.id+" "+visual.version).click();
-    await button(editor, "Create preview link").click();
-    await editor.getByRole("link", {name:"Open preview ↗", exact:true}).waitFor();
-    assert.deepEqual(calls("editor", previewsPath, "POST")[1].body, {revision:2, theme:{id:visual.id, version:visual.version}});
+    // History: newest first, actor names, rollback on the previous row, activate again on older ones.
+    await page.getByRole("link", {name: "Activation history", exact: true}).click();
+    const table = page.getByRole("table", {name: "Theme activations, newest first"});
+    await table.getByRole("cell", {name: "9007199254740996"}).waitFor();
+    const historyRows = await table.locator("tbody tr").evaluateAll(rows => rows.map(row => row.querySelector("td:last-child")?.textContent));
+    assert.deepEqual(historyRows, ["9007199254740996", "9007199254740995", "9007199254740994", "9007199254740993"]);
+    await table.locator("tbody tr").first().getByText("Archive Demo", {exact: true}).waitFor();
+    await table.locator("tbody tr").first().getByText("administrator", {exact: true}).waitFor();
+    await table.locator("tbody tr").nth(1).getByRole("button", {name: "Review rollback"}).waitFor({state: "attached"});
+    await table.locator("tbody tr").nth(2).getByRole("button", {name: "Activate Archive Demo again"}).dispatchEvent("click");
+    await page.getByRole("region", {name: "Review theme change"}).getByText(archive10.digest, {exact: true}).waitFor();
+    await button("Cancel theme change").click();
 
-    const unavailable = await open("catalog-unavailable");
-    await beginPreview(unavailable);
-    await unavailable.getByRole("alert").filter({hasText:"Could not load installed theme releases."}).waitFor();
-    await unavailable.getByText("Enter theme ID and version manually", {exact:true}).click();
-    await unavailable.getByLabel("Theme ID", {exact:true}).fill(third.id);
-    await unavailable.getByLabel("Theme version", {exact:true}).fill(third.version);
-    await button(unavailable, "Create preview link").click();
-    await unavailable.getByRole("link", {name:"Open preview ↗", exact:true}).waitFor();
-    assert.deepEqual(calls("catalog-unavailable", previewsPath, "POST")[0].body, {revision:2, theme:{id:third.id, version:third.version}});
+    // A theme address opens its details directly.
+    await page.goto(origin + "/admin/themes?theme=pressprout.layout");
+    await page.getByRole("dialog", {name: "Theme details"}).getByRole("heading", {name: "Layout Demo", exact: true}).waitFor();
+    assert.deepEqual(errors.map(String), []);
 
-    const legacy = await open("legacy");
-    await beginPreview(legacy);
-    await legacy.getByLabel("Theme ID", {exact:true}).waitFor();
-    assert.equal(calls("legacy", releasesPath, "GET").length, 0);
+    // Editors without theme management keep the article's release picker.
+    const {page: editor} = await openDesk(browser, api, "editor");
+    await editor.locator(".ps-article-library").getByText(article.title, {exact: true}).click();
+    await editor.getByRole("heading", {name: "Edit article", exact: true}).waitFor();
+    await editor.locator(".ps-publish-options > summary").click();
+    await editor.getByRole("checkbox", {name: "Preview an installed theme", exact: true}).check();
+    assert.equal(await editor.getByRole("navigation").getByRole("link", {name: "Themes", exact: true}).count(), 0);
+    await editor.getByRole("button", {name: "Choose pressprout.archive 1.10.0", exact: true}).click();
+    await editor.getByRole("button", {name: "Create preview link", exact: true}).click();
+    await editor.getByRole("link", {name: "Open preview ↗", exact: true}).waitFor();
+    assert.deepEqual(calls(api, "editor", `/api/v1/content/${article.content_id}/previews`, "POST")[0].body,
+      {revision: 2, theme: {id: archive10.id, version: archive10.version}});
+    assert.equal(calls(api, "editor", "/api/v1/themes/selection", "GET").length, 0);
   } finally {
     releaseWrite();
+    await browser.close();
+  }
+});
+
+test("article previews fall back to a manual release when the catalog is unavailable", {timeout: 60_000}, async () => {
+  const third = release("pressprout.layout", "2.0.0", "c");
+  const api = themeAPI({releases: [third], details: {}, selection: {generation: "0", active: null, previous: null}});
+  const original = api.handle;
+  api.handle = (route, role, path, ...rest) => role === "catalog-unavailable" && path === "/api/v1/themes/releases"
+    ? route.fulfill({status: 503, json: {detail: "Release library unavailable."}}) : original(route, role, path, ...rest);
+  const browser = await chromium.launch({channel: process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    const beginPreview = async page => {
+      await page.locator(".ps-article-library").getByText(article.title, {exact: true}).click();
+      await page.getByRole("heading", {name: "Edit article", exact: true}).waitFor();
+      await page.locator(".ps-publish-options > summary").click();
+      await page.getByRole("checkbox", {name: "Preview an installed theme", exact: true}).check();
+    };
+    const {page: unavailable} = await openDesk(browser, api, "catalog-unavailable");
+    await beginPreview(unavailable);
+    await unavailable.getByRole("alert").filter({hasText: "Could not load installed theme releases."}).waitFor();
+    await unavailable.getByText("Enter theme ID and version manually", {exact: true}).click();
+    await unavailable.getByLabel("Theme ID", {exact: true}).fill(third.id);
+    await unavailable.getByLabel("Theme version", {exact: true}).fill(third.version);
+    await unavailable.getByRole("button", {name: "Create preview link", exact: true}).click();
+    await unavailable.getByRole("link", {name: "Open preview ↗", exact: true}).waitFor();
+    assert.deepEqual(calls(api, "catalog-unavailable", `/api/v1/content/${article.content_id}/previews`, "POST")[0].body,
+      {revision: 2, theme: {id: third.id, version: third.version}});
+
+    const {page: legacy} = await openDesk(browser, api, "legacy");
+    await beginPreview(legacy);
+    await legacy.getByLabel("Theme ID", {exact: true}).waitFor();
+    assert.equal(calls(api, "legacy", "/api/v1/themes/releases", "GET").length, 0);
+  } finally {
     await browser.close();
   }
 });
