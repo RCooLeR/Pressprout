@@ -2872,10 +2872,13 @@
       "get": {
         "operationId": "listDownloadPackages",
         "summary": "List package labels and current grant quotas for the operator's site",
-        "description": "Includes revoked and expired packages. Results follow ascending package ID. The grants_issued value is the lifetime total for that package.",
+        "description": "Includes revoked and expired packages. Results follow ascending package ID, or descending with order=newest; store-created IDs are time-ordered, so newest lists the latest packages first. The grants_issued, version_count and transfers values are lifetime totals for that package. Only a site-wide operator may list packages.",
         "parameters": [
           {"$ref":"#/components/parameters/after"},
-          {"$ref":"#/components/parameters/limit"}
+          {"$ref":"#/components/parameters/limit"},
+          {"name":"status","in":"query","schema":{"type":"string","enum":["active","expired","revoked"]},"description":"Active packages are neither revoked nor past their expiry; a revoked package is never listed as expired."},
+          {"name":"s","in":"query","schema":{"type":"string","maxLength":255},"description":"Literal, case-insensitive substring of the label."},
+          {"name":"order","in":"query","schema":{"type":"string","enum":["oldest","newest"],"default":"oldest"}}
         ],
         "responses": {
           "200": {"description":"A page of packages","content":{"application/json":{"schema":{
@@ -2884,6 +2887,154 @@
               "next":{"type":"string","format":"uuid","description":"Exclusive cursor for the next page"}
             }
           }}}},
+          "default":{"$ref":"#/components/responses/Problem"}
+        }
+      },
+      "post": {
+        "operationId":"createDownloadPackage",
+        "summary":"Create a download package for one or more file versions",
+        "description":"Binds 1 to 50 immutable private file versions. Limits and expiry are fixed at creation; terms can change later. A content_id pins eligibility to that article's current public publication.",
+        "parameters":[{"$ref":"#/components/parameters/origin"}],
+        "requestBody":{"required":true,"content":{"application/json":{"schema":{
+          "type":"object","additionalProperties":false,"required":["label","version_ids"],
+          "properties":{
+            "label":{"type":"string","minLength":1,"maxLength":255},
+            "version_ids":{"type":"array","minItems":1,"maxItems":50,"uniqueItems":true,"items":{"type":"string","format":"uuid"}},
+            "terms":{"type":"string","description":"Optional plain UTF-8 terms up to 16 KiB."},
+            "quota":{"type":"integer","format":"int64","minimum":0,"description":"Lifetime grant quota; zero is unlimited."},
+            "download_limit":{"type":"integer","format":"int64","minimum":0,"description":"File responses per grant; zero is unlimited."},
+            "account_download_limit":{"type":"integer","format":"int64","minimum":0,"description":"File responses across one account's grants; zero is unlimited."},
+            "expires_at":{"type":"string","format":"date-time","description":"Optional future expiry."},
+            "content_id":{"type":"string","format":"uuid"}
+          }
+        }}}},
+        "responses":{
+          "201":{"description":"Created","headers":{"Location":{"schema":{"type":"string"}}},"content":{"application/json":{"schema":{"type":"object","required":["package_id"],"properties":{"package_id":{"type":"string","format":"uuid"}}}}}},
+          "403":{"description":"A site-wide operator grant is required"},
+          "404":{"description":"A file version or the pinned article is unavailable"},
+          "422":{"description":"Invalid label, versions, terms, limits or expiry"},
+          "default":{"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/downloads/packages/counts": {
+      "get": {
+        "operationId":"countDownloadPackages",
+        "summary":"Count the site's packages by state for the list views",
+        "responses":{
+          "200":{"description":"Totals","content":{"application/json":{"schema":{"$ref":"#/components/schemas/DownloadPackageCounts"}}}},
+          "403":{"description":"A site-wide operator grant is required"},
+          "default":{"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/downloads/packages/{id}": {
+      "get": {
+        "operationId":"getDownloadPackage",
+        "summary":"Read a package with its bound file versions",
+        "description":"Versions are ordered by upload time, newest first, each with its lifetime grants and completed transfers. No grant, token or account data is included.",
+        "parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],
+        "responses":{
+          "200":{"description":"The package","content":{"application/json":{"schema":{"$ref":"#/components/schemas/DownloadPackageDetail"}}}},
+          "403":{"description":"A site-wide operator grant is required"},
+          "404":{"description":"Package unavailable on this site"},
+          "default":{"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/downloads/packages/{id}/files": {
+      "post": {
+        "operationId":"addDownloadPackageFile",
+        "summary":"Bind another file version to an open package",
+        "description":"Existing bindings and grants keep their versions. Binding an already bound version changes nothing. Revoked and expired packages take no new versions.",
+        "parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},{"$ref":"#/components/parameters/origin"}],
+        "requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"required":["version_id"],"properties":{"version_id":{"type":"string","format":"uuid"}}}}}},
+        "responses":{
+          "200":{"description":"The package after the change","content":{"application/json":{"schema":{"$ref":"#/components/schemas/DownloadPackageDetail"}}}},
+          "403":{"description":"A site-wide operator grant is required"},
+          "404":{"description":"Unknown package or file version"},
+          "409":{"description":"download-closed for a revoked or expired package; download-files-full at 50 versions"},
+          "default":{"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/downloads/packages/{id}/revoke": {
+      "post": {
+        "operationId":"revokeDownloadPackage",
+        "summary":"Revoke a package and every grant it issued",
+        "description":"Irreversible. Repeating it changes nothing.",
+        "parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},{"$ref":"#/components/parameters/origin"}],
+        "responses":{
+          "204":{"description":"Revoked"},
+          "403":{"description":"A site-wide operator grant is required"},
+          "404":{"description":"Package unavailable on this site"},
+          "default":{"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/downloads/packages/{id}/grants": {
+      "get": {
+        "operationId":"listDownloadPackageGrants",
+        "summary":"List a package's grants, newest first",
+        "description":"Never returns tokens, digests or the bound account; account_bound only says whether one is bound.",
+        "parameters":[
+          {"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},
+          {"name":"before","in":"query","schema":{"type":"string","format":"uuid"},"description":"Exclusive cursor: next from the previous page."},
+          {"name":"limit","in":"query","schema":{"type":"integer","minimum":1,"maximum":100,"default":20}}
+        ],
+        "responses":{
+          "200":{"description":"A page of grants","content":{"application/json":{"schema":{
+            "type":"object","required":["items"],"properties":{
+              "items":{"type":"array","items":{"$ref":"#/components/schemas/DownloadGrantSummary"}},
+              "next":{"type":"string","format":"uuid"}
+            }
+          }}}},
+          "403":{"description":"A site-wide operator grant is required"},
+          "404":{"description":"Package unavailable on this site"},
+          "default":{"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/downloads/grants/{id}/revoke": {
+      "post": {
+        "operationId":"revokeDownloadGrant",
+        "summary":"Revoke one grant",
+        "description":"Irreversible. Repeating it changes nothing.",
+        "parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},{"$ref":"#/components/parameters/origin"}],
+        "responses":{
+          "204":{"description":"Revoked"},
+          "403":{"description":"A site-wide operator grant is required"},
+          "404":{"description":"Grant unavailable on this site"},
+          "default":{"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/downloads/packages/{id}/password": {
+      "parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],
+      "get": {
+        "operationId":"getDownloadPackagePassword",
+        "summary":"Read whether a package password is set",
+        "responses":{
+          "200":{"description":"Password policy state","headers":{"ETag":{"schema":{"type":"string"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/DownloadPackagePassword"}}}},
+          "403":{"description":"A site-wide operator grant is required"},
+          "404":{"description":"Package unavailable on this site"},
+          "default":{"$ref":"#/components/responses/Problem"}
+        }
+      },
+      "put": {
+        "operationId":"setDownloadPackagePassword",
+        "summary":"Set, change or clear the package password",
+        "description":"Readers unlock again after a change. A cleared policy keeps its version.",
+        "parameters":[{"$ref":"#/components/parameters/origin"},{"name":"If-Match","in":"header","required":true,"schema":{"type":"string"},"description":"Quoted current policy version; zero when no password was ever set."}],
+        "requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"properties":{
+          "password":{"type":"string","minLength":15,"description":"At least 15 characters."},
+          "clear":{"type":"boolean","const":true}
+        },"oneOf":[{"required":["password"]},{"required":["clear"]}]}}}},
+        "responses":{
+          "200":{"description":"Saved policy","headers":{"ETag":{"schema":{"type":"string"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/DownloadPackagePassword"}}}},
+          "412":{"description":"The policy changed; the body is the current state","content":{"application/json":{"schema":{"$ref":"#/components/schemas/DownloadPackagePassword"}}}},
+          "422":{"description":"The password is shorter than 15 characters"},
+          "428":{"description":"If-Match is required"},
           "default":{"$ref":"#/components/responses/Problem"}
         }
       }
@@ -2917,6 +3068,73 @@
           "400":{"description":"Invalid reporting window or query parameter"},
           "403":{"description":"A site-wide operator grant is required"},
           "404":{"description":"Package unavailable on this site"},
+          "default":{"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/downloads/packages/{id}/statistics/daily": {
+      "get": {
+        "operationId":"getDownloadDailyStatistics",
+        "summary":"Count completed transfers per UTC day",
+        "description":"A completed transfer is a GET answered with 200 or 206 whose response bytes were recorded. Without bounds the report covers the last seven whole UTC days, today included; otherwise the window is at most 31 days and the first and last days count only their part inside it.",
+        "parameters":[
+          {"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},
+          {"name":"from","in":"query","description":"Inclusive start","schema":{"type":"string","format":"date-time"}},
+          {"name":"until","in":"query","description":"Exclusive end","schema":{"type":"string","format":"date-time"}}
+        ],
+        "responses":{
+          "200":{"description":"Daily counts","content":{"application/json":{"schema":{"$ref":"#/components/schemas/DownloadDailyStatistics"}}}},
+          "400":{"description":"Invalid reporting window or query parameter"},
+          "403":{"description":"A site-wide operator grant is required"},
+          "404":{"description":"Package unavailable on this site"},
+          "default":{"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/downloads/log": {
+      "get": {
+        "operationId":"listDownloadLog",
+        "summary":"Page the site's download audit, newest first",
+        "description":"Grant issuance and revocation, package revocation and authorized GET and HEAD requests in a window of at most 31 days (default: the previous seven days). The audit stores no address, browser or account.",
+        "parameters":[
+          {"name":"package","in":"query","schema":{"type":"string","format":"uuid"}},
+          {"name":"event","in":"query","schema":{"type":"string","enum":["grant_issued","get","head","grant_revoked","package_revoked"]}},
+          {"name":"from","in":"query","description":"Inclusive start","schema":{"type":"string","format":"date-time"}},
+          {"name":"until","in":"query","description":"Exclusive end","schema":{"type":"string","format":"date-time"}},
+          {"name":"before","in":"query","schema":{"type":"string"},"description":"Opaque cursor: next from the previous page."},
+          {"name":"limit","in":"query","schema":{"type":"integer","minimum":1,"maximum":100,"default":50}}
+        ],
+        "responses":{
+          "200":{"description":"A page of entries","content":{"application/json":{"schema":{
+            "type":"object","required":["from","until","items"],"properties":{
+              "from":{"type":"string","format":"date-time"},
+              "until":{"type":"string","format":"date-time"},
+              "items":{"type":"array","items":{"$ref":"#/components/schemas/DownloadLogEntry"}},
+              "next":{"type":"string"}
+            }
+          }}}},
+          "400":{"description":"Invalid window, filter or cursor"},
+          "403":{"description":"A site-wide operator grant is required"},
+          "default":{"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/downloads/log.csv": {
+      "get": {
+        "operationId":"exportDownloadLog",
+        "summary":"Export the download audit of a window as CSV",
+        "description":"The same filters as the log without paging, newest first. Columns: occurred_at (RFC 3339, UTC), package_id, label, event, range_requested, status_code, bytes_written, grant_id, version_id, file_name. Labels and file names that start like a formula are prefixed with an apostrophe. One export runs at a time.",
+        "parameters":[
+          {"name":"package","in":"query","schema":{"type":"string","format":"uuid"}},
+          {"name":"event","in":"query","schema":{"type":"string","enum":["grant_issued","get","head","grant_revoked","package_revoked"]}},
+          {"name":"from","in":"query","schema":{"type":"string","format":"date-time"}},
+          {"name":"until","in":"query","schema":{"type":"string","format":"date-time"}}
+        ],
+        "responses":{
+          "200":{"description":"CSV attachment","content":{"text/csv":{"schema":{"type":"string"}}}},
+          "400":{"description":"Invalid window or filter"},
+          "403":{"description":"A site-wide operator grant is required"},
+          "503":{"description":"Another export is running; retry after the Retry-After delay"},
           "default":{"$ref":"#/components/responses/Problem"}
         }
       }
@@ -5345,7 +5563,100 @@
           "download_limit":{"type":"integer","format":"int64","minimum":1,"description":"Maximum full or partial downloads per grant. Omitted for unlimited grants."},
           "account_download_limit":{"type":"integer","format":"int64","minimum":1,"description":"Maximum admitted file responses across all grants issued to the same site user on this package."},
           "revoked":{"type":"boolean"},
-          "expires_at":{"type":"string","format":"date-time"}
+          "expires_at":{"type":"string","format":"date-time"},
+          "version_count":{"type":"integer","format":"int64","minimum":0,"description":"Bound file versions"},
+          "transfers":{"type":"integer","format":"int64","minimum":0,"description":"Lifetime GET responses with 200 or 206 and recorded bytes"},
+          "terms_required":{"type":"boolean"},
+          "password_protected":{"type":"boolean"},
+          "content_id":{"type":"string","format":"uuid","description":"Article whose current public publication the package is pinned to"},
+          "created_at":{"type":"string","format":"date-time","description":"Creation time carried by a time-ordered package ID; omitted for other IDs"}
+        }
+      },
+      "DownloadPackageCounts":{
+        "type":"object","required":["all","active","expired","revoked"],
+        "properties":{
+          "all":{"type":"integer","format":"int64","minimum":0},
+          "active":{"type":"integer","format":"int64","minimum":0},
+          "expired":{"type":"integer","format":"int64","minimum":0},
+          "revoked":{"type":"integer","format":"int64","minimum":0}
+        }
+      },
+      "DownloadPackageDetail":{
+        "allOf":[{"$ref":"#/components/schemas/DownloadPackageSummary"},{
+          "type":"object","required":["terms_version","password_version","versions"],
+          "properties":{
+            "terms_version":{"type":"integer","format":"int64","minimum":0},
+            "password_version":{"type":"integer","format":"int64","minimum":0},
+            "versions":{"type":"array","maxItems":50,"items":{
+              "type":"object","required":["version_id","file_id","name","bytes","detected_type","sha256","uploaded_at","grants_issued","transfers"],
+              "properties":{
+                "version_id":{"type":"string","format":"uuid"},
+                "file_id":{"type":"string","format":"uuid"},
+                "name":{"type":"string"},
+                "bytes":{"type":"integer","format":"int64","minimum":1},
+                "detected_type":{"type":"string"},
+                "sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"},
+                "uploaded_at":{"type":"string","format":"date-time"},
+                "grants_issued":{"type":"integer","format":"int64","minimum":0},
+                "transfers":{"type":"integer","format":"int64","minimum":0}
+              }
+            }}
+          }
+        }]
+      },
+      "DownloadGrantSummary":{
+        "type":"object","required":["grant_id","version_id","file_name","expires_at","revoked","current","download_limit","downloads_used","account_bound","terms_accepted"],
+        "properties":{
+          "grant_id":{"type":"string","format":"uuid"},
+          "version_id":{"type":"string","format":"uuid"},
+          "file_name":{"type":"string"},
+          "issued_at":{"type":"string","format":"date-time","description":"Issue time carried by a time-ordered grant ID"},
+          "expires_at":{"type":"string","format":"date-time"},
+          "revoked":{"type":"boolean"},
+          "current":{"type":"boolean","description":"False once the package was revoked after the grant was issued"},
+          "download_limit":{"type":"integer","format":"int64","minimum":0,"description":"Zero is unlimited"},
+          "downloads_used":{"type":"integer","format":"int64","minimum":0},
+          "account_bound":{"type":"boolean"},
+          "terms_accepted":{"type":"integer","format":"int64","minimum":0,"description":"Newest accepted terms version, zero when none"}
+        }
+      },
+      "DownloadPackagePassword":{
+        "type":"object","required":["package_id","enabled","version"],
+        "properties":{
+          "package_id":{"type":"string","format":"uuid"},
+          "enabled":{"type":"boolean"},
+          "version":{"type":"integer","format":"int64","minimum":0}
+        }
+      },
+      "DownloadDailyStatistics":{
+        "type":"object","required":["package_id","from","until","days"],
+        "properties":{
+          "package_id":{"type":"string","format":"uuid"},
+          "from":{"type":"string","format":"date-time"},
+          "until":{"type":"string","format":"date-time"},
+          "days":{"type":"array","maxItems":32,"items":{
+            "type":"object","required":["day","transfers","bytes"],
+            "properties":{
+              "day":{"type":"string","format":"date"},
+              "transfers":{"type":"integer","format":"int64","minimum":0},
+              "bytes":{"type":"integer","format":"int64","minimum":0}
+            }
+          }}
+        }
+      },
+      "DownloadLogEntry":{
+        "type":"object","required":["occurred_at","package_id","label","event","range_requested"],
+        "properties":{
+          "occurred_at":{"type":"string","format":"date-time"},
+          "package_id":{"type":"string","format":"uuid"},
+          "label":{"type":"string"},
+          "grant_id":{"type":"string","format":"uuid","description":"Absent for package revocation"},
+          "version_id":{"type":"string","format":"uuid"},
+          "file_name":{"type":"string"},
+          "event":{"type":"string","enum":["grant_issued","get","head","grant_revoked","package_revoked"]},
+          "range_requested":{"type":"boolean"},
+          "status_code":{"type":"integer","description":"Absent until the response is recorded"},
+          "bytes_written":{"type":"integer","format":"int64","minimum":0,"description":"Absent until the response writer records its bytes"}
         }
       },
       "DownloadStatistics":{

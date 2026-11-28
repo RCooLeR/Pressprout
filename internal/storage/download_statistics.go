@@ -30,6 +30,15 @@ type DownloadPackageSummary struct {
 	GrantsIssued         int64      `json:"grants_issued"`
 	Revoked              bool       `json:"revoked"`
 	ExpiresAt            *time.Time `json:"expires_at,omitempty"`
+	// VersionCount counts the bound file versions and Transfers the completed GET
+	// responses (200 or 206 with recorded bytes) over the package's lifetime.
+	VersionCount      int64      `json:"version_count"`
+	Transfers         int64      `json:"transfers"`
+	TermsRequired     bool       `json:"terms_required"`
+	PasswordProtected bool       `json:"password_protected"`
+	ContentID         *uuid.UUID `json:"content_id,omitempty"`
+	// CreatedAt is the instant carried by a time-ordered package ID.
+	CreatedAt *time.Time `json:"created_at,omitempty"`
 }
 
 type DownloadPackagePage struct {
@@ -56,37 +65,7 @@ type DownloadStatistics struct {
 // ListDownloadPackages pages over the site's package primary key, including
 // expired and revoked packages whose historical audit is still available.
 func (s *Store) ListDownloadPackages(ctx context.Context, site, after uuid.UUID, limit int) (DownloadPackagePage, error) {
-	if site == uuid.Nil || limit < 1 || limit > 100 {
-		return DownloadPackagePage{}, ErrInvalid
-	}
-	query := `SELECT package_id,label,grant_quota,download_limit,account_download_limit,grants_issued,revoked,expires_at FROM download_packages WHERE site_id=?`
-	args := []any{s.id(site)}
-	if after != uuid.Nil {
-		query += " AND package_id>?"
-		args = append(args, s.id(after))
-	}
-	rows, err := s.db.QueryContext(ctx, s.bind(query+" ORDER BY package_id LIMIT ?"), append(args, limit+1)...)
-	if err != nil {
-		return DownloadPackagePage{}, err
-	}
-	defer rows.Close()
-	page := DownloadPackagePage{Items: make([]DownloadPackageSummary, 0, limit+1)}
-	for rows.Next() {
-		var item DownloadPackageSummary
-		if err := rows.Scan(&item.PackageID, &item.Label, &item.GrantQuota, &item.DownloadLimit, &item.AccountDownloadLimit,
-			&item.GrantsIssued, &item.Revoked, &item.ExpiresAt); err != nil {
-			return DownloadPackagePage{}, err
-		}
-		page.Items = append(page.Items, item)
-	}
-	if err := rows.Err(); err != nil {
-		return DownloadPackagePage{}, err
-	}
-	if len(page.Items) > limit {
-		page.Items = page.Items[:limit]
-		page.Next = page.Items[limit-1].PackageID.String()
-	}
-	return page, nil
+	return s.QueryDownloadPackages(ctx, site, DownloadPackageQuery{After: after, Limit: limit})
 }
 
 // DownloadPackageStatistics summarizes authorized request attempts and actual
