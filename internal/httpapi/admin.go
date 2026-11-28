@@ -59,6 +59,7 @@ type API struct {
 	moduleActionRequests atomic.Uint64
 	notFoundMonitor      bool
 	notFoundExport       atomic.Bool
+	downloadLogExport    atomic.Bool
 	importRunning        atomic.Bool
 	backupDir            string
 	prefixRedirects      bool
@@ -348,7 +349,19 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.mux.HandleFunc("GET /api/v1/diagnostics/{id}", api.auth(api.diagnostics))
 	api.mux.HandleFunc("GET /api/v1/diagnostics/events/{id}", api.auth(api.publicationEvent))
 	api.mux.HandleFunc("GET /api/v1/downloads/packages", api.auth(api.downloadReports))
+	api.mux.HandleFunc("POST /api/v1/downloads/packages", api.auth(api.createDownloadPackage))
+	api.mux.HandleFunc("GET /api/v1/downloads/packages/counts", api.auth(api.downloadPackageCounts))
+	api.mux.HandleFunc("GET /api/v1/downloads/packages/{id}", api.auth(api.downloadPackage))
+	api.mux.HandleFunc("POST /api/v1/downloads/packages/{id}/files", api.auth(api.addDownloadPackageFile))
+	api.mux.HandleFunc("POST /api/v1/downloads/packages/{id}/revoke", api.auth(api.revokeDownloadPackage))
+	api.mux.HandleFunc("GET /api/v1/downloads/packages/{id}/grants", api.auth(api.downloadPackageGrants))
+	api.mux.HandleFunc("GET /api/v1/downloads/packages/{id}/password", api.auth(api.downloadPassword))
+	api.mux.HandleFunc("PUT /api/v1/downloads/packages/{id}/password", api.auth(api.downloadPassword))
 	api.mux.HandleFunc("GET /api/v1/downloads/packages/{id}/statistics", api.auth(api.downloadReports))
+	api.mux.HandleFunc("GET /api/v1/downloads/packages/{id}/statistics/daily", api.auth(api.downloadDaily))
+	api.mux.HandleFunc("POST /api/v1/downloads/grants/{id}/revoke", api.auth(api.revokeDownloadGrant))
+	api.mux.HandleFunc("GET /api/v1/downloads/log", api.auth(api.downloadLog))
+	api.mux.HandleFunc("GET /api/v1/downloads/log.csv", api.auth(api.downloadLogCSV))
 	api.mux.HandleFunc("GET /api/v1/downloads/packages/{id}/terms", api.auth(api.downloadTerms))
 	api.mux.HandleFunc("PUT /api/v1/downloads/packages/{id}/terms", api.auth(api.downloadTerms))
 	api.mux.HandleFunc("GET /api/v1/reports/not-found", api.auth(api.notFoundReport))

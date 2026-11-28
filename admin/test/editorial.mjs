@@ -2231,30 +2231,29 @@ test("Downloads desk reports package transfers only to site operators", {timeout
       await restricted.close();
     }
 
-    // Exercise both catalog pages with real server cursors and a one-row cap.
+    // Exercise both list pages with real server cursors and a one-row cap; the list is newest first.
     await operator.route(url => url.pathname === endpoint, async route => {
       const url = new URL(route.request().url());
       url.searchParams.set("limit", "1");
       await route.fulfill({response:await route.fetch({url:url.href})});
     });
-    await openMenuEntry(operator, "Downloads");
-    const catalog = operator.getByRole("table", {name:"Download packages"});
+    await openMenuEntry(operator, "All downloads");
+    const catalog = operator.getByRole("table", {name:"Downloads"});
     await visible(catalog);
-    await button(operator, "Load more packages").click();
-    const row = catalog.getByRole("row").filter({hasText:name});
-    const unlimited = catalog.getByRole("row").filter({hasText:unlimitedName});
-    const quotaColumn = (await catalog.getByRole("columnheader").allTextContents()).indexOf("Grant quota");
-    assert.ok(quotaColumn > 0);
-    const grantQuota = entry => entry.locator("th, td").nth(quotaColumn);
-    assert.equal(await grantQuota(row).innerText(), BigInt(quota).toLocaleString("en-US"));
-    assert.equal(await grantQuota(unlimited).innerText(), "Unlimited");
-    await button(row, name).click();
-    const stats = operator.getByRole("region", {name:"Transfer statistics"});
+    const listed = label => catalog.getByRole("row").filter({has:operator.getByRole("link", {name:label, exact:true})});
+    await visible(listed(unlimitedName));
+    assert.equal(await listed(unlimitedName).getByText(/ grants$/).count(), 0, "an unlimited quota shows no quota chip");
+    await button(operator, "Next page").first().click();
+    const row = listed(name);
+    await visible(row);
+    await visible(row.getByText(`1 of ${BigInt(quota).toLocaleString("en-US")} grants`, {exact:true}));
+    await row.getByRole("link", {name, exact:true}).click();
+    const stats = operator.getByRole("region", {name:"Statistics"});
     const metric = label => stats.getByText(label, {exact:true}).locator("xpath=following-sibling::dd");
     await visible(metric("Range requests"));
 
-    await field(stats, "From date (UTC)").fill(firstDay);
-    await field(stats, "Through date (UTC)").fill(lastDay);
+    await field(stats, "From (UTC)").fill(firstDay);
+    await field(stats, "Through (UTC)").fill(lastDay);
     const showing = operator.waitForResponse(response => response.url().startsWith(statisticsURL + "?"));
     await button(stats, "Show date range").click();
     const response = await showing;
@@ -2262,21 +2261,19 @@ test("Downloads desk reports package transfers only to site operators", {timeout
     const bounds = new URL(response.url()).searchParams;
     assert.equal(bounds.get("from"), firstDay + "T00:00:00.000Z");
     assert.equal(Date.parse(bounds.get("until")), Date.parse(lastDay + "T00:00:00Z") + 86_400_000);
-    await visible(metric("Bytes written"));
-    const shownBounds = stats.getByText(/UTC, end exclusive/).locator("time");
-    assert.equal(Date.parse(await shownBounds.nth(0).getAttribute("datetime")), Date.parse(bounds.get("from")));
-    assert.equal(Date.parse(await shownBounds.nth(1).getAttribute("datetime")), Date.parse(bounds.get("until")));
-    for (const [label, count] of [["Grants issued", 1], ["GET requests", 2], ["HEAD requests", 1], ["Range requests", 1], ["Bytes written", Buffer.byteLength(text) + 4]]) {
+    await visible(metric("Exact bytes written"));
+    await visible(stats.getByText(/whole UTC days\.$/));
+    for (const [label, count] of [["Grants issued", 1], ["GET requests", 2], ["HEAD requests", 1], ["Range requests", 1], ["Exact bytes written", Buffer.byteLength(text) + 4]]) {
       assert.equal(await metric(label).textContent(), String(count));
     }
     await operator.route(url => url.pathname === new URL(statisticsURL).pathname, route =>
       route.fulfill({status:503, json:{detail:"Transfer statistics are temporarily unavailable."}}), {times:1});
     await button(stats, "Refresh statistics").click();
     await visible(stats.getByRole("alert").filter({hasText:"Transfer statistics are temporarily unavailable."}));
-    assert.equal(await metric("Bytes written").count(), 0);
+    assert.equal(await metric("Exact bytes written").count(), 0);
     await button(stats, "Refresh statistics").click();
-    await visible(metric("Bytes written"));
-    assert.equal(await metric("Bytes written").textContent(), String(Buffer.byteLength(text) + 4));
+    await visible(metric("Exact bytes written"));
+    assert.equal(await metric("Exact bytes written").textContent(), String(Buffer.byteLength(text) + 4));
   } finally {
     await browser.close();
   }

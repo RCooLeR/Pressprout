@@ -10,6 +10,7 @@ import (
 
 	"pressprout/internal/access"
 	"pressprout/internal/downloads"
+	"pressprout/internal/storage"
 )
 
 // Package labels and issuance totals cover the whole site. A grant limited to
@@ -22,7 +23,7 @@ func (a *API) downloadReports(w http.ResponseWriter, r *http.Request, p access.P
 	list := r.PathValue("id") == ""
 	keys := []string{"from", "until"}
 	if list {
-		keys = []string{"after", "limit"}
+		keys = []string{"after", "limit", "status", "s", "order"}
 	}
 	query, err := url.ParseQuery(r.URL.RawQuery)
 	if err != nil {
@@ -40,7 +41,18 @@ func (a *API) downloadReports(w http.ResponseWriter, r *http.Request, p access.P
 		if !ok {
 			return
 		}
-		page, err := a.store.ListDownloadPackages(r.Context(), p.SiteID, after, limit)
+		order := query.Get("order")
+		if order != "" && order != "newest" && order != "oldest" {
+			problem(w, http.StatusBadRequest, "query", "Order downloads by newest or oldest.")
+			return
+		}
+		status := query.Get("status")
+		if status != "" && !slices.Contains([]string{storage.DownloadStatusActive, storage.DownloadStatusExpired, storage.DownloadStatusRevoked}, status) {
+			problem(w, http.StatusBadRequest, "query", "Filter downloads by active, expired or revoked.")
+			return
+		}
+		page, err := a.store.QueryDownloadPackages(r.Context(), p.SiteID, storage.DownloadPackageQuery{
+			Status: status, Search: query.Get("s"), After: after, Limit: limit, Newest: order == "newest"})
 		if err != nil {
 			failure(w, err)
 			return

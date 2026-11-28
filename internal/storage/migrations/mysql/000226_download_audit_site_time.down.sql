@@ -1,0 +1,1 @@
+DROP INDEX download_audit_site_time_idx ON download_audit;

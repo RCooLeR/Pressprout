@@ -1,13 +1,30 @@
-import {DownloadsDesk} from "../../downloads";
 import {deskMessage, defineDeskFeature} from "../../desk/registry";
 import {workspaceMessages} from "../../workspace-messages";
+import {DownloadEdit} from "./download-edit";
+import {DownloadLog} from "./download-log";
+import {DownloadNew} from "./download-new";
+import {DownloadsList} from "./downloads-list";
+import {downloadsMessages} from "./downloads-messages";
 
-// Downloads. Owner session: Downloads.
+// Downloads, in the Download Monitor layout: All downloads with state views, Add new, the edit
+// screen with versions, terms, grants, statistics and access boxes, and the download log. Every
+// screen needs a site-wide operator, as the endpoints do. Owner session: Downloads.
 export const downloadsFeature = defineDeskFeature({
   key: "downloads",
-  screens: [{
-    id: "downloads", path: "downloads", title: deskMessage(workspaceMessages, "Downloads"), visible: session => session.can_operate, untranslated: true,
-    render: ({setDirty, setBusy}) => <DownloadsDesk onDirty={setDirty} onBusy={setBusy}/>,
-  }],
-  menu: [{section: "downloads", screen: "downloads", order: 10}],
+  screens: [
+    // downloads lists the packages; downloads/<id> edits one, as users/<id> edits an account.
+    {id: "downloads", path: "downloads", prefix: true, title: deskMessage(workspaceMessages, "Downloads"), visible: session => session.can_operate,
+      render: ({rest, session, location, setDirty, setBusy, close}) => rest
+        ? <DownloadEdit key={rest} id={rest} session={session} location={location} onDirty={setDirty} onBusy={setBusy} close={close}/>
+        : <DownloadsList location={location} onBusy={setBusy} close={close}/>},
+    {id: "download-new", path: "downloads/new", title: deskMessage(downloadsMessages, "Add new download"), visible: session => session.can_operate,
+      render: ({session, setDirty, setBusy, close}) => <DownloadNew session={session} onDirty={setDirty} onBusy={setBusy} close={close}/>},
+    {id: "download-log", path: "downloads/logs", title: deskMessage(downloadsMessages, "Download log"), visible: session => session.can_operate,
+      render: ({location, close}) => <DownloadLog location={location} close={close}/>},
+  ],
+  menu: [
+    {section: "downloads", screen: "downloads", label: deskMessage(downloadsMessages, "All downloads"), order: 10},
+    {section: "downloads", screen: "download-new", label: deskMessage(downloadsMessages, "Add new"), order: 20},
+    {section: "downloads", screen: "download-log", label: deskMessage(downloadsMessages, "Logs"), order: 30},
+  ],
 });

@@ -41,9 +41,18 @@ test("operators create packages with terms and retain unsaved edits while review
         history.set(current.version,current);
         return json({package_id:packageID},201);
       }
-      if (url.pathname === "/api/v1/downloads/packages") return route.fulfill({contentType:"application/json",
-        body:`{"items":[{"package_id":"${packageID}","label":"guide.pdf","grant_quota":9007199254740997,
-          "grants_issued":0,"revoked":false,"download_limit":17}]}`});
+      const summary = `"package_id":"${packageID}","label":"guide.pdf","grant_quota":9007199254740997,
+          "grants_issued":0,"revoked":false,"download_limit":17,"version_count":1,"transfers":0,"terms_required":true,"password_protected":false`;
+      if (url.pathname === "/api/v1/downloads/packages") return route.fulfill({contentType:"application/json", body:`{"items":[{${summary}}]}`});
+      if (url.pathname === "/api/v1/downloads/packages/counts") return json({all:1,active:1,expired:0,revoked:0});
+      if (url.pathname === `/api/v1/downloads/packages/${packageID}`) return route.fulfill({contentType:"application/json",
+        body:`{${summary},"terms_version":1,"password_version":0,"versions":[{"version_id":"${id(5)}","file_id":"${id(4)}","name":"guide.pdf",
+          "bytes":1024,"detected_type":"application/pdf","sha256":"${"a".repeat(64)}","uploaded_at":"2026-11-20T10:00:00Z","grants_issued":0,"transfers":0}]}`});
+      if (url.pathname === `/api/v1/downloads/packages/${packageID}/statistics/daily`) return json({package_id:packageID,
+        from:url.searchParams.get("from"),until:url.searchParams.get("until"),days:[]});
+      if (url.pathname === `/api/v1/downloads/packages/${packageID}/statistics`) return json({package_id:packageID,
+        from:url.searchParams.get("from"),until:url.searchParams.get("until"),grants_issued:0,get_requests:0,head_requests:0,range_requests:0,
+        full_responses:0,partial_responses:0,not_modified:0,failed_responses:0,unfinished_requests:0,bytes_written:0});
       if (url.pathname === termsPath) {
         const version = url.searchParams.get("version");
         if (method === "GET") {
@@ -84,26 +93,22 @@ test("operators create packages with terms and retain unsaved edits while review
 
     await page.keyboard.press("Escape");
     await details.waitFor({state:"detached"});
-    await openMenuEntry(page, "Downloads");
-    const row = page.getByRole("row").filter({hasText:packageID});
-    await row.getByRole("cell",{name:"9,007,199,254,740,997",exact:true}).waitFor();
-    await row.getByRole("cell",{name:"Unlimited",exact:true}).waitFor();
+    await openMenuEntry(page, "All downloads");
+    // The list shows the exact quota and the per-grant limit among the access chips.
+    const row = page.getByRole("row").filter({has:page.getByRole("link",{name:"guide.pdf",exact:true})});
+    await row.getByText("0 of 9,007,199,254,740,997 grants",{exact:true}).waitFor();
+    await row.getByText("17 per grant",{exact:true}).waitFor();
     await page.setViewportSize({width:360,height:844});
-    const scroller=page.getByRole("region",{name:"Download package table",exact:true});
-    assert.equal(await scroller.evaluate(element=>element.tabIndex),0);
-    assert.equal(await scroller.evaluate(element=>element.scrollWidth>element.clientWidth),true,"package columns remain readable inside a local scroller");
-    assert.ok(await row.locator("td").first().evaluate(element=>getComputedStyle(element).whiteSpace==="nowrap"));
+    await page.mouse.move(1,1);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
-    await scroller.focus();await scroller.press("End");
     await page.setViewportSize({width:1280,height:1000});
-    await button("guide.pdf").click();
-    const editor = page.getByRole("region",{name:/Download terms|Умови завантаження/});
+    await page.getByRole("link",{name:"guide.pdf",exact:true}).click();
+    await page.waitForURL(`${origin}/admin/downloads/${packageID}`);
+    const editor = page.getByRole("region",{name:/^(Download terms|Умови завантаження)$/});
     const text = editor.getByRole("textbox",{name:/^Download terms$|^Умови завантаження$/});
     assert.equal(await text.inputValue(),created.terms);
     await editor.getByText("Acceptance is required before downloading.",{exact:true}).waitFor();
     await text.fill("My unsaved terms\nSecond paragraph.");
-    await button("Refresh packages").click();
-    assert.equal(await text.inputValue(),"My unsaved terms\nSecond paragraph.");
     await page.getByRole("combobox",{name:"Interface language",exact:true}).selectOption("uk");
     assert.equal(await text.inputValue(),"My unsaved terms\nSecond paragraph.");
     current = {version:2,text:"Another operator’s terms.",acceptances:2};
