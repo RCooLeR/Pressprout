@@ -1,0 +1,65 @@
+import {api, APIError} from "../../api";
+
+// The users and account endpoints the feature calls. Every capability check stays on the server:
+// these screens only hide what the session says the reader cannot do.
+
+export interface Grant {role: string; locale?: string; content_id?: string;}
+export interface ManagedUser extends Grant {
+  user_id: string; username: string; version: number;
+  authenticator?: boolean; linked_sign_in?: boolean;
+}
+export interface Page<T> {items: T[]; next?: string;}
+export interface CustomRole {id: string; label: string; capabilities: string[]; version: number;}
+export interface BuiltInRole {id: string; label: string; capabilities: string[]; scope: "site-wide" | "locale" | "any";}
+export interface CapabilityMatrix {capabilities: string[]; roles: BuiltInRole[];}
+export interface RoleCounts {total: number; roles: {role: string; count: number}[];}
+export interface GrantChange {version: number; actor_id: string; changed_at: string; before: Grant; after: Grant;}
+export interface AccountSession {id: string; signed_in_at: string; expires_at: string; current: boolean;}
+export interface AccountFederation {enabled: boolean; linked: boolean; social_providers?: string[];}
+export interface AuthenticatorStatus {available: boolean; enabled: boolean;}
+export interface NetworkSite {site_id: string; display_name: string; public_origin: string; desk_origin: string; provision_state?: string;}
+
+const query = (values: Record<string, string | number | undefined>) => {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(values)) if (value !== undefined && value !== "") params.set(key, String(value));
+  const text = params.toString();
+  return text ? "?" + text : "";
+};
+
+export const listUsers = (filter: {prefix?: string; role?: string; after?: string; limit: number}, signal?: AbortSignal) =>
+  api<Page<ManagedUser>>("/users" + query(filter), "GET", undefined, undefined, signal);
+export const countUsers = (signal?: AbortSignal) => api<RoleCounts>("/users/counts", "GET", undefined, undefined, signal);
+export const readUser = (id: string, signal?: AbortSignal) =>
+  api<ManagedUser>("/users/" + encodeURIComponent(id), "GET", undefined, undefined, signal);
+export const createUser = (input: {username: string; password: string} & Grant, signal?: AbortSignal) =>
+  api<ManagedUser>("/users", "POST", input, undefined, signal);
+export const saveGrant = (user: ManagedUser, grant: Grant, signal?: AbortSignal) =>
+  api<ManagedUser>("/users/" + encodeURIComponent(user.user_id) + "/grant", "PUT", grant, user.version, signal);
+export const listCustomRoles = (after: string, signal?: AbortSignal) =>
+  api<Page<CustomRole>>("/users/roles" + query({limit: 100, after}), "GET", undefined, undefined, signal);
+export const readCapabilities = (signal?: AbortSignal) => api<CapabilityMatrix>("/users/capabilities", "GET", undefined, undefined, signal);
+export const listGrantHistory = (id: string, before: string, signal?: AbortSignal) =>
+  api<Page<GrantChange>>("/users/" + encodeURIComponent(id) + "/grant-history" + query({limit: 25, before}), "GET", undefined, undefined, signal);
+export const listNetworkSites = (after: string, signal?: AbortSignal) =>
+  api<Page<NetworkSite>>("/network/sites" + query({limit: 100, after}), "GET", undefined, undefined, signal);
+
+export const readSessions = (signal?: AbortSignal) => api<Page<AccountSession>>("/session/sessions", "GET", undefined, undefined, signal);
+export const endOtherSessions = () => api<{ended: number}>("/session/sessions", "DELETE");
+export const changePassword = (current: string, password: string) =>
+  api<null>("/session/password", "PUT", {current_password: current, password});
+export const readAuthenticator = (signal?: AbortSignal) => api<AuthenticatorStatus>("/session/authenticator", "GET", undefined, undefined, signal);
+export const disableAuthenticator = (password: string, code: string) => api<null>("/session/authenticator", "DELETE", {password, code});
+export const readFederation = (signal?: AbortSignal) => api<AccountFederation>("/session/federation", "GET", undefined, undefined, signal);
+export const unlinkFederation = (password: string) => api<null>("/session/federation", "DELETE", {password});
+
+/** The problem type a failed request carries, such as "password-check". */
+export function problemType(error: unknown): string {
+  if (!(error instanceof APIError)) return "";
+  const type = (error.payload as {type?: unknown} | null | undefined)?.type;
+  return typeof type === "string" ? type.replace(/^urn:pressprout:problem:/, "") : "";
+}
+
+/** A 401 or 403 that means the session itself lost its access, not a failed password check. */
+export function accessLost(error: unknown): boolean {
+  return error instanceof APIError && (error.status === 401 || error.status === 403) && problemType(error) !== "password-check";
+}

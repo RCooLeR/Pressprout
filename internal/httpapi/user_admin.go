@@ -34,11 +34,16 @@ type managedUserResponse struct {
 	Username string    `json:"username"`
 	userGrantFields
 	Version int64 `json:"version"`
+	// Whether the account has an authenticator or a provider link; omitted after grant writes.
+	Authenticator *bool `json:"authenticator,omitempty"`
+	LinkedSignIn  *bool `json:"linked_sign_in,omitempty"`
 }
 
 type grantRoleResponse struct {
-	ID    string `json:"id"`
-	Label string `json:"label"`
+	ID           string   `json:"id"`
+	Label        string   `json:"label"`
+	Capabilities []string `json:"capabilities"`
+	Version      int64    `json:"version"`
 }
 
 type grantChangeResponse struct {
@@ -57,6 +62,13 @@ type userAdminPage[T any] struct {
 func managedUserView(user storage.ManagedSiteUser) managedUserResponse {
 	return managedUserResponse{UserID: user.UserID, Username: user.Username,
 		userGrantFields: userGrantResponse(user.Role, user.Locale, user.ObjectID), Version: user.Version}
+}
+
+// managedAccountView adds the presence of the account's extra sign-in factors.
+func managedAccountView(user storage.ManagedSiteUser) managedUserResponse {
+	view := managedUserView(user)
+	view.Authenticator, view.LinkedSignIn = &user.Authenticator, &user.LinkedSignIn
+	return view
 }
 
 func canManageUsers(w http.ResponseWriter, p access.Principal) bool {
@@ -122,11 +134,11 @@ func (a *API) listSiteUsers(w http.ResponseWriter, r *http.Request, p access.Pri
 	if !canManageUsers(w, p) {
 		return
 	}
-	query, limit, ok := userAdminQuery(w, r, "after", "prefix")
+	query, limit, ok := userAdminQuery(w, r, "after", "prefix", "role")
 	if !ok {
 		return
 	}
-	after, prefix := query.Get("after"), query.Get("prefix")
+	after, prefix, role := query.Get("after"), query.Get("prefix"), query.Get("role")
 	if query.Has("after") && (!access.ValidUsername(after) || after != strings.ToLower(after)) {
 		problem(w, http.StatusBadRequest, "cursor", "Invalid username cursor.")
 		return
@@ -135,7 +147,11 @@ func (a *API) listSiteUsers(w http.ResponseWriter, r *http.Request, p access.Pri
 		problem(w, http.StatusBadRequest, "prefix", "Use at most 64 printable ASCII characters in a username prefix.")
 		return
 	}
-	users, err := a.store.ListManagedSiteUsers(r.Context(), a.siteID, p.UserID, after, prefix, limit+1)
+	if query.Has("role") && !validGrantRole(role) {
+		problem(w, http.StatusBadRequest, "role", "Use a built-in role or a custom:<name> role.")
+		return
+	}
+	users, err := a.store.QueryManagedSiteUsers(r.Context(), a.siteID, p.UserID, storage.ManagedUserQuery{After: after, Prefix: prefix, Role: role}, limit+1)
 	if err != nil {
 		managedUserFailure(w, err)
 		return
@@ -145,7 +161,7 @@ func (a *API) listSiteUsers(w http.ResponseWriter, r *http.Request, p access.Pri
 		users, page.Next = users[:limit], users[limit-1].Username
 	}
 	for _, user := range users {
-		page.Items = append(page.Items, managedUserView(user))
+		page.Items = append(page.Items, managedAccountView(user))
 	}
 	writeJSON(w, http.StatusOK, page)
 }
@@ -173,7 +189,7 @@ func (a *API) listGrantRoles(w http.ResponseWriter, r *http.Request, p access.Pr
 		roles, page.Next = roles[:limit], roles[limit-1].ID
 	}
 	for _, role := range roles {
-		page.Items = append(page.Items, grantRoleResponse{ID: role.ID, Label: role.Label})
+		page.Items = append(page.Items, grantRoleResponse{ID: role.ID, Label: role.Label, Capabilities: role.Capabilities, Version: role.Version})
 	}
 	writeJSON(w, http.StatusOK, page)
 }
@@ -251,4 +267,142 @@ func (a *API) setSiteUserGrant(w http.ResponseWriter, r *http.Request, p access.
 	}
 	w.Header().Set("ETag", versionTag(user.Version))
 	writeJSON(w, http.StatusOK, managedUserView(user))
+}
+
+func validGrantRole(role string) bool {
+	switch access.Role(role) {
+	case access.Admin, access.Editor, access.Publisher, access.Translator:
+		return true
+	}
+	return storage.IsCustomRole(role)
+}
+
+type roleCountResponse struct {
+	Role  string `json:"role"`
+	Count int64  `json:"count"`
+}
+
+func (a *API) siteUserCounts(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	if !canManageUsers(w, p) {
+		return
+	}
+	if _, _, ok := userAdminQuery(w, r); !ok {
+		return
+	}
+	counts, err := a.store.ManagedSiteUserCounts(r.Context(), a.siteID, p.UserID)
+	if err != nil {
+		managedUserFailure(w, err)
+		return
+	}
+	result := struct {
+		Total int64               `json:"total"`
+		Roles []roleCountResponse `json:"roles"`
+	}{Roles: make([]roleCountResponse, 0, len(counts))}
+	for _, count := range counts {
+		result.Total += count.Count
+		result.Roles = append(result.Roles, roleCountResponse{Role: count.Role, Count: count.Count})
+	}
+	writeJSON(w, http.StatusOK, result)
+}
+
+func (a *API) siteUser(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	if !canManageUsers(w, p) {
+		return
+	}
+	userID, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	user, err := a.store.ReadManagedSiteUser(r.Context(), a.siteID, p.UserID, userID)
+	if err != nil {
+		managedUserFailure(w, err)
+		return
+	}
+	w.Header().Set("ETag", versionTag(user.Version))
+	writeJSON(w, http.StatusOK, managedAccountView(user))
+}
+
+func (a *API) createSiteUser(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	if !canManageUsers(w, p) {
+		return
+	}
+	var in struct {
+		Username  string      `json:"username"`
+		Password  string      `json:"password"`
+		Role      access.Role `json:"role"`
+		Locale    string      `json:"locale,omitempty"`
+		ContentID *uuid.UUID  `json:"content_id,omitempty"`
+	}
+	if !decode(w, r, &in, 8<<10) {
+		return
+	}
+	var objectID uuid.UUID
+	if in.ContentID != nil {
+		if *in.ContentID == uuid.Nil {
+			managedUserFailure(w, storage.ErrInvalid)
+			return
+		}
+		objectID = *in.ContentID
+	}
+	if !access.ValidUsername(in.Username) {
+		problem(w, http.StatusUnprocessableEntity, "username", "Use 1 to 64 letters, digits, dots, hyphens or underscores, starting with a letter or digit.")
+		return
+	}
+	user, err := a.identity.CreateManagedUser(r.Context(), p, in.Username, in.Password, in.Role, in.Locale, objectID)
+	switch {
+	case errors.Is(err, access.ErrPassword):
+		problem(w, http.StatusUnprocessableEntity, "password", access.ErrPassword.Error())
+		return
+	case errors.Is(err, storage.ErrConflict):
+		problem(w, http.StatusConflict, "username-taken", "Another account uses this username. Choose another one.")
+		return
+	case err != nil:
+		managedUserFailure(w, err)
+		return
+	}
+	w.Header().Set("Location", "/api/v1/users/"+user.UserID.String())
+	w.Header().Set("ETag", versionTag(user.Version))
+	writeJSON(w, http.StatusCreated, managedUserView(user))
+}
+
+// The capabilities a grant can carry, in the order the desk lists them.
+var grantCapabilities = []access.Capability{access.ReadDraft, access.Preview, access.Edit, access.Publish,
+	access.ModerateDiscussion, access.ReviewForms, access.ManageThemes, access.Operate}
+
+type builtInRoleResponse struct {
+	ID           string   `json:"id"`
+	Label        string   `json:"label"`
+	Capabilities []string `json:"capabilities"`
+	// "site-wide": no language or article scope; "locale": a language is required; "any": both optional.
+	Scope string `json:"scope"`
+}
+
+// grantCapabilityMatrix reads the built-in policy from the same check that
+// authorizes requests, so the desk never keeps its own copy of it.
+func (a *API) grantCapabilityMatrix(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	if !canManageUsers(w, p) {
+		return
+	}
+	if _, _, ok := userAdminQuery(w, r); !ok {
+		return
+	}
+	names := make([]string, len(grantCapabilities))
+	for i, capability := range grantCapabilities {
+		names[i] = string(capability)
+	}
+	roles := []builtInRoleResponse{{ID: "admin", Label: "Administrator", Scope: "site-wide"}, {ID: "editor", Label: "Editor", Scope: "any"},
+		{ID: "publisher", Label: "Publisher", Scope: "any"}, {ID: "translator", Label: "Translator", Scope: "locale"}}
+	for i := range roles {
+		roles[i].Capabilities = []string{}
+		grant := storage.UserGrant{Role: roles[i].ID}
+		for _, capability := range grantCapabilities {
+			if grant.Allows(string(capability), "", uuid.Nil) {
+				roles[i].Capabilities = append(roles[i].Capabilities, string(capability))
+			}
+		}
+	}
+	writeJSON(w, http.StatusOK, struct {
+		Capabilities []string              `json:"capabilities"`
+		Roles        []builtInRoleResponse `json:"roles"`
+	}{names, roles})
 }

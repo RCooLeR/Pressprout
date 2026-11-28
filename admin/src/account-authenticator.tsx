@@ -27,7 +27,7 @@ export function AccountAuthenticator({mayLeave, onEnabled}: {mayLeave: () => boo
   </>;
 }
 
-function AuthenticatorDialog({enabled, mayLeave, onEnabled, close}: {
+export function AuthenticatorDialog({enabled, mayLeave, onEnabled, close}: {
   enabled: boolean; mayLeave: () => boolean; onEnabled: () => void; close: () => void;
 }) {
   const t = useMessages(accountMessages);

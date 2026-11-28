@@ -1,0 +1,181 @@
+package httpapi
+
+import (
+	"crypto/sha256"
+	"encoding/base64"
+	"errors"
+	"math"
+	"net/http"
+	"slices"
+	"strconv"
+	"time"
+
+	"pressprout/internal/access"
+	"pressprout/internal/httpserver"
+)
+
+// The holder's own sign-in settings on the profile screen: password, the
+// authenticator, live sessions and the provider link. Every change rechecks the
+// current password and ends all sessions, so the desk signs in again afterwards.
+
+// accountChangeFailure answers a failed self-service change. A failed password or
+// code check is 403 with its own problem type: the session itself is still valid.
+func accountChangeFailure(w http.ResponseWriter, err error) {
+	if limited, ok := errors.AsType[*access.RateLimitError](err); ok {
+		w.Header().Set("Retry-After", strconv.Itoa(max(1, int(math.Ceil(limited.RetryAfter.Seconds())))))
+		problem(w, http.StatusTooManyRequests, "rate-limit", "Too many sign-in attempts. Try again later.")
+		return
+	}
+	switch {
+	case errors.Is(err, access.ErrCredentials):
+		problem(w, http.StatusForbidden, "password-check", "Check your current password and try again.")
+	case errors.Is(err, access.ErrPassword):
+		problem(w, http.StatusUnprocessableEntity, "password", access.ErrPassword.Error())
+	case errors.Is(err, access.ErrNotEnrolled):
+		problem(w, http.StatusConflict, "not-enrolled", "This account has no such sign-in method. Reload your profile.")
+	default:
+		failure(w, err)
+	}
+}
+
+// endSessions clears the session cookie after a change that revoked every session.
+func (a *API) endSessions(w http.ResponseWriter) {
+	a.setSession(w, "", time.Time{}, -1)
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (a *API) changePassword(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	var in struct {
+		Current  string `json:"current_password"`
+		Password string `json:"password"`
+	}
+	if !decode(w, r, &in, 8<<10) {
+		return
+	}
+	if err := a.identity.ChangePassword(r.Context(), p, in.Current, in.Password, httpserver.ClientIP(r).String()); err != nil {
+		accountChangeFailure(w, err)
+		return
+	}
+	a.endSessions(w)
+}
+
+func (a *API) disableAuthenticator(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	var in struct {
+		Password string `json:"password"`
+		Code     string `json:"code"`
+	}
+	if !decode(w, r, &in, 8<<10) {
+		return
+	}
+	err := a.identity.DisableAuthenticator(r.Context(), p, in.Password, in.Code, httpserver.ClientIP(r).String())
+	if errors.Is(err, access.ErrCredentials) {
+		problem(w, http.StatusForbidden, "password-check", "Check your password and authenticator code and try again.")
+		return
+	}
+	if err != nil {
+		accountChangeFailure(w, err)
+		return
+	}
+	a.endSessions(w)
+}
+
+type accountSessionResponse struct {
+	// An opaque name for the session, stable while it lives; never a credential.
+	ID         string    `json:"id"`
+	SignedInAt time.Time `json:"signed_in_at"`
+	ExpiresAt  time.Time `json:"expires_at"`
+	Current    bool      `json:"current"`
+}
+
+func accountSessionID(digest [sha256.Size]byte) string {
+	sum := sha256.Sum256(append([]byte("Pressprout account session v1\x00"), digest[:]...))
+	return base64.RawURLEncoding.EncodeToString(sum[:16])
+}
+
+// currentSessionDigest names the session the request came with.
+func (a *API) currentSessionDigest(w http.ResponseWriter, r *http.Request) ([sha256.Size]byte, bool) {
+	cookie, err := r.Cookie(a.cookie)
+	if err != nil {
+		failure(w, access.ErrCredentials)
+		return [sha256.Size]byte{}, false
+	}
+	digest, err := sessionDigest(cookie.Value)
+	if err != nil {
+		failure(w, err)
+		return digest, false
+	}
+	return digest, true
+}
+
+func (a *API) accountSessions(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	current, ok := a.currentSessionDigest(w, r)
+	if !ok {
+		return
+	}
+	sessions, err := a.store.UserSessions(r.Context(), a.siteID, p.UserID)
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	page := userAdminPage[accountSessionResponse]{Items: make([]accountSessionResponse, 0, len(sessions))}
+	for _, session := range sessions {
+		page.Items = append(page.Items, accountSessionResponse{ID: accountSessionID(session.Digest),
+			SignedInAt: session.ExpiresAt.Add(-access.SessionLifetime), ExpiresAt: session.ExpiresAt, Current: session.Digest == current})
+	}
+	// The current session first, then by expiry.
+	slices.SortStableFunc(page.Items, func(left, right accountSessionResponse) int {
+		if left.Current != right.Current {
+			if left.Current {
+				return -1
+			}
+			return 1
+		}
+		return 0
+	})
+
+	writeJSON(w, http.StatusOK, page)
+}
+
+func (a *API) endOtherSessions(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	current, ok := a.currentSessionDigest(w, r)
+	if !ok {
+		return
+	}
+	ended, err := a.store.RevokeOtherUserSessions(r.Context(), a.siteID, p.UserID, current)
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]int64{"ended": ended})
+}
+
+func (a *API) accountFederation(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	linked, err := a.store.FederatedIdentityLinked(r.Context(), a.siteID, p.UserID)
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	status := struct {
+		Enabled         bool     `json:"enabled"`
+		Linked          bool     `json:"linked"`
+		SocialProviders []string `json:"social_providers,omitempty"`
+	}{Enabled: a.federation != nil, Linked: linked}
+	if social, ok := a.federation.(socialFederation); ok {
+		status.SocialProviders = social.SocialProviders()
+	}
+	writeJSON(w, http.StatusOK, status)
+}
+
+func (a *API) unlinkAccountFederation(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	var in struct {
+		Password string `json:"password"`
+	}
+	if !decode(w, r, &in, 8<<10) {
+		return
+	}
+	if err := a.identity.UnlinkFederatedIdentity(r.Context(), p, in.Password, httpserver.ClientIP(r).String()); err != nil {
+		accountChangeFailure(w, err)
+		return
+	}
+	a.endSessions(w)
+}
