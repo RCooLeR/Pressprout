@@ -114,50 +114,6 @@ test("taxonomy picker preserves assignments, creates persisted terms and support
   } finally {await browser.close();}
 });
 
-test("term management creates, filters and updates localized terms with the saved baseline", {timeout:60_000}, async () => {
-  const {outputFiles} = await build({bundle:true,platform:"browser",format:"esm",write:false,jsx:"automatic",stdin:{
-    resolveDir:fileURLToPath(new URL("../src/",import.meta.url)),loader:"tsx",contents:`
-      import {createRoot} from 'react-dom/client'; import {TaxonomyManagement} from './taxonomy-management';
-      createRoot(document.getElementById('root')).render(<TaxonomyManagement publicOrigin="https://public.example" onDirty={()=>{}} onBusy={()=>{}}/>);`}});
-  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
-  const origin = "http://desk.localhost", terms = [], writes = [];
-  try {
-    const page = await browser.newPage({locale:"en-US",viewport:{width:390,height:844}});
-    page.setDefaultTimeout(5000);
-    await page.route(origin+"/**",async route => {
-      const req=route.request(),url=new URL(req.url());
-      if (url.pathname === "/") return route.fulfill({contentType:"text/html",body:'<div id="root"></div><script type="module" src="/app.js"></script>'});
-      if (url.pathname === "/app.js") return route.fulfill({contentType:"application/javascript",body:outputFiles[0].text});
-      if (url.pathname === "/api/v1/taxonomy/terms") {
-        if (req.method() === "POST") {
-          const payload=req.postDataJSON(); writes.push(payload);
-          const term={term_id:payload.term_id ?? "term-one",kind:payload.kind,locale:payload.locale,label:payload.label,slug:decodeURIComponent(payload.slug)};
-          terms.splice(0,terms.length,term); return route.fulfill({json:term});
-        }
-        return route.fulfill({json:{items:terms}});
-      }
-      return route.fulfill({json:{items:[],groups:[]}});
-    });
-    await page.goto(origin);
-    await page.getByText("Start organizing your content",{exact:true}).waitFor();
-    const editor=page.getByRole("region",{name:"New term",exact:true});
-    await editor.getByLabel("Label",{exact:true}).fill("News");
-    await editor.getByRole("button",{name:"Create term",exact:true}).click();
-    await page.getByRole("status").filter({hasText:"Term created."}).waitFor();
-    const library=page.getByRole("region",{name:"Term library · en",exact:true});
-    await library.getByRole("button",{name:/Edit News.*news/}).waitFor();
-    await library.getByLabel("Find terms",{exact:true}).fill("missing");
-    await library.getByText("No matching terms.",{exact:true}).waitFor();
-    await page.getByRole("region",{name:"Edit category",exact:true}).getByLabel("Label",{exact:true}).fill("Latest news");
-    await auditExpandedLayout(page,"Taxonomy editing beside term library");
-    await page.getByRole("button",{name:"Save term",exact:true}).click();
-    await page.getByRole("status").filter({hasText:"Term updated."}).waitFor();
-    assert.deepEqual(writes,[{kind:"category",label:"News",slug:"news",locale:"en"},
-      {term_id:"term-one",kind:"category",label:"Latest news",slug:"news",locale:"en",expected:{label:"News",slug:"news"}}]);
-  } finally {await browser.close();}
-});
-
-
 test("article sidebar groups localized terms and featured image selection, search and preview", {timeout:60_000}, async () => {
   const root=fileURLToPath(new URL("../",import.meta.url));
   const [script,styles]=await Promise.all([

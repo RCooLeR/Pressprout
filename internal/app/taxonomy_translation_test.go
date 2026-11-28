@@ -187,7 +187,7 @@ func TestWordPressBilingualTermCLIContract(t *testing.T) {
 	local := storage.TaxonomyTermInput{SiteID: site, Kind: "category", Locale: "en", Label: "Coffee", Slug: "coffee"}
 	term, err := store.RegisterTaxonomyTerm(ctx, local)
 	check(err)
-	_, err = store.CreateTaxonomyTranslation(ctx, site, term.ID, "uk", "Кава", "kava")
+	_, err = store.CreateTaxonomyTranslation(ctx, site, term.ID, "uk", "Кава", "kava", "")
 	check(err)
 	local.Label, local.Slug = "Only English", "only-en"
 	enOnly, err := store.RegisterTaxonomyTerm(ctx, local)

@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -15,15 +16,20 @@ import (
 // ErrTaxonomyTranslationExists identifies an already-localized logical term.
 var ErrTaxonomyTranslationExists = fmt.Errorf("taxonomy translation already exists: %w", ErrConflict)
 
-// CreateTaxonomyTranslation adds a locale to an existing term and preserves its
-// other localizations. An existing destination locale always conflicts.
-func (s *Store) CreateTaxonomyTranslation(ctx context.Context, site, termID uuid.UUID, locale, label, slug string) (TaxonomyTerm, error) {
+// CreateTaxonomyTranslation adds a locale, with its label, slug and description,
+// to an existing term and preserves its other localizations. An existing
+// destination locale always conflicts.
+func (s *Store) CreateTaxonomyTranslation(ctx context.Context, site, termID uuid.UUID, locale, label, slug, description string) (TaxonomyTerm, error) {
 	if site == uuid.Nil || termID == uuid.Nil {
 		return TaxonomyTerm{}, ErrInvalid
 	}
 	term, err := normalizeTaxonomyLocalization(locale, label, slug)
 	if err != nil {
 		return TaxonomyTerm{}, err
+	}
+	text := strings.ReplaceAll(description, "\r\n", "\n")
+	if !ValidTaxonomyDescription(text) {
+		return TaxonomyTerm{}, ErrInvalid
 	}
 	term.ID = termID
 	err = s.runWrite(ctx, func(tx *sql.Tx) error {
@@ -32,7 +38,8 @@ func (s *Store) CreateTaxonomyTranslation(ctx context.Context, site, termID uuid
 			return err
 		}
 		term.Kind = kind
-		return s.writeTermLocalization(ctx, tx, site, term, nil, true)
+		term.Description, err = s.writeTermLocalization(ctx, tx, site, term, nil, true, &text)
+		return err
 	})
 	if err != nil {
 		return TaxonomyTerm{}, err
