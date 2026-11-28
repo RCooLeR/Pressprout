@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"math"
-	"slices"
 
 	"github.com/google/uuid"
 )
@@ -115,11 +114,11 @@ func compareSchemaImport(current TypeSchemaStatus, def TypeDefinition) SchemaImp
 	case len(plan.Conflicts) > 0:
 		plan.Action = "conflict"
 	case current.Update != nil:
-		if !slices.Equal(current.Update.Definition.Fields, def.Fields) {
+		if !sameSchemaDefinition(current.Update.Definition.Fields, current.Update.Definition.Groups, def.Fields, def.Groups) {
 			plan.Action = "conflict"
 			plan.Conflicts = []SchemaConflict{{Code: "schema_update_pending"}}
 		}
-	case slices.Equal(current.Definition.Fields, def.Fields):
+	case sameSchemaDefinition(current.Definition.Fields, current.Definition.Groups, def.Fields, def.Groups):
 		plan.Action = "unchanged"
 	}
 	return plan
@@ -136,7 +135,14 @@ func (s *Store) ApplySchemaImport(ctx context.Context, def TypeDefinition, expec
 	if expected == 0 {
 		return s.createSchemaImport(ctx, def, plan)
 	}
+	if len(def.Groups) == 0 {
+		def.Groups = nil
+	}
 	raw, err := schemaImportDefinition(def)
+	if err != nil {
+		return plan, err
+	}
+	groups, err := encodeFieldGroups(def.Groups)
 	if err != nil {
 		return plan, err
 	}
@@ -176,7 +182,7 @@ func (s *Store) ApplySchemaImport(ctx context.Context, def TypeDefinition, expec
 				}
 			}
 			var err error
-			version, point, err = s.advanceTypeSchema(ctx, tx, def, base, raw)
+			version, point, err = s.advanceTypeSchema(ctx, tx, def, base, raw, groups)
 			return err
 		})
 		if errors.Is(err, ErrNotFound) || (!first && errors.Is(err, ErrConflict)) {
@@ -329,6 +335,8 @@ func fieldConflicts(base, target []FieldDefinition) []SchemaConflict {
 		delete(prior, field.ID)
 		field.Key, field.Filterable = old.Key, old.Filterable
 		field.Label = old.Label
+		// Help text and the edit-screen box are presentation only.
+		field.Instructions, field.Group = old.Instructions, old.Group
 		// Editorial access changes who can work on an occurrence without
 		// changing its immutable value representation.
 		field.EditRoles, field.HideWhenRestricted = old.EditRoles, old.HideWhenRestricted

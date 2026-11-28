@@ -2321,7 +2321,8 @@ test("nested custom fields preserve authored values, tabs, and order when the de
     }
     await nested(2).getByRole("tab", {name:"Display", exact:true}).click();
     await field(nested(1), "score").fill("-");
-    const valuesBefore = JSON.parse(await field(page, "Custom field values JSON").inputValue());
+    // The raw values box starts collapsed; read its textarea directly.
+    const valuesBefore = JSON.parse(await page.locator('textarea[aria-label="Custom field values JSON"]').inputValue());
     const scoreRow = value => valuesBefore.find(row => row.decimal_value === value);
     const entryFor = row => valuesBefore.find(entry => entry.value_id ===
       valuesBefore.find(detail => detail.value_id === row.parent_value_id).parent_value_id);
@@ -2331,7 +2332,8 @@ test("nested custom fields preserve authored values, tabs, and order when the de
     assert.equal(await layout.evaluate(input => input.validationMessage), "Add 1 more notice row to reach the minimum of 1.");
     await field(page, "Interface language").selectOption("uk");
 
-    const custom = page.getByRole("region", {name:"Користувацькі поля", exact:true});
+    // The field group box and the fields inside it share the name; use the box.
+    const custom = page.getByRole("region", {name:"Користувацькі поля", exact:true}).first();
     await visible(custom.getByText("Додайте ще 1 рядок для макета «notice», щоб досягти мінімуму (1).", {exact:true}));
     const entry = i => feature.getByRole("group", {name:`entries · Рядок ${i}`, exact:true});
     const detail = i => entry(i).getByRole("group", {name:"details · Рядок 1", exact:true});

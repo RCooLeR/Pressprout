@@ -4,8 +4,9 @@ import type {ReactNode} from "react";
 
 // A column of postboxes in the reader's order, like react-admin's PostBoxes, but each box keeps
 // its own element id and class (links jump to a box, styles and tests find it) and may put
-// controls in its header. Product-neutral: an extraction candidate for @rcooler/react-admin
-// (PostBoxes could take `id`, `className` and `actions` per box instead).
+// controls in its header, or be drawn seamless (no frame or header). Product-neutral: an
+// extraction candidate for @rcooler/react-admin (PostBoxes could take `id`, `className`,
+// `actions` and `seamless` per box instead).
 
 export interface ColumnBox {
   id: string;
@@ -16,6 +17,8 @@ export interface ColumnBox {
   className?: string;
   /** Controls in the header, before the handle buttons (a score, a count). */
   actions?: ReactNode;
+  /** Drawn without the box frame and header (ACF's "seamless" style): it keeps its place and never collapses. */
+  seamless?: boolean;
 }
 
 export function PostBoxColumn({boxes, state, labels, label, className}: {
@@ -32,6 +35,9 @@ export function PostBoxColumn({boxes, state, labels, label, className}: {
     {visible.map((id, index) => {
       const box = boxes.find(candidate => candidate.id === id);
       if (!box) return null;
+      if (box.seamless) return <section key={id} id={box.anchor} className={`ps-seamless-box${box.className ? ` ${box.className}` : ""}`} aria-label={box.title}>
+        {box.render()}
+      </section>;
       return <PostBox key={id} id={box.anchor} className={box.className} title={box.title} actions={box.actions}
         collapsed={state.isCollapsed(id)} onToggle={() => state.toggle(id)} movable labels={labels}
         onMoveUp={index > 0 ? () => state.move(id, -1, visible) : undefined}

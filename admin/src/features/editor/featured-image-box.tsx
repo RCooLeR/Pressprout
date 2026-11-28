@@ -7,8 +7,8 @@ import {MediaThumbnail} from "../media/media-thumbnail";
 import {editorMessages} from "./editor-messages";
 
 // The Featured image box: "Set featured image" opens the media picker; a set image shows its
-// thumbnail (operators see the private preview, editors the file type, as in the picker) and can
-// be replaced or removed. The article stores only the version ID.
+// thumbnail (operators see the private preview, editors the approved rendition or else the file
+// type, as in the picker) and can be replaced or removed. The article stores only the version ID.
 
 export function FeaturedImageBox({session, value, media, loading, failed, onRetry, locale, disabled, onChange}: {
   session: Session;

@@ -19,6 +19,8 @@ type TypeDefinition struct {
 	Key       string            `json:"key"`
 	Label     string            `json:"label"`
 	Fields    []FieldDefinition `json:"fields"`
+	// Groups split a content type's fields into edit-screen boxes; see FieldGroup.
+	Groups []FieldGroup `json:"groups,omitempty"`
 }
 
 // Required means present and non-null when visible. Public opts in to theme
@@ -63,6 +65,10 @@ type FieldDefinition struct {
 	Choices            FieldChoices    `json:"choices,omitempty"`
 	Conditions         FieldConditions `json:"conditions,omitempty"`
 	ChoiceList         bool            `json:"choice_list,omitempty"`
+	// Instructions are help text shown under the field in the editor (ACF "Instructions").
+	Instructions string `json:"instructions,omitempty"`
+	// Group names the content type field group a top-level field appears in.
+	Group string `json:"group,omitempty"`
 }
 
 // FieldValue is one occurrence in a revision's flat, parent-linked value tree.
@@ -148,6 +154,12 @@ func (schema *fieldSchema) prepare(fields []FieldDefinition) error {
 		}
 		if !portableText(f.Label) || utf8.RuneCountInString(f.Label) > 160 || strings.IndexFunc(f.Label, unicode.IsControl) >= 0 {
 			return fmt.Errorf("%w: invalid field label", ErrInvalid)
+		}
+		if !validFieldInstructions(f.Instructions) {
+			return fmt.Errorf("%w: invalid field instructions", ErrInvalid)
+		}
+		if f.Group != "" && (f.ParentID != uuid.Nil || !fieldGroupKey.MatchString(f.Group)) {
+			return fmt.Errorf("%w: only top-level fields name a field group", ErrInvalid)
 		}
 		if _, ok := byID[f.ID]; ok {
 			return fmt.Errorf("%w: duplicate field", ErrInvalid)

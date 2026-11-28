@@ -10,7 +10,7 @@ const {outputFiles} = await build({
 });
 const model = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
 const {newBlock, patternBlocks, blockPatterns, duplicateBlock, transformBlock, transformTargets, documentOutline, blockText, matchesSearch,
-  inserterItems, excerpt, rememberedMode, rememberMode, editorModeStorageKey} = model;
+  inserterItems, excerpt, editorMode} = model;
 
 let counter = 0;
 const makeID = () => `00000000-0000-4000-8000-${String(++counter).padStart(12, "0")}`;
@@ -114,16 +114,9 @@ test("the inserter search matches translated names, English names and keywords w
   assert.ok(matchesSearch("zazolc", ["Zażółć"]));
 });
 
-test("the editor choice is remembered per article in this browser", () => {
-  const store = new Map();
-  globalThis.localStorage = {getItem:key => store.get(key) ?? null, setItem:(key, value) => store.set(key, value)};
-  assert.equal(rememberedMode(id(1)), undefined);
-  rememberMode(id(1), "block");
-  rememberMode(id(2), "classic");
-  rememberMode("", "block");
-  assert.equal(rememberedMode(id(1)), "block");
-  assert.equal(rememberedMode(id(2)), "classic");
-  store.set(editorModeStorageKey, "not json");
-  assert.equal(rememberedMode(id(1)), undefined);
-  delete globalThis.localStorage;
+test("an editor setting reads only the two known editors", () => {
+  assert.equal(editorMode("block"), "block");
+  assert.equal(editorMode("classic"), "classic");
+  assert.equal(editorMode("gutenberg"), undefined);
+  assert.equal(editorMode(undefined), undefined);
 });

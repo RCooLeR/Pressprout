@@ -22,6 +22,8 @@ async function desk() {
   const run = text => [{type:"text", text}];
   const state = {
     writes:[], settingsWrites:[], errors:[],
+    // The account's editor preferences on the server (versioned, like the real API).
+    preferences:{version:0, preferences:{}},
     article:{content_id:contentID, type_id:book.type_id, type_key:"book", locale:"en", title:"How to read a seed packet",
       slug:"how-to-read-a-seed-packet", version:3, draft_revision:3, generation:1, visibility:"public", schema_version:1,
       values:[], term_ids:[], featured_image_version_id:null,
@@ -44,6 +46,13 @@ async function desk() {
     if (path === "/bundle.js") return route.fulfill({contentType:"text/javascript", body:javascript});
     if (path === "/api/v1/session") return reply({username:"marta", role:"admin", site_id:id(9), user_id:id(8), can_edit:true, can_publish:true,
       can_operate:true, public_origin:"https://garden.example"});
+    if (path === "/api/v1/session/preferences/editor") {
+      if (method === "PUT") {
+        if (request.headers()["if-match"] !== `"${state.preferences.version}"`) return reply({title:"stale"}, 412);
+        state.preferences = {version:state.preferences.version + 1, preferences:request.postDataJSON()};
+      }
+      return reply(state.preferences);
+    }
     if (path === "/api/v1/types") return reply({items:[post, book]});
     for (const type of [post, book]) {
       if (path === `/api/v1/types/${type.type_id}`) return reply({version:1, definition:{...type, fields:[]}});
@@ -220,7 +229,7 @@ test("the block canvas inserts, transforms, moves, duplicates and removes blocks
     assert.deepEqual([...body.list_blocks].sort(), [body.blocks[4].id, id(304)].sort());
     assert.equal(body.blocks.some(entry => entry.id === id(303)), false);
 
-    // Without the image the article may switch to the classic editor, and this browser remembers it.
+    // Without the image the article may switch to the classic editor, and the account remembers it.
     await page.locator('.ps-block[data-block-type="core.image"]').focus();
     await button("Options", tools).click();
     await page.getByRole("menuitem", {name:"Remove block", exact:true}).click();
@@ -233,6 +242,8 @@ test("the block canvas inserts, transforms, moves, duplicates and removes blocks
     await button("Classic editor", modes).click();
     await page.getByRole("textbox", {name:"Article body", exact:true}).waitFor();
     assert.equal(await page.getByRole("tab", {name:"Block", exact:true}).count(), 0, "the classic editor keeps the classic sidebar");
+    for (let attempt = 0; attempt < 50 && !state.preferences.preferences.editors?.length; attempt++) await page.waitForTimeout(100);
+    assert.deepEqual(state.preferences.preferences.editors, [{content_id:contentID, editor:"classic"}]);
     await page.reload();
     await page.getByRole("textbox", {name:"Article body", exact:true}).waitFor();
     assert.equal(await button("Classic editor", page.getByRole("group", {name:"Editor", exact:true})).getAttribute("aria-pressed"), "true");

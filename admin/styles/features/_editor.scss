@@ -303,3 +303,40 @@
     .ps-editor-meta { margin-top: 0; }
   }
 }
+// Field groups as boxes (ACF Pro field groups with ACF Extended's display options): seamless groups
+// draw their fields without the box frame, "left" groups put labels beside their controls on wide
+// screens, and groups placed high sit between the permalink and the body editor.
+.ps-admin .ps-article-editor {
+  .ps-seamless-box {
+    margin-block: .75rem;
+    > section > h3:first-of-type { @include bs.visually-hidden(); }
+  }
+  .ps-field-groups-after-title { margin-block: .25rem 1rem; }
+  .ps-bodyless-note {
+    margin-block: .5rem 1rem;
+    padding: .75rem 1rem;
+    border: 1px dashed var(--ps-border);
+    border-radius: .4rem;
+    background: var(--ps-rail);
+    p { margin: 0; }
+    p + p { margin-top: .5rem; }
+  }
+  @media (min-width: 60rem) {
+    .ps-editor-main .ps-fields-labels-left .ps-custom-field > .ps-field > label:not(.ps-checkbox) {
+      display: grid;
+      grid-template-columns: minmax(8rem, 28%) minmax(0, 1fr);
+      gap: .35rem 1rem;
+      align-items: start;
+    }
+    .ps-editor-main .ps-fields-labels-left .ps-custom-field > .ps-field-instructions { margin-inline-start: calc(28% + 1rem); }
+  }
+}
+
+// Field instructions (ACF's help text) under each field, wherever fields are edited.
+.ps-admin .ps-field-instructions {
+  margin: .3rem 0 0;
+  font-size: .85rem;
+  line-height: 1.45;
+  color: var(--ps-muted);
+  white-space: pre-line;
+}

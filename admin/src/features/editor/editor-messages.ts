@@ -29,6 +29,8 @@ export const editorMessages = defineMessages({
   "Add translation": "Додати переклад",
   "Add media": "Додати медіафайл",
   "Insert into article": "Вставити в статтю",
+  "This content type has no body text. Use the title and its fields.": "Цей тип вмісту не має основного тексту. Заповніть заголовок і поля.",
+  "This article still has body text from before. Saving it removes the body; earlier revisions keep it.": "Ця стаття ще має основний текст із попередніх редакцій. Збереження прибере його; попередні редакції його зберігають.",
 } as const, {pl: {
   "SEO": "SEO",
   "Article settings": "Ustawienia artykułu",
@@ -55,4 +57,6 @@ export const editorMessages = defineMessages({
   "Add translation": "Dodaj tłumaczenie",
   "Add media": "Dodaj multimedia",
   "Insert into article": "Wstaw do artykułu",
+  "This content type has no body text. Use the title and its fields.": "Ten typ treści nie ma tekstu głównego. Wypełnij tytuł i pola.",
+  "This article still has body text from before. Saving it removes the body; earlier revisions keep it.": "Ten artykuł ma jeszcze tekst główny z wcześniejszych wersji. Zapisanie go usunie; wcześniejsze wersje go zachowują.",
 }});
