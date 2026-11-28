@@ -128,7 +128,6 @@ func (m *S3Mirror) request(ctx context.Context, method string, site uuid.UUID, v
 		return nil, errMirrorUnavailable
 	}
 	payloadHash := emptyPayloadHash
-	req.Header.Set("Accept-Encoding", "identity")
 	if method == http.MethodPut {
 		payloadHash = version.Checksum
 		req.ContentLength = version.Size
@@ -136,8 +135,14 @@ func (m *S3Mirror) request(ctx context.Context, method string, site uuid.UUID, v
 		req.Header.Set("Content-Type", "application/octet-stream")
 		req.Header.Set("If-None-Match", "*")
 	}
+	return m.send(ctx, req, payloadHash)
+}
+
+// send signs and performs one mirror request.
+func (m *S3Mirror) send(ctx context.Context, req *http.Request, payloadHash string) (*http.Response, error) {
+	req.Header.Set("Accept-Encoding", "identity")
 	req.Header.Set("X-Amz-Content-Sha256", payloadHash)
-	if err = m.signer.SignHTTP(ctx, m.credentials, req, payloadHash, "s3", m.region, time.Now()); err != nil {
+	if err := m.signer.SignHTTP(ctx, m.credentials, req, payloadHash, "s3", m.region, time.Now()); err != nil {
 		return nil, errMirrorUnavailable
 	}
 	response, err := m.client.Do(req)

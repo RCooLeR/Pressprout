@@ -342,6 +342,8 @@ func (d mysqlMigrationDriver) Run(reader io.Reader) error {
 		return d.dropEmptyManagedTable("security_ip_rules", "retained IP allow and block lists require a verified pre-update backup")
 	case "-- require_empty_sign_in_policies":
 		return d.dropEmptyManagedTable("sign_in_policies", "retained sign-in limits require a verified pre-update backup")
+	case "-- require_empty_content_purges":
+		return d.dropEmptyManagedTable("content_purges", "retained purge records require a verified pre-update backup")
 	case "-- require_no_theme_activation_times":
 		return d.runGuardedDDL("theme_activations WRITE", "SELECT EXISTS (SELECT 1 FROM theme_activations WHERE activated_at IS NOT NULL)",
 			strings.TrimSpace(strings.TrimPrefix(script, marker)), "retained theme activation times require a verified pre-update backup")

@@ -1,0 +1,459 @@
+package storage
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"time"
+
+	"github.com/google/uuid"
+
+	"pressprout/pkg/extension"
+)
+
+// ErrContentNotTrashed refuses to purge an article that is not in Trash.
+var ErrContentNotTrashed = errors.New("article is not in Trash")
+
+// ContentPurgeBlocked refuses a purge that would break something still live.
+type ContentPurgeBlocked struct {
+	// Sections counts other articles whose current draft or published
+	// revision embeds this reusable section.
+	Sections int64
+	// LeasedDeliveries counts worker deliveries of this article's events that
+	// a worker holds right now.
+	LeasedDeliveries int64
+}
+
+func (e *ContentPurgeBlocked) Error() string { return "article purge blocked" }
+func (e *ContentPurgeBlocked) Unwrap() error { return ErrConflict }
+
+// PurgeContentInput names a trashed article, the operator and the version the
+// operator read, like a Trash move.
+type PurgeContentInput struct {
+	SiteID          uuid.UUID `json:"site_id"`
+	ContentID       uuid.UUID `json:"content_id"`
+	ActorID         uuid.UUID `json:"actor_id"`
+	ExpectedVersion int64     `json:"expected_version"`
+}
+
+// ContentPurge is the record kept after an article is deleted permanently. It
+// says that the article existed, where it came from and who removed it, and
+// holds no title, slug, body or field value.
+type ContentPurge struct {
+	ContentID             uuid.UUID  `json:"content_id"`
+	TypeID                uuid.UUID  `json:"type_id"`
+	Locale                string     `json:"locale"`
+	TranslationGroupID    uuid.UUID  `json:"translation_group_id"`
+	OwnerID               uuid.UUID  `json:"owner_id"`
+	ActorID               uuid.UUID  `json:"actor_id"`
+	Revisions             int64      `json:"revisions"`
+	PublicationGeneration int64      `json:"publication_generation"`
+	AuditEntries          int64      `json:"audit_entries"`
+	FirstRevisionAt       *time.Time `json:"first_revision_at,omitempty"`
+	WordPressSourceKey    string     `json:"wordpress_source_key,omitempty"`
+	WordPressExternalID   int64      `json:"wordpress_external_id,omitempty"`
+	PurgedAt              time.Time  `json:"purged_at"`
+	// MenuItems counts the menu entries removed with the article.
+	MenuItems int `json:"menu_items"`
+	// RevokedPackages counts download packages pinned to the article, which
+	// are revoked and unpinned so they can never deliver without it.
+	RevokedPackages int `json:"revoked_packages"`
+}
+
+// purgeOwnedTables are deleted by content ID in this order, children before
+// parents, before the article's revisions and identity. Every table here
+// holds rows the article owns; rows other articles own are rewritten or
+// unlinked first. Tables keyed by a revision cascade from article_revisions
+// on some engines and are listed anyway, so no engine depends on a cascade.
+var purgeOwnedTables = []string{
+	"preview_grants",
+	"published_field_values",
+	"routes",
+	"published_items",
+	"publication_schedules",
+	"module_projections",
+	"discussion_submission_receipts",
+	"discussion_moderation_audit",
+	"discussion_comments",
+	"discussion_policy_audit",
+	"discussion_policies",
+	"content_quality_findings",
+	"content_quality_pending",
+	"article_quality_policies",
+	"section_public_approvals",
+	"content_syndication_updates",
+	"content_syndication_subscriptions",
+	"editorial_campaign_members",
+	"editorial_mcp_connections",
+	"article_password_policies",
+	"article_seo_focus",
+	"news_publication_dates",
+	"wordpress_event_feed_identities",
+	"wordpress_feed_identities",
+	"wordpress_import_items",
+	"navigation_menu_targets",
+	"term_assignments",
+	"revision_shared_editions",
+	"content_search_terms",
+	"content_search_documents",
+	"revision_inline_images",
+	"revision_gallery_images",
+	"wordpress_revision_attribution",
+	"revision_reference_uses",
+	"revision_usage_sets",
+}
+
+// purgeSiteScoped lists the owned tables without a site_id column; their
+// content ID is globally unique, so the article's ID alone selects its rows.
+var purgeSiteScoped = map[string]bool{
+	"published_field_values": true, "revision_shared_editions": true, "content_search_terms": true,
+	"content_search_documents": true, "wordpress_revision_attribution": true,
+}
+
+// PurgeTrashedContent deletes a trashed article and everything that names it
+// in one transaction: revisions and their indexes, localization pointers,
+// term assignments, field and search projections, media references,
+// schedules, reviews, discussion, redirects and routes, worker events and
+// module projections. Menu entries that link to it are removed with a new,
+// audited menu version; download packages pinned to it are revoked and
+// unpinned; links from form receipts, quality policies and translation groups
+// are cleared. A ContentPurge row records that the article existed. The caller
+// authorizes the actor as a site operator.
+func (s *Store) PurgeTrashedContent(ctx context.Context, in PurgeContentInput) (ContentPurge, error) {
+	if in.SiteID == uuid.Nil || in.ContentID == uuid.Nil || in.ActorID == uuid.Nil || in.ExpectedVersion < 1 {
+		return ContentPurge{}, ErrInvalid
+	}
+	var result ContentPurge
+	err := s.runWrite(ctx, func(tx *sql.Tx) error {
+		// Schedules lock before their item everywhere else; keep that order.
+		if _, err := s.lockSchedule(ctx, tx, in.SiteID, in.ContentID); err != nil && !errors.Is(err, ErrNotFound) {
+			return err
+		}
+		change := PublicationChange{SiteID: in.SiteID, ContentID: in.ContentID, ActorID: in.ActorID, ExpectedVersion: in.ExpectedVersion}
+		t, err := s.lockPublicationVersion(ctx, tx, change, false)
+		if err != nil {
+			return err
+		}
+		if !t.trashed {
+			return ErrContentNotTrashed
+		}
+		record := ContentPurge{ContentID: in.ContentID, TypeID: t.typeID, Locale: t.locale, TranslationGroupID: t.groupID,
+			ActorID: in.ActorID, Revisions: 0, PublicationGeneration: t.generation - 1}
+		if err := tx.QueryRowContext(ctx, s.bind(`SELECT owner_id FROM content_items WHERE site_id=? AND content_id=?`),
+			s.id(in.SiteID), s.id(in.ContentID)).Scan(&record.OwnerID); err != nil {
+			return err
+		}
+		if err := s.checkPurgeBlockers(ctx, tx, t); err != nil {
+			return err
+		}
+		if err := s.readPurgeProvenance(ctx, tx, in.SiteID, in.ContentID, &record); err != nil {
+			return err
+		}
+		menus, err := s.linkedNavigationMenus(ctx, tx, in.SiteID, "navigation_menu_targets", "content_id", in.ContentID, "")
+		if err != nil {
+			return err
+		}
+		record.MenuItems, err = s.removeNavigationTargets(ctx, tx, in.SiteID, in.ActorID, menus, func(entry NavigationEntry) bool {
+			return entry.ContentID != nil && *entry.ContentID == in.ContentID
+		})
+		if err != nil {
+			return err
+		}
+		if record.RevokedPackages, err = s.unpinPurgedDownloads(ctx, tx, in.SiteID, in.ContentID); err != nil {
+			return err
+		}
+		if err := s.unlinkPurgedContent(ctx, tx, in.SiteID, in.ContentID); err != nil {
+			return err
+		}
+		if err := s.deletePurgedContent(ctx, tx, t); err != nil {
+			return err
+		}
+		// Listings, archives and language switchers that still counted the
+		// article (it left them when it moved to Trash) rebuild once more.
+		for _, scope := range [][2]string{{"alternates", t.groupID.String()}, {"content", t.locale}} {
+			if err := s.advanceDependency(ctx, tx, in.SiteID, scope[0], scope[1]); err != nil {
+				return err
+			}
+		}
+		record.PurgedAt = s.now().UTC().Truncate(time.Microsecond)
+		_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO content_purges(site_id,content_id,type_id,locale,translation_group_id,owner_id,actor_id,
+			revisions,publication_generation,audit_entries,first_revision_at,wordpress_source_key,wordpress_external_id,purged_at)
+			VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`), s.id(in.SiteID), s.id(in.ContentID), s.id(t.typeID), t.locale, s.id(t.groupID),
+			s.id(record.OwnerID), s.id(in.ActorID), record.Revisions, record.PublicationGeneration, record.AuditEntries,
+			nullableTime(record.FirstRevisionAt), nullableText(record.WordPressSourceKey), nullablePositive(record.WordPressExternalID), record.PurgedAt)
+		if err != nil {
+			return err
+		}
+		result = record
+		return nil
+	})
+	if err != nil {
+		return ContentPurge{}, err
+	}
+	return result, nil
+}
+
+func (s *Store) checkPurgeBlockers(ctx context.Context, tx *sql.Tx, t transition) error {
+	var blocked ContentPurgeBlocked
+	if t.typeID == SectionTypeID(t.SiteID) {
+		// A published article that embeds the section would lose part of its
+		// body; a current draft would fail its next publication.
+		if err := tx.QueryRowContext(ctx, s.bind(`SELECT COUNT(DISTINCT u.content_id) FROM revision_reference_uses u
+			JOIN content_items i ON i.site_id=u.site_id AND i.content_id=u.content_id
+			WHERE u.site_id=? AND u.target_kind='article' AND u.target_id=? AND u.content_id<>?
+				AND (u.revision=i.draft_revision OR EXISTS (SELECT 1 FROM published_items p
+					WHERE p.site_id=u.site_id AND p.content_id=u.content_id AND p.revision=u.revision))`),
+			s.id(t.SiteID), s.id(t.ContentID), s.id(t.ContentID)).Scan(&blocked.Sections); err != nil {
+			return err
+		}
+	}
+	now, err := s.outboxNow(ctx, tx)
+	if err != nil {
+		return err
+	}
+	// A worker holding a lease would finish against a vanished delivery. Leases
+	// last seconds; an expired lease is abandoned work and can go.
+	if err := tx.QueryRowContext(ctx, s.bind(`SELECT COUNT(*) FROM outbox_deliveries d
+		JOIN outbox e ON e.site_id=d.site_id AND e.event_id=d.event_id
+		WHERE e.site_id=? AND e.content_id=? AND d.state='leased' AND d.available_at>?`),
+		s.id(t.SiteID), s.id(t.ContentID), now).Scan(&blocked.LeasedDeliveries); err != nil {
+		return err
+	}
+	if blocked.Sections > 0 || blocked.LeasedDeliveries > 0 {
+		return &blocked
+	}
+	return nil
+}
+
+func (s *Store) readPurgeProvenance(ctx context.Context, tx *sql.Tx, site, contentID uuid.UUID, record *ContentPurge) error {
+	var first sql.NullTime
+	if err := tx.QueryRowContext(ctx, s.bind(`SELECT COUNT(*),MIN(created_at) FROM article_revisions WHERE content_id=?`),
+		s.id(contentID)).Scan(&record.Revisions, &first); err != nil {
+		return err
+	}
+	if first.Valid {
+		at := first.Time.UTC()
+		record.FirstRevisionAt = &at
+	}
+	if err := tx.QueryRowContext(ctx, s.bind(`SELECT COUNT(*) FROM audit_entries WHERE site_id=? AND content_id=?`),
+		s.id(site), s.id(contentID)).Scan(&record.AuditEntries); err != nil {
+		return err
+	}
+	err := tx.QueryRowContext(ctx, s.bind(`SELECT source_key,external_id FROM wordpress_import_items WHERE site_id=? AND content_id=?`),
+		s.id(site), s.id(contentID)).Scan(&record.WordPressSourceKey, &record.WordPressExternalID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil
+	}
+	return err
+}
+
+// unpinPurgedDownloads revokes every package pinned to the article and clears
+// the pin. A revoked package stays revoked, so clearing the pin can never make
+// its files downloadable without the article.
+func (s *Store) unpinPurgedDownloads(ctx context.Context, tx *sql.Tx, site, contentID uuid.UUID) (int, error) {
+	rows, err := tx.QueryContext(ctx, s.bind(`SELECT package_id,revoked FROM download_packages
+		WHERE site_id=? AND content_id=? ORDER BY package_id FOR UPDATE`), s.id(site), s.id(contentID))
+	if err != nil {
+		return 0, err
+	}
+	type pinned struct {
+		id      uuid.UUID
+		revoked bool
+	}
+	var packages []pinned
+	for rows.Next() {
+		var p pinned
+		if err := rows.Scan(&p.id, &p.revoked); err != nil {
+			rows.Close()
+			return 0, err
+		}
+		packages = append(packages, p)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return 0, err
+	}
+	for _, p := range packages {
+		if !p.revoked {
+			if _, err := tx.ExecContext(ctx, s.bind(`UPDATE download_packages SET revoked=true,generation=generation+1
+				WHERE site_id=? AND package_id=?`), s.id(site), s.id(p.id)); err != nil {
+				return 0, err
+			}
+			if _, err := s.insertDownloadAudit(ctx, tx, site, p.id, uuid.Nil, "package_revoked", false); err != nil {
+				return 0, err
+			}
+		}
+		if _, err := tx.ExecContext(ctx, s.bind(`UPDATE download_packages SET content_id=NULL,publication_generation=NULL
+			WHERE site_id=? AND package_id=?`), s.id(site), s.id(p.id)); err != nil {
+			return 0, err
+		}
+	}
+	return len(packages), nil
+}
+
+// unlinkPurgedContent clears links that other records hold to the article and
+// that do not make sense without it, as WordPress resets a deleted front page.
+func (s *Store) unlinkPurgedContent(ctx context.Context, tx *sql.Tx, site, contentID uuid.UUID) error {
+	for _, statement := range []string{
+		// A promoted form receipt keeps its submission; only the link goes.
+		`UPDATE form_submissions SET promoted_content_id=NULL WHERE site_id=? AND promoted_content_id=?`,
+		// Another article's quality policy copied from this one keeps its rules.
+		`UPDATE article_quality_policies SET source_content_id=NULL,source_revision=NULL WHERE site_id=? AND source_content_id=?`,
+		// The remaining translations no longer name a source article.
+		`UPDATE translation_groups SET source_content_id=NULL WHERE site_id=? AND source_content_id=?`,
+		// The posts page reverts to none for its host and language.
+		`DELETE FROM reading_posts_pages WHERE site_id=? AND content_id=?`,
+		// A promotion link belongs to the article it created.
+		`DELETE FROM content_promotion_links WHERE site_id=? AND target_content_id=?`,
+	} {
+		if _, err := tx.ExecContext(ctx, s.bind(statement), s.id(site), s.id(contentID)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (s *Store) deletePurgedContent(ctx context.Context, tx *sql.Tx, t transition) error {
+	site, contentID := s.id(t.SiteID), s.id(t.ContentID)
+	// Worker events, their deliveries and the local journal go together. The
+	// envelopes hold no content, but they name an article that no longer exists.
+	for _, table := range []string{"outbox_deliveries", "publication_event_journal"} {
+		if _, err := tx.ExecContext(ctx, s.bind(`DELETE FROM `+table+` WHERE site_id=? AND event_id IN (
+			SELECT event_id FROM outbox WHERE site_id=? AND content_id=?)`), site, site, contentID); err != nil {
+			return err
+		}
+	}
+	if _, err := tx.ExecContext(ctx, s.bind(`DELETE FROM editorial_review_comments WHERE site_id=? AND review_id IN (
+		SELECT review_id FROM editorial_reviews WHERE site_id=? AND content_id=?)`), site, site, contentID); err != nil {
+		return err
+	}
+	for _, statement := range []string{
+		`DELETE FROM outbox WHERE site_id=? AND content_id=?`,
+		`DELETE FROM audit_entries WHERE site_id=? AND content_id=?`,
+		`DELETE FROM editorial_reviews WHERE site_id=? AND content_id=?`,
+		// MySQL checks a self-reference row by row; detach replies first.
+		`UPDATE discussion_comments SET parent_id=NULL WHERE site_id=? AND content_id=? AND parent_id IS NOT NULL`,
+	} {
+		if _, err := tx.ExecContext(ctx, s.bind(statement), site, contentID); err != nil {
+			return err
+		}
+	}
+	for _, table := range purgeOwnedTables {
+		query, args := `DELETE FROM `+table+` WHERE site_id=? AND content_id=?`, []any{site, contentID}
+		if purgeSiteScoped[table] {
+			query, args = `DELETE FROM `+table+` WHERE content_id=?`, []any{contentID}
+		}
+		if _, err := tx.ExecContext(ctx, s.bind(query), args...); err != nil {
+			return err
+		}
+	}
+	if err := s.deleteModuleOwnedProjections(ctx, tx, t.SiteID, t.ContentID); err != nil {
+		return err
+	}
+	// Installations upgraded from the per-type layout keep those tables.
+	for _, table := range []string{metadataTable(t.typeID), articleTable(t.typeID)} {
+		exists, err := s.tableExists(ctx, tx, table)
+		if err != nil {
+			return err
+		}
+		if exists {
+			if table == metadataTable(t.typeID) {
+				if _, err := tx.ExecContext(ctx, s.bind(`UPDATE `+table+` SET parent_value_id=NULL WHERE content_id=?`), contentID); err != nil {
+					return err
+				}
+			}
+			if _, err := tx.ExecContext(ctx, s.bind(`DELETE FROM `+table+` WHERE content_id=?`), contentID); err != nil {
+				return err
+			}
+		}
+	}
+	if _, err := tx.ExecContext(ctx, s.bind(`DELETE FROM article_revisions WHERE content_id=?`), contentID); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, s.bind(`DELETE FROM content_items WHERE site_id=? AND content_id=?`), site, contentID); err != nil {
+		return err
+	}
+	// The last language of a translation group takes the group and its
+	// shared field editions with it; other languages keep both.
+	var members bool
+	if err := tx.QueryRowContext(ctx, s.bind(`SELECT EXISTS (SELECT 1 FROM content_items WHERE site_id=? AND translation_group_id=?)`),
+		site, s.id(t.groupID)).Scan(&members); err != nil || members {
+		return err
+	}
+	for _, statement := range []string{
+		`DELETE FROM shared_field_editions WHERE site_id=? AND translation_group_id=?`,
+		`DELETE FROM translation_groups WHERE site_id=? AND translation_group_id=?`,
+	} {
+		if _, err := tx.ExecContext(ctx, s.bind(statement), site, s.id(t.groupID)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// deleteModuleOwnedProjections removes the article from the projection tables
+// that installed modules own. Their names derive from the module ID.
+func (s *Store) deleteModuleOwnedProjections(ctx context.Context, tx *sql.Tx, site, contentID uuid.UUID) error {
+	rows, err := tx.QueryContext(ctx, "SELECT module_id FROM module_states ORDER BY module_id")
+	if err != nil {
+		return err
+	}
+	var modules []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			rows.Close()
+			return err
+		}
+		modules = append(modules, id)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	for _, module := range modules {
+		table := extension.ModuleStoragePrefix(module) + "projections"
+		exists, err := s.tableExists(ctx, tx, table)
+		if err != nil {
+			return err
+		}
+		if !exists {
+			continue
+		}
+		if _, err := tx.ExecContext(ctx, s.bind(`DELETE FROM `+table+` WHERE site_id=? AND content_id=?`), s.id(site), s.id(contentID)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (s *Store) tableExists(ctx context.Context, q rowQueryer, name string) (bool, error) {
+	query := "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name=? AND table_type='BASE TABLE'"
+	if s.engine == PostgreSQL {
+		query = "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=current_schema() AND table_name=? AND table_type='BASE TABLE'"
+	}
+	var count int
+	err := q.QueryRowContext(ctx, s.bind(query), name).Scan(&count)
+	return count == 1, err
+}
+
+func nullableTime(t *time.Time) any {
+	if t == nil {
+		return nil
+	}
+	return *t
+}
+
+func nullableText(text string) any {
+	if text == "" {
+		return nil
+	}
+	return text
+}
+
+func nullablePositive(n int64) any {
+	if n < 1 {
+		return nil
+	}
+	return n
+}

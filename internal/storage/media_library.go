@@ -242,6 +242,11 @@ func (s *Store) DeleteMediaFile(ctx context.Context, site, file uuid.UUID) error
 		if used {
 			return ErrMediaInUse
 		}
+		// The bytes stay; their release time starts the media prune's grace period.
+		blobs, err := s.mediaFileBlobs(ctx, tx, site, file)
+		if err != nil {
+			return err
+		}
 		ids := make([]any, 0, len(versions)+1)
 		ids = append(ids, siteID)
 		for _, id := range versions {
@@ -254,8 +259,10 @@ func (s *Store) DeleteMediaFile(ctx context.Context, site, file uuid.UUID) error
 			}
 		}
 		// Image descriptions and their search terms cascade with the versions.
-		_, err = tx.ExecContext(ctx, s.bind(`DELETE FROM private_file_versions WHERE site_id=? AND file_id=?`), siteID, fileID)
-		return err
+		if _, err = tx.ExecContext(ctx, s.bind(`DELETE FROM private_file_versions WHERE site_id=? AND file_id=?`), siteID, fileID); err != nil {
+			return err
+		}
+		return s.releaseBlobs(ctx, tx, blobs)
 	})
 }
 

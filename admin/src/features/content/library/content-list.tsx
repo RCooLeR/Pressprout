@@ -12,7 +12,7 @@ import {displayedArticleCount} from "../../../workspace-messages";
 import {EditableListTable} from "../ui/editable-list-table";
 import type {TableRowAction} from "../ui/editable-list-table";
 import {useStoredPreference} from "../ui/use-stored-preference";
-import {conflictMessage, restoreArticles, setArticleStatus, trashArticles} from "./library-actions";
+import {conflictMessage, purgeArticles, restoreArticles, setArticleStatus, trashArticles} from "./library-actions";
 import type {ActionResult, StatusTarget} from "./library-actions";
 import {libraryState, loadLibraryFilters, loadLibraryPage, noLibraryFilters, publicArticleURL} from "./library-api";
 import type {LibraryFilters, LibraryItem} from "./library-api";
@@ -23,11 +23,13 @@ import {changeLibraryQuery, emptyLibraryQuery, filtersRequest, libraryFiltered, 
 import type {LibraryQuery, LibraryStatus} from "./library-query";
 import {BulkEdit} from "./bulk-edit";
 import {QuickEdit} from "./quick-edit";
+import {PurgeDialog} from "../purge-dialog";
+import {trashMessages} from "../trash-messages";
 
 // The article list in the WordPress list-table layout: status views with counts, search,
 // filters, sortable columns, row actions, quick edit, bulk actions and numbered pages, all kept
 // in the address. One component serves Articles and Trash (mode "trash"): Trash is the same list
-// with the trash status, restore actions and no search.
+// with the trash status, restore actions, permanent deletion for site operators and no search.
 
 export interface ContentListProps {
   mode: "articles" | "trash";
@@ -52,7 +54,7 @@ export interface ContentListProps {
   notice?: ReactNode;
 }
 
-type Outcome = ActionResult & {action: "trash" | "restore" | "status" | "quick"; title?: string};
+type Outcome = ActionResult & {action: "trash" | "restore" | "purge" | "status" | "quick"; title?: string; menuItems?: number};
 type FilterDraft = Pick<LibraryQuery, "type" | "lang" | "category" | "author" | "month">;
 
 const perPageKey = "pressprout.desk.articles.per-page";
@@ -76,6 +78,7 @@ export function ContentList(props: ContentListProps) {
   const trash = mode === "trash";
   const t = useMessages(libraryMessages);
   const tv = useMessages(libraryViewMessages);
+  const tt = useMessages(trashMessages);
   const {locale} = useDeskLanguage();
   const labels = useAdminPatternLabels();
   const addressQuery = useMemo(() => readLibraryQuery(location.query, trash), [location.href, trash]);
@@ -93,6 +96,7 @@ export function ContentList(props: ContentListProps) {
   const [draft, setDraft] = useState<FilterDraft>(() => filterDraft(query));
   const [editing, setEditing] = useState<string>();
   const [bulkEditing, setBulkEditing] = useState(false);
+  const [purging, setPurging] = useState<LibraryItem[]>();
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<Outcome>();
   const [reload, setReload] = useState(0);
@@ -166,7 +170,7 @@ export function ContentList(props: ContentListProps) {
     }
   }, [editing, items]);
 
-  const run = async (action: Outcome["action"], work: () => Promise<ActionResult>) => {
+  const run = async (action: Outcome["action"], work: () => Promise<ActionResult & {menuItems?: number}>) => {
     if (busy) return;
     setBusy(true);
     setOutcome(undefined);
@@ -175,7 +179,7 @@ export function ContentList(props: ContentListProps) {
     selection.clear();
     setBulkEditing(false);
     setOutcome({...result, action});
-    if (result.done.length && (action === "trash" || action === "restore")) props.onChanged();
+    if (result.done.length && (action === "trash" || action === "restore" || action === "purge")) props.onChanged();
     else if (result.done.length || result.failed.some(failure => failure.reason === conflictMessage)) setReload(value => value + 1);
   };
   const selectedItems = items.filter(item => selection.selected.has(item.content_id));
@@ -190,17 +194,28 @@ export function ContentList(props: ContentListProps) {
   };
   const applyBulk = (action: string) => {
     if (action === "restore") void run("restore", () => restoreArticles(selectedItems));
+    else if (action === "purge") { if (selectedItems.length) setPurging(selectedItems); }
     else if (action === "trash") trashSome(selectedItems);
     else if (action === "edit") { setEditing(undefined); setBulkEditing(true); }
   };
   const applyStatus = (target: StatusTarget) => void run("status", () => setArticleStatus(selectedItems, target));
+  // The dialog stays open, showing progress, until every chosen article is done.
+  const confirmPurge = () => {
+    const chosen = purging ?? [];
+    void run("purge", () => purgeArticles(chosen,
+      tt("Other articles still embed this section, or a worker is delivering its events. Try again later."))).then(() => setPurging(undefined));
+  };
 
   const columns = libraryColumns({t, locale, types, trash, currentID: props.currentID, locales: filters.locales,
     articleHref: props.articleHref, filterHref: change => libraryHref({...emptyLibraryQuery, type: query.type, ...change}, deskHref)});
   const rowActions = (item: LibraryItem): TableRowAction[] => {
     const title = articleTitle(item, t);
-    if (trash) return session.can_publish ? [{key: "restore", label: t("Restore as draft"), ariaLabel: t("Restore {title} as draft", {title}),
-      onSelect: () => void run("restore", () => restoreArticles([item])), disabled: busy}] : [];
+    if (trash) {
+      const restore: TableRowAction[] = session.can_publish ? [{key: "restore", label: t("Restore as draft"), ariaLabel: t("Restore {title} as draft", {title}),
+        onSelect: () => void run("restore", () => restoreArticles([item])), disabled: busy}] : [];
+      return session.can_operate ? [...restore, {key: "purge", label: tt("Delete permanently"), ariaLabel: tt("Delete “{title}” permanently", {title}),
+        tone: "danger", disabled: busy, onSelect: () => { setOutcome(undefined); setPurging([item]); }}] : restore;
+    }
     const actions: TableRowAction[] = [{key: "edit", label: t(session.can_edit ? "Edit" : "View draft"), href: props.articleHref(item.content_id),
       ariaLabel: session.can_edit ? t("Edit “{title}”", {title}) : undefined}];
     if (session.can_edit) actions.push({key: "quick", label: t("Quick edit"), ariaLabel: t("Quick edit “{title}”", {title}), disabled: busy,
@@ -250,7 +265,8 @@ export function ContentList(props: ContentListProps) {
   </div> : undefined;
 
   const bulkActions = trash ?
-    session.can_publish ? [{value: "restore", label: t("Restore as drafts")}] : [] :
+    [...(session.can_publish ? [{value: "restore", label: t("Restore as drafts")}] : []),
+      ...(session.can_operate ? [{value: "purge", label: tt("Delete permanently")}] : [])] :
     session.can_publish ? [{value: "edit", label: t("Edit status")}, {value: "trash", label: t("Move to Trash")}] : [];
   const filtered = libraryFiltered(query) || (!trash && query.status !== "");
   const empty = <div className="ps-list-empty">
@@ -264,6 +280,8 @@ export function ContentList(props: ContentListProps) {
     switch (current.action) {
     case "trash": return count === 1 ? t("Article moved to Trash.") : t("{count} articles moved to Trash.", {count});
     case "restore": return count === 1 ? t("Article restored as an unpublished draft.") : t("{count} articles restored as unpublished drafts.", {count});
+    case "purge": return [count === 1 ? tt("Article deleted permanently.") : tt("{count} articles deleted permanently.", {count}),
+      current.menuItems ? tt("Menu items removed: {count}.", {count: current.menuItems}) : ""].filter(Boolean).join(" ");
     case "quick": return t("“{title}” updated.", {title: current.title ?? articleTitle(current.done[0], t)});
     default: return count === 1 ? t("“{title}” updated.", {title: articleTitle(current.done[0], t)}) : t("{count} articles updated.", {count});
     }
@@ -337,5 +355,6 @@ export function ContentList(props: ContentListProps) {
       panel={bulkEditing && selectedItems.length > 0 ? <BulkEdit items={selectedItems} busy={busy}
         onRemove={id => { const next = new Set(selection.selected); next.delete(id); selection.onChange(next); }}
         onCancel={() => setBulkEditing(false)} onApply={applyStatus}/> : undefined}/>
+    {purging && <PurgeDialog items={purging} busy={busy} onConfirm={confirmPurge} onCancel={() => setPurging(undefined)}/>}
   </section>;
 }
