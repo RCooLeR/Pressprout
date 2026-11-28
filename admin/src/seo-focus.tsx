@@ -63,22 +63,56 @@ const utf8 = new TextEncoder();
 const maxRelatedGroups = 32;
 const inlineRelatedGroups = 5;
 
-export function SEOFocusPanel({articleID, draft, editable}: {articleID:string; draft:Draft; editable:boolean}) {
+const validFocus = (value: unknown): value is Focus => {
+  const focus = value as Partial<Focus> | null;
+  const strings = (list: unknown) => Array.isArray(list) && list.every(item => typeof item === "string");
+  return !!focus && typeof focus === "object" && strings(focus.phrases) &&
+    (focus.related === undefined || (Array.isArray(focus.related) && focus.related.every(strings)));
+};
+
+/** The article's saved focus phrases and the edits in progress, shared by the phrase editor and the SEO checks. */
+export function useSEOFocus(articleID?: string) {
+  const [saved, setSaved] = useState<Focus>();
+  const [local, setLocal] = useState(emptyInputs);
+  const [pending, setPending] = useState(false);
+  const [notice, setNotice] = useState<keyof typeof messages>();
+  const [conflict, setConflict] = useState(false);
+  const [latest, setLatest] = useState<Focus>();
+  const [attempt, setAttempt] = useState(0);
+  const endpoint = articleID ? `/content/${articleID}/seo-focus` : "";
+  useEffect(() => {
+    if (!endpoint) return;
+    const controller = new AbortController();
+    api<unknown>(endpoint, "GET", undefined, undefined, controller.signal).then(value => {
+      if (controller.signal.aborted) return;
+      if (!validFocus(value)) throw new Error("Invalid focus phrases.");
+      setSaved(value);
+      setLocal(toInputs(value));
+    }).catch(() => {
+      if (!controller.signal.aborted) setNotice("Could not load focus phrases.");
+    }).finally(() => {
+      if (!controller.signal.aborted) setPending(false);
+    });
+    return () => controller.abort();
+  }, [endpoint, attempt]);
+  const retry = () => { setNotice(undefined); setPending(true); setAttempt(value => value + 1); };
+  return {endpoint, saved, setSaved, local, setLocal, pending, setPending, notice, setNotice, conflict, setConflict, latest, setLatest, retry};
+}
+
+export type SEOFocusState = ReturnType<typeof useSEOFocus>;
+
+/** The phrases the checks count: the primary phrase and its variants, as typed. */
+export const primaryPhrases = (focus: SEOFocusState) => focus.local.phrases.map(phrase => phrase.trim()).filter(Boolean);
+
+export function SEOFocusPanel({focus, draft, editable}: {focus:SEOFocusState; draft:Draft; editable:boolean}) {
   const t = useMessages(messages);
   const {locale} = useDeskLanguage();
   const help = useId();
   const validation = useId();
   const [open, setOpen] = useState(false);
   const [readabilityOpen, setReadabilityOpen] = useState(false);
-  const [started, setStarted] = useState(false);
-  const [saved, setSaved] = useState<Focus>();
-  const [local, setLocal] = useState(emptyInputs);
   const [selectedGroup, setSelectedGroup] = useState(-1);
-  const [pending, setPending] = useState(false);
-  const [notice, setNotice] = useState<keyof typeof messages>();
-  const [conflict, setConflict] = useState(false);
-  const [latest, setLatest] = useState<Focus>();
-  const endpoint = `/content/${articleID}/seo-focus`;
+  const {endpoint, saved, setSaved, local, setLocal, pending, setPending, notice, setNotice, conflict, setConflict, latest, setLatest} = focus;
   const {words, phraseKey} = useMemo(() => wordTokenizer(draft.locale), [draft.locale]);
   const analyzeDraft = open || readabilityOpen;
   const doc = useMemo(() => analyzeDraft ? focusDocument(draft.body) : undefined, [analyzeDraft, draft.body]);
@@ -109,22 +143,14 @@ export function SEOFocusPanel({articleID, draft, editable}: {articleID:string; d
   const changed = !!saved && JSON.stringify(payload) !== JSON.stringify({phrases:saved.phrases, related:saved.related ?? []});
   const loadError = notice === "Could not load focus phrases.";
 
-  useEffect(() => {
-    if (!started) return;
-    const controller = new AbortController();
-    api<Focus>(endpoint, "GET", undefined, undefined, controller.signal).then(value => {
-      setSaved(value);
-      setLocal(toInputs(value));
-    }).catch(() => {
-      if (!controller.signal.aborted) setNotice("Could not load focus phrases.");
-    });
-    return () => controller.abort();
-  }, [started, endpoint]);
-
   async function reviewLatest() {
     setPending(true);
     setNotice(undefined);
-    try { setLatest(await api<Focus>(endpoint)); }
+    try {
+      const value = await api<unknown>(endpoint);
+      if (!validFocus(value)) throw new Error("Invalid focus phrases.");
+      setLatest(value);
+    }
     catch { setNotice("Could not load focus phrases."); }
     finally { setPending(false); }
   }
@@ -210,19 +236,12 @@ export function SEOFocusPanel({articleID, draft, editable}: {articleID:string; d
           </dl>
     </>;
   }
-  return <><details className="ps-focus-panel" onToggle={event => {
-    setOpen(event.currentTarget.open);
-    if (event.currentTarget.open) setStarted(true);
-  }}>
-    <summary>{t("SEO focus phrases")}</summary>
-    {started && !saved && !loadError && <p role="status">{t("Loading focus phrases…")}</p>}
+  const primary = saved ? local.phrases[0].trim() : "";
+  return <><details className="ps-focus-panel" onToggle={event => setOpen(event.currentTarget.open)}>
+    <summary><span>{t("SEO focus phrases")}</span>{primary && <bdi className="ps-focus-chip" lang={draft.locale}>{primary}</bdi>}</summary>
+    {!saved && !loadError && <p role="status">{t("Loading focus phrases…")}</p>}
     {notice && <p role={notice === "Focus phrases saved." ? "status" : "alert"}>{t(notice)}</p>}
-    {!saved && loadError && <button type="button" onClick={() => {
-      setNotice(undefined);
-      setPending(true);
-      void api<Focus>(endpoint).then(value => {setSaved(value);setLocal(toInputs(value));})
-        .catch(() => setNotice("Could not load focus phrases.")).finally(() => setPending(false));
-    }}>{t("Retry loading focus phrases")}</button>}
+    {!saved && loadError && <button type="button" disabled={pending} onClick={focus.retry}>{t("Retry loading focus phrases")}</button>}
     {saved && <>
       <form className="ps-focus-form" onSubmit={event => {event.preventDefault();void save();}}>
         <p id={help} className="ps-muted">{t("Add the word forms or synonyms you want to count. Analysis uses your current draft.")}</p>

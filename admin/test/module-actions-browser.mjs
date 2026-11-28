@@ -54,9 +54,14 @@ test("article module actions run against the published revision and recover from
     await page.getByRole("textbox",{name:/^Title$|^Назва$/}).waitFor();
     return page;
   }
+  // Article tools is a postbox that starts collapsed; its toggle opens it.
+  const openTools = async page => {
+    const toggle = page.locator(".ps-article-tools .rc-postbox-toggle");
+    if (await toggle.getAttribute("aria-expanded") !== "true") await toggle.click();
+  };
   try {
     const page = await open("en-US");
-    await page.locator(".ps-article-tools > summary").click();
+    await openTools(page);
     const summary = page.locator("summary").getByText("Module actions",{exact:true});
     await summary.waitFor();
     assert.deepEqual(catalogLoads,[]);
@@ -115,7 +120,7 @@ test("article module actions run against the published revision and recover from
     catalogStatus = 200;
     actions = [];
     const uk = await open("uk-UA");
-    await uk.locator(".ps-article-tools > summary").click();
+    await openTools(uk);
     await uk.getByText("Дії модулів",{exact:true}).click();
     await uk.getByText("Для цієї опублікованої редакції немає доступних дій модулів.",{exact:true}).waitFor();
 

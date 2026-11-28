@@ -1,4 +1,4 @@
-import {useEffect, useId, useMemo, useState} from "react";
+import {useEffect, useId, useMemo, useRef, useState} from "react";
 import type {FormEvent, ReactNode} from "react";
 import {useDeskLanguage, useMessages} from "./desk-language";
 import {articleMessages} from "./article-messages";
@@ -16,8 +16,9 @@ import {changesProtectedValues, fieldPermissions, fieldRoot, parseFieldValues} f
 import {Translations} from "./translations";
 import {History} from "./history";
 import {Discussion} from "./discussion";
-import {TaxonomySelector} from "./taxonomy";
-import {ReferencePicker, referenceID, useReferenceSummaries} from "./reference-picker";
+import {CategoryBox, TagBox} from "./taxonomy";
+import {taxonomyMessages} from "./taxonomy-messages";
+import {referenceID, useReferenceSummaries} from "./reference-picker";
 import {ModuleOverrides, useModuleFields} from "./module-overrides";
 import {PublicationEventLink} from "./publication-events";
 import {ArticleDiagnostic} from "./diagnostics";
@@ -38,11 +39,21 @@ import {ReferenceUsage} from "./reference-usage";
 import {reusableSectionType, SectionApproval} from "./sections";
 import {ClassicReviewPanel} from "./classic-review";
 import {ACFBodyReviewPanel} from "./acf-body-review";
-import {ArticleSEOPanel} from "./article-seo";
+import {useSEOBox} from "./article-seo";
 import {EditorialTools} from "./editorial-tools";
 import {ThemeReleaseBrowser} from "./theme-release-browser";
 import {themeMessages} from "./theme-messages";
 import type {ApprovedArtwork} from "./external-editorial";
+import {useAdminPatternLabels} from "./desk/admin-pattern-labels";
+import {EditorScreenOptions, revealInBox, useEditorBoxes} from "./features/editor/editor-boxes";
+import {editorMessages} from "./features/editor/editor-messages";
+import {FeaturedImageBox} from "./features/editor/featured-image-box";
+import {fieldGroupBoxID, fieldGroups} from "./features/editor/field-groups";
+import type {FieldGroup} from "./features/editor/field-groups";
+import {LocaleTabs} from "./features/editor/locale-tabs";
+import {PublishBox} from "./features/editor/publish-box";
+import {PostBoxColumn} from "./features/editor/ui/postbox-column";
+import type {ColumnBox} from "./features/editor/ui/postbox-column";
 
 interface PreviewLink {id: string; url: string; expires_at: string;}
 interface PreviewTheme {id: string; version: string;}
@@ -163,21 +174,18 @@ function draftFromArticle(article: Article | null, preferredLocale: string) {
   };
 }
 
-function revealArticlePanel(id: string) {
-  const panel = document.getElementById(id)?.closest("details");
-  if (panel) panel.open = true;
-}
-
-export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDirty, translationSource, onTranslate, onOpen, redirectPath, onFinishRedirect, openReview, openQuality, onBrowse, onNew}: {
+export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDirty, translationSource, translationLocale, onTranslate, onOpen, redirectPath, onFinishRedirect, openReview, openQuality, onBrowse, onNew}: {
   initial: Article | null; session: Session; types: ContentType[]; onSaved: (article: Article) => void; onDirty: (dirty: boolean) => void;
   onTrashed: (article: Article, message: ArticleRemovalNotice, eventID?: string) => void;
-  translationSource: Article | null; onTranslate: (source: Article) => void; onOpen: (id: string) => void;
+  translationSource: Article | null; onTranslate: (source: Article, locale?: string) => void; onOpen: (id: string) => void;
+  /** The language a new translation starts in, when its tab named one. */
+  translationLocale?: string;
   redirectPath: string; onFinishRedirect: () => void; openReview: boolean; openQuality: boolean;
   onBrowse?: () => void; onNew?: () => void;
 }) {
   const {locale: deskLocale} = useDeskLanguage();
   const t = useMessages(articleMessages);
-  const preferredLocale = session.locale || (translationSource ? "" : "en");
+  const preferredLocale = session.locale || (translationSource ? translationLocale ?? "" : "en");
   const [article, setArticle] = useState(initial);
   const [newFormID] = useState(newID);
   const [draft, setDraft] = useState(() => draftFromArticle(initial, preferredLocale));
@@ -242,11 +250,17 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
     if (!flexible) return;
     return flexibleRowChoices(fields,parseFieldValues(draft.values) ?? [],restricted,restrictedStructure);
   },[fieldAccess,draft.values]);
+  const fieldGroupsRef = useRef<FieldGroup[]>([]);
   function focusFields(row?: FlexibleRowChoice) {
+    // Open the field group's box first: a collapsed box keeps its fields hidden.
+    const group = fieldGroupsRef.current.find(candidate => !row || candidate.fields.some(field => field.id === row.fieldID)) ?? fieldGroupsRef.current[0];
+    if (group && boxes.isCollapsed(fieldGroupBoxID(group))) {
+      boxes.expand(fieldGroupBoxID(group));
+      requestAnimationFrame(() => focusFields(row));
+      return;
+    }
     const heading = document.getElementById(fieldsAnchor);
     const target = row && document.getElementById(`${fieldsAnchor}-${row.fieldID}-${row.rowID}`);
-    const metabox = (target || heading)?.closest("details.ps-fields-box");
-    if (metabox instanceof HTMLDetailsElement) metabox.open = true;
     const hiddenPanel = target && target.closest('[role="tabpanel"][hidden]');
     if (hiddenPanel) {
       const tab = document.getElementById(hiddenPanel.getAttribute("aria-labelledby") ?? "");
@@ -538,9 +552,22 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
     : t("Theme default");
   const problemDetail = (detail: string) => Object.hasOwn(articleMessages, detail)
     ? t(detail as ArticleMessage) : <span lang="en">{detail}</span>;
+  const boxes = useEditorBoxes();
+  const labels = useAdminPatternLabels();
+  const e = useMessages(editorMessages);
+  const tx = useMessages(taxonomyMessages);
+  const seo = useSEOBox({draft, articleID:article?.content_id, path:article?.path, origin:session.public_origin,
+    disabled:!session.can_edit || locked, focusEditable:session.can_edit && !locked, sectionOnly:reusableSection,
+    onChange:body => set("body",body), onReveal:() => boxes.expand("seo")});
+  // A 404 report opens the redirect form in Article tools; a review or a finding opens the workflow box.
+  useEffect(() => { if (redirectPath) boxes.expand("tools"); }, [redirectPath]);
+  useEffect(() => { if (openReview || openQuality) boxes.expand("workflow"); }, [openReview, openQuality]);
   const unlistedLayout = draft.layoutKey && !layouts?.some(layout => layout.key === draft.layoutKey);
-  const documentSettings = <aside className="ps-panel ps-document-settings card" aria-label={t("Document settings")}>
-    <h2>{t("Document settings")}</h2>
+  const editableAcrossLocales = session.can_edit && !session.locale && (!session.content_id || session.content_id === "00000000-0000-0000-0000-000000000000");
+  const showFields = !!schema && (fieldAccess.fields.length > 0 || fieldAccess.restricted.size > 0 || fieldAccess.restrictedStructure.size > 0);
+  const groups = showFields ? fieldGroups(fieldAccess.fields) : [];
+  fieldGroupsRef.current = groups;
+  const documentBox: ColumnBox = {id:"document", title:t("Document settings"), className:"ps-document-settings", render:() => <>
     {!article && <div className="ps-form-row">
       <label>{t("Content type")}<select form="article-draft-form" aria-label={t("Content type")} required value={selectedTypeID} onChange={event => {
         moduleFields.retry();
@@ -564,8 +591,112 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
       </div>}
       {layouts === undefined && <p className="ps-muted" role="status">{t("Loading article layouts…")}</p>}
     </>}
-  </aside>;
+  </>};
+  const languageBox: ColumnBox = {id:"language", title:t("Language"), className:"ps-language-box", render:() => <>
+    {!article ? <label>{t("Locale")}<input form="article-draft-form" required value={draft.locale} onChange={event => {
+      const locale = event.target.value;
+      setDraft(previous => ({...previous, locale, termIDs: ""}));
+    }} disabled={!session.can_edit || locked || !!session.locale} maxLength={35} /></label> : <p lang={article.locale}>{article.locale}</p>}
+    {article && <EnglishPanel><Translations article={article} editableAcrossLocales={editableAcrossLocales}
+      disabled={saveBlocked || dirty} open={onOpen} create={()=>onTranslate(article)} adopted={updated=>{accept(updated,true);setMessage({text: "Shared edition adopted in this draft."});}}/></EnglishPanel>}
+  </>};
+  const termsDisabled = !session.can_edit || locked;
+  const sideBoxes: ColumnBox[] = [
+    {id:"publish", title:t("Publish"), anchor:"publication-box", className:"ps-publish-box", render:() => <PublishBox article={article}
+      publicOrigin={session.public_origin} canEdit={session.can_edit} canPublish={session.can_publish} section={reusableSection}
+      dirty={dirty} unsaved={unsaved} locked={locked} saveBlocked={saveBlocked} publishBlocked={publishBlocked} canCreate={types.length > 0}
+      previewBlocked={locked || dirty || pendingBodySource || (!!previewTheme && (!previewTheme.id.trim() || !previewTheme.version.trim()))}
+      preview={preview} previewProblem={previewProblem ? problemDetail(previewProblem) : undefined} onPreview={() => void createPreview()}
+      previewOptions={<>
+        <label className="ps-checkbox"><input type="checkbox" checked={!!previewTheme} disabled={locked} onChange={event =>
+          changePreviewTheme(event.target.checked ? {id:"", version:""} : null)}/> {t("Preview an installed theme")}</label>
+        {previewTheme && <PreviewThemePicker theme={previewTheme} change={changePreviewTheme}
+          disabled={locked} canList={!!session.can_list_theme_releases}/>}
+      </>}
+      path={path} setPath={setPath} visibility={visibility} setVisibility={setVisibility} onPublish={publish} onWithdraw={withdraw}
+      onTrash={() => void moveToTrash()} onBrowseRevisions={() => revealInBox(boxes, "revisions", "article-revisions-box", true)}
+      password={article && article.visibility === "private" && !!article.published_revision ? <EnglishPanel>
+        <ArticlePassword key={`${article.content_id}:${article.generation}`} article={article} publicOrigin={session.public_origin}
+          disabled={locked} change={changePublicationPassword}/></EnglishPanel> : undefined}
+      schedule={article && session.can_publish && !reusableSection ? <Scheduling article={article} path={path} visibility={visibility}
+        blocked={publishBlocked} canOperate={session.can_operate} onStale={refreshConflict}/> : undefined}
+      approval={article && reusableSection ? <EnglishPanel><SectionApproval key={`section-approval:${article.content_id}:${article.draft_revision}`}
+        article={article} allowed={session.can_publish} blocked={saveBlocked || dirty}/></EnglishPanel> : undefined}/>},
+    ...(!article ? [documentBox, languageBox] : []),
+    {id:"categories", title:tx("Categories"), className:"ps-taxonomy-box ps-categories-box", render:() =>
+      <CategoryBox canCreate={session.can_operate} locale={draft.locale} value={draft.termIDs} disabled={termsDisabled} change={value => set("termIDs", value)}/>},
+    {id:"tags", title:tx("Tags"), className:"ps-taxonomy-box ps-tags-box", render:() =>
+      <TagBox canCreate={session.can_operate} locale={draft.locale} value={draft.termIDs} disabled={termsDisabled} change={value => set("termIDs", value)}/>},
+    ...(!reusableSection ? [{id:"featured", title:t("Featured image"), className:"ps-featured-box", render:() => <FeaturedImageBox session={session}
+      value={draft.featuredImage} media={typeof featuredSummary === "object" ? featuredSummary.media : undefined}
+      loading={!!featuredID && featuredSummary === undefined} failed={featured.failed || featuredSummary === "failed"} onRetry={featured.retry}
+      locale={draft.locale} disabled={!session.can_edit || locked} onChange={next => set("featuredImage", next)}/>}] : []),
+    ...(article ? [documentBox, languageBox] : []),
+  ];
+  const fieldBoxes: ColumnBox[] = groups.map((group, index) => ({id:fieldGroupBoxID(group), title:group.title ?? t("Custom fields"),
+    className:"ps-fields-box", render:() => <FieldsEditor referenceScope={referenceScope} locale={draft.locale} focusAnchor={index === 0 ? fieldsAnchor : undefined}
+      fields={group.fields} restricted={fieldAccess.restricted} restrictedStructure={fieldAccess.restrictedStructure}
+      document={draft.values} disabled={!session.can_edit || locked} update={value=>set("values",value)}
+      renderRowPreview={session.can_preview ? rowID => <FlexibleRowPreview key={rowID} rowID={rowID}
+        contentID={article?.content_id} revision={article?.draft_revision} dirty={dirty} locked={saveBlocked}
+        canListThemes={!!session.can_list_theme_releases}/> : undefined}/>}));
+  const advancedBoxes: ColumnBox[] = [
+    ...(seo.available ? [{id:"seo", title:e("SEO"), className:"ps-article-seo", actions:seo.badge, render:() => seo.body}] : []),
+    ...(article ? [
+      {id:"workflow", title:e("Editorial workflow"), className:"ps-workflow-box", render:() => <div className="ps-editor-workflow">
+        <section className="ps-metabox ps-panel"><EnglishPanel>
+          <ArticleReviews article={article} session={session} blocked={saveBlocked || dirty} initiallyOpen={openReview} onStale={refreshConflict}/>
+        </EnglishPanel></section>
+        <section className="ps-metabox ps-panel"><EnglishPanel>
+          <ArticleQuality key={"quality-findings:"+article.content_id} article={article} canEdit={session.can_edit} blocked={saveBlocked || dirty} initiallyOpen={openQuality}/>
+          <QualityPolicy key={"review-policy:"+article.content_id} articleID={article.content_id} editable={session.can_edit && !locked}/>
+        </EnglishPanel></section>
+      </div>},
+      {id:"revisions", title:e("Revisions"), anchor:"article-revisions-box", className:"ps-revisions-box", render:() => <EnglishPanel>
+        <History article={article} blocked={saveBlocked || dirty} canRestore={session.can_edit} layoutName={layoutName} referenceScope={referenceScope}
+          restore={revision => void perform(() => api(`/content/${article.content_id}/revisions/${revision}/restore`, "POST", undefined, article.version),
+            "Revision {revision} restored as a new draft.", true, true, String(revision))}/>
+      </EnglishPanel>},
+      ...(session.can_moderate_discussion ? [{id:"discussion", title:e("Discussion"), className:"ps-discussion-box", render:() =>
+        <EnglishPanel><Discussion articleID={article.content_id}/></EnglishPanel>}] : []),
+      {id:"tools", title:t("Article tools"), anchor:"article-tools-box", className:"ps-article-tools", render:() => <div className="ps-article-tools-content">
+        <div>
+          <EnglishPanel><ReferenceUsage key={`usage:${article.content_id}`} endpoint={`/content/${article.content_id}/usage`} onOpen={onOpen}
+            change={reusableSection && session.can_edit && !dirty && !locked
+              ? {kind:"article", id:article.content_id, revision:article.draft_revision} : undefined}/></EnglishPanel>
+          {session.can_operate && article.visibility === "public" && !!article.published_revision &&
+            <EnglishPanel><ArticleDiagnostic key={article.content_id} id={article.content_id}/></EnglishPanel>}
+          {session.can_operate && !reusableSection && !article.trashed && article.visibility === "public" && !!article.published_revision &&
+            <ArticleModuleActions key={`${article.content_id}:${article.published_revision}:${article.generation}`}
+              contentID={article.content_id} revision={article.published_revision}/>}
+        </div>
+        <div>
+          <EnglishPanel>
+            <ArticlePromotionLink key={`promotion-link:${article.content_id}`} article={article} disabled={saveBlocked || dirty}/>
+            <ArticleSyndication key={`syndication:${article.content_id}`} id={article.content_id} locale={article.locale} disabled={saveBlocked || dirty}
+              canEdit={session.can_edit} onChanged={async () => accept(await api<Article>(`/content/${article.content_id}`), true)}/>
+            {canRedirect && <Redirects articleID={article.content_id} version={article.version} locale={article.locale}
+              canonicalPath={article.path ?? ""} canOperate={session.can_operate} blocked={locked} change={changeRedirect} onStale={refreshConflict}
+              initialPath={redirectPath} onFinish={onFinishRedirect}/>}
+          </EnglishPanel>
+          {redirectPath && !canRedirect && <p className="ps-notice" role="alert">{t("This article is unavailable as a redirect destination. Choose a published article from the 404 report.")}</p>}
+        </div>
+      </div>},
+    ] : []),
+    ...(article?.wordpress_attribution ? [{id:"attribution", title:t("WordPress attribution"), className:"ps-attribution-box", render:() => <dl>
+      {article.wordpress_attribution?.author_id && <div><dt>{t("Mapped author ID")}</dt><dd>{article.wordpress_attribution.author_id}</dd></div>}
+      {article.wordpress_attribution?.published_at && <div><dt>{t("Original publication (UTC)")}</dt><dd><time dateTime={article.wordpress_attribution.published_at}>{article.wordpress_attribution.published_at}</time></dd></div>}
+    </dl>}] : []),
+    ...(!fieldAccess.hidden ? [{id:"field-data", title:t("Custom field values JSON"), className:"ps-field-data-box", render:() => <>
+      {rawFieldsReadOnly && schema && <p className="ps-muted">{t("Custom field JSON is read-only for your role.")}</p>}
+      <textarea form="article-draft-form" lang={draft.locale || undefined} aria-label={t("Custom field values JSON")} className="ps-code" value={draft.values}
+        onChange={event => set("values", event.target.value)} readOnly={rawFieldsReadOnly} disabled={!session.can_edit || locked} />
+    </>}] : []),
+  ];
   return <section className="ps-article-editor" aria-labelledby="article-heading">
+    <div className="ps-editor-meta">
+      <EditorScreenOptions boxes={[...sideBoxes, ...fieldBoxes, ...advancedBoxes]} state={boxes}/>
+    </div>
     <div className="ps-page-heading ps-editor-heading">
       <div className="ps-editor-heading-actions">
         <h1 id="article-heading">{t(article ? "Edit article" : translationSource ? "New translation" : "New article")}</h1>
@@ -573,7 +704,10 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
       </div>
       <div className="ps-editor-quick-links">
         {onBrowse && <button type="button" className="ps-quiet ps-editor-browse" onClick={onBrowse}>{t("All articles")}</button>}
-        <a className="ps-publish-shortcut" href="#publication-title" onClick={() => revealArticlePanel("publication-title")}>{t("Publishing settings")}</a>
+        <a className="ps-publish-shortcut" href="#publication-box" onClick={event => {
+          event.preventDefault();
+          revealInBox(boxes, "publish", "publication-box");
+        }}>{t("Publishing settings")}</a>
       </div>
       {!article && translationSource && <p className="ps-muted ps-editor-translation">{authoredTitle(t("Translating “{title}” from {locale} · revision {revision}")
         .replace("{locale}", () => translationSource.locale).replace("{revision}", String(translationSource.draft_revision)), translationSource)}</p>}
@@ -604,6 +738,8 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
       <div className="ps-editor-main">
       <form id="article-draft-form" className="ps-edit-form" onSubmit={save}>
         <div className="ps-writing-column">
+        {article && <LocaleTabs article={article} canTranslate={editableAcrossLocales} canReadSiteLanguages={!!session.can_operate}
+          disabled={saveBlocked || dirty} onOpen={onOpen} onTranslate={locale => onTranslate(article, locale)}/>}
         <div className="ps-article-title">
           <label htmlFor={titleID}>{t("Title")}</label>
           <textarea id={titleID} rows={1} placeholder={t("Add a title")} lang={draft.locale || undefined} required value={draft.title}
@@ -624,19 +760,12 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
           <label className="ps-permalink-slug">{t("Slug")}<input form="article-draft-form" lang={draft.locale || undefined} value={draft.slug} onChange={event => set("slug", event.target.value)} disabled={!session.can_edit || locked} maxLength={512} /></label>
         </div>
         <BlocksEditor value={draft.body} change={value => set("body", value)} disabled={!session.can_edit || locked}
-          referenceScope={referenceScope} locale={draft.locale} savedOpaque={savedOpaque}
+          referenceScope={referenceScope} locale={draft.locale} savedOpaque={savedOpaque} session={session}
           onSourceDirty={setPendingBodySource} sectionOnly={reusableSection}
           flexibleRows={reusableSection ? undefined : fieldRows} focusFields={schema && fieldAccess.fields.length ? focusFields : undefined}
           post={schema?.definition.namespace === "core" && schema.definition.key === "post"}
           allowSections={types.some(item => item.key === reusableSectionType)} />
         </div>
-        {article?.wordpress_attribution && <details className="ps-metabox ps-panel ps-attribution-box">
-          <summary>{t("WordPress attribution")}</summary>
-          <dl>
-            {article.wordpress_attribution.author_id && <div><dt>{t("Mapped author ID")}</dt><dd>{article.wordpress_attribution.author_id}</dd></div>}
-            {article.wordpress_attribution.published_at && <div><dt>{t("Original publication (UTC)")}</dt><dd><time dateTime={article.wordpress_attribution.published_at}>{article.wordpress_attribution.published_at}</time></dd></div>}
-          </dl>
-        </details>}
 
         {(compose || shareArticle || suggestText || insertText || findImage || generateImage) && <EditorialTools>
           {({ExternalEditorial, AIComposition, AISuggestions, AIInsertions, AIMediaSuggestions, ArticleImageGeneration}) => <>
@@ -679,12 +808,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
             disabled={locked} apply={value => set("body",value)} onStale={refreshConflict}/>}
 
         {schemaError && <p role="alert" className="ps-notice">{t("Could not load custom fields.")} <span lang="en">{schemaError}</span></p>}
-        {schema && (fieldAccess.fields.length > 0 || fieldAccess.restricted.size > 0 || fieldAccess.restrictedStructure.size > 0) && <details open className="ps-metabox ps-panel ps-fields-box"><summary>{t("Custom fields")}</summary><FieldsEditor referenceScope={referenceScope} locale={draft.locale} focusAnchor={fieldsAnchor}
-          fields={fieldAccess.fields} restricted={fieldAccess.restricted} restrictedStructure={fieldAccess.restrictedStructure}
-          document={draft.values} disabled={!session.can_edit || locked} update={value=>set("values",value)}
-          renderRowPreview={session.can_preview ? rowID => <FlexibleRowPreview key={rowID} rowID={rowID}
-            contentID={article?.content_id} revision={article?.draft_revision} dirty={dirty} locked={saveBlocked}
-            canListThemes={!!session.can_list_theme_releases}/> : undefined}/></details>}
+        {fieldBoxes.length > 0 && <PostBoxColumn boxes={fieldBoxes} state={boxes} labels={labels.postBox} className="ps-field-group-boxes"/>}
         {session.can_edit && selectedTypeID && <EnglishPanel><ModuleOverrides catalog={moduleFields} saved={article?.module_overrides} edits={overrideEdits}
           disabled={locked} change={(id, value) => setOverrideEdits(previous => {
             const next = {...previous, [id]: value};
@@ -693,150 +817,12 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
           })} /></EnglishPanel>}
       </form>
       </div>
-      <div className="ps-document-sidebar d-flex flex-column gap-3">
-        <aside className="ps-panel ps-metabox ps-publish-box" aria-labelledby="publication-title">
-          <details open className="ps-sidebar-disclosure">
-            <summary><h2 id="publication-title" tabIndex={-1}>{t("Publish")}</h2></summary>
-            <div className="ps-publish-body">
-              <div className="ps-actions ps-publish-draft-actions">
-                {session.can_edit && <button form="article-draft-form" type="submit" className={article ? undefined : "ps-primary"}
-                  disabled={saveBlocked || (article ? !dirty : types.length === 0)}>{t(article ? "Save draft" : "Create draft")}</button>}
-                {article && <button type="button" disabled={locked || dirty || pendingBodySource || (!!previewTheme && (!previewTheme.id.trim() || !previewTheme.version.trim()))}
-                  onClick={() => void createPreview()}>{t("Create preview link")}</button>}
-              </div>
-              {article && <>
-                <details className="ps-publish-options"><summary>{t("Preview options")}</summary>
-                  <label className="ps-checkbox"><input type="checkbox" checked={!!previewTheme} disabled={locked} onChange={event =>
-                    changePreviewTheme(event.target.checked ? {id:"", version:""} : null)}/> {t("Preview an installed theme")}</label>
-                  {previewTheme && <PreviewThemePicker theme={previewTheme} change={changePreviewTheme}
-                    disabled={locked} canList={!!session.can_list_theme_releases}/>}
-                </details>
-                {previewProblem && <p className="ps-notice" role="alert">{problemDetail(previewProblem)}</p>}
-                {!dirty && preview && String(preview.revision) === String(article.draft_revision) && <div className="ps-publish-preview">
-                  <a href={preview.url} target="_blank" rel="noreferrer">{t("Open preview ↗")}</a>
-                  <span className="ps-muted">{t("Draft revision")} {String(preview.revision)} · {t("Expires {time}").replace("{time}", new Date(preview.expires_at).toLocaleTimeString(deskLocale))}</span>
-                </div>}
-              </>}
-              <div className="ps-publish-status"><span>{t("Status")}</span>
-                <strong>{t(article?.visibility === "public" ? "Published" : article?.visibility === "private" ? "Private" : "Draft")}</strong>
-                {article?.visibility === "public" && article.path?.startsWith("/") && !article.path.startsWith("//") &&
-                  <a href={new URL(article.path.split("/").map(encodeURIComponent).join("/"), session.public_origin).href} target="_blank" rel="noreferrer">{t("View live page ↗")}</a>}
-              </div>
-              {article && <>
-                {reusableSection && <EnglishPanel><SectionApproval key={`section-approval:${article.content_id}:${article.draft_revision}`} article={article}
-                  allowed={session.can_publish} blocked={saveBlocked || dirty}/></EnglishPanel>}
-                <details className="ps-publish-revisions"><summary>{t("Publication details")}</summary>
-                  <dl>
-                    <div><dt>{t("Draft revision")}</dt><dd>{String(article.draft_revision)}</dd></div>
-                    <div><dt>{t("Published revision")}</dt><dd>{article.published_revision ? String(article.published_revision) : t("None")}</dd></div>
-                    <div><dt>{t("Version")}</dt><dd>{String(article.version)}</dd></div>
-                  </dl>
-                </details>
-                {session.can_publish && !reusableSection && <form id="article-publication-form" onSubmit={publish}>
-                  <label>{t("Visibility")}<select id="article-publication-visibility" aria-label={t("Visibility")} value={visibility} onChange={event => setVisibility(event.target.value)} disabled={locked}>
-                    <option value="public">{t("Public")}</option><option value="private">{t("Private")}</option>
-                  </select></label>
-                  <label>{t("Path")}<input lang={article.locale} value={path} onChange={event => setPath(event.target.value)} disabled={locked} placeholder={`/${article.locale}/${article.slug || "article"}`} required /></label>
-                  <a href="#article-schedule-title" onClick={() => revealArticlePanel("article-schedule-title")}>{t("Scheduling settings")}</a>
-                  {dirty && <p className="ps-muted">{t("Save your changes before publishing the draft.")}</p>}
-                </form>}
-                {session.can_publish && !reusableSection && article.visibility === "private" && !!article.published_revision &&
-                  <EnglishPanel><ArticlePassword key={`${article.content_id}:${article.generation}`} article={article} publicOrigin={session.public_origin}
-                    disabled={locked} change={changePublicationPassword}/></EnglishPanel>}
-              </>}
-            </div>
-            {article && session.can_publish && <div className="ps-publish-footer">
-              <div className="ps-publish-removals">
-                <button type="button" className="ps-danger" disabled={locked || unsaved} onClick={() => void moveToTrash()}>{t("Move to Trash")}</button>
-                {!reusableSection && !!article.published_revision && <button type="button" className="ps-danger" disabled={locked} onClick={withdraw}>{t("Withdraw")}</button>}
-              </div>
-              {!reusableSection && <button form="article-publication-form" type="submit" className="ps-primary" disabled={publishBlocked}>{t("Publish")}</button>}
-            </div>}
-          </details>
-        </aside>
-        {!article && documentSettings}
-        {!reusableSection && <aside className="ps-panel ps-metabox ps-featured-box" aria-labelledby="article-featured-image">
-          <details open className="ps-sidebar-disclosure"><summary><h2 id="article-featured-image">{t("Featured image")}</h2></summary>
-            <div className="ps-featured-content">
-              <ReferencePicker key={referenceScope} kind="image" label={t("Featured image")} value={draft.featuredImage}
-                summary={typeof featuredSummary === "object" ? featuredSummary : undefined} disabled={!session.can_edit || locked}
-                imagePreview autoOpen={false} loading={!!featuredID && featuredSummary === undefined} loadFailed={featuredSummary === "failed"}
-                onChange={next => set("featuredImage", next ?? "")}/>
-              {featured.failed && <button type="button" onClick={featured.retry}>{t("Retry featured image details")}</button>}
-            </div>
-          </details>
-        </aside>}
-        <aside className="ps-taxonomy-box">
-          <TaxonomySelector canCreate={session.can_operate} locale={draft.locale} value={draft.termIDs} disabled={!session.can_edit || locked} change={value => set("termIDs", value)} />
-        </aside>
-        {article && session.can_publish && !reusableSection && <Scheduling article={article} path={path} visibility={visibility} blocked={publishBlocked}
-          canOperate={session.can_operate} onStale={refreshConflict}/>}
-        {article && documentSettings}
-        <aside className="ps-panel ps-metabox ps-language-box">
-          <h2>{t("Language")}</h2>
-          {!article ? <label>{t("Locale")}<input form="article-draft-form" required value={draft.locale} onChange={event => {
-            const locale = event.target.value;
-            setDraft(previous => ({...previous, locale, termIDs: ""}));
-          }} disabled={!session.can_edit || locked || !!session.locale} maxLength={35} /></label> : <p lang={article.locale}>{article.locale}</p>}
-          {article && <EnglishPanel><Translations article={article} editableAcrossLocales={session.can_edit && !session.locale && (!session.content_id || session.content_id === "00000000-0000-0000-0000-000000000000")}
-          disabled={saveBlocked || dirty} open={onOpen} create={()=>onTranslate(article)} adopted={updated=>{accept(updated,true);setMessage({text: "Shared edition adopted in this draft."});}}/></EnglishPanel>}
-        </aside>
-
+      <div className="ps-document-sidebar">
+        <PostBoxColumn boxes={sideBoxes} state={boxes} labels={labels.postBox} label={e("Article settings")}/>
       </div>
       <div className="ps-editor-supplement">
-        <ArticleSEOPanel draft={draft} articleID={article?.content_id} path={article?.path} origin={session.public_origin}
-          disabled={!session.can_edit || locked} focusEditable={session.can_edit && !locked} sectionOnly={reusableSection}
-          onChange={body => set("body",body)}/>
-        {article && <div className="ps-editor-metaboxes">
-          <div className="ps-editor-workflow">
-            <section className="ps-metabox ps-panel"><EnglishPanel>
-              <ArticleReviews article={article} session={session} blocked={saveBlocked || dirty} initiallyOpen={openReview} onStale={refreshConflict}/>
-            </EnglishPanel></section>
-            <section className="ps-metabox ps-panel"><EnglishPanel>
-              <ArticleQuality key={"quality-findings:"+article.content_id} article={article} canEdit={session.can_edit} blocked={saveBlocked || dirty} initiallyOpen={openQuality}/>
-              <QualityPolicy key={"review-policy:"+article.content_id} articleID={article.content_id} editable={session.can_edit && !locked}/>
-            </EnglishPanel></section>
-          </div>
-          <section className="ps-metabox ps-panel ps-revisions-box"><EnglishPanel>
-            <History article={article} blocked={saveBlocked || dirty} canRestore={session.can_edit} layoutName={layoutName} referenceScope={referenceScope}
-              restore={revision => void perform(() => api(`/content/${article.content_id}/revisions/${revision}/restore`, "POST", undefined, article.version),
-                "Revision {revision} restored as a new draft.", true, true, String(revision))}/>
-          </EnglishPanel></section>
-          {session.can_moderate_discussion && <section className="ps-metabox ps-panel ps-discussion-box">
-            <EnglishPanel><Discussion articleID={article.content_id}/></EnglishPanel>
-          </section>}
-          <details className="ps-panel ps-metabox ps-article-tools" open={redirectPath ? true : undefined}>
-            <summary>{t("Article tools")}</summary>
-            <div className="ps-article-tools-content">
-              <div>
-                <EnglishPanel><ReferenceUsage key={`usage:${article.content_id}`} endpoint={`/content/${article.content_id}/usage`} onOpen={onOpen}
-                  change={reusableSection && session.can_edit && !dirty && !locked
-                    ? {kind:"article", id:article.content_id, revision:article.draft_revision} : undefined}/></EnglishPanel>
-                {session.can_operate && article.visibility === "public" && !!article.published_revision &&
-                  <EnglishPanel><ArticleDiagnostic key={article.content_id} id={article.content_id}/></EnglishPanel>}
-                {session.can_operate && !reusableSection && !article.trashed && article.visibility === "public" && !!article.published_revision &&
-                  <ArticleModuleActions key={`${article.content_id}:${article.published_revision}:${article.generation}`}
-                    contentID={article.content_id} revision={article.published_revision}/>}
-              </div>
-              <div>
-                <EnglishPanel>
-                  <ArticlePromotionLink key={`promotion-link:${article.content_id}`} article={article} disabled={saveBlocked || dirty}/>
-                  <ArticleSyndication key={`syndication:${article.content_id}`} id={article.content_id} locale={article.locale} disabled={saveBlocked || dirty}
-                    canEdit={session.can_edit} onChanged={async () => accept(await api<Article>(`/content/${article.content_id}`), true)}/>
-                  {canRedirect && <Redirects articleID={article.content_id} version={article.version} locale={article.locale}
-                    canonicalPath={article.path ?? ""} canOperate={session.can_operate} blocked={locked} change={changeRedirect} onStale={refreshConflict}
-                    initialPath={redirectPath} onFinish={onFinishRedirect}/>}
-                </EnglishPanel>
-                {redirectPath && !canRedirect && <p className="ps-notice" role="alert">{t("This article is unavailable as a redirect destination. Choose a published article from the 404 report.")}</p>}
-              </div>
-            </div>
-          </details>
-        </div>}
-        {!fieldAccess.hidden && <details className="ps-metabox ps-panel ps-field-data-box"><summary>{t("Custom field values JSON")}</summary>
-          {rawFieldsReadOnly && schema && <p className="ps-muted">{t("Custom field JSON is read-only for your role.")}</p>}
-          <textarea form="article-draft-form" lang={draft.locale || undefined} aria-label={t("Custom field values JSON")} className="ps-code" value={draft.values}
-            onChange={event => set("values", event.target.value)} readOnly={rawFieldsReadOnly} disabled={!session.can_edit || locked} />
-        </details>}
+        {advancedBoxes.length > 0 && <PostBoxColumn boxes={advancedBoxes} state={boxes} labels={labels.postBox} label={e("Boxes under the editor")}
+          className="ps-editor-metaboxes"/>}
       </div>
     </div>
   </section>;

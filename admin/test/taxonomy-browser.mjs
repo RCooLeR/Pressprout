@@ -10,9 +10,10 @@ test("taxonomy picker preserves assignments, creates persisted terms and support
   const {outputFiles} = await build({bundle:true,platform:"browser",format:"esm",write:false,jsx:"automatic",stdin:{
     resolveDir:fileURLToPath(new URL("../src/",import.meta.url)),loader:"tsx",contents:`
       import {useState} from 'react'; import {createRoot} from 'react-dom/client';
-      import {TaxonomySelector} from './taxonomy';
-      function App() {const [value,setValue]=useState('other,unloaded'); return <><TaxonomySelector locale="en" value={value}
-        disabled={false} canCreate={!location.search.includes('readonly')} kind={location.search.includes('single') ? 'tag' : undefined} change={setValue}/><output>{value}</output></>}
+      import {CategoryBox, TagBox, TaxonomySelector} from './taxonomy';
+      function App() {const [value,setValue]=useState('other,unloaded');
+        const props={locale:"en",value,disabled:false,canCreate:!location.search.includes('readonly'),change:setValue};
+        return <>{location.search.includes('single') ? <TaxonomySelector {...props} kind="tag"/> : <><CategoryBox {...props}/><TagBox {...props}/></>}<output>{value}</output></>}
       createRoot(document.getElementById('root')).render(<App/>);`}});
   const {outputFiles:styles} = await build({absWorkingDir:fileURLToPath(new URL("../",import.meta.url)),entryPoints:["styles/desk.scss"],plugins:[deskSassPlugin()],bundle:true,write:false,external:["/admin/*"]});
   const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
@@ -85,7 +86,7 @@ test("taxonomy picker preserves assignments, creates persisted terms and support
     await tags.getByRole("button",{name:"Remove tag: Tea, cake",exact:true}).waitFor();
     assert.equal(writes.length,beforeComma,"suggestions preserve existing names containing commas");
     await page.setViewportSize({width:360,height:844});
-    assert.equal(await page.locator(".ps-article-taxonomies > details[open]").count(),2);
+    assert.equal(await page.locator(".ps-taxonomy-selector").count(),2);
     assert.equal(await tags.getByLabel("Tag name",{exact:true}).isVisible(),true);
     assert.equal(await page.getByRole("checkbox",{name:"News",exact:true}).isChecked(),true);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
@@ -119,9 +120,9 @@ test("article sidebar groups localized terms and featured image selection, searc
   const [script,styles]=await Promise.all([
     build({bundle:true,platform:"browser",format:"esm",write:false,jsx:"automatic",stdin:{resolveDir:root+"src/",loader:"tsx",contents:`
       import {useState} from 'react'; import {createRoot} from 'react-dom/client';
-      import {DeskLanguageProvider} from './desk-language'; import {TaxonomySelector} from './taxonomy'; import {ReferencePicker} from './reference-picker';
+      import {DeskLanguageProvider} from './desk-language'; import {CategoryBox, TagBox} from './taxonomy'; import {ReferencePicker} from './reference-picker';
       const media={version_id:'11111111-1111-4111-8111-111111111111',file_id:'22222222-2222-4222-8222-222222222222',name:'garden-photography-with-a-long-filename.jpg',bytes:1024,detected_type:'image/jpeg',editorial:true};
-      function App(){const [value,setValue]=useState('');const [terms,setTerms]=useState('');return <DeskLanguageProvider><aside className="ps-document-sidebar" style={{width:'300px',maxWidth:'calc(100vw - 24px)',margin:12}}><TaxonomySelector locale={location.search.includes('uk')?'uk':'en'} value={terms} disabled={false} canCreate change={setTerms}/><section className="ps-featured-box"><ReferencePicker imagePreview kind="image" label="Featured image" value={value} summary={value?{id:value,label:media.name,media}:undefined} disabled={false} autoOpen={false} loading={false} loadFailed={false} onChange={v=>setValue(v??'')}/></section><output>{value}</output></aside></DeskLanguageProvider>}
+      function App(){const [value,setValue]=useState('');const [terms,setTerms]=useState('');return <DeskLanguageProvider><aside className="ps-document-sidebar" style={{width:'300px',maxWidth:'calc(100vw - 24px)',margin:12}}><CategoryBox locale={location.search.includes('uk')?'uk':'en'} value={terms} disabled={false} canCreate change={setTerms}/><TagBox locale={location.search.includes('uk')?'uk':'en'} value={terms} disabled={false} canCreate change={setTerms}/><section className="ps-featured-box"><ReferencePicker imagePreview kind="image" label="Featured image" value={value} summary={value?{id:value,label:media.name,media}:undefined} disabled={false} autoOpen={false} loading={false} loadFailed={false} onChange={v=>setValue(v??'')}/></section><output>{value}</output></aside></DeskLanguageProvider>}
       createRoot(document.getElementById('root')).render(<App/>);`}}),
     build({absWorkingDir:root,entryPoints:["styles/desk.scss"],plugins:[deskSassPlugin()],bundle:true,write:false,external:["/admin/*"]}),
   ]);

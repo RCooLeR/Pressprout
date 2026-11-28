@@ -97,7 +97,8 @@ test("a saved article analyzes primary and related focus groups separately and r
     await page.getByRole("textbox",{name:"Текст матеріалу",exact:true}).fill(original);
     assert.equal(await translatedAnalysis.locator("q").count(),0);
     await page.getByRole("combobox",{name:"Мова інтерфейсу",exact:true}).selectOption("en");
-    assert.deepEqual(reads, []);
+    // The SEO checks count the primary phrase, so the editor reads the phrases with the article.
+    assert.deepEqual(reads, [true]);
     await page.getByText("SEO focus phrases", {exact:true}).click();
     await field("Primary phrase").waitFor();
     assert.equal(await field("Primary phrase").inputValue(), "м’яка вода");

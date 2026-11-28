@@ -31,11 +31,11 @@ export function articleHref(id: string) {
   return deskHref(id.startsWith("new:") ? `${articlesPath}/new` : `${articlesPath}/${encodeURIComponent(id)}`);
 }
 
-interface PendingOpen {id: string; source: Article | null; redirectPath: string; from: string}
+interface PendingOpen {id: string; source: Article | null; locale?: string; redirectPath: string; from: string}
 
 export interface ArticleDesk extends DeskArticles {
-  /** Starts a new draft that translates the given article. */
-  translate: (source: Article) => void;
+  /** Starts a new draft that translates the given article, into the given language when known. */
+  translate: (source: Article, locale?: string) => void;
   /** Moves within the article desk that keep the open draft on screen need no leave prompt. */
   keepsWork: (to: DeskLocation) => boolean;
   view: ArticleDeskView;
@@ -53,6 +53,8 @@ interface ArticleDeskView {
   openReview: boolean;
   openQuality: boolean;
   translationSource: Article | null;
+  /** The language the new translation starts in. */
+  translationLocale?: string;
   canCreate: boolean;
   /** Increases whenever an article was saved, moved or restored. */
   listRevision: number;
@@ -89,6 +91,7 @@ export function useArticleDesk({session, types, reloadTypes, location, screen, s
   const [openReview, setOpenReview] = useState(false);
   const [openQuality, setOpenQuality] = useState(false);
   const [translationSource, setTranslationSource] = useState<Article | null>(null);
+  const [translationLocale, setTranslationLocale] = useState<string>();
   const [trashRevision, setTrashRevision] = useState(0);
   const nextDraft = useRef(0);
   const pendingOpen = useRef<PendingOpen | null>(null);
@@ -142,6 +145,7 @@ export function useArticleDesk({session, types, reloadTypes, location, screen, s
         setOpenReview(from === "reviews");
         setOpenQuality(from === "quality");
         setTranslationSource(opening?.id === wanted ? opening.source : null);
+        setTranslationLocale(opening?.id === wanted ? opening.locale : undefined);
         setTarget(wanted);
       }
     }
@@ -165,8 +169,8 @@ export function useArticleDesk({session, types, reloadTypes, location, screen, s
     return () => { active = false; };
   }, [target, onArticles, articleAttempt]);
 
-  const open = (id: string, options: {redirectPath?: string; source?: Article | null} = {}) => {
-    pendingOpen.current = {id, source: options.source ?? null, redirectPath: options.redirectPath ?? "", from: screenID.current};
+  const open = (id: string, options: {redirectPath?: string; source?: Article | null; locale?: string} = {}) => {
+    pendingOpen.current = {id, source: options.source ?? null, locale: options.locale, redirectPath: options.redirectPath ?? "", from: screenID.current};
     if (!navigate(articleHref(id))) pendingOpen.current = null;
   };
   const newDraft = () => `new:${++nextDraft.current}`;
@@ -198,14 +202,14 @@ export function useArticleDesk({session, types, reloadTypes, location, screen, s
   return {
     open,
     create,
-    translate: source => open(newDraft(), {source}),
+    translate: (source, locale) => open(newDraft(), {source, locale}),
     changed,
     trashRevision,
     keepsWork,
     view: {
       session, types,
       libraryVisible: !routeTarget || !target, target, article, articleProblem, notice, redirectPath, openReview, openQuality,
-      translationSource, canCreate, listRevision,
+      translationSource, translationLocale, canCreate, listRevision,
       consumeQuiet: () => {
         const quiet = quietBrowse.current;
         quietBrowse.current = false;
@@ -254,7 +258,8 @@ export function ArticlesScreen() {
             onDirty={view.setDirty} onBrowse={view.browse}
             onNew={desk.create} redirectPath={view.redirectPath} onFinishRedirect={view.finishRedirect}
             openReview={view.openReview} openQuality={view.openQuality} translationSource={view.translationSource}
-            onOpen={id => desk.open(id)} onTranslate={source => desk.translate(source)} />}
+            translationLocale={view.translationLocale}
+            onOpen={id => desk.open(id)} onTranslate={(source, locale) => desk.translate(source, locale)} />}
       </div>}
     </main>
   </>;
