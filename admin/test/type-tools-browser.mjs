@@ -13,10 +13,11 @@ test("type registration and schema review preserve form state across language sw
         import {createRoot} from "react-dom/client";
         import {useState} from "react";
         import {DeskLanguageProvider, DeskLanguageSelect} from "./desk-language";
-        import {TypeTools} from "./type-tools";
+        import {TypeRegistration, TypeTools} from "./type-tools";
         function Harness() {
           const [selected, setSelected] = useState("");
           return <DeskLanguageProvider><DeskLanguageSelect />
+            <TypeRegistration disabled={false} onCreated={schema => setSelected(schema.definition.type_id)} />
             <TypeTools selected={selected} disabled={false} onApplied={schema => setSelected(schema.definition.type_id)} />
           </DeskLanguageProvider>;
         }
@@ -83,7 +84,6 @@ test("type registration and schema review preserve form state across language sw
     const text = label => page.getByText(label,{exact:true});
     const button = name => page.getByRole("button",{name,exact:true});
     await page.goto(origin);
-    await text("Зареєструвати тип вмісту").click();
     await field("Назва типу").fill("My authored type");
     await field("Простір імен").fill("testing");
     await field("Ключ типу").fill("record");

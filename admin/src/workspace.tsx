@@ -129,7 +129,7 @@ export function Workspace({session, close}: {session: Session; close: (message?:
   };
 
   const menu = buildDeskMenu(deskFeatures, deskMenuSections, session, {screen: screen?.id, href: location.href},
-    {canCreate: !!articles.create});
+    {canCreate: !!articles.create, types});
   const sections: AdminMenuSection[] = menu.map(section => {
     // A section with one entry of the same name is a single link, like Users or Downloads.
     const single = section.items.length === 1 && section.items[0].label.key === section.label.key;

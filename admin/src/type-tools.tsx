@@ -28,31 +28,66 @@ const explanations: Readonly<Record<string, TypeToolsMessage>> = {
   schema_update_pending: "A different schema update is already in progress.",
 };
 
-function importProblem(error: unknown) {
+type ToolsProblem = {detail: string; status?: number};
+
+function importProblem(error: unknown): ToolsProblem {
   return {detail: errorText(error), status: error instanceof APIError ? error.status : undefined};
 }
 
-export function TypeTools({selected, disabled, onApplied}: {selected: string; disabled: boolean; onApplied: (schema: TypeSchema) => void;}) {
+function ProblemNotice({problem}: {problem?: ToolsProblem}) {
   const {locale} = useDeskLanguage();
   const t = useMessages(typeToolsMessages);
+  if (!problem) return null;
+  return <p className="ps-notice" role="alert">
+    {isTypeToolsMessage(problem.detail) ? t(problem.detail) : <>
+      {locale === "uk" && problem.status !== undefined && <>{t("API error ({status}).", {status: problem.status})} </>}
+      <span lang="en">{problem.detail}</span>
+    </>}
+  </p>;
+}
+
+/** Registers a content type by label, namespace and key; the namespace and key are its identity. */
+export function TypeRegistration({disabled, onCreated}: {disabled: boolean; onCreated: (schema: TypeSchema) => void}) {
+  const t = useMessages(typeToolsMessages);
   const [identity, setIdentity] = useState(() => ({type_id: newID(), label: "", namespace: "site", key: ""}));
-  const [source, setSource] = useState<SchemaExport | null>(null);
-  const [destination, setDestination] = useState("");
-  const [plan, setPlan] = useState<SchemaPlan | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<TypeToolsMessage | "">("");
-  const [problem, setProblem] = useState<ReturnType<typeof importProblem>>();
+  const [problem, setProblem] = useState<ToolsProblem>();
 
   const register = async (event: FormEvent) => {
     event.preventDefault(); setBusy(true); setProblem(undefined); setNotice("");
     try {
       const result = await api<TypeSchema>("/types", "POST", {...identity, fields: []});
-      onApplied(result);
       setIdentity({type_id: newID(), label: "", namespace: "site", key: ""});
       setNotice("Content type created.");
+      onCreated(result);
     } catch (error) { setProblem(importProblem(error)); }
     finally { setBusy(false); }
   };
+
+  return <div className="ps-panel ps-type-tools">
+    <ProblemNotice problem={problem}/>
+    {notice && <p className="ps-notice ps-success" role="status">{t(notice)}</p>}
+    <form onSubmit={event => void register(event)}>
+      <div className="ps-form-row">
+        <label>{t("Type label")}<input value={identity.label} required maxLength={255} disabled={busy || disabled} onChange={event => setIdentity({...identity, label: event.target.value})} /></label>
+        <label>{t("Namespace")}<input value={identity.namespace} required maxLength={64} disabled={busy || disabled} onChange={event => setIdentity({...identity, namespace: event.target.value})} /></label>
+        <label>{t("Type key")}<input value={identity.key} required maxLength={64} disabled={busy || disabled} onChange={event => setIdentity({...identity, key: event.target.value})} /></label>
+      </div>
+      <div className="ps-actions"><button type="submit" className="ps-primary" disabled={busy || disabled}>{t("Create type")}</button></div>
+    </form>
+  </div>;
+}
+
+/** Exports a type's schema and imports a schema export after a reviewed preview. */
+export function TypeTools({selected, disabled, onApplied}: {selected: string; disabled: boolean; onApplied: (schema: TypeSchema) => void;}) {
+  const t = useMessages(typeToolsMessages);
+  const [source, setSource] = useState<SchemaExport | null>(null);
+  const [destination, setDestination] = useState("");
+  const [plan, setPlan] = useState<SchemaPlan | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<TypeToolsMessage | "">("");
+  const [problem, setProblem] = useState<ToolsProblem>();
 
   const read = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -107,24 +142,8 @@ export function TypeTools({selected, disabled, onApplied}: {selected: string; di
     <div className="ps-actions">
       {selected && <a href={`/api/v1/types/${encodeURIComponent(selected)}/export`}>{t("Export active schema")}</a>}
     </div>
-    {problem && <p className="ps-notice" role="alert">
-      {isTypeToolsMessage(problem.detail) ? t(problem.detail) : <>
-        {locale === "uk" && problem.status !== undefined && <>{t("API error ({status}).", {status: problem.status})} </>}
-        <span lang="en">{problem.detail}</span>
-      </>}
-    </p>}
+    <ProblemNotice problem={problem}/>
     {notice && <p className="ps-notice ps-success" role="status">{t(notice)}</p>}
-    <details>
-      <summary>{t("Register a content type")}</summary>
-      <form onSubmit={event => void register(event)}>
-        <div className="ps-form-row">
-          <label>{t("Type label")}<input value={identity.label} required maxLength={255} disabled={busy || disabled} onChange={event => setIdentity({...identity, label: event.target.value})} /></label>
-          <label>{t("Namespace")}<input value={identity.namespace} required maxLength={64} disabled={busy || disabled} onChange={event => setIdentity({...identity, namespace: event.target.value})} /></label>
-          <label>{t("Type key")}<input value={identity.key} required maxLength={64} disabled={busy || disabled} onChange={event => setIdentity({...identity, key: event.target.value})} /></label>
-        </div>
-        <div className="ps-actions"><button type="submit" disabled={busy || disabled}>{t("Create type")}</button></div>
-      </form>
-    </details>
     <details>
       <summary>{t("Import a schema")}</summary>
       <form onSubmit={event => void review(event)}>

@@ -365,6 +365,10 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.mux.HandleFunc("GET /api/v1/types/{id}", api.auth(api.schema))
 	api.mux.HandleFunc("GET /api/v1/types/{id}/module-fields", api.auth(api.moduleFields))
 	api.mux.HandleFunc("PUT /api/v1/types/{id}", api.auth(api.schema))
+	api.mux.HandleFunc("GET /api/v1/types/{id}/settings", api.auth(api.typeSettings))
+	api.mux.HandleFunc("PUT /api/v1/types/{id}/settings", api.auth(api.typeSettings))
+	api.mux.HandleFunc("GET /api/v1/field-groups/{location}/{key}", api.auth(api.fieldGroup))
+	api.mux.HandleFunc("PUT /api/v1/field-groups/{location}/{key}", api.auth(api.fieldGroup))
 	return api, nil
 }
 

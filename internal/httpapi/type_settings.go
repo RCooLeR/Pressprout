@@ -1,0 +1,58 @@
+package httpapi
+
+import (
+	"errors"
+	"net/http"
+	"strings"
+
+	"github.com/google/uuid"
+
+	"pressprout/internal/access"
+	"pressprout/internal/storage"
+)
+
+// typeSettings reads and replaces a type's desk presentation: plural and menu labels, the
+// admin menu section and the editor boxes it supports. Only site operators manage types.
+func (a *API) typeSettings(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	if !p.Allows(access.Operate, "", uuid.Nil) {
+		problem(w, http.StatusForbidden, "forbidden", "Content type settings require an administrator.")
+		return
+	}
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	ctx := r.Context()
+	var status storage.TypeSettingsStatus
+	var err error
+	if r.Method == http.MethodPut {
+		expected, ok := requiredVersion(w, r, 0, "type settings")
+		if !ok {
+			return
+		}
+		var settings storage.TypeSettings
+		if !decode(w, r, &settings, 16<<10) {
+			return
+		}
+		if err := storage.ValidateTypeSettings(settings); err != nil {
+			problem(w, http.StatusUnprocessableEntity, "invalid", strings.TrimPrefix(err.Error(), storage.ErrInvalid.Error()+": "))
+			return
+		}
+		status, err = a.store.SaveTypeSettings(ctx, a.siteID, id, expected, settings)
+		if errors.Is(err, storage.ErrConflict) {
+			if current, readErr := a.store.TypeSettings(ctx, a.siteID, id); readErr == nil {
+				w.Header().Set("ETag", versionTag(current.Version))
+			}
+			problem(w, http.StatusPreconditionFailed, "stale", "These type settings have changed. Reload them before saving again.")
+			return
+		}
+	} else {
+		status, err = a.store.TypeSettings(ctx, a.siteID, id)
+	}
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	w.Header().Set("ETag", versionTag(status.Version))
+	writeJSON(w, http.StatusOK, status)
+}
