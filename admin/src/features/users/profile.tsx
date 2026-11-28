@@ -6,18 +6,21 @@ import {useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import {ProfileAuthenticator} from "./profile-authenticator";
 import {ProfileLinkedSignIn} from "./profile-linked-sign-in";
+import type {LinkOutcome} from "./profile-linked-sign-in";
 import {ProfilePassword} from "./profile-password";
+import {ProfileRecoveryEmail} from "./profile-recovery-email";
 import {ProfileSessions} from "./profile-sessions";
 import {useRoleLabel} from "./use-roles";
 import {usersMessages} from "./users-messages";
 
-type Section = "password" | "authenticator" | "linked" | "sessions";
+type Section = "password" | "authenticator" | "linked" | "sessions" | "recovery";
+const sections = ["password", "authenticator", "linked", "sessions", "recovery"] as const;
 const noCustomRoles: never[] = [];
 
 // Profile: the signed-in account's own settings, for every role. Each part saves on its own; a
 // change to how the account signs in ends every session and returns to sign-in with a notice.
-export function Profile({session, onDirty, onBusy, close}: {
-  session: Session; onDirty: (dirty: boolean) => void; onBusy: (busy: boolean) => void;
+export function Profile({session, linkOutcome, onDirty, onBusy, close}: {
+  session: Session; linkOutcome: LinkOutcome; onDirty: (dirty: boolean) => void; onBusy: (busy: boolean) => void;
   close: (message?: string, notice?: string) => void;
 }) {
   const t = useMessages(usersMessages);
@@ -30,9 +33,9 @@ export function Profile({session, onDirty, onBusy, close}: {
   const anyBusy = Object.values(busy).some(Boolean);
   useEffect(() => { onDirty(anyDirty); return () => onDirty(false); }, [anyDirty, onDirty]);
   useEffect(() => { onBusy(anyBusy); return () => onBusy(false); }, [anyBusy, onBusy]);
-  const dirtyFor = useMemo(() => Object.fromEntries((["password", "authenticator", "linked", "sessions"] as const).map(section =>
+  const dirtyFor = useMemo(() => Object.fromEntries(sections.map(section =>
     [section, (value: boolean) => setDirty(previous => previous[section] === value ? previous : {...previous, [section]: value})])) as Record<Section, (value: boolean) => void>, []);
-  const busyFor = useMemo(() => Object.fromEntries((["password", "authenticator", "linked", "sessions"] as const).map(section =>
+  const busyFor = useMemo(() => Object.fromEntries(sections.map(section =>
     [section, (value: boolean) => setBusy(previous => previous[section] === value ? previous : {...previous, [section]: value})])) as Record<Section, (value: boolean) => void>, []);
   const mayLeave = useCallback(() => !anyDirty || window.confirm(t("Leave this page without saving your changes?")), [anyDirty, t]);
   const scope = [roleLabel(session.role), session.locale || t("All languages"), session.content_id ? t("one article") : t("All articles")].join(" · ");
@@ -62,6 +65,7 @@ export function Profile({session, onDirty, onBusy, close}: {
     <ProfilePassword onDirty={dirtyFor.password} onBusy={busyFor.password} close={close}/>
     <ProfileAuthenticator mayLeave={mayLeave} onDirty={dirtyFor.authenticator} onBusy={busyFor.authenticator} close={close}/>
     <ProfileSessions onBusy={busyFor.sessions} onNotice={setNotice} close={close}/>
-    <ProfileLinkedSignIn onDirty={dirtyFor.linked} onBusy={busyFor.linked} close={close}/>
+    <ProfileLinkedSignIn outcome={linkOutcome} onDirty={dirtyFor.linked} onBusy={busyFor.linked} close={close}/>
+    <ProfileRecoveryEmail onDirty={dirtyFor.recovery} onBusy={busyFor.recovery} close={close}/>
   </main>;
 }

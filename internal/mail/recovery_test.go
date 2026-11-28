@@ -49,6 +49,34 @@ func TestRecoveryMailEncryption(t *testing.T) {
 	}
 }
 
+func TestRecoveryEmailConfirmationIsSealedForItsAction(t *testing.T) {
+	key := fixtureRecoveryKey(t, "a5")
+	intent := storage.MailIntent{SiteID: uuid.New(), Action: RecoveryEmailAction, From: "sender@example.test", To: "new@example.test"}
+	const body = "Confirm link with test-only secret"
+	var err error
+	intent.Body, err = key.SealFor(RecoveryEmailAction, intent.SiteID, intent.From, intent.To, body)
+	if err != nil || strings.Contains(intent.Body, body) {
+		t.Fatal("expected a sealed confirmation mail")
+	}
+	if got, result := deliveryBody(intent, key); got != body || result != (outcome{}) {
+		t.Fatalf("worker could not open the confirmation: %q %+v", got, result)
+	}
+	// A confirmation cannot be replayed as a password reset, or the reverse.
+	replayed := intent
+	replayed.Action = RecoveryAction
+	if got, err := key.open(replayed); err == nil || got != "" {
+		t.Fatal("opened a confirmation envelope as a password reset")
+	}
+	if _, err := key.SealFor("account.password_changed", intent.SiteID, intent.From, intent.To, body); err == nil {
+		t.Fatal("sealed a body for an action the worker does not open")
+	}
+	plain := intent
+	plain.Action = "account.password_changed"
+	if _, result := deliveryBody(plain, key); result.code != "recovery_envelope_mismatch" {
+		t.Fatalf("a sealed body under another action was delivered: %+v", result)
+	}
+}
+
 func TestRecoveryMailRejectsBeforeDialing(t *testing.T) {
 	key := fixtureRecoveryKey(t, "a5")
 	intent := storage.MailIntent{SiteID: uuid.New(), Action: RecoveryAction, From: "sender@example.test", To: "recipient@example.test"}

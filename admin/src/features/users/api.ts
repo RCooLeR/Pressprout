@@ -51,6 +51,31 @@ export const readAuthenticator = (signal?: AbortSignal) => api<AuthenticatorStat
 export const disableAuthenticator = (password: string, code: string) => api<null>("/session/authenticator", "DELETE", {password, code});
 export const readFederation = (signal?: AbortSignal) => api<AccountFederation>("/session/federation", "GET", undefined, undefined, signal);
 export const unlinkFederation = (password: string) => api<null>("/session/federation", "DELETE", {password});
+/** Starts linking an identity: the browser then opens the provider's address. */
+export const startFederationLink = (password: string, provider?: string) =>
+  api<{authorization_url: string}>("/session/federation/link", "POST", provider ? {password, provider} : {password});
+
+export interface RecoveryEmailStatus {available: boolean; email?: string; pending?: {email: string; expires_at: string};}
+export const readRecoveryEmail = (signal?: AbortSignal) => api<RecoveryEmailStatus>("/session/recovery-email", "GET", undefined, undefined, signal);
+export const requestRecoveryEmail = (password: string, email: string, acceptLanguage: string) =>
+  api<{pending: {email: string; expires_at: string}}>("/session/recovery-email", "PUT", {password, email}, undefined, undefined, {acceptLanguage});
+export const removeRecoveryEmail = (password: string) => api<null>("/session/recovery-email", "DELETE", {password});
+
+export interface RoleChange extends CustomRole {signed_out: number;}
+export const createRole = (input: {id: string; label: string; capabilities: string[]}) => api<CustomRole>("/users/roles", "POST", input);
+export const updateRole = (role: CustomRole, input: {label: string; capabilities: string[]}) =>
+  api<RoleChange>("/roles/" + encodeURIComponent(role.id), "PUT", input, role.version);
+export const deleteRole = (role: CustomRole) => api<null>("/roles/" + encodeURIComponent(role.id), "DELETE", undefined, role.version);
+
+export interface AccountActivity {
+  id: string; action: string; created_at: string;
+  actor_id?: string; actor_username?: string; user_id?: string; username?: string; role_id?: string;
+  details: {label?: string; capabilities?: string[]; previous_label?: string; previous_capabilities?: string[]; signed_out?: number; notified?: boolean};
+}
+export const listActivity = (filter: {user?: string; kind?: "role" | "account"; before?: string; limit?: number}, signal?: AbortSignal) =>
+  api<Page<AccountActivity>>("/users/activity" + query({limit: 25, ...filter}), "GET", undefined, undefined, signal);
+export const resetAuthenticator = (user: ManagedUser, password: string, code: string, acceptLanguage: string) =>
+  api<{notified: boolean}>("/users/" + encodeURIComponent(user.user_id) + "/authenticator", "DELETE", {password, code}, undefined, undefined, {acceptLanguage});
 
 /** The problem type a failed request carries, such as "password-check". */
 export function problemType(error: unknown): string {

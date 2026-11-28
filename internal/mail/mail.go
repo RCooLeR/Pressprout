@@ -103,9 +103,18 @@ func (s *SMTP) deliverClaim(ctx context.Context, store *storage.Store, claim sto
 func deliverMail(ctx context.Context, store *storage.Store, claim storage.MailClaim,
 	send func(context.Context, storage.MailClaim, func(context.Context) error) (outcome, error),
 ) (storage.MailStatus, error) {
-	isRecovery := claim.Intent.Action == RecoveryAction
+	// A sealed link is delivered only while it can still be used: a newer
+	// request, a credential change or expiry makes the queued message obsolete.
+	var mailCurrent func(context.Context, uuid.UUID, uuid.UUID) (bool, error)
+	switch claim.Intent.Action {
+	case RecoveryAction:
+		mailCurrent = store.PasswordResetMailCurrent
+	case RecoveryEmailAction:
+		mailCurrent = store.RecoveryEmailMailCurrent
+	}
+	isRecovery := mailCurrent != nil
 	if isRecovery {
-		current, err := store.PasswordResetMailCurrent(ctx, claim.Intent.SiteID, claim.ID)
+		current, err := mailCurrent(ctx, claim.Intent.SiteID, claim.ID)
 		if err != nil {
 			return storage.MailStatus{}, err
 		}
@@ -115,7 +124,7 @@ func deliverMail(ctx context.Context, store *storage.Store, claim storage.MailCl
 	}
 	result, err := send(ctx, claim, func(ctx context.Context) error {
 		if isRecovery {
-			current, err := store.PasswordResetMailCurrent(ctx, claim.Intent.SiteID, claim.ID)
+			current, err := mailCurrent(ctx, claim.Intent.SiteID, claim.ID)
 			if err != nil {
 				return err
 			}
@@ -279,7 +288,7 @@ func deliveryMessageID(claim storage.MailClaim) string {
 }
 
 func deliveryBody(intent storage.MailIntent, key *RecoveryKey) (string, outcome) {
-	if intent.Action == RecoveryAction {
+	if sealedAction(intent.Action) {
 		body, err := key.open(intent)
 		if err != nil {
 			return "", outcome{"transient", "recovery_key_unavailable"}

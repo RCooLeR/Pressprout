@@ -5,6 +5,10 @@ import {UserEdit} from "./user-edit";
 import {UserNew} from "./user-new";
 import {UsersList} from "./users-list";
 import {usersMessages} from "./users-messages";
+import type {LinkOutcome} from "./profile-linked-sign-in";
+
+// A provider link that failed comes back to the profile with ?link=failed or ?link=taken.
+const linkOutcome = (value: string | null): LinkOutcome => value === "failed" || value === "taken" ? value : "";
 
 // Users and roles, in the WordPress users screens' layout: All users with role views, Add user,
 // Edit user with the grant and its history, Roles, and every reader's own Profile. The server
@@ -20,9 +24,10 @@ export const usersFeature = defineDeskFeature({
     {id: "user-new", path: "users/new", title: deskMessage(usersMessages, "Add user"), visible: session => session.can_operate,
       render: ({setDirty, setBusy, close}) => <UserNew onDirty={setDirty} onBusy={setBusy} close={close}/>},
     {id: "user-roles", path: "users/roles", title: deskMessage(usersMessages, "Roles"), visible: session => session.can_operate,
-      render: ({session, close}) => <RolesScreen session={session} close={close}/>},
+      render: ({session, setDirty, setBusy, close}) => <RolesScreen session={session} onDirty={setDirty} onBusy={setBusy} close={close}/>},
     {id: "profile", path: "profile", title: deskMessage(usersMessages, "Profile"), visible: () => true,
-      render: ({session, setDirty, setBusy, close}) => <Profile session={session} onDirty={setDirty} onBusy={setBusy} close={close}/>},
+      render: ({session, location, setDirty, setBusy, close}) => <Profile session={session} linkOutcome={linkOutcome(location.query.get("link"))}
+        onDirty={setDirty} onBusy={setBusy} close={close}/>},
   ],
   menu: [
     {section: "users", screen: "users", label: deskMessage(usersMessages, "All users"), order: 10},

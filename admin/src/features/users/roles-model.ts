@@ -48,6 +48,50 @@ export function bulkGrant(current: Grant, role: string): Grant | undefined {
   return grantProblem(next) ? undefined : next;
 }
 
+/**
+ * The capabilities a custom role can carry, in the matrix's order. "Manage users and settings"
+ * (site.operate) is never one of them: it stays with built-in Administrators, so no role edit can
+ * take away the ability to manage users.
+ */
+export const customCapabilities = ["content.read_draft", "content.preview", "content.edit", "content.publish",
+  "discussion.moderate", "forms.review", "site.manage_themes"] as const;
+export const isCustomCapability = (capability: string) => (customCapabilities as readonly string[]).includes(capability);
+export const readDrafts = "content.read_draft";
+
+/** A capability set as the server takes it: custom capabilities only, in matrix order, with Read drafts whenever another is chosen. */
+export function roleCapabilities(selected: readonly string[]): string[] {
+  const chosen = new Set(selected.filter(isCustomCapability));
+  if (chosen.size) chosen.add(readDrafts);
+  return customCapabilities.filter(capability => chosen.has(capability));
+}
+
+/** Turns one capability on or off. Read drafts can only go once nothing else needs it. */
+export function toggleCapability(selected: readonly string[], capability: string, on: boolean): string[] {
+  if (!isCustomCapability(capability)) return roleCapabilities(selected);
+  if (!on && capability === readDrafts && selected.some(other => other !== readDrafts && isCustomCapability(other))) return roleCapabilities(selected);
+  return roleCapabilities(on ? [...selected, capability] : selected.filter(other => other !== capability));
+}
+
+export function sameCapabilities(left: readonly string[], right: readonly string[]): boolean {
+  const a = roleCapabilities(left), b = roleCapabilities(right);
+  return a.length === b.length && a.every((capability, index) => capability === b[index]);
+}
+
+const roleNamePattern = /^[a-z][a-z0-9-]{0,39}$/;
+/** The part of a custom role ID after "custom:". */
+export const validRoleName = (name: string) => roleNamePattern.test(name);
+
+/** A suggested role name from its label: lowercase Latin letters, digits and hyphens, or "" when the label has none. */
+export function roleNameFromLabel(label: string): string {
+  const latin = label.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  return latin.replace(/[^a-z0-9]+/g, "-").replace(/^[^a-z]+/, "").slice(0, 40).replace(/-+$/, "");
+}
+
+/** A label the server accepts: 1 to 128 bytes, no surrounding spaces. */
+export function roleLabelUsable(label: string): boolean {
+  return label.trim() === label && label !== "" && new TextEncoder().encode(label).length <= 128;
+}
+
 const usernamePattern = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/;
 export const validUsername = (value: string) => usernamePattern.test(value);
 
