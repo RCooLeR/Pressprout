@@ -5,7 +5,9 @@ import {ReferencePicker, referenceID, useReferenceSummaries} from "./reference-p
 import {newID} from "./blocks";
 import {fieldSections, FieldTabs, isFirstInvalidControl} from "./field-tabs";
 import {RichHTMLField} from "./rich-html-field";
+import {CodeField} from "./code-field";
 import {ColorField} from "./color-field";
+import {InstantField} from "./instant-field";
 import {useDeskLanguage, useMessages} from "./desk-language";
 import {fieldCount, fieldMessages, fieldNoun, fillFieldMessage} from "./custom-field-messages";
 import {fieldRoot as root, parseFieldValues, protectedValues} from "./field-permissions";
@@ -328,10 +330,13 @@ export function FieldsEditor({fields, restricted, restrictedStructure, reference
       required={!!f.required} disabled={disabled} update={change}/>;
     if (f.kind === "text" && f.text_editor === "html_source") return <RichHTMLField key={referenceScope}
       label={label} source={String(v[key] ?? "")} locale={locale} disabled={disabled} onChange={change} />;
+    if (f.kind === "text" && f.text_editor === "code") return <label>{label}
+      <CodeField label={label} value={String(v[key] ?? "")} locale={locale} disabled={disabled} onChange={change}/></label>;
     if (f.kind === "text" && f.text_editor) return <label>{label}
       <textarea lang={locale || undefined} className={f.text_editor==="textarea" ? undefined : "ps-code"} rows={5} disabled={disabled}
         value={String(v[key] ?? "")} onChange={event=>change(event.target.value)}/></label>;
     if (f.kind === "boolean") return <label className="ps-checkbox"><input type="checkbox" checked={v[key]===true} onChange={e=>change(e.target.checked)} disabled={disabled}/>{label}</label>;
+    if (f.kind === "instant") return <InstantField label={label} value={String(v[key] ?? "")} disabled={disabled} onChange={change}/>;
     return <><label>{label}<input lang={f.kind === "text" ? locale || undefined : undefined} type={f.kind==="date"?"date":"text"} value={String(v[key]??"")} disabled={disabled}
       required={f.kind!=="text"} onChange={e=>change(e.target.value)} /></label>
       {f.kind==="price" && <label>{t("Currency")}<input value={String(v.currency??"")} pattern="[A-Z]{3}" maxLength={3} required disabled={disabled}

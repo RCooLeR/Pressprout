@@ -226,14 +226,14 @@ export function SEODrafts({types, session, onOpen, onDirty, onBusy}: {
     {notice && <p role="status" className="ps-notice">{notice}</p>}
     {busy && <p role="status">Working with SEO drafts…</p>}
     <fieldset className="ps-seo-workspace" disabled={busy || sessionChanged}>
-      <form className="ps-form-row" aria-label="Filter SEO drafts" onSubmit={event => {
+      <form className="ps-lookup-form" aria-label="Filter SEO drafts" onSubmit={event => {
         event.preventDefault(); load({type: filters.type, locale: filters.locale.trim()});
       }}>
         <label>Content type<select value={filters.type} onChange={event => setFilters({...filters, type: event.target.value})}>
           <option value="">All content types</option>
           {types.map(type => <option key={type.type_id} value={type.key}>{type.label}</option>)}
         </select></label>
-        <label>Locale<input value={filters.locale} onChange={event => setFilters({...filters, locale: event.target.value})} /></label>
+        <label className="ps-locale-field">Locale<input value={filters.locale} onChange={event => setFilters({...filters, locale: event.target.value})} /></label>
         <div className="ps-actions"><button type="submit">Load drafts</button></div>
       </form>
       {rows.length > 0 && <>
@@ -253,13 +253,13 @@ export function SEODrafts({types, session, onOpen, onDirty, onBusy}: {
             <button type="button" disabled={!selectedCount || !bulkField} onClick={() => applyBulk(true)}>Clear selected override</button>
           </div>
         </fieldset>
-        <div className="ps-actions">
-          <button type="button" className="ps-primary" disabled={!ready.length} onClick={save}>Save changed drafts</button>
-          {dirty && <span>{rows.filter(hasChanges).length} drafts with unsaved changes</span>}
-        </div>
         {rows.map(row => <DraftRow key={row.base.content_id} row={row} selected={!!selection[row.base.content_id]}
           onSelect={value => setSelection(previous => ({...previous, [row.base.content_id]: value}))}
           onUpdate={update} onOpen={onOpen} />)}
+        <div className="ps-actions ps-form-footer">
+          <button type="button" className="ps-primary" disabled={!ready.length} onClick={save}>Save changed drafts</button>
+          {dirty && <span>{rows.filter(hasChanges).length} drafts with unsaved changes</span>}
+        </div>
       </>}
       {!rows.length && !problem && !busy && <p>No matching drafts.</p>}
       {next && <button type="button" onClick={() => load(applied, next)}>Load more drafts</button>}

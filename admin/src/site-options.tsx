@@ -315,13 +315,13 @@ function FieldEditions({onDirty,onBusy,scope,disabled}: EditionProps & {scope?:F
       {catalog?.next && !catalogProblem && <button type="button" disabled={catalogPending || locked}
         onClick={()=>setCatalogRequest({after:catalog.next!})}>{t("More options pages")}</button>}
     </section>
-    {!scope && <form onSubmit={event=>{event.preventDefault();if (selection && languageTag) open(selection.key,languageTag);}}>
-      <label>{t("Edition locale")}
+    {!scope && (!!catalog?.items.length || selection) && <form className="ps-lookup-form" onSubmit={event=>{event.preventDefault();if (selection && languageTag) open(selection.key,languageTag);}}>
+      <label className="ps-locale-field">{t("Edition locale")}
         <input value={language} disabled={saving} aria-invalid={!languageTag} aria-describedby={!languageTag ? langHint : undefined}
           onChange={event=>setLanguage(event.target.value)}/>
       </label>
-      {!languageTag && <p id={langHint}>{t("Enter a language tag such as en or uk.")}</p>}
       <button type="submit" disabled={!selection || !languageTag || languageTag === selection.locale || saving}>{t("Load locale")}</button>
+      {!languageTag && <p className="ps-control-note" id={langHint}>{t("Enter a language tag such as en or uk.")}</p>}
     </form>}
     {notice && <p role={notice === "Options saved." ? "status" : "alert"}>{t(notice)}</p>}
     {selection && !receipt && !notice && <p role="status">{t("Loading option values…")}</p>}

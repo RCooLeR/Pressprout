@@ -1,0 +1,327 @@
+// Content packages and reading settings.
+
+.ps-admin {
+  .ps-content-packages {
+    max-width: 92rem;
+  }
+
+  .ps-package-workspace {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    align-items: flex-start;
+  }
+
+  .ps-package-export {
+    flex: 1 1 30rem;
+    min-width: 0;
+  }
+
+  .ps-package-import {
+    flex: 1.5 1 36rem;
+    min-width: 0;
+  }
+
+  .ps-package-workspace {
+    > .ps-panel {
+      margin-block: 0;
+    }
+    h2 {
+      margin-top: 0;
+    }
+    .ps-muted {
+      max-width: 65ch;
+    }
+  }
+
+  .ps-package-selection, .ps-package-target {
+    border: 1px solid var(--ps-border);
+    border-radius: .55rem;
+    padding: 1rem;
+    margin-block: 1rem;
+    min-width: 0;
+  }
+
+  .ps-package-selection legend, .ps-package-target legend {
+    float: none;
+    width: auto;
+    max-width: 100%;
+    padding-inline: .35rem;
+    font-size: .85rem;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+  }
+
+  .ps-package-fields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .85rem 1rem;
+    align-items: flex-end;
+    > label {
+      flex: 1 1 12rem;
+      min-width: 0;
+      margin: 0;
+    }
+    > .ps-package-id {
+      flex: 2 1 22rem;
+    }
+    > .ps-package-revision {
+      flex: 0 1 8rem;
+    }
+    > .ps-package-locale {
+      flex: 0 1 8rem;
+    }
+  }
+
+  .ps-package-fields :is(input, select) {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .ps-package-selection {
+    > button {
+      margin-top: .75rem;
+    }
+  }
+
+  .ps-package-file {
+    max-width: 34rem;
+    input {
+      width: 100%;
+      min-width: 0;
+    }
+  }
+
+  .ps-package-preview {
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--ps-border);
+    overflow-wrap: anywhere;
+  }
+
+  .ps-package-outcome {
+    font-weight: 650;
+    margin-bottom: .75rem;
+  }
+
+  .ps-package-change {
+    padding-block: .75rem;
+    border-top: 1px solid var(--ps-border);
+    p {
+      margin: 0 0 .5rem;
+    }
+    label {
+      max-width: 22rem;
+    }
+  }
+
+  .ps-package-receipt {
+    margin-top: 1rem;
+    button {
+      margin: .25rem .5rem .25rem 0;
+    }
+  }
+}
+
+@media(max-width:40rem) {
+  .ps-admin {
+    .ps-package-workspace {
+      gap: 1rem;
+    }
+
+    .ps-package-selection, .ps-package-target {
+      padding: .75rem;
+    }
+
+    .ps-package-fields {
+      > .ps-package-locale {
+        flex: 1 1 8rem;
+      }
+    }
+
+    .ps-package-workspace {
+      .ps-actions button {
+        flex: 1 1 auto;
+      }
+    }
+  }
+}
+
+.ps-admin {
+  .ps-reading-form {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1.5rem;
+  }
+
+  .ps-reading :is(fieldset, legend) {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .ps-reading {
+    legend {
+      margin-bottom: .75rem;
+      font-size: 1rem;
+      font-weight: 650;
+    }
+    label:not(.ps-checkbox) {
+      display: flex;
+      flex-direction: column;
+      gap: .35rem;
+      min-width: 0;
+      font-size: .875rem;
+    }
+    input[inputmode="numeric"] {
+      inline-size: 8ch;
+      max-inline-size: 100%;
+    }
+  }
+
+  .ps-reading-global {
+    padding-block: .5rem 1.5rem;
+    border-bottom: 1px solid var(--ps-border);
+  }
+
+  .ps-reading-feeds {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem 1.25rem;
+    legend {
+      flex-basis: 100%;
+    }
+    [role="status"] {
+      flex-basis: 100%;
+    }
+  }
+
+  .ps-reading-default {
+    .ps-checkbox {
+      display: inline-flex;
+      gap: .4rem;
+      margin-inline-end: 1.25rem;
+    }
+  }
+
+  .ps-reading-locale {
+    flex: 1 1 28rem;
+    min-width: 0;
+    max-inline-size: 42rem;
+    padding: 1.25rem;
+    gap: 1.25rem;
+    background: var(--ps-paper);
+    border-color: var(--ps-border);
+    color: var(--ps-ink);
+  }
+
+  .ps-reading-profile {
+    display: flex;
+    flex-direction: column;
+    gap: .75rem;
+  }
+
+  .ps-reading-profile-field {
+    min-width: 0;
+    p {
+      margin: .3rem 0 0;
+      font-size: .8rem;
+      color: var(--ps-muted);
+    }
+  }
+
+  .ps-reading-locale {
+    &>fieldset+fieldset {
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--ps-border);
+    }
+    &>button {
+      align-self: start;
+    }
+  }
+
+  .ps-reading-locale :is(p, bdi) {
+    overflow-wrap: anywhere;
+  }
+
+  .ps-reading-locale {
+    details {
+      margin-top: .75rem;
+    }
+    details>label {
+      margin-block: .75rem;
+    }
+    details ul {
+      padding-inline-start: 1.25rem;
+    }
+    details li {
+      margin-top: .75rem;
+    }
+    details li button {
+      display: block;
+      margin-top: .35rem;
+    }
+  }
+
+  .ps-reading-add {
+    label {
+      flex: 0 1 16rem;
+    }
+  }
+}
+
+@media(max-width:575px) {
+  .ps-admin {
+    .ps-reading-locale {
+      flex-basis: 100%;
+      padding: 1rem;
+    }
+
+    .ps-reading-add {
+      label {
+        flex-basis: 100%;
+      }
+    }
+
+    .ps-reading-form {
+      &>.ps-actions {
+        align-items: stretch;
+      }
+      &>.ps-actions button {
+        flex: 1 1 auto;
+      }
+    }
+  }
+}
+
+// Keep directory editing beside the site list and before it on narrow screens.
+.ps-network-workspace {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1.5rem;
+}
+.ps-network-directory { flex: 2 1 36rem; min-inline-size: 0; }
+.ps-network-editor {
+  flex: 1 1 25rem;
+  min-inline-size: 0;
+  max-inline-size: 38rem;
+  margin: 0;
+  > fieldset { border: 0; padding: 0; margin: 0; }
+  fieldset > div:not(.ps-actions) { margin-block-end: 1rem; }
+  label { display: flex; flex-direction: column; gap: .35rem; }
+  input { inline-size: 100%; }
+}
+.ps-network-sites {
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0 0;
+  > li { padding: 1rem 0; overflow-wrap: anywhere; }
+  > li + li { border-top: 1px solid var(--ps-border); }
+  .ps-actions { flex-wrap: wrap; }
+  .ps-actions a { flex: 1 1 18rem; min-inline-size: 0; }
+}
+@media(max-width: 991px) {
+  .ps-network-editor { order: -1; max-inline-size: none; flex-basis: 100%; }
+}

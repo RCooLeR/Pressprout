@@ -2,6 +2,7 @@ import {useEffect, useId, useMemo, useRef, useState, useSyncExternalStore} from 
 import {api, errorText} from "./api";
 import type {ArticleLinkSummary, ArticleSummary, MediaVersion, ReferenceEditor} from "./api";
 import {useDeskLanguage, useMessages} from "./desk-language";
+import {MediaPreview} from "./media-preview";
 import {imagePickerMessages} from "./image-picker-messages";
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -141,13 +142,14 @@ async function searchReferences(kind: ReferenceEditor, term: string, cursor: str
 }
 
 export function ReferencePicker({kind, label, value, summary, disabled, required, autoOpen, loading, loadFailed, onChange, onCancel,
-  publishedOnly = false, articleFilter, selectedIDs, missingMessage, chooseLabel}: {
+  publishedOnly = false, articleFilter, selectedIDs, missingMessage, chooseLabel, imagePreview = false}: {
   kind: ReferenceEditor; label: string; value: string; summary?: ReferenceOption; disabled: boolean; required?: boolean; autoOpen: boolean;
   loading: boolean; loadFailed: boolean; onChange: (id?: string) => void; publishedOnly?: boolean;
   onCancel?: () => void;
   selectedIDs?: ReadonlySet<string>;
   missingMessage?: string;
   chooseLabel?: string;
+  imagePreview?: boolean;
   articleFilter?: ArticleFilter;
 }) {
   const {locale} = useDeskLanguage();
@@ -155,6 +157,7 @@ export function ReferencePicker({kind, label, value, summary, disabled, required
   const imagePicker = kind === "image";
   const searchID = useId();
   const [open, setOpen] = useState(autoOpen);
+  const [previewID, setPreviewID] = useState("");
   const [query, setQuery] = useState("");
   const [submitted, setSubmitted] = useState("");
   const [results, setResults] = useState<Results>();
@@ -244,10 +247,12 @@ export function ReferencePicker({kind, label, value, summary, disabled, required
   const unavailable = loading ? (imagePicker ? t("Loading image version…") : `Loading ${singular}…`)
     : loadFailed ? (imagePicker ? t("Could not load image version details") : `Could not load ${singular} details`)
       : imagePicker ? t("Image version unavailable") : `${capitalized} unavailable`;
-  return <div role="group" lang={imagePicker ? locale : undefined} aria-label={label}>
-    <p>{value ? selection ? optionLabel(selection)
+  return <div className="ps-reference-picker" role="group" lang={imagePicker ? locale : undefined} aria-label={label}>
+    <p className="ps-reference-selection">{value ? selection ? optionLabel(selection)
       : <>{unavailable} · <code>{value}</code></>
       : imagePicker ? t("No image version selected") : `No ${singular} selected`}</p>
+    <div className="ps-reference-actions">
+    {imagePreview && imagePicker && selection?.media && <button type="button" aria-expanded={previewID===value} onClick={() => setPreviewID(previewID===value ? "" : value)}>{t(previewID===value ? "Hide preview" : "Preview image")}</button>}
     {!disabled && !choose && <button type="button" ref={toggle} onClick={() => {
       setOpen(true);
       requestAnimationFrame(() => input.current?.focus());
@@ -256,7 +261,9 @@ export function ReferencePicker({kind, label, value, summary, disabled, required
     {!disabled && value && !required && <button type="button" onClick={() => {close(); setPicked(undefined); onChange();}}>
       {imagePicker ? t("Clear image version") : `Clear ${singular}`}
     </button>}
-    {choose && <div>
+    </div>
+    {imagePreview && imagePicker && selection?.media && previewID===value && <MediaPreview key={value} version={selection.media}/>}
+    {choose && <div className="ps-reference-search">
       <label htmlFor={searchID}>{imagePicker ? t("Search image versions") : `Search ${plural}`}</label>
       <input id={searchID} type="search" ref={input} value={query} placeholder={kind === "article" ? undefined : imagePicker ? t("Filename prefix") : "Filename prefix"}
         onChange={event => {
@@ -281,7 +288,7 @@ export function ReferencePicker({kind, label, value, summary, disabled, required
         : `Search text must be at most ${maxBytes} UTF-8 bytes.`}</p>}
       {results && (results.items.length === 0 ? <p role="status">{imagePicker
         ? t(publishedOnly ? "No matching public image versions." : "No matching image versions.")
-        : `No matching ${publishedOnly ? "public " : ""}${plural}.`}</p> : <ul>
+        : `No matching ${publishedOnly ? "public " : ""}${plural}.`}</p> : <ul className="ps-reference-results">
         {results.items.map(item => {
           const label = optionLabel(item);
           return <li key={item.id}>

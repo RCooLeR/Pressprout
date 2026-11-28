@@ -74,7 +74,9 @@ test("the Post pin follows the ordinary draft workflow and keeps other body data
     return page;
   }
   const select = async (page,title) => {
-    await page.locator(".ps-sidebar").getByText(title,{exact:true}).click();
+    const back = page.locator(".ps-editor-browse");
+    if (await back.isVisible()) await back.click();
+    await page.locator(".ps-article-library").getByText(title,{exact:true}).click();
     await page.getByRole("textbox",{name:/^Title$|^Назва$/}).waitFor();
   };
   const pin = (page,name="Pin this post") => page.getByRole("checkbox",{name,exact:true});
@@ -113,12 +115,13 @@ test("the Post pin follows the ordinary draft workflow and keeps other body data
     for (const title of ["Third-party Post","Ordinary Page","Opaque legacy"]) {
       await select(writer,title);
       assert.equal(await pin(writer).count(),0);
-      assert.equal(await button(writer,"Convert legacy text to blocks").count(),0);
+      assert.equal(await button(writer,"Convert text to blocks").count(),0);
     }
     assert.deepEqual(JSON.parse(await writer.getByLabel("Article body JSON",{exact:true}).inputValue()),opaque);
     await select(writer,"Legacy Post");
-    assert.equal(await pin(writer).count(),0);
-    await button(writer,"Convert legacy text to blocks").click();
+    await pin(writer).waitFor();
+    assert.equal(await pin(writer).count(),1);
+    assert.equal(await button(writer,"Convert text to blocks").count(),0);
     await writer.getByRole("combobox",{name:"Interface language",exact:true}).selectOption("uk");
     const localized = pin(writer,"Закріпити цей допис");
     await localized.check();
@@ -130,7 +133,7 @@ test("the Post pin follows the ordinary draft workflow and keeps other body data
     const migrated = writes.at(-1).payload.body;
     assert.equal(migrated.sticky,true);
     assert.deepEqual(migrated.blocks.map(({type,attrs})=>({type,attrs})),[
-      {type:"core.heading",attrs:{level:2,text:legacy[0].text}},
+      {type:"core.heading",attrs:{level:2,document:{type:"doc",content:[{type:"paragraph",content:[{type:"text",text:legacy[0].text}]}]}}},
       {type:"core.paragraph",attrs:{text:legacy[1].text}},
     ]);
     await writer.reload();

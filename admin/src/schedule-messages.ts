@@ -31,7 +31,7 @@ export const scheduleMessages = {
   "Withdraw at": "Час зняття з публікації",
   "Publish at": "Час публікації",
   "Applies only to the current live edition.": "Застосовується лише до поточної опублікованої версії.",
-  "Uses the path and visibility above.": "Буде використано вказані вище шлях і видимість.",
+  "Uses the path and visibility in Publish.": "Буде використано шлях і видимість із панелі публікації.",
   "Occurrence": "Момент часу",
   "End time occurrence": "Момент завершення",
   "End at (optional)": "Час завершення (необов’язково)",

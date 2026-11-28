@@ -39,9 +39,6 @@ func TestEditorialMCPArtworkContract(t *testing.T) {
 	draft, err := store.CreateDraft(ctx, CreateDraftInput{SiteID: site, TypeID: typ, OwnerID: operator, EditorID: operator,
 		Locale: "en", Title: "Artwork fixture", Body: []byte(`[]`)})
 	check(err)
-	// Provisioning uses the current schema. Seed the old connection only
-	// after reopening its v153 table shape.
-	migrateUpgradeFixture(t, ctx, engine, dsn, 153)
 	binding := func(actor uuid.UUID, session string) EditorialMCPBinding {
 		t.Helper()
 		digest := sha256.Sum256([]byte(session))
@@ -52,6 +49,9 @@ func TestEditorialMCPArtworkContract(t *testing.T) {
 	owner := binding(operator, "artwork issuing session")
 	otherTab := binding(operator, "artwork second reviewer session")
 	editorBinding := binding(editor, "artwork editor session")
+	// Create sessions through the current sign-in path before seeding the
+	// legacy connection on its v153 table shape.
+	migrateUpgradeFixture(t, ctx, engine, dsn, 153)
 	oldID, oldToken := uuid.New(), sha256.Sum256([]byte("historical token"))
 	_, err = store.db.ExecContext(ctx, store.bind(`INSERT INTO editorial_mcp_connections
 		(site_id,actor_id,content_id,connection_id,token_digest,session_digest,content_version,draft_revision,share_text,share_seo,share_media,expires_at,proposal)

@@ -56,6 +56,7 @@ export function Users({session, onDirty, onBusy, close}:{
   const listRead = useRef<AbortController>(undefined);
   const roleRead = useRef<AbortController>(undefined);
   const write = useRef<AbortController>(undefined);
+  const grantHeading = useRef<HTMLHeadingElement>(null);
   const dirty = !!selected && !!grant && (selected.role !== grant.role || (selected.locale ?? "") !== (grant.locale ?? "") ||
     (selected.content_id ?? "") !== (grant.content_id ?? ""));
   const locked = busy || fieldsBusy;
@@ -113,6 +114,7 @@ export function Users({session, onDirty, onBusy, close}:{
   }, []);
   useEffect(() => {onDirty(dirty || fieldsDirty);return () => onDirty(false);},[dirty,fieldsDirty,onDirty]);
   useEffect(() => {onBusy(locked);return () => onBusy(false);},[locked,onBusy]);
+  useEffect(() => { grantHeading.current?.focus(); }, [selected?.user_id]);
 
   const edit = (user:User) => {
     setSelected(user);
@@ -122,9 +124,13 @@ export function Users({session, onDirty, onBusy, close}:{
     setMessage("");
   };
   const select = (user:User) => {
-    if (locked || selected?.user_id === user.user_id ||
-        ((dirty || fieldsDirty) && !window.confirm(t(fieldsDirty ?
-          "Leave this account without saving your changes?" : "Leave this grant without saving your changes?")))) return;
+    if (locked) return;
+    if (selected?.user_id === user.user_id) {
+      grantHeading.current?.focus();
+      return;
+    }
+    if ((dirty || fieldsDirty) && !window.confirm(t(fieldsDirty ?
+        "Leave this account without saving your changes?" : "Leave this grant without saving your changes?"))) return;
     edit(user);
   };
   const replace = (user:User) => {
@@ -180,43 +186,47 @@ export function Users({session, onDirty, onBusy, close}:{
 
   return <main className="ps-main ps-types" id="main">
     <div className="ps-page-heading"><h1>Users</h1></div>
-    <section className="ps-panel" aria-label="Site users">
-      <form onSubmit={event=>{event.preventDefault();setAppliedPrefix(prefix);void loadUsers(prefix);}}>
-        <label>Username prefix<input autoCapitalize="none" maxLength={64} value={prefix} disabled={locked} onChange={event=>setPrefix(event.target.value)} /></label>
-        <div className="ps-actions"><button type="submit" disabled={locked}>Search users</button></div>
-      </form>
-      {listBusy && <p role="status">Loading users…</p>}
-      {listProblem && <p role="alert">{listProblem}</p>}
-      {!listBusy && !listProblem && !items.length && <p>No users found.</p>}
-      {!!items.length && <ul>{items.map(user=><li key={user.user_id}>
-        <button type="button" aria-current={selected?.user_id===user.user_id ? "true" : undefined} disabled={locked}
-          onClick={()=>select(user)}>Manage {user.username}</button> <span>{user.role}</span>
-      </li>)}</ul>}
-      {next && <button type="button" disabled={listBusy || locked} onClick={()=>void loadUsers(appliedPrefix,next)}>Load more users</button>}
-    </section>
-    {selected && grant && <form className="ps-panel" aria-label="Edit user grant" onSubmit={event=>void update(event)}>
-      <h2>Grant for {selected.username}</h2>
-      {problem && <p role="alert">{problem}</p>}
-      {message && <p role="status">{message}</p>}
-      {conflict && <button type="button" disabled={locked || listBusy} onClick={()=>void update()}>Reload current grant</button>}
-      <fieldset disabled={locked || conflict}>
-        <label>Role<select aria-label="Role" value={grant.role} onChange={event=>setGrant({...grant,role:event.target.value})}>
-          {choices.map(role=><option key={role.id} value={role.id}>{role.label}</option>)}
-        </select></label>
-        {rolesBusy && <p role="status">Loading custom roles…</p>}
-        {rolesProblem && <p role="alert">{rolesProblem} <button type="button" onClick={()=>void loadRoles(roleCursor)}>Retry loading custom roles</button></p>}
-        {roleCursor && !rolesProblem && <button type="button" disabled={rolesBusy} onClick={()=>void loadRoles(roleCursor)}>Load more roles</button>}
-        <label>{grant.role === "translator" ? "Locale (required for translators)" : "Locale (optional)"}
-          <input aria-label="Locale" autoCapitalize="none" required={grant.role==="translator"} value={grant.locale}
-            onChange={event=>setGrant({...grant,locale:event.target.value})} /></label>
-        <label>Article ID (optional)<input autoCapitalize="none" value={grant.content_id}
-          onChange={event=>setGrant({...grant,content_id:event.target.value})} /></label>
-        <div className="ps-actions"><button className="ps-primary" type="submit" disabled={!dirty || listBusy}>Save grant</button></div>
-      </fieldset>
-    </form>}
-    {selected && <UserFields userID={selected.user_id} username={selected.username} disabled={busy}
-      onDirty={setFieldsDirty} onBusy={setFieldsBusy} onDenied={deny}/>}
-    {selected && <GrantHistory key={selected.user_id} user={selected} deny={deny} />}
+    <div className={selected ? "ps-user-workspace has-selection" : "ps-user-workspace"}>
+      <section className="ps-panel ps-user-directory" aria-label="Site users">
+        <form className="ps-lookup-form" onSubmit={event=>{event.preventDefault();setAppliedPrefix(prefix);void loadUsers(prefix);}}>
+          <label>Username prefix<input autoCapitalize="none" maxLength={64} value={prefix} disabled={locked} onChange={event=>setPrefix(event.target.value)} /></label>
+          <div className="ps-actions"><button type="submit" disabled={locked}>Search users</button></div>
+        </form>
+        {listBusy && <p role="status">Loading users…</p>}
+        {listProblem && <p role="alert">{listProblem}</p>}
+        {!listBusy && !listProblem && !items.length && <p>No users found.</p>}
+        {!!items.length && <ul className="ps-record-list">{items.map(user=><li key={user.user_id}>
+          <button type="button" aria-current={selected?.user_id===user.user_id ? "true" : undefined} disabled={locked}
+            onClick={()=>select(user)}>Manage {user.username}</button> <span>{user.role}</span>
+        </li>)}</ul>}
+        {next && <button type="button" disabled={listBusy || locked} onClick={()=>void loadUsers(appliedPrefix,next)}>Load more users</button>}
+      </section>
+      {selected && <div className="ps-user-detail">
+        {grant && <form className="ps-panel" aria-label="Edit user grant" onSubmit={event=>void update(event)}>
+          <h2 tabIndex={-1} ref={grantHeading}>Grant for {selected.username}</h2>
+          {problem && <p role="alert">{problem}</p>}
+          {message && <p role="status">{message}</p>}
+          {conflict && <button type="button" disabled={locked || listBusy} onClick={()=>void update()}>Reload current grant</button>}
+          <fieldset className="ps-grant-fields" disabled={locked || conflict}>
+            <label>Role<select aria-label="Role" value={grant.role} onChange={event=>setGrant({...grant,role:event.target.value})}>
+              {choices.map(role=><option key={role.id} value={role.id}>{role.label}</option>)}
+            </select></label>
+            {rolesBusy && <p role="status">Loading custom roles…</p>}
+            {rolesProblem && <p role="alert">{rolesProblem} <button type="button" onClick={()=>void loadRoles(roleCursor)}>Retry loading custom roles</button></p>}
+            {roleCursor && !rolesProblem && <button type="button" disabled={rolesBusy} onClick={()=>void loadRoles(roleCursor)}>Load more roles</button>}
+            <label>{grant.role === "translator" ? "Locale (required for translators)" : "Locale (optional)"}
+              <input aria-label="Locale" autoCapitalize="none" required={grant.role==="translator"} value={grant.locale}
+                onChange={event=>setGrant({...grant,locale:event.target.value})} /></label>
+            <label>Article ID (optional)<input autoCapitalize="none" value={grant.content_id}
+              onChange={event=>setGrant({...grant,content_id:event.target.value})} /></label>
+            <div className="ps-actions"><button className="ps-primary" type="submit" disabled={!dirty || listBusy}>Save grant</button></div>
+          </fieldset>
+        </form>}
+        <UserFields userID={selected.user_id} username={selected.username} disabled={busy}
+          onDirty={setFieldsDirty} onBusy={setFieldsBusy} onDenied={deny}/>
+        <GrantHistory key={selected.user_id} user={selected} deny={deny}/>
+      </div>}
+    </div>
   </main>;
 }
 

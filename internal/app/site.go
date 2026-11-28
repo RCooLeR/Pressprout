@@ -33,6 +33,8 @@ import (
 )
 
 type siteConfig struct {
+	gate                                                                  siteGate
+	gatePeer                                                              func(*http.Request) string
 	hybridSearch                                                          *semantic.Search
 	searchFallbackLocale                                                  string
 	contentFallbackLocale                                                 string
@@ -223,7 +225,7 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		if c.preview != "" {
 			return nil, errors.New("preview-origin requires admin-origin")
 		}
-		return withDiscussion(site), nil
+		return protectPublicGate(c.gate, siteID.String(), publicOrigin.Host, withDiscussion(site), c.gatePeer), nil
 	}
 	adminOrigin, err := httpserver.ParseOrigin(c.admin)
 	if err != nil {
@@ -276,7 +278,7 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		Modules: modules.NewService(registry, store), PrivateFilesDir: c.privateFiles, CurrentTheme: currentTheme,
 		NotFoundMonitor: c.notFoundRecorder != nil, PublicHandler: qualityPublic,
 		TextAssistant: assistant, AssistantRoles: c.aiRoles, ImageGeneration: c.imageGeneration, ExternalEditorial: c.externalEditorial,
-		AuthenticatorKey: key, RecoveryKey: c.recoveryKey, RecoveryFrom: c.recoveryFrom, Federation: sharedLogin})
+		AuthenticatorKey: key, RecoveryKey: c.recoveryKey, RecoveryFrom: c.recoveryFrom, Federation: sharedLogin, SecurityAdmin: gateAdmin(c.gate, siteID.String())})
 	if err != nil {
 		return nil, err
 	}
@@ -286,12 +288,15 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, "/admin/", http.StatusSeeOther) })
 	editor := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
+		if c.gate != nil {
+			w.Header().Set("Content-Security-Policy", w.Header().Get("Content-Security-Policy")+"; frame-src 'self'")
+		}
 		w.Header().Set("Referrer-Policy", "no-referrer")
 		w.Header().Set("X-Frame-Options", "DENY")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		mux.ServeHTTP(w, r)
 	})
-	return withDiscussion(httpserver.AtOrigin(adminOrigin, editor, site)), nil
+	return protectPublicGate(c.gate, siteID.String(), publicOrigin.Host, withDiscussion(httpserver.AtOrigin(adminOrigin, protectGateAuthentication(c.gate, siteID.String(), editor, c.gatePeer), site)), c.gatePeer), nil
 }
 
 // Match only the site-wide RSS forms. A singular post can use a feed query

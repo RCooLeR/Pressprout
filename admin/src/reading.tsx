@@ -210,28 +210,31 @@ export function Reading({onDirty,onBusy}: {onDirty:(value:boolean)=>void; onBusy
     setConflict(false);
   }
 
-  return <main id="main" className="ps-panel" lang={locale}>
+  return <main id="main" className="ps-main ps-reading" lang={locale}>
     <h1>{t("Reading settings")}</h1>
     {notice && <p role={notice === "Reading settings saved." ? "status" : "alert"}>{t(notice)}</p>}
     {!draft && (!notice ? <p role="status">{t("Loading reading settings…")}</p> :
       <button type="button" onClick={()=>{setNotice(undefined);setAttempt(value=>value+1);}}>{t("Retry")}</button>)}
-    {draft && <form onSubmit={event=>{event.preventDefault();void save();}}>
+    {draft && <form className="ps-reading-form" onSubmit={event=>{event.preventDefault();void save();}}>
+      <div className="ps-reading-global d-flex flex-wrap align-items-start gap-4">
+      <div className="ps-reading-pagination">
       <label>{t("Posts per page")}
-        <input type="text" inputMode="numeric" value={draft.posts_per_page} disabled={pending} aria-invalid={!pageSizeValid}
+        <input className="form-control" type="text" inputMode="numeric" value={draft.posts_per_page} disabled={pending} aria-invalid={!pageSizeValid}
           aria-describedby={pageSizeValid ? undefined : sizeHelp}
           onChange={event=>setDraft({...draft,posts_per_page:event.target.value})}/>
       </label>
       {!pageSizeValid && <p id={sizeHelp} role="status">{t("Enter a whole number from 1 to 100.")}</p>}
-      <fieldset disabled={pending}>
+      </div>
+      <fieldset className="ps-reading-feeds" disabled={pending}>
         <legend>{t("Syndication feeds")}</legend>
         <label>{t("Feed items")}
-          <input type="text" inputMode="numeric" value={draft.feed_items} aria-invalid={!feedSizeValid}
+          <input className="form-control" type="text" inputMode="numeric" value={draft.feed_items} aria-invalid={!feedSizeValid}
             aria-describedby={feedSizeValid ? undefined : feedHelp}
             onChange={event=>setDraft({...draft,feed_items:event.target.value})}/>
         </label>
         {!feedSizeValid && <p id={feedHelp} role="status">{t("Enter a whole number from 1 to 100.")}</p>}
         <label>{t("Feed content")}
-          <select aria-label={t("Feed content")} value={draft.feed_content}
+          <select className="form-select" aria-label={t("Feed content")} value={draft.feed_content}
             onChange={event=>{
               const value = event.target.value;
               if (Object.hasOwn(feedModes,value)) setDraft({...draft,feed_content:value as FeedMode});
@@ -242,7 +245,8 @@ export function Reading({onDirty,onBusy}: {onDirty:(value:boolean)=>void; onBusy
           </select>
         </label>
       </fieldset>
-      <fieldset disabled={pending}>
+      </div>
+      <fieldset className="ps-reading-default" disabled={pending}>
         <legend>{t("Select a default language")}</legend>
         {draft.locales.map(row=><label className="ps-checkbox" key={row.locale}>
           <input type="radio" name={radio} value={row.locale} checked={draft.default_locale === row.locale}
@@ -250,8 +254,9 @@ export function Reading({onDirty,onBusy}: {onDirty:(value:boolean)=>void; onBusy
           {t("{language} as default",{language:row.locale})}
         </label>)}
       </fieldset>
-      {draft.locales.map(row=><div key={row.locale}>
-        <fieldset disabled={pending}>
+      <div className="ps-reading-locales d-flex flex-wrap gap-4">
+      {draft.locales.map(row=><div className="ps-reading-locale card" key={row.locale}>
+        <fieldset className="ps-reading-profile" disabled={pending}>
           <legend>{t("Site profile for {language}",{language:row.locale})}</legend>
           {profileFields.map(field=><ProfileInput key={field.key} field={field} language={row.locale}
             value={row[field.key] ?? ""} onChange={value=>editLocale(row.locale,{[field.key]:value})}/>)}
@@ -259,7 +264,7 @@ export function Reading({onDirty,onBusy}: {onDirty:(value:boolean)=>void; onBusy
         <fieldset disabled={pending}>
           <legend>{t("Homepage for {language}",{language:row.locale})}</legend>
           <label>{t("Homepage content")}
-            <select aria-label={t("Homepage content")} value={row.content_id === undefined ? "latest" : "static"}
+            <select className="form-select" aria-label={t("Homepage content")} value={row.content_id === undefined ? "latest" : "static"}
               onChange={event=>editLocale(row.locale,{content_id:event.target.value === "latest" ? undefined : ""})}>
               <option value="latest">{t("Latest articles")}</option>
               <option value="static">{t("Published article or page")}</option>
@@ -276,13 +281,16 @@ export function Reading({onDirty,onBusy}: {onDirty:(value:boolean)=>void; onBusy
         </fieldset>
         <button type="button" disabled={pending || draft.locales.length <= 1} onClick={()=>remove(row.locale)}>{t("Remove {language}",{language:row.locale})}</button>
       </div>)}
-      <label>{t("Language tag")}<input value={tag} disabled={pending || draft.locales.length >= localeLimit} maxLength={35} onChange={event=>{setTag(event.target.value);setTagProblem(undefined);}}
+      </div>
+      <div className="ps-reading-add d-flex flex-wrap align-items-end gap-2">
+      <label>{t("Language tag")}<input className="form-control" value={tag} disabled={pending || draft.locales.length >= localeLimit} maxLength={35} onChange={event=>{setTag(event.target.value);setTagProblem(undefined);}}
         onKeyDown={event=>{if(event.key === "Enter"){event.preventDefault();add();}}}/></label>
       <button type="button" disabled={pending || !tag.trim() || draft.locales.length >= localeLimit} onClick={add}>{t("Add language")}</button>
+      </div>
       {draft.locales.length >= localeLimit && <p>{t("You can configure up to 32 languages.")}</p>}
       {tagProblem && <p role="alert">{t(tagProblem)}</p>}
       <div className="ps-actions">
-        <button type="submit" className="ps-primary" disabled={pending || !dirty || !complete || !pageSizeValid || !feedSizeValid || !profilesValid || conflict}>{t("Save reading settings")}</button>
+        <button type="submit" className="ps-primary btn btn-primary" disabled={pending || !dirty || !complete || !pageSizeValid || !feedSizeValid || !profilesValid || conflict}>{t("Save reading settings")}</button>
         <button type="button" disabled={pending || fingerprint(defaults) === fingerprint(draft)}
           onClick={()=>setDraft(defaults)}>{t("Reset to defaults")}</button>
       </div>
@@ -312,14 +320,14 @@ function ProfileInput({field,language,value,onChange}: {field:ProfileField;langu
   const lengthValid = profileLengthValid(value,field.limit);
   const textValid = profileTextValid(value);
   const valid = lengthValid && textValid;
-  return <>
+  return <div className="ps-reading-profile-field">
     <label>{t(field.label)}
-      <input type="text" value={value} lang={language} aria-invalid={!valid} aria-describedby={help}
+      <input className="form-control" type="text" value={value} lang={language} aria-invalid={!valid} aria-describedby={help}
         onChange={event=>onChange(event.target.value)}/>
     </label>
     <p id={help} role={valid ? undefined : "status"}>{lengthValid && !textValid ?
       t("Enter text on one line or leave this field empty.") : t("Enter up to {limit} characters.",{limit:String(field.limit)})}</p>
-  </>;
+  </div>;
 }
 
 function targetURL(language: string, kind: PickerKind, params: Record<string,string>) {
@@ -387,7 +395,7 @@ function Picker({kind,language,selected,choose}: {kind:PickerKind;language:strin
       if (expanded && !results && !pending && !failed) void load("");
     }}>
       <summary>{t(kind === "homepage" ? "Find a published article or page" : "Find a published page")}</summary>
-      <label>{t("Search published titles")}<input value={term} lang={language} maxLength={256} onChange={event=>setTerm(event.target.value)}
+      <label>{t("Search published titles")}<input className="form-control" value={term} lang={language} maxLength={256} onChange={event=>setTerm(event.target.value)}
         onKeyDown={event=>{if(event.key === "Enter"){event.preventDefault();void load(term.trim());}}}/></label>
       <button type="button" disabled={pending} onClick={()=>void load(term.trim())}>{t("Search")}</button>
       {pending && <p role="status">{t("Loading published titles…")}</p>}

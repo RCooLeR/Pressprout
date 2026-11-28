@@ -97,7 +97,7 @@ export function DownloadsDesk({onDirty, onBusy}: {onDirty: (dirty: boolean) => v
     return () => abort.abort();
   }, [request, accessLost]);
 
-  return <main className="ps-main" id="main">
+  return <main className="ps-main ps-downloads" id="main">
     <div className="ps-page-heading"><h1>Downloads</h1></div>
     <section className="ps-panel" aria-labelledby="download-packages-heading">
       <div className="ps-section-heading">
@@ -107,7 +107,7 @@ export function DownloadsDesk({onDirty, onBusy}: {onDirty: (dirty: boolean) => v
       {problem && <p className="ps-notice" role="alert">{problem}</p>}
       {pending && <p role="status">Loading download packages…</p>}
       {!pending && !problem && !page.items.length && <p role="status">No download packages.</p>}
-      {!!page.items.length && <div style={{overflowX:"auto"}}><table aria-labelledby="download-packages-heading">
+      {!!page.items.length && <div className="ps-download-table" role="region" aria-label="Download package table" tabIndex={0}><table aria-labelledby="download-packages-heading">
         <thead><tr><th scope="col">Package</th><th scope="col">Grants issued</th>
           {Object.values(packageLimits).map(label => <th key={label} scope="col" lang={locale}>{limitText(label)}</th>)}
           <th scope="col">Status</th><th scope="col">Expires (UTC)</th></tr></thead>
@@ -180,13 +180,11 @@ function TransferStatistics({item, onDenied}: {item: Package; onDenied: (message
   return <section className="ps-panel" aria-labelledby="transfer-statistics-heading">
     <h2 id="transfer-statistics-heading">Transfer statistics</h2>
     <p>{item.label}</p>
-    <form onSubmit={showDates}>
-      <div className="ps-form-row">
+    <form className="ps-lookup-form" onSubmit={showDates}>
         <label>From date (UTC)<input type="date" name="from" required value={from} max="9999-12-30"
           onChange={event => {setFrom(event.target.value); setValidation("");}}/></label>
         <label>Through date (UTC)<input type="date" name="through" required min={from} max="9999-12-30" value={through}
           onChange={event => {setThrough(event.target.value); setValidation("");}}/></label>
-      </div>
       <div className="ps-actions">
         <button type="submit">Show date range</button>
         <button type="button" onClick={() => {

@@ -2,11 +2,14 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {fileURLToPath} from "node:url";
 import {build} from "esbuild";
+import {deskSassPlugin} from "../styles.mjs";
 import {chromium} from "playwright";
 
 test("operators create packages with terms and retain unsaved edits while reviewing version history", {timeout:60_000}, async () => {
   const {outputFiles} = await build({entryPoints:[fileURLToPath(new URL("../src/main.tsx", import.meta.url))],
     bundle:true, platform:"browser", format:"esm", write:false, jsx:"automatic"});
+  const {outputFiles:styles} = await build({absWorkingDir:fileURLToPath(new URL("../",import.meta.url)),entryPoints:["styles/desk.scss"],
+    plugins:[deskSassPlugin()],bundle:true,write:false,external:["/admin/*"]});
   const origin = "http://desk.localhost";
   const id = number => `00000000-0000-4000-8000-${String(number).padStart(12,"0")}`;
   const packageID = id(1);
@@ -23,7 +26,8 @@ test("operators create packages with terms and retain unsaved edits while review
       const method = request.method();
       const json = (payload, status=200) => route.fulfill({json:payload,status});
       if (url.pathname === "/admin/") return route.fulfill({contentType:"text/html",
-        body:'<!doctype html><div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script>'});
+        body:'<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css"><body class="ps-admin"><div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script>'});
+      if (url.pathname === "/style.css") return route.fulfill({contentType:"text/css",body:styles[0].text});
       if (url.pathname === "/bundle.js") return route.fulfill({contentType:"application/javascript",body:outputFiles[0].text});
       if (url.pathname === "/api/v1/session") return json({username:"operator",role:"admin",site_id:id(2),user_id:id(3),
         public_origin:"https://public.example",can_edit:true,can_operate:true});
@@ -79,6 +83,14 @@ test("operators create packages with terms and retain unsaved edits while review
     const row = page.getByRole("row").filter({hasText:packageID});
     await row.getByRole("cell",{name:"9,007,199,254,740,997",exact:true}).waitFor();
     await row.getByRole("cell",{name:"Unlimited",exact:true}).waitFor();
+    await page.setViewportSize({width:360,height:844});
+    const scroller=page.getByRole("region",{name:"Download package table",exact:true});
+    assert.equal(await scroller.evaluate(element=>element.tabIndex),0);
+    assert.equal(await scroller.evaluate(element=>element.scrollWidth>element.clientWidth),true,"package columns remain readable inside a local scroller");
+    assert.ok(await row.locator("td").first().evaluate(element=>getComputedStyle(element).whiteSpace==="nowrap"));
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+    await scroller.focus();await scroller.press("End");
+    await page.setViewportSize({width:1280,height:1000});
     await button("guide.pdf").click();
     const editor = page.getByRole("region",{name:/Download terms|Умови завантаження/});
     const text = editor.getByRole("textbox",{name:/^Download terms$|^Умови завантаження$/});

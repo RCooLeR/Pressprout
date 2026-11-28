@@ -1,0 +1,428 @@
+// Application navigation, account controls, and the shared working area.
+
+.ps-admin {
+  .ps-shell {
+    display: flex;
+    min-height: 100vh;
+  }
+
+  .ps-nav {
+    flex: 0 0 auto;
+    width: clamp(13rem, 15vw, 15.5rem);
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+    padding: 1rem .65rem .75rem;
+    background: var(--ps-paper);
+    border-right: 1px solid var(--ps-border);
+  }
+
+  .ps-nav-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    min-height: 2.25rem;
+    padding-inline: .4rem;
+  }
+
+  .ps-nav-toggle {
+    display: none;
+  }
+
+  .ps-nav-body, .ps-nav-body nav {
+    display: flex;
+    flex-direction: column;
+    gap: .25rem;
+  }
+
+  .ps-nav-body {
+    overflow-y: auto;
+    min-height: 0;
+  }
+
+  .ps-nav-group {
+    display: flex;
+    flex-direction: column;
+    gap: .1rem;
+    margin-top: .5rem;
+  }
+
+  .ps-nav-label {
+    padding: .35rem .6rem .2rem;
+    color: var(--ps-muted);
+    font-size: .72rem;
+    font-weight: 650;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+  }
+
+  .ps-nav-item {
+    display: flex;
+    align-items: center;
+    gap: .65rem;
+    width: 100%;
+    min-height: 2.2rem;
+    padding: .35rem .6rem;
+    border: 0;
+    border-radius: .5rem;
+    background: transparent;
+    color: var(--ps-ink);
+    font-weight: 500;
+    text-align: start;
+  }
+
+  .ps-nav-item .ps-icon-glyph {
+    flex: none;
+    color: var(--ps-muted);
+  }
+
+  .ps-nav-item:hover:not(:disabled) {
+    background: var(--ps-wash);
+  }
+
+  .ps-nav-item[aria-current="page"] {
+    background: var(--ps-soft);
+    color: var(--ps-green);
+    font-weight: 650;
+  }
+
+  .ps-nav-item[aria-current="page"] .ps-icon-glyph {
+    color: currentColor;
+  }
+
+  .ps-frame {
+    --ps-workspace-gutter: clamp(.875rem, 1.4vw, 1.6rem);
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .ps-topbar {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem 1rem;
+    min-height: 3.5rem;
+    padding: .45rem clamp(1rem, 2.4vw, 2rem);
+    border-bottom: 1px solid var(--ps-border);
+    background: var(--ps-paper);
+  }
+
+  .ps-topbar-tools, .ps-account {
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+  }
+
+  .ps-account {
+    color: var(--ps-muted);
+    flex-wrap: wrap;
+    max-width: 100%;
+    gap: .45rem .8rem;
+  }
+
+  .ps-account .ps-desk-language {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .35rem;
+  }
+
+  .ps-account .ps-desk-language select {
+    width: auto;
+    max-width: 100%;
+    margin: 0;
+  }
+
+  .ps-account-menu > summary {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .4rem .25rem;
+    color: var(--ps-ink);
+    list-style: none;
+  }
+
+  .ps-account-menu > summary::after {
+    content: "";
+    width: .4rem;
+    height: .4rem;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+  }
+
+  .ps-account-menu bdi {
+    max-width: 12rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .ps-sign-out svg {
+    display: none;
+  }
+
+  .ps-account-panel {
+    position: absolute;
+    inset: calc(100% + .25rem) 1rem auto auto;
+    z-index: 8;
+    width: min(19rem, 95%);
+    max-height: min(32rem, calc(100dvh - 8rem));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 1rem;
+    border: 1px solid var(--ps-border);
+    border-radius: .6rem;
+    background: var(--ps-paper);
+    box-shadow: 0 .5rem 1.5rem rgb(0 0 0 / .12);
+    display: flex;
+    flex-direction: column;
+    gap: .7rem;
+    overflow-wrap: anywhere;
+  }
+
+  .ps-skip {
+    position: absolute;
+    top: -3rem;
+    left: 1rem;
+    background: var(--ps-paper);
+    padding: .3rem .5rem;
+    z-index: 2;
+  }
+
+  .ps-skip:focus {
+    top: 1rem;
+  }
+
+  .ps-workspace {
+    display: flex;
+    flex-grow: 1;
+    min-width: 0;
+  }
+
+  .ps-workspace > :last-child {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .ps-sidebar {
+    flex: 0 0 clamp(15rem, 24%, 21rem);
+    padding: 1.3rem 1rem;
+    border-right: 1px solid var(--ps-border);
+    background: var(--ps-rail);
+    min-width: 0;
+  }
+
+  .ps-sidebar > .ps-section-heading {
+    padding-inline: .25rem;
+  }
+
+  .ps-sidebar ul {
+    list-style: none;
+    padding: 0;
+    margin: 1rem 0;
+  }
+
+  .ps-sidebar li + li {
+    margin-top: .4rem;
+  }
+
+  .ps-list-item {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: .1rem;
+    text-align: left;
+    padding: .75rem;
+    width: 100%;
+    border-color: var(--ps-border);
+  }
+
+  .ps-list-item strong {
+    overflow-wrap: anywhere;
+  }
+
+  .ps-list-item span {
+    color: var(--ps-muted);
+    font-size: .82rem;
+  }
+
+  .ps-list-item[aria-current="true"] {
+    border-color: var(--ps-hover-border);
+    background: var(--ps-soft);
+  }
+
+  .ps-main {
+    min-width: 0;
+    width: 100%;
+    max-width: 96rem;
+    margin-inline: 0 auto;
+    padding: clamp(1rem, 2vw, 1.75rem) var(--ps-workspace-gutter);
+    overflow-wrap: anywhere;
+  }
+
+  .ps-types {
+    max-width: 76rem;
+  }
+
+  .ps-frame h1 {
+    font-size: clamp(1.45rem, 1.8vw, 1.8rem);
+  }
+
+  .ps-main > :is(h1, .ps-section-heading) {
+    margin-bottom: 1.1rem;
+  }
+
+  .ps-main > .ps-panel + .ps-panel {
+    margin-top: 1rem;
+  }
+
+  .ps-panel > :is(h2, h3) + :is(form, p, ul, details, fieldset, .ps-actions) {
+    margin-top: .65rem;
+  }
+
+  .ps-panel > :is(ul, ol):empty {
+    margin: 0;
+  }
+
+  .ps-panel > :is(form, fieldset) > button {
+    align-self: flex-start;
+  }
+
+  .ps-frame > main.ps-panel {
+    width: min(calc(100% - 2 * var(--ps-workspace-gutter)), 70rem);
+    margin: clamp(1rem, 2vw, 1.75rem) var(--ps-workspace-gutter);
+    overflow-wrap: anywhere;
+  }
+
+  .ps-frame > main.ps-panel > h1 {
+    margin-bottom: 1rem;
+  }
+
+  .ps-security-frame {
+    display: block;
+    width: 100%;
+    height: 75vh;
+    min-height: 36rem;
+    border: 0;
+    margin-top: 1rem;
+  }
+}
+
+@media (max-width: 45rem) {
+  .ps-admin {
+    .ps-workspace {
+      display: block;
+    }
+
+    .ps-sidebar {
+      border-right: 0;
+      border-bottom: 1px solid var(--ps-border);
+    }
+
+    .ps-sidebar ul {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .4rem;
+      max-height: 11rem;
+      overflow-y: auto;
+    }
+
+    .ps-sidebar li {
+      flex: 1 1 10rem;
+      min-width: 0;
+    }
+
+    .ps-sidebar li + li {
+      margin-top: 0;
+    }
+
+    .ps-account .ps-desk-language label, .ps-account-menu bdi {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    .ps-topbar {
+      gap: .25rem;
+      padding: .35rem .6rem;
+    }
+
+    .ps-account, .ps-topbar-tools {
+      gap: .25rem;
+    }
+
+    .ps-view-site span, .ps-sign-out span {
+      display: none;
+    }
+
+    .ps-sign-out svg {
+      display: block;
+    }
+
+    .ps-view-site, .ps-sign-out {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 2.25rem;
+      height: 2.25rem;
+      padding: 0;
+    }
+  }
+}
+
+@media (max-width: 60rem) {
+  .ps-admin {
+    .ps-shell {
+      display: block;
+    }
+
+    .ps-nav {
+      position: static;
+      width: 100%;
+      height: auto;
+      overflow: visible;
+      padding: .55rem .75rem;
+      border-right: 0;
+      border-bottom: 1px solid var(--ps-border);
+    }
+
+    .ps-nav-toggle {
+      display: inline-flex;
+    }
+
+    .ps-nav[data-open="false"] .ps-nav-body {
+      display: none;
+    }
+
+    .ps-nav-body {
+      padding-bottom: .5rem;
+    }
+
+    .ps-nav[data-open="true"] .ps-nav-body {
+      max-height: 68dvh;
+      overflow-y: auto;
+    }
+
+    .ps-nav-body nav {
+      flex-flow: row wrap;
+      gap: .5rem 1rem;
+      align-items: flex-start;
+    }
+
+    .ps-nav-body nav > .ps-nav-group {
+      flex: 1 1 12.5rem;
+    }
+  }
+}

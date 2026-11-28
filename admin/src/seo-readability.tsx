@@ -5,6 +5,7 @@ import {readabilityAnalyzer, readabilityLimits} from "./seo-readability-values";
 
 const messages = {
   "SEO readability":"Читабельність тексту",
+  "No readability issues found by these checks.":"Ці перевірки не виявили проблем із читабельністю.",
   "Analyze the current draft’s paragraphs and headings. These editorial suggestions are optional.":"Аналізуються абзаци й заголовки поточної чернетки. Це необов’язкові редакторські підказки.",
   "Fix the draft JSON to analyze readability.":"Виправте JSON чернетки, щоб проаналізувати читабельність.",
   "Add a paragraph or heading to see readability feedback.":"Додайте абзац або заголовок, щоб отримати підказки щодо читабельності.",
@@ -33,17 +34,18 @@ export function SEOReadabilityPanel({open, setOpen, doc, articleLocale}: {
     {label:"Long paragraphs (over {limit} words)",limit:readabilityLimits.paragraph,findings:data.longParagraphs},
   ] as const;
 
-  return <details onToggle={event=>setOpen(event.currentTarget.open)}>
+  return <details className="ps-readability-panel" onToggle={event=>setOpen(event.currentTarget.open)}>
     <summary>{t("SEO readability")}</summary>
     {open && <section aria-label={t("SEO readability")}>
       <p>{t("Analyze the current draft’s paragraphs and headings. These editorial suggestions are optional.")}</p>
       {!data ? <p role="status">{t("Fix the draft JSON to analyze readability.")}</p> :
         data.sentences === 0 ? <p>{t("Add a paragraph or heading to see readability feedback.")}</p> : <>
-          <p className="ps-muted">{t("Repeated openings use the first two words of each sentence. Word counts exclude links written as addresses.")}</p>
-          <dl>
+          {[data.longSentences,data.longParagraphs,data.repeatedOpenings].every(check=>check.count===0) &&
+            <p className="ps-readability-summary">{t("No readability issues found by these checks.")}</p>}
+          <dl className="ps-readability-checks">
             {lengthChecks?.map(({label,limit,findings})=><div key={label}>
               <dt>{t(label,{limit:number.format(limit)})}</dt>
-              <dd>{number.format(findings.count)}
+              <dd><span className="ps-readability-count">{number.format(findings.count)}</span>
                 {findings.examples.length > 0 && <ul>{findings.examples.map((example,index)=><li key={index}>
                   {t("Words ({number})",{number:number.format(example.words)})} <q lang={articleLocale}>{example.text}</q>
                 </li>)}</ul>}
@@ -51,7 +53,7 @@ export function SEOReadabilityPanel({open, setOpen, doc, articleLocale}: {
             </div>)}
             <div>
               <dt>{t("Repeated openings ({limit} or more consecutive sentences in one paragraph)",{limit:number.format(readabilityLimits.repeated)})}</dt>
-              <dd>{number.format(data.repeatedOpenings.count)}
+              <dd><span className="ps-readability-count">{number.format(data.repeatedOpenings.count)}</span>
                 {data.repeatedOpenings.examples.length > 0 && <ul>{data.repeatedOpenings.examples.map((example,index)=><li key={index}>
                   <strong lang={articleLocale}>{example.opening}</strong> · {t("Consecutive sentences ({number})",{number:number.format(example.sentences)})}{" "}
                   <q lang={articleLocale}>{example.text}</q>
@@ -59,6 +61,7 @@ export function SEOReadabilityPanel({open, setOpen, doc, articleLocale}: {
               </dd>
             </div>
           </dl>
+          <p className="ps-readability-help">{t("Repeated openings use the first two words of each sentence. Word counts exclude links written as addresses.")}</p>
           {[data.longSentences,data.longParagraphs,data.repeatedOpenings].some(check=>check.count > check.examples.length) &&
             <p className="ps-muted">{t("Up to three examples are shown for each check.")}</p>}
         </>}

@@ -16,7 +16,7 @@ test("private media previews load on demand, hide, retry and discard stale versi
     import React from "react";import {createRoot} from "react-dom/client";import {Media} from "./src/media";
     createRoot(document.getElementById("root")).render(<div className="ps-admin"><Media onOpen={() => {}} onDirty={() => {}} session={{can_operate:true}}/></div>);
   `, loader:"tsx", resolveDir:fileURLToPath(new URL("..", import.meta.url))}, bundle:true, platform:"browser", format:"esm", write:false, jsx:"automatic"});
-  const css = await readFile(new URL("../admin.css", import.meta.url));
+  const css = await readFile(new URL("../dist/admin.css", import.meta.url));
   let jpeg;
   const previews = [];
   const descriptions = new Map([[latest.version_id,{description:"",revision:0}],[old.version_id,{description:"Older photograph",revision:1}]]);

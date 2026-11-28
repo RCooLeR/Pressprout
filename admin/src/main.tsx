@@ -15,6 +15,18 @@ const brand = <>
   <div className="ps-login-tools"><DeskLanguageSelect/><DeskThemeToggle/></div>
 </>;
 
+const socialSignInLabels = {
+  google: "Sign in with Google",
+  apple: "Sign in with Apple",
+  facebook: "Sign in with Facebook",
+  github: "Sign in with GitHub",
+} as const;
+type SocialProvider = keyof typeof socialSignInLabels;
+
+function isSocialProvider(value: unknown): value is SocialProvider {
+  return typeof value === "string" && Object.hasOwn(socialSignInLabels, value);
+}
+
 function Login({start, initialError, notice, recoveryEnabled, allowPassive}: {
   start: (session: Session) => void; initialError: string; notice: string; recoveryEnabled: boolean; allowPassive: boolean;
 }) {
@@ -28,6 +40,7 @@ function Login({start, initialError, notice, recoveryEnabled, allowPassive}: {
   const [busy, setBusy] = useState(false);
   const [requestRecovery, setRequestRecovery] = useState(false);
   const [sharedLogin, setSharedLogin] = useState(false);
+  const [socialProviders, setSocialProviders] = useState<SocialProvider[]>([]);
   const [passivePending, setPassivePending] = useState(false);
   const localChoice = useRef(false);
   const codeInput = useRef<HTMLInputElement>(null);
@@ -36,10 +49,12 @@ function Login({start, initialError, notice, recoveryEnabled, allowPassive}: {
   }, [requiresCode]);
   useEffect(() => {
     const request = new AbortController();
-    api<{enabled: boolean; passive?: boolean}>("/federation", "GET", undefined, undefined, request.signal)
+    api<{enabled: boolean; passive?: boolean; social_providers?: unknown}>("/federation", "GET", undefined, undefined, request.signal)
       .then(async result => {
         if (request.signal.aborted) return;
         setSharedLogin(result.enabled === true);
+        setSocialProviders(result.enabled === true && Array.isArray(result.social_providers)
+          ? [...new Set(result.social_providers.filter(isSocialProvider))] : []);
         if (result.enabled !== true || result.passive !== true || !allowPassive || localChoice.current ||
             !reservePassiveSignIn()) return;
         setPassivePending(true);
@@ -54,12 +69,13 @@ function Login({start, initialError, notice, recoveryEnabled, allowPassive}: {
       .catch(() => { /* Local sign-in remains available when the issuer cannot be reached. */ });
     return () => request.abort();
   }, [allowPassive]);
-  const startSharedLogin = async () => {
+  const startSharedLogin = async (provider?: SocialProvider) => {
+    if (busy || passivePending) return;
     localChoice.current = true;
     reservePassiveSignIn();
     setBusy(true); setProblem("");
     try {
-      const result = await api<{authorization_url:string}>("/federation/start", "POST", {});
+      const result = await api<{authorization_url: string}>("/federation/start", "POST", provider ? {provider} : {});
       openAuthorizationURL(result.authorization_url);
     } catch (error) {
       setProblem(errorText(error));
@@ -104,7 +120,15 @@ function Login({start, initialError, notice, recoveryEnabled, allowPassive}: {
       {requiresCode && <label>{t("Authenticator code")}<input ref={codeInput} autoComplete="one-time-code"
         inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required value={code} onChange={event => setCode(event.target.value)} /></label>}
       <button className="ps-primary" type="submit" disabled={busy}>{t(busy ? "Signing in…" : "Sign in")}</button>
-      {sharedLogin && <button type="button" disabled={busy || passivePending} onClick={() => void startSharedLogin()}>{t("Sign in with your organization")}</button>}
+      {sharedLogin && <button type="button" aria-disabled={busy || passivePending} onClick={() => void startSharedLogin()}>{t("Sign in with your organization")}</button>}
+      {socialProviders.map(provider =>
+        <button key={provider} type="button" className="ps-social-button" data-provider={provider}
+          aria-disabled={busy || passivePending} onClick={() => void startSharedLogin(provider)}>
+          {provider === "google" && <img src="/admin/social/google.png" alt="" width={18} height={18} />}
+          {provider === "apple" && <img src={`/admin/social/apple-${locale}.png`} alt="" width={232} height={40} />}
+          <span>{t(socialSignInLabels[provider])}</span>
+        </button>
+      )}
       {recoveryEnabled && <button className="ps-quiet" type="button" disabled={busy} onClick={() => {
         reservePassiveSignIn();
         localChoice.current = true;

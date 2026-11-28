@@ -17,6 +17,8 @@ export interface RichEditorSurfaceProps {
   mode: "block" | "inline" | "heading" | "html";
   point?: {left: number; top: number};
   close: () => void;
+  autofocus?: boolean;
+  compactStructure?: boolean;
 }
 
 const formatting = [
@@ -116,6 +118,7 @@ export function RichEditorSurface(props: RichEditorSurfaceProps) {
       editorProps: {
         attributes: {
           role: "textbox",
+          "data-placeholder": t("Enter text"),
           "aria-multiline": "true",
           "aria-label": initial.label,
           ...(initial.locale ? {lang: initial.locale} : {}),
@@ -146,7 +149,7 @@ export function RichEditorSurface(props: RichEditorSurfaceProps) {
     }
     // Focus only the surviving mount when React replays layout effects in development.
     queueMicrotask(() => {
-      if (instance.current === editor) editor.view.focus();
+      if (instance.current === editor && initial.autofocus !== false) editor.view.focus();
     });
     return () => {
       instance.current = null;
@@ -158,6 +161,7 @@ export function RichEditorSurface(props: RichEditorSurfaceProps) {
   useLayoutEffect(() => {
     const element = instance.current?.view.dom;
     element?.setAttribute("aria-label", label);
+    element?.setAttribute("data-placeholder", t("Enter text"));
     if (locale) element?.setAttribute("lang", locale);
     else element?.removeAttribute("lang");
   }, [label, locale, mode]);
@@ -234,10 +238,12 @@ export function RichEditorSurface(props: RichEditorSurfaceProps) {
     {mode === "html" && <div id={limitStatusID} className="ps-muted" role="status">
       {limitProblem && <>{translateLimit(limitProblem)} {t("Try a smaller edit or switch to HTML source.")}</>}
     </div>}
-    <div className="rich-editor-toolbar" role="group" aria-label={t("{label} formatting").replace("{label}", () => label)}>
+    <div className="rich-editor-toolbar btn-toolbar" role="group" aria-label={t("{label} formatting").replace("{label}", () => label)}>
       {formatting.map(([mark, name]) => <button
         key={mark}
         type="button"
+        className="btn btn-sm btn-light ps-format-button"
+        aria-label={t(name)} title={t(name)} data-mark={mark}
         aria-pressed={editor?.isActive(mark) ?? false}
         disabled={!editor}
         onMouseDown={event => event.preventDefault()}
@@ -246,26 +252,26 @@ export function RichEditorSurface(props: RichEditorSurfaceProps) {
           editor.commands.toggleMark(mark);
           editor.view.focus();
         }}
-      >{t(name)}</button>)}
-      <button type="button" aria-expanded={!!link} aria-pressed={editor?.isActive("link") ?? false}
-        disabled={!editor} onMouseDown={event => event.preventDefault()} onClick={openLink}>{t("Link")}</button>
-      <button type="button" disabled={!editor} onMouseDown={event => event.preventDefault()} onClick={() => {
+      ><span aria-hidden="true">{{bold:"B",italic:"I",strike:"S",code:"</>",superscript:"x²",subscript:"x₂"}[mark]}</span></button>)}
+      <button className="btn btn-sm btn-light ps-format-button" aria-label={t("Link")} title={t("Link")} type="button" aria-expanded={!!link} aria-pressed={editor?.isActive("link") ?? false}
+        disabled={!editor} onMouseDown={event => event.preventDefault()} onClick={openLink}><span aria-hidden="true">↗</span></button>
+      <button className="btn btn-sm btn-light ps-format-button" aria-label={t("Hard break")} title={t("Hard break")} type="button" disabled={!editor} onMouseDown={event => event.preventDefault()} onClick={() => {
         if (!editor) return;
         insertHardBreak(editor);
         editor.view.focus();
-      }}>{t("Hard break")}</button>
-      <button type="button" disabled={!editor || !undoDepth(editor.state)} onMouseDown={event => event.preventDefault()} onClick={() => {
+      }}><span aria-hidden="true">↵</span></button>
+      <button className="btn btn-sm btn-light ps-format-button" aria-label={t("Undo")} title={t("Undo")} type="button" disabled={!editor || !undoDepth(editor.state)} onMouseDown={event => event.preventDefault()} onClick={() => {
         if (!editor) return;
         undo(editor.state, editor.view.dispatch);
         editor.view.focus();
-      }}>{t("Undo")}</button>
-      <button type="button" disabled={!editor || !redoDepth(editor.state)} onMouseDown={event => event.preventDefault()} onClick={() => {
+      }}><span aria-hidden="true">↶</span></button>
+      <button className="btn btn-sm btn-light ps-format-button" aria-label={t("Redo")} title={t("Redo")} type="button" disabled={!editor || !redoDepth(editor.state)} onMouseDown={event => event.preventDefault()} onClick={() => {
         if (!editor) return;
         redo(editor.state, editor.view.dispatch);
         editor.view.focus();
-      }}>{t("Redo")}</button>
+      }}><span aria-hidden="true">↷</span></button>
     </div>
-    {mode === "html" && editor && <RichEditorStructure editor={editor} label={label} />}
+    {mode === "html" && editor && <RichEditorStructure editor={editor} label={label} compact={props.compactStructure} />}
     {link && <div className="rich-editor-link" role="group" aria-label={t("Edit link")}>
       <label>{t("Link URL")}
         <input type="text" inputMode="url" autoFocus ref={linkInput} value={link.href}

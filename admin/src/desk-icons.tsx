@@ -1,6 +1,7 @@
 // Outline icons for the desk shell. Each icon is one path on a 24-unit grid,
 // drawn with the current text colour so it follows the light and dark themes.
 const paths = {
+  plus: "M12 5v14M5 12h14",
   overview: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
   articles: "M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6",
   media: "M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM21 15l-5-5L6 20M8.5 8a1.5 1.5 0 1 0 0 3a1.5 1.5 0 1 0 0-3z",
@@ -26,6 +27,7 @@ const paths = {
   network: "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0zM3 12h18M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18",
   external: "M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5",
   menu: "M4 7h16M4 12h16M4 17h16",
+  signOut: "M10 4H4v16h6M9 12h12M17 8l4 4-4 4",
   close: "M6 6l12 12M18 6L6 18",
   sun: "M8 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4",
   moon: "M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z",

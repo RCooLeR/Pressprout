@@ -17,6 +17,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/RCooLeR/kit/jsonhttp"
 	"github.com/google/uuid"
 
 	"pressprout/internal/access"
@@ -43,6 +44,7 @@ type editorialMux interface {
 }
 
 type API struct {
+	securityAdmin        http.Handler
 	siteID, hostID       uuid.UUID
 	store                *storage.Store
 	identity             *access.Service
@@ -77,7 +79,9 @@ type API struct {
 }
 
 type Config struct {
-	AuthenticatorKey          *access.AuthenticatorKey
+	AuthenticatorKey *access.AuthenticatorKey
+	// SecurityAdmin is a site-scoped handler protected by editorial session, operator and origin checks.
+	SecurityAdmin             http.Handler
 	SiteID, HostID            uuid.UUID
 	Store                     *storage.Store
 	AdminOrigin, PublicOrigin *url.URL
@@ -123,6 +127,11 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api := &API{siteID: siteID, hostID: hostID, store: store, identity: access.NewWithAuthenticator(store, c.AuthenticatorKey), origin: origin.Clone(), publicOrigin: publicOrigin.Clone(),
 		textAssistant: c.TextAssistant, draftComposer: composer, blockProposer: inserter, mediaRecommender: media, assistantRoles: roles, assistantSlots: make(chan struct{}, 2), imageGeneration: c.ImageGeneration,
 		cookie: "__Host-pressprout", preview: c.Previews, traces: c.Traces, traceEvery: c.TraceEvery, notFoundMonitor: c.NotFoundMonitor, modules: c.Modules, privateFilesDir: c.PrivateFilesDir, currentTheme: c.CurrentTheme, publicHandler: c.PublicHandler, mux: mux}
+	api.securityAdmin = c.SecurityAdmin
+	if c.SecurityAdmin != nil {
+		api.mux.HandleFunc("GET /api/v1/security/aegrail-gate", api.auth(api.aegrailGate))
+		api.mux.HandleFunc("POST /api/v1/security/aegrail-gate", api.auth(api.aegrailGate))
+	}
 	api.externalEditorial = c.ExternalEditorial
 	api.federation = c.Federation
 	api.mux.HandleFunc("GET /api/v1/federation", api.federationStatus)
@@ -368,9 +377,7 @@ func problem(w http.ResponseWriter, status int, code, title string) {
 }
 
 func writeJSON(w http.ResponseWriter, status int, data any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	json.NewEncoder(w).Encode(data)
+	_ = jsonhttp.WriteJSON(w, status, data)
 }
 
 func failure(w http.ResponseWriter, err error) {
@@ -525,7 +532,7 @@ func (a *API) writeSession(w http.ResponseWriter, r *http.Request, p access.Prin
 		"can_edit": p.Allows(access.Edit, p.Locale, p.ContentID), "can_publish": p.Allows(access.Publish, p.Locale, p.ContentID),
 		"can_preview":             a.preview != nil && p.Allows(access.Preview, p.Locale, p.ContentID),
 		"can_moderate_discussion": p.Allows(access.ModerateDiscussion, p.Locale, p.ContentID), "can_review_forms": canReviewForms(p),
-		"can_operate": operator, "can_manage_writing_guides": operator, "ai_writing_guides": operator || a.canUseAssistant(p)}
+		"aegrail_gate": operator && a.securityAdmin != nil, "can_operate": operator, "can_manage_writing_guides": operator, "ai_writing_guides": operator || a.canUseAssistant(p)}
 	if p.ContentID != uuid.Nil {
 		info["content_id"] = p.ContentID
 	}

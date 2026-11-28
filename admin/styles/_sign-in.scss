@@ -1,0 +1,194 @@
+.ps-admin {
+  .ps-brand {
+    --ps-brand-cut: var(--ps-paper);
+    display: inline-flex;
+    align-items: center;
+    gap: .55rem;
+    color: var(--ps-ink);
+    white-space: nowrap;
+  }
+
+  .ps-brand-mark {
+    flex: none;
+    color: var(--ps-brand-leaf);
+  }
+
+  .ps-brand-leaf {
+    fill: currentColor;
+  }
+
+  .ps-brand-stem {
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+  }
+
+  .ps-brand-vein {
+    fill: none;
+    stroke: var(--ps-brand-cut);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+  }
+
+  .ps-wordmark {
+    font-size: 1.3rem;
+    font-weight: 800;
+    letter-spacing: -.035em;
+    text-transform: lowercase;
+    line-height: 1;
+  }
+
+  .ps-wordmark span {
+    color: var(--ps-green);
+  }
+
+  .ps-icon-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    flex: none;
+  }
+
+  .ps-link-button {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    min-height: 2.25rem;
+    padding: .3rem .75rem;
+    border: 1px solid var(--ps-control);
+    border-radius: .45rem;
+    color: var(--ps-ink);
+    font-weight: 650;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .ps-link-button:hover {
+    border-color: var(--ps-hover-border);
+    background: var(--ps-soft);
+  }
+
+  .ps-login {
+    width: min(100% - 2.5rem, 27rem);
+    margin: clamp(4rem, 16vh, 10rem) auto 3rem;
+  }
+
+  .ps-login .ps-brand {
+    --ps-brand-cut: var(--ps-wash);
+    margin-bottom: 1.25rem;
+  }
+
+  .ps-login .ps-wordmark {
+    font-size: 1.6rem;
+  }
+
+  .ps-login-tools {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: .75rem;
+    margin-bottom: 1rem;
+  }
+
+  .ps-login .ps-desk-language {
+    width: fit-content;
+  }
+
+  .ps-login h1 {
+    font-size: 2.1rem;
+    margin-bottom: .2rem;
+  }
+
+  .ps-login button {
+    align-self: flex-start;
+  }
+
+  .ps-login button[aria-disabled="true"] {
+    cursor: default;
+    opacity: .5;
+  }
+}
+
+/* Provider artwork comes from Google's branding guide and Apple's web button generator. */
+@font-face {
+  font-family: "Google Sans";
+  src: url("/admin/social/google-sans-medium.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+
+.ps-admin {
+  .ps-login .ps-social-button {
+    min-height: 40px;
+    width: min(232px, 100%);
+  }
+
+  .ps-login .ps-social-button[data-provider="google"] {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 12px;
+    border: 1px solid #747775;
+    border-radius: 4px;
+    background: #fff;
+    color: #1f1f1f;
+    font: 500 14px/20px "Google Sans", sans-serif;
+    text-align: start;
+  }
+
+  .ps-login .ps-social-button[data-provider="google"] img {
+    flex: none;
+    height: auto;
+  }
+
+  .ps-login .ps-social-button[data-provider="apple"] {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: #000;
+    color: #fff;
+    box-shadow: 0 0 0 1px var(--ps-control);
+  }
+
+  .ps-login .ps-social-button[data-provider="apple"] img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+  }
+
+  .ps-login .ps-social-button[data-provider="apple"] span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (forced-colors: active) {
+  .ps-admin {
+    .ps-login .ps-social-button[data-provider="apple"] {
+      border: 1px solid ButtonText;
+    }
+
+    .ps-login .ps-social-button[data-provider="apple"] img {
+      display: none;
+    }
+
+    .ps-login .ps-social-button[data-provider="apple"] span {
+      position: static;
+      width: auto;
+      height: auto;
+      clip-path: none;
+      white-space: normal;
+    }
+  }
+}

@@ -54,10 +54,10 @@ function Assignment({finding, saved}: {finding: Finding; saved: () => void}) {
     finally {setBusy(false);}
   }
 
-  return <details onToggle={event=>{if (event.currentTarget.open && !choices && !busy) void load();}}>
+  return <details className="ps-finding-assignment" onToggle={event=>{if (event.currentTarget.open && !choices && !busy) void load();}}>
     <summary>Change assignment</summary>
     {problem && <p role="alert" className="ps-notice">{problem}</p>}
-    {choices && <form onSubmit={event=>void save(event)} className="ps-form-row">
+    {choices && <form onSubmit={event=>void save(event)} className="ps-form-row ps-finding-assignment-form">
       <label>Assignee<select value={selection} disabled={busy} onChange={event=>setSelection(event.target.value)}>
         <option value="">Unassigned</option>
         {finding.assignee_id && !choices.items.some(choice=>choice.id===finding.assignee_id) &&
@@ -110,9 +110,9 @@ function Findings({endpoint, refresh, openArticle}: {endpoint: string; refresh: 
     finally {if (request===generation.current) setBusy(false);}
   }
 
-  return <>
-    {page.recheck && <p role="status">Revision {page.recheck.revision} · {recheckState[page.recheck.state]}</p>}
-    <div className="ps-form-row">
+  return <div className="ps-finding-query">
+    {page.recheck && <p className="ps-workflow-status" role="status">Revision {page.recheck.revision} · {recheckState[page.recheck.state]}</p>}
+    <div className="ps-form-row ps-finding-filters">
       <label>Finding state<select value={state} disabled={busy} onChange={event=>setState(event.target.value)}>
         <option value="open">Open</option><option value="resolved">Resolved</option><option value="">All</option>
       </select></label>
@@ -122,26 +122,27 @@ function Findings({endpoint, refresh, openArticle}: {endpoint: string; refresh: 
         <option value="">All rules</option>
         {Object.entries(rules).map(([value,label])=><option key={value} value={value}>{label}</option>)}
       </select></label>
-      <label><input type="checkbox" checked={assigned} disabled={busy} onChange={event=>setAssigned(event.target.checked)} /> Assigned to me</label>
+      <label className="ps-finding-assigned"><input type="checkbox" checked={assigned} disabled={busy} onChange={event=>setAssigned(event.target.checked)} /> Assigned to me</label>
       <button type="button" disabled={busy} onClick={()=>setReload(value=>value+1)}>Refresh findings</button>
     </div>
     {problem && <p role="alert" className="ps-notice">{problem}</p>}
     {busy && <p role="status">Loading quality findings…</p>}
     {!busy && !problem && !page.items.length && <p>No quality findings match.</p>}
-    {!!page.items.length && <ul>{page.items.map(finding=><li key={finding.id+":"+finding.version}>
-      <strong>{rules[finding.rule] ?? finding.rule}</strong>
+    {!!page.items.length && <ul className="ps-record-list ps-finding-list">{page.items.map(finding=><li key={finding.id+":"+finding.version}>
+      <div className="ps-finding-heading"><strong>{rules[finding.rule] ?? finding.rule}</strong>
+        <span className="ps-finding-state">{finding.state==="open" ? "Open" : "Resolved"}</span></div>
       {openArticle && <p>{finding.title} · {finding.locale}</p>}
       {finding.path && <p><code>{finding.path}</code></p>}
       {!finding.path && finding.occurrence!=="article" && finding.occurrence!=="translation" &&
         <p className="ps-muted">Occurrence <code>{finding.occurrence}</code></p>}
-      <p className="ps-muted">{finding.state==="open" ? "Open" : "Resolved"} · Checked revision {finding.checked_revision}
-        {finding.checked_revision!==finding.current_revision && ` · Needs recheck for revision ${finding.current_revision}`}
-        {" · "}{finding.assignee_username ?? "Unassigned"}</p>
+      <div className="ps-finding-meta"><p>Checked revision {finding.checked_revision}
+        {finding.checked_revision!==finding.current_revision && ` · Needs recheck for revision ${finding.current_revision}`}</p>
+        <p>Owner: <strong>{finding.assignee_username ?? "Unassigned"}</strong></p></div>
       {openArticle && <button type="button" onClick={()=>openArticle(finding.content_id)}>Open article</button>}
       {finding.can_assign && <Assignment finding={finding} saved={()=>setReload(value=>value+1)}/>}
     </li>)}</ul>}
     {page.next && <button type="button" disabled={busy} onClick={()=>void more()}>More findings</button>}
-  </>;
+  </div>;
 }
 
 export function ContentQualityDesk({open}: {open: (id: string) => void}) {
@@ -172,12 +173,14 @@ export function ArticleQuality({article, canEdit, blocked, initiallyOpen}: {
     finally {setBusy(false);}
   }
 
-  return <details aria-label="Quality findings for this draft" open={open} onToggle={event=>setOpen(event.currentTarget.open)}>
+  return <details className="ps-article-findings" aria-label="Quality findings for this draft" open={open} onToggle={event=>setOpen(event.currentTarget.open)}>
     <summary>Draft findings</summary>
-    {canEdit && <button type="button" disabled={busy || blocked} onClick={()=>void check()}>Check saved draft</button>}
+    <div className="ps-workflow-toolbar"><p className="ps-workflow-status"><strong>Saved draft revision {String(article.draft_revision)}</strong></p>
+      {canEdit && <button type="button" disabled={busy || blocked} onClick={()=>void check()}>Check saved draft</button>}
+    </div>
     {canEdit && blocked && <p className="ps-muted">Save the draft before checking it.</p>}
     {problem && <p role="alert" className="ps-notice">{problem}</p>}
-    {receipt?.revision===article.draft_revision && <p role="status">Revision {receipt.revision} checked · {receipt.created} new · {receipt.reopened} reopened · {receipt.resolved} resolved
+    {receipt?.revision===article.draft_revision && <p className="ps-workflow-receipt" role="status">Revision {receipt.revision} checked · {receipt.created} new · {receipt.reopened} reopened · {receipt.resolved} resolved
       {receipt.unchecked_links>0 && ` · ${receipt.unchecked_links} links unchecked`}</p>}
     {open && <Findings endpoint={endpoint} refresh={article.version+refresh}/>}
   </details>;

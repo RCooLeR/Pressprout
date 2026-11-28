@@ -1,3 +1,4 @@
+import {auditExpandedLayout} from "./expanded-layout.mjs";
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 import test from "node:test";
@@ -8,7 +9,7 @@ import {chromium} from "playwright";
 test("the overview summarizes existing desk queues and keeps the theme choice", {timeout:60_000}, async () => {
   const {outputFiles} = await build({entryPoints:[fileURLToPath(new URL("../src/main.tsx", import.meta.url))],
     bundle:true, platform:"browser", format:"esm", write:false, jsx:"automatic"});
-  const css = await readFile(new URL("../admin.css", import.meta.url), "utf8");
+  const css = await readFile(new URL("../dist/admin.css", import.meta.url), "utf8");
   const origin = "http://desk.localhost";
   const timezoneId = "America/New_York";
   const id = number => `00000000-0000-4000-8000-${String(number).padStart(12, "0")}`;
@@ -68,6 +69,8 @@ test("the overview summarizes existing desk queues and keeps the theme choice", 
     assert.equal(requests.find(item => item.path === "/api/v1/mail").query.state, "unknown");
     assert.equal(requests.find(item => item.path === "/api/v1/reviews").query.pending, "true");
 
+    await auditExpandedLayout(page,"Overview populated attention and recent work");
+    assert.equal(await page.locator(".ps-page-heading").getByRole("button",{name:"New article",exact:true}).isVisible(),true);
     const rows = page.locator(".ps-overview-list li");
     assert.deepEqual(await rows.nth(0).locator(".ps-state").allTextContents(), ["Published", "Unpublished changes"]);
     assert.deepEqual(await rows.nth(1).locator(".ps-state").allTextContents(), ["Draft"]);
@@ -77,7 +80,8 @@ test("the overview summarizes existing desk queues and keeps the theme choice", 
     assert.equal(await nav.getByRole("button", {name:"Mail", exact:true}).getAttribute("aria-current"), "page");
     await nav.getByRole("button", {name:"Overview", exact:true}).click();
     await rows.nth(0).getByRole("button").click();
-    await page.getByRole("heading", {name:"Live with edits", exact:true}).waitFor();
+    await page.getByRole("heading", {name:"Edit article", exact:true}).waitFor();
+    assert.equal(await page.getByLabel("Title", {exact:true}).inputValue(), "Live with edits");
     assert.equal(await nav.getByRole("button", {name:"Articles", exact:true}).getAttribute("aria-current"), "page");
 
     await button("Switch to dark theme").click();
