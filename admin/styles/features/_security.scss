@@ -1,0 +1,167 @@
+// Security: Status, Traffic, IP lists, Rate limits, Login security and the Aegrail Gate panel.
+
+.ps-admin {
+  .ps-security-screen {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    min-width: 0;
+  }
+
+  .ps-security-lead {
+    margin: .35rem 0 .25rem;
+    max-width: 52rem;
+    color: var(--ps-muted);
+    font-size: .875rem;
+  }
+
+  .ps-security-note {
+    margin: 0;
+    max-width: 52rem;
+    color: var(--ps-muted);
+    font-size: .8125rem;
+  }
+  .ps-security-note + .ps-security-note { margin-top: .5rem; }
+
+  // A main column with boxes and a sidebar that drops below on narrow screens.
+  .ps-security-columns {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 1.25rem;
+  }
+  .ps-security-main { flex: 999 1 36rem; min-width: 0; display: flex; flex-direction: column; gap: 1rem; }
+  .ps-security-aside { flex: 1 1 19rem; min-width: 0; display: flex; flex-direction: column; gap: 1rem; }
+
+  .ps-security-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+  }
+  .ps-security-facts + .ps-security-actions { margin-top: .85rem; }
+
+  .ps-security-facts {
+    display: grid;
+    grid-template-columns: minmax(7rem, auto) minmax(0, 1fr);
+    gap: .45rem .9rem;
+    margin: 0;
+    font-size: .875rem;
+    dt { color: var(--ps-muted); }
+    dd { margin: 0; overflow-wrap: anywhere; }
+    // Pairs wrapped for keying keep the two-column grid.
+    .ps-security-fact { display: contents; }
+  }
+
+  // Headline figures: a responsive grid of tiles, each a link to its screen.
+  .ps-security-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+    gap: .75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .ps-security-tile {
+    border: 1px solid var(--ps-border);
+    border-radius: 8px;
+    background: var(--ps-paper);
+    > a, > strong { color: inherit; }
+    > a {
+      display: block;
+      height: 100%;
+      text-decoration: none;
+      border-radius: inherit;
+      &:hover strong, &:focus-visible strong { color: var(--ps-green-strong); text-decoration: underline; }
+    }
+    > a, &:not(:has(> a)) {
+      padding: .75rem 1rem;
+    }
+    strong { display: block; font-size: 1.5rem; font-weight: 650; line-height: 1.2; overflow-wrap: anywhere; }
+    span { display: block; margin-top: .15rem; color: var(--ps-muted); font-size: .8125rem; }
+    &.is-ok { border-color: var(--ps-success-border); }
+    &.is-warn { border-color: var(--ps-notice-border); }
+    &.is-bad { border-color: var(--ps-danger-border); }
+  }
+
+  // Status words: tone by colour and lightness, never by hue alone.
+  .ps-security-pill {
+    display: inline-block;
+    padding: .05rem .55rem;
+    border: 1px solid var(--ps-border);
+    border-radius: 999px;
+    background: var(--ps-rail);
+    color: var(--ps-ink);
+    font-size: .75rem;
+    font-weight: 650;
+    line-height: 1.5;
+    white-space: nowrap;
+    vertical-align: baseline;
+    &.is-ok { border-color: var(--ps-success-border); background: var(--ps-soft); color: var(--ps-green-strong); }
+    &.is-bad { border-color: var(--ps-danger-border); background: var(--ps-danger-bg); color: var(--ps-danger); }
+    &.is-warn { border-color: var(--ps-notice-border); background: var(--ps-notice-bg); color: var(--ps-notice-ink); }
+  }
+
+  .ps-security-id { font-size: .78rem; overflow-wrap: anywhere; }
+
+  .ps-security-list {
+    margin: 0;
+    padding-left: 1.1rem;
+    font-size: .8125rem;
+    color: var(--ps-muted);
+    li + li { margin-top: .4rem; }
+  }
+
+  .ps-security-number { inline-size: 7rem; max-inline-size: 100%; }
+
+  .ps-security-choice {
+    display: flex;
+    align-items: flex-start;
+    gap: .45rem;
+    font-size: .875rem;
+    input { margin-top: .2rem; flex: none; }
+  }
+  .ps-security-choice + .ps-security-choice { margin-top: .4rem; }
+
+  // A button that reads as a link inside help text.
+  .ps-security-link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ps-green-strong);
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  .ps-security-danger { border-color: var(--ps-danger); color: var(--ps-danger); }
+  .ps-security-confirm {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .4rem;
+    font-size: .8125rem;
+  }
+
+  // Form tables in the sidebar: labels above their controls at every width, as at phone width.
+  .ps-security-stacked {
+    .rc-form-row { grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 10px 0; }
+    .rc-form-label { float: none; padding-top: 0; }
+    .rc-form-field :is(textarea, input:not([type="radio"]):not([type="checkbox"]):not(.ps-security-number)) { inline-size: 100%; }
+  }
+
+  // A visible name above a list table, whose own caption is for screen readers.
+  .ps-security-heading {
+    margin: .25rem 0 -.5rem;
+    font-size: 1rem;
+    font-weight: 650;
+  }
+
+  .ps-security-panel .ps-security-frame {
+    margin-top: 0;
+    border: 1px solid var(--ps-border);
+    border-radius: 6px;
+    background: var(--ps-paper);
+  }
+}

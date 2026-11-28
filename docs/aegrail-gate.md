@@ -9,14 +9,26 @@ $env:GOWORK = (Resolve-Path ..\AegrailGate\go.work).Path
 go run -tags aegrailgate ./cmd/pressprout serve <ordinary site and database options> --admin-origin http://desk.localhost:8080 --aegrail-gate-state <private-state-file>
 ```
 
+That workspace points at the sibling `Pressprout` checkout. Another checkout, such
+as a git worktree, needs its own `go.work` outside the repository whose `use`
+lines name that checkout and the AegrailGate checkout by absolute Windows paths
+(Git Bash `/d/...` paths fail). Never commit a workspace file;
+`github.com/RCooLeR/AegrailGate` stays out of `go.mod`.
+
 Use an installation-owned private state file outside the public document root.
 Without `--aegrail-gate-state`, Gate is disabled. The flag requires an admin origin;
 startup fails if the state cannot be read or compiled. A new state starts in
 `detect-only` mode. The ordinary serve adapter always uses Gate's bundled rules;
 it does not enable the demonstration marker.
 
-Sign in normally and open **Security > Aegrail Gate** in the publishing desk.
-The shared server-rendered dashboard has Overview, Rules, Access, Rate limiting,
+Sign in normally and open **Security** in the publishing desk. Its Status,
+Traffic, IP lists, Rate limits and Login security screens read Gate's scoped
+JSON state (below) and change the mode, the allow and block lists, the request
+rates and the brute-force settings through Gate's versioned JSON apply, beside
+Pressprout's own IP lists and sign-in limits (repository README, "Protect the
+site from the Security section"). **Security > Aegrail Gate** embeds Gate's own
+panel; a desk address such as `/admin/security/aegrail-gate?tab=traffic` opens
+one of its tabs. The shared server-rendered dashboard has Overview, Rules, Access, Rate limiting,
 Brute force, Live traffic, Rule events and History sections. Rules show the real
 installed catalog, effective status, paranoia level and source. Search by rule
 ID or description, filter by category or status, and page through the results.
@@ -88,8 +100,9 @@ go test -tags aegrailgate ./internal/app -run '^TestAegrailGateHTTPStack$' -coun
 ```
 
 Set `PRESSPROUT_TEST_GATE_BROWSER=1` to also open the normal embedded desk in
-headless Chrome, validate policy from its Security page and verify that a new
-ordinary public request appears automatically in Live traffic. The existing admin
+headless Chrome, switch the mode to enforce and back from the Security status
+screen, validate policy in the embedded panel and verify that a new ordinary
+public request appears automatically in Live traffic. The existing admin
 Playwright dependency is used; `PRESSPROUT_BROWSER_CHANNEL` can select a different
 installed browser channel.
 

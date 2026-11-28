@@ -128,7 +128,8 @@ func TestDocumentedEditorialRoutes(t *testing.T) {
 	origin, _ := url.Parse("https://desk.example")
 	publicOrigin, _ := url.Parse("https://public.example")
 	routes := &routeInventory{ServeMux: http.NewServeMux(), patterns: make(map[string]bool)}
-	api, err := newAPI(Config{SiteID: uuid.New(), HostID: uuid.New(), Store: &storage.Store{}, AdminOrigin: origin, PublicOrigin: publicOrigin, ExternalEditorial: true}, routes)
+	api, err := newAPI(Config{SiteID: uuid.New(), HostID: uuid.New(), Store: &storage.Store{}, AdminOrigin: origin, PublicOrigin: publicOrigin, ExternalEditorial: true,
+		SecurityAdmin: http.NotFoundHandler()}, routes)
 	if err != nil {
 		t.Fatal(err)
 	}

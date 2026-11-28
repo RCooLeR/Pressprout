@@ -99,9 +99,9 @@ func (h *downloadHandler) unlockPassword(w http.ResponseWriter, r *http.Request,
 		return
 	}
 	ctx := r.Context()
-	wait, err := h.store.ReserveSignIn(ctx, h.siteID, time.Now(), 15*time.Minute,
-		storage.SignInBucket{Digest: storage.SignInBucketDigest(h.siteID, "download-password-source", httpserver.ClientIP(r).String()), Limit: 40},
-		storage.SignInBucket{Digest: storage.SignInBucketDigest(h.siteID, "download-password-package", gate.PackageID.String()), Limit: 100})
+	wait, err := h.store.ReserveSignIn(ctx, h.siteID, time.Now(), storage.DownloadPasswordSourceLimit.Window,
+		storage.DownloadPasswordSourceLimit.Bucket(h.siteID, httpserver.ClientIP(r).String()),
+		storage.DownloadPasswordPackageLimit.Bucket(h.siteID, gate.PackageID.String()))
 	if err != nil {
 		downloadError(w, r, http.StatusServiceUnavailable)
 		return

@@ -83,12 +83,8 @@ type Session struct {
 	ExpiresAt time.Time
 }
 
-const (
-	sessionLifetime = 8 * time.Hour
-	signInWindow    = 15 * time.Minute
-	accountAttempts = 10
-	sourceAttempts  = 40
-)
+// Attempt limits come from the site's sign-in policy (storage.SignInPolicy).
+const sessionLifetime = 8 * time.Hour
 
 var usernamePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$`)
 
@@ -124,15 +120,19 @@ func (s *Service) verifyLocalPassword(ctx context.Context, siteID uuid.UUID, use
 	}
 	username = strings.ToLower(username)
 	now := s.now().UTC()
+	policy, err := s.store.SignInPolicy(ctx, siteID)
+	if err != nil {
+		return storage.UserCredential{}, err
+	}
 	var buckets []storage.SignInBucket
 	if len(clientKey) == 1 {
 		// Reserve the source bucket first so one address cannot create unlimited
 		// account buckets by rotating attempted usernames.
 		source := clientAddress(clientKey[0])
-		buckets = append(buckets, storage.SignInBucket{Digest: storage.SignInBucketDigest(siteID, "source", source), Limit: sourceAttempts})
+		buckets = append(buckets, storage.NewSignInBucket(siteID, "source", source, policy.SourceAttempts))
 	}
-	buckets = append(buckets, storage.SignInBucket{Digest: storage.SignInBucketDigest(siteID, "account", username), Limit: accountAttempts})
-	wait, err := s.store.ReserveSignIn(ctx, siteID, now, signInWindow, buckets...)
+	buckets = append(buckets, storage.NewSignInBucket(siteID, "account", username, policy.AccountAttempts))
+	wait, err := s.store.ReserveSignIn(ctx, siteID, now, policy.Window(), buckets...)
 	if err != nil {
 		return storage.UserCredential{}, err
 	}
