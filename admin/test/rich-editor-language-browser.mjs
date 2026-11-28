@@ -66,8 +66,8 @@ test("the rich editors keep marks, selection and drafts when the desk language c
     await page.goto("http://desk.localhost/admin/");
     await page.locator(".ps-article-library").getByText(article.title, {exact:true}).click();
     assert.equal(await page.getByLabel("Slug", {exact:true}).evaluate(input => input.form.id), "article-draft-form");
-    const structured = page.getByRole("button", {name:"Structured editor", exact:true});
-    if (await structured.isVisible()) await structured.click();
+    const structured = page.getByRole("button", {name:"Block editor", exact:true});
+    if (await structured.getAttribute("aria-pressed") !== "true") await structured.click();
     await textbox("Rich text").focus();
     const englishEditor = textbox("Rich text");
     await select(englishEditor, 0, 5);
@@ -158,9 +158,11 @@ test("the rich editors keep marks, selection and drafts when the desk language c
     assert.equal(await source.inputValue(), savedHTML);
     assert.equal(await source.getAttribute("lang"), "en");
 
-    const heading = page.locator(".ps-block").filter({has:page.getByRole("combobox", {name:"Рівень заголовка", exact:true})});
+    const heading = page.locator('.ps-block[data-block-type="core.heading"]');
     const editHeading = heading.getByRole("button", {name:"Текст заголовка", exact:true});
     assert.equal(await textbox("Текст заголовка").inputValue(), "Old heading");
+    // Selecting the heading shows its settings in the sidebar's Block tab.
+    await textbox("Текст заголовка").focus();
     await button("Додати форматування заголовка").click();
     assert.equal(await editHeading.textContent(), "Old heading");
     await editHeading.click();
@@ -172,11 +174,11 @@ test("the rich editors keep marks, selection and drafts when the desk language c
     assert.equal(await headingText.locator("em").count(), 0);
     await button("Повторити дію").click();
     await headingText.press("Escape");
-    await heading.getByRole("combobox", {name:"Рівень заголовка", exact:true}).selectOption("5");
+    await page.getByRole("combobox", {name:"Рівень заголовка", exact:true}).selectOption("5");
     assert.equal(await editHeading.locator("em").textContent(), "Old");
 
-    await page.locator(".ps-insert-menu > summary").click();
-    await button("Додати заголовок").click();
+    await button("Додати блок у кінці").click();
+    await page.getByRole("dialog", {name:"Додати блок", exact:true}).getByRole("button", {name:"Заголовок", exact:true}).click();
     await editHeading.last().click();
     await headingText.fill("First");
     await headingText.press("End");

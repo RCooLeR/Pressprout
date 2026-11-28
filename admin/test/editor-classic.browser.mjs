@@ -143,7 +143,10 @@ test("classic editor boxes collapse, reorder and hide, and the sidebar, image an
     assert.equal(writes.length, 0, "searching the library inside the draft form saves nothing");
     await button("Insert into article", mediaDialog).click();
     await mediaDialog.waitFor({state:"detached"});
-    await page.getByRole("group", {name:"Inline image", exact:true}).waitFor();
+    // The new image block is selected: the sidebar's Block tab shows its settings, Publish stays on top.
+    await page.getByRole("group", {name:"Image settings", exact:true}).waitFor();
+    assert.equal(await page.getByRole("tab", {name:"Block", exact:true}).getAttribute("aria-selected"), "true");
+    await box("Publish").waitFor();
     assert.equal(await page.getByLabel("Alt text", {exact:true}).inputValue(), "Seed packet front");
     assert.equal(await page.getByRole("textbox", {name:"Caption", exact:true}).inputValue(), "Spring sowing");
     assert.ok(textReads.length >= 1 && textReads.every(locale => locale === "en"), textReads.join());
