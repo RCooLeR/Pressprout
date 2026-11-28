@@ -26,9 +26,11 @@ test("image, file and gallery fields use the media picker", {timeout:60_000}, as
       const none = new Set();
       function Fixture() {
         const [values, setValues] = useState(${JSON.stringify(JSON.stringify(initial))});
-        return <div className="ps-admin"><FieldsEditor fields={fields} restricted={none} restrictedStructure={none} referenceScope="fixture"
+        // Inside a form, as in the article editor: the picker's search must not submit the draft.
+        return <form className="ps-admin" onSubmit={event => { event.preventDefault(); window.draftSubmits = (window.draftSubmits ?? 0) + 1; }}>
+          <FieldsEditor fields={fields} restricted={none} restrictedStructure={none} referenceScope="fixture"
           document={values} locale="en" disabled={false} update={setValues} session={session}/>
-          <output data-testid="wire">{values}</output></div>;
+          <output data-testid="wire">{values}</output></form>;
       }
       createRoot(document.getElementById("fixture")).render(<DeskLanguageProvider><Fixture/></DeskLanguageProvider>);`,
     loader:"tsx", resolveDir:fileURLToPath(new URL("..", import.meta.url))}, bundle:true, platform:"browser", format:"esm", write:false, jsx:"automatic"});
@@ -65,6 +67,11 @@ test("image, file and gallery fields use the media picker", {timeout:60_000}, as
     await photoField.getByText("No image selected").waitFor();
     await button(photoField, "Choose image").click();
     let dialog = page.getByRole("dialog", {name:"Photo"});
+    await dialog.getByLabel("Search media", {exact:true}).fill("east");
+    await button(dialog, "Search").click();
+    await page.waitForTimeout(200);
+    assert.equal(await page.evaluate(() => window.draftSubmits ?? 0), 0, "the picker search stays out of the draft form");
+    assert.ok(requests.some(request => request.includes("prefix=east")), requests.join("\n"));
     await button(dialog, "east-wing.png").click();
     await button(dialog, "Use this image").click();
     await dialog.waitFor({state:"detached"});
