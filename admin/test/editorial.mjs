@@ -5815,10 +5815,11 @@ test("operator mail desk reviews unknown delivery and reconciles the reviewed at
     await second.goto(new URL("/admin/", admin).href);
     const openUnknown = async page => {
       await openMenuEntry(page, "Mail");
-      await field(page, "Delivery state").selectOption("unknown");
-      await page.getByRole("button", {name: new RegExp(mailID)}).click();
-      await visible(page.getByRole("heading", {name:"Attempt 1", exact:true}));
-      await visible(page.getByRole("list", {name:"Delivery attempts"}).getByText("primary", {exact:true}));
+      await page.getByRole("list", {name:"Filter by delivery state", exact:true}).getByRole("link", {name:/^Unknown/}).click();
+      await page.getByRole("table", {name:"Mail messages", exact:true}).getByRole("row").filter({hasText: mailID}).getByRole("link").first().click();
+      const attempts = page.getByRole("table", {name:"Delivery attempts", exact:true});
+      await visible(attempts.getByText("Attempt 1", {exact:true}));
+      await visible(attempts.getByText("primary", {exact:true}));
       assert.equal(await button(page, "Queue resend").isDisabled(), true);
     };
     await openUnknown(operator);
@@ -5830,16 +5831,16 @@ test("operator mail desk reviews unknown delivery and reconciles the reviewed at
     const result = actions(operator);
     await button(operator, "Queue resend").click();
     assert.equal((await result).status(), 200);
+    // The details reload after the decision: wait for the recorded decision, not only the notice.
+    await visible(operator.getByRole("table", {name:"Operator decisions", exact:true}).getByText("Queued for resend", {exact:true}));
     await visible(operator.getByText("Queued for resend.", {exact:true}));
-    await visible(operator.getByText("No mail in this view.", {exact:true}));
-    await visible(operator.getByRole("list", {name:"Operator decisions"}).getByRole("heading", {name:"Queued for resend", exact:true}));
     await auditExpandedLayout(operator, "Mail recorded operator decision");
 
     const stale = actions(second);
     await button(second, "Mark failed").click();
     assert.equal((await stale).status(), 409);
+    await visible(second.getByRole("table", {name:"Operator decisions", exact:true}).getByText("Queued for resend", {exact:true}));
     await visible(second.getByRole("alert").getByText("Mail status changed. Review the latest status before taking another action."));
-    await visible(second.getByRole("list", {name:"Operator decisions"}).getByRole("heading", {name:"Queued for resend", exact:true}));
     assert.equal(await button(second, "Mark failed").count(), 0);
   } finally { await browser.close(); }
 });

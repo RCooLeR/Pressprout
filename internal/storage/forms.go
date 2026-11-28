@@ -224,10 +224,9 @@ func (s *Store) PublicForm(ctx context.Context, site uuid.UUID, key string) (Pub
 	return PublicForm{key, row.def.Title, row.def.Locale, row.version, row.fields}, nil
 }
 
+// formMail builds a form's notification with the built-in text.
 func formMail(site uuid.UUID, def FormDefinition, id uuid.UUID) MailIntent {
-	return MailIntent{SiteID: site, Key: "public-form:" + def.Key + ":" + id.String(), From: def.NotifyFrom, To: def.NotifyTo,
-		Subject: "New form submission", Body: "A new submission was received for " + def.Title + ". Receipt " + id.String(),
-		Locale: def.Locale, Template: "public-form.v1", Action: "form.submit"}
+	return renderFormMail(site, def, id, nil)
 }
 
 // formValues translates the public controls into the same typed values the
@@ -393,7 +392,10 @@ func (s *Store) SubmitForm(ctx context.Context, site uuid.UUID, key string, vers
 			return err
 		}
 		if row.def.NotifyTo != "" || row.def.Notification != nil {
-			message := formMail(site, row.def, id)
+			message, err := s.formNotificationMail(ctx, tx, site, row.def, id)
+			if err != nil {
+				return err
+			}
 			if ref := row.def.Notification; ref != nil {
 				// Only a new receipt needs its private action. Replays return above
 				// without another lookup or a second dispatch.

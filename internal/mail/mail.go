@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"mime"
+	"mime/multipart"
 	"mime/quotedprintable"
 	"net"
 	"net/netip"
@@ -21,6 +22,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"pressprout/internal/mail/templates"
 	"pressprout/internal/storage"
 )
 
@@ -238,18 +240,36 @@ func smtpFailure(err error, fallback string, submitted bool) outcome {
 	return outcome{"transient", fallback}
 }
 
+// writeMessage sends the plain text and an HTML part built from the same
+// text, so both parts always say the same.
 func writeMessage(w io.Writer, claim storage.MailClaim, headerFrom string) error {
 	in := claim.Intent
+	parts := multipart.NewWriter(w)
 	if _, err := fmt.Fprintf(w, "From: %s\r\nTo: %s\r\nSubject: %s\r\nDate: %s\r\nMessage-ID: %s\r\n"+
-		"MIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n",
-		headerFrom, in.To, mime.QEncoding.Encode("UTF-8", in.Subject), claim.CreatedAt.Format(time.RFC1123Z), deliveryMessageID(claim)); err != nil {
+		"MIME-Version: 1.0\r\nContent-Type: multipart/alternative; boundary=%q\r\n\r\n",
+		headerFrom, in.To, mime.QEncoding.Encode("UTF-8", in.Subject), claim.CreatedAt.Format(time.RFC1123Z), deliveryMessageID(claim),
+		parts.Boundary()); err != nil {
 		return err
 	}
-	body := quotedprintable.NewWriter(w)
-	if _, err := io.WriteString(body, in.Body); err != nil {
-		return err
+	for _, part := range []struct{ kind, content string }{
+		{"text/plain", in.Body}, {"text/html", templates.HTML(in.Body, in.Locale)},
+	} {
+		header := textproto.MIMEHeader{}
+		header.Set("Content-Type", part.kind+"; charset=utf-8")
+		header.Set("Content-Transfer-Encoding", "quoted-printable")
+		target, err := parts.CreatePart(header)
+		if err != nil {
+			return err
+		}
+		body := quotedprintable.NewWriter(target)
+		if _, err = io.WriteString(body, part.content); err != nil {
+			return err
+		}
+		if err = body.Close(); err != nil {
+			return err
+		}
 	}
-	return body.Close()
+	return parts.Close()
 }
 
 // Keep the original Message-ID across transport changes and operator resends.
