@@ -1,13 +1,16 @@
-import {Navigation} from "../../navigation";
 import {deskMessage, defineDeskFeature} from "../../desk/registry";
-import {workspaceMessages} from "../../workspace-messages";
+import {menusMessages} from "./menus-messages";
+import {menusPath} from "./menus-addresses";
+import {MenusScreen} from "./menus-screen";
 
-// Navigation menus. Owner session: Navigation menus.
+// Appearance → Menus: edit menus per language and choose what each theme location shows.
+// Owner session: Navigation menus.
 export const menusFeature = defineDeskFeature({
   key: "menus",
   screens: [{
-    id: "navigation", path: "menus", title: deskMessage(workspaceMessages, "Navigation"), visible: session => session.can_operate, untranslated: true,
-    render: ({setDirty}) => <Navigation onDirty={setDirty}/>,
+    // The id stays "navigation", the screen's id before desk v2.
+    id: "navigation", path: menusPath, prefix: true, title: deskMessage(menusMessages, "Menus"), visible: session => session.can_operate,
+    render: context => <MenusScreen context={context}/>,
   }],
   menu: [{section: "appearance", screen: "navigation", order: 20}],
 });

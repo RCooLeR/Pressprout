@@ -836,29 +836,72 @@ async function authorArticleLayout(page, workspace, publicSite, previewSite, slu
   } finally { await reader.close(); }
 }
 
-async function expandMenuItems(page) {
-  const closed = page.locator(".ps-menu-item > details:not([open]) > summary");
-  while (await closed.count()) await closed.first().click();
+// Appearance → Menus (desk v2). A menu opens by its address; a key without a saved menu opens
+// empty and its first save creates it. Items are found by label and then kept by their row id,
+// so a renamed item stays the same locator.
+async function openMenu(page, locale, key) {
+  await page.goto(new URL(`/admin/menus?locale=${locale}&menu=${key}`, page.url()).href);
+  await visible(page.locator(".ps-menus-key code").filter({hasText: new RegExp(`^${key}$`)}));
 }
 
-async function authorNavigation(page, second, title) {
-  const row = (within, number) => within.getByRole("group", {name: `Menu item ${number}`, exact: true});
-  const rowField = (within, number, name) => field(row(within, number).locator(":scope > details > .ps-menu-item-fields > .ps-menu-item-primary"), name);
-  const menu = (within, locale) => within.getByRole("heading", {name: `primary · ${locale}`, exact: true});
-  const saved = within => visible(within.getByText("Navigation menu saved.", {exact: true}));
-  const putMenu = (within, locale) => within.waitForResponse(response =>
-    response.request().method() === "PUT" && new URL(response.url()).pathname === `/api/v1/navigation/${locale}/primary`);
-  const navigate = async within => {
-    await openMenuEntry(within, "Navigation");
-    await visible(menu(within, "en"));
-  };
-  const changeLocale = async (within, locale) => {
-    await field(within, "Locale").fill(locale);
-    await button(within, "Load menu").click();
-    await visible(menu(within, locale));
-  };
+async function menuItem(page, label) {
+  const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const name = page.locator(".ps-menus-item-label").filter({hasText: new RegExp(`^${escaped}$`)}).first();
+  await visible(name);
+  const id = await name.evaluate(element => element.closest("[data-menu-item]").dataset.menuItem);
+  return page.locator(`[data-menu-item="${id}"]`);
+}
 
-  await navigate(page);
+async function itemSettings(item) {
+  const toggle = item.locator("[data-menu-toggle]");
+  if (await toggle.getAttribute("aria-expanded") !== "true") await toggle.click();
+  return item.locator("fieldset");
+}
+
+async function menuSource(page, section) {
+  const sources = page.getByRole("region", {name: "Add menu items", exact: true});
+  const toggle = sources.getByRole("button", {name: section, exact: true});
+  if (await toggle.getAttribute("aria-expanded") !== "true") await toggle.click();
+  return sources;
+}
+
+/** A custom link, or a group heading when url is undefined. */
+async function addCustomMenuLink(page, label, url) {
+  const sources = await menuSource(page, "Custom links");
+  const group = field(sources, "A group heading without a link (it needs sub items)");
+  if (url === undefined) await group.check();
+  else {
+    await group.uncheck();
+    await field(sources, "URL").fill(url);
+  }
+  await field(sources, "Link text").fill(label);
+  await button(sources, "Add to menu").click();
+  return menuItem(page, label);
+}
+
+async function addMenuTerm(page, section, label) {
+  const sources = await menuSource(page, section);
+  await sources.getByRole("tab", {name: "View all", exact: true}).click();
+  await sources.getByRole("checkbox", {name: label, exact: true}).check();
+  await button(sources, "Add to menu").click();
+  return menuItem(page, label);
+}
+
+async function moveMenuItem(item, name) {
+  const settings = await itemSettings(item);
+  await button(settings, name).click();
+}
+
+function putMenu(page, locale, key = "primary") {
+  return page.waitForResponse(response =>
+    response.request().method() === "PUT" && new URL(response.url()).pathname === `/api/v1/navigation/${locale}/${key}`);
+}
+
+const saveMenuButton = page => button(page, "Save menu").first();
+const menuSaved = page => visible(page.locator(".rc-notice-success").filter({hasText: /^Menu “.+” saved\.$/}).first());
+
+async function authorNavigation(page, second, title) {
+  await openMenuEntry(page, "Menus");
   const initial = await page.evaluate(async () => {
     const response = await fetch("/api/v1/navigation/en/primary");
     return {status: response.status, etag: response.headers.get("ETag"), body: await response.json()};
@@ -868,107 +911,86 @@ async function authorNavigation(page, second, title) {
   assert.equal(initial.body.version, 0);
   assert.deepEqual(initial.body.entries, []);
 
-  await button(page, "Add menu item").click();
-  await expandMenuItems(page);
-  await rowField(page, 1, "Link label").fill("Read the field notes");
-  await expandMenuItems(page);
-  await rowField(page, 1, "Link type").selectOption({label: "Article"});
-  const article = rowField(page, 1, "Article");
-  const linkSearch = field(page, "Search link targets");
-  await linkSearch.fill("FIELD JOURNAL");
+  // The article's type names its section in the add-items column.
+  const typeLabel = await page.evaluate(async query => {
+    const found = await (await fetch(`/api/v1/content?locale=en&q=${encodeURIComponent(query)}`)).json();
+    const types = await (await fetch("/api/v1/types")).json();
+    return types.items.find(type => type.type_id === found.items[0].type_id).label;
+  }, "FIELD JOURNAL");
+  await openMenu(page, "en", "primary");
+  const sources = await menuSource(page, typeLabel);
+  await sources.getByRole("tab", {name: "Search", exact: true}).click();
+  await field(sources, `Search ${typeLabel}`).fill("FIELD JOURNAL");
   const foundArticles = page.waitForResponse(response => {
     const address = new URL(response.url());
     return address.pathname === "/api/v1/content" && address.searchParams.get("locale") === "en" &&
-      address.searchParams.get("q") === "FIELD JOURNAL";
+      address.searchParams.get("q") === "FIELD JOURNAL" && address.searchParams.has("page");
   });
-  await button(page, "Find articles").click();
+  await button(sources.getByRole("search"), "Search").click();
   assert.equal((await foundArticles).status(), 200);
-  await article.selectOption({label: title});
-  const articleID = await article.inputValue();
-  assert.match(articleID, /^[0-9a-f-]{36}$/);
-  await linkSearch.fill("notalinktargettoken");
-  await linkSearch.press("Enter");
-  await visible(page.getByText("No matching articles.", {exact:true}));
-  assert.equal(await article.inputValue(), articleID);
-  await button(page, "Clear article search").click();
-  const clearedOptions = article.getByRole("option", {name:title, exact:true});
-  await clearedOptions.waitFor({state:"attached"});
-  assert.equal(await linkSearch.inputValue(), "");
-  assert.equal(await article.inputValue(), articleID);
-  await expandMenuItems(page);
-  await button(row(page, 1), "Add submenu item").click();
-  await expandMenuItems(page);
-  await rowField(page, "1.1", "Link label").fill("Further reading");
-  await expandMenuItems(page);
-  await rowField(page, "1.1", "Link URL").fill("https://example.com/reading");
-  await button(page, "Add menu item").click();
-  await expandMenuItems(page);
-  await rowField(page, 2, "Link label").fill("Contact");
-  await expandMenuItems(page);
-  await rowField(page, 2, "Link URL").fill("/contact");
-  await expandMenuItems(page);
-  await button(row(page, 2), "Move item up").click();
-  assert.equal(await rowField(page, 1, "Link label").inputValue(), "Contact");
+  await sources.getByRole("checkbox", {name: title, exact: true}).check();
+  await button(sources, "Add to menu").click();
+  const article = await menuItem(page, title);
+  await field(await itemSettings(article), "Navigation label").fill("Read the field notes");
+  await visible(article.getByRole("link", {name: title, exact: true}));
+  const reading = await addCustomMenuLink(page, "Further reading", "https://example.com/reading");
+  await moveMenuItem(reading, "Under Read the field notes");
+  const contact = await addCustomMenuLink(page, "Contact", "/contact");
+  await moveMenuItem(contact, "To the top");
+  assert.equal(await page.locator(".rc-sortable-tree-row").first().locator(".ps-menus-item-label").innerText(), "Contact");
   const firstSave = putMenu(page, "en");
-  await button(page, "Save menu").click();
+  await saveMenuButton(page).click();
   const created = await firstSave;
   assert.equal(created.status(), 200);
   assert.equal(created.request().headers()["if-match"], '"0"');
-  await saved(page);
-  await visible(button(page, "Open menu primary"));
+  await menuSaved(page);
+  const articleID = (await created.json()).entries[1].content_id;
+  assert.match(articleID, /^[0-9a-f-]{36}$/);
 
-  await page.reload();
-  await navigate(page);
-  await field(page, "Menu key").fill("footer");
-  await button(page, "Load menu").click();
-  const footer = page.getByRole("heading", {name: "footer · en", exact: true});
-  await visible(footer);
-  await button(page, "Add menu item").click();
-  await expandMenuItems(page);
-  await rowField(page, 1, "Link label").fill("Unsaved footer");
+  // An unsaved menu asks before the selector leaves it.
+  await openMenu(page, "en", "footer");
+  await addCustomMenuLink(page, "Unsaved footer", "/footer");
+  await field(page, "Select a menu to edit:").selectOption("primary");
   page.once("dialog", dialog => void dialog.dismiss());
-  await button(page, "Open menu primary").click();
-  assert.equal(await rowField(page, 1, "Link label").inputValue(), "Unsaved footer");
+  await button(page, "Select").click();
+  await visible(page.locator(".ps-menus-key code").filter({hasText: /^footer$/}));
   page.once("dialog", dialog => void dialog.accept());
-  await button(page, "Open menu primary").click();
-  await visible(menu(page, "en"));
-  assert.equal(await field(page, "Menu key").inputValue(), "primary");
-  assert.equal(await rowField(page, 1, "Link URL").inputValue(), "/contact");
-  assert.equal(await rowField(page, 2, "Article").inputValue(), articleID);
-  assert.equal(await rowField(page, "2.1", "Link URL").inputValue(), "https://example.com/reading");
+  await button(page, "Select").click();
+  await visible(page.locator(".ps-menus-key code").filter({hasText: /^primary$/}));
+  const stored = await (await page.evaluate(async () => (await fetch("/api/v1/navigation/en/primary")).json())).entries;
+  assert.deepEqual(stored, [
+    {label: "Contact", url: "/contact"},
+    {label: "Read the field notes", content_id: articleID, children: [{label: "Further reading", url: "https://example.com/reading"}]},
+  ]);
 
-  await navigate(second);
-  await expandMenuItems(page);
-  await rowField(page, 1, "Link label").fill("Contact the desk");
-  await expandMenuItems(second);
-  await rowField(second, 1, "Link label").fill("Contact the team");
-  await button(page, "Save menu").click();
-  await saved(page);
+  // Two operators: the second save meets the first and reviews it.
+  await openMenu(second, "en", "primary");
+  await field(await itemSettings(await menuItem(page, "Contact")), "Navigation label").fill("Contact the desk");
+  await field(await itemSettings(await menuItem(second, "Contact")), "Navigation label").fill("Contact the team");
+  await saveMenuButton(page).click();
+  await menuSaved(page);
   const staleSave = putMenu(second, "en");
-  await button(second, "Save menu").click();
+  await saveMenuButton(second).click();
   assert.equal((await staleSave).status(), 412);
-  await visible(second.getByRole("heading", {name: "A newer menu is available"}));
-  await second.getByText("Current saved menu", {exact: true}).click();
-  await visible(second.getByText("Contact the desk · /contact", {exact: true}));
-  assert.equal(await rowField(second, 1, "Link label").inputValue(), "Contact the team");
+  await visible(second.getByRole("heading", {name: "This menu changed since you opened it.", exact: true}));
+  await second.getByText("Review the current menu", {exact: true}).click();
+  await visible(second.locator(".ps-menus-conflict").getByText("Contact the desk", {exact: false}));
   await button(second, "Keep my edits").click();
-  await button(second, "Save menu").click();
-  await saved(second);
+  await saveMenuButton(second).click();
+  await menuSaved(second);
 
-  await changeLocale(page, "uk");
-  await button(page, "Add menu item").click();
-  await expandMenuItems(page);
-  await rowField(page, 1, "Link label").fill("Огляд");
-  await expandMenuItems(page);
-  await rowField(page, 1, "Link URL").fill("#overview");
-  await button(page, "Save menu").click();
-  await saved(page);
-  await changeLocale(page, "en");
-  assert.equal(await rowField(page, 1, "Link label").inputValue(), "Contact the team");
-  await changeLocale(page, "uk");
-  assert.equal(await rowField(page, 1, "Link label").inputValue(), "Огляд");
-  assert.equal(await rowField(page, 1, "Link URL").inputValue(), "#overview");
+  // Each language keeps its own menu under the same key.
+  await openMenu(page, "uk", "primary");
+  await addCustomMenuLink(page, "Огляд", "#overview");
+  await saveMenuButton(page).click();
+  await menuSaved(page);
+  await openMenu(page, "en", "primary");
+  await menuItem(page, "Contact the team");
+  await openMenu(page, "uk", "primary");
+  const overview = await itemSettings(await menuItem(page, "Огляд"));
+  assert.equal(await field(overview, "URL").inputValue(), "#overview");
 
+  // A menu written through the API keeps its group, link metadata and order in the editor.
   const endpoint = "/api/v1/navigation/en/imported-footer";
   const imported = await page.evaluate(async ({endpoint, articleID}) => {
     const response = await fetch(endpoint, {method: "PUT",
@@ -980,53 +1002,29 @@ async function authorNavigation(page, second, title) {
     return response.status;
   }, {endpoint, articleID});
   assert.equal(imported, 200);
-  await field(page, "Locale").fill("en");
-  await button(page, "Show saved menus").click();
-  await button(page, "Open menu imported-footer").click();
-  await visible(page.getByRole("heading", {name: "imported-footer · en", exact: true}));
-  assert.equal(await rowField(page, 1, "Group label").inputValue(), "Imported resources");
-  assert.equal(await rowField(page, 1, "Link URL").count(), 0);
-  assert.equal(await rowField(page, "1.2", "Link URL").inputValue(), "#");
-  await expandMenuItems(page);
-  const importedType = rowField(page, "1.1", "Link type");
-  await importedType.selectOption("group");
-  assert.equal(await rowField(page, "1.1", "Link title").count(), 0);
-  await importedType.selectOption("article");
-  assert.equal(await rowField(page, "1.1", "Article").inputValue(), "");
-  await expandMenuItems(page);
-  await rowField(page, "1.1", "Article").selectOption(articleID);
-  assert.equal(await rowField(page, "1.1", "Link relation").inputValue(), "external nofollow");
-  assert.equal(await rowField(page, "1.1", "Open in new tab").isChecked(), true);
-  await expandMenuItems(page);
-  const importedTitle = rowField(page, "1.1", "Link title");
-  assert.equal(await importedTitle.inputValue(), "Original trail title");
-  await importedTitle.fill("Updated trail title");
-
-  await button(page, "Add menu item").click();
-  await expandMenuItems(page);
-  await rowField(page, 2, "Link URL").fill("/discarded-target");
-  await expandMenuItems(page);
-  await rowField(page, 2, "Link title").fill("Discarded title");
-  await expandMenuItems(page);
-  await rowField(page, 2, "Open in new tab").check();
-  await expandMenuItems(page);
-  const groupType = rowField(page, 2, "Link type");
-  await groupType.selectOption("group");
-  await expandMenuItems(page);
-  await rowField(page, 2, "Group label").fill("Help");
-  await visible(page.getByText("Add a submenu item before saving this group.", {exact: true}));
-  assert.equal(await groupType.evaluate(control => control.validity.valid), false);
-  await expandMenuItems(page);
-  await button(row(page, 2), "Add submenu item").click();
-  await expandMenuItems(page);
-  await rowField(page, "2.1", "Link label").fill("Contact support");
-  await expandMenuItems(page);
-  await rowField(page, "2.1", "Link URL").fill("/support");
-  assert.equal(await groupType.evaluate(control => control.validity.valid), true);
-  await button(page, "Save menu").click();
-  await saved(page);
-  const stored = await page.evaluate(async endpoint => (await fetch(endpoint)).json(), endpoint);
-  assert.deepEqual(stored.entries, [
+  await openMenu(page, "en", "primary");
+  await field(page, "Select a menu to edit:").selectOption("imported-footer");
+  await button(page, "Select").click();
+  await visible(page.locator(".ps-menus-key code").filter({hasText: /^imported-footer$/}));
+  const group = await itemSettings(await menuItem(page, "Imported resources"));
+  assert.equal(await field(group, "Group label").inputValue(), "Imported resources");
+  assert.equal(await field(group, "URL").count(), 0);
+  assert.equal(await field(await itemSettings(await menuItem(page, "Back to top")), "URL").inputValue(), "#");
+  const trail = await itemSettings(await menuItem(page, "Imported trail"));
+  assert.equal(await field(trail, "Link relationship (XFN)").inputValue(), "external nofollow");
+  assert.equal(await field(trail, "Open link in a new tab").isChecked(), true);
+  assert.equal(await field(trail, "Title attribute").inputValue(), "Original trail title");
+  await field(trail, "Title attribute").fill("Updated trail title");
+  const help = await addCustomMenuLink(page, "Help", undefined);
+  await saveMenuButton(page).click();
+  await visible(page.getByText("Fix the marked fields before saving.", {exact: true}));
+  await visible(help.getByText("Add a sub item to this group before saving.", {exact: true}));
+  const support = await addCustomMenuLink(page, "Contact support", "/support");
+  await moveMenuItem(support, "Under Help");
+  await saveMenuButton(page).click();
+  await menuSaved(page);
+  const footerEntries = await page.evaluate(async endpoint => (await fetch(endpoint)).json(), endpoint);
+  assert.deepEqual(footerEntries.entries, [
     {label: "Imported resources", group: true, children: [
       {label: "Imported trail", content_id: articleID, new_tab: true, rel: "external nofollow", title: "Updated trail title"},
       {label: "Back to top", url: "#"},
@@ -1036,15 +1034,17 @@ async function authorNavigation(page, second, title) {
 }
 
 async function assertNavigationDenied(page) {
-  assert.equal(await menuEntry(page, "Navigation").count(), 0);
+  assert.equal(await menuEntry(page, "Menus").count(), 0);
   const statuses = await page.evaluate(async () => {
     const endpoint = "/api/v1/navigation/en/primary";
     const read = await fetch(endpoint);
     const write = await fetch(endpoint, {method: "PUT",
       headers: {"Content-Type": "application/json", "If-Match": '"0"'}, body: JSON.stringify({entries: []})});
-    return [read.status, write.status];
+    const remove = await fetch(endpoint, {method: "DELETE", headers: {"If-Match": '"1"'}});
+    const locations = await fetch("/api/v1/navigation-locations/en");
+    return [read.status, write.status, remove.status, locations.status];
   });
-  assert.deepEqual(statuses, [403, 403]);
+  assert.deepEqual(statuses, [403, 403, 403, 403]);
 }
 
 async function inspectRepeatedSQL(page) {
@@ -6169,12 +6169,8 @@ test("navigation term targets retain identity across slug changes", {timeout: 90
     await button(page, "Publish").click();
     await visible(page.getByText("Publication updated.", {exact:true}));
 
-    await openMenuEntry(page, "Navigation");
-    await visible(page.getByRole("heading", {name:"primary · en", exact:true}));
-    const currentCount = await page.getByRole("group", {name:/^Menu item [0-9]+$/}).count();
-    const groupNumber = currentCount + 1;
-    const row = number => page.getByRole("group", {name:`Menu item ${number}`, exact:true});
-    const rowField = (number, name) => field(row(number).locator(":scope > details > .ps-menu-item-fields > .ps-menu-item-primary"), name);
+    await openMenuEntry(page, "Menus");
+    await openMenu(page, "en", "primary");
     let termsRequests = 0;
     page.on("request", request => {
       const url = new URL(request.url());
@@ -6183,40 +6179,19 @@ test("navigation term targets retain identity across slug changes", {timeout: 90
         termsRequests++;
       }
     });
-    await button(page, "Add menu item").click();
-    await expandMenuItems(page);
-    await rowField(groupNumber, "Link type").selectOption("group");
-    await expandMenuItems(page);
-    await rowField(groupNumber, "Group label").fill("Trail indexes");
-    await button(row(groupNumber), "Add submenu item").click();
-    const categoryRow = `${groupNumber}.1`;
-    const tagRow = `${groupNumber}.2`;
-    await expandMenuItems(page);
-    await rowField(categoryRow, "Link label").fill("Browse the category");
-    await expandMenuItems(page);
-    await rowField(categoryRow, "Link URL").fill("/temporary");
-    await expandMenuItems(page);
-    await rowField(categoryRow, "Link type").selectOption("term");
-    const categorySelect = rowField(categoryRow, "Category or tag");
-    await categorySelect.selectOption(categoryID);
-    assert.equal(await categorySelect.locator(`option[value="${otherLocaleID}"]`).count(), 0);
-    await expandMenuItems(page);
-    await rowField(categoryRow, "Link type").selectOption("url");
-    assert.equal(await rowField(categoryRow, "Link URL").inputValue(), "");
-    await expandMenuItems(page);
-    await rowField(categoryRow, "Link type").selectOption("term");
-    assert.equal(await categorySelect.inputValue(), "");
-    await categorySelect.selectOption(categoryID);
-    await button(row(groupNumber).locator(":scope > details > .ps-menu-item-fields > .ps-actions"), "Add submenu item").click();
-    await expandMenuItems(page);
-    await rowField(tagRow, "Link label").fill("Browse the tag");
-    await expandMenuItems(page);
-    await rowField(tagRow, "Link type").selectOption("term");
-    await expandMenuItems(page);
-    await rowField(tagRow, "Category or tag").selectOption(tagID);
-    assert.equal(termsRequests, 2);
-    await button(page, "Save menu").click();
-    await visible(page.getByText("Navigation menu saved.", {exact:true}));
+    await addCustomMenuLink(page, "Trail indexes", undefined);
+    const categoryItem = await addMenuTerm(page, "Categories", category.label);
+    assert.equal(await (await menuSource(page, "Categories")).getByRole("checkbox", {name:"Ukrainian term", exact:true}).count(), 0);
+    await field(await itemSettings(categoryItem), "Navigation label").fill("Browse the category");
+    await moveMenuItem(categoryItem, "Under Trail indexes");
+    const tagItem = await addMenuTerm(page, "Tags", tag.label);
+    await field(await itemSettings(tagItem), "Navigation label").fill("Browse the tag");
+    await moveMenuItem(tagItem, "Under Trail indexes");
+    assert.ok(termsRequests >= 2);
+    const termSave = putMenu(page, "en");
+    await saveMenuButton(page).click();
+    assert.equal((await termSave).status(), 200);
+    await menuSaved(page);
     const lastEntry = await page.evaluate(async () => {
       const response = await fetch("/api/v1/navigation/en/primary");
       return (await response.json()).entries.at(-1);
@@ -6226,10 +6201,8 @@ test("navigation term targets retain identity across slug changes", {timeout: 90
     ]});
 
     await page.reload();
-    await openMenuEntry(page, "Navigation");
-    await visible(page.getByRole("heading", {name:"primary · en", exact:true}));
-    assert.equal(await categorySelect.inputValue(), categoryID);
-    assert.equal(await rowField(tagRow, "Category or tag").inputValue(), tagID);
+    await visible((await menuItem(page, "Browse the category")).locator(".ps-menus-item-type").filter({hasText:/^Category$/}));
+    await visible((await menuItem(page, "Browse the tag")).locator(".ps-menus-item-type").filter({hasText:/^Tag$/}));
     const reader = await browser.newPage({locale: "en-US"});
     const articleURL = new URL(`/en/${slug}`, publicSite).href;
     assert.equal((await reader.goto(articleURL))?.status(), 200);
@@ -6533,23 +6506,21 @@ test("taxonomy translations retain identity in localized menus", {timeout: 90000
     await field(page, "Path").fill(route);
     await button(page, "Publish").click();
     await visible(page.getByText("Publication updated.", {exact:true}));
-    await openMenuEntry(page, "Navigation");
-    await field(page, "Locale").fill("uk");
-    await button(page, "Load menu").click();
-    await visible(page.getByRole("heading", {name:"primary · uk", exact:true}));
-    const count = await page.getByRole("group", {name:/^Menu item [0-9]+$/}).count();
-    await button(page, "Add menu item").click();
-    const row = page.getByRole("group", {name:`Menu item ${count + 1}`, exact:true});
+    await openMenuEntry(page, "Menus");
+    await openMenu(page, "uk", "primary");
     const menuLabel = "Маршрут українською";
-    await expandMenuItems(page);
-    await field(row, "Link label").fill(menuLabel);
-    await field(row, "Link type").selectOption("term");
-    const select = field(row, "Category or tag");
-    await select.selectOption({label:`${ukrainian} (category) · ${newUkrainian}`});
-    assert.equal(await select.inputValue(), term.term_id);
-    assert.equal(await select.getByRole("option", {name:new RegExp(english)}).count(), 0);
-    await button(page, "Save menu").click();
-    await visible(page.getByText("Navigation menu saved.", {exact:true}));
+    const menuCategories = await menuSource(page, "Categories");
+    await menuCategories.getByRole("tab", {name:"View all", exact:true}).click();
+    await visible(menuCategories.getByRole("checkbox", {name:ukrainian, exact:true}));
+    assert.equal(await menuCategories.getByRole("checkbox", {name:new RegExp(english)}).count(), 0);
+    const ukrainianItem = await addMenuTerm(page, "Categories", ukrainian);
+    await field(await itemSettings(ukrainianItem), "Navigation label").fill(menuLabel);
+    const localizedSave = putMenu(page, "uk");
+    await saveMenuButton(page).click();
+    const localized = await localizedSave;
+    assert.equal(localized.status(), 200);
+    assert.equal((await localized.json()).entries.at(-1).term_id, term.term_id);
+    await menuSaved(page);
     assert.equal((await reader.goto(new URL(route,publicSite).href))?.status(), 200);
     const publicLink = reader.getByRole("link", {name:menuLabel, exact:true});
     assert.equal(new URL(await publicLink.getAttribute("href"),publicSite).pathname, archive("uk",newUkrainian));
