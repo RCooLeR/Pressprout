@@ -1,0 +1,155 @@
+import type {JSONContent} from "@tiptap/core";
+import {plainHeadingDocument, toEditorDocument, toEditorHeading, toEditorRuns, fromEditorDocument, fromEditorRuns} from "./rich-document";
+import {formatRichHTML, richHTMLLimits, type RichHTMLDocument} from "./rich-html";
+
+type Block = Record<string, unknown>;
+interface Entry {block:Block; nodes:JSONContent[];}
+export interface ClassicDocument {document:RichHTMLDocument; entries:Entry[];}
+const object = (value:unknown):Block|undefined => value && typeof value === "object" && !Array.isArray(value) ? value as Block : undefined;
+const keys = (value:Block, allowed:string[]) => Object.keys(value).every(key=>allowed.includes(key));
+const signature = (value:unknown) => JSON.stringify(value);
+
+function readList(value:unknown, depth=0, budget={items:0}):JSONContent|undefined {
+  const list = object(value);
+  if (!list || depth > 7 || !keys(list,["ordered","start","items"]) || typeof list.ordered !== "boolean" || !Array.isArray(list.items)) return;
+  budget.items += list.items.length;
+  if (budget.items > 24) return;
+  const items:JSONContent[] = [];
+  for (const raw of list.items) {
+    const item = object(raw), label = item && toEditorRuns(item.content)?.content?.[0];
+    if (!item || !label || !keys(item,["id","content","list"])) return;
+    const nested = item.list ? readList(item.list,depth+1,budget) : undefined;
+    if (item.list && !nested) return;
+    items.push({type:"listItem",attrs:{wrapLabel:false},content:[label,...(nested ? [nested] : [])]});
+  }
+  if (list.ordered && list.start !== undefined && (!Number.isInteger(list.start) || Number(list.start)<-2147483648 || Number(list.start)>2147483647)) return;
+  return {type:list.ordered ? "orderedList" : "bulletList",...(list.ordered ? {attrs:{start:list.start ?? 1}} : {}),content:items};
+}
+
+export function readClassicDocument(blocks:unknown[], listIDs:string[]=[]):ClassicDocument|undefined {
+  if (blocks.length > 300) return;
+  const entries:Entry[] = [];
+  const listBudget = {items:0};
+  for (const raw of blocks) {
+    const block = object(raw), attrs = object(block?.attrs);
+    if (!block || !attrs || !keys(block,["id","type","version","attrs"]) || typeof block.id !== "string") return;
+    let nodes:JSONContent[]|undefined;
+    if (block.type === "core.paragraph" && block.version === 1 && keys(attrs,["text"]) && typeof attrs.text === "string") {
+      nodes = plainHeadingDocument(attrs.text).content;
+    } else if (block.type === "core.heading") {
+      const paragraph = block.version === 1 && keys(attrs,["level","text"]) && typeof attrs.text === "string"
+        ? plainHeadingDocument(attrs.text).content[0]
+        : block.version === 2 ? toEditorHeading(attrs)?.content?.[0] : undefined;
+      if (!paragraph || !Number.isInteger(attrs.level) || Number(attrs.level)<2 || Number(attrs.level)>6) return;
+      nodes = [{type:"heading",attrs:{level:attrs.level},...(paragraph.content ? {content:paragraph.content} : {})}];
+    } else if (block.type === "core.rich-text" && block.version === 1 && keys(attrs,["document","blockquote"]) &&
+        (attrs.blockquote === undefined || typeof attrs.blockquote === "boolean")) {
+      nodes = toEditorDocument(attrs.document)?.content;
+      if (nodes && attrs.blockquote) nodes = [{type:"blockquote",content:nodes}];
+    } else if (block.type === "core.list" && block.version === 1 && listIDs.includes(block.id)) {
+      const list = readList(attrs,0,listBudget);
+      if (list) nodes = [list];
+    }
+    if (!nodes) return;
+    entries.push({block,nodes});
+    if (entries.reduce((count,entry)=>count+entry.nodes.length,0)>300) return;
+  }
+  const document:RichHTMLDocument = {type:"doc",content:entries.flatMap(entry=>entry.nodes) as RichHTMLDocument["content"]};
+  const count = (node:JSONContent):number => 1+(node.content ?? []).reduce((total,child)=>total+count(child),0);
+  if (count(document)>richHTMLLimits.maxNodes || new TextEncoder().encode(formatRichHTML(document)).length>richHTMLLimits.maxSourceBytes) return;
+  return {document,entries};
+}
+
+function plainText(node:JSONContent):string|undefined {
+  let text = "";
+  for (const run of node.content ?? []) {
+    if (run.marks?.length) return;
+    if (run.type === "hardBreak") text += "\n";
+    else if (run.type === "text") text += run.text ?? "";
+    else return;
+  }
+  return text;
+}
+
+function writeList(node:JSONContent, makeID:()=>string, previous?:unknown, depth=0):Block|undefined {
+  if (depth>7) return;
+  const old = object(previous), oldItems = Array.isArray(old?.items) ? old.items : [];
+  const oldNodes = old ? readList(old)?.content ?? [] : [];
+  const matched = new Map<number,Block>(), used = new Set<number>();
+  for (const [index,item] of (node.content ?? []).entries()) {
+    const oldIndex = oldNodes.findIndex((candidate,position)=>!used.has(position) && signature(candidate)===signature(item));
+    const oldItem = oldIndex>=0 ? object(oldItems[oldIndex]) : undefined;
+    if (oldItem) {matched.set(index,oldItem);used.add(oldIndex);}
+  }
+  const available = oldItems.filter((_item,index)=>!used.has(index));
+  const items:Block[] = [];
+  for (const [index,item] of (node.content ?? []).entries()) {
+    if (item.type !== "listItem" || item.content?.[0]?.type !== "paragraph" || item.content.length > 2) return;
+    const nested = item.content[1];
+    if (nested && nested.type !== "orderedList" && nested.type !== "bulletList") return;
+    const oldItem = matched.get(index) ?? object(available.shift());
+    const list = nested ? writeList(nested,makeID,oldItem?.list,depth+1) : undefined;
+    if (nested && !list) return;
+    items.push({id:typeof oldItem?.id === "string" ? oldItem.id : makeID(),content:fromEditorRuns({type:"doc",content:[item.content[0]]}),...(list ? {list} : {})});
+  }
+  const start = Number(node.attrs?.start ?? 1);
+  if (!Number.isInteger(start) || start<-2147483648 || start>2147483647) return;
+  return {ordered:node.type === "orderedList",...(node.type === "orderedList" && start !== 1 ? {start} : {}),items};
+}
+
+function writeNode(node:JSONContent, previous:Block|undefined, makeID:()=>string):Block|undefined {
+  const id = previous?.id ?? makeID();
+  if (node.type === "paragraph") {
+    const text = plainText(node);
+    if (text !== undefined && previous?.type !== "core.rich-text") return {id,type:"core.paragraph",version:1,attrs:{text}};
+    return {id,type:"core.rich-text",version:1,attrs:{document:fromEditorDocument({type:"doc",content:[node]})}};
+  }
+  if (node.type === "heading" && Number(node.attrs?.level)>=2 && Number(node.attrs?.level)<=6) {
+    const paragraph = {type:"paragraph",...(node.content ? {content:node.content} : {})};
+    const text = plainText(paragraph);
+    if (previous?.type === "core.heading" && previous.version === 1 && text !== undefined) return {id,type:"core.heading",version:1,attrs:{level:node.attrs?.level,text}};
+    return {id,type:"core.heading",version:2,attrs:{level:node.attrs?.level,document:fromEditorDocument({type:"doc",content:[paragraph]})}};
+  }
+  if (node.type === "blockquote" && node.content?.every(child=>child.type === "paragraph")) return {
+    id,type:"core.rich-text",version:1,attrs:{document:fromEditorDocument({type:"doc",content:node.content}),blockquote:true},
+  };
+  if (node.type === "orderedList" || node.type === "bulletList") {
+    const attrs = writeList(node,makeID,previous?.attrs);
+    if (attrs) return {id,type:"core.list",version:1,attrs};
+  }
+}
+
+// Toolbar command simulations use the same native serialization rules as actual edits.
+export function canWriteClassicDocument(document:JSONContent):boolean {
+  return document.type === "doc" && Array.isArray(document.content) &&
+    document.content.every(node=>!!writeNode(node,undefined,()=>"validation"));
+}
+
+// Reuse untouched native blocks verbatim, including their IDs and original text spelling.
+export function writeClassicDocument(next:RichHTMLDocument, original:ClassicDocument, makeID:()=>string):{blocks:Block[]; listIDs:string[]}|undefined {
+  const nodes = next.content as JSONContent[], reserved = new Map<number,Entry>(), used = new Set<Entry>();
+  const candidates = new Map<string,{entry:Entry; signature:string}[]>();
+  for (const entry of original.entries) {
+    const key=signature(entry.nodes[0]), choices=candidates.get(key) ?? [];
+    choices.push({entry,signature:signature(entry.nodes)});
+    candidates.set(key,choices);
+  }
+  for (let index=0;index<nodes.length;index++) {
+    const choices=candidates.get(signature(nodes[index]));
+    const position=choices?.findIndex(choice=>signature(nodes.slice(index,index+choice.entry.nodes.length))===choice.signature) ?? -1;
+    if (choices && position>=0) {
+      const {entry}=choices.splice(position,1)[0];
+      reserved.set(index,entry);used.add(entry);index+=entry.nodes.length-1;
+    }
+  }
+  const available = original.entries.filter(entry=>!used.has(entry));
+  const blocks:Block[] = [];
+  for (let index=0;index<nodes.length;index++) {
+    const unchanged = reserved.get(index);
+    if (unchanged) {blocks.push(unchanged.block);index+=unchanged.nodes.length-1;continue;}
+    const block = writeNode(nodes[index],available.shift()?.block,makeID);
+    if (!block) return;
+    blocks.push(block);
+  }
+  return {blocks,listIDs:blocks.filter(block=>block.type === "core.list").map(block=>String(block.id))};
+}

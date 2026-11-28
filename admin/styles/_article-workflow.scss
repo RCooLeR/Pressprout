@@ -1,0 +1,106 @@
+.ps-admin .ps-article-editor {
+  .ps-article-reviews, .ps-article-findings, .ps-quality-policy {
+    > summary { margin-block-end: .75rem; }
+  }
+
+  .ps-workflow-toolbar, .ps-review-snapshot-heading, .ps-finding-heading,
+  .ps-review-comment-meta, .ps-finding-meta, .ps-policy-deadline,
+  .ps-policy-source-actions, .ps-review-request-fields {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem 1rem;
+  }
+
+  .ps-workflow-toolbar {
+    justify-content: flex-start;
+    margin-block: .75rem;
+    > p, > h4 { margin: 0; }
+  }
+
+  .ps-workflow-status { font-size: .9rem; }
+  .ps-review-history, .ps-finding-query, .ps-policy-editor { min-inline-size: 0; }
+  .ps-review-record {
+    margin-block: .75rem;
+    padding: 1rem;
+    border: 1px solid var(--ps-border);
+    border-radius: .35rem;
+    > details { margin-block: .65rem; }
+  }
+
+  .ps-review-summary {
+    p { margin-block: .25rem; }
+    .ps-review-status { font-size: 1rem; }
+  }
+  .ps-review-note { white-space: pre-wrap; max-inline-size: 70ch; }
+  .ps-review-snapshot-heading {
+    justify-content: flex-start;
+    margin-block: .75rem;
+    h3, p { margin-block: .25rem; }
+  }
+  .ps-review-preview-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+  .ps-review-request { max-inline-size: 64rem; }
+  .ps-review-request-fields {
+    align-items: flex-end;
+    > label { flex: 1 1 17rem; min-inline-size: 0; }
+    > label:last-of-type { flex-basis: 28rem; }
+  }
+  .ps-review-request-actions { margin-block-start: .5rem; }
+  .ps-review-comments { list-style: none; padding: 0; margin-block: .75rem; }
+  .ps-review-comments > li {
+    border-block-end: 1px solid var(--ps-border);
+    padding-block: .65rem;
+    p { margin-block: .35rem 0; white-space: pre-wrap; max-inline-size: 70ch; }
+  }
+  .ps-review-comment-meta { font-size: .85rem; gap: .35rem; }
+  .ps-review-comment-form, .ps-review-decision { max-inline-size: 44rem; margin-block: 1rem .25rem; }
+  .ps-review-comment-form > button { margin-block-start: .5rem; }
+  .ps-review-decision .ps-actions { margin-block-start: .5rem; }
+  .ps-review-request, .ps-review-comment-form, .ps-review-decision {
+    textarea { min-block-size: 5rem; max-block-size: 18rem; resize: vertical; }
+  }
+
+  .ps-finding-filters {
+    align-items: flex-end;
+    gap: .65rem 1rem;
+    > label { flex: 0 1 16rem; min-inline-size: 0; }
+    > .ps-finding-assigned { flex: 0 1 auto; display: flex; align-items: center; gap: .5rem; padding-block: .5rem; }
+    > button { flex: 0 0 auto; }
+  }
+  .ps-finding-list {
+    margin-block: .75rem;
+    > li { padding: .85rem 1rem; }
+    p { margin-block: .3rem; }
+    code { overflow-wrap: anywhere; }
+  }
+  .ps-finding-heading { justify-content: flex-start; }
+  .ps-finding-state { font-size: .85rem; }
+  .ps-finding-meta { font-size: .85rem; justify-content: flex-start; }
+  .ps-finding-assignment { margin-block-start: .5rem; }
+  .ps-finding-assignment-form {
+    max-inline-size: 40rem;
+    align-items: flex-end;
+    > label { flex: 1 1 16rem; min-inline-size: 0; }
+    > button { flex: 0 0 auto; }
+  }
+  .ps-workflow-receipt { margin-block: .65rem; font-size: .9rem; }
+  .ps-policy-deadline {
+    max-inline-size: 42rem;
+    align-items: flex-end;
+    > label { flex: 0 1 22rem; min-inline-size: 0; }
+  }
+  .ps-policy-source-actions {
+    align-items: flex-end;
+    margin-block: .75rem;
+    > label { flex: 0 1 28rem; min-inline-size: 0; }
+  }
+  .ps-policy-snapshot {
+    border-block-start: 1px solid var(--ps-border);
+    padding-block-start: .75rem;
+    > h3 { margin-block: 0 .5rem; }
+    > button { margin-block-start: .75rem; }
+  }
+  .ps-review-snapshot, .ps-policy-snapshot {
+    pre { max-inline-size: 100%; max-block-size: 24rem; overflow: auto; }
+  }
+}

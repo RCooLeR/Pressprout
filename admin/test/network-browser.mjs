@@ -1,3 +1,4 @@
+import {auditExpandedLayout} from "./expanded-layout.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import {fileURLToPath} from "node:url";
@@ -41,6 +42,7 @@ test("Network is independent of site permissions and preserves stale edits", {ti
       if (url.pathname === "/") return route.fulfill({contentType:"text/html",
         body:'<!doctype html><div id="fixture"></div><script type="module" src="/bundle.js"></script>'});
       if (url.pathname === "/bundle.js") return route.fulfill({contentType:"application/javascript",body:outputFiles[0].text});
+      if (url.pathname === "/api/v1/session/authenticator") return route.fulfill({json:{available:false,enabled:false}});
       if (url.pathname === "/api/v1/types" || url.pathname === "/api/v1/content") return route.fulfill({json:{items:[]}});
       if (url.pathname === provisionPath && request.method() === "POST") {
         const {key,...details} = request.postDataJSON();
@@ -83,6 +85,7 @@ test("Network is independent of site permissions and preserves stale edits", {ti
     await page.getByRole("heading",{name:"Network sites"}).waitFor();
     await page.getByText("No sites are registered in this directory.").waitFor();
     await button("Register site").click();
+    assert.equal(await field("Site ID").evaluate(element => element === document.activeElement),true);
     await field("Site ID").fill(firstID);
     await field("Host ID").fill(hostID);
     await field("Display name").fill("First site");
@@ -102,10 +105,12 @@ test("Network is independent of site permissions and preserves stale edits", {ti
     await button("Reload saved details").click();
     await page.getByRole("heading",{name:"Latest saved details"}).waitFor();
     assert.equal(await field("Display name").inputValue(),"Keep my local title");
+    await auditExpandedLayout(page, "Network directory edit and conflict");
     await button("Keep my edits").click();
     await button("Save directory entry").click();
     await page.getByText("Directory entry saved.").waitFor();
     assert.deepEqual(writes.map(({tag,method})=>[tag,method]),[[undefined,"POST"],['"1"',"PUT"],['"2"',"PUT"]]);
+    await auditExpandedLayout(page, "Network populated directory");
     await button("Cancel").click();
     // Refresh the view to consume the page cursor supplied by the directory.
     await button("Articles").click();

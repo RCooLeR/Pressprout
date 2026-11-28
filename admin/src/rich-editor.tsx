@@ -9,10 +9,11 @@ import {richEditorMessages} from "./rich-editor-messages";
 interface RichTextEditorProps {
   value: unknown;
   onChange: (value: RichTextDocument | RichTextRun[]) => void;
-  label: "Quotation text" | "Rich text" | "Item text" | "Heading text";
+  label: "Quotation text" | "Rich text" | "Item text" | "Heading text" | "Paragraph text";
   locale?: string;
   mode?: "block" | "inline" | "heading";
   readOnly?: boolean;
+  persistent?: boolean;
 }
 
 function previewRun(run: JSONContent): ReactNode {
@@ -55,38 +56,43 @@ function previewBlock(block: JSONContent): ReactNode {
   }
 }
 
-export function RichTextEditor({value, onChange, label, locale, mode = "block", readOnly = false}: RichTextEditorProps) {
+export function RichTextEditor({value, onChange, label, locale, mode = "block", readOnly = false, persistent = false}: RichTextEditorProps) {
   const t = useMessages(richEditorMessages);
   const document = mode === "heading" ? toEditorHeading(value) : mode === "inline" ? toEditorRuns(value) : toEditorDocument(value);
-  return <EditorPreview document={document} label={t(label)} locale={locale} mode={mode} readOnly={readOnly}
+  return <EditorPreview document={document} label={t(label)} locale={locale} mode={mode} readOnly={readOnly} persistent={persistent}
     onChange={next => onChange(mode === "inline" ? fromEditorRuns(next) : fromEditorDocument(next))} />;
 }
 
-export function RichHTMLVisualEditor({value, label, locale, onChange}: {
+export function RichHTMLVisualEditor({value, label, locale, onChange, persistent = false, readOnly = false, compactStructure = false}: {
   value: RichHTMLDocument;
+  persistent?: boolean;
+  compactStructure?: boolean;
+  readOnly?: boolean;
   label: string;
   locale?: string;
   onChange: (value: RichHTMLDocument) => void;
 }) {
   // The structured field's editor schema and HTML codec use the same document model.
-  return <EditorPreview document={value} label={label} locale={locale} mode="html" onChange={next => onChange(next as RichHTMLDocument)} />;
+  return <EditorPreview document={value} label={label} locale={locale} mode="html" persistent={persistent} compactStructure={compactStructure} readOnly={readOnly} onChange={next => onChange(next as RichHTMLDocument)} />;
 }
 
 function isDeskLanguageControl(target: EventTarget | null) {
   return target instanceof Element && !!target.closest("[data-desk-language-control]");
 }
 
-function EditorPreview({document, onChange, label, locale, mode, readOnly = false}: {
+function EditorPreview({document, onChange, label, locale, mode, readOnly = false, persistent = false, compactStructure = false}: {
   document: JSONContent | undefined;
   onChange: RichEditorSurfaceProps["onChange"];
   label: string;
   locale?: string;
   mode: RichEditorSurfaceProps["mode"];
   readOnly?: boolean;
+  persistent?: boolean;
+  compactStructure?: boolean;
 }) {
   const {locale: deskLocale} = useDeskLanguage();
   const t = useMessages(richEditorMessages);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(persistent);
   const [Surface, setSurface] = useState<ComponentType<RichEditorSurfaceProps>>();
   const [loadFailed, setLoadFailed] = useState(false);
   const container = useRef<HTMLDivElement>(null);
@@ -98,7 +104,13 @@ function EditorPreview({document, onChange, label, locale, mode, readOnly = fals
   }, [readOnly, !!document]);
 
   useEffect(() => {
-    if (!open || !container.current) return;
+    if (!persistent || readOnly || !document) return;
+    setOpen(true);
+    void import("./rich-editor-surface").then(({RichEditorSurface}) => setSurface(() => RichEditorSurface), () => {setLoadFailed(true); setOpen(false);});
+  }, [persistent, readOnly, !!document]);
+
+  useEffect(() => {
+    if (persistent || !open || !container.current) return;
     const owner = container.current.ownerDocument;
     function startPointer() { pointerDown.current = true; }
     function endPointer() { pointerDown.current = false; }
@@ -119,7 +131,7 @@ function EditorPreview({document, onChange, label, locale, mode, readOnly = fals
       owner.removeEventListener("click", outsideClick, true);
       endPointer();
     };
-  }, [open]);
+  }, [open, persistent]);
 
   if (!document) return <p className="ps-muted" lang={deskLocale}>
     {t(readOnly ? "This text uses formatting that the visual editor does not display." : "This text uses formatting that the visual editor cannot edit. Use Edit JSON to inspect or update it.")}
@@ -168,14 +180,14 @@ function EditorPreview({document, onChange, label, locale, mode, readOnly = fals
 
   return <div className="rich-editor" lang={deskLocale} ref={container} onBlur={event => {
     // Changing the desk language must keep this editor and its selection live.
-    if (!pointerDown.current && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget) &&
+    if (!persistent && !pointerDown.current && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget) &&
       !isDeskLanguageControl(event.relatedTarget)) setOpen(false);
   }}>
     {open && Surface
-      ? <Surface document={document} onChange={onChange} label={label} locale={locale} mode={mode} point={point.current} close={close} />
+      ? <Surface document={document} onChange={onChange} label={label} locale={locale} mode={mode} compactStructure={compactStructure} point={point.current} autofocus={!persistent} close={persistent ? () => {} : close} />
       : structured ? <div className="rich-editor-preview rich-editor-structured-preview rich-editor-structure">{preview}{trigger}</div>
         : trigger}
-    {open && !Surface && <p role="status">{t("Loading text editor…")}</p>}
+    {open && !Surface && !loadFailed && <p role="status">{t("Loading text editor…")}</p>}
     {loadFailed && <p role="alert">{t(structured
       ? "The text editor could not load. Use HTML source to continue editing, or save your changes and reload the desk."
       : "The text editor could not load. Use Edit JSON to continue editing, or save your changes and reload the desk.")}</p>}

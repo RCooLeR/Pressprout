@@ -1,65 +1,234 @@
-import {useEffect, useState} from "react";
+import {useEffect, useId, useRef, useState} from "react";
+import type {ReactNode} from "react";
 import {api, errorText} from "./api";
+import {useMessages} from "./desk-language";
+import {taxonomyMessages} from "./taxonomy-messages";
+import {suggestTermSlug} from "./taxonomy-values";
 
-interface Term {
-  term_id: string;
-  kind: "category" | "tag";
-  label: string;
+type Kind = "category" | "tag";
+interface Term {term_id: string; kind: Kind; label: string; slug?: string;}
+interface TermPage {items: Term[]; next?: string;}
+interface SelectorProps {
+  locale: string; value: string; disabled: boolean; change: (value: string) => void; kind?: Kind; canCreate?: boolean;
 }
 
-interface TermPage {items: Term[]; next?: string;}
+export function TaxonomySelector(props: SelectorProps) {
+  if (props.kind) return <MappingSelector key={`${props.locale}/${props.kind}`} {...props} kind={props.kind}/>;
+  return <div className="ps-article-taxonomies">
+    <CategorySelector key={`${props.locale}/category`} {...props}/>
+    <TagSelector key={`${props.locale}/tag`} {...props}/>
+  </div>;
+}
 
-export function TaxonomySelector({locale, value, disabled, change, kind: selectionKind}: {
-  locale: string; value: string; disabled: boolean; change: (value: string) => void; kind?: Term["kind"];
-}) {
-  const [expanded, setExpanded] = useState(false);
+function useTerms({locale, value, disabled, change, kind, canCreate = false, single = false}: SelectorProps & {kind: Kind; single?: boolean}) {
+  const t = useMessages(taxonomyMessages);
+  const [expanded, setExpanded] = useState(!single);
   const [page, setPage] = useState<TermPage>({items: []});
   const [loading, setLoading] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const [problem, setProblem] = useState("");
-  const selected = new Set(value ? value.split(",") : []);
-  const source = `/taxonomy/terms?locale=${encodeURIComponent(locale)}${selectionKind ? `&kind=${selectionKind}` : ""}`;
+  const [search, setSearch] = useState("");
+  const [creating, setCreating] = useState(false);
+  const [label, setLabel] = useState("");
+  const [slug, setSlug] = useState("");
+  const [adding, setAdding] = useState(false);
+  const request = useRef<AbortController | null>(null);
+  const currentLocale = useRef(locale);
+  currentLocale.current = locale;
+  const currentValue = useRef(value);
+  currentValue.current = value;
+  const source = `/taxonomy/terms?locale=${encodeURIComponent(locale)}&kind=${kind}`;
+  const selected = new Set(value.split(",").filter(Boolean));
+  const known = page.items.filter(term => term.kind === kind);
+  const assigned = known.filter(term => selected.has(term.term_id));
+  const isTags = kind === "tag" && !single;
+  const query = (isTags ? label : search).trim().toLocaleLowerCase();
+  const matches = known.filter(term => term.label.toLocaleLowerCase().includes(query));
 
-  useEffect(() => {
-    if (!expanded || !locale) return;
-    let active = true;
-    setPage({items: []}); setProblem(""); setLoading(true);
-    api<TermPage>(source).then(result => {if (active) setPage(result);}, error => {
-      if (active) setProblem(errorText(error));
-    }).finally(() => {if (active) setLoading(false);});
-    return () => {active = false;};
-  }, [expanded, locale, source]);
+  const resolveAll = !!query || isTags && selected.size > 0;
+  const resolveAllRef = useRef(resolveAll);
+  resolveAllRef.current = resolveAll;
 
-  async function more() {
-    if (!page.next) return;
-    const cursor = page.next;
+  async function load(after = loaded ? page.next ?? "" : "", all = resolveAll): Promise<Term[]> {
+    if (loaded && !after) return page.items;
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
     setLoading(true); setProblem("");
+    const found: Term[] = [];
     try {
-      const older = await api<TermPage>(`${source}&after=${encodeURIComponent(cursor)}`);
-      setPage(previous => previous.next === cursor ? {items: [...previous.items, ...older.items], next: older.next} : previous);
-    } catch (error) { setProblem(errorText(error)); }
-    finally { setLoading(false); }
+      let cursor = after;
+      do {
+        const result = await api<TermPage>(`${source}${cursor ? `&after=${encodeURIComponent(cursor)}` : ""}`, "GET", undefined, undefined, controller.signal);
+        if (controller.signal.aborted) return [];
+        found.push(...result.items);
+        setPage(previous => ({...result,items:[...new Map([...previous.items,...result.items].map(term => [term.term_id,term])).values()]}));
+        setLoaded(true);
+        cursor = result.next ?? "";
+      } while (all && resolveAllRef.current && cursor && !controller.signal.aborted);
+      return found;
+    } catch (error) {if (!controller.signal.aborted) setProblem(errorText(error)); throw error;}
+    finally {if (!controller.signal.aborted) setLoading(false);}
   }
 
-  return <details onToggle={event => setExpanded(event.currentTarget.open)}>
-    <summary>{selectionKind ? `Choose ${selectionKind}` : "Categories and tags"}{selected.size > 0 ? ` (${selected.size})` : ""}</summary>
-    {expanded && !locale && <p>Choose the article locale to see its terms.</p>}
-    {expanded && locale && <>
+  // Locale/kind changes remount this panel. Searches filter the cached terms;
+  // only an incomplete vocabulary needs another cursor request.
+  useEffect(() => {
+    if (expanded && locale && !loading && !problem && (!loaded || resolveAll && page.next)) {
+      void load().catch(() => {});
+    }
+  }, [expanded,locale,loading,problem,loaded,resolveAll,page.next]);
+  useEffect(() => {
+    if (!expanded) {request.current?.abort();setLoading(false);}
+  }, [expanded]);
+  useEffect(() => () => request.current?.abort(), []);
+
+  function toggle(id: string, checked: boolean) {
+    if (checked && single) {change(id); return;}
+    const next = new Set(currentValue.current.split(",").filter(Boolean));
+    if (checked) next.add(id); else next.delete(id);
+    currentValue.current = [...next].sort().join(",");
+    change(currentValue.current);
+  }
+
+  async function create() {
+    if (disabled || adding || !canCreate || !label.trim()) return;
+    setAdding(true); setProblem("");
+    try {
+      const term = await api<Term>("/taxonomy/terms", "POST", {locale, kind, label:label.trim(), slug:encodeURIComponent(slug.trim() || suggestTermSlug(label))});
+      if (currentLocale.current !== locale) return;
+      setPage(previous => ({...previous, items:[...previous.items.filter(item => item.term_id !== term.term_id),term]}));
+      toggle(term.term_id,true);
+      setCreating(false); setLabel(""); setSlug(""); setSearch("");
+    } catch (error) {if (currentLocale.current === locale) setProblem(errorText(error));}
+    finally {setAdding(false);}
+  }
+
+  function remember(term: Term) {
+    setPage(previous => ({...previous,items:[...previous.items.filter(item => item.term_id !== term.term_id),term]}));
+  }
+
+  return {t,kind,locale,disabled,canCreate,single,expanded,setExpanded,page,loading,problem,search,setSearch,
+    creating,setCreating,label,setLabel,slug,setSlug,adding,known,assigned,query,matches,selected,toggle,create,remember,load};
+}
+
+type TermController = ReturnType<typeof useTerms>;
+
+function CategorySelector(props: SelectorProps) {
+  const terms = useTerms({...props,kind:"category"});
+  return <TaxonomyPanel terms={terms} title={terms.t("Categories")}>
+    <CategoryChecklist terms={terms}/>
+    <TermCreation terms={terms}/>
+  </TaxonomyPanel>;
+}
+
+function TagSelector(props: SelectorProps) {
+  const terms = useTerms({...props,kind:"tag"});
+  const {t,label,setLabel,disabled,loading,assigned,toggle,query,matches,selected,known,page,remember} = terms;
+  const [adding,setAdding] = useState(false);
+  const [batchProblem,setBatchProblem] = useState("");
+  const submitting = useRef(false);
+  const currentLocale = useRef(props.locale);
+  currentLocale.current = props.locale;
+  const helpID = useId();
+  const normalized = (name: string) => name.normalize("NFC").trim().toLocaleLowerCase();
+
+  async function addTag() {
+    if (submitting.current || disabled || loading || page.next || !label.trim()) return;
+    const names = label.split(",").map(name => name.trim()).filter(Boolean)
+      .filter((name,index,all) => all.findIndex(item => normalized(item) === normalized(name)) === index);
+    if (!names.length) return;
+    submitting.current = true;
+    setAdding(true); setBatchProblem("");
+    const available = new Map(known.map(term => [normalized(term.label),term]));
+    let index = 0;
+    try {
+      for (; index < names.length; index++) {
+        let term = available.get(normalized(names[index]));
+        if (!term) {
+          if (!props.canCreate) throw new Error(t("Choose an existing tag from the matching results."));
+          term = await api<Term>("/taxonomy/terms","POST",{locale:props.locale,kind:"tag",label:names[index],slug:encodeURIComponent(suggestTermSlug(names[index]))});
+          if (currentLocale.current !== props.locale) return;
+          available.set(normalized(term.label),term);
+          remember(term);
+        }
+        if (currentLocale.current !== props.locale) return;
+        toggle(term.term_id,true);
+      }
+      setLabel("");
+    } catch (error) {
+      if (currentLocale.current === props.locale) {
+        setLabel(names.slice(index).join(", "));
+        setBatchProblem(errorText(error));
+      }
+    } finally {submitting.current = false;setAdding(false);}
+  }
+  return <TaxonomyPanel terms={terms} title={t("Tags")}>
+    <div className="ps-tag-entry">
+      <label><span className="visually-hidden">{t("Tag name")}</span><input className="form-control" value={label} aria-describedby={helpID} disabled={disabled || adding}
+        onChange={event => {setLabel(event.target.value);setBatchProblem("");}} onKeyDown={event => {if (event.key === "Enter" && !event.nativeEvent.isComposing) {event.preventDefault(); void addTag();}}}/></label>
+      <button type="button" disabled={disabled || adding || loading || !label.trim()} onClick={() => void addTag()}>{adding ? t("Creating…") : t("Add tag")}</button>
+    </div>
+    <p className="ps-muted" id={helpID}>{t("Separate tags with commas.")}</p>
+    {batchProblem && <p className="ps-notice" role="alert">{batchProblem}</p>}
+    {assigned.length > 0 && <div className="ps-term-chips" aria-label={t("Assigned tags")}>
+      {assigned.map(term => <button type="button" key={term.term_id} disabled={disabled || adding} onClick={() => toggle(term.term_id,false)} aria-label={`${t("Remove tag")}: ${term.label}`}>
+        <span aria-hidden="true">×</span>{term.label}
+      </button>)}
+    </div>}
+    {query && matches.some(term => !selected.has(term.term_id)) && <ul className="ps-tag-suggestions" aria-label={t("Matching tags")}>
+      {matches.filter(term => !selected.has(term.term_id)).map(term => <li key={term.term_id}><button type="button" disabled={disabled || adding} onClick={() => {toggle(term.term_id,true); setLabel("");}}>{term.label}</button></li>)}
+    </ul>}
+  </TaxonomyPanel>;
+}
+
+function MappingSelector(props: SelectorProps & {kind: Kind}) {
+  const terms = useTerms({...props,single:true});
+  return <TaxonomyPanel terms={terms} title={terms.t(props.kind === "category" ? "Choose category" : "Choose tag")}>
+    <CategoryChecklist terms={terms}/>
+    <TermCreation terms={terms}/>
+  </TaxonomyPanel>;
+}
+
+function CategoryChecklist({terms}: {terms: TermController}) {
+  const {t,kind,search,setSearch,disabled,adding,matches,selected,toggle} = terms;
+  return <>
+    <label>{t("Find terms")}<input className="form-control" type="search" value={search} onChange={event => setSearch(event.target.value)}/></label>
+    <fieldset disabled={disabled || adding}>
+      <legend className="visually-hidden">{kind === "category" ? t("Categories") : t("Tags")}</legend>
+      <div className="ps-taxonomy-options">{matches.map(term => <label className="ps-checkbox" key={term.term_id}>
+        <input type="checkbox" checked={selected.has(term.term_id)} onChange={event => toggle(term.term_id,event.target.checked)}/>{term.label}
+      </label>)}</div>
+    </fieldset>
+  </>;
+}
+
+function TermCreation({terms}: {terms: TermController}) {
+  const {t,kind,canCreate,creating,setCreating,disabled,adding,label,setLabel,slug,setSlug,create} = terms;
+  if (!canCreate) return null;
+  if (!creating) return <button type="button" className="ps-add-category" disabled={disabled || adding} onClick={() => setCreating(true)}>{t(kind === "category" ? "Add new category" : "Add new term")}</button>;
+  return <fieldset disabled={disabled || adding} className="ps-term-create">
+    <legend>{t(kind === "category" ? "New category" : "New term")}</legend>
+    <label>{t("Label")}<input className="form-control" value={label} onChange={event => setLabel(event.target.value)}/></label>
+    <label>{t("Archive slug")}<input className="form-control" value={slug || suggestTermSlug(label)} onChange={event => setSlug(event.target.value)}/></label>
+    <div className="ps-actions"><button type="button" className="ps-primary" disabled={!label.trim()} onClick={() => void create()}>{adding ? t("Creating…") : t("Create and select")}</button>
+      <button type="button" onClick={() => setCreating(false)}>{t("Cancel")}</button></div>
+  </fieldset>;
+}
+
+function TaxonomyPanel({terms,title,children}: {terms: TermController;title: string;children: ReactNode}) {
+  const {t,kind,locale,expanded,setExpanded,problem,loading,known,matches,query,page,load} = terms;
+  return <details open={expanded} className={`ps-taxonomy-selector ps-taxonomy-${kind}`} onToggle={event => setExpanded(event.currentTarget.open)}>
+    <summary>{title}</summary>
+    {expanded && !locale && <p>{t("Choose the article locale to see its terms.")}</p>}
+    {expanded && locale && <div className="ps-taxonomy-picker">
+      {children}
       {problem && <p className="ps-notice" role="alert">{problem}</p>}
-      {loading && <p role="status">Loading terms…</p>}
-      {!loading && !problem && !page.items.length && <p>No terms in this locale.</p>}
-      {(["category", "tag"] as const).map(kind => {
-        const terms = page.items.filter(term => term.kind === kind);
-        return terms.length > 0 && <fieldset key={kind} disabled={disabled}>
-          <legend>{kind === "category" ? "Categories" : "Tags"}</legend>
-          {terms.map(term => <label className="ps-checkbox" key={term.term_id}><input type="checkbox" checked={selected.has(term.term_id)} onChange={event => {
-            if (event.target.checked && selectionKind) {change(term.term_id); return;}
-            if (event.target.checked) selected.add(term.term_id);
-            else selected.delete(term.term_id);
-            change([...selected].sort().join(","));
-          }} />{term.label}</label>)}
-        </fieldset>;
-      })}
-      {page.next && <button type="button" disabled={loading} onClick={() => void more()}>More terms</button>}
-    </>}
+      {loading && <p role="status">{t("Loading terms…")}</p>}
+      {!loading && !problem && !known.length && <p className="ps-muted">{t("No terms available in this locale.")}</p>}
+      {!loading && !problem && !!known.length && !matches.length && query && <p className="ps-muted">{t("No matching terms.")}</p>}
+      {problem && <button type="button" disabled={loading} onClick={() => void load().catch(() => {})}>{t("Retry loading terms")}</button>}
+      {page.next && <button type="button" disabled={loading} onClick={() => void load(page.next).catch(() => {})}>{t("Load more terms")}</button>}
+    </div>}
   </details>;
 }

@@ -8,6 +8,7 @@ import (
 	json "encoding/json/v2"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"time"
 
@@ -31,9 +32,22 @@ type passiveFederation interface {
 	PassiveAuthorizationURL(context.Context, federation.Attempt) (string, error)
 }
 
+type socialFederation interface {
+	SocialProviders() []string
+	SocialAuthorizationURL(context.Context, federation.Attempt, string) (string, error)
+}
+
 func (a *API) federationStatus(w http.ResponseWriter, _ *http.Request) {
 	_, passive := a.federation.(passiveFederation)
-	writeJSON(w, http.StatusOK, map[string]bool{"enabled": a.federation != nil, "passive": passive})
+	status := struct {
+		Enabled         bool     `json:"enabled"`
+		Passive         bool     `json:"passive"`
+		SocialProviders []string `json:"social_providers,omitempty"`
+	}{Enabled: a.federation != nil, Passive: passive}
+	if social, ok := a.federation.(socialFederation); ok {
+		status.SocialProviders = social.SocialProviders()
+	}
+	writeJSON(w, http.StatusOK, status)
 }
 
 func (a *API) federationCookie(value string, age int) *http.Cookie {
@@ -61,10 +75,22 @@ func (a *API) startFederation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var input struct {
-		Passive bool `json:"passive"`
+		Passive  bool    `json:"passive"`
+		Provider *string `json:"provider"`
 	}
 	if !decode(w, r, &input, 1024) {
 		return
+	}
+	authorize := a.federation.AuthorizationURL
+	if input.Provider != nil {
+		social, ok := a.federation.(socialFederation)
+		if input.Passive || !ok || !slices.Contains(social.SocialProviders(), *input.Provider) {
+			problem(w, http.StatusBadRequest, "provider-unavailable", "The requested social sign-in is unavailable.")
+			return
+		}
+		authorize = func(ctx context.Context, attempt federation.Attempt) (string, error) {
+			return social.SocialAuthorizationURL(ctx, attempt, *input.Provider)
+		}
 	}
 	ip := httpserver.ClientIP(r).String()
 	bucket := storage.SignInBucket{Digest: storage.SignInBucketDigest(a.siteID, "oidc-source", ip), Limit: 40}
@@ -83,7 +109,6 @@ func (a *API) startFederation(w http.ResponseWriter, r *http.Request) {
 		failure(w, err)
 		return
 	}
-	authorize := a.federation.AuthorizationURL
 	if input.Passive {
 		passive, ok := a.federation.(passiveFederation)
 		if !ok {

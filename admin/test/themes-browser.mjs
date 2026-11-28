@@ -1,3 +1,4 @@
+import {auditExpandedLayout} from "./expanded-layout.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import {fileURLToPath} from "node:url";
@@ -105,8 +106,9 @@ test("the theme desk confirms site-wide changes and article previews use install
     const language = (page, name) => page.getByRole("combobox", {name, exact:true});
     const calls = (role, path, method) => requests.filter(item => item.role === role && item.path === path && item.method === method);
     const beginPreview = async page => {
-      await page.locator(".ps-sidebar").getByText(article.title, {exact:true}).click();
-      await heading(page, article.title).waitFor();
+      await page.locator(".ps-article-library").getByText(article.title, {exact:true}).click();
+      await heading(page, "Edit article").waitFor();
+      await page.locator(".ps-publish-options > summary").click();
       await page.getByRole("checkbox", {name:"Preview an installed theme", exact:true}).check();
     };
 
@@ -205,6 +207,7 @@ test("the theme desk confirms site-wide changes and article previews use install
       const style = getComputedStyle(element);
       return [style.backgroundColor,style.color,style.fontFamily,element.dataset.width];
     }),["rgb(243, 238, 250)","rgb(33, 28, 48)","Georgia, serif","wide"]);
+    await auditExpandedLayout(administrator, "Theme visual parts order and translations");
     await saveVersion.click();
     await heading(administrator,"Saved design version").waitFor();
     assert.deepEqual(calls("administrator",designPath,"POST")[0].body.design,{

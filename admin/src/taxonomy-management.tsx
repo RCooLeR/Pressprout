@@ -3,6 +3,8 @@ import type {FormEvent} from "react";
 import {api, APIError, errorText} from "./api";
 import {useMessages} from "./desk-language";
 import {TermFields} from "./site-options";
+import {taxonomyMessages} from "./taxonomy-messages";
+import {suggestTermSlug} from "./taxonomy-values";
 
 type Kind = "category" | "tag";
 interface Term {
@@ -22,9 +24,9 @@ const termsEndpoint = "/taxonomy/terms";
 const termKind = (kind: Kind) => kind === "category" ? "Category" : "Tag";
 const archivePath = (locale: string, kind: Kind, slug: string) =>
   `/_pressprout/terms/${encodeURIComponent(locale)}/${kind}/${encodeURIComponent(slug)}`;
-const messages = {"Discard unsaved changes to this term?":"Відхилити незбережені правки цього терміна?"} as const;
+const messages = taxonomyMessages;
 
-function useTaxonomyPage<T>(endpoint: string, locale?: string) {
+function useTaxonomyPage<T>(endpoint: string, locale?: string, search = "") {
   const [page, setPage] = useState<Page<T>>({items: []});
   const [pending, setPending] = useState(true);
   const [problem, setProblem] = useState("");
@@ -40,8 +42,15 @@ function useTaxonomyPage<T>(endpoint: string, locale?: string) {
     if (locale !== undefined) query.set("locale", locale);
     if (after) query.set("after", after);
     try {
-      const result = await api<Page<T>>(`${endpoint}?${query}`, "GET", undefined, undefined, request.signal);
-      if (!request.signal.aborted) setPage(previous => after ? {...result, items: [...previous.items, ...result.items]} : result);
+      let cursor = after;
+      do {
+        if (cursor) query.set("after", cursor); else query.delete("after");
+        const result = await api<Page<T>>(`${endpoint}?${query}`, "GET", undefined, undefined, request.signal);
+        if (request.signal.aborted) return;
+        const append = !!cursor;
+        setPage(previous => append ? {...result, items: [...previous.items, ...result.items]} : result);
+        cursor = result.next ?? "";
+      } while (search.trim() && cursor && !request.signal.aborted);
     } catch (error) {
       if (!request.signal.aborted) setProblem(errorText(error));
     } finally {
@@ -52,7 +61,7 @@ function useTaxonomyPage<T>(endpoint: string, locale?: string) {
   useEffect(() => {
     void load();
     return () => active.current?.abort();
-  }, [endpoint, locale]);
+  }, [endpoint, locale, search]);
   return {page, pending, problem, refresh: () => void load(), more: () => void load(page.next)};
 }
 
@@ -64,6 +73,8 @@ export function TaxonomyManagement({publicOrigin, onDirty, onBusy}: {
   const t = useMessages(messages);
   const [locale, setLocale] = useState("en");
   const [queryLocale, setQueryLocale] = useState(locale);
+  const [search, setSearch] = useState("");
+  const [kindFilter, setKindFilter] = useState<Kind | "">("");
   const [saved, setSaved] = useState<Term>();
   const [latest, setLatest] = useState<Localization>();
   const [draft, setDraft] = useState<TermDraft>(blankTerm);
@@ -74,7 +85,9 @@ export function TaxonomyManagement({publicOrigin, onDirty, onBusy}: {
   const [aliasBusy, setAliasBusy] = useState(false);
   const [fieldsDirty, setFieldsDirty] = useState(false);
   const [fieldsBusy, setFieldsBusy] = useState(false);
-  const listing = useTaxonomyPage<Term>(termsEndpoint, locale);
+  const listing = useTaxonomyPage<Term>(termsEndpoint, locale, search);
+  const visibleTerms = listing.page.items.filter(term => (!kindFilter || term.kind === kindFilter) &&
+    `${term.label} ${term.slug}`.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
   const baseline = saved ?? blankTerm;
   const dirty = draft.kind !== baseline.kind || draft.label !== baseline.label || draft.slug !== baseline.slug;
   const translationDirty = !!translation && !!(translation.locale || translation.label || translation.slug);
@@ -107,7 +120,7 @@ export function TaxonomyManagement({publicOrigin, onDirty, onBusy}: {
     setBusy(true); setProblem(""); setMessage("");
     try {
       const updated = await api<Term>(termsEndpoint, "POST", {...draft, locale: saved?.locale ?? locale,
-        term_id: draft.term_id || undefined, slug: encodeURIComponent(draft.slug),
+        term_id: draft.term_id || undefined, slug: encodeURIComponent(draft.slug.trim() || suggestTermSlug(draft.label)),
         expected: saved ? {label: saved.label, slug: saved.slug} : undefined});
       open(updated);
       setMessage(saved ? "Term updated." : "Term created.");
@@ -121,40 +134,11 @@ export function TaxonomyManagement({publicOrigin, onDirty, onBusy}: {
     finally { setBusy(false); }
   }
 
-  return <main className="ps-main ps-types" id="main">
-    <div className="ps-page-heading"><h1>Categories and tags</h1></div>
-    <section className="ps-panel" aria-labelledby="taxonomy-list">
-      <h2 id="taxonomy-list">Terms · {locale}</h2>
-      <form onSubmit={event => {
-        event.preventDefault();
-        if (locked) return;
-        if (queryLocale === locale) {listing.refresh(); return;}
-        if (!mayLeave()) return;
-        const requested = queryLocale.trim();
-        if (requested) { open(); setLocale(requested); setQueryLocale(requested); }
-      }}>
-        <fieldset disabled={locked}>
-          <legend>Term locale</legend>
-          <label>Locale<input required maxLength={35} value={queryLocale} onChange={event => setQueryLocale(event.target.value)} /></label>
-          <button type="submit">Load terms</button>
-        </fieldset>
-      </form>
-      {listing.pending && <p role="status">Loading terms…</p>}
-      {listing.problem && <p className="ps-notice" role="alert">{listing.problem}</p>}
-      {!listing.pending && !listing.problem && !listing.page.items.length && <p>No terms in this locale.</p>}
-      {listing.page.items.length > 0 && <ul>{listing.page.items.map(term => <li key={term.term_id}>
-        <button type="button" disabled={locked} aria-current={saved?.term_id === term.term_id ? "true" : undefined}
-          onClick={() => { if (mayLeave()) open(term); }}>Edit {term.label} ({termKind(term.kind)}) · {term.slug}</button>
-      </li>)}</ul>}
-      <div className="ps-actions">
-        {listing.problem
-          ? <button type="button" disabled={listing.pending || locked} onClick={listing.more}>Retry loading terms</button>
-          : listing.page.next && <button type="button" disabled={listing.pending || locked} onClick={listing.more}>Load more terms</button>}
-        <button type="button" disabled={locked} onClick={() => { if (mayLeave()) open(); }}>New term</button>
-      </div>
-    </section>
-    <section className="ps-panel" aria-labelledby="taxonomy-edit">
-      <h2 id="taxonomy-edit">{saved ? `Edit ${termKind(saved.kind).toLowerCase()}` : "New term"}</h2>
+  return <main className="ps-main ps-types ps-taxonomy" id="main">
+    <div className="ps-page-heading"><div><h1>{t("Categories and tags")}</h1><p className="ps-muted">{t("Use categories for broad topics and tags for specific details. Each term has its own public archive.")}</p></div></div>
+    <div className="ps-taxonomy-layout row g-4">
+    <section className="ps-taxonomy-editor col-lg-4 card border-0 bg-transparent" aria-labelledby="taxonomy-edit">
+      <h2 className="h5" id="taxonomy-edit">{saved ? saved.kind === "category" ? t("Edit category") : t("Edit tag") : t("New term")}</h2>
       {problem && <p className="ps-notice" role="alert">{problem}</p>}
       {message && <p className="ps-notice ps-success" role="status">{message}</p>}
       {latest && saved && <section className="ps-notice" aria-labelledby="taxonomy-conflict">
@@ -172,18 +156,18 @@ export function TaxonomyManagement({publicOrigin, onDirty, onBusy}: {
       </section>}
       <form onSubmit={event => void save(event)}>
         <fieldset disabled={locked || !!latest || translationDirty}>
-          <legend>Term details</legend>
+          <legend>{t("Term details")}</legend>
           <div className="ps-form-row">
-            <label>Type<select aria-label="Type" value={draft.kind} disabled={!!saved} onChange={event => {
+            <label>{t("Type")}<select className="form-select" aria-label={t("Type")} value={draft.kind} disabled={!!saved} onChange={event => {
               const kind = event.target.value;
               if (kind === "category" || kind === "tag") setDraft({...draft, kind});
-            }}><option value="category">Category</option><option value="tag">Tag</option></select></label>
-            <label>Label<input required value={draft.label} onChange={event => setDraft({...draft, label: event.target.value})} /></label>
-            <label>Archive slug<input required value={draft.slug} onChange={event => setDraft({...draft, slug: event.target.value})}
+            }}><option value="category">{t("Category")}</option><option value="tag">{t("Tag")}</option></select></label>
+            <label>{t("Label")}<input className="form-control" required value={draft.label} onChange={event => setDraft({...draft, label: event.target.value})} /></label>
+            <label>{t("Archive slug")}<input className="form-control" required={!!saved} value={saved ? draft.slug : draft.slug || suggestTermSlug(draft.label)} onChange={event => setDraft({...draft, slug: event.target.value})}
               aria-describedby={saved ? "taxonomy-slug-hint" : undefined} /></label>
           </div>
           {saved && <p className="ps-muted" id="taxonomy-slug-hint">After a slug change, the previous address redirects to the current archive.</p>}
-          <button className="ps-primary" type="submit" disabled={!dirty}>{saved ? "Save term" : "Create term"}</button>
+          <button className="ps-primary btn btn-primary" type="submit" disabled={!dirty}>{saved ? t("Save term") : t("Create term")}</button>
         </fieldset>
       </form>
       {saved && !latest && <TermAddresses key={`${saved.locale}/${saved.term_id}/${saved.slug}`} term={saved} publicOrigin={publicOrigin}
@@ -194,6 +178,46 @@ export function TaxonomyManagement({publicOrigin, onDirty, onBusy}: {
         onCreated={term => { openLocalization(term); setMessage("Translation added."); }} />}
       {saved && <TermFields term={saved} disabled={busy || aliasBusy} onDirty={setFieldsDirty} onBusy={setFieldsBusy}/>}
     </section>
+    <section className="ps-taxonomy-library col-lg-8 card border-0 bg-transparent" aria-labelledby="taxonomy-list">
+      <div className="ps-taxonomy-heading"><h2 className="h5" id="taxonomy-list">{t("Term library")} <span className="ps-muted">· {locale}</span></h2><span className="ps-term-count badge rounded-pill">{listing.page.items.length}{listing.page.next ? "+" : ""}</span></div>
+      <form onSubmit={event => {
+        event.preventDefault();
+        if (locked) return;
+        if (queryLocale === locale) {listing.refresh(); return;}
+        if (!mayLeave()) return;
+        const requested = queryLocale.trim();
+        if (requested) { open(); setLocale(requested); setQueryLocale(requested); }
+      }}>
+        <fieldset className="ps-taxonomy-locale d-flex align-items-end gap-2" disabled={locked}>
+          <legend className="visually-hidden">{t("Term locale")}</legend>
+          <label>{t("Locale")}<input className="form-control" required maxLength={35} value={queryLocale} onChange={event => setQueryLocale(event.target.value)} /></label>
+          <button type="submit">{t("Load terms")}</button>
+        </fieldset>
+      </form>
+      <div className="ps-taxonomy-filters d-flex gap-3">
+        <label>{t("Find terms")}<input className="form-control" type="search" value={search} onChange={event => setSearch(event.target.value)} /></label>
+        <label>{t("Type")}<select className="form-select" aria-label={t("Type")} value={kindFilter} onChange={event => setKindFilter(event.target.value as Kind | "")}>
+          <option value="">{t("All terms")}</option><option value="category">{t("Categories")}</option><option value="tag">{t("Tags")}</option>
+        </select></label>
+      </div>
+      {listing.pending && <p role="status">{t("Loading terms…")}</p>}
+      {listing.problem && <p className="ps-notice" role="alert">{listing.problem}</p>}
+      {!listing.pending && !listing.problem && !listing.page.items.length && <div className="ps-taxonomy-empty"><h3>{t("Start organizing your content")}</h3><p>{t("Create your first category or tag using the form. Terms are available to articles in the same locale.")}</p></div>}
+      {!listing.pending && !listing.problem && !!listing.page.items.length && !visibleTerms.length && <p className="ps-taxonomy-empty">{t("No matching terms.")}</p>}
+      {visibleTerms.length > 0 && <ul className="ps-term-list list-group list-group-flush">{visibleTerms.map(term => <li className="list-group-item" key={term.term_id}>
+        <button type="button" disabled={locked} aria-label={`Edit ${term.label} (${termKind(term.kind)}) · ${term.slug}`} aria-current={saved?.term_id === term.term_id ? "true" : undefined}
+          onClick={() => { if (mayLeave()) open(term); }}>
+          <span><strong>{term.label}</strong><small>{term.slug}</small></span><span className="ps-term-kind badge rounded-pill">{t(termKind(term.kind))}</span>
+        </button>
+      </li>)}</ul>}
+      <div className="ps-actions">
+        {listing.problem
+          ? <button type="button" disabled={listing.pending || locked} onClick={listing.more}>{t("Retry loading terms")}</button>
+          : listing.page.next && <button type="button" disabled={listing.pending || locked} onClick={listing.more}>{t("Load more terms")}</button>}
+        <button type="button" disabled={locked} onClick={() => { if (mayLeave()) open(); }}>{t("New term")}</button>
+      </div>
+    </section>
+    </div>
   </main>;
 }
 
@@ -217,7 +241,7 @@ function TermTranslations({term, publicOrigin, locked, editingTerm, draft, onDra
     if (!draft || locked || editingTerm || !draft.locale.trim()) return;
     onBusy(true); setProblem("");
     try {
-      onCreated(await api<Term>(endpoint, "POST", {...draft, locale: draft.locale.trim(), slug: encodeURIComponent(draft.slug)}));
+      onCreated(await api<Term>(endpoint, "POST", {...draft, locale: draft.locale.trim(), slug: encodeURIComponent(draft.slug.trim() || suggestTermSlug(draft.label))}));
     } catch (error) {
       if (error instanceof APIError && error.status === 409) {
         const conflict = error.payload as {type?: string} | null;
@@ -229,7 +253,7 @@ function TermTranslations({term, publicOrigin, locked, editingTerm, draft, onDra
     } finally {onBusy(false);}
   }
 
-  return <section aria-labelledby="taxonomy-translations">
+  return <section className="ps-term-details" aria-labelledby="taxonomy-translations">
     <h3 id="taxonomy-translations">Translations</h3>
     {translations.pending && <p role="status">Loading translations…</p>}
     {translations.problem && <p className="ps-notice" role="alert">{translations.problem}</p>}
@@ -256,14 +280,14 @@ function TermTranslations({term, publicOrigin, locked, editingTerm, draft, onDra
         <legend>New translation</legend>
         {problem && <p className="ps-notice" role="alert">{problem}</p>}
         <div className="ps-form-row">
-          <label>Translation locale<input required maxLength={35} value={draft.locale}
+          <label>Translation locale<input className="form-control" required maxLength={35} value={draft.locale}
             onChange={event => onDraft({...draft, locale: event.target.value})} /></label>
-          <label>Translation label<input required value={draft.label}
+          <label>Translation label<input className="form-control" required value={draft.label}
             onChange={event => onDraft({...draft, label: event.target.value})} /></label>
-          <label>Translation archive slug<input required value={draft.slug}
+          <label>Translation archive slug<input className="form-control" value={draft.slug || suggestTermSlug(draft.label)}
             onChange={event => onDraft({...draft, slug: event.target.value})} /></label>
         </div>
-        <button type="submit" className="ps-primary">Create translation</button>
+        <button type="submit" className="ps-primary btn btn-primary">Create translation</button>
         <button type="button" onClick={() => {setProblem(""); onDraft();}}>Cancel translation</button>
       </fieldset>
     </form>}
@@ -296,7 +320,7 @@ function TermAddresses({term, publicOrigin, disabled, onBusy}: {
     finally {setReleasing(false); onBusy(false);}
   }
 
-  return <section aria-labelledby="taxonomy-addresses">
+  return <section className="ps-term-details" aria-labelledby="taxonomy-addresses">
     <h3 id="taxonomy-addresses">Archive addresses</h3>
     <p>Current archive <a href={new URL(link(term.slug), publicOrigin).href}>{link(term.slug)}</a></p>
     <h4>Previous addresses</h4>

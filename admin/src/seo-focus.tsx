@@ -34,6 +34,8 @@ const messages = {
   "Use distinct phrases with words, no control characters, and at most 256 UTF-8 bytes each.": "Введіть різні фрази зі словами, без керівних символів і довжиною до 256 байтів UTF-8 кожна.",
   "Add the word forms or synonyms you want to count. Analysis uses your current draft.": "Додайте словоформи чи синоніми, які слід підрахувати. Аналіз використовує вашу поточну чернетку.",
   "Focus phrase matches": "Збіги ключових фраз",
+  "Enter a focus phrase to see matches in this draft.": "Введіть ключову фразу, щоб побачити збіги в цій чернетці.",
+  "No focus phrase has been set for this article.": "Для цього матеріалу ще не задано ключової фрази.",
   "Article title": "Заголовок матеріалу",
   "Slug": "Ідентифікатор в адресі",
   "Search title override": "Власний заголовок для пошуку",
@@ -62,6 +64,7 @@ export function SEOFocusPanel({articleID, draft, editable}: {articleID:string; d
   const t = useMessages(messages);
   const {locale} = useDeskLanguage();
   const help = useId();
+  const validation = useId();
   const [open, setOpen] = useState(false);
   const [readabilityOpen, setReadabilityOpen] = useState(false);
   const [started, setStarted] = useState(false);
@@ -158,18 +161,19 @@ export function SEOFocusPanel({articleID, draft, editable}: {articleID:string; d
       {...previous, related:previous.related.map((group, at) => at === index ? update(group) : group)});
   }
   function groupInputs(phrases: string[], groupIndex: number) {
-    return phrases.map((phrase, index) => <div key={index}>
-        <label>{index ? t("Variant {number}", {number:number.format(index)}) : groupLabel(groupIndex)}
-          <input lang={draft.locale} aria-describedby={help} value={phrase} disabled={toolLocked}
+    return phrases.map((phrase, index) => <div key={index} className="ps-focus-input-row">
+        <label><span className={index ? undefined : "visually-hidden"}>{index ? t("Variant {number}", {number:number.format(index)}) : groupLabel(groupIndex)}</span>
+          <input lang={draft.locale} aria-describedby={invalid && editable ? `${help} ${validation}` : help} value={phrase} disabled={toolLocked}
             onChange={event => {
               const value = event.target.value;
               updateGroup(groupIndex, group => group.map((current, at) => at === index ? value : current));
             }}/>
         </label>
-        {index > 0 && editable && <button type="button" disabled={pending}
-          onClick={() => updateGroup(groupIndex, group => group.filter((_, at) => at !== index))}>
-          {t("Remove variant {number}", {number:number.format(index)})}
-        </button>}
+        {index === 0 && editable && addVariant(phrases,groupIndex)}
+        {index > 0 && editable && <button type="button" className="ps-focus-remove" disabled={pending}
+          aria-label={t("Remove variant {number}", {number:number.format(index)})}
+          title={t("Remove variant {number}", {number:number.format(index)})}
+          onClick={() => updateGroup(groupIndex, group => group.filter((_, at) => at !== index))}><span aria-hidden="true">×</span></button>}
     </div>);
   }
   function addVariant(group: string[], groupIndex: number) {
@@ -184,7 +188,26 @@ export function SEOFocusPanel({articleID, draft, editable}: {articleID:string; d
     setSelectedGroup(active => Math.min(active > index ? active-1 : active, local.related.length-2));
     setLocal(previous => ({...previous, related:previous.related.filter((_, at) => at !== index)}));
   }
-  return <><details onToggle={event => {
+  function groupMetrics(index:number, phrases:string[]) {
+    const result=analyses.find(item=>item.index===index);
+    if (!result || !phrases[0].trim()) return <p className="ps-seo-empty" role="status">{t(editable ? "Enter a focus phrase to see matches in this draft." : "No focus phrase has been set for this article.")}</p>;
+    const {analysis,bodyCounts}=result;
+    return <>
+          <dl className="ps-focus-metrics" aria-label={groupLabel(index)}>
+            <div><dt>{t("Article title")}</dt><dd>{number.format(analysis.text([draft.title]))}</dd></div>
+            <div><dt>{t("Slug")}</dt><dd>{number.format(analysis.text([draft.slug]))}</dd></div>
+            {doc && bodyCounts && <>
+              <div><dt>{t(doc.titleOverride ? "Search title override" : "Search title (uses article title)")}</dt>
+                <dd>{number.format(analysis.text([doc.titleOverride || draft.title]))}</dd></div>
+              <div><dt>{t("Search description override")}</dt>
+                <dd>{doc.descriptionOverride ? number.format(analysis.text([doc.descriptionOverride])) : "—"}</dd></div>
+              <div><dt>{t("Headings")}</dt><dd>{number.format(bodyCounts[0])}</dd></div>
+              <div><dt>{t("Body text")}</dt><dd>{number.format(bodyCounts[1])}</dd></div>
+            </>}
+          </dl>
+    </>;
+  }
+  return <><details className="ps-focus-panel" onToggle={event => {
     setOpen(event.currentTarget.open);
     if (event.currentTarget.open) setStarted(true);
   }}>
@@ -198,7 +221,7 @@ export function SEOFocusPanel({articleID, draft, editable}: {articleID:string; d
         .catch(() => setNotice("Could not load focus phrases.")).finally(() => setPending(false));
     }}>{t("Retry loading focus phrases")}</button>}
     {saved && <>
-      <form onSubmit={event => {event.preventDefault();void save();}}>
+      <form className="ps-focus-form" onSubmit={event => {event.preventDefault();void save();}}>
         <p id={help} className="ps-muted">{t("Add the word forms or synonyms you want to count. Analysis uses your current draft.")}</p>
         {selectGroup && <label>{t("Focus group")}
           <select lang={draft.locale} value={activeGroup} onChange={event => setSelectedGroup(Number(event.target.value))}>
@@ -207,23 +230,28 @@ export function SEOFocusPanel({articleID, draft, editable}: {articleID:string; d
             </option>)}
           </select>
         </label>}
-        {visibleGroups.map(({index, phrases}) => index < 0 ? <div key={index} role="group" aria-label={groupLabel(index)}>
-          {groupInputs(phrases, index)}
-          {editable && <div className="ps-actions">{addVariant(phrases, index)}</div>}
-        </div> : <fieldset key={index} aria-label={groupLabel(index)}>
-          {groupInputs(phrases, index)}
-          {editable && <div className="ps-actions">
-            {addVariant(phrases, index)}
-            <button type="button" disabled={pending} onClick={() => removeRelated(index)}>
-              {t("Remove related phrase {number}", {number:number.format(index+1)})}
-            </button>
-          </div>}
-        </fieldset>)}
-        {invalid && editable && <p role="status">{t(invalid)}</p>}
-        {editable && <div className="ps-actions">
+        <section aria-label={t("Focus phrase matches")} className="ps-focus-groups">
+          {visibleGroups.map(({index,phrases}) => <div key={index} className="ps-focus-group" role="group" aria-label={groupLabel(index)}>
+            <div className="ps-focus-group-heading">
+              <h4>{groupLabel(index)}</h4>
+              {index >= 0 && editable && <button type="button" className="ps-focus-remove" disabled={pending}
+                aria-label={t("Remove related phrase {number}",{number:number.format(index+1)})}
+                title={t("Remove related phrase {number}",{number:number.format(index+1)})}
+                onClick={()=>removeRelated(index)}><span aria-hidden="true">×</span></button>}
+            </div>
+            {groupInputs(phrases,index)}
+            {groupMetrics(index,phrases)}
+          </div>)}
+        </section>
+        {visibleGroups.some(group=>group.phrases[0].trim()) && <>
+          {doc && !doc.descriptionOverride && <p className="ps-focus-note">{t("No article override. The site default is outside this analysis.")}</p>}
+          {!doc && <p role="status">{t("Body and metadata counts are unavailable until the draft JSON is valid.")}</p>}
+        </>}
+        {invalid && editable && <p id={validation} role="status">{t(invalid)}</p>}
+        {editable && <div className="ps-actions ps-focus-actions">
           <button type="button" disabled={pending || local.related.length >= maxRelatedGroups}
             onClick={addRelated}>{t("Add related phrase")}</button>
-          <button type="submit" disabled={pending || conflict || !!invalid || !changed}>{t("Save focus phrases")}</button>
+          <button type="submit" className="ps-primary" disabled={pending || conflict || !!invalid || !changed}>{t("Save focus phrases")}</button>
         </div>}
       </form>
       {conflict && <div>
@@ -241,26 +269,7 @@ export function SEOFocusPanel({articleID, draft, editable}: {articleID:string; d
           </div>
         </>}
       </div>}
-      {analyses.length > 0 && <section aria-label={t("Focus phrase matches")}>
-        <h3>{t("Focus phrase matches")}</h3>
-        {analyses.map(({index, analysis, bodyCounts}) => <div key={index}>
-          {local.related.length > 0 && <h4>{groupLabel(index)}</h4>}
-          <dl aria-label={groupLabel(index)}>
-            <div><dt>{t("Article title")}</dt><dd>{number.format(analysis.text([draft.title]))}</dd></div>
-            <div><dt>{t("Slug")}</dt><dd>{number.format(analysis.text([draft.slug]))}</dd></div>
-            {doc && bodyCounts && <>
-              <div><dt>{t(doc.titleOverride ? "Search title override" : "Search title (uses article title)")}</dt>
-                <dd>{number.format(analysis.text([doc.titleOverride || draft.title]))}</dd></div>
-              <div><dt>{t("Search description override")}</dt>
-                <dd>{doc.descriptionOverride ? number.format(analysis.text([doc.descriptionOverride])) : "—"}</dd></div>
-              <div><dt>{t("Headings")}</dt><dd>{number.format(bodyCounts[0])}</dd></div>
-              <div><dt>{t("Body text")}</dt><dd>{number.format(bodyCounts[1])}</dd></div>
-            </>}
-          </dl>
-        </div>)}
-        {doc && !doc.descriptionOverride && <p className="ps-muted">{t("No article override. The site default is outside this analysis.")}</p>}
-        {!doc && <p role="status">{t("Body and metadata counts are unavailable until the draft JSON is valid.")}</p>}
-      </section>}
+
     </>}
   </details>
   <SEOReadabilityPanel open={readabilityOpen} setOpen={setReadabilityOpen} doc={doc} articleLocale={draft.locale}/>

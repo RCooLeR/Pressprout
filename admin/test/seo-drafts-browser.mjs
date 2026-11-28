@@ -11,7 +11,7 @@ test("SEO drafts stage sparse edits, continue past conflicts and reconcile only 
     entryPoints: [fileURLToPath(new URL("../src/main.tsx", import.meta.url))], bundle: true,
     platform: "browser", format: "esm", write: false, jsx: "automatic",
   });
-  const css = await readFile(new URL("../admin.css", import.meta.url));
+  const css = await readFile(new URL("../dist/admin.css", import.meta.url));
   const session = {username: "editor", role: "editor", site_id: "site", user_id: "editor-id", can_edit: true};
   let identity = session;
   const draft = (content_id, title, seo, editable = true) => ({

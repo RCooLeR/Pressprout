@@ -116,7 +116,7 @@ function RevisionComparison({article, blocked, canRestore, layoutName, reference
         <button type="button" onClick={() => void load(page.next)}>Retry revision history</button>
       </div>}
       {loadingPage && <p role="status">Loading revision history…</p>}
-      <label>{firstLabel}<select aria-label={firstLabel} value={selected ? String(selected.revision) : ""}
+      <div className="ps-revision-selectors"><label>{firstLabel}<select aria-label={firstLabel} value={selected ? String(selected.revision) : ""}
         onChange={event => setSelected(revisions.get(event.target.value))}>
         <option value="">Select a revision</option>{options}
       </select></label>
@@ -126,6 +126,7 @@ function RevisionComparison({article, blocked, canRestore, layoutName, reference
       </select></label>
       {page.next !== undefined && !pageError &&
         <button type="button" disabled={loadingPage} onClick={() => void load(page.next)}>Older revisions</button>}
+      </div>
       {first.loading && <p role="status">Loading selected revision…</p>}
       {second.loading && <p role="status">Loading comparison revision…</p>}
       {first.error && <div className="ps-notice">

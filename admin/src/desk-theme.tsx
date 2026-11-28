@@ -34,6 +34,7 @@ export function DeskThemeProvider({children}: {children: ReactNode}) {
 
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme;
+    document.documentElement.dataset.bsTheme = theme;
   }, [theme]);
 
   useEffect(() => {

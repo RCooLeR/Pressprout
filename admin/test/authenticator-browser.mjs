@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
 import {createServer} from "node:http";
 import test from "node:test";
 import {fileURLToPath} from "node:url";
@@ -11,11 +12,24 @@ async function serveDesk() {
     bundle: true, platform: "browser", format: "esm", jsx: "automatic", write: false,
   });
   const server = createServer((request, response) => {
+    if (request.url === "/admin/admin.css") {
+      response.writeHead(200, {"Content-Type": "text/css"}).end(readFileSync(new URL("../dist/admin.css", import.meta.url)));
+      return;
+    }
+    if (/^\/admin\/social\/(apple-(en|pl|uk)\.png|google\.png|google-sans-medium\.woff2)$/.test(request.url)) {
+      const path = request.url.slice("/admin/".length);
+      const type = path.endsWith(".woff2") ? "font/woff2" : "image/png";
+      response.writeHead(200, {"Content-Type": type}).end(readFileSync(new URL(`../${path}`, import.meta.url)));
+      return;
+    }
     if (request.url === "/bundle.js") {
       response.writeHead(200, {"Content-Type": "application/javascript"}).end(outputFiles[0].text);
       return;
     }
-    response.writeHead(200, {"Content-Type": "text/html"}).end('<div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script>');
+    response.writeHead(200, {
+      "Content-Type": "text/html",
+      "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+    }).end('<link rel="stylesheet" href="/admin/admin.css"><body class="ps-admin"><div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script>');
   });
   await new Promise((resolve, reject) => server.once("error", reject).listen(0, "127.0.0.1", resolve));
   const origin = `http://127.0.0.1:${server.address().port}`;
@@ -70,6 +84,7 @@ test("the Desk enrolls an authenticator without resending the seed, then prompts
     const button = name => page.getByRole("button", {name, exact: true});
     const field = name => page.getByLabel(name, {exact: true});
     await page.goto(desk);
+    await page.locator(".ps-account-menu > summary").click();
     await button("Authenticator app").click();
     await button("Set up authenticator").click();
     await page.getByText(setup.secret).waitFor();
@@ -101,6 +116,7 @@ test("the Desk enrolls an authenticator without resending the seed, then prompts
     assert.equal(await field("Authenticator code").inputValue(), "");
     await field("Authenticator code").fill("012345");
     await button("Sign in").click();
+    await page.locator(".ps-account-menu > summary").click();
     await button("Authenticator app").click();
     await page.getByText("Your authenticator app is enabled.").waitFor();
     assert.deepEqual(loginRequests, [
@@ -174,6 +190,80 @@ test("passive sign-in tries once per tab and returns to both local and explicit 
     await blockedStorage.goto(desk);
     await blockedStorage.getByRole("button", {name: "Sign in with your organization"}).waitFor();
     assert.deepEqual(starts, [{passive: true}, {}]);
+  } finally {
+    await browser?.close();
+    await close();
+  }
+});
+
+test("the Desk offers only the configured social providers in order and sends the selected provider", {timeout: 60_000}, async () => {
+  const {desk, origin, close} = await serveDesk();
+  let browser;
+  try {
+    browser = await chromium.launch({channel: process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+    const page = await browser.newPage({locale: "en-US"});
+    page.setDefaultTimeout(5_000);
+    let enabled = false;
+    const starts = [];
+    await page.route("**/api/v1/**", async route => {
+      const request = route.request();
+      switch (new URL(request.url()).pathname) {
+      case "/api/v1/federation":
+        return route.fulfill({json: {
+          enabled, social_providers: ["github", "unknown", "apple", "google", "toString", "facebook", "github", null],
+        }});
+      case "/api/v1/federation/start":
+        starts.push(request.postDataJSON());
+        if (starts.length === 1) {
+          return route.fulfill({status: 503, json: {title: "The service is temporarily unavailable."}});
+        }
+        return route.fulfill({json: {authorization_url: origin + "/issuer"}});
+      default:
+        return route.fulfill({status: 401, json: {}});
+      }
+    });
+    await page.route("**/issuer", route => route.fulfill({status: 200, body: "Issuer fixture"}));
+    const button = name => page.getByRole("button", {name, exact: true});
+    const federation = page.waitForResponse("**/api/v1/federation");
+    await page.goto(desk);
+    await federation;
+    await button("Sign in").waitFor();
+    assert.deepEqual(await page.getByRole("button", {name: /Sign in with/}).allTextContents(), []);
+
+    enabled = true;
+    await page.reload();
+    await button("Sign in with Facebook").waitFor();
+    assert.deepEqual(await page.getByRole("button", {name: /Sign in with/}).allTextContents(), [
+      "Sign in with your organization", "Sign in with GitHub", "Sign in with Apple", "Sign in with Google", "Sign in with Facebook",
+    ]);
+    assert.deepEqual(starts, []);
+
+    const appleArt = locale => button(locale === "pl" ? "Zaloguj się przez Apple" : locale === "uk" ? "Увійти через Apple" : "Sign in with Apple").locator("img");
+    const checkAppleArt = async locale => {
+      await appleArt(locale).waitFor();
+      await page.waitForFunction(path => [...document.images].some(img => img.src.endsWith(path) && img.naturalWidth > 0), `/social/apple-${locale}.png`);
+    };
+    await checkAppleArt("en");
+    await page.getByRole("combobox").selectOption("pl");
+    await button("Zaloguj się przez Google").waitFor();
+    await checkAppleArt("pl");
+    await page.getByRole("combobox").selectOption("uk");
+    await button("Увійти через Google").waitFor();
+    await checkAppleArt("uk");
+    await page.getByRole("combobox").selectOption("en");
+
+    const google = button("Sign in with Google");
+    await page.waitForFunction(() => [...document.images].some(img => img.src.endsWith("/social/google.png") && img.naturalWidth > 0));
+    assert.equal(await page.evaluate(async () => (await document.fonts.load('500 14px "Google Sans"')).length), 1);
+    await google.focus();
+    await page.keyboard.press("Enter");
+    await page.getByRole("alert").filter({hasText: "The service is temporarily unavailable."}).waitFor();
+    assert.equal(await google.evaluate(element => document.activeElement === element), true);
+    assert.equal(await google.isEnabled(), true);
+    const redirect = page.waitForURL(origin + "/issuer");
+    await button("Sign in with Apple").click();
+    await redirect;
+    assert.deepEqual(starts, [{provider: "google"}, {provider: "apple"}]);
   } finally {
     await browser?.close();
     await close();

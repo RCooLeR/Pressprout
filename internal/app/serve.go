@@ -29,6 +29,7 @@ func serveCommand(output io.Writer) *cli.Command {
 		Name: "serve", Usage: "Serve published pages and a separate operations endpoint",
 		Flags: append([]cli.Flag{
 			installedSiteFlag(), publicationHostFlag(),
+			&cli.StringFlag{Name: "aegrail-gate-state", Usage: "Enable Aegrail Gate using this private state file (requires aegrailgate build tag)"},
 			&cli.StringFlag{Name: "public-origin", Usage: "Public origin used for host matching and canonical URLs", Value: "http://localhost:8080", Sources: cli.EnvVars("PRESSPROUT_PUBLIC_ORIGIN")},
 			&cli.StringFlag{Name: "search-fallback-locale", Usage: "Offer a link to search this language when another edition returns no articles", Sources: cli.EnvVars("PRESSPROUT_SEARCH_FALLBACK_LOCALE")},
 			&cli.StringFlag{Name: "content-fallback-locale", Usage: "Enable the article language picker and select a fallback published edition", Sources: cli.EnvVars("PRESSPROUT_CONTENT_FALLBACK_LOCALE")},
@@ -148,7 +149,15 @@ func serveCommand(output io.Writer) *cli.Command {
 			if err != nil {
 				return err
 			}
-			public, err := newSiteHandler(ctx, siteID, hostID, store, registry, siteConfig{public: c.String("public-origin"), admin: c.String("admin-origin"), hybridSearch: search,
+			if c.String("aegrail-gate-state") != "" && c.String("admin-origin") == "" {
+				return errors.New("Aegrail Gate requires admin-origin for policy management")
+			}
+			securityGate, err := configuredGate(c.String("aegrail-gate-state"), siteID.String())
+			if err != nil {
+				return err
+			}
+			setGateDeployment(securityGate, siteID.String(), c.String("public-origin"), c.String("listen"), c.String("admin-origin"), c.StringSlice("trusted-proxy"))
+			public, err := newSiteHandler(ctx, siteID, hostID, store, registry, siteConfig{gate: securityGate, gatePeer: func(r *http.Request) string { return proxies.ResolveClientIP(r).String() }, public: c.String("public-origin"), admin: c.String("admin-origin"), hybridSearch: search,
 				searchFallbackLocale:  c.String("search-fallback-locale"),
 				contentFallbackLocale: c.String("content-fallback-locale"),
 				newsPublicationName:   c.String("news-publication-name"), patternRedirects: c.Bool("pattern-redirects"),

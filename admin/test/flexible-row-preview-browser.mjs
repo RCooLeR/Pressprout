@@ -73,7 +73,7 @@ test("the desk previews a saved public flexible row and revokes its session link
       const page = await context.newPage();
       page.setDefaultTimeout(5_000);
       await page.goto(origin + "/admin/");
-      await page.locator(".ps-sidebar").getByText(article.title, {exact:true}).click();
+      await page.locator(".ps-article-library").getByText(article.title, {exact:true}).click();
       return page;
     };
     const editor = await open("editor", "en-US");

@@ -1,0 +1,27 @@
+@use "sass:map";
+@use "palette";
+@use "bootstrap/scss/bootstrap" with (
+  $primary: map.get(palette.$light, "green"),
+  $danger: map.get(palette.$light, "danger"),
+  $body-color: map.get(palette.$light, "ink"),
+  $body-bg: map.get(palette.$light, "paper"),
+  $border-color: map.get(palette.$light, "border"),
+  $border-radius: palette.$control-radius
+);
+@use "pkg:@rcooler/tokens/tokens.css" as shared-tokens;
+@use "theme";
+@use "base";
+@use "sign-in";
+@use "shell";
+@use "library";
+@use "article-details";
+@use "overview";
+@use "settings";
+@use "code-field";
+@use "editor";
+@use "classic-body";
+@use "article-seo";
+@use "menus";
+@use "taxonomy";
+@use "management";
+@use "article-workflow";

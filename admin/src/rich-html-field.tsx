@@ -1,4 +1,5 @@
 import {useLayoutEffect, useMemo, useState} from "react";
+import {CodeField} from "./code-field";
 import {RichHTMLVisualEditor} from "./rich-editor";
 import {formatRichHTML, parseRichHTML, type RichHTMLDocument} from "./rich-html";
 import {useDeskLanguage, useMessages} from "./desk-language";
@@ -55,10 +56,9 @@ export function RichHTMLField({label, source, locale, disabled, onChange}: {
     {visual
       ? <RichHTMLVisualEditor label={label} locale={locale} value={document} onChange={changeVisual} />
       : <label>{sourceLabel}
-        <textarea aria-label={sourceLabel} lang={locale || undefined} className="ps-code" rows={5} value={source} disabled={disabled} onChange={event => {
+        <CodeField label={sourceLabel} locale={locale || undefined} value={source} disabled={disabled} onChange={next => {
           setMode("source");
           setEdit(undefined);
-          const next = event.target.value;
           if (next !== source) onChange(next);
         }} />
       </label>}

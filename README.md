@@ -35,11 +35,32 @@ In a PostgreSQL trial, Qwen selected the intended cover from three eligible imag
 
 <a id="try-the-prototype"></a>
 
+Optional local firewall integration: [Aegrail Gate](docs/aegrail-gate.md).
+
 ## Build and install Pressprout
 
 Run `pressprout version` to inspect a binary before installation. Its JSON reports the Go toolchain, target platform, required core schema, supported theme and extension APIs, and any embedded Git revision and worktree status. Add `--sha256` to identify the exact executable used for an upgrade or benchmark. The command works offline.
 
 To build from source, use Go 1.27.4 or newer. CI reads its Go version from [go.mod](go.mod). To install a site with a prebuilt or locally built executable, prepare a fresh database. Set `PRESSPROUT_DB_ENGINE` to `postgres`, `mysql` or `mariadb`. Set `PRESSPROUT_DB_DSN_FILE` to the path of a private file containing the pgx connection string or the go-sql-driver/mysql DSN for that database. The MySQL-family DSN must name the database. Keep this file outside the repository.
+
+The checked-in desk bundles are embedded in the Go executable. To rebuild them, keep a sibling checkout of `RCooLeR/web-kit` at commit `38200cbea1239f0b6b199f93a717c52e621b04ff` next to Pressprout: the admin dependencies use `file:../../web-kit/packages/...`. First select the Node.js version from `../web-kit/.nvmrc` and run:
+
+```sh
+npm ci --prefix ../web-kit
+npm run build --prefix ../web-kit
+```
+
+Then select Node.js 26 for Pressprout and run:
+
+```sh
+npm ci --prefix admin
+npm test --prefix admin
+npm run build --prefix admin
+```
+
+The admin's `.npmrc` installs the shared packages locally so their components use the desk's React instance. The lockfile records the sibling package paths. Build web-kit before installing the admin dependencies.
+
+The stylesheet entry is `admin/styles/desk.scss`. Configure Bootstrap in that entry, edit the light and dark colors in `_palette.scss`, and keep screen-specific rules in the matching partial. The admin build compiles Sass, includes web-kit’s tokens, and writes the CSS, JavaScript, and license notices to `admin/dist`. Rebuild the Go executable to serve the updated desk.
 
 For a standalone Linux executable, build with the bundled admin assets and the pure-Go database drivers. The same binary runs on glibc and musl systems of the selected architecture. The native backup and restore commands still use the corresponding database client tools.
 
@@ -89,7 +110,7 @@ In **Diagnostics**, a sampled homepage visit reports `homepage_redirect`. The tr
 
 #### Pin a Post
 
-Open a built-in Post in the article editor, select **Pin this post** (**Закріпити цей допис** in Ukrainian) and save the draft. Publishing that revision promotes it on the language's latest-articles archive and on its configured blog Page. Clear the checkbox and publish again to remove the pin. Each translation keeps its own setting. For a legacy Post stored as supported paragraphs and headings, the editor offers to convert the text to editable blocks first.
+Open a built-in Post in the article editor, select **Pin this post** (**Закріпити цей допис** in Ukrainian) and save the draft. Publishing that revision promotes it on the language's latest-articles archive and on its configured blog Page. Clear the checkbox and publish again to remove the pin. Each translation keeps its own setting. The visual editor opens prose in a single writing area. **Code** edits its supported HTML. **Add media** opens image insertion, and **Insert** offers additional content blocks. Articles containing extension blocks retain their structured controls.
 
 The page size still applies when several Posts are pinned. Following **Older posts** continues from the last entry, including when the next page starts with another pinned Post. RSS, Atom, type and taxonomy archives keep chronological order. Search uses its own ranking. The bundled archive theme labels promoted Posts **Pinned** or **Закріплено**. Custom themes can use the same information. [Archive template data](docs/themes-and-modules.md#deterministic-selection-and-inheritance)
 
@@ -451,7 +472,26 @@ Choose **Sign in with your organization** at the desk. Pressprout verifies the i
 
 When someone opens a linked desk, it can check for an existing provider session using a top-level OpenID Connect request with `prompt=none`. A visitor with a central session goes directly to their linked local account. A visitor without that session sees the ordinary local form and the organization sign-in button. Each project registers its own client ID, client secret and exact callback. Access follows the account's role on that project. Local sign-out ends the desk session; the central account has its own sign-out.
 
-For an installation using the central RCooLeR service, the issuer is `https://sso.rcooler.dev/realms/rcooler`. Use the subject issued to the specific client when linking an account. An email address alone does not establish a link. A team using Kit in another Go project can use the same relying-party package. [Kit SSO integration](https://github.com/RCooLeR/kit/tree/main/webauth/oidcsso)
+For an installation using the central RCooLeR Go SSO service, the issuer remains `https://sso.rcooler.dev/realms/rcooler`. Register each desk in the service's `SSO_CLIENTS_FILE` with a unique `id`, exact `redirect_uris` and a `secret_env` naming its client-secret environment variable. Use the signed token's exact subject when linking an account; new Go subjects begin with `go:`. An email address alone does not establish a link. A team using Kit in another Go project can use the same relying-party package. [Kit SSO integration](https://github.com/RCooLeR/kit/tree/main/webauth/oidcsso)
+
+### Offer social sign-in on the publishing desk
+
+Configure each social provider once in the central RCooLeR Go SSO service using its `SSO_<PROVIDER>_CLIENT_ID` and `SSO_<PROVIDER>_CLIENT_SECRET` settings. Each participating desk keeps its own registered OIDC client and can offer a different set of sign-in buttons. Add `social_providers` to that desk's `--oidc-config-file` in the order editors should see them. See `docs/social-login.md` in the central service checkout for provider registration and callback details.
+
+```json
+{
+  "issuer": "https://sso.rcooler.dev/realms/rcooler",
+  "client_id": "journal-desk",
+  "client_secret_file": "/run/secrets/journal-oidc-client",
+  "social_providers": ["google", "apple", "facebook", "github"]
+}
+```
+
+Include only provider names enabled and tested in the central service. Omit `social_providers` to keep the standard organization and password buttons. The selected button sends `identity_provider=<provider>` to the Go authorization endpoint. The provider's OAuth application returns to `https://sso.rcooler.dev/realms/rcooler/broker/<provider>/endpoint`; the central service then returns to the desk's registered `/api/v1/federation/callback`. Keep the social application's credentials at the broker.
+
+Link the editor's **central issuer and exact subject** to their Pressprout user with `pressprout federation link` as described above. To add a social sign-in method to an existing central account, sign into that account, complete any enrolled central MFA and use **Link** at `https://sso.rcooler.dev/realms/rcooler/account` within five minutes. Complete consent in the same browser session; a provider already linked to another central account is refused. This preserves the central subject and the existing Pressprout role. A matching social email address grants no desk access. A desk that requires central MFA sets `required_acr` to `2` and verifies that exact signed claim issued by the Go service.
+
+When replacing Keycloak with the Go service, the issuer URL stays the same but the `go:` subjects are distinct. Existing Keycloak account IDs and social links are not migrated automatically. Verify the editor's new central identity, run `pressprout federation unlink` using their old issuer and subject, then `pressprout federation link` with the new exact issuer and `go:` subject. Pressprout refuses replacing a different existing binding directly; unlinking revokes that user's existing site sessions. Keep the same local Pressprout user to retain its roles.
 
 ### Enable an authenticator for a local account
 
@@ -981,7 +1021,7 @@ Open **Site options** in the desk to edit a language edition. A new edition star
 
 ### Check focus phrases while editing
 
-Open a saved article and expand **SEO focus phrases** next to Preview. Enter a primary phrase and up to five word forms or synonyms. For a Ukrainian article, you might enter *відкрита бібліотека* and add *відкритої бібліотеки* to count the genitive form. The desk uses the article's language for word boundaries and case, including when you switch the interface language.
+Open the **SEO** panel below the article. **General** previews the search title and description, **Social** edits social and Twitter metadata, and **Advanced** controls crawler directives. On a saved article, expand **SEO focus phrases** to review the draft. Enter a primary phrase and up to five word forms or synonyms. For a Ukrainian article, you might enter *відкрита бібліотека* and add *відкритої бібліотеки* to count the genitive form. The desk uses the article's language for word boundaries and case, including when you switch the interface language.
 
 Choose **Add related phrase** to track a second topic, such as *читацький клуб*. You can track up to 32 related phrases, with up to 256 UTF-8 bytes per phrase. Each has its own variants and match counts, so an occurrence of *читацький клуб* counts toward the reading club topic independently of the library topic.
 

@@ -7,10 +7,11 @@ import {chromium} from "playwright";
 test("the built desk defers the workspace until authentication", {timeout:30_000}, async t => {
   const workspacePath = /^\/admin\/chunks\/workspace-[A-Z0-9]{8}\.js$/;
   const assistantPath = /^\/admin\/chunks\/editorial-assistant-[A-Z0-9]{8}\.js$/;
+  const editorPath = /^\/admin\/chunks\/rich-editor-surface-[A-Z0-9]{8}\.js$/;
   const resourceType = {type_id:"00000000-0000-4000-8000-000000000001", key:"article", label:"Article"};
   const staticFiles = {
     "/admin/": ["../index.html", "text/html"],
-    "/admin/admin.css": ["../admin.css", "text/css"],
+    "/admin/admin.css": ["../dist/admin.css", "text/css"],
     "/admin/admin.js": ["../dist/admin.js", "text/javascript"],
   };
   let signedIn = false;
@@ -98,6 +99,7 @@ test("the built desk defers the workspace until authentication", {timeout:30_000
     assert.equal(workspaceRequests().length, 1);
     const loaded = await readModules(page);
     assert.equal(loaded.filter(entry => workspacePath.test(entry.path)).length, 1);
+    assert.equal(loaded.some(entry => editorPath.test(entry.path)), false);
     await page.getByRole("combobox", {name:"Interface language", exact:true}).selectOption("uk");
     await page.getByRole("button", {name:"Вийти", exact:true}).waitFor();
     assert.deepEqual(await readModules(page), loaded);
@@ -105,11 +107,15 @@ test("the built desk defers the workspace until authentication", {timeout:30_000
     const assistantRequests = () => jsRequests.filter(path => assistantPath.test(path));
     await page.getByRole("button", {name:"Нова стаття", exact:true}).click();
     await page.getByLabel("Назва", {exact:true}).waitFor();
+    await page.locator(".rich-editor-input[contenteditable=true]").waitFor();
+    const writingModules = await readModules(page);
+    assert.equal(writingModules.filter(entry => editorPath.test(entry.path)).length, 1);
+    assert.deepEqual(writingModules.filter(entry => !editorPath.test(entry.path)), loaded);
     assert.deepEqual(assistantRequests(), []);
     await page.evaluate(fragment => { location.hash = fragment; }, "reset-password=" + "A".repeat(43));
     await page.getByRole("button", {name:"Повернутися до редакційної панелі", exact:true}).click();
     await page.getByRole("button", {name:"Вийти", exact:true}).waitFor();
-    assert.deepEqual(await readModules(page), loaded);
+    assert.deepEqual(await readModules(page), writingModules);
     assert.equal(workspaceRequests().length, 1);
 
     // A failed native module import can be cached in its document. Reload the
@@ -138,7 +144,8 @@ test("the built desk defers the workspace until authentication", {timeout:30_000
     assert.equal(await author.getByLabel("Title", {exact:true}).inputValue(), "Матеріал без підказок");
     await author.getByLabel("Locale", {exact:true}).fill("uk");
     await author.getByRole("button", {name:"Create draft", exact:true}).click();
-    await author.getByRole("heading", {name:"Матеріал без підказок", exact:true}).waitFor();
+    await author.getByRole("heading", {name:"Edit article", exact:true}).waitFor();
+    assert.equal(await author.getByLabel("Title", {exact:true}).inputValue(), "Матеріал без підказок");
     assert.equal(manualDraft.title, "Матеріал без підказок");
     assert.equal(manualDraft.locale, "uk");
     assert.equal(manualDraft.published_revision, 0);

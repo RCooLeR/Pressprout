@@ -1,7 +1,9 @@
+import {auditExpandedLayout} from "./expanded-layout.mjs";
 import assert from "node:assert/strict";
 import {execFile} from "node:child_process";
 import {randomUUID} from "node:crypto";
 import {readFile} from "node:fs/promises";
+import {dirname, join} from "node:path";
 import test from "node:test";
 import {promisify} from "node:util";
 import {chromium} from "playwright";
@@ -16,12 +18,69 @@ function origin(name, required = true) {
 }
 
 const button = (page, name) => page.getByRole("button", {name, exact: true});
+
+async function articleLibrary(page) {
+  const library = page.locator(".ps-article-library");
+  if (!await library.isVisible()) {
+    const back = page.getByRole("button", {name:"All articles", exact:true});
+    if (await back.isVisible()) await back.click();
+    else await page.getByRole("button", {name:"Articles", exact:true}).click();
+  }
+  await library.waitFor({state:"visible"});
+  return library;
+}
+
+async function chooseArticle(page, title) {
+  const library = await articleLibrary(page);
+  const article = library.getByRole("button", {name:typeof title === "string" ? new RegExp(title) : title});
+  if (typeof title === "string" && !await article.isVisible()) {
+    // The default cursor page need not contain a draft created later in the suite.
+    await library.getByRole("searchbox").fill(title);
+    await library.locator('form[role="search"] button[type="submit"]').click();
+  }
+  await article.click();
+}
+
 const field = (page, name) => page.getByLabel(name, {exact: true});
+const paragraphText = page => page.getByRole("textbox", {name:"Paragraph text", exact:true});
 const visible = (locator) => locator.waitFor({state: "visible"});
 
+async function openDisclosure(page, label) {
+  const summary = page.locator("summary").filter({hasText:new RegExp("^" + label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "$")});
+  await summary.waitFor({state:"attached"});
+  const containers = summary.locator("xpath=ancestor::details");
+  for (let index = 0; index < await containers.count(); index++) {
+    const container = containers.nth(index);
+    if (await container.getAttribute("open") === null) await container.locator(":scope > summary").click();
+  }
+}
+
+async function structuredBody(page) {
+  await page.locator(".ps-block-editor").waitFor({state:"attached"});
+  const toggle = button(page, "Structured editor");
+  if (await toggle.isVisible()) await toggle.click();
+}
+
+async function insertBodyBlock(page, label) {
+  await structuredBody(page);
+  await openDisclosure(page, "Insert");
+  await button(page, label).click();
+}
+
+async function seoTab(page, tab = "General") {
+  await openDisclosure(page, "SEO");
+  await button(page.getByRole("navigation", {name:"Search and social metadata", exact:true}), tab).click();
+}
+
+
 async function activateRichText(within, label) {
-  await button(within, label).click();
   const textbox = within.getByRole("textbox", {name:label, exact:true});
+  // A persistent editor replaces its busy preview as soon as the module loads.
+  const trigger = button(within, label).and(within.locator(':not([aria-busy="true"])'));
+  const interactive = textbox.or(trigger).first();
+  await visible(interactive);
+  if (await textbox.isVisible()) await textbox.focus();
+  else await interactive.click();
   await visible(textbox);
   assert.equal(await textbox.evaluate(element => document.activeElement === element), true);
   return textbox;
@@ -33,6 +92,7 @@ const blockText = block => block.attrs.text ??
   block.attrs.document.content[0].content.map(run => run.type === "hardBreak" ? "\n" : run.text).join("");
 
 async function fillHeading(page, value, index = 0) {
+  await structuredBody(page);
   const text = await activateRichText(headingBlock(page, index), "Heading text");
   await text.fill(value);
   await text.press("Escape");
@@ -42,7 +102,7 @@ async function fulfillAdminAsset(route, path) {
   if (!path.startsWith("/admin/")) return false;
   const name = path.slice("/admin/".length);
   if (!name || name === "admin.css") {
-    const body = await readFile(new URL(`../${name || "index.html"}`, import.meta.url));
+    const body = await readFile(new URL(name ? "../dist/admin.css" : "../index.html", import.meta.url));
     await route.fulfill({contentType:name ? "text/css" : "text/html", body});
   } else if (/^[a-zA-Z0-9_/-]+\.js$/.test(name)) {
     const body = await readFile(new URL(`../dist/${name}`, import.meta.url));
@@ -169,7 +229,7 @@ async function authorNestedACF(page, slug) {
   await button(page, "Save draft").click();
   await visible(page.getByText("Draft saved.", {exact:true}));
   await page.reload();
-  await page.getByRole("button", {name: new RegExp(title)}).click();
+  await chooseArticle(page, title);
   await visible(field(feature, "caption"));
   assert.equal(await field(feature, "caption").inputValue(), "Transect survey");
   assert.equal(await field(details(1), "score").inputValue(), "3");
@@ -256,7 +316,7 @@ async function authorSchemaDefaults(page, workspace, admin, slug) {
   } finally { await second.close(); }
 
   await button(page, "Articles").click();
-  await page.getByRole("button", {name: new RegExp(`ACF field report ${slug}`)}).click();
+  await chooseArticle(page, `ACF field report ${slug}`);
   const feature = group(group(page, "sections · Row 1"), "feature");
   const details = number => group(group(feature, `entries · Row ${number}`), "details · Row 1");
   assert.equal(await field(feature, "caption").inputValue(), "Transect survey");
@@ -337,7 +397,7 @@ async function authorRelatedArticles(page, browser, admin, password, slug) {
   assert.deepEqual(source.values.filter(v => v.field_id === related).map(v => v.reference_value), [setup.en, setup.en]);
   await page.reload();
   const hydrated = page.waitForResponse(res => new URL(res.url()).pathname === "/api/v1/content/summaries");
-  await page.getByRole("button", {name:new RegExp(sourceTitle)}).click();
+  await chooseArticle(page, sourceTitle);
   const summaries = await hydrated;
   assert.deepEqual(new URL(summaries.url()).searchParams.get("ids").split(","), [setup.en]);
   assert.deepEqual((await summaries.json()).items.map(item => item.title), [enTitle]);
@@ -350,7 +410,7 @@ async function authorRelatedArticles(page, browser, admin, password, slug) {
   try {
     const scoped = await local.newPage();
     await signIn(scoped, admin, "browser-local-editor", password);
-    await scoped.getByRole("button", {name:new RegExp(sourceTitle)}).click();
+    await chooseArticle(scoped, sourceTitle);
     await visible(picker(scoped, 1).getByText(/Article unavailable/));
     assert.equal(await picker(scoped, 1).getByText(enTitle, {exact:false}).count(), 0);
     await field(scoped, "Title").fill(`${sourceTitle} edited`);
@@ -504,7 +564,7 @@ async function authorMediaReferences(page, browser, admin, password, slug) {
     await visible(versionRow(original).getByText("Operator only", {exact:true}));
     await editor.reload();
     const hydrating = editor.waitForResponse(response => new URL(response.url()).pathname === "/api/v1/media/selections/summaries");
-    await editor.getByRole("button", {name:new RegExp(title)}).click();
+    await chooseArticle(editor, title);
     const summaries = await hydrating;
     assert.equal(summaries.status(), 200);
     assert.deepEqual(new URL(summaries.url()).searchParams.get("ids").split(",").sort(), [original.version_id, misleading.version_id].sort());
@@ -631,7 +691,7 @@ async function authorArticleLayout(page, workspace, publicSite, previewSite, slu
   await button(page, "Save draft").click();
   await visible(page.getByText("Draft saved.", {exact: true}));
   await page.reload();
-  await page.getByRole("button", {name: new RegExp(title)}).click();
+  await chooseArticle(page, title);
   assert.equal(await layout.inputValue(), "field-dispatch");
 
   const reader = await workspace.newPage();
@@ -663,7 +723,8 @@ async function authorArticleLayout(page, workspace, publicSite, previewSite, slu
       const previewOption = field(page, "Preview an installed theme");
       const createPreview = button(page, "Create preview link");
       const openPreview = page.getByRole("link", {name:/Open preview/});
-      await visible(page.getByText("Current theme · Draft revision 2", {exact:true}));
+      await visible(page.getByText(/Draft revision 2 · Expires/));
+      await openDisclosure(page, "Preview options");
       await previewOption.check();
       assert.equal(await openPreview.count(), 0);
       assert.equal(await createPreview.isDisabled(), true);
@@ -680,7 +741,7 @@ async function authorArticleLayout(page, workspace, publicSite, previewSite, slu
       const response = await candidate;
       assert.equal(response.status(), 201);
       assert.deepEqual(response.request().postDataJSON(), {revision:2, theme:{id:"pressprout.archive-demo", version:"1.1.0"}});
-      await visible(page.getByText("pressprout.archive-demo@1.1.0 · Draft revision 2", {exact:true}));
+      await visible(page.getByText(/Draft revision 2 · Expires/));
       const preview = await workspace.newPage();
       try {
         const url = new URL(await openPreview.getAttribute("href"));
@@ -698,7 +759,7 @@ async function authorArticleLayout(page, workspace, publicSite, previewSite, slu
       const unavailable = requested();
       await createPreview.click();
       assert.equal((await unavailable).status(), 422);
-      await visible(page.getByRole("complementary", {name:"Publication"}).getByRole("alert"));
+      await visible(page.getByRole("complementary", {name:"Publish", exact:true}).getByRole("alert"));
       assert.equal(await openPreview.count(), 0);
       await previewOption.uncheck();
       assert.equal(await field(page, "Theme ID").count(), 0);
@@ -742,7 +803,7 @@ async function authorArticleLayout(page, workspace, publicSite, previewSite, slu
     await trash.click();
     await visible(page.getByText("Article moved to Trash.", {exact:true}));
     assert.equal((await reader.reload())?.status(), 404);
-    await button(page, "Trash").click();
+    await button(page.getByRole("navigation", {name:"Article views"}), "Trash").click();
     const retained = page.getByRole("article", {name:title, exact:true});
     await visible(retained);
     await button(retained, "Restore as draft").click();
@@ -756,9 +817,14 @@ async function authorArticleLayout(page, workspace, publicSite, previewSite, slu
   } finally { await reader.close(); }
 }
 
+async function expandMenuItems(page) {
+  const closed = page.locator(".ps-menu-item > details:not([open]) > summary");
+  while (await closed.count()) await closed.first().click();
+}
+
 async function authorNavigation(page, second, title) {
   const row = (within, number) => within.getByRole("group", {name: `Menu item ${number}`, exact: true});
-  const rowField = (within, number, name) => field(row(within, number).locator(":scope > .ps-form-row"), name);
+  const rowField = (within, number, name) => field(row(within, number).locator(":scope > details > .ps-menu-item-fields > .ps-menu-item-primary"), name);
   const menu = (within, locale) => within.getByRole("heading", {name: `primary · ${locale}`, exact: true});
   const saved = within => visible(within.getByText("Navigation menu saved.", {exact: true}));
   const putMenu = (within, locale) => within.waitForResponse(response =>
@@ -784,7 +850,9 @@ async function authorNavigation(page, second, title) {
   assert.deepEqual(initial.body.entries, []);
 
   await button(page, "Add menu item").click();
+  await expandMenuItems(page);
   await rowField(page, 1, "Link label").fill("Read the field notes");
+  await expandMenuItems(page);
   await rowField(page, 1, "Link type").selectOption({label: "Article"});
   const article = rowField(page, 1, "Article");
   const linkSearch = field(page, "Search link targets");
@@ -808,12 +876,18 @@ async function authorNavigation(page, second, title) {
   await clearedOptions.waitFor({state:"attached"});
   assert.equal(await linkSearch.inputValue(), "");
   assert.equal(await article.inputValue(), articleID);
+  await expandMenuItems(page);
   await button(row(page, 1), "Add submenu item").click();
+  await expandMenuItems(page);
   await rowField(page, "1.1", "Link label").fill("Further reading");
+  await expandMenuItems(page);
   await rowField(page, "1.1", "Link URL").fill("https://example.com/reading");
   await button(page, "Add menu item").click();
+  await expandMenuItems(page);
   await rowField(page, 2, "Link label").fill("Contact");
+  await expandMenuItems(page);
   await rowField(page, 2, "Link URL").fill("/contact");
+  await expandMenuItems(page);
   await button(row(page, 2), "Move item up").click();
   assert.equal(await rowField(page, 1, "Link label").inputValue(), "Contact");
   const firstSave = putMenu(page, "en");
@@ -831,6 +905,7 @@ async function authorNavigation(page, second, title) {
   const footer = page.getByRole("heading", {name: "footer · en", exact: true});
   await visible(footer);
   await button(page, "Add menu item").click();
+  await expandMenuItems(page);
   await rowField(page, 1, "Link label").fill("Unsaved footer");
   page.once("dialog", dialog => void dialog.dismiss());
   await button(page, "Open menu primary").click();
@@ -844,7 +919,9 @@ async function authorNavigation(page, second, title) {
   assert.equal(await rowField(page, "2.1", "Link URL").inputValue(), "https://example.com/reading");
 
   await navigate(second);
+  await expandMenuItems(page);
   await rowField(page, 1, "Link label").fill("Contact the desk");
+  await expandMenuItems(second);
   await rowField(second, 1, "Link label").fill("Contact the team");
   await button(page, "Save menu").click();
   await saved(page);
@@ -861,7 +938,9 @@ async function authorNavigation(page, second, title) {
 
   await changeLocale(page, "uk");
   await button(page, "Add menu item").click();
+  await expandMenuItems(page);
   await rowField(page, 1, "Link label").fill("Огляд");
+  await expandMenuItems(page);
   await rowField(page, 1, "Link URL").fill("#overview");
   await button(page, "Save menu").click();
   await saved(page);
@@ -889,29 +968,40 @@ async function authorNavigation(page, second, title) {
   assert.equal(await rowField(page, 1, "Group label").inputValue(), "Imported resources");
   assert.equal(await rowField(page, 1, "Link URL").count(), 0);
   assert.equal(await rowField(page, "1.2", "Link URL").inputValue(), "#");
+  await expandMenuItems(page);
   const importedType = rowField(page, "1.1", "Link type");
   await importedType.selectOption("group");
   assert.equal(await rowField(page, "1.1", "Link title").count(), 0);
   await importedType.selectOption("article");
   assert.equal(await rowField(page, "1.1", "Article").inputValue(), "");
+  await expandMenuItems(page);
   await rowField(page, "1.1", "Article").selectOption(articleID);
   assert.equal(await rowField(page, "1.1", "Link relation").inputValue(), "external nofollow");
   assert.equal(await rowField(page, "1.1", "Open in new tab").isChecked(), true);
+  await expandMenuItems(page);
   const importedTitle = rowField(page, "1.1", "Link title");
   assert.equal(await importedTitle.inputValue(), "Original trail title");
   await importedTitle.fill("Updated trail title");
 
   await button(page, "Add menu item").click();
+  await expandMenuItems(page);
   await rowField(page, 2, "Link URL").fill("/discarded-target");
+  await expandMenuItems(page);
   await rowField(page, 2, "Link title").fill("Discarded title");
+  await expandMenuItems(page);
   await rowField(page, 2, "Open in new tab").check();
+  await expandMenuItems(page);
   const groupType = rowField(page, 2, "Link type");
   await groupType.selectOption("group");
+  await expandMenuItems(page);
   await rowField(page, 2, "Group label").fill("Help");
   await visible(page.getByText("Add a submenu item before saving this group.", {exact: true}));
   assert.equal(await groupType.evaluate(control => control.validity.valid), false);
+  await expandMenuItems(page);
   await button(row(page, 2), "Add submenu item").click();
+  await expandMenuItems(page);
   await rowField(page, "2.1", "Link label").fill("Contact support");
+  await expandMenuItems(page);
   await rowField(page, "2.1", "Link URL").fill("/support");
   assert.equal(await groupType.evaluate(control => control.validity.valid), true);
   await button(page, "Save menu").click();
@@ -1008,6 +1098,7 @@ async function inspectRepeatedSQL(page) {
     await repeated.locator("summary").click();
     await repeated.locator("summary").click();
     await visible(row);
+    await auditExpandedLayout(page, "Diagnostics expanded repeated SQL and module renders");
     assert.deepEqual(requests, ["diagnostics", "fixture-repeated"]);
     await single.locator("summary").click();
     await visible(single.getByRole("alert").filter({hasText:"Trace service busy."}));
@@ -1076,6 +1167,73 @@ async function openBrowserFixture() {
   return {admin, publicSite, previewSite, password, browser};
 }
 
+test("desk pages fit phone, tablet and desktop viewports", {timeout:120_000}, async t => {
+  const {admin, password, browser} = await openBrowserFixture();
+  const widths = [1440, 2400, 768, 360];
+  const failures = [];
+  const visited = [];
+  try {
+    const page = await browser.newPage({locale:"en-US", viewport:{width:widths[0], height:900}});
+    page.setDefaultTimeout(8000);
+    page.on("pageerror", error => failures.push(error.message));
+    const inspect = async name => {
+      await page.waitForLoadState("networkidle");
+      visited.push(name);
+      for (const width of widths) {
+        await page.setViewportSize({width, height:900});
+        const overflow = await page.evaluate(() => {
+          if (document.documentElement.scrollWidth <= innerWidth + 1) return [];
+          return [...document.querySelectorAll("body *")].filter(element => {
+            const rect = element.getBoundingClientRect();
+            return rect.width && (rect.right > innerWidth + 1 || rect.left < -1);
+          }).slice(0, 8).map(element => element.tagName.toLowerCase() + "." + element.className);
+        });
+        if (overflow.length) failures.push(name + " at " + width + "px: " + overflow.join(", "));
+        if (process.env.PRESSPROUT_BROWSER_CAPTURE_LAYOUT === "1") {
+          const file = name.toLowerCase().replace(/[^a-z0-9]+/g, "-") + "-" + width + ".png";
+          await page.screenshot({path:join(dirname(process.env.PRESSPROUT_BROWSER_PASSWORD_FILE), file)});
+        }
+      }
+      await page.setViewportSize({width:widths[0], height:900});
+    };
+    await page.goto(new URL("/admin/", admin).href);
+    await visible(button(page, "Sign in"));
+    await inspect("Sign in");
+    await signIn(page, admin, "browser-admin", password);
+    const articleTitle = "A field guide to the winter garden";
+    await articleLibrary(page);
+    await button(page, "New article").click();
+    await field(page, "Title").fill(articleTitle);
+    await field(page, "Slug").fill("winter-garden");
+    await page.getByRole("textbox", {name:"Article body", exact:true}).fill("Even in winter, the garden has a story to tell. Look for seed heads, evergreen leaves and the first signs of new growth.");
+    await button(page, "Create draft").click();
+    await visible(page.getByText("Draft created.", {exact:true}));
+    const destinations = await page.locator(".ps-nav nav button").allTextContents();
+    assert.ok(destinations.length > 15);
+    for (const name of destinations) {
+      const navButton = page.locator(".ps-nav nav").getByRole("button", {name, exact:true});
+      await navButton.click();
+      await page.locator("main#main").waitFor();
+      await inspect(name);
+    }
+    await page.setViewportSize({width:360, height:900});
+    await button(page, "Menu").click();
+    await page.locator(".ps-nav nav").getByRole("button", {name:"Articles", exact:true}).click();
+    const library = page.getByRole("region", {name:"Articles", exact:true});
+    await field(library, "Search articles").fill(articleTitle);
+    await button(library, "Search").click();
+    await library.getByRole("button", {name:articleTitle, exact:true}).click();
+    await visible(field(page, "Title"));
+    await inspect("Edit article");
+    await button(page, "New article").click();
+    await visible(field(page, "Title"));
+    await page.getByRole("textbox", {name:"Article body", exact:true}).waitFor();
+    await inspect("New article");
+    t.diagnostic("Visited " + visited.join(", ") + " at " + widths.join(", ") + "px.");
+    assert.deepEqual(failures, []);
+  } finally { await browser.close(); }
+});
+
 test("a fresh site publishes its first Post and Page and survives reinitialization", {
   timeout:90_000, skip:!process.env.PRESSPROUT_BROWSER_FIRST_SITE,
 }, async () => {
@@ -1122,8 +1280,9 @@ test("a fresh site publishes its first Post and Page and survives reinitializati
       await field(desk, "Locale").fill(entry.locale);
       await field(desk, "Title").fill(entry.title);
       await field(desk, "Slug").fill(entry.slug);
-      await button(desk, "Add paragraph").click();
-      await field(desk, "Paragraph text").fill(entry.body);
+      await insertBodyBlock(desk, "Add paragraph");
+      await structuredBody(desk);
+      await paragraphText(desk).fill(entry.body);
       const creating = response("/api/v1/content", "POST");
       await button(desk, "Create draft").click();
       const created = await creating;
@@ -1486,10 +1645,18 @@ test("Reading feed settings change RSS and Atom independently of article archive
     }
     const editions = [];
     for (const [locale,text] of Object.entries(modes)) {
-      await create(locale,"earlier",`Earlier ${locale}`,[{type:"paragraph",text:"Older edition."}],"public");
-      // The publication clock is stored at second precision on some paths.
-      await new Promise(resolve=>setTimeout(resolve,1100));
+      const earlier = await create(locale,"earlier",`Earlier ${locale}`,[{type:"paragraph",text:"Older edition."}],"public");
       const latest = await create(locale,"latest",text.title,body(text),"public");
+      const fixture = process.env.PRESSPROUT_BROWSER_FIXTURE_CONTAINER ?? "";
+      const site = process.env.PRESSPROUT_BROWSER_FIXTURE_SITE ?? "";
+      assert.match(fixture,/^[0-9a-f]{64}$/);
+      for (const id of [site,earlier.content_id,latest.content_id]) assert.match(id,/^[0-9a-f-]{36}$/);
+      // Distinct persisted times isolate feed ordering from VM clock jumps and
+      // timestamp ties, as in the retained-release feed fixture. The API still
+      // owns publication; only these two disposable fixture rows are adjusted.
+      const ordering = `UPDATE published_items SET published_at=CASE WHEN content_id='${earlier.content_id}' THEN CURRENT_TIMESTAMP-INTERVAL '2 days' ELSE CURRENT_TIMESTAMP-INTERVAL '1 day' END, updated_at=CURRENT_TIMESTAMP WHERE site_id='${site}' AND content_id IN ('${earlier.content_id}','${latest.content_id}')`;
+      const seeded = await promisify(execFile)("docker",["exec",fixture,"psql","-X","-U","postgres","-d","pressprout_browser","-v","ON_ERROR_STOP=1","-c",ordering],{timeout:20000});
+      assert.match(seeded.stdout,/UPDATE 2/);
       await create(locale,"private",`Never syndicated private ${locale}`,[{type:"paragraph",text:"private feed canary"}],"private");
       await create(locale,"draft",`Never syndicated draft ${locale}`,[{type:"paragraph",text:"draft feed canary"}]);
       editions.push({locale,text,latest});
@@ -1650,6 +1817,7 @@ test("account export downloads the signed-in profile without interrupting an uns
     await slug.fill(`account-export-${suffix}`);
 
     const beforeURL = editor.url();
+    await editor.locator(".ps-account-menu > summary").click();
     const exportLink = editor.getByRole("link", {name:"Export my account", exact:true});
     assert.equal(await exportLink.getAttribute("href"), "/api/v1/session/export");
     await exportLink.focus();
@@ -1848,7 +2016,7 @@ test("content quality finds, assigns, and resolves findings for the saved revisi
 
     async function openArticle() {
       await page.reload();
-      await page.getByRole("button",{name:new RegExp(title)}).click();
+      await chooseArticle(page, title);
       if (!await button(page,"Check saved draft").isVisible()) await page.locator('details[aria-label="Quality findings for this draft"] > summary').click();
       await visible(button(page,"Check saved draft"));
     }
@@ -2208,6 +2376,7 @@ test("publication event lookup works with sampling disabled and supersedes stale
     await button(section, "Load more deliveries").click();
     const failed = table.getByRole("row").filter({hasText:"worker-33"});
     await visible(failed.getByText("failed", {exact:true}));
+    await auditExpandedLayout(page, "Diagnostics publication event and paged deliveries");
     assert.equal(await table.locator("tbody tr").count(), 33);
     assert.equal(await failed.locator("time").getAttribute("datetime"), occurredAt);
     await visible(failed.getByText(/Failure recorded/));
@@ -2238,7 +2407,7 @@ test("publication event lookup works with sampling disabled and supersedes stale
     await page.waitForURL(`${desk}/admin/?source=desk#main`);
     assert.deepEqual(await page.evaluate(() => [history.length, history.state]), [historyLength, {source:"desk"}]);
     await page.reload();
-    await visible(page.getByRole("heading", {name:"Publishing desk", exact:true}));
+    await visible(page.getByRole("heading", {name:"Articles", exact:true}));
     await button(page, "Diagnostics").click();
     assert.equal(await input.inputValue(), "");
     assert.equal(firstPageRequests, 3);
@@ -2270,7 +2439,7 @@ test("translation quality policy retains deadlines and the inspected source revi
       data:{title:"Updated source " + suffix, slug:input.slug, body:[], values:[]}});
     assert.equal(changed.status(), 200);
     await button(page, "Articles").click();
-    await page.getByRole("button", {name:new RegExp(childTitle)}).click();
+    await chooseArticle(page, childTitle);
     await page.locator("summary").filter({hasText:/^Review date and translation source$/}).click();
     await visible(page.getByText("The source edition has changed since this translation was reviewed.", {exact:true}));
     await field(page, "Next review due (UTC)").fill("2027-04-10T12:30");
@@ -2405,11 +2574,12 @@ test("article recovery preserves offline edits and independent tabs without repl
     await field(page, "Content type").selectOption({label:"Resource"});
     await field(page, "Title").fill(title);
     await field(page, "Slug").fill(slug);
-    await button(page, "Add paragraph").click();
-    await field(page, "Paragraph text").fill("Published desk baseline");
-    await button(page, "Add heading").click();
+    await insertBodyBlock(page, "Add paragraph");
+    await structuredBody(page);
+    await paragraphText(page).fill("Published desk baseline");
+    await insertBodyBlock(page, "Add heading");
     await fillHeading(page, "Original heading");
-    await button(page, "Add heading").click();
+    await insertBodyBlock(page, "Add heading");
     await fillHeading(page, "Original closing heading", 1);
     const [created] = await Promise.all([
       page.waitForResponse(response => response.request().method() === "POST" &&
@@ -2422,13 +2592,14 @@ test("article recovery preserves offline edits and independent tabs without repl
 
     const openArticle = async editor => {
       editor.setDefaultTimeout(8000);
-      await editor.getByRole("button", {name:new RegExp(title)}).click();
+      await chooseArticle(editor, title);
       await visible(field(editor, "Title"));
     };
     const waitForCopies = (editor, count, scope = `article:${article.content_id}`) => waitForRecoveryCopies(editor, count, scope);
     await workspace.setOffline(true);
     await field(page, "Title").fill(title + " offline");
-    await field(page, "Paragraph text").fill("Recovered paragraph");
+    await structuredBody(page);
+    await paragraphText(page).fill("Recovered paragraph");
     await fillHeading(page, "Recovered heading");
     await button(page, "Save draft").click();
     await visible(page.getByText("Failed to fetch", {exact:true}));
@@ -2478,7 +2649,8 @@ test("article recovery preserves offline edits and independent tabs without repl
     await button(comparison, "Apply recovery choices").click();
     await visible(page.getByText("Edits recovered. The server version changed. Review your edits before saving.", {exact:true}));
     assert.equal(await field(page, "Title").inputValue(), title + " by collaborator");
-    assert.equal(await field(page, "Paragraph text").inputValue(), "Recovered paragraph");
+    await structuredBody(page);
+    assert.equal(await paragraphText(page).textContent(), "Recovered paragraph");
     assert.equal(await headingPreview(page).textContent(), "Recovered heading");
     assert.equal(await headingPreview(page, 1).textContent(), "Saved closing heading");
     assert.equal(await field(page, "Slug").inputValue(), slug + "-newer");
@@ -2531,11 +2703,12 @@ test("concurrent editors keep independent blocks and repeater rows and choose ov
     await field(local, "Content type").selectOption({label:typeLabel});
     await field(local, "Title").fill(title);
     await field(local, "Slug").fill("merge-" + randomUUID());
-    await button(local, "Add paragraph").click();
-    await field(local, "Paragraph text").fill("Opening");
-    await button(local, "Add heading").click();
+    await insertBodyBlock(local, "Add paragraph");
+    await structuredBody(local);
+    await paragraphText(local).fill("Opening");
+    await insertBodyBlock(local, "Add heading");
     await fillHeading(local, "Middle");
-    await button(local, "Add heading").click();
+    await insertBodyBlock(local, "Add heading");
     await fillHeading(local, "Closing", 1);
     const row = (page, index) => page.getByRole("group", {name:`Entries · Row ${index}`, exact:true});
     const rowNote = (page, index) => field(row(page, index), "Row note");
@@ -2552,12 +2725,13 @@ test("concurrent editors keep independent blocks and repeater rows and choose ov
     const article = await created.json();
     const endpoint = new URL("/api/v1/content/" + article.content_id, admin).href;
     await openEditorialSession(colleague, admin, "browser-editor", password);
-    const list = colleague.getByRole("complementary", {name:"Articles"});
-    await field(list, "Search drafts").fill(title);
+    const list = await articleLibrary(colleague);
+    await field(list, "Search articles").fill(title);
     await button(list, "Search").click();
     await list.getByRole("button", {name:new RegExp(title)}).click();
 
-    await field(local, "Paragraph text").fill("Local opening");
+    await structuredBody(local);
+    await paragraphText(local).fill("Local opening");
     await fillHeading(local, "Local middle");
     await fillHeading(colleague, "Saved middle");
     await fillHeading(colleague, "Saved closing", 1);
@@ -2640,8 +2814,8 @@ test("reference usage shows article and media occurrences without disclosing res
     const imageURL = new URL(`media/versions/${media.version_id}/usage`, base).href;
 
     await button(page, "Articles").click();
-    await page.getByRole("button", {name:new RegExp(targetTitle)}).click();
-    await page.getByText("Where used", {exact:true}).click();
+    await chooseArticle(page, targetTitle);
+    await openDisclosure(page, "Where used");
     const articleUsage = page.getByRole("region", {name:"Reference usage"});
     await visible(button(articleUsage, british));
     await visible(button(articleUsage, ukrainian));
@@ -2656,7 +2830,8 @@ test("reference usage shows article and media occurrences without disclosing res
     await visible(button(usage, british));
     await visible(button(usage, ukrainian));
     await button(usage, ukrainian).click();
-    await visible(page.getByRole("heading", {name:ukrainian, exact:true}));
+    await visible(field(page, "Title"));
+    assert.equal(await field(page, "Title").inputValue(), ukrainian);
 
     const scoped = await browser.newPage({locale: "en-US"});
     await openEditorialSession(scoped, admin, "browser-local-editor", password);
@@ -2705,7 +2880,7 @@ test("selective reference changes preserve unselected pins and immutable media h
     const approve = article => write("PUT", `content/${article.content_id}/section-approval`, 200, undefined, article.version);
     const publish = (article, path) => write("POST", `content/${article.content_id}/publication`, 200,
       {revision:article.draft_revision,path,visibility:"public"}, article.version);
-    const open = title => page.getByRole("button", {name:new RegExp(title)}).click();
+    const open = title => chooseArticle(page, title);
     const originalText = `Original section copy ${suffix}`, revisedText = `Revised section copy ${suffix}`;
     const section = await create(sectionType.type_id, `section-${suffix}`, `Shared section ${suffix}`,
       [block("core.paragraph", {text:originalText})]);
@@ -2717,7 +2892,7 @@ test("selective reference changes preserve unselected pins and immutable media h
     await publish(frozen, frozenPath);
     await page.reload();
     await open(selected.title);
-    await button(page, "Add reusable section").click();
+    await insertBodyBlock(page, "Add reusable section");
     await button(page, "Choose reusable section").click();
     await field(page, "Saved section").selectOption(section.content_id);
     await button(page, "Link to saved revision").click();
@@ -2731,7 +2906,7 @@ test("selective reference changes preserve unselected pins and immutable media h
       body:body([block("core.paragraph", {text:revisedText})])}, section.version);
     await approve(revised);
     await open(section.title);
-    await page.getByText("Where used", {exact:true}).click();
+    await openDisclosure(page, "Where used");
     const whereUsed = page.getByRole("region", {name:"Reference usage"});
     const chosen = whereUsed.getByRole("listitem").filter({hasText:selected.title});
     await button(chosen, "Advance this pin to revision 2").click();
@@ -2797,7 +2972,8 @@ test("selective reference changes preserve unselected pins and immutable media h
     await visible(proposed.getByText("Alt text retained · Section image description"));
     await button(proposed, "Save changed draft").click();
     await button(page, "Open draft for review").click();
-    await visible(page.getByRole("heading", {name:imageSection.title, exact:true}));
+    await visible(field(page, "Title"));
+    assert.equal(await field(page, "Title").inputValue(), imageSection.title);
     const replacedSection = await read(imageSection.content_id);
     assert.equal(replacedSection.body.blocks[0].attrs.version_id, replacement.version_id);
     assert.deepEqual((await read(pinnedImage.content_id)).body, pinnedImage.body);
@@ -2965,7 +3141,8 @@ test("editorial calendar groups scheduled revisions by civil date and respects o
     await visible(restricted.getByRole("alert").filter({hasText:"This account cannot read drafts in that locale."}));
 
     await button(day, second.title).click();
-    await visible(page.getByRole("heading", {name:second.title, exact:true}));
+    await visible(page.getByRole("heading", {name:"Edit article", exact:true}));
+    assert.equal(await field(page, "Title").inputValue(), second.title);
     await page.getByText("Schedule publication", {exact:true}).click();
     await visible(button(page, "Replace schedule"));
   } finally { await browser.close(); }
@@ -3104,8 +3281,9 @@ test("publication outcomes and sampled traces link to durable worker deliveries"
     await field(editor, "Content type").selectOption({label:"Resource"});
     await field(editor, "Title").fill(slug);
     await field(editor, "Slug").fill(slug);
-    await button(editor, "Add paragraph").click();
-    await field(editor, "Paragraph text").fill("Publication event browser fixture.");
+    await insertBodyBlock(editor, "Add paragraph");
+    await structuredBody(editor);
+    await paragraphText(editor).fill("Publication event browser fixture.");
     await button(editor, "Create draft").click();
     await visible(editor.getByText("Draft created.", {exact:true}));
     const path = `/en/${slug}`;
@@ -3182,7 +3360,7 @@ test("publication outcomes and sampled traces link to durable worker deliveries"
     } while (performance.now() < deadline);
     assert.equal(completed.state, "completed", completed.failure_reason);
     await editor.reload();
-    await editor.getByRole("button", {name:new RegExp(slug)}).click();
+    await chooseArticle(editor, slug);
     await editor.getByText("Schedule publication", {exact:true}).click();
     const completedSchedule = editor.locator(".ps-schedule");
     await visible(completedSchedule.getByText("completed", {exact:true}));
@@ -3202,7 +3380,7 @@ test("publication outcomes and sampled traces link to durable worker deliveries"
     const publisher = await browser.newPage({locale: "en-US"});
     await openEditorialSession(publisher, admin, "browser-publisher", password);
     await publisher.goto(publishedURL.href);
-    await visible(publisher.getByRole("heading", {name:"Publishing desk", exact:true}));
+    await visible(publisher.getByRole("heading", {name:"Articles", exact:true}));
     assert.equal(await button(publisher, "Diagnostics").count(), 0);
     assert.equal((await publisher.request.get(event.url())).status(), 403);
   } finally { await browser.close(); }
@@ -3232,6 +3410,7 @@ test("rich text and native lists retain IDs and publish semantic HTML", {timeout
       await button(page, "Edit JSON").click();
       const body = JSON.parse(await field(page, "Article body JSON").inputValue());
       await button(page, "Visual editor").click();
+      await structuredBody(page);
       return body;
     };
 
@@ -3240,7 +3419,7 @@ test("rich text and native lists retain IDs and publish semantic HTML", {timeout
     await field(page, "Content type").selectOption({label:"Book"});
     await field(page, "Title").fill(title);
     await field(page, "Slug").fill(slug);
-    await button(page, "Add numbered list").click();
+    await insertBodyBlock(page, "Add numbered list");
     await field(controls(list), "First number").fill("4");
     await field(controls(list), "Numbering style").selectOption("I");
     await field(controls(list), "Count down").check();
@@ -3263,7 +3442,7 @@ test("rich text and native lists retain IDs and publish semantic HTML", {timeout
     await editText(item(list, 2), "Route");
     await button(actions(list), "Add item").click();
     await button(actions(item(list, 3)).first(), "Remove item 3").click();
-    await button(page, "Add bulleted list").click();
+    await insertBodyBlock(page, "Add bulleted list");
     await button(page.locator(".ps-block").last(), "Remove").click();
     const opaque = {id: randomUUID(), type: "core.list", version: 1, attrs: {ordered: false, items: [
       {id: randomUUID(), content: [{type: "text", text: "Opaque list text"}]},
@@ -3283,6 +3462,7 @@ test("rich text and native lists retain IDs and publish semantic HTML", {timeout
     await button(page, "Edit JSON").click();
     await field(page, "Article body JSON").fill(JSON.stringify({...authored, blocks: [...authored.blocks, opaque, rich]}));
     await button(page, "Visual editor").click();
+      await structuredBody(page);
     assert.equal(await list.count(), 1);
     await visible(page.locator(".ps-block").nth(1).getByText("Extension data is preserved. Use Edit JSON to inspect it."));
     const created = page.waitForResponse(response => response.request().method() === "POST" &&
@@ -3302,7 +3482,7 @@ test("rich text and native lists retain IDs and publish semantic HTML", {timeout
     assert.equal(new Set([kit.id, path.id, bandages.id, water.id]).size, 4);
 
     await page.reload();
-    await page.getByRole("button", {name:new RegExp(title)}).click();
+    await chooseArticle(page, title);
     assert.equal(await button(itemText(item(list, 2)), "Item text").textContent(), "Route");
     assert.equal(await button(itemText(item(nested(first), 2)), "Item text").textContent(), "Water");
     const originalEditor = await activateRichText(richBlock, "Rich text");
@@ -3376,7 +3556,7 @@ test("rich text and native lists retain IDs and publish semantic HTML", {timeout
     const publisher = await browser.newPage({locale: "en-US"});
     publisher.setDefaultTimeout(9000);
     await openEditorialSession(publisher, admin, "browser-publisher", password);
-    await publisher.getByRole("button", {name:new RegExp(title)}).click();
+    await chooseArticle(publisher, title);
     const readOnlyRich = publisher.locator(".ps-block").filter({has:publisher.getByText("Rich text", {exact:true})});
     await visible(readOnlyRich.getByText("guide", {exact:true}));
     assert.equal(await readOnlyRich.getByRole("textbox", {name:"Rich text", exact:true}).count(), 0);
@@ -3434,6 +3614,7 @@ test("large list previews defer the rich editor and mount one editable surface",
       await visible(articleResult);
       assert.deepEqual(editorRequests, []);
       await articleResult.click();
+      await structuredBody(page);
       const last = page.getByRole("group", {name:"Item 1000", exact:true});
       await visible(last.getByText("Trail stop 1000", {exact:true}));
       assert.equal(await page.locator('[contenteditable="true"]').count(), 0);
@@ -3550,7 +3731,7 @@ test("ACF WYSIWYG occurrences preserve source and author supported HTML", {timeo
     assert.equal(persisted.text_editor, "html_source");
     const created = await post("content", {type_id:typeID, title, slug, locale:"en", body, values});
 
-    const draft = within => within.getByRole("button", {name:new RegExp(title)});
+    const draft = within => ({click:() => chooseArticle(within, title)});
     const row = (within, number) => within.getByRole("group", {name:`Section · Row ${number}`, exact:true});
     const source = within => field(within, "Section copy · HTML source");
     const first = row(page, 1), second = row(page, 2), third = row(page, 3), fourth = row(page, 4);
@@ -3898,7 +4079,7 @@ test("ordered article reference lists preserve parent scope and occurrence IDs",
     const scoped = await local.newPage();
     await signIn(scoped, admin, "browser-local-editor", password);
     const summaryResponse = scoped.waitForResponse(response => new URL(response.url()).pathname === "/api/v1/content/summaries");
-    await scoped.getByRole("button", {name:new RegExp(sourceTitle)}).click();
+    await chooseArticle(scoped, sourceTitle);
     const summaries = await summaryResponse;
     assert.deepEqual(new Set(new URL(summaries.url()).searchParams.get("ids").split(",")), new Set([targets.english, targets.ukrainian]));
     const scopedFirst = list(scoped, 1);
@@ -4086,7 +4267,7 @@ test("ordered image galleries preserve draft versions and require public opt-in"
     }, path(version));
     assert.equal((await readImage(original)).status, 404);
     await button(page, "Articles").click();
-    const openDraft = within => within.getByRole("button", {name:new RegExp(title)}).click();
+    const openDraft = within => chooseArticle(within, title);
     await openDraft(page);
     await field(page, "Path").fill(`/en/${slug}`);
     await button(page, "Publish").click();
@@ -4252,7 +4433,7 @@ test("featured images follow revision and public rendition approval", {timeout: 
     await button(mediaRow, "Retract from editors").click();
     await visible(mediaRow.getByText("Operator only", {exact:true}));
     await editor.reload();
-    await editor.getByRole("button", {name:new RegExp(title)}).click();
+    await chooseArticle(editor, title);
     await visible(picker.getByText(/Image version unavailable/));
     await visible(picker.getByText(version.version_id, {exact:true}));
     const saveEditor = async () => {
@@ -4273,7 +4454,7 @@ test("featured images follow revision and public rendition approval", {timeout: 
     const openPublishedArticle = async () => {
       // Other sessions can create revisions while this workspace is on Media.
       await button(page, "Articles").click();
-      await page.getByRole("button", {name:new RegExp(revisedTitle)}).click();
+      await chooseArticle(page, revisedTitle);
     };
     await openPublishedArticle();
     await field(page, "Path").fill(route);
@@ -4303,7 +4484,7 @@ test("featured images follow revision and public rendition approval", {timeout: 
     await fetchRendition(200);
 
     await editor.reload();
-    await editor.getByRole("button", {name:new RegExp(revisedTitle)}).click();
+    await chooseArticle(editor, revisedTitle);
     await button(picker, "Clear image version").click();
     const cleared = await saveEditor();
     assert.equal(cleared.sent.featured_image_version_id, null);
@@ -4372,9 +4553,10 @@ test("inline images use scoped preview and independent public approval", {timeou
     await field(editor, "Content type").selectOption({label:"Book"});
     await field(editor, "Title").fill(title);
     await field(editor, "Slug").fill(slug);
-    await button(editor, "Add paragraph").click();
-    await field(editor, "Paragraph text").fill("Field report");
-    await button(editor, "Add image").click();
+    await insertBodyBlock(editor, "Add paragraph");
+    await structuredBody(editor);
+    await paragraphText(editor).fill("Field report");
+    await insertBodyBlock(editor, "Add image");
     const inlineGroup = editor.getByRole("group", {name:"Inline image", exact:true});
     const selectImage = async (picker, version) => {
       const search = field(picker, "Search image versions");
@@ -4392,7 +4574,7 @@ test("inline images use scoped preview and independent public approval", {timeou
     await selectImage(inlineGroup, approved);
     await needsInlineApproval.waitFor({state:"hidden"});
     await button(editor, "Move block 2 up").click();
-    await button(editor, "Add image").click();
+    await insertBodyBlock(editor, "Add image");
     await selectImage(inlineGroup.last(), original);
     await button(editor.locator(".ps-block").last(), "Remove").click();
     assert.equal(await inlineGroup.count(), 1);
@@ -4435,7 +4617,7 @@ test("inline images use scoped preview and independent public approval", {timeou
     }
 
     await button(operator, "Articles").click();
-    await operator.getByRole("button", {name:new RegExp(title)}).click();
+    await chooseArticle(operator, title);
     await field(operator, "Path").fill(route);
     await button(operator, "Publish").click();
     await visible(operator.getByText("Publication updated.", {exact:true}));
@@ -4465,7 +4647,7 @@ test("inline images use scoped preview and independent public approval", {timeou
   } finally { await browser.close(); }
 });
 
-test("visual edits preserve an opaque legacy image until it is removed", {timeout: 90000}, async () => {
+test("visual edits preserve an image block with extension data until it is removed", {timeout: 90000}, async () => {
   const {admin, password, browser} = await openBrowserFixture();
   try {
     const workspace = await browser.newContext({locale: "en-US"});
@@ -4474,18 +4656,20 @@ test("visual edits preserve an opaque legacy image until it is removed", {timeou
     const articleID = "019ac000-0000-7000-8000-000000000081";
     const blockID = "019ac000-0000-7000-8000-000000000083";
     const path = `/api/v1/content/${articleID}`;
-    const title = "Legacy image editor fixture";
+    const title = "Field guide illustrations";
     const revised = `${title} updated`;
     await openEditorialSession(editor, admin, "browser-editor", password);
-    await editor.getByRole("button", {name:new RegExp(title)}).click();
+    await chooseArticle(editor, title);
     const blocks = editor.locator(".ps-block");
     const opaque = blocks.filter({has:editor.getByText("core.image", {exact:true})});
     await visible(opaque.getByText("Extension data is preserved. Use Edit JSON to inspect it.", {exact:true}));
     assert.equal(await editor.getByRole("group", {name:"Inline image", exact:true}).count(), 0);
     assert.equal(await field(editor, "Alt text").count(), 0);
-    assert.equal(await field(editor, "Paragraph text").inputValue(), "Original paragraph");
+    await structuredBody(editor);
+    assert.equal(await paragraphText(editor).textContent(), "Original paragraph");
     await field(editor, "Title").fill(revised);
-    await field(editor, "Paragraph text").fill("Updated in the visual editor");
+    await structuredBody(editor);
+    await paragraphText(editor).fill("Updated in the visual editor");
     await button(editor, "Move block 1 down").click();
     assert.equal(await blocks.last().getByText("core.image", {exact:true}).count(), 1);
 
@@ -4507,13 +4691,14 @@ test("visual edits preserve an opaque legacy image until it is removed", {timeou
     assert.deepEqual(saved.body.blocks.map(block => block.type), ["core.paragraph", "core.image"]);
     assert.equal(saved.body.blocks[0].attrs.text, "Updated in the visual editor");
     assert.equal(saved.body.blocks[1].id, blockID);
-    assert.equal(saved.body.blocks[1].legacy_mode, "opaque");
+    assert.equal(saved.body.blocks[1].extension_mode, "opaque");
 
     await editor.reload();
     await visible(button(editor, "Sign out"));
-    await editor.getByRole("button", {name:new RegExp(revised)}).click();
+    await chooseArticle(editor, revised);
     await visible(opaque);
-    assert.equal(await field(editor, "Paragraph text").inputValue(), "Updated in the visual editor");
+    await structuredBody(editor);
+    assert.equal(await paragraphText(editor).textContent(), "Updated in the visual editor");
     assert.equal(await editor.getByRole("group", {name:"Inline image", exact:true}).count(), 0);
     await button(opaque, "Remove").click();
     await opaque.waitFor({state:"hidden"});
@@ -4555,7 +4740,7 @@ test("resource summary publishes and follows the live resource title", {timeout:
     await draft(target);
     await publish(target);
     await draft(source);
-    await button(page, "Add resource summary").click();
+    await insertBodyBlock(page, "Add resource summary");
     const picker = page.getByRole("group", {name:"Resource", exact:true});
     await field(picker, "Search articles").fill(`guide ${tag}`);
     const matches = page.waitForResponse(response => {
@@ -4595,7 +4780,7 @@ test("resource summary publishes and follows the live resource title", {timeout:
     await visible(reader.getByRole("heading", {name:target.title, exact:true}));
     assert.equal((await reader.goto(publicURL(source)))?.status(), 200);
 
-    await page.getByRole("button", {name:new RegExp(target.title)}).click();
+    await chooseArticle(page, target.title);
     const revised = `Revised survey guide ${tag}`;
     await field(page, "Title").fill(revised);
     await button(page, "Save draft").click();
@@ -4666,8 +4851,9 @@ test("resource summary authoring retains opaque blocks and stable IDs", {timeout
     const blocks = page.locator(".ps-block");
     await visible(blocks.nth(2).getByText("Extension data is preserved. Use Edit JSON to inspect it.", {exact:true}));
     assert.equal(await page.getByRole("group", {name:"Resource", exact:true}).count(), 0);
-    await field(page, "Paragraph text").fill("Edited paragraph");
-    await button(page, "Add resource summary").click();
+    await structuredBody(page);
+    await paragraphText(page).fill("Edited paragraph");
+    await insertBodyBlock(page, "Add resource summary");
     const picker = page.getByRole("group", {name:"Resource", exact:true});
     const search = field(picker, "Search articles");
     await button(page, "Save draft").click();
@@ -4825,9 +5011,10 @@ test("module block render timings reach the request diagnostics desk", {timeout:
     assert.equal(await cachedTrace.getByRole("table", {name:"Module block renders"}).count(), 0);
     assert.deepEqual(deskRequests, ["/api/v1/diagnostics?view=summary", tracePath, `/api/v1/diagnostics/${hit.id}`]);
     await button(page, "Articles").click();
-    await page.getByRole("button", {name:new RegExp(`Timed resource ${suffix}`)}).click();
+    await chooseArticle(page, `Timed resource ${suffix}`);
     const traceRoute = `/api/v1/content/${target.draft.content_id}/diagnostics`;
     const explicitResponse = page.waitForResponse(response => new URL(response.url()).pathname === traceRoute);
+    await openDisclosure(page, "Article tools");
     await button(page, "Trace live page").click();
     const explicit = await explicitResponse;
     assert.equal(explicit.status(), 200);
@@ -4901,7 +5088,7 @@ test("module projection overrides author only changed, available fields", {timeo
     await type.selectOption({label:"Resource"});
     assert.equal(await duration.inputValue(), "");
     page.on("dialog", dialog => dialog.accept());
-    await page.getByRole("button", {name:/Survey guide/}).click();
+    await chooseArticle(page, "Survey guide");
     assert.equal(await duration.inputValue(), "5");
     await field(page, "Title").fill("Revised survey guide");
     await button(page, "Save draft").click();
@@ -4963,8 +5150,9 @@ test("module projection overrides follow localized public and preview revisions"
     await field(page, "Locale").fill("uk");
     await field(page, "Title").fill(title);
     await field(page, "Slug").fill(slug);
-    await button(page, "Add paragraph").click();
-    await field(page, "Paragraph text").fill("Читайте довідник перед виходом на маршрут.");
+    await insertBodyBlock(page, "Add paragraph");
+    await structuredBody(page);
+    await paragraphText(page).fill("Читайте довідник перед виходом на маршрут.");
     assert.equal(await label.inputValue(), "");
     await label.fill("21");
     const created = page.waitForResponse(response => new URL(response.url()).pathname === "/api/v1/content" &&
@@ -4979,8 +5167,8 @@ test("module projection overrides follow localized public and preview revisions"
     assert.equal(await page.getByText("Module actions", {exact:true}).count(), 0);
     const operator = await browser.newPage({locale:"en-US"});
     await openEditorialSession(operator, admin, "browser-admin", password);
-    await operator.locator(".ps-sidebar").getByText(title, {exact:true}).click();
-    await operator.getByText("Module actions", {exact:true}).click();
+    await chooseArticle(operator, title);
+    await openDisclosure(operator, "Module actions");
     const actionURL = new URL("/api/v1/modules/actions/library.resource-tools.reading-time", admin).href;
     const [invocation] = await Promise.all([
       operator.waitForResponse(response => response.url() === actionURL && response.request().method() === "POST"),
@@ -5051,15 +5239,16 @@ test("private SEO focus follows a Ukrainian draft through publication", {timeout
     const summary = "Запрошуємо до відкритої бібліотеки.";
     const responseFor = (page, path, method) => page.waitForResponse(response =>
       new URL(response.url()).pathname === path && response.request().method() === method);
-    const selectArticle = (page, label) => page.locator(".ps-sidebar").getByText(label, {exact:true}).click();
+    const selectArticle = (page, label) => chooseArticle(page, label);
     await openEditorialSession(editor, admin, "browser-editor", password);
     await button(editor, "New article").click();
     await field(editor, "Content type").selectOption({label:"Resource"});
     await field(editor, "Locale").fill("uk");
     await field(editor, "Title").fill(title);
     await field(editor, "Slug").fill(slug);
-    await button(editor, "Add paragraph").click();
-    await field(editor, "Paragraph text").fill("Перша програма.");
+    await insertBodyBlock(editor, "Add paragraph");
+    await structuredBody(editor);
+    await paragraphText(editor).fill("Перша програма.");
     const creating = responseFor(editor, "/api/v1/content", "POST");
     await button(editor, "Create draft").click();
     const created = await creating;
@@ -5090,10 +5279,11 @@ test("private SEO focus follows a Ukrainian draft through publication", {timeout
     await primaryInput("Variant 2").fill(marker);
     const updatedTitle = "Відкрита бібліотека · " + slug;
     await field(editor, "Title").fill(updatedTitle);
-    await field(editor, "Paragraph text").fill("ВІДКРИТА БІБЛІОТЕКА. Графік відкритої бібліотеки.");
-    await button(editor, "Add heading").click();
+    await structuredBody(editor);
+    await paragraphText(editor).fill("ВІДКРИТА БІБЛІОТЕКА. Графік відкритої бібліотеки.");
+    await insertBodyBlock(editor, "Add heading");
     await fillHeading(editor, "Послуги відкритої бібліотеки");
-    await editor.getByText("Search and social metadata", {exact:true}).click();
+    await seoTab(editor);
     await field(editor, "Search description").fill(summary);
     await field(editor, "Interface language").selectOption("uk");
     const matches = editor.getByRole("region", {name:"Збіги ключових фраз"});
@@ -5147,10 +5337,9 @@ test("article Twitter metadata and robots directives follow the published revisi
       ["Exclude images from search indexes", "noimageindex"],
       ["Disable translation offers", "notranslate"],
     ];
-    const metadata = editor.getByText("Search and social metadata", {exact:true});
-    const advanced = editor.getByText("Advanced search directives", {exact:true});
+
     const snippet = field(editor, "Maximum snippet length"), video = field(editor, "Maximum video preview (seconds)");
-    const image = field(editor, "Maximum image preview");
+    const image = editor.getByRole("combobox", {name:"Maximum image preview", exact:true});
     const noindex = field(editor, "Exclude this translation from search indexes and the sitemap");
     const directiveSet = value => (value ?? "").split(",").map(entry => entry.trim()).filter(Boolean).sort();
     const apiPath = response => new URL(response.url()).pathname;
@@ -5160,8 +5349,9 @@ test("article Twitter metadata and robots directives follow the published revisi
     await field(editor, "Content type").selectOption({label:"Book"});
     await field(editor, "Title").fill(title);
     await field(editor, "Slug").fill(slug);
-    await metadata.click();
+    await seoTab(editor);
     await field(editor, "Search title").fill(searchTitle);
+    await seoTab(editor, "Social");
     await field(editor, "Social title").fill(socialTitle);
     await field(editor, "Social description").fill(socialDescription);
     const twitterTitleInput = field(editor, "Twitter title");
@@ -5170,7 +5360,7 @@ test("article Twitter metadata and robots directives follow the published revisi
     await twitterTitleInput.fill(twitterTitle);
     await field(editor, "Twitter description").fill(twitterDescription);
     assert.equal(await snippet.isVisible(), false);
-    await advanced.click();
+    await seoTab(editor, "Advanced");
     for (const [label] of directiveChecks) await field(editor, label).check();
     await snippet.fill("0");
     for (const rejected of ["1.5", "-2", "2147483648"]) {
@@ -5182,7 +5372,7 @@ test("article Twitter metadata and robots directives follow the published revisi
     editor.on("request", request => {
       if (request.method() === "POST" && new URL(request.url()).pathname === "/api/v1/content") submitted++;
     });
-    await advanced.click();
+    await seoTab(editor, "General");
     await button(editor, "Create draft").click();
     await visible(video);
     assert.equal(submitted, 0);
@@ -5203,7 +5393,7 @@ test("article Twitter metadata and robots directives follow the published revisi
 
     await openEditorialSession(operator, admin, "browser-admin", password);
     const selectArticle = async page => {
-      await page.getByRole("button", {name:new RegExp(title)}).click();
+      await chooseArticle(page, title);
       await visible(field(page, "Title"));
     };
     const publish = async () => {
@@ -5245,8 +5435,8 @@ test("article Twitter metadata and robots directives follow the published revisi
     await editor.reload();
     await visible(button(editor, "Sign out"));
     await selectArticle(editor);
-    await metadata.click();
-    await advanced.click();
+    await seoTab(editor);
+    await seoTab(editor, "Advanced");
     assert.equal(await field(editor, "Twitter title").inputValue(), twitterTitle);
     assert.equal(await field(editor, "Twitter description").inputValue(), twitterDescription);
     for (const [label] of directiveChecks) assert.equal(await field(editor, label).isChecked(), true);
@@ -5254,7 +5444,9 @@ test("article Twitter metadata and robots directives follow the published revisi
     assert.equal(await video.inputValue(), "-1");
     assert.equal(await image.inputValue(), "large");
     assert.equal(await noindex.isChecked(), false);
+    await seoTab(editor, "Social");
     await field(editor, "Twitter title").fill("Revised Twitter title");
+    await seoTab(editor, "Advanced");
     await snippet.clear();
     await image.selectOption("");
     await field(editor, "Hide cached copies").uncheck();
@@ -5302,7 +5494,7 @@ test("article redirects use the current canonical path and preserve draft edits"
     const operator = await workspace.newPage(), second = await workspace.newPage(), author = await restricted.newPage();
     const slug = `redirect-${randomUUID().slice(0, 8)}`, title = `Redirect desk ${slug}`;
     const canonical = `/en/${slug}`, renamed = `${canonical}-renamed`, alias = `/legacy-${slug}`;
-    const select = (page, name) => page.getByRole("button", {name:new RegExp(name)}).click();
+    const select = (page, name) => chooseArticle(page, name);
     const statusMessage = (page, message) => visible(page.getByText(message, {exact:true}));
     const redirects = page => page.getByText("Redirects", {exact:true});
     const row = (page, path) => button(page, `Edit redirect ${path}`);
@@ -5332,7 +5524,7 @@ test("article redirects use the current canonical path and preserve draft edits"
       response.request().method() === method && new URL(response.url()).pathname === endpoint);
     assert.equal(await redirects(operator).count(), 0);
     await publish(canonical);
-    await redirects(operator).click();
+    await openDisclosure(operator, "Redirects");
     await visible(operator.getByText("No redirects.", {exact:true}));
 
     const editedTitle = `${title} revised`;
@@ -5371,7 +5563,7 @@ test("article redirects use the current canonical path and preserve draft edits"
     await second.goto(new URL("/admin/", admin).href);
     await visible(button(second, "Sign out"));
     await select(second, title);
-    await redirects(second).click();
+    await openDisclosure(second, "Redirects");
     await visible(row(second, alias));
     await field(second, "Title").fill("Unsaved text in another tab");
     await row(second, alias).click();
@@ -5430,7 +5622,7 @@ test("article redirects use the current canonical path and preserve draft edits"
     await operator.reload();
     await visible(button(operator, "Sign out"));
     await select(operator, editedTitle);
-    await redirects(operator).click();
+    await openDisclosure(operator, "Redirects");
     await visible(row(operator, seedPath(0)));
     assert.equal(await row(operator, seedPath(10)).count(), 0);
     await button(operator, "More redirects").click();
@@ -5514,6 +5706,8 @@ test("404 report turns a frequently missed path into an article redirect", {time
     assert.ok(csv.split(/\r?\n/).some(line => line.startsWith(`${missing},2,`)));
     await button(operator, `Create redirect for ${missing}`).click();
     const picker = operator.getByRole("group", {name:"Redirect destination"});
+    await visible(picker);
+    await auditExpandedLayout(operator, "404 populated report and redirect picker");
     await field(picker, "Search articles").fill(suffix);
     await button(picker, "Search").click();
     await button(picker, `Select ${title} (en)`).click();
@@ -5570,6 +5764,7 @@ test("operator mail desk reviews unknown delivery and reconciles the reviewed at
       assert.equal(await button(page, "Queue resend").isDisabled(), true);
     };
     await openUnknown(operator);
+    await auditExpandedLayout(operator, "Mail unknown delivery and attempt history");
     await openUnknown(second);
 
     await field(operator, "I accept that resending may deliver a duplicate.").check();
@@ -5580,6 +5775,7 @@ test("operator mail desk reviews unknown delivery and reconciles the reviewed at
     await visible(operator.getByText("Queued for resend.", {exact:true}));
     await visible(operator.getByText("No mail in this view.", {exact:true}));
     await visible(operator.getByRole("list", {name:"Operator decisions"}).getByRole("heading", {name:"Queued for resend", exact:true}));
+    await auditExpandedLayout(operator, "Mail recorded operator decision");
 
     const stale = actions(second);
     await button(second, "Mark failed").click();
@@ -5623,27 +5819,28 @@ test("publishing desk through a real browser", {timeout: 300000}, async () => {
     await field(page, "Content type").selectOption({label: "Book"});
     await field(page, "Title").fill(title);
     await field(page, "Slug").fill(slug);
-    await page.getByText("Search and social metadata", {exact:true}).click();
+    await seoTab(page);
     await field(page, "Search description").fill("A bilingual trail survey.");
-    await button(page, "Add heading").click();
+    await insertBodyBlock(page, "Add heading");
     await field(page, "Heading level").selectOption("3");
     await fillHeading(page, "Field journal");
     const headingText = await activateRichText(headingBlock(page), "Heading text");
     await headingText.press("ControlOrMeta+a");
     await button(headingBlock(page), "Italic").click();
     await headingText.press("Escape");
-    await button(page, "Add paragraph").click();
-    await field(page, "Paragraph text").fill("A literal <em>tag</em> stays text.");
-    await button(page, "Add rich text").click();
+    await insertBodyBlock(page, "Add paragraph");
+    await structuredBody(page);
+    await paragraphText(page).fill("A literal <em>tag</em> stays text.");
+    await insertBodyBlock(page, "Add rich text");
     const rich = await activateRichText(page, "Rich text");
     await rich.pressSequentially("Formatted note");
     await rich.press("ControlOrMeta+a");
-    await button(page, "Bold").click();
+    await button(page.getByRole("group", {name:"Rich text formatting", exact:true}), "Bold").click();
     await button(page, "Create draft").click();
     await visible(page.getByText("Draft created.", {exact: true}));
 
-    const articles = page.getByRole("complementary", {name:"Articles"});
-    const searchDrafts = field(articles, "Search drafts");
+    const articles = await articleLibrary(page);
+    const searchDrafts = field(articles, "Search articles");
     const draftResult = articles.getByRole("button", {name:new RegExp(title)});
     await searchDrafts.fill("FIELD JOURNAL");
     const matched = page.waitForResponse(response => {
@@ -5653,17 +5850,25 @@ test("publishing desk through a real browser", {timeout: 300000}, async () => {
     await button(articles, "Search").click();
     assert.equal((await matched).status(), 200);
     await visible(draftResult);
-    assert.equal(await articles.getByRole("listitem").count(), 1);
+    assert.equal(await articles.locator("tbody tr").count(), 1);
     await draftResult.click();
     await visible(button(page, "Save draft"));
     await field(page, "Title").fill(`${title} unsaved`);
+    await articleLibrary(page);
     await searchDrafts.fill("notasearchmatchtoken");
     await button(articles, "Search").click();
-    await visible(articles.getByText("No matching drafts.", {exact:true}));
+    await visible(articles.getByText("No matching articles.", {exact:true}));
+    await button(articles, "Return to editor").click();
     assert.equal(await field(page, "Title").inputValue(), `${title} unsaved`);
+    await articleLibrary(page);
+    const cleared = page.waitForResponse(response => {
+      const address = new URL(response.url());
+      return address.pathname === "/api/v1/content" && !address.searchParams.has("q");
+    });
     await button(articles, "Clear search").click();
-    await visible(draftResult);
+    assert.equal((await cleared).status(), 200);
     assert.equal(await searchDrafts.inputValue(), "");
+    await button(articles, "Return to editor").click();
     assert.equal(await field(page, "Title").inputValue(), `${title} unsaved`);
     await field(page, "Title").fill(title);
     const trashSearch = await page.evaluate(async () => (await fetch("/api/v1/content?state=trash&q=field")).status);
@@ -5686,7 +5891,7 @@ test("publishing desk through a real browser", {timeout: 300000}, async () => {
     const second = await workspace.newPage();
     // Both editors open the same version before either sends its next save.
     await second.goto(new URL("/admin/", admin).href);
-    await second.getByRole("button", {name: new RegExp(title)}).click();
+    await chooseArticle(second, title);
     await field(page, "Title").fill(`${title} revised`);
     await field(second, "Slug").fill(`${slug}-concurrent`);
     await button(second, "Save draft").click();
@@ -5775,10 +5980,11 @@ test("publishing desk through a real browser", {timeout: 300000}, async () => {
           const english = await restricted.evaluate(async () =>
             (await fetch("/api/v1/content?locale=en")).json());
           assert.deepEqual(english, {items: []});
-          const search = field(restricted, "Search drafts");
+          await articleLibrary(restricted);
+          const search = field(restricted, "Search articles");
           await search.fill("FIELD JOURNAL");
           await button(restricted, "Search").click();
-          await visible(restricted.getByText("No matching drafts.", {exact:true}));
+          await visible(restricted.getByText("No matching articles.", {exact:true}));
         }
       } finally { await context.close(); }
     }
@@ -5868,7 +6074,7 @@ test("publishing desk through a real browser", {timeout: 300000}, async () => {
     assert.equal(await button(editor, "Content types").count(), 0);
     const exportDenied = await editor.evaluate(async typeID => (await fetch(`/api/v1/types/${typeID}/export`)).status, exported.definition.type_id);
     assert.equal(exportDenied, 403);
-    await editor.getByRole("button", {name: new RegExp(`${title} revised`)}).click();
+    await chooseArticle(editor, `${title} revised`);
     await visible(button(editor, "Save draft"));
     assert.equal(await button(editor, "Publish").count(), 0);
     assert.equal(await button(editor, "Diagnostics").count(), 0);
@@ -5885,7 +6091,7 @@ test("publishing desk through a real browser", {timeout: 300000}, async () => {
     await button(editor, "Save draft").click();
     await visible(editor.getByText("Draft saved.", {exact: true}));
     await editor.reload();
-    await editor.getByRole("button", {name: new RegExp(`${title} revised`)}).click();
+    await chooseArticle(editor, `${title} revised`);
     await visible(field(row(1), "entry"));
     assert.equal(await field(row(1), "entry").inputValue(), "South trail");
     assert.equal(await field(row(2), "entry").inputValue(), "North trail");
@@ -5943,7 +6149,7 @@ test("navigation term targets retain identity across slug changes", {timeout: 90
     const currentCount = await page.getByRole("group", {name:/^Menu item [0-9]+$/}).count();
     const groupNumber = currentCount + 1;
     const row = number => page.getByRole("group", {name:`Menu item ${number}`, exact:true});
-    const rowField = (number, name) => field(row(number).locator(":scope > .ps-form-row"), name);
+    const rowField = (number, name) => field(row(number).locator(":scope > details > .ps-menu-item-fields > .ps-menu-item-primary"), name);
     let termsRequests = 0;
     page.on("request", request => {
       const url = new URL(request.url());
@@ -5953,25 +6159,35 @@ test("navigation term targets retain identity across slug changes", {timeout: 90
       }
     });
     await button(page, "Add menu item").click();
+    await expandMenuItems(page);
     await rowField(groupNumber, "Link type").selectOption("group");
+    await expandMenuItems(page);
     await rowField(groupNumber, "Group label").fill("Trail indexes");
     await button(row(groupNumber), "Add submenu item").click();
     const categoryRow = `${groupNumber}.1`;
     const tagRow = `${groupNumber}.2`;
+    await expandMenuItems(page);
     await rowField(categoryRow, "Link label").fill("Browse the category");
+    await expandMenuItems(page);
     await rowField(categoryRow, "Link URL").fill("/temporary");
+    await expandMenuItems(page);
     await rowField(categoryRow, "Link type").selectOption("term");
     const categorySelect = rowField(categoryRow, "Category or tag");
     await categorySelect.selectOption(categoryID);
     assert.equal(await categorySelect.locator(`option[value="${otherLocaleID}"]`).count(), 0);
+    await expandMenuItems(page);
     await rowField(categoryRow, "Link type").selectOption("url");
     assert.equal(await rowField(categoryRow, "Link URL").inputValue(), "");
+    await expandMenuItems(page);
     await rowField(categoryRow, "Link type").selectOption("term");
     assert.equal(await categorySelect.inputValue(), "");
     await categorySelect.selectOption(categoryID);
-    await button(row(groupNumber).locator(":scope > .ps-actions"), "Add submenu item").click();
+    await button(row(groupNumber).locator(":scope > details > .ps-menu-item-fields > .ps-actions"), "Add submenu item").click();
+    await expandMenuItems(page);
     await rowField(tagRow, "Link label").fill("Browse the tag");
+    await expandMenuItems(page);
     await rowField(tagRow, "Link type").selectOption("term");
+    await expandMenuItems(page);
     await rowField(tagRow, "Category or tag").selectOption(tagID);
     assert.equal(termsRequests, 2);
     await button(page, "Save menu").click();
@@ -6047,7 +6263,7 @@ test("taxonomy aliases follow renames and can be released for reuse", {timeout: 
 
     await field(page, "Locale").fill("uk");
     await button(page, "Load terms").click();
-    await visible(page.getByRole("heading", {name:"Terms · uk", exact:true}));
+    await visible(page.getByRole("heading", {name:"Term library · uk", exact:true}));
     await field(editor, "Label").fill(label);
     await setSlug(first);
     await create();
@@ -6231,7 +6447,7 @@ test("taxonomy translations retain identity in localized menus", {timeout: 90000
     await field(translations, "Translation archive slug").fill(translated);
     const created = await post(201);
     assert.deepEqual(created, {term_id:term.term_id, kind:"category", locale:"uk", label:ukrainian, slug:translated});
-    await visible(page.getByRole("heading", {name:"Terms · uk", exact:true}));
+    await visible(page.getByRole("heading", {name:"Term library · uk", exact:true}));
     assert.equal(await field(page, "Locale").inputValue(), "uk");
     assert.equal(await field(editor, "Label").inputValue(), ukrainian);
     await visible(translations.getByRole("link", {name:archive("en",original), exact:true}));
@@ -6247,7 +6463,7 @@ test("taxonomy translations retain identity in localized menus", {timeout: 90000
     assert.equal(await field(translations, "Translation locale").inputValue(), "fr");
     await button(translations, "Cancel translation").click();
     await button(translations, "Edit translation en").click();
-    await visible(page.getByRole("heading", {name:"Terms · en", exact:true}));
+    await visible(page.getByRole("heading", {name:"Term library · en", exact:true}));
     assert.equal(await field(editor, "Label").inputValue(), english);
     const rename = async slug => {
       await field(editor, "Archive slug").fill(slug);
@@ -6258,7 +6474,7 @@ test("taxonomy translations retain identity in localized menus", {timeout: 90000
     const aliases = editor.getByRole("region", {name:"Archive addresses", exact:true});
     await visible(aliases.getByRole("link", {name:archive("en",original), exact:true}));
     await button(translations, "Edit translation uk").click();
-    await visible(page.getByRole("heading", {name:"Terms · uk", exact:true}));
+    await visible(page.getByRole("heading", {name:"Term library · uk", exact:true}));
     await visible(aliases.getByText("No previous addresses.", {exact:true}));
     await rename(newUkrainian);
     await visible(aliases.getByRole("link", {name:archive("uk",translated), exact:true}));
@@ -6285,6 +6501,7 @@ test("taxonomy translations retain identity in localized menus", {timeout: 90000
     await button(page, "Add menu item").click();
     const row = page.getByRole("group", {name:`Menu item ${count + 1}`, exact:true});
     const menuLabel = "Маршрут українською";
+    await expandMenuItems(page);
     await field(row, "Link label").fill(menuLabel);
     await field(row, "Link type").selectOption("term");
     const select = field(row, "Category or tag");
@@ -6312,8 +6529,8 @@ test("WordPress attribution is visible and read-only across revisions", {timeout
     for (const [page, account] of [[editor, "browser-editor"], [publisher, "browser-publisher"]]) {
       page.setDefaultTimeout(9000);
       await openEditorialSession(page, admin, account, password);
-      const list = page.getByRole("complementary", {name:"Articles"});
-      await field(list, "Search drafts").fill(fixture.title);
+      const list = await articleLibrary(page);
+      await field(list, "Search articles").fill(fixture.title);
       await button(list, "Search").click();
       await list.getByRole("button", {name:new RegExp(fixture.title)}).click();
       const panel = page.locator("details").filter({has:page.getByText("WordPress attribution", {exact:true})});
@@ -6396,8 +6613,8 @@ test("WordPress discussion moderation preserves text, scope, and versions", {tim
   const panel = page => page.locator("details").filter({has: page.getByText("Discussion", {exact:true})});
   const reply = desk => desk.getByRole("listitem").filter({hasText:author});
   const open = async page => {
-    const articles = page.getByRole("complementary", {name:"Articles"});
-    await field(articles, "Search drafts").fill(title);
+    const articles = await articleLibrary(page);
+    await field(articles, "Search articles").fill(title);
     await button(articles, "Search").click();
     await articles.getByRole("button", {name:new RegExp(title)}).click();
     await visible(field(page, "Title"));
@@ -6575,8 +6792,8 @@ test("Native visitor discussion uses the no-JavaScript form and scoped moderatio
     assert.deepEqual(await initial.json(), {comments_open:false, version:0});
 
     const openArticle = async page => {
-      const articles = page.getByRole("complementary", {name:"Articles"});
-      await field(articles, "Search drafts").fill(title);
+      const articles = await articleLibrary(page);
+      await field(articles, "Search articles").fill(title);
       await button(articles, "Search").click();
       await articles.getByRole("button", {name:new RegExp(title)}).click();
       await visible(field(page, "Title"));

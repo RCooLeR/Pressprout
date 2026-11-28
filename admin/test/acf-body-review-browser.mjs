@@ -61,7 +61,7 @@ test("only an unrestricted operator can stage selected ACF text, undo it, and sa
       return json({items:[],layouts:[]});
     });
     await page.goto(origin+"/admin/");
-    await page.locator(".ps-sidebar").getByText(article.title,{exact:true}).click();
+    await page.locator(".ps-article-library").getByText(article.title,{exact:true}).click();
     await page.getByRole("textbox",{name:"Title",exact:true}).waitFor();
     return page;
   }
@@ -102,7 +102,7 @@ test("only an unrestricted operator can stage selected ACF text, undo it, and sa
     await button("Preview ACF text").click();
     const proposal = panel.getByRole("region",{name:"Proposed ACF blocks"});
     await proposal.waitFor();
-    assert.equal(await proposal.getByLabel("Paragraph text").count(),2);
+    assert.equal(await proposal.getByLabel("Paragraph text",{exact:true}).count(),2);
     const note = "Whole-heading bold styling is converted to native headings. Other text emphasis is preserved.";
     assert.equal(await proposal.getByText(note,{exact:true}).count(),0);
     assert.deepEqual(previews[1],{tag:'"7"',payload:{fields:related,acf:localJSON}});
@@ -111,7 +111,7 @@ test("only an unrestricted operator can stage selected ACF text, undo it, and sa
     assert.equal(await button("Preview ACF text").isDisabled(),true);
     await button("Undo added blocks").click();
     assert.equal(await page.getByLabel("Title",{exact:true}).inputValue(),"Locally edited title");
-    assert.equal(await page.getByLabel("Paragraph text").count(),2);
+    assert.equal(await page.getByLabel("Paragraph text",{exact:true}).count(),2);
     await button("Remove ACF JSON file").click();
     await button("Preview ACF text").click();
     await proposal.waitFor();

@@ -112,7 +112,7 @@ test("Classic image occurrences map separately and apply through one draft save"
       await picker.getByRole("button",{name:`Select image version ${version.name}`,exact:false}).click();
     };
     await page.goto(origin + "/admin/");
-    await page.getByRole("complementary",{name:"Articles",exact:true}).getByText(original.title,{exact:true}).click();
+    await page.getByRole("region",{name:"Articles",exact:true}).getByText(original.title,{exact:true}).click();
     await page.getByLabel("Title",{exact:true}).fill("Edited title");
     await page.getByText("Convert WordPress Classic text",{exact:true}).click();
     await button("Preview Classic conversion").click();
@@ -145,7 +145,7 @@ test("Classic image occurrences map separately and apply through one draft save"
     assert.equal(previews.length,3);
     await proposal.getByText("4 editable blocks. The original WordPress source stays in the draft.").waitFor();
     const proposed = proposal.getByLabel("Paragraph text",{exact:true});
-    assert.deepEqual(await proposed.evaluateAll(items => items.map(item => item.value)),["Before","Between"]);
+    assert.deepEqual(await proposed.allInnerTexts(),["Before","Between"]);
     await button("Use converted blocks").click();
     assert.equal(draftWrites.length,0);
     assert.equal(await page.getByLabel("Title",{exact:true}).inputValue(),"Edited title");
@@ -170,7 +170,8 @@ test("Classic image occurrences map separately and apply through one draft save"
     assert.deepEqual(blocks[4],source);
     assert.deepEqual(external,[]);
 
-    await page.getByRole("complementary",{name:"Articles",exact:true}).getByText(textArticle.title,{exact:true}).click();
+    await button("All articles").click();
+    await page.getByRole("region",{name:"Articles",exact:true}).getByText(textArticle.title,{exact:true}).click();
     await page.getByText("Convert WordPress Classic text",{exact:true}).click();
     await button("Preview Classic conversion").click();
     await page.getByRole("status").filter({hasText:"Source held."}).waitFor();

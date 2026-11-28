@@ -13,6 +13,17 @@ func TestHandlerServesEmbeddedAdmin(t *testing.T) {
 		{"/admin/", "text/html", `<script type="module" src="/admin/admin.js"></script>`},
 		{"/admin/admin.js", "text/javascript", "Publishing desk"},
 		{"/admin/admin.css", "text/css", ".ps-admin"},
+		{"/admin/admin.css", "text/css", "--bs-"},
+		{"/admin/admin.css", "text/css", ".ps-article-editor"},
+		{"/admin/admin.css", "text/css", ".ps-menu-layout"},
+		{"/admin/admin.css", "text/css", ".ps-taxonomy"},
+		{"/admin/admin.css.LEGAL.txt", "text/plain", "Bootstrap"},
+		{"/admin/social/apple-en.png", "image/png", "\x89PNG"},
+		{"/admin/social/apple-pl.png", "image/png", "\x89PNG"},
+		{"/admin/social/apple-uk.png", "image/png", "\x89PNG"},
+		{"/admin/social/google.png", "image/png", "\x89PNG"},
+		{"/admin/social/google-sans-medium.woff2", "font/woff2", "wOF2"},
+		{"/admin/social/google-sans-license.txt", "text/plain", "SIL OPEN FONT LICENSE"},
 		{"/admin/third-party-licenses.txt", "text/plain", "@tiptap/core@"},
 	} {
 		response := httptest.NewRecorder()
@@ -28,6 +39,9 @@ func TestHandlerServesEmbeddedAdmin(t *testing.T) {
 		{http.MethodHead, "/admin/", http.StatusOK},
 		{http.MethodPost, "/admin/", http.StatusMethodNotAllowed},
 		{http.MethodGet, "/admin/missing.js", http.StatusNotFound},
+		{http.MethodGet, "/admin/desk.css", http.StatusNotFound},
+		{http.MethodGet, "/admin/editor.css", http.StatusNotFound},
+		{http.MethodGet, "/admin/social/missing.png", http.StatusNotFound},
 	} {
 		response := httptest.NewRecorder()
 		Handler().ServeHTTP(response, httptest.NewRequest(tt.method, tt.path, nil))

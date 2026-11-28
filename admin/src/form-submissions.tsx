@@ -124,7 +124,7 @@ function ReceiptDetail({path, canCreate, canSetLocale, onOpen}: {
     </dl>
     <section aria-labelledby="contribution-fields">
       <h2 id="contribution-fields">{t("Submitted fields")}</h2>
-      {detail.fields.length ? <dl className="ps-contribution-fields" lang={detail.locale || undefined}>
+      {detail.fields.length ? <dl className="ps-contribution-fields ps-facts" lang={detail.locale || undefined}>
         {detail.fields.map(({label, value}, index) => <div key={index}>
           <dt dir="auto">{label}</dt>
           <dd dir="auto">{typeof value === "string" ? value : writeJSON(value, true)}</dd>

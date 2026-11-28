@@ -1,3 +1,4 @@
+import {auditExpandedLayout} from "./expanded-layout.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import {fileURLToPath} from "node:url";
@@ -116,6 +117,7 @@ test("conditional defaults follow schema order and scope only when a new value i
     await page.getByRole("alert").filter({hasText:"Conditional rules for one field must fit in 64 KiB of JSON."}).waitFor();
     assert.deepEqual(writes,[]);
     await field(rule(1),"Default value").fill("Specific mode");
+    await auditExpandedLayout(page, "Content type nested conditional rules");
     await byButton(page,"Save schema").click();
     await page.getByRole("status").filter({hasText:"Schema updated."}).waitFor();
     assert.deepEqual(writes,['"7"']);

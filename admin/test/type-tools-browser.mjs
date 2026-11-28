@@ -1,3 +1,4 @@
+import {auditExpandedLayout} from "./expanded-layout.mjs";
 import assert from "node:assert/strict";
 import "./conditional-field-defaults-browser.mjs";
 import {fileURLToPath} from "node:url";
@@ -129,6 +130,7 @@ test("type registration and schema review preserve form state across language sw
     await text("Можна оновити активну схему.").waitFor();
     await field("Мова інтерфейсу").selectOption("en");
     assert.equal(requests.length,2);
+    await auditExpandedLayout(page, "Content type import preview");
     await button("Apply reviewed schema").click();
     await text("This version has changed. Reload it before saving again.").waitFor();
     const conflicts = page.getByRole("list",{name:"Import conflicts",exact:true});

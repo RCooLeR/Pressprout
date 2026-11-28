@@ -7,6 +7,7 @@ export const depthProblem = `The formatting would exceed ${maxDepth} levels of H
 export type RichHTMLLimitProblem = typeof sizeProblem | typeof nodesProblem | typeof depthProblem;
 
 export const richEditorMessages = {
+  "Paragraph text":"Текст абзацу",
   "Quotation text": "Текст цитати",
   "Rich text": "Форматований текст",
   "Item text": "Текст пункту",

@@ -39,7 +39,7 @@ export function ModuleOverrides({catalog, saved, edits, disabled, change}: {
     <button type="button" onClick={catalog.retry} disabled={disabled}>Retry module fields</button>
   </div>;
   if (!catalog.items.length) return null;
-  return <section aria-labelledby="article-module-overrides">
+  return <section className="ps-metabox ps-calculated-fields" aria-labelledby="article-module-overrides">
     <h2 id="article-module-overrides">Calculated fields</h2>
     <p id="article-module-automatic" className="ps-muted">Leave a field blank to use the automatically calculated value.</p>
     {catalog.items.map(({id, label}) => <label key={id}>{label}

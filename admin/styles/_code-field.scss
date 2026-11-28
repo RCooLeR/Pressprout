@@ -1,0 +1,85 @@
+.ps-source-editor {
+  position: relative;
+  isolation: isolate;
+  border: 1px solid var(--ps-border);
+  border-radius: 8px;
+  background: #18232b;
+  overflow: hidden;
+}
+
+.ps-source-editor pre, .ps-admin .ps-source-editor textarea.ps-code {
+  margin: 0;
+  padding: 1rem;
+  border: 0;
+  border-radius: 0;
+  font: 13px/1.7 Consolas, monospace;
+  letter-spacing: normal;
+  tab-size: 2;
+  white-space: pre;
+  overflow: auto;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 14rem;
+}
+
+.ps-source-editor {
+  pre {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    color: #d8e4e6;
+  }
+}
+
+.ps-admin {
+  .ps-source-editor textarea.ps-code {
+    position: relative;
+    display: block;
+    background: transparent;
+    color: transparent;
+    caret-color: white;
+    resize: vertical;
+    -webkit-text-fill-color: transparent;
+  }
+}
+
+.ps-source-editor {
+  textarea::selection {
+    background: #507b9b80;
+  }
+}
+
+.ps-token-tag {
+  color: #80d5c5;
+}
+
+.ps-token-string {
+  color: #e8c88b;
+}
+
+.ps-token-keyword {
+  color: #b5b0f6;
+}
+
+.ps-source-editor {
+  &:focus-within {
+    outline: 2px solid var(--ps-focus);
+    outline-offset: 2px;
+  }
+}
+
+@media (forced-colors: active) {
+  .ps-source-editor {
+    pre {
+      display: none;
+    }
+  }
+
+  .ps-admin {
+    .ps-source-editor textarea.ps-code {
+      color: CanvasText;
+      -webkit-text-fill-color: CanvasText;
+      caret-color: CanvasText;
+    }
+  }
+}

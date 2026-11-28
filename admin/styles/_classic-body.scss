@@ -1,0 +1,207 @@
+// One writing canvas, compact media/insertion controls, and explicit code editing.
+.ps-article-editor {
+  .ps-body-controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: .5rem 1rem;
+    margin-bottom: .5rem;
+  }
+
+  .ps-body-insert-controls,
+  .ps-body-view-controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .35rem;
+  }
+
+  .ps-body-view-controls {
+    margin-inline-start: auto;
+    font-size: .75rem;
+
+    button {
+      font-size: inherit;
+      padding: .25rem .45rem;
+    }
+  }
+
+  .ps-insert-menu {
+    position: relative;
+
+    summary {
+      cursor: pointer;
+      list-style: none;
+      color: var(--ps-ink);
+      background: var(--ps-paper);
+      border: 1px solid var(--ps-border);
+      padding: .35rem .65rem;
+
+      &:hover {
+        color: var(--ps-ink);
+        background: var(--ps-soft);
+      }
+    }
+
+    &[open] > summary {
+      background: var(--ps-soft);
+    }
+
+    .ps-block-inserter {
+      position: absolute;
+      inset-inline-start: 0;
+      top: 100%;
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      flex-wrap: nowrap;
+      align-items: stretch;
+      gap: .15rem;
+      width: max-content;
+      max-width: min(18rem, 75vw);
+      margin: .25rem 0 0;
+      padding: .4rem;
+      border: 1px solid var(--ps-border);
+      border-radius: .35rem;
+      background: var(--ps-paper);
+      box-shadow: 0 .5rem 1.5rem rgb(0 0 0 / 12%);
+
+      button {
+        text-align: start;
+        background: transparent;
+        color: var(--ps-ink);
+        border: 0;
+        font-size: .85rem;
+        font-weight: 500;
+        padding: .45rem .65rem;
+
+        &:hover {
+          background: var(--ps-soft);
+        }
+      }
+    }
+  }
+
+  .ps-body-excerpt {
+    margin-top: 1rem;
+    border: 1px solid var(--ps-border);
+    border-radius: .35rem;
+    padding: .75rem 1rem;
+
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+      font-size: .85rem;
+    }
+
+    textarea {
+      margin-top: .75rem;
+    }
+  }
+}
+
+.ps-classic-body {
+  min-width: 0;
+
+  .ps-classic-tabs {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: .15rem;
+    margin-bottom: -.0625rem;
+    position: relative;
+    z-index: 1;
+
+    button {
+      border: 1px solid var(--ps-border);
+      border-bottom: 0;
+      border-radius: .3rem .3rem 0 0;
+      background: var(--ps-wash);
+      color: var(--ps-muted);
+      font-size: .8rem;
+      padding: .4rem .85rem;
+
+      &[aria-pressed=true] {
+        background: var(--ps-paper);
+        color: var(--ps-ink);
+      }
+    }
+  }
+
+  .rich-editor {
+    border-radius: .3rem 0 0 0;
+  }
+
+  .rich-editor-toolbar {
+    position: static;
+    margin-top: 0;
+    border-radius: 0;
+    padding: .25rem .4rem;
+    gap: .15rem;
+
+    label {
+      margin: 0;
+    }
+
+    select {
+      width: auto;
+      max-width: 12rem;
+      font-size: .8rem;
+      padding-block: .25rem;
+    }
+  }
+
+  .ps-compact-structure {
+    align-items: center;
+
+    .ps-text-style {
+      display: inline-flex;
+      flex: 0 1 auto;
+      flex-direction: row;
+      align-items: center;
+      min-width: 0;
+      margin: 0 .3rem 0 0;
+
+      select {
+        width: 8rem;
+        min-width: 0;
+        min-height: 2rem;
+        padding: .2rem .4rem;
+      }
+    }
+
+    .ps-format-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 2rem;
+      width: 2rem;
+      padding: .2rem;
+      line-height: 1;
+    }
+  }
+
+  .rich-editor-input,
+  .rich-editor-preview,
+  .ps-source-editor textarea.ps-code {
+    min-height: clamp(16rem, 30vh, 24rem);
+    padding: 1.5rem;
+    font-size: 1.05rem;
+    line-height: 1.8;
+  }
+
+  .rich-editor-input {
+    border-radius: 0;
+  }
+
+  .ps-classic-status {
+    padding: .5rem .75rem;
+    border: 1px solid var(--ps-border);
+    border-top: 0;
+    border-radius: 0 0 .3rem .3rem;
+    background: var(--ps-wash);
+    color: var(--ps-muted);
+    font-size: .75rem;
+  }
+}

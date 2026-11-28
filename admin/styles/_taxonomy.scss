@@ -1,0 +1,387 @@
+// Taxonomy management and article term selection.
+
+.ps-taxonomy-layout {
+  align-items: start;
+  margin-top: .5rem;
+  margin-inline: 0;
+  &>section {
+    min-width: 0;
+  }
+}
+
+@media(min-width: 992px) {
+  .ps-taxonomy-layout > .ps-taxonomy-editor {
+    flex: 0 0 24rem;
+    width: 24rem;
+  }
+  .ps-taxonomy-layout > .ps-taxonomy-library {
+    flex: 1;
+    width: auto;
+  }
+}
+
+.ps-taxonomy-editor h2, .ps-taxonomy-library h2 {
+  font-size: 1.1rem;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.ps-taxonomy-editor {
+  &>form .ps-form-row {
+    display: flex;
+    flex-flow: column nowrap;
+    align-items: stretch;
+    gap: 1rem;
+  }
+  &>form .ps-form-row>* {
+    flex: 0 1 auto;
+  }
+  &>form fieldset {
+    border: 0;
+    padding: 0;
+    margin: 0;
+  }
+  &>form legend {
+    font-size: .875rem;
+    color: var(--ps-muted);
+    margin-bottom: 1rem;
+  }
+}
+
+.ps-taxonomy-editor label, .ps-taxonomy-library label {
+  font-size: .875rem;
+  font-weight: 550;
+}
+
+.ps-taxonomy-editor input, .ps-taxonomy-editor select {
+  font-weight: 400;
+}
+
+.ps-taxonomy-editor {
+  .ps-term-details {
+    border-top: 1px solid var(--ps-border);
+    padding-top: 1.25rem;
+    margin-top: 1.5rem;
+  }
+}
+
+.ps-term-details {
+  h3 {
+    font-size: 1rem;
+    margin: 0 0 .65rem;
+  }
+  h4 {
+    font-size: .875rem;
+  }
+}
+
+.ps-term-details p, .ps-term-details li {
+  font-size: .875rem;
+  overflow-wrap: anywhere;
+}
+
+.ps-taxonomy {
+  .ps-taxonomy-library form {
+    margin-top: 1rem;
+  }
+}
+
+.ps-taxonomy-locale {
+  flex-wrap: wrap;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  label {
+    flex: 1;
+    min-width: 0;
+  }
+  button {
+    white-space: nowrap;
+  }
+}
+
+.ps-taxonomy {
+  .ps-taxonomy-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin: 1rem 0;
+    align-items: end;
+  }
+}
+
+.ps-taxonomy-filters {
+  label {
+    flex: 1 1 10rem;
+  }
+  label:first-child {
+    flex-grow: 2;
+  }
+}
+
+.ps-taxonomy-locale label, .ps-taxonomy-filters label, .ps-taxonomy-picker>label, .ps-term-create>label {
+  display: flex;
+  flex-direction: column;
+  gap: .4rem;
+  min-width: 0;
+}
+
+.ps-taxonomy-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: center;
+  h2 {
+    margin: 0;
+  }
+}
+
+.ps-term-count, .ps-term-kind {
+  background: var(--ps-state);
+  color: var(--ps-muted);
+  font-weight: 500;
+  padding: .3rem .65rem;
+  font-size: .75rem;
+  white-space: nowrap;
+}
+
+.ps-term-list {
+  list-style: none;
+  margin: 1rem 0;
+  padding: 0;
+  border-top: 1px solid var(--ps-border);
+  li {
+    padding: 0;
+    background: transparent;
+    border-color: var(--ps-border);
+  }
+  button {
+    display: flex;
+    width: 100%;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    text-align: start;
+    padding: 1rem .75rem;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    color: inherit;
+  }
+}
+
+.ps-term-list button:hover, .ps-term-list button[aria-current=true] {
+  background: var(--ps-soft);
+}
+
+.ps-term-list {
+  button>span:first-child {
+    min-width: 0;
+  }
+}
+
+.ps-term-list strong, .ps-term-list small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.ps-term-list {
+  small {
+    margin-top: .3rem;
+    color: var(--ps-muted);
+  }
+}
+
+.ps-taxonomy-empty {
+  padding: 1.5rem 0;
+  margin: 1rem 0;
+  line-height: 1.6;
+  color: var(--ps-muted);
+  h3 {
+    font-size: 1rem;
+    color: var(--ps-ink);
+  }
+}
+
+.ps-taxonomy-selector {
+  border: 1px solid var(--ps-border);
+  border-radius: .65rem;
+  padding: 1rem;
+  summary {
+    cursor: pointer;
+    font-weight: 650;
+  }
+}
+
+.ps-taxonomy-picker {
+  display: flex;
+  flex-direction: column;
+  gap: .85rem;
+  padding-top: .5rem;
+  fieldset {
+    min-width: 0;
+  }
+}
+
+.ps-taxonomy-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem 1rem;
+  max-height: 16rem;
+  overflow: auto;
+  label {
+    flex: 1 1 10rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    align-items: start;
+  }
+  input[type=checkbox] {
+    flex-shrink: 0;
+  }
+}
+
+.ps-term-chips {
+  display: flex;
+  gap: .5rem;
+  flex-wrap: wrap;
+  button {
+    display: flex;
+    gap: .65rem;
+    align-items: center;
+    border-radius: 999px;
+    padding: .3rem .7rem;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+}
+
+.ps-term-create {
+  display: flex;
+  flex-direction: column;
+  gap: .75rem;
+}
+
+.ps-taxonomy dd, .ps-taxonomy a {
+  overflow-wrap: anywhere;
+}
+
+@media(min-width: 992px) {
+  .ps-taxonomy-editor {
+    padding-inline-end: 2rem;
+  }
+
+  .ps-taxonomy-library {
+    border-inline-start: 1px solid var(--ps-border);
+    padding-inline-start: 2rem;
+  }
+}
+
+@media(max-width: 991px) {
+  .ps-taxonomy-library {
+    border-top: 1px solid var(--ps-border);
+    padding-top: 1.5rem;
+  }
+}
+
+@media(max-width: 575px) {
+  .ps-taxonomy-filters {
+    label {
+      flex-basis: 100%;
+    }
+  }
+
+  .ps-taxonomy-options {
+    label {
+      flex-basis: 100%;
+    }
+  }
+
+  .ps-term-list {
+    button {
+      padding: .8rem .25rem;
+      gap: .5rem;
+    }
+  }
+
+  .ps-taxonomy-locale {
+    label {
+      flex-basis: 100%;
+    }
+  }
+
+  .ps-term-create {
+    .ps-actions {
+      display: flex;
+      flex-wrap: wrap;
+    }
+    .ps-actions button {
+      flex: 1;
+    }
+  }
+}
+
+// Each article taxonomy is an independent sidebar metabox.
+.ps-article-taxonomies {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.ps-admin .ps-document-sidebar .ps-taxonomy-selector {
+  padding: 0;
+  border: 1px solid var(--ps-border);
+  border-radius: .25rem;
+  background: var(--ps-paper);
+  > summary {
+    padding: .65rem .85rem;
+    font-size: .875rem;
+    border-bottom: 1px solid transparent;
+  }
+  &[open] > summary { border-bottom-color: var(--ps-border); }
+  .ps-taxonomy-picker { padding: .85rem; gap: .65rem; }
+  .ps-taxonomy-options { flex-direction: column; flex-wrap: nowrap; gap: .45rem; }
+  .ps-taxonomy-options label { flex: none; }
+  .ps-taxonomy-options input { margin-top: .2rem; }
+  .ps-taxonomy-picker fieldset { padding: 0; margin: 0; border: 0; }
+  .ps-taxonomy-picker p { margin: 0; font-size: .8rem; }
+  .ps-add-category { padding: 0; border: 0; background: transparent; color: var(--ps-green); text-align: start; }
+}
+.ps-tag-entry { display: flex; align-items: end; flex-wrap: wrap; gap: .5rem; }
+.ps-tag-entry label { flex: 1 1 8rem; min-width: 0; }
+.ps-tag-entry button { flex-shrink: 0; }
+.ps-tag-suggestions { list-style: none; display: flex; flex-wrap: wrap; gap: .35rem; margin: 0; padding: 0; }
+.ps-tag-suggestions button { padding: .2rem .4rem; font-size: .8rem; }
+.ps-taxonomy-tag .ps-term-chips { gap: .4rem; }
+.ps-taxonomy-tag .ps-term-chips button { padding: .15rem .4rem; border: 0; border-radius: 0; background: transparent; color: var(--ps-ink); font-size: .8rem; }
+.ps-taxonomy-tag .ps-term-chips button span { color: var(--ps-muted); }
+
+// Compact article sidebar controls retain the same grouping when stacked.
+.ps-admin .ps-document-sidebar .ps-taxonomy-selector {
+  .ps-taxonomy-options { padding: .6rem; border: 1px solid var(--ps-border); background: var(--ps-soft); }
+  .ps-taxonomy-options:empty { display: none; }
+  .ps-term-create { border-top: 1px solid var(--ps-border); padding-top: .75rem; }
+  .ps-term-create legend { float: none; width: auto; font-size: .8rem; margin-bottom: .5rem; }
+  .ps-tag-entry { flex-wrap: nowrap; align-items: end; }
+  .ps-tag-entry input { width: 100%; min-width: 0; }
+  .ps-tag-entry button { padding-inline: .55rem; }
+  .ps-term-chips { padding-top: .6rem; border-top: 1px solid var(--ps-border); }
+  .ps-term-chips button { text-align: start; }
+  .ps-tag-suggestions { max-height: 12rem; overflow-y: auto; padding: .5rem; background: var(--ps-soft); border: 1px solid var(--ps-border); }
+  .ps-tag-suggestions li { min-width: 0; max-width: 100%; }
+  .ps-tag-suggestions button { max-width: 100%; overflow-wrap: anywhere; text-align: start; }
+}
+.ps-admin .ps-featured-box .ps-reference-picker {
+  display: flex; flex-direction: column; gap: .65rem; min-width: 0;
+  .ps-reference-selection { margin: 0; overflow-wrap: anywhere; font-size: .8rem; line-height: 1.5; }
+  .ps-reference-actions { display: flex; flex-wrap: wrap; gap: .4rem; }
+  .ps-reference-actions:empty { display: none; }
+  .ps-reference-actions button { font-size: .8rem; padding: .35rem .55rem; }
+  .ps-reference-search { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding-top: .65rem; border-top: 1px solid var(--ps-border); }
+  .ps-reference-search > label,.ps-reference-search > input,.ps-reference-search > p,.ps-reference-results { flex: 0 0 100%; min-width: 0; max-width: 100%; margin: 0; }
+  .ps-reference-search > label { font-size: .8rem; }
+  .ps-reference-results { list-style: none; padding: 0; max-height: 16rem; overflow-y: auto; }
+  .ps-reference-results li+li { border-top: 1px solid var(--ps-border); }
+  .ps-reference-results button { width: 100%; text-align: start; overflow-wrap: anywhere; font-size: .8rem; background: var(--ps-soft); border: 0; border-radius: 0; padding: .6rem; }
+  .ps-media-preview { min-width: 0; margin: 0; }
+  .ps-media-preview img { display: block; width: 100%; max-height: 13rem; object-fit: contain; }
+  .ps-media-preview figure { margin: 0; }
+}

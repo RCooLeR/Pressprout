@@ -98,14 +98,13 @@ export function Themes({onBusy,siteID}: {onBusy: (busy: boolean) => void; siteID
       <h2 id="theme-selection-heading">{t("Theme selection")}</h2>
       {!selection && !readProblem && <p role="status">{t("Loading the theme selection…")}</p>}
       {readProblem && <p role="alert">{t("Could not load the theme selection.")} <span lang="en">{readProblem}</span></p>}
-      {selection && <dl>
-        <dt>{t("Active release")}</dt>
-        <dd>{selection.active ? <ThemeReleaseIdentity release={selection.active}/> : t("Default theme")}</dd>
-        <dt>{t("Previous release")}</dt>
-        <dd>{selection.previous ? <ThemeReleaseIdentity release={selection.previous}/> : t(canRollback ? "Default theme" : "No release selected")}</dd>
-        <dt>{t("Selection generation")}</dt>
-        <dd><code>{String(selection.generation)}</code></dd>
-        {selection.actor_id && <><dt>{t("Changed by")}</dt><dd><code>{selection.actor_id}</code></dd></>}
+      {selection && <dl className="ps-facts">
+        <div><dt>{t("Active release")}</dt>
+          <dd>{selection.active ? <ThemeReleaseIdentity release={selection.active}/> : t("Default theme")}</dd></div>
+        <div><dt>{t("Previous release")}</dt>
+          <dd>{selection.previous ? <ThemeReleaseIdentity release={selection.previous}/> : t(canRollback ? "Default theme" : "No release selected")}</dd></div>
+        <div><dt>{t("Selection generation")}</dt><dd><code>{String(selection.generation)}</code></dd></div>
+        {selection.actor_id && <div><dt>{t("Changed by")}</dt><dd><code>{selection.actor_id}</code></dd></div>}
       </dl>}
       <div className="ps-actions">
         <button type="button" disabled={disabled || (!selection && !readProblem)} onClick={() => {

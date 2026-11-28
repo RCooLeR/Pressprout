@@ -180,33 +180,33 @@ function TraceDetails({trace}: {trace: Trace}) {
   const assistant = useAssistantTraceLabel(trace);
   const module = useModuleTraceLabel(trace);
   return <>
-    <dl><dt>Route fingerprint</dt><dd><code>{trace.route_fingerprint}</code></dd>
-      <dt>{assistant?.outcomeLabel ?? module?.outcomeLabel ?? "Outcome"}</dt><dd>{assistant?.outcome ?? module?.outcome ?? trace.outcome}</dd>
-      {trace.template && <><dt>Template</dt><dd><code>{trace.template_source || trace.template}</code></dd></>}
+    <dl><div><dt>Route fingerprint</dt><dd><code>{trace.route_fingerprint}</code></dd></div>
+      <div><dt>{assistant?.outcomeLabel ?? module?.outcomeLabel ?? "Outcome"}</dt><dd>{assistant?.outcome ?? module?.outcome ?? trace.outcome}</dd></div>
+      {trace.template && <><div><dt>Template</dt><dd><code>{trace.template_source || trace.template}</code></dd></div></>}
       {trace.template_lookup && <>
-        <dt>Template candidates in lookup order</dt><dd><ol>{trace.template_lookup.candidates.map(name =>
-          <li key={name}><code>{name}</code></li>)}</ol></dd>
-        {!!trace.template_lookup.packages?.length && <><dt>Theme inheritance, child first</dt>
-          <dd><ol>{trace.template_lookup.packages.map(name => <li key={name}><code>{name}</code></li>)}</ol></dd></>}
-        {!!trace.template_lookup.dependencies?.length && <><dt>Shared templates referenced by this entry</dt>
-          <dd><ul>{trace.template_lookup.dependencies.map(name => <li key={name}><code>{name}</code></li>)}</ul></dd></>}
-        {trace.template_lookup.locale && <><dt>Page locale</dt><dd>{trace.template_lookup.locale}</dd></>}
-        {!!trace.template_lookup.catalogs?.length && <><dt>Message catalog fallback order</dt>
-          <dd><ol>{trace.template_lookup.catalogs.map(locale => <li key={locale}><code>{locale}</code></li>)}</ol></dd></>}
+        <div><dt>Template candidates in lookup order</dt><dd><ol>{trace.template_lookup.candidates.map(name =>
+          <li key={name}><code>{name}</code></li>)}</ol></dd></div>
+        {!!trace.template_lookup.packages?.length && <><div><dt>Theme inheritance, child first</dt>
+          <dd><ol>{trace.template_lookup.packages.map(name => <li key={name}><code>{name}</code></li>)}</ol></dd></div></>}
+        {!!trace.template_lookup.dependencies?.length && <><div><dt>Shared templates referenced by this entry</dt>
+          <dd><ul>{trace.template_lookup.dependencies.map(name => <li key={name}><code>{name}</code></li>)}</ul></dd></div></>}
+        {trace.template_lookup.locale && <><div><dt>Page locale</dt><dd>{trace.template_lookup.locale}</dd></div></>}
+        {!!trace.template_lookup.catalogs?.length && <><div><dt>Message catalog fallback order</dt>
+          <dd><ol>{trace.template_lookup.catalogs.map(locale => <li key={locale}><code>{locale}</code></li>)}</ol></dd></div></>}
       </>}
       {trace.template && !trace.template_lookup && (trace.cache === "hit" || trace.cache === "coalesced") &&
-        <><dt>Template execution</dt><dd>This request reused rendered HTML.</dd></>}
-      {!!trace.revision && <><dt>Revision</dt><dd>{trace.revision}</dd></>}
-      {!!trace.omitted_module_blocks && <><dt>Module blocks omitted</dt><dd>{trace.omitted_module_blocks}</dd></>}
-      {!!trace.publication_generation && <><dt>Publication generation</dt><dd>{trace.publication_generation}</dd></>}
-      {trace.publication_event_id && <><dt>Publication event</dt><dd><PublicationEventLink id={trace.publication_event_id}/></dd></>}
-      {!!trace.module_projection_generation && <><dt>Module projection generation</dt><dd>{String(trace.module_projection_generation)}</dd></>}
-      {!!trace.theme_generation && <><dt>Theme generation</dt><dd>{trace.theme_generation}</dd></>}
+        <><div><dt>Template execution</dt><dd>This request reused rendered HTML.</dd></div></>}
+      {!!trace.revision && <><div><dt>Revision</dt><dd>{trace.revision}</dd></div></>}
+      {!!trace.omitted_module_blocks && <><div><dt>Module blocks omitted</dt><dd>{trace.omitted_module_blocks}</dd></div></>}
+      {!!trace.publication_generation && <><div><dt>Publication generation</dt><dd>{trace.publication_generation}</dd></div></>}
+      {trace.publication_event_id && <><div><dt>Publication event</dt><dd><PublicationEventLink id={trace.publication_event_id}/></dd></div></>}
+      {!!trace.module_projection_generation && <><div><dt>Module projection generation</dt><dd>{String(trace.module_projection_generation)}</dd></div></>}
+      {!!trace.theme_generation && <><div><dt>Theme generation</dt><dd>{trace.theme_generation}</dd></div></>}
       {trace.navigation_key && trace.navigation_generation !== undefined && <>
-        <dt>Navigation menu</dt><dd><code>{trace.navigation_key}</code></dd>
-        <dt>Navigation generation</dt><dd>{String(trace.navigation_generation)}</dd>
+        <div><dt>Navigation menu</dt><dd><code>{trace.navigation_key}</code></dd></div>
+        <div><dt>Navigation generation</dt><dd>{String(trace.navigation_generation)}</dd></div>
       </>}
-      {!!trace.render_us && <><dt>Render time</dt><dd>{duration(trace.render_us)}</dd></>}
+      {!!trace.render_us && <><div><dt>Render time</dt><dd>{duration(trace.render_us)}</dd></div></>}
     </dl>
     <p><a href={`/api/v1/diagnostics/${encodeURIComponent(trace.id)}`}>Open trace JSON</a></p>
     <ProviderHTTPDetails trace={trace}/>
@@ -323,8 +323,13 @@ function TraceSamples() {
 export function Diagnostics() {
   const [refresh, setRefresh] = useState(0);
   return <main id="main" className="ps-main ps-types">
-    <div className="ps-section-heading"><h1>Request diagnostics</h1><button type="button" onClick={() => setRefresh(n => n+1)}>Refresh</button></div>
+    <h1>Request diagnostics</h1>
     <PublicationEvents/>
-    <TraceSamples key={refresh}/>
+    <section className="ps-panel" aria-labelledby="request-traces-heading">
+      <div className="ps-context-heading"><h2 id="request-traces-heading">Request traces</h2>
+        <button type="button" onClick={() => setRefresh(n => n+1)}>Refresh</button>
+      </div>
+      <TraceSamples key={refresh}/>
+    </section>
   </main>;
 }
