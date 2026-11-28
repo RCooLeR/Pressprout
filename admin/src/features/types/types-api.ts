@@ -1,7 +1,7 @@
 // Requests of the Content types feature: type settings, type schemas and the field groups of the
 // other locations (options pages, taxonomy terms, user profiles).
 import {api} from "../../api";
-import type {ContentType, Definition, Field, TypeSchema, TypeSettings} from "../../api";
+import type {ContentType, Definition, Field, SchemaFieldGroup, TypeSchema, TypeSettings} from "../../api";
 
 export type {TypeSettings};
 
@@ -28,6 +28,8 @@ export interface LoadedGroup extends GroupRef {
   fields: Field[];
   /** The full type definition, for type groups. */
   definition?: Definition;
+  /** A content type's edit screen boxes (its schema's field groups); empty means one box. */
+  groups?: SchemaFieldGroup[];
   fieldAccess?: TypeSchema["field_access"];
 }
 
@@ -53,7 +55,7 @@ export function readTypeSchema(typeID: string, signal?: AbortSignal) {
 
 export function groupFromSchema(schema: TypeSchema): LoadedGroup {
   return {location: "type", key: schema.definition.type_id, title: schema.definition.label, version: schema.version,
-    fields: schema.definition.fields ?? [], definition: schema.definition, fieldAccess: schema.field_access};
+    fields: schema.definition.fields ?? [], definition: schema.definition, fieldAccess: schema.field_access, groups: schema.definition.groups ?? []};
 }
 
 export async function readGroup(ref: GroupRef, signal?: AbortSignal): Promise<LoadedGroup> {
@@ -63,10 +65,11 @@ export async function readGroup(ref: GroupRef, signal?: AbortSignal): Promise<Lo
 }
 
 /** Saves a group; version 0 creates a group outside a content type. */
-export async function saveGroup(group: LoadedGroup, title: string, fields: Field[]): Promise<LoadedGroup> {
+export async function saveGroup(group: LoadedGroup, title: string, fields: Field[], groups?: SchemaFieldGroup[]): Promise<LoadedGroup> {
   if (group.location === "type") {
     if (!group.definition) throw new Error("A content type schema needs its definition.");
-    return groupFromSchema(await api<TypeSchema>(`/types/${encodeURIComponent(group.key)}`, "PUT", {...group.definition, fields}, group.version));
+    return groupFromSchema(await api<TypeSchema>(`/types/${encodeURIComponent(group.key)}`, "PUT",
+      {...group.definition, fields, groups: groups?.length ? groups : undefined}, group.version));
   }
   const document = await api<FieldGroupDocument>(`/field-groups/${group.location}/${encodeURIComponent(group.key)}`, "PUT",
     {title, fields}, group.version);

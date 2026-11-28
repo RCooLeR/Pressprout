@@ -2376,6 +2376,21 @@
         }
       }
     },
+    "/media/versions/{id}/thumbnail": {
+      "get": {
+        "operationId": "getMediaPickerThumbnail",
+        "summary": "Read the approved thumbnail of a version for media pickers",
+        "description": "Returns the version's approved public featured rendition, else its inline rendition, as a JPEG. Draft readers see only versions shared with editors; site operators see any approved rendition. The private original is never returned. Picker listings report which versions have one (featured_rendition, inline_rendition).",
+        "parameters": [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],
+        "responses": {
+          "200":{"description":"Private, non-cacheable JPEG rendition.","content":{"image/jpeg":{"schema":{"type":"string","format":"binary"}}}},
+          "403":{"$ref":"#/components/responses/Problem"},
+          "404":{"$ref":"#/components/responses/Problem"},
+          "503":{"$ref":"#/components/responses/Problem"},
+          "default":{"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
     "/media/versions/{id}/preview": {
       "get": {
         "operationId": "previewPrivateMediaVersion",
@@ -4045,6 +4060,29 @@
         "parameters": [{"$ref":"#/components/parameters/origin"}],
         "responses": {
           "200":{"description":"The number of live sessions ended; this session stays.","content":{"application/json":{"schema":{"type":"object","required":["ended"],"properties":{"ended":{"type":"integer","format":"int64","minimum":0}}}}}},
+          "default":{"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/session/preferences/editor": {
+      "get": {
+        "operationId": "getEditorPreferences",
+        "summary": "Read the current account's edit screen layout and editor choices",
+        "description": "Every desk account has its own document; version 0 means none was saved and every value is the default.",
+        "responses": {
+          "200":{"description":"Editor preferences","headers":{"ETag":{"schema":{"type":"string"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/EditorPreferencesStatus"}}}},
+          "default":{"$ref":"#/components/responses/Problem"}
+        }
+      },
+      "put": {
+        "operationId": "setEditorPreferences",
+        "summary": "Replace the current account's edit screen layout and editor choices",
+        "description": "Requires the configured admin Origin. Saving an identical document keeps the version. A stale If-Match returns 412 with the current ETag.",
+        "parameters": [{"$ref":"#/components/parameters/origin"},
+          {"name":"If-Match","in":"header","required":true,"schema":{"type":"string"},"description":"Strong quoted preferences version, quoted zero before the first save."}],
+        "requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/EditorPreferences"}}}},
+        "responses": {
+          "200":{"description":"Saved editor preferences","headers":{"ETag":{"schema":{"type":"string"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/EditorPreferencesStatus"}}}},
           "default":{"$ref":"#/components/responses/Problem"}
         }
       }
@@ -6417,6 +6455,16 @@
             "type": "boolean",
             "default": false,
             "description": "Include this public plain-text field in reader search when its flexible-content row is placed in a published article. Both the retained revision schema and the active schema must allow it. The field and its ancestors must meet the public row-search policy."
+          },
+          "instructions": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Help text the editor shows under the field. Line breaks and tabs are allowed, other control characters are not. Presentation only: changing it never affects stored values."
+          },
+          "group": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+            "description": "Content type schemas only: the key of the field group (edit screen box) a top-level field appears in. Absent means the first group. Sub-fields follow their parent."
           }
         },
         "required": [
@@ -6594,6 +6642,12 @@
             "items": {
               "$ref": "#/components/schemas/Field"
             }
+          },
+          "groups": {
+            "type": "array",
+            "maxItems": 64,
+            "items": {"$ref": "#/components/schemas/FieldGroup"},
+            "description": "Edit screen boxes of the type's fields, like ACF field groups. Absent shows every field in one box. Part of the schema version; groups never change stored values."
           }
         },
         "required": [
@@ -6603,6 +6657,57 @@
           "key",
           "label"
         ]
+      },
+      "FieldGroup": {
+        "type": "object",
+        "required": ["key"],
+        "properties": {
+          "key": {"type": "string", "pattern": "^[a-z][a-z0-9_-]{0,63}$", "description": "Unique within the schema; top-level fields name it in group."},
+          "title": {"type": "string", "maxLength": 160, "description": "The box title; empty shows the desk's default title."},
+          "description": {"type": "string", "maxLength": 1000, "description": "A note for other operators, shown in the builder only."},
+          "position": {"enum": ["normal", "after_title", "side"], "default": "normal", "description": "Under the body editor, between the title and the body editor, or in the sidebar."},
+          "order": {"type": "integer", "minimum": -10000, "maximum": 10000, "default": 0, "description": "Lower first within a position; ties keep the declared order."},
+          "collapsed": {"type": "boolean", "default": false, "description": "The box starts closed until the reader opens it."},
+          "style": {"enum": ["boxed", "seamless"], "default": "boxed", "description": "Seamless draws the fields without the box frame."},
+          "label_placement": {"enum": ["top", "left"], "default": "top", "description": "Labels above or beside their controls."}
+        }
+      },
+      "EditorPreferences": {
+        "type": "object",
+        "properties": {
+          "boxes": {
+            "type": "object",
+            "maxProperties": 256,
+            "description": "Box layouts keyed by content type ID; default applies to types without their own.",
+            "propertyNames": {"anyOf": [{"const": "default"}, {"format": "uuid"}]},
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "order": {"type": "array", "maxItems": 128, "items": {"type": "string", "pattern": "^[a-z0-9][a-z0-9:_-]{0,127}$"}},
+                "collapsed": {"type": "array", "maxItems": 128, "items": {"type": "string", "pattern": "^[a-z0-9][a-z0-9:_-]{0,127}$"}},
+                "opened": {"type": "array", "maxItems": 128, "items": {"type": "string", "pattern": "^[a-z0-9][a-z0-9:_-]{0,127}$"}, "description": "Boxes that start collapsed which the reader opened."},
+                "hidden": {"type": "array", "maxItems": 128, "items": {"type": "string", "pattern": "^[a-z0-9][a-z0-9:_-]{0,127}$"}}
+              }
+            }
+          },
+          "editors": {
+            "type": "array",
+            "maxItems": 200,
+            "description": "The editor the account last switched each article to, newest first.",
+            "items": {"type": "object", "required": ["content_id", "editor"], "properties": {
+              "content_id": {"type": "string", "format": "uuid"},
+              "editor": {"enum": ["classic", "block"]}
+            }}
+          }
+        }
+      },
+      "EditorPreferencesStatus": {
+        "type": "object",
+        "required": ["version", "preferences"],
+        "properties": {
+          "version": {"type": "integer", "format": "int64", "minimum": 0, "description": "Zero until the preferences are first saved."},
+          "preferences": {"$ref": "#/components/schemas/EditorPreferences"}
+        }
       },
       "Schema": {
         "type": "object",

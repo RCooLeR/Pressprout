@@ -28,10 +28,20 @@ func (s *Store) UpdateTypeSchema(ctx context.Context, def TypeDefinition, expect
 	if def.TypeID == uuid.Nil || def.SiteID == uuid.Nil || expected < 1 || expected == math.MaxInt64 {
 		return 0, ErrInvalid
 	}
-	if def.TypeID == SectionTypeID(def.SiteID) && len(def.Fields) != 0 {
+	if def.TypeID == SectionTypeID(def.SiteID) && (len(def.Fields) != 0 || len(def.Groups) != 0) {
 		return 0, fmt.Errorf("%w: reusable sections have a body-only schema", ErrInvalid)
 	}
 	if err := validateFields(def.Fields); err != nil {
+		return 0, err
+	}
+	if len(def.Groups) == 0 {
+		def.Groups = nil
+	}
+	if err := ValidateFieldGroups(def.Groups, def.Fields); err != nil {
+		return 0, err
+	}
+	groups, err := encodeFieldGroups(def.Groups)
+	if err != nil {
 		return 0, err
 	}
 	raw, err := json.Marshal(def.Fields)
@@ -49,7 +59,7 @@ func (s *Store) UpdateTypeSchema(ctx context.Context, def TypeDefinition, expect
 		var point string
 		err := s.runWrite(ctx, func(tx *sql.Tx) error {
 			var err error
-			version, point, err = s.advanceTypeSchema(ctx, tx, def, expected, raw)
+			version, point, err = s.advanceTypeSchema(ctx, tx, def, expected, raw, groups)
 			return err
 		})
 		if err != nil {
@@ -66,7 +76,7 @@ func (s *Store) UpdateTypeSchema(ctx context.Context, def TypeDefinition, expect
 	}
 }
 
-func (s *Store) advanceTypeSchema(ctx context.Context, tx *sql.Tx, def TypeDefinition, expected int64, raw []byte) (int64, string, error) {
+func (s *Store) advanceTypeSchema(ctx context.Context, tx *sql.Tx, def TypeDefinition, expected int64, raw []byte, groups any) (int64, string, error) {
 	// Acquire the type lock before reading the journal or touching projections.
 	// Publishers take it in shared mode before locking individual items.
 	var active int64
@@ -90,11 +100,11 @@ func (s *Store) advanceTypeSchema(ctx context.Context, tx *sql.Tx, def TypeDefin
 		if job.base != expected {
 			return 0, "", fmt.Errorf("%w: schema update from version %d to %d is in progress", ErrConflict, job.base, job.target)
 		}
-		target, err := s.retainedSchema(ctx, tx, def.TypeID, job.target)
+		target, targetGroups, err := s.retainedTypeSchema(ctx, tx, def.TypeID, job.target)
 		if err != nil {
 			return 0, "", err
 		}
-		if !slices.Equal(target, def.Fields) {
+		if !sameSchemaDefinition(target, targetGroups, def.Fields, def.Groups) {
 			return 0, "", fmt.Errorf("%w: a different definition is pending for schema version %d", ErrConflict, job.target)
 		}
 		return s.runTypeSchemaBatch(ctx, tx, def, job, target)
@@ -103,11 +113,11 @@ func (s *Store) advanceTypeSchema(ctx context.Context, tx *sql.Tx, def TypeDefin
 		return 0, "", err
 	}
 	if active == expected+1 {
-		target, err := s.retainedSchema(ctx, tx, def.TypeID, expected+1)
+		target, targetGroups, err := s.retainedTypeSchema(ctx, tx, def.TypeID, expected+1)
 		if err != nil {
 			return 0, "", err
 		}
-		if slices.Equal(target, def.Fields) {
+		if sameSchemaDefinition(target, targetGroups, def.Fields, def.Groups) {
 			return active, "", nil
 		}
 	}
@@ -115,18 +125,18 @@ func (s *Store) advanceTypeSchema(ctx context.Context, tx *sql.Tx, def TypeDefin
 		return 0, "", fmt.Errorf("%w: expected type schema version %d, current version is %d", ErrConflict, expected, active)
 	}
 
-	base, err := s.retainedSchema(ctx, tx, def.TypeID, active)
+	base, baseGroups, err := s.retainedTypeSchema(ctx, tx, def.TypeID, active)
 	if err != nil {
 		return 0, "", err
 	}
-	if slices.Equal(base, def.Fields) {
+	if sameSchemaDefinition(base, baseGroups, def.Fields, def.Groups) {
 		return active, "", nil
 	}
 	if err := compatibleSchema(base, def.Fields); err != nil {
 		return 0, "", err
 	}
 	job = typeSchemaUpdate{base: expected, target: expected + 1, phase: "build"}
-	if _, err := tx.ExecContext(ctx, s.bind("INSERT INTO schema_versions(type_id,schema_version,definition) VALUES(?,?,?)"), s.id(def.TypeID), job.target, string(raw)); err != nil {
+	if _, err := tx.ExecContext(ctx, s.bind("INSERT INTO schema_versions(type_id,schema_version,definition,field_groups) VALUES(?,?,?,?)"), s.id(def.TypeID), job.target, string(raw), groups); err != nil {
 		return 0, "", err
 	}
 	if err := s.insertSchemaGalleryFields(ctx, tx, def.TypeID, job.target, def.Fields); err != nil {

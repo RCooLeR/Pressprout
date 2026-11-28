@@ -33,6 +33,8 @@ test("classic editor boxes collapse, reorder and hide, and the sidebar, image an
   const media = {file_id:id(5), version_id:imageID, name:"seed-packet.jpg", bytes:48211, detected_type:"image/jpeg", editorial:true,
     featured_rendition:true, inline_rendition:true};
   const writes = [], termWrites = [], textReads = [], errors = [];
+  // The account's editor preferences live on the server: a versioned document like the real API.
+  let preferences = {version:0, preferences:{}};
   const origin = "http://editor.localhost";
   const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
   try {
@@ -44,6 +46,13 @@ test("classic editor boxes collapse, reorder and hide, and the sidebar, image an
       if (path === "/bundle.js") return route.fulfill({contentType:"text/javascript", body:javascript});
       if (path === "/api/v1/session") return reply({username:"marta", role:"admin", site_id:id(9), user_id:id(8), can_edit:true, can_publish:true,
         can_operate:true, public_origin:"https://garden.example"});
+      if (path === "/api/v1/session/preferences/editor") {
+        if (method === "PUT") {
+          if (request.headers()["if-match"] !== `"${preferences.version}"`) return reply({title:"stale"}, 412);
+          preferences = {version:preferences.version + 1, preferences:request.postDataJSON()};
+        }
+        return reply(preferences);
+      }
       if (path === "/api/v1/types") return reply({items:[type]});
       if (path === `/api/v1/types/${type.type_id}`) return reply({version:1, definition:{...type, namespace:"core", fields:[]}});
       if (path === "/api/v1/content") return reply({items:[article], total:1, page:1});
@@ -97,6 +106,10 @@ test("classic editor boxes collapse, reorder and hide, and the sidebar, image an
     await button("Screen options").click();
     await page.getByRole("checkbox", {name:"Revisions", exact:true}).uncheck();
     assert.equal(await box("Revisions").count(), 0);
+    // The layout is saved for this account and type shortly after the change.
+    for (let attempt = 0; attempt < 50 && !preferences.preferences.boxes?.[type.type_id]?.hidden?.includes("revisions"); attempt++) await page.waitForTimeout(100);
+    assert.deepEqual(preferences.preferences.boxes[type.type_id], {order:["categories", "featured", "tags", "document", "language"],
+      collapsed:["tags"], hidden:["revisions"]});
     await page.reload();
     await page.getByRole("textbox", {name:"Title", exact:true}).waitFor();
     assert.deepEqual((await sidebarOrder()).slice(0, 4), ["Publish", "Categories", "Featured image", "Tags"]);

@@ -257,6 +257,7 @@ export function FieldsEditor({fields, restricted, restrictedStructure, reference
   const {locale: deskLocale} = useDeskLanguage();
   const t = useMessages(fieldMessages);
   const [newReferenceOccurrence, setNewReferenceOccurrence] = useState<{scope: string; id: string}>();
+  const helpBase = useId();
   const values = useMemo(() => parseFieldValues(document), [document]);
   const protectedIDs = useMemo(() => protectedValues(values ?? [], restricted), [values, restricted]);
   const children = useMemo(() => groupValues(values ?? []),[values]);
@@ -410,7 +411,8 @@ export function FieldsEditor({fields, restricted, restrictedStructure, reference
       update(writeJSON([...values.filter(value => !removed.has(value.value_id)),
         {...row, state: "null", reference_value: undefined}], true));
     };
-    return <fieldset key={field.id} className="ps-field">
+    const helpID = field.instructions ? `${helpBase}-${field.id}-${scope.instance ?? "root"}` : undefined;
+    return <fieldset key={field.id} className="ps-field" aria-describedby={helpID}>
       <legend>{label}</legend>
       {restricted.has(field.id) && <p className="ps-muted">{t("Read-only for your role.")}</p>}
       {empty && <p>{label} · {t("Explicitly cleared")}</p>}
@@ -464,6 +466,7 @@ export function FieldsEditor({fields, restricted, restrictedStructure, reference
           ? <button type="button" onClick={() => remove(empty.value_id)}>{fillFieldMessage(t("Remove {label} clear"), {label})}</button>
           : <button type="button" disabled={!rows.length && values.length >= maxFieldValues} onClick={clear}>{fillFieldMessage(t("Clear {label}"), {label})}</button>)}
       </>}
+      {helpID && <p className="ps-field-instructions" id={helpID}>{field.instructions}</p>}
     </fieldset>;
   };
   const renderField = (f: Field, scope: FieldScope, selectedLayoutOnly: boolean): React.ReactNode => {
@@ -511,7 +514,9 @@ export function FieldsEditor({fields, restricted, restrictedStructure, reference
       update(writeJSON([...ordered,...created],true));
     };
     const addLabel = fillFieldMessage(t(f.kind === "container" ? "Add {label} row" : "Add {label}"), {label});
-    return <div className="ps-custom-field" key={f.id}>
+    // Instructions (ACF's help text) show under the field and describe the field's group of controls.
+    const helpID = f.instructions ? `${helpBase}-${f.id}-${scope.instance ?? "root"}` : undefined;
+    return <div className="ps-custom-field" key={f.id} {...(helpID ? {role: "group", "aria-label": label, "aria-describedby": helpID} : {})}>
       {readOnly && <p className="ps-muted">{t("{label} is read-only for your role.", {label})}</p>}
       {rows.map((v,index) => {
         const chosen = rowLayouts.get(v.value_id);
@@ -545,6 +550,7 @@ export function FieldsEditor({fields, restricted, restrictedStructure, reference
       {!fieldDisabled && !selectedLayoutOnly && (f.one_layout
         ? <LayoutChoice field={f} options={layoutOptions} populated={populated} minimum={minimum} canAdd={canAdd} append={add}/>
         : canAdd && <button type="button" onClick={()=>add()}>{f.required && rows.length === 0 ? fillFieldMessage(t("{action} (required)"), {action:addLabel}) : addLabel}</button>)}
+      {helpID && <p className="ps-field-instructions" id={helpID}>{f.instructions}</p>}
     </div>;
   };
   const renderFields = (scope: FieldScope, selectedLayoutOnly = false): React.ReactNode =>

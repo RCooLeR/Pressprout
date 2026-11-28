@@ -46,6 +46,23 @@ func ImportWithMirror(ctx context.Context, dir string, store *storage.Store, sit
 	return registerBlob(ctx, root, store, siteID, fileID, name, file, mirror)
 }
 
+// ImportReplacement stages a new version of an existing library file and registers it with
+// copies of the newest version's library texts, description and rights
+// (storage.RegisterReplacementVersion); the actor authors the copied rights.
+func ImportReplacement(ctx context.Context, dir string, store *storage.Store, siteID, fileID, actorID uuid.UUID, name string, reader io.Reader) (storage.PrivateFileVersion, error) {
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return storage.PrivateFileVersion{}, err
+	}
+	defer root.Close()
+	file, err := stageBlob(ctx, root, "", reader)
+	if err != nil {
+		return storage.PrivateFileVersion{}, err
+	}
+	file.Name, file.FileID = name, fileID
+	return store.RegisterReplacementVersion(ctx, siteID, actorID, file)
+}
+
 func registerBlob(ctx context.Context, root *os.Root, store *storage.Store, siteID, fileID uuid.UUID, name string, file storage.PrivateFileVersion, mirror *S3Mirror) (storage.PrivateFileVersion, error) {
 	if mirror != nil {
 		if err := mirror.upload(ctx, root, siteID, file); err != nil {

@@ -50,7 +50,7 @@ function DetailsPreview({item, label}: {item: LibraryItem; label: string}) {
   const box = useRef<HTMLDivElement>(null);
   const {image, unavailable} = useThumbnail(item.version_id, renditionImageTypes.has(item.detected_type.toLowerCase()), box);
   return <div ref={box} className="ps-media-details-preview">
-    {image && !unavailable ? <figure><img src={image} alt={label}/></figure> : <MediaThumbnail item={item} withPreview={false}/>}
+    {image && !unavailable ? <figure><img src={image} alt={label}/></figure> : <MediaThumbnail item={item} withPreview={false} withRendition={false}/>}
   </div>;
 }
 
@@ -125,7 +125,7 @@ export function AttachmentDetails(props: AttachmentDetailsProps) {
     tooLarge: () => t("This file is larger than the 128 MiB upload limit."),
     errorText: error => errorText(error),
     onUploaded: version => {
-      setNotice(t("Replacement version uploaded."));
+      setNotice(t("Replacement version uploaded with the previous version's texts and rights."));
       setVersions(previous => [{...version, attached: false}, ...(previous ?? [])]);
       onChanged({...version, attached: initial?.attached, version_count: (versions?.length ?? 0) + 1});
       props.onVersion(version.version_id);
@@ -220,7 +220,7 @@ export function AttachmentDetails(props: AttachmentDetailsProps) {
                 </li>)}
               </ul>
               <h3>{t("Upload a new version")}</h3>
-              <p className="ps-muted">{t("A new version keeps this file's place in the library. Articles keep the version they already use until an editor replaces it.")}</p>
+              <p className="ps-muted">{t("A new version keeps this file's place in the library and starts with this version's alt text, captions, description and rights, which you can then edit. Articles keep the version they already use until an editor replaces it.")}</p>
               <DropZone multiple={false} onFiles={files => uploads.add(files.slice(0, 1))} disabled={uploads.busy} labels={{
                 region: t("Upload a new version"), title: t("Drop a file to upload"), or: t("or"), select: t("Select a file"),
                 input: t("Replacement file"), hint: t("Maximum upload file size: 128 MiB."),
