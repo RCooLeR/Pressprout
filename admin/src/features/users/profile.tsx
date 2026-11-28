@@ -1,0 +1,67 @@
+import {useCallback, useEffect, useMemo, useState} from "react";
+import {FormTable, FormTableRow, Notice, ScreenHeader} from "@rcooler/react-admin";
+import type {Session} from "../../api";
+import {AccountFieldExports} from "../../account-field-exports";
+import {useMessages} from "../../desk-language";
+import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
+import {ProfileAuthenticator} from "./profile-authenticator";
+import {ProfileLinkedSignIn} from "./profile-linked-sign-in";
+import {ProfilePassword} from "./profile-password";
+import {ProfileSessions} from "./profile-sessions";
+import {useRoleLabel} from "./use-roles";
+import {usersMessages} from "./users-messages";
+
+type Section = "password" | "authenticator" | "linked" | "sessions";
+const noCustomRoles: never[] = [];
+
+// Profile: the signed-in account's own settings, for every role. Each part saves on its own; a
+// change to how the account signs in ends every session and returns to sign-in with a notice.
+export function Profile({session, onDirty, onBusy, close}: {
+  session: Session; onDirty: (dirty: boolean) => void; onBusy: (busy: boolean) => void;
+  close: (message?: string, notice?: string) => void;
+}) {
+  const t = useMessages(usersMessages);
+  const labels = useAdminPatternLabels();
+  const roleLabel = useRoleLabel(noCustomRoles);
+  const [dirty, setDirty] = useState<Partial<Record<Section, boolean>>>({});
+  const [busy, setBusy] = useState<Partial<Record<Section, boolean>>>({});
+  const [notice, setNotice] = useState("");
+  const anyDirty = Object.values(dirty).some(Boolean);
+  const anyBusy = Object.values(busy).some(Boolean);
+  useEffect(() => { onDirty(anyDirty); return () => onDirty(false); }, [anyDirty, onDirty]);
+  useEffect(() => { onBusy(anyBusy); return () => onBusy(false); }, [anyBusy, onBusy]);
+  const dirtyFor = useMemo(() => Object.fromEntries((["password", "authenticator", "linked", "sessions"] as const).map(section =>
+    [section, (value: boolean) => setDirty(previous => previous[section] === value ? previous : {...previous, [section]: value})])) as Record<Section, (value: boolean) => void>, []);
+  const busyFor = useMemo(() => Object.fromEntries((["password", "authenticator", "linked", "sessions"] as const).map(section =>
+    [section, (value: boolean) => setBusy(previous => previous[section] === value ? previous : {...previous, [section]: value})])) as Record<Section, (value: boolean) => void>, []);
+  const mayLeave = useCallback(() => !anyDirty || window.confirm(t("Leave this page without saving your changes?")), [anyDirty, t]);
+  const scope = [roleLabel(session.role), session.locale || t("All languages"), session.content_id ? t("one article") : t("All articles")].join(" · ");
+
+  return <main className="ps-main ps-users ps-users-profile" id="main">
+    <ScreenHeader title={t("Profile")}>
+      <p className="ps-users-lead"><bdi>{session.username}</bdi> · {scope}</p>
+      {notice && <Notice tone="success" onDismiss={() => setNotice("")} dismissLabel={labels.dismiss}><p>{notice}</p></Notice>}
+    </ScreenHeader>
+    <section className="ps-users-section" aria-labelledby="ps-profile-account">
+      <h2 id="ps-profile-account">{t("Account")}</h2>
+      <FormTable>
+        <FormTableRow label={t("Username")} description={t("Usernames cannot be changed.")}>
+          {control => <input {...control} className="form-control ps-users-short" value={session.username} readOnly/>}
+        </FormTableRow>
+        <FormTableRow label={t("Role")} description={t("An administrator changes roles on the Users screen.")}>
+          {() => <span>{scope}</span>}
+        </FormTableRow>
+        <FormTableRow label={t("Your data")}>
+          {() => <div className="ps-users-stack">
+            <div><a className="rc-button" href="/api/v1/session/export" download>{t("Export my account")}</a></div>
+            <AccountFieldExports key={`${session.site_id ?? ""}:${session.user_id ?? session.username}`}/>
+          </div>}
+        </FormTableRow>
+      </FormTable>
+    </section>
+    <ProfilePassword onDirty={dirtyFor.password} onBusy={busyFor.password} close={close}/>
+    <ProfileAuthenticator mayLeave={mayLeave} onDirty={dirtyFor.authenticator} onBusy={busyFor.authenticator} close={close}/>
+    <ProfileSessions onBusy={busyFor.sessions} onNotice={setNotice} close={close}/>
+    <ProfileLinkedSignIn onDirty={dirtyFor.linked} onBusy={busyFor.linked} close={close}/>
+  </main>;
+}

@@ -125,12 +125,12 @@ func TestSiteUsersHTTPContract(t *testing.T) {
 	}
 	var roles userAdminPage[grantRoleResponse]
 	must(json.Unmarshal(request("GET", users+"/roles?limit=1", operatorToken, "", nil, 200).Body.Bytes(), &roles))
-	if !reflect.DeepEqual(roles, userAdminPage[grantRoleResponse]{Items: []grantRoleResponse{{"custom:draft-reader", "Draft reader"}}, Next: "custom:draft-reader"}) {
+	if !reflect.DeepEqual(roles, userAdminPage[grantRoleResponse]{Items: []grantRoleResponse{{ID: "custom:draft-reader", Label: "Draft reader", Capabilities: []string{"content.read_draft"}, Version: 1}}, Next: "custom:draft-reader"}) {
 		t.Fatal("first custom role page did not contain the first local role")
 	}
 	roles = userAdminPage[grantRoleResponse]{}
 	must(json.Unmarshal(request("GET", users+"/roles?limit=1&after=custom:draft-reader", operatorToken, "", nil, 200).Body.Bytes(), &roles))
-	if !reflect.DeepEqual(roles, userAdminPage[grantRoleResponse]{Items: []grantRoleResponse{{"custom:publisher", "Desk publisher"}}}) {
+	if !reflect.DeepEqual(roles, userAdminPage[grantRoleResponse]{Items: []grantRoleResponse{{ID: "custom:publisher", Label: "Desk publisher", Capabilities: []string{"content.read_draft", "content.publish"}, Version: 1}}}) {
 		t.Fatal("custom role pagination leaked a role or missed the second local role")
 	}
 
