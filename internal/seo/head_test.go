@@ -147,3 +147,55 @@ func TestPublicRobotsAndIndependentTwitterFields(t *testing.T) {
 		t.Fatalf("public metadata affected preview isolation: %s (%v)", preview, err)
 	}
 }
+
+func TestSiteSEOSectionHead(t *testing.T) {
+	origin, _ := url.Parse("https://example.test")
+	version := "7d2f8a2e-3b1c-4d5e-8f90-1a2b3c4d5e6f"
+	settings := content.SiteSEO{
+		TitlePattern: "{title} | Library", Description: "Site default", XUsername: "library_news",
+		SocialImage: version, OrganizationLogo: version, OrganizationName: "Library", OrganizationURL: "https://example.test/about",
+		OrganizationSameAs: []string{"https://social.example/library"},
+		Types:              map[string]content.TypeSEO{"guide": {TitlePattern: "{title} guide | Library", Description: "Guide default"}},
+	}
+	social, logo := SiteImageURLs(*origin, settings)
+	if social != "https://example.test/_media/site/"+version+".jpg" || logo != social {
+		t.Fatalf("unexpected site image addresses %q, %q", social, logo)
+	}
+	if social, logo := SiteImageURLs(*origin, content.SiteSEO{}); social != "" || logo != "" {
+		t.Fatal("unset images must have no address")
+	}
+	page := Page{Title: "Water", TypeKey: "guide", Locale: "en", Canonical: "https://example.test/en/water", Settings: settings,
+		SocialImageURL: social, OrganizationLogoURL: logo}
+	fragment, err := Head(page)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		`<title>Water guide | Library</title>`, `name="description" content="Guide default"`,
+		`property="og:image" content="` + social + `"`, `name="twitter:card" content="summary_large_image"`,
+		`name="twitter:site" content="@library_news"`,
+	} {
+		if !strings.Contains(string(fragment), want) {
+			t.Errorf("missing %q in %s", want, fragment)
+		}
+	}
+	_, structured, _ := strings.Cut(string(fragment), `<script type="application/ld+json">`)
+	var result graph
+	if err := json.Unmarshal([]byte(strings.TrimSuffix(structured, "</script>")), &result); err != nil {
+		t.Fatal(err)
+	}
+	if result.Nodes[1].Image != "" || result.Nodes[2].Type != "Organization" || result.Nodes[2].Logo != logo ||
+		len(result.Nodes[2].SameAs) != 1 || result.Nodes[2].SameAs[0] != "https://social.example/library" {
+		t.Fatalf("organization lacks its logo and profiles, or the article took the default image: %+v", result.Nodes)
+	}
+	page.FeaturedImageURL, page.TypeKey = "https://example.test/_media/featured/a/b.jpg", "note"
+	fragment, err = Head(page)
+	if err != nil || !strings.Contains(string(fragment), `property="og:image" content="https://example.test/_media/featured/a/b.jpg"`) ||
+		!strings.Contains(string(fragment), `<title>Water | Library</title>`) || !strings.Contains(string(fragment), `content="Site default"`) {
+		t.Fatalf("the featured image or site-wide defaults did not win: %s (%v)", fragment, err)
+	}
+	preview, err := PreviewHead(Page{Title: "Water", TypeKey: "guide", Settings: settings})
+	if err != nil || !strings.Contains(string(preview), "<title>Water guide | Library</title>") {
+		t.Fatalf("the preview did not use the type's pattern: %s (%v)", preview, err)
+	}
+}

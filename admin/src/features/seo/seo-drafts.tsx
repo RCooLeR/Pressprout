@@ -1,6 +1,6 @@
 import {useEffect, useRef, useState} from "react";
-import {api, APIError, errorText} from "./api";
-import type {ContentType, Session} from "./api";
+import {api, APIError, errorText} from "../../api";
+import type {ContentType, Session} from "../../api";
 
 const labels = {
   title: "Search title", description: "Search description",

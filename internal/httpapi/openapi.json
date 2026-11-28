@@ -109,6 +109,19 @@
         }
       }
     },
+    "/seo/overview": {
+      "get": {
+        "operationId": "getSEOOverview",
+        "summary": "Count the SEO state of the drafts within the editor's grant",
+        "description": "Requires draft read and edit permission, like /seo/drafts, and reads the same drafts: at most the first 5,000 by content ID (complete is false beyond that). Quality counts are open findings by rule in the account's grant scope, absent without a site grant. Takes no query.",
+        "responses": {
+          "200":{"description":"Counts for the SEO dashboard","content":{"application/json":{"schema":{"$ref":"#/components/schemas/SEOOverview"}}}},
+          "400":{"description":"A query was supplied"},
+          "401":{"description":"A valid session is required"},
+          "403":{"description":"Draft editing permission is required"}
+        }
+      }
+    },
     "/content/{id}/seo": {
       "parameters": [{"$ref":"#/components/parameters/reviewContentID"}],
       "patch": {
@@ -3347,6 +3360,41 @@
           "default": {
             "$ref": "#/components/responses/Problem"
           }
+        }
+      }
+    },
+    "/site/seo": {
+      "get": {
+        "operationId": "getSiteSEOSettings",
+        "summary": "Read the site's SEO defaults",
+        "description": "Requires a site-wide operator grant. The same versioned settings as the seo show command: title pattern and description defaults (site-wide and per content type key), social defaults, the X account and the organization for structured data. Version 0 means built-in defaults before the first save. The ETag carries the version.",
+        "responses": {
+          "200": {
+            "description": "Current SEO defaults",
+            "headers": {"ETag": {"description": "The settings version.", "schema": {"type": "string"}}},
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/SiteSEOSettings"}}}
+          },
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      },
+      "put": {
+        "operationId": "setSiteSEOSettings",
+        "summary": "Replace the site's SEO defaults",
+        "description": "Requires a site-wide operator grant and the current version in If-Match (\"0\" before the first save). The body is the complete settings object, as for seo set; omitted members are cleared. A newly chosen social_image or organization_logo must be a media version with a public rendition (PUT /media/versions/{id}/featured-rendition), else 422 seo-image-unavailable. Public pages use the change at once on every serving instance. A stale version returns 409 with the current ETag.",
+        "parameters": [{"name": "If-Match", "in": "header", "required": true, "schema": {"type": "string"}}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/SiteSEO"}}}},
+        "responses": {
+          "200": {
+            "description": "Saved SEO defaults",
+            "headers": {"ETag": {"description": "The new settings version.", "schema": {"type": "string"}}},
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/SiteSEOSettings"}}}
+          },
+          "400": {"$ref": "#/components/responses/Problem"},
+          "409": {"$ref": "#/components/responses/Problem"},
+          "412": {"$ref": "#/components/responses/Problem"},
+          "422": {"$ref": "#/components/responses/Problem"},
+          "428": {"$ref": "#/components/responses/Problem"},
+          "default": {"$ref": "#/components/responses/Problem"}
         }
       }
     },
@@ -7112,6 +7160,54 @@
         "required": [
           "items"
         ]
+      },
+      "SiteSEO": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Text values are plain text without control characters, limited in UTF-8 bytes. A title pattern contains {title} exactly once and no other braces. Empty or omitted members use the built-in behaviour.",
+        "properties": {
+          "title_pattern": {"type": "string", "maxLength": 256, "description": "Search title for articles without their own, such as \"{title} | Library\"."},
+          "description": {"type": "string", "maxLength": 512, "description": "Search description for articles without their own."},
+          "social_title": {"type": "string", "maxLength": 256},
+          "social_description": {"type": "string", "maxLength": 512},
+          "organization_name": {"type": "string", "maxLength": 256, "description": "Supplied together with organization_url."},
+          "organization_url": {"type": "string", "maxLength": 2048, "description": "HTTPS address without credentials, query or fragment; the Organization node and Article publisher in JSON-LD."},
+          "x_username": {"type": "string", "pattern": "^[A-Za-z0-9_]{1,15}$", "description": "X account without @, rendered as twitter:site."},
+          "social_image": {"type": "string", "format": "uuid", "description": "Media version for og:image and twitter:image when an article has no featured image, served at /_media/site/{version}.jpg."},
+          "organization_logo": {"type": "string", "format": "uuid", "description": "Media version for the Organization logo; needs organization_url."},
+          "organization_same_as": {"type": "array", "maxItems": 10, "uniqueItems": true, "items": {"type": "string", "maxLength": 2048}, "description": "HTTPS profile addresses for Organization sameAs; needs organization_url."},
+          "types": {
+            "type": "object", "maxProperties": 256, "description": "Defaults per content type key; empty members fall back to the site-wide values.",
+            "additionalProperties": {"type": "object", "additionalProperties": false, "properties": {
+              "title_pattern": {"type": "string", "maxLength": 256},
+              "description": {"type": "string", "maxLength": 512}
+            }}
+          }
+        }
+      },
+      "SiteSEOSettings": {
+        "type": "object",
+        "required": ["version", "settings"],
+        "properties": {
+          "version": {"type": "integer", "minimum": 0},
+          "settings": {"$ref": "#/components/schemas/SiteSEO"}
+        }
+      },
+      "SEOOverview": {
+        "type": "object",
+        "required": ["drafts", "uneditable", "missing_title", "missing_description", "missing_focus", "noindex", "never_published", "pending_changes", "complete"],
+        "properties": {
+          "drafts": {"type": "integer", "minimum": 0},
+          "uneditable": {"type": "integer", "minimum": 0, "description": "Drafts whose SEO the desk cannot edit."},
+          "missing_title": {"type": "integer", "minimum": 0, "description": "Drafts without their own search title."},
+          "missing_description": {"type": "integer", "minimum": 0, "description": "Drafts without their own search description."},
+          "missing_focus": {"type": "integer", "minimum": 0, "description": "Drafts without focus phrases."},
+          "noindex": {"type": "integer", "minimum": 0},
+          "never_published": {"type": "integer", "minimum": 0},
+          "pending_changes": {"type": "integer", "minimum": 0, "description": "Published articles whose draft revision moved ahead."},
+          "complete": {"type": "boolean", "description": "False when more than 5,000 drafts matched and only the first were counted."},
+          "quality": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}, "description": "Open quality findings by rule (missing_alt, broken_local_link)."}
+        }
       },
       "DiscussionSettings": {
         "type": "object",

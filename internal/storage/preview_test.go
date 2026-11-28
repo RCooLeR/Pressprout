@@ -124,7 +124,7 @@ func TestPreviewContract(t *testing.T) {
 	page, err := store.PreviewPage(ctx, contractSite, contractHost, grant.TokenDigest, now)
 	if err != nil || page.Revision != 1 || page.Title != "First draft" || page.TypeKey != "resource" || page.LayoutKey != first.LayoutKey ||
 		!bytes.Equal(page.Body, first.Body) || page.Locale != "uk" ||
-		page.Theme == nil || *page.Theme != *theme || page.ThemeGeneration != 3 || page.SEOSettings != settings || page.SiteProfile != pinned {
+		page.Theme == nil || *page.Theme != *theme || page.ThemeGeneration != 3 || !page.SEOSettings.Equal(settings) || page.SiteProfile != pinned {
 		t.Fatalf("preview lost its exact snapshot: %+v, %v", page, err)
 	}
 	if len(page.Fields) != 1 || page.Fields["subtitle"] == nil || page.Fields["subtitle"].Value != "Pinned subtitle" || !page.Fields["subtitle"].RichText {

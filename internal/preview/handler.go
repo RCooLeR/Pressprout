@@ -156,7 +156,7 @@ func (s *Service) servePage(ctx context.Context, w http.ResponseWriter, r *http.
 		navigation = previewNavigation(s.publicOrigin, menu)
 	}
 	var body bytes.Buffer
-	head, err := seo.PreviewHead(seo.Page{Title: page.Title, Override: content.ReadSEO(page.Body), Settings: page.SEOSettings})
+	head, err := seo.PreviewHead(seo.Page{Title: page.Title, TypeKey: page.TypeKey, Override: content.ReadSEO(page.Body), Settings: page.SEOSettings})
 	if err != nil {
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 		return
