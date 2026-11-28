@@ -17,7 +17,7 @@ import type {BlockEditorMessage} from "./features/editor/blocks/block-editor-mes
 import {blockPatterns, blockText, documentOutline, duplicateBlock, excerpt, inserterItems, kindLabels, listItemCount, listLabel, newBlock,
   patternBlocks, targetLabels, transformBlock, transformTargets} from "./features/editor/blocks/block-model";
 import type {BlockKind, InsertableBlock, NewBlocks} from "./features/editor/blocks/block-model";
-import {rememberMode, rememberedMode} from "./features/editor/blocks/editor-mode";
+import {preferencesAccount, rememberEditor, rememberedEditor, useEditorPreferences} from "./features/editor/editor-preferences";
 import type {EditorMode} from "./features/editor/blocks/editor-mode";
 import {MenuButton} from "./features/editor/blocks/ui/menu-button";
 import {ReferencePicker, referenceID, useReferenceSummaries} from "./reference-picker";
@@ -359,7 +359,7 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
   flexibleRows?: FlexibleRowChoice[]; focusFields?:(row?:FlexibleRowChoice)=>void;
   /** The content type's editor: "classic" (the default) or "block". */
   defaultEditor?: EditorMode;
-  /** The article ID under which this browser remembers the author's editor choice. */
+  /** The article ID under which the account's preferences remember the author's editor choice. */
   rememberKey?: string;
   /** Where the block settings show (the edit screen's sidebar); without it they show under the canvas. */
   inspectorHost?: HTMLElement | null;
@@ -376,7 +376,11 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
   const pinHelp = useId();
   const modeHint = useId();
   const [showJSON, setShowJSON] = useState(false);
-  const [choice, setChoice] = useState<EditorMode | undefined>(() => rememberedMode(rememberKey));
+  // The account's preferences may load after the editor opens; until the author picks an editor
+  // here, the remembered choice applies once it arrives.
+  const preferences = useEditorPreferences(session ? preferencesAccount(session) : "");
+  const remembered = session ? rememberedEditor(preferences.preferences, rememberKey) : undefined;
+  const [choice, setChoice] = useState<EditorMode | undefined>();
   const [sourcePending,setSourcePending] = useState(false);
   const [selected, setSelected] = useState("");
   const root = useRef<HTMLDivElement>(null);
@@ -395,7 +399,7 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
     return ()=>document.removeEventListener("pointerdown",outside);
   },[]);
   // A new draft remembers its choice once it is saved and has an ID.
-  useEffect(() => { if (choice && rememberKey) rememberMode(rememberKey, choice); }, [rememberKey]);
+  useEffect(() => { if (choice && rememberKey && session) rememberEditor(rememberKey, choice); }, [rememberKey]);
   const forceStructured = preferStructured && disabled;
   const [writingPlaceholder] = useState(() => ({id:newID(), type:"core.rich-text", version:1,
     attrs:{document:{type:"doc", content:[{type:"paragraph"}]}}}));
@@ -412,7 +416,7 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
   const lastClassicModel = useRef(classicModel);
   if (classicModel) lastClassicModel.current=classicModel;
   const canvasModel = classicModel ?? (sourcePending ? lastClassicModel.current : undefined);
-  const preferred: EditorMode = choice ?? (preferStructured ? "block" : defaultEditor ?? "classic");
+  const preferred: EditorMode = choice ?? remembered ?? (preferStructured ? "block" : defaultEditor ?? "classic");
   const classicMode = !!canvasModel && preferred === "classic" && !forceStructured;
   const canvasActive = !!blocks && !showJSON && !classicMode;
   const selectedID = canvasActive && blocks.some(entry => str(object(entry)?.id) === selected) ? selected : "";
@@ -489,7 +493,7 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
   const addMedia = (at?: number) => session ? setPicking({kind: "insert", at: at ?? blocks?.length ?? 0}) : add("core.image");
   const chooseMode = (mode: EditorMode) => {
     setChoice(mode);
-    rememberMode(rememberKey, mode);
+    if (session) rememberEditor(rememberKey, mode);
   };
   const pickerFor = picking && blocks ? picking.kind === "replace" ? object(blocks.find(entry => str(object(entry)?.id) === picking.id)) : undefined : undefined;
 

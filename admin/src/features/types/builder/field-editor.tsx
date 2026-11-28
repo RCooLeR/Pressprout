@@ -1,6 +1,7 @@
 // One field of the field group builder: an ACF-style row (order, label, key, type) that opens to
 // its settings in sections: General, Validation, Presentation, Conditional logic and
 // Permissions. Every control keeps the name it had in the schema editor.
+import type {ReactNode} from "react";
 import type {Field} from "../../../api";
 import {ConditionalDefaultEditor} from "../../../conditional-field-defaults";
 import {useMessages} from "../../../desk-language";
@@ -38,6 +39,11 @@ export interface FieldEditorProps {
   containers: Field[];
   depth: number;
   canAdd: boolean;
+  /** Within a field group's section: whether the field can move up or down there. */
+  canMoveUp?: boolean;
+  canMoveDown?: boolean;
+  /** The "Field group" select of a top-level field in a content type with several groups. */
+  groupControl?: ReactNode;
   onToggle: () => void;
   patch: (changes: Partial<Field>) => void;
   setType: (type: FieldTypeID) => void;
@@ -89,6 +95,10 @@ export function FieldEditor(props: FieldEditorProps) {
           <label>{t("Label")}<input value={field.label ?? ""} disabled={locked} maxLength={320} onChange={event => props.patch({label: event.target.value || undefined})}/></label>
           <label>{t("Key")}<input value={field.key} required disabled={locked} maxLength={128} onChange={event => props.patch({key: event.target.value})}/></label>
         </div>
+        <label className="ps-fg-instructions">{tt("Instructions")}<textarea rows={2} maxLength={2000} value={field.instructions ?? ""} disabled={locked}
+          aria-describedby={`${fieldElementID(field)}-instructions-help`}
+          onChange={event => props.patch({instructions: event.target.value.trim() ? event.target.value : undefined})}/></label>
+        <p className="ps-muted" id={`${fieldElementID(field)}-instructions-help`}>{tt("Shown under the field for authors and editors.")}</p>
         <div className="ps-fg-stored" role="group" aria-label={tt("Stored as")}>
           <span className="ps-fg-caption" aria-hidden="true">{tt("Stored as")}</span>
           <div className="ps-form-row">
@@ -154,13 +164,14 @@ export function FieldEditor(props: FieldEditorProps) {
             const next = event.target.value;
             const flexible = byID.get(next)?.one_layout;
             props.patch({parent_id: next, layout_min_rows: flexible ? field.layout_min_rows : undefined,
-              layout_max_rows: flexible ? field.layout_max_rows : undefined, editor_tab: undefined});
+              layout_max_rows: flexible ? field.layout_max_rows : undefined, editor_tab: undefined, group: undefined});
           }}>
             {fixed ? <option value={parentID}>{parentID === nilID ? t("Top level") : parent?.label || parent?.key || parentID}</option> : <>
               <option value={nilID}>{t("Top level")}</option>
               {containers.map(other => other.id !== field.id && <option key={other.id} value={other.id}>{other.label || other.key || other.id}</option>)}
             </>}
           </select></label>
+          {props.groupControl}
           {!insideFlexible && <EditorTabEditor field={field} disabled={locked} assign={props.assignTab}/>}
         </div>
         <div className="ps-actions">
@@ -190,8 +201,8 @@ export function FieldEditor(props: FieldEditorProps) {
         <FieldEditRoles field={field} disabled={locked} update={props.patch}/>
       </section>}
       <div className="ps-actions ps-fg-actions">
-        <button type="button" aria-label={t("Move {key} up", {key: keyName})} disabled={locked || filtered || index === 0} onClick={() => props.move(-1)}>↑</button>
-        <button type="button" aria-label={t("Move {key} down", {key: keyName})} disabled={locked || filtered || index === count - 1} onClick={() => props.move(1)}>↓</button>
+        <button type="button" aria-label={t("Move {key} up", {key: keyName})} disabled={locked || filtered || !(props.canMoveUp ?? index > 0)} onClick={() => props.move(-1)}>↑</button>
+        <button type="button" aria-label={t("Move {key} down", {key: keyName})} disabled={locked || filtered || !(props.canMoveDown ?? index < count - 1)} onClick={() => props.move(1)}>↓</button>
         {field.kind === "container" && <button type="button" disabled={locked || !canAdd} onClick={props.addChild}>{childLabel}</button>}
         {field.kind === "container" && field.layout === "group" && !insideFlexible && !!field.key
           ? <button type="button" disabled={locked || !canAdd} onClick={props.copyGroup}>{t("Copy as optional group")}</button>

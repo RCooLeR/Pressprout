@@ -286,3 +286,42 @@
   background: var(--ps-rail);
   img { width: 100%; height: 100%; object-fit: cover; }
 }
+// Field groups of a content type's schema (each one a box on the edit screen) and the grouped
+// field list under them.
+.ps-fg-groups-help { margin: 0; padding: .6rem .9rem 0; }
+.ps-admin .ps-fg-group-list {
+  list-style: none;
+  margin: .5rem 0 0;
+  padding: 0;
+  border-top: 1px solid var(--ps-border);
+}
+.ps-fg-group { border-bottom: 1px solid var(--ps-border); }
+.ps-fg-group.is-open > .ps-fg-group-row { background: var(--ps-soft); }
+.ps-fg-group-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1.4fr) auto;
+  gap: .65rem;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: .3rem .9rem;
+}
+.ps-fg-group > .ps-fg-settings { padding-inline-start: .9rem; }
+.ps-fg-group-fields {
+  border-top: 1px solid var(--ps-border);
+  > .ps-fg-list { border-top: 1px solid var(--ps-border); }
+  > button { margin: .5rem .9rem .75rem; }
+}
+.ps-fg-group-heading {
+  margin: 0;
+  padding: .6rem .9rem;
+  font-size: .9rem;
+  font-weight: 650;
+  background: var(--ps-rail);
+  a { color: inherit; }
+}
+.ps-fg-instructions { display: grid; gap: .3rem; margin-top: .5rem; textarea { width: 100%; } }
+.ps-fg-instructions + .ps-muted { margin: .25rem 0 .5rem; font-size: .85rem; }
+@media (max-width: 47.99rem) {
+  .ps-fg-group-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .ps-fg-group-row > .ps-fg-key, .ps-fg-group-row > .ps-fg-type { grid-column: 1; }
+}

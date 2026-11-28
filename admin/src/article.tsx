@@ -47,6 +47,8 @@ import {themeMessages} from "./theme-messages";
 import type {ApprovedArtwork} from "./external-editorial";
 import {useAdminPatternLabels} from "./desk/admin-pattern-labels";
 import {EditorScreenOptions, revealInBox, useEditorBoxes} from "./features/editor/editor-boxes";
+import {preferencesAccount} from "./features/editor/editor-preferences";
+import {isFirstInvalidControl} from "./field-tabs";
 import {editorMessages} from "./features/editor/editor-messages";
 import {editorMode} from "./features/editor/blocks/editor-mode";
 import {EditorSidebar} from "./features/editor/blocks/editor-sidebar";
@@ -154,6 +156,12 @@ function FlexibleRowPreview({contentID, revision, rowID, canListThemes, dirty, l
 }
 
 type RecoveryBase = Pick<Article, "title" | "slug" | "body" | "values" | "term_ids" | "layout_key" | "featured_image_version_id" | "module_overrides">;
+
+/** Whether a saved body has blocks, which a body-less type's next save removes. */
+function hasBodyBlocks(body: unknown) {
+  const blocks = typeof body === "object" && body !== null ? (body as {blocks?: unknown}).blocks : undefined;
+  return Array.isArray(blocks) && blocks.length > 0;
+}
 
 function EnglishPanel({children}: {children: ReactNode}) {
   return <div lang="en" style={{display:"contents"}}>{children}</div>;
@@ -457,7 +465,9 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
     if (saveBlocked) return;
     let body: unknown;
     let values: unknown;
-    try { body = parseJSON(draft.body); values = parseJSON(draft.values); }
+    if (!sideFieldsValid()) return;
+    const bodylessType = !!type?.settings?.supports && !type.settings.supports.includes("editor") && type.key !== reusableSectionType;
+    try { body = parseJSON(bodylessType ? emptyBody() : draft.body); values = parseJSON(draft.values); }
     catch (error) { reportProblem(errorText(error), "Check the article JSON."); return; }
     const bodyProblem = blockEditorProblem(body, savedOpaque);
     if (bodyProblem) {reportProblem(bodyProblem); return;}
@@ -482,6 +492,28 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
     } else {
       void perform(() => api("/content", "POST", {...changes, type_id: selectedTypeID, locale: draft.locale, layout_key: draft.layoutKey}), "Draft created.", true);
     }
+  };
+  /** Field groups in the sidebar sit outside the draft form: check their controls before saving. */
+  const sideFieldsValid = () => {
+    const controls = document.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(
+      ".ps-document-sidebar .ps-fields-box input, .ps-document-sidebar .ps-fields-box select, .ps-document-sidebar .ps-fields-box textarea");
+    const invalid = Array.from(controls).find(control => !control.validity.valid);
+    if (!invalid) return true;
+    revealInvalidField(invalid);
+    return false;
+  };
+  /** A required field in a collapsed field group box: open the box, then show the browser's message. */
+  const revealInvalidField = (target: EventTarget | null): boolean => {
+    if (!(target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement)) return false;
+    // The box itself (a postbox, or a seamless group's section), not its body ("field-group-<key>-body").
+    const box = target.closest<HTMLElement>("section[id^='field-group-']");
+    const group = box && fieldGroupsRef.current.find(candidate => `field-group-${candidate.key}` === box.id);
+    if (!box || !group || (target.form && !isFirstInvalidControl(target))) return false;
+    const collapsed = boxes.isCollapsed(fieldGroupBoxID(group));
+    if (!collapsed && target.form) return false;
+    if (collapsed) boxes.expand(fieldGroupBoxID(group));
+    requestAnimationFrame(() => { target.focus(); target.reportValidity(); });
+    return true;
   };
   const publish = (event: FormEvent) => {
     event.preventDefault();
@@ -547,27 +579,34 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   };
   const type = types.find(item => item.type_id === (article?.type_id ?? selectedTypeID));
   const reusableSection = type?.key === reusableSectionType;
-  const compose = !article && !source && !reusableSection && session.can_edit && session.ai_composition && selectedTypeID;
+  const bodyTools = !(type?.settings?.supports && !type.settings.supports.includes("editor"));
+  const compose = !article && !source && !reusableSection && bodyTools && session.can_edit && session.ai_composition && selectedTypeID;
   const shareArticle = article && !reusableSection && account && session.external_editorial;
-  const suggestText = article && session.can_edit && session.ai_assistance;
-  const insertText = article && !reusableSection && session.can_edit && session.ai_insertions;
-  const findImage = article && !reusableSection && session.can_edit && session.ai_media_suggestions;
-  const generateImage = article && !reusableSection && session.can_operate && session.can_edit && session.ai_image_generation;
+  const suggestText = article && bodyTools && session.can_edit && session.ai_assistance;
+  const insertText = article && !reusableSection && bodyTools && session.can_edit && session.ai_insertions;
+  const findImage = article && !reusableSection && bodyTools && session.can_edit && session.ai_media_suggestions;
+  const generateImage = article && !reusableSection && bodyTools && session.can_operate && session.can_edit && session.ai_image_generation;
   const layoutName = (key = "") => key
     ? layouts?.find(layout => layout.key === key)?.label ?? (layouts ? t("{key} (unavailable)").replace("{key}", () => key) : key)
     : t("Theme default");
   const problemDetail = (detail: string) => Object.hasOwn(articleMessages, detail)
     ? t(detail as ArticleMessage) : <span lang="en">{detail}</span>;
-  const boxes = useEditorBoxes();
+  const showFields = !!schema && (fieldAccess.fields.length > 0 || fieldAccess.restricted.size > 0 || fieldAccess.restrictedStructure.size > 0);
+  const groups = showFields ? fieldGroups(fieldAccess.fields, schema?.definition.groups) : [];
+  fieldGroupsRef.current = groups;
+  // The account's box layout for this type; field groups marked collapsed start closed.
+  const boxes = useEditorBoxes(preferencesAccount(session), type?.type_id ?? selectedTypeID,
+    groups.filter(group => group.collapsed && !group.seamless).map(fieldGroupBoxID));
   // The block canvas reports whether it shows and its selected block; the sidebar then has
   // Article and Block tabs, and the canvas renders the block settings into the Block panel.
   const [canvas, setCanvas] = useState<BlockCanvasState>({active: false, selected: ""});
   const [inspectorHost, setInspectorHost] = useState<HTMLDivElement | null>(null);
   const [revealBlock, setRevealBlock] = useState(0);
-  // A type's settings may switch boxes off (absent: every box). The body editor stays on until
-  // the owner decides what a body-less type saves.
+  // A type's settings may switch boxes off (absent: every box). Without "editor" the body editor
+  // is hidden and the article saves an empty body.
   const supports = type?.settings?.supports;
-  const supported = (box: "featured_image" | "categories" | "tags" | "seo" | "discussion") => !supports || supports.includes(box);
+  const supported = (box: "editor" | "featured_image" | "categories" | "tags" | "seo" | "discussion") => !supports || supports.includes(box);
+  const bodyless = !supported("editor") && !reusableSection;
   const labels = useAdminPatternLabels();
   const e = useMessages(editorMessages);
   const tx = useMessages(taxonomyMessages);
@@ -578,10 +617,12 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   useEffect(() => { if (redirectPath) boxes.expand("tools"); }, [redirectPath]);
   useEffect(() => { if (openReview || openQuality) boxes.expand("workflow"); }, [openReview, openQuality]);
   const unlistedLayout = draft.layoutKey && !layouts?.some(layout => layout.key === draft.layoutKey);
+  const bodylessNotice = <div className="ps-bodyless-note" role="note">
+    <p className="ps-muted">{e("This content type has no body text. Use the title and its fields.")}</p>
+    {article && hasBodyBlocks(article.body) &&
+      <p className="ps-notice">{e("This article still has body text from before. Saving it removes the body; earlier revisions keep it.")}</p>}
+  </div>;
   const editableAcrossLocales = session.can_edit && !session.locale && (!session.content_id || session.content_id === "00000000-0000-0000-0000-000000000000");
-  const showFields = !!schema && (fieldAccess.fields.length > 0 || fieldAccess.restricted.size > 0 || fieldAccess.restrictedStructure.size > 0);
-  const groups = showFields ? fieldGroups(fieldAccess.fields) : [];
-  fieldGroupsRef.current = groups;
   const documentBox: ColumnBox = {id:"document", title:t("Document settings"), className:"ps-document-settings", render:() => <>
     {!article && <div className="ps-form-row">
       <label>{t("Content type")}<select form="article-draft-form" aria-label={t("Content type")} required value={selectedTypeID} onChange={event => {
@@ -616,6 +657,15 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
       disabled={saveBlocked || dirty} open={onOpen} create={()=>onTranslate(article)} adopted={updated=>{accept(updated,true);setMessage({text: "Shared edition adopted in this draft."});}}/></EnglishPanel>}
   </>};
   const termsDisabled = !session.can_edit || locked;
+  const fieldBoxes: (ColumnBox & {position: FieldGroup["position"]})[] = groups.map((group, index) => ({id:fieldGroupBoxID(group),
+    title:group.title ?? t("Custom fields"), position:group.position, anchor:`field-group-${group.key}`, seamless:group.seamless,
+    className:`ps-fields-box${group.labelsLeft ? " ps-fields-labels-left" : ""}`,
+    render:() => <FieldsEditor referenceScope={referenceScope} locale={draft.locale} focusAnchor={index === 0 ? fieldsAnchor : undefined}
+      fields={group.fields} restricted={fieldAccess.restricted} restrictedStructure={fieldAccess.restrictedStructure}
+      document={draft.values} disabled={!session.can_edit || locked} update={value=>set("values",value)}
+      renderRowPreview={session.can_preview ? rowID => <FlexibleRowPreview key={rowID} rowID={rowID}
+        contentID={article?.content_id} revision={article?.draft_revision} dirty={dirty} locked={saveBlocked}
+        canListThemes={!!session.can_list_theme_releases}/> : undefined}/>}));
   const sideBoxes: ColumnBox[] = [
     {id:"publish", title:t("Publish"), anchor:"publication-box", className:"ps-publish-box", render:() => <PublishBox article={article}
       publicOrigin={session.public_origin} canEdit={session.can_edit} canPublish={session.can_publish} section={reusableSection}
@@ -646,15 +696,9 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
       value={draft.featuredImage} media={typeof featuredSummary === "object" ? featuredSummary.media : undefined}
       loading={!!featuredID && featuredSummary === undefined} failed={featured.failed || featuredSummary === "failed"} onRetry={featured.retry}
       locale={draft.locale} disabled={!session.can_edit || locked} onChange={next => set("featuredImage", next)}/>}] : []),
+    ...fieldBoxes.filter(box => box.position === "side"),
     ...(article ? [documentBox, languageBox] : []),
   ];
-  const fieldBoxes: ColumnBox[] = groups.map((group, index) => ({id:fieldGroupBoxID(group), title:group.title ?? t("Custom fields"),
-    className:"ps-fields-box", render:() => <FieldsEditor referenceScope={referenceScope} locale={draft.locale} focusAnchor={index === 0 ? fieldsAnchor : undefined}
-      fields={group.fields} restricted={fieldAccess.restricted} restrictedStructure={fieldAccess.restrictedStructure}
-      document={draft.values} disabled={!session.can_edit || locked} update={value=>set("values",value)}
-      renderRowPreview={session.can_preview ? rowID => <FlexibleRowPreview key={rowID} rowID={rowID}
-        contentID={article?.content_id} revision={article?.draft_revision} dirty={dirty} locked={saveBlocked}
-        canListThemes={!!session.can_list_theme_releases}/> : undefined}/>}));
   const advancedBoxes: ColumnBox[] = [
     ...(seo.available && supported("seo") ? [{id:"seo", title:e("SEO"), className:"ps-article-seo", actions:seo.badge, render:() => seo.body}] : []),
     ...(article ? [
@@ -710,7 +754,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   ];
   return <section className="ps-article-editor" aria-labelledby="article-heading">
     <div className="ps-editor-meta">
-      <EditorScreenOptions boxes={[...sideBoxes, ...fieldBoxes, ...advancedBoxes]} state={boxes}/>
+      <EditorScreenOptions boxes={[...sideBoxes, ...fieldBoxes.filter(box => box.position !== "side"), ...advancedBoxes]} state={boxes}/>
     </div>
     <div className="ps-page-heading ps-editor-heading">
       <div className="ps-editor-heading-actions">
@@ -751,7 +795,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
     </section>}
     <div className="ps-editor-layout">
       <div className="ps-editor-main">
-      <form id="article-draft-form" className="ps-edit-form" onSubmit={save}>
+      <form id="article-draft-form" className="ps-edit-form" onSubmit={save} onInvalidCapture={event => { if (revealInvalidField(event.target)) event.preventDefault(); }}>
         <div className="ps-writing-column">
         {article && <LocaleTabs article={article} canTranslate={editableAcrossLocales} canReadSiteLanguages={!!session.can_operate}
           disabled={saveBlocked || dirty} onOpen={onOpen} onTranslate={locale => onTranslate(article, locale)}/>}
@@ -774,7 +818,9 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
             : <span className="ps-permalink-url ps-muted">{session.public_origin}{path || `/${draft.locale}/${draft.slug || "…"}`}</span>}
           <label className="ps-permalink-slug">{t("Slug")}<input form="article-draft-form" lang={draft.locale || undefined} value={draft.slug} onChange={event => set("slug", event.target.value)} disabled={!session.can_edit || locked} maxLength={512} /></label>
         </div>
-        <BlocksEditor value={draft.body} change={value => set("body", value)} disabled={!session.can_edit || locked}
+        {fieldBoxes.some(box => box.position === "after_title") && <PostBoxColumn boxes={fieldBoxes.filter(box => box.position === "after_title")}
+          state={boxes} labels={labels.postBox} className="ps-field-group-boxes ps-field-groups-after-title"/>}
+        {bodyless ? bodylessNotice : <BlocksEditor value={draft.body} change={value => set("body", value)} disabled={!session.can_edit || locked}
           referenceScope={referenceScope} locale={draft.locale} savedOpaque={savedOpaque} session={session}
           onSourceDirty={setPendingBodySource} sectionOnly={reusableSection}
           flexibleRows={reusableSection ? undefined : fieldRows} focusFields={schema && fieldAccess.fields.length ? focusFields : undefined}
@@ -782,7 +828,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
           allowSections={types.some(item => item.key === reusableSectionType)}
           defaultEditor={editorMode(type?.settings?.editor)} rememberKey={article?.content_id ?? ""} inspectorHost={inspectorHost}
           onCanvasState={state => setCanvas(previous => previous.active === state.active && previous.selected === state.selected ? previous : state)}
-          onShowSettings={() => setRevealBlock(count => count + 1)} />
+          onShowSettings={() => setRevealBlock(count => count + 1)} />}
         </div>
 
         {(compose || shareArticle || suggestText || insertText || findImage || generateImage) && <EditorialTools>
@@ -819,14 +865,15 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
               </>}
           </>}
         </EditorialTools>}
-        {article && session.can_edit && !reusableSection && <EnglishPanel><ClassicReviewPanel key={`${article.content_id}:${article.version}`}
+        {article && session.can_edit && !reusableSection && !bodyless && <EnglishPanel><ClassicReviewPanel key={`${article.content_id}:${article.version}`}
           article={article} body={draft.body} disabled={locked} apply={value => set("body", value)}/></EnglishPanel>}
-        {article && session.can_operate && session.can_edit && !session.locale && !referenceID(session.content_id ?? "") && !reusableSection &&
+        {article && session.can_operate && session.can_edit && !session.locale && !referenceID(session.content_id ?? "") && !reusableSection && !bodyless &&
           <ACFBodyReviewPanel key={`${article.content_id}:${article.version}`} article={article} body={draft.body}
             disabled={locked} apply={value => set("body",value)} onStale={refreshConflict}/>}
 
         {schemaError && <p role="alert" className="ps-notice">{t("Could not load custom fields.")} <span lang="en">{schemaError}</span></p>}
-        {fieldBoxes.length > 0 && <PostBoxColumn boxes={fieldBoxes} state={boxes} labels={labels.postBox} className="ps-field-group-boxes"/>}
+        {fieldBoxes.some(box => box.position === "normal") && <PostBoxColumn boxes={fieldBoxes.filter(box => box.position === "normal")}
+          state={boxes} labels={labels.postBox} className="ps-field-group-boxes"/>}
         {session.can_edit && selectedTypeID && <EnglishPanel><ModuleOverrides catalog={moduleFields} saved={article?.module_overrides} edits={overrideEdits}
           disabled={locked} change={(id, value) => setOverrideEdits(previous => {
             const next = {...previous, [id]: value};
