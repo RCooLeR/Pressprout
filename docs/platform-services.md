@@ -110,7 +110,7 @@ A **dependency generation** is a counter for an input that many pages share. The
 | --- | --- | --- |
 | `content`, per site and locale | A publish, withdrawal, visibility change or route change in that locale. Type-schema activation advances all existing content counters for the site. | Archives, feeds, sitemaps, search pages, query blocks, related-content blocks and revisions with selected public article links |
 | `alternates`, per translation group | A public-state or route change of any member | Language alternates on a detail page |
-| `navigation`, per site, locale and menu key | A menu edit, or a publication transition of an article referenced by that menu | The article or archive template that declares that key. The article cache reads its generation alongside settings and alternates. |
+| `navigation`, per site, locale and menu key or theme location | A menu edit or deletion, a publication transition of an article or term referenced by that menu, or a change of the menu a location shows; a menu's change also moves the counter of every location that shows it | The article or archive template that declares that key. The article cache reads its generation alongside settings and alternates. |
 | `taxonomy`, per site and locale | A change to a term's label, slug or hierarchy | Term archives and term lists |
 | `settings`, per site | Site settings, SEO defaults and host configuration | Every page |
 | `access`, per site | A role, grant or membership change | Cached capability sets |

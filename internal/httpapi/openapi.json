@@ -829,7 +829,7 @@
       "get": {
         "operationId": "listNavigationMenus",
         "summary": "List saved navigation menus for a locale",
-        "description": "Requires a site-wide operator grant. Returns menu keys and versions in ascending key order, including saved menus with empty entries.",
+        "description": "Requires a site-wide operator grant. Returns menu keys, names and versions in ascending key order, including saved menus with empty entries.",
         "parameters": [
           {"name":"after","in":"query","description":"Continue after this menu key.","schema":{"$ref":"#/components/schemas/NavigationMenuKey"}},
           {"name":"limit","in":"query","schema":{"type":"integer","minimum":1,"maximum":100,"default":20}}
@@ -866,7 +866,7 @@
       "put": {
         "operationId": "saveNavigationMenu",
         "summary": "Replace a navigation menu",
-        "description": "Requires a site-wide operator grant. Send the current strong ETag as If-Match, including version 0 when creating the menu. The submitted tree may contain up to 100 entries across four levels. Article IDs must belong to the menu's site and locale. An empty entries array clears the menu.",
+        "description": "Requires a site-wide operator grant. Send the current strong ETag as If-Match, including version 0 when creating the menu. The submitted tree may contain up to 100 entries across four levels. Article IDs must belong to the menu's site and locale. An empty entries array clears the menu. A name sets the menu's label (an empty string removes it); without one the menu keeps its name. A menu created under the key of a deleted menu continues that key's audited versions, so its first version can be above 1.",
         "parameters": [
           {"$ref":"#/components/parameters/origin"},
           {"$ref":"#/components/parameters/ifMatch"}
@@ -877,7 +877,10 @@
             "application/json": {
               "schema": {
                 "type":"object","additionalProperties":false,"required":["entries"],
-                "properties":{"entries":{"type":"array","maxItems":100,"items":{"$ref":"#/components/schemas/NavigationEntry"}}}
+                "properties":{
+                  "entries":{"type":"array","maxItems":100,"items":{"$ref":"#/components/schemas/NavigationEntry"}},
+                  "name":{"$ref":"#/components/schemas/NavigationMenuName"}
+                }
               }
             }
           }
@@ -889,7 +892,65 @@
             "content": {"application/json":{"schema":{"$ref":"#/components/schemas/NavigationMenu"}}}
           },
           "412": {"$ref":"#/components/responses/Problem"},
+          "422": {"description":"Invalid entries, or a navigation-name problem for a name longer than 160 characters or with control characters"},
           "428": {"$ref":"#/components/responses/Problem"},
+          "default": {"$ref":"#/components/responses/Problem"}
+        }
+      },
+      "delete": {
+        "operationId": "deleteNavigationMenu",
+        "summary": "Delete a navigation menu",
+        "description": "Requires a site-wide operator grant. Send the current strong ETag as If-Match. Removes the menu, its article and term references and the theme locations that show it in this locale (those locations fall back to the menu whose key is the location). The menu audit keeps the deletion.",
+        "parameters": [
+          {"$ref":"#/components/parameters/origin"},
+          {"$ref":"#/components/parameters/ifMatch"}
+        ],
+        "responses": {
+          "204": {"description": "The menu was deleted"},
+          "403": {"$ref":"#/components/responses/Problem"},
+          "404": {"description":"A navigation-menu problem: no menu is saved under this key in this locale"},
+          "412": {"$ref":"#/components/responses/Problem"},
+          "428": {"$ref":"#/components/responses/Problem"},
+          "default": {"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/navigation-locations/{locale}": {
+      "parameters": [
+        {"name":"locale","in":"path","required":true,"schema":{"type":"string","maxLength":35}}
+      ],
+      "get": {
+        "operationId": "getNavigationLocations",
+        "summary": "List theme menu locations for a locale",
+        "description": "Requires a site-wide operator grant. Lists the locations the active theme shows (the menu keys its templates declare, and primary, which the built-in templates show) with this locale's assignments, then assignments for locations the active theme does not show. A location without an assignment shows the menu whose key is the location.",
+        "responses": {
+          "200": {"description":"The locations and their menus","content":{"application/json":{"schema":{"$ref":"#/components/schemas/NavigationLocations"}}}},
+          "403": {"$ref":"#/components/responses/Problem"},
+          "default": {"$ref":"#/components/responses/Problem"}
+        }
+      },
+      "put": {
+        "operationId": "assignNavigationLocations",
+        "summary": "Choose the menus theme locations show in a locale",
+        "description": "Requires a site-wide operator grant. Sets each named location to a menu saved in this locale, or clears it with an empty menu_key; locations not named keep their menus. Changed locations invalidate the cached pages that show them. The last write wins.",
+        "parameters": [
+          {"$ref":"#/components/parameters/origin"}
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type":"object","additionalProperties":false,"required":["assignments"],
+                "properties":{"assignments":{"type":"array","maxItems":64,"items":{"$ref":"#/components/schemas/NavigationLocationAssignment"}}}
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {"description":"The locations and their menus after the change","content":{"application/json":{"schema":{"$ref":"#/components/schemas/NavigationLocations"}}}},
+          "403": {"$ref":"#/components/responses/Problem"},
+          "422": {"description":"A navigation-location problem: a repeated or invalid location key, or a menu not saved in this locale"},
           "default": {"$ref":"#/components/responses/Problem"}
         }
       }
@@ -5452,20 +5513,50 @@
         "type":"object","required":["items"],
         "properties":{
           "items":{"type":"array","maxItems":100,"items":{
-            "type":"object","required":["key","version"],
+            "type":"object","required":["key","name","version"],
             "properties":{
               "key":{"$ref":"#/components/schemas/NavigationMenuKey"},
+              "name":{"$ref":"#/components/schemas/NavigationMenuName"},
               "version":{"type":"integer","format":"int64","minimum":1}
             }
           }},
           "next":{"$ref":"#/components/schemas/NavigationMenuKey","description":"Continue after this key when another page is available."}
         }
       },
+      "NavigationMenuName": {
+        "type":"string","maxLength":160,"description":"The menu's label in the desk, empty when unnamed. At most 160 Unicode code points on one line, without control characters; not blank."
+      },
+      "NavigationLocationAssignment": {
+        "type":"object","additionalProperties":false,"required":["location","menu_key"],
+        "properties":{
+          "location":{"$ref":"#/components/schemas/NavigationMenuKey"},
+          "menu_key":{"type":"string","maxLength":48,"pattern":"^$|^[a-z][a-z0-9]*(-[a-z0-9]+)*$","description":"A menu saved in the locale; empty clears the assignment."}
+        }
+      },
+      "NavigationLocations": {
+        "type":"object","required":["locale","theme","locations"],
+        "properties":{
+          "locale":{"type":"string","maxLength":35},
+          "theme":{"oneOf":[{"type":"null"},{"type":"object","required":["id","version","digest"],"properties":{"id":{"type":"string"},"version":{"type":"string"},"digest":{"type":"string"}}}],
+            "description":"The active theme release; null when the built-in templates render."},
+          "theme_unavailable":{"type":"boolean","description":"The active release could not be read; only primary and saved assignments are listed."},
+          "locations":{"type":"array","items":{
+            "type":"object","required":["location","menu_key","templates","declared"],
+            "properties":{
+              "location":{"$ref":"#/components/schemas/NavigationMenuKey"},
+              "menu_key":{"type":"string","description":"The assigned menu; empty shows the menu whose key is the location."},
+              "templates":{"type":"array","items":{"type":"string"},"description":"Entry templates of the active theme that show the location; empty for primary when only the built-in templates show it."},
+              "declared":{"type":"boolean","description":"False for an assignment the active theme does not show."}
+            }
+          }}
+        }
+      },
       "NavigationMenu": {
-        "type":"object","required":["locale","key","version","entries"],
+        "type":"object","required":["locale","key","name","version","entries"],
         "properties":{
           "locale":{"type":"string","maxLength":35},
           "key":{"$ref":"#/components/schemas/NavigationMenuKey"},
+          "name":{"$ref":"#/components/schemas/NavigationMenuName"},
           "version":{"type":"integer","format":"int64","minimum":0},
           "entries":{"type":"array","maxItems":100,"items":{"$ref":"#/components/schemas/NavigationEntry"}}
         }

@@ -324,6 +324,16 @@ func (d mysqlMigrationDriver) Run(reader io.Reader) error {
 		return d.dropEmptyManagedTable("site_user_totp", "disable enrolled TOTP factors before downgrading")
 	case "-- require_empty_media_texts":
 		return d.dropEmptyManagedTable("media_texts", "retained media alt text and captions require a verified pre-update backup")
+	case "-- require_no_navigation_menu_names":
+		// An earlier release would reuse the audit versions of a deleted menu's key. LOCK TABLES
+		// needs one lock per name a statement uses, so the second reference has its own alias.
+		return d.runGuardedDDL("navigation_menus WRITE, navigation_menus AS live READ, navigation_menu_audit AS audit READ",
+			`SELECT EXISTS (SELECT 1 FROM navigation_menus WHERE name<>'') OR EXISTS (SELECT 1 FROM navigation_menu_audit AS audit
+				WHERE JSON_TYPE(audit.definition)='NULL' AND NOT EXISTS (SELECT 1 FROM navigation_menus AS live
+					WHERE live.site_id=audit.site_id AND live.locale=audit.locale AND live.menu_key=audit.menu_key))`,
+			strings.TrimSpace(strings.TrimPrefix(script, marker)), "retained navigation menu names or deleted menus require a verified pre-update backup")
+	case "-- require_empty_navigation_locations":
+		return d.dropEmptyManagedTable("navigation_locations", "retained navigation menu locations require a verified pre-update backup")
 	case "-- require_no_wordpress_feed_capture":
 		return d.dropGuardedManagedTable("wordpress_feed_identities", "wordpress_feed_imports", "",
 			"retained WordPress feed identities require a verified pre-update backup")

@@ -18,7 +18,7 @@ func TestHandlerServesEmbeddedAdmin(t *testing.T) {
 		{"/admin/admin.css", "text/css", ".ps-admin"},
 		{"/admin/admin.css", "text/css", "--bs-"},
 		{"/admin/admin.css", "text/css", ".ps-article-editor"},
-		{"/admin/admin.css", "text/css", ".ps-menu-layout"},
+		{"/admin/admin.css", "text/css", ".ps-menus-columns"},
 		{"/admin/admin.css", "text/css", ".ps-taxonomy"},
 		{"/admin/admin.css.LEGAL.txt", "text/plain", "Bootstrap"},
 		{"/admin/social/apple-en.png", "image/png", "\x89PNG"},
