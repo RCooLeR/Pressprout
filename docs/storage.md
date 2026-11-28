@@ -488,6 +488,12 @@ Version 222 adds `media_texts`: library alt text (at most 2,048 UTF-8 bytes) and
 
 Deleting a logical file locks its versions in version ID order, the order in which draft writes take shared locks on referenced versions, so a concurrent draft that adds a reference either commits first and blocks the deletion or waits and then fails its reference check. The deletion requires a finished reference-usage index and fails with a conflict while a file is attached. It removes the versions with their rights history, descriptions and search terms, library texts, prepared public renditions and completed image-job receipts in one transaction. Content-addressed bytes stay in the private files directory and its mirror until a separate pruning step exists. [Deletion contract](../internal/storage/media_library_test.go)
 
+## Content type settings and field group definitions
+
+Version 223 adds `content_type_settings`: one versioned JSON document per active type with its desk presentation (plural, menu, "all items" and "add new" labels, a description, whether and where the type has its own admin menu section, its menu icon, and the editor boxes it supports). The settings never change public output, so saving them advances no publication generation; the registered label, namespace and key stay the type's identity and public archive address. A save locks only the settings row, never the type row that schema updates and publishers lock, and identical settings keep their version. `EditorialTypes` joins the settings so the desk builds its per-type menu from one listing. The row cascades with its type, and a downgrade keeps saved settings by refusing to drop a populated table. [Storage implementation](../internal/storage/type_settings.go)
+
+Options pages, taxonomy term field groups and user field groups keep their tables and versioning; the desk reads and defines them through `GET`/`PUT /api/v1/field-groups/{location}/{key}` with the same private field policies as the operator CLI. [Definitions](../internal/storage/field_group_definitions.go)
+
 ## Editorial media rights queries
 
 Rights are versioned per media version and territory. The editorial expiry report matches current terms in a half-open UTC interval against shared media actually used in the selected draft, scheduled or public revision. It filters access before pagination, breaks expiry ties by version and territory, and loads display names for the returned page. For an account restricted to one article, duplicate occurrences of the same media version are collapsed before joining its rights. [Report query](../internal/storage/media_rights.go)
@@ -508,4 +514,5 @@ Run the same behavioral suite on all three certified lines, including populated 
 - Registration and upgrade checks interrupt registration, race two registrars, retry a populated v12 conversion and keep an incomplete cutover out of service.
 - Recovery and access checks restore database plus media onto a clean installation. Verify asset checksums, revision references, retained schemas, outbox replay and private-search/download boundaries.
 - Media library checks cover the file view, type, month, prefix and attachment filters, per-locale library texts with revision conflicts, and deletion that keeps attached files and removes every owned row.
+- Type settings checks cover defaults before the first save, version conflicts, unchanged saves, the distinction between no editor box list and an empty one, the listing join and site isolation.
 - Engine semantics checks verify Unicode/path uniqueness, UTC precision, numeric limits, JSON validation, isolation/deadlock handling and multilingual search behavior against their declared contracts.

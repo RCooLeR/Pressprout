@@ -324,6 +324,8 @@ func (d mysqlMigrationDriver) Run(reader io.Reader) error {
 		return d.dropEmptyManagedTable("site_user_totp", "disable enrolled TOTP factors before downgrading")
 	case "-- require_empty_media_texts":
 		return d.dropEmptyManagedTable("media_texts", "retained media alt text and captions require a verified pre-update backup")
+	case "-- require_empty_content_type_settings":
+		return d.dropEmptyManagedTable("content_type_settings", "retained content type settings require a verified pre-update backup")
 	case "-- require_no_wordpress_feed_capture":
 		return d.dropGuardedManagedTable("wordpress_feed_identities", "wordpress_feed_imports", "",
 			"retained WordPress feed identities require a verified pre-update backup")

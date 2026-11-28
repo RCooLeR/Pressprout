@@ -9,6 +9,25 @@ import {promisify} from "node:util";
 import {chromium} from "playwright";
 import {menuEntry, openMenuEntry, reloadDesk} from "./desk-menu.mjs";
 
+// A content type's fields open from Content types › Field groups, where each type's group is a link.
+async function openTypeFields(page, label) {
+  await openMenuEntry(page, "Field groups");
+  await page.getByRole("table", {name:"Field groups list", exact:true}).getByRole("link", {name:label, exact:true}).click();
+  await page.getByRole("heading", {name:`${label} fields`, exact:true}).waitFor();
+}
+
+// The media picker dialog of an image, file or gallery field: search by filename, pick tiles, confirm.
+async function pickMedia(page, title, names, confirm, prefix) {
+  const dialog = page.getByRole("dialog", {name:title});
+  if (prefix !== undefined) {
+    await dialog.getByLabel("Search media", {exact:true}).fill(prefix);
+    await dialog.getByRole("button", {name:"Search", exact:true}).click();
+  }
+  for (const name of names) await dialog.getByRole("button", {name, exact:true}).click();
+  await dialog.getByRole("button", {name:confirm, exact:true}).click();
+  await dialog.waitFor({state:"detached"});
+}
+
 function origin(name, required = true) {
   const value = process.env[name];
   if (!value && !required) return;
@@ -271,9 +290,7 @@ async function authorNestedACF(page, slug) {
 async function authorSchemaDefaults(page, workspace, admin, slug) {
   const group = (within, name) => within.getByRole("group", {name, exact: true});
   const editSchema = async within => {
-    await openMenuEntry(within, "Content types");
-    await field(within, "Content type").selectOption({label: "ACF field report"});
-    await visible(within.getByRole("heading", {name: "ACF field report fields", exact: true}));
+    await openTypeFields(within, "ACF field report");
   };
   const saved = within => visible(within.getByText("Schema updated.", {exact: true}));
   const second = await workspace.newPage();
@@ -383,9 +400,7 @@ async function authorRelatedArticles(page, browser, admin, password, slug) {
 
   // Enable the picker on a registered type using the operator's schema editor.
   await page.reload();
-  await openMenuEntry(page, "Content types");
-  await field(page, "Content type").selectOption({label});
-  await visible(page.getByRole("heading", {name:`${label} fields`, exact:true}));
+  await openTypeFields(page, label);
   const editor = field(page.getByRole("group", {name:"Related article",exact:true}), "Reference editor");
   assert.equal(await editor.inputValue(), "");
   await editor.selectOption({label:"Article picker"});
@@ -510,9 +525,7 @@ async function authorMediaReferences(page, browser, admin, password, slug) {
   assert.match(misleading.detected_type, /^text\/plain/);
 
   await page.reload();
-  await openMenuEntry(page, "Content types");
-  await field(page, "Content type").selectOption({label});
-  await visible(page.getByRole("heading", {name:`${label} fields`,exact:true}));
+  await openTypeFields(page, label);
   for (const [name, mode] of [["Photo version", "Image version picker"], ["Evidence file", "File version picker"]]) {
     const select = field(page.getByRole("group", {name,exact:true}), "Reference editor");
     assert.equal(await select.inputValue(), "");
@@ -545,26 +558,26 @@ async function authorMediaReferences(page, browser, admin, password, slug) {
     const row = n => editor.getByRole("group", {name:`Observations · Row ${n}`,exact:true});
     const image = n => row(n).getByRole("group", {name:"Photo version",exact:true});
     const file = row(1).getByRole("group", {name:"Evidence file",exact:true});
-    const candidate = (control, kind, version) => button(control,
-      `Select ${kind} version ${version.name} · ${version.detected_type} · ${version.bytes} bytes · Version ${version.version_id}`);
-    const search = async (control, kind, prefix) => {
-      const input = field(control, `Search ${kind} versions`);
-      await input.fill(prefix);
-      await input.press("Enter");
+    // Image and file fields pick in the media picker; editors see only versions shared with them.
+    const tile = (title, version) => editor.getByRole("dialog", {name:title}).getByRole("button", {name:version.name, exact:true});
+    const searchMedia = async (title, prefix) => {
+      const dialog = editor.getByRole("dialog", {name:title});
+      await dialog.getByLabel("Search media", {exact:true}).fill(prefix);
+      await dialog.getByRole("button", {name:"Search", exact:true}).click();
     };
     for (const n of [1, 2]) {
       await button(editor, "Add Observations row").click();
       await button(row(n), "Add Photo version").click();
-      await search(image(n), "image", slug);
-      await visible(candidate(image(n), "image", replacement));
-      assert.equal(await candidate(image(n), "image", misleading).count(), 0);
-      const choices = await image(n).getByRole("button", {name:/^Select image version /}).allTextContents();
-      assert.deepEqual(choices.map(text => text.split(" · Version ").at(-1)), [replacement.version_id, original.version_id]);
-      await candidate(image(n), "image", original).click();
+      await button(image(n), "Choose image").click();
+      await searchMedia("Photo version", slug);
+      await visible(tile("Photo version", replacement));
+      assert.equal(await tile("Photo version", misleading).count(), 0);
+      await visible(tile("Photo version", original));
+      await pickMedia(editor, "Photo version", [original.name], "Use this image");
     }
     await button(row(1), "Add Evidence file").click();
-    await search(file, "file", misleadingName);
-    await candidate(file, "file", misleading).click();
+    await button(file, "Choose file").click();
+    await pickMedia(editor, "Evidence file", [misleading.name], "Use this file", misleadingName);
     const created = editor.waitForResponse(response => response.request().method() === "POST" &&
       new URL(response.url()).pathname === "/api/v1/content");
     await button(editor, "Create draft").click();
@@ -589,8 +602,7 @@ async function authorMediaReferences(page, browser, admin, password, slug) {
     assert.deepEqual(new URL(summaries.url()).searchParams.get("ids").split(",").sort(), [original.version_id, misleading.version_id].sort());
     assert.deepEqual((await summaries.json()).items.map(item => item.version_id), [misleading.version_id]);
     for (const n of [1, 2]) {
-      await visible(image(n).getByText(/Image version unavailable/));
-      await visible(image(n).getByText(original.version_id, {exact:true}));
+      await visible(image(n).getByText(`Unavailable version ${original.version_id}`, {exact:true}));
       assert.equal(await image(n).getByText(imageName, {exact:false}).count(), 0);
     }
     const save = async () => {
@@ -604,13 +616,13 @@ async function authorMediaReferences(page, browser, admin, password, slug) {
     await field(editor, "Title").fill(`${title} revised`);
     const pinned = await save();
     assert.deepEqual(byRow(pinned.values).map(v => v.reference_value), [original.version_id, original.version_id]);
-    await button(image(1), "Replace image version").click();
-    await search(image(1), "image", slug);
-    await visible(candidate(image(1), "image", replacement));
-    assert.equal(await candidate(image(1), "image", original).count(), 0);
-    await candidate(image(1), "image", replacement).click();
-    await button(image(2), "Clear image version").click();
-    await visible(image(2).getByText("No image version selected", {exact:true}));
+    await button(image(1), "Replace image").click();
+    await searchMedia("Photo version", slug);
+    await visible(tile("Photo version", replacement));
+    assert.equal(await tile("Photo version", original).count(), 0);
+    await pickMedia(editor, "Photo version", [replacement.name], "Use this image");
+    await button(image(2), "Remove image").click();
+    await visible(image(2).getByText("No image selected", {exact:true}));
     const updated = await save();
     const revisions = await editor.evaluate(async ({contentPath,numbers}) => {
       return Promise.all(numbers.map(async revision => {
@@ -647,8 +659,7 @@ async function authorPagedSchema(page, slug) {
   })).status, {namespace: "browser", key: `paged_${slug.replaceAll("-", "_")}`, label, fields});
   assert.equal(created, 201);
   await page.reload();
-  await openMenuEntry(page, "Content types");
-  await field(page, "Content type").selectOption({label});
+  await openTypeFields(page, label);
   const pages = page.getByRole("navigation", {name: "Schema field pages"});
   const group = name => page.getByRole("group", {name, exact: true});
   await visible(pages.getByText("Fields 1–50 of 52", {exact: true}));
@@ -3736,8 +3747,7 @@ test("ACF WYSIWYG occurrences preserve source and author supported HTML", {timeo
       {id:copy, parent_id:sections, key:"copy", label:"Section copy", kind:"text"},
     ]});
     await page.reload();
-    await openMenuEntry(page, "Content types");
-    await field(page, "Content type").selectOption({label:title});
+    await openTypeFields(page, title);
     const schemaField = page.getByRole("group", {name:"Section copy", exact:true});
     const editorHint = field(schemaField, "Text editor");
     assert.equal(await editorHint.inputValue(), "");
@@ -3907,8 +3917,7 @@ test("bilingual schema editing preserves local defaults and reconciles a concurr
     workspace.setDefaultTimeout(9000);
     const page = await workspace.newPage();
     await openEditorialSession(page, admin, "browser-admin", password);
-    await openMenuEntry(page, "Content types");
-    await page.getByText("Register a content type", {exact:true}).click();
+    await openMenuEntry(page, "Add new type");
     const label = "Польова картка $&";
     await field(page, "Type label").fill(label);
     await field(page, "Type key").fill("sample_" + randomUUID().slice(0, 8));
@@ -4029,9 +4038,7 @@ test("ordered article reference lists preserve parent scope and occurrence IDs",
       return {english, ukrainian, other};
     }, {slug, targetType, typeID, rows, related, note, optional, label});
     await page.reload();
-    await openMenuEntry(page, "Content types");
-    await field(page, "Content type").selectOption({label});
-    await visible(page.getByRole("heading", {name:`${label} fields`, exact:true}));
+    await openTypeFields(page, label);
     await button(page, "Add field").click();
     await field(page.getByRole("group", {name:"New field", exact:true}), "Key").fill("also_read");
     const added = page.getByRole("group", {name:"also_read", exact:true});
@@ -4193,9 +4200,7 @@ test("ordered image galleries preserve draft versions and require public opt-in"
 
     await page.reload();
     const schema = async () => {
-      await openMenuEntry(page, "Content types");
-      await field(page, "Content type").selectOption({label});
-      await visible(page.getByRole("heading", {name:`${label} fields`, exact:true}));
+      await openTypeFields(page, label);
     };
     const group = (within, name) => within.getByRole("group", {name, exact:true});
     const photos = group(page, "Section photos");
@@ -4235,33 +4240,32 @@ test("ordered image galleries preserve draft versions and require public opt-in"
     await field(editor, "Slug").fill(slug);
     const list = number => group(group(editor, `Photo section · Row ${number}`), "Section photos");
     const add = name => `Add image to ${name}`;
-    const search = async control => {
-      await field(control, "Search image versions").fill(slug);
-      await button(control, "Search").click();
+    // Gallery fields add images in the media picker, titled by the add action.
+    const dialog = title => editor.getByRole("dialog", {name:title});
+    const search = async title => {
+      await dialog(title).getByLabel("Search media", {exact:true}).fill(slug);
+      await dialog(title).getByRole("button", {name:"Search", exact:true}).click();
     };
-    const option = (control, version) => control.getByRole("button", {name:new RegExp(`^Select image version .* Version ${version.version_id}$`)});
+    const option = (title, version) => dialog(title).getByRole("button", {name:version.name, exact:true});
     for (const number of [1, 2]) {
       await button(editor, "Add Photo section row").click();
-      const control = group(list(number), add("Section photos"));
-      assert.equal(await field(control, "Search image versions").evaluate(input => input.validationMessage),
-        "Section photos needs at least 1 image.");
-      await search(control);
-      await visible(option(control, original));
-      assert.equal(await option(control, misleading).count(), 0);
-      assert.equal(await option(control, privateOnly).count(), 0);
-      await option(control, number === 1 ? original : replacement).click();
+      await visible(list(number).getByText("Section photos needs at least 1 image.", {exact:true}));
+      await button(list(number), add("Section photos")).click();
+      await search(add("Section photos"));
+      await visible(option(add("Section photos"), original));
+      assert.equal(await option(add("Section photos"), misleading).count(), 0);
+      assert.equal(await option(add("Section photos"), privateOnly).count(), 0);
+      await pickMedia(editor, add("Section photos"), [(number === 1 ? original : replacement).name], "Add to gallery");
       assert.equal(await button(list(number), "Remove Section photos image 1").isDisabled(), true);
     }
     await button(list(1), add("Section photos")).click();
-    const secondImage = group(list(1), add("Section photos"));
-    await search(secondImage);
-    assert.equal(await option(secondImage, original).isDisabled(), true);
-    await option(secondImage, replacement).click();
+    await search(add("Section photos"));
+    assert.equal(await option(add("Section photos"), original).isDisabled(), true);
+    await pickMedia(editor, add("Section photos"), [replacement.name], "Add to gallery");
     assert.equal(await button(list(1), add("Section photos")).count(), 0);
-    const privatePicker = group(editor, add("private_photos"));
-    await button(privatePicker, add("private_photos")).click();
-    await search(privatePicker);
-    await option(privatePicker, extra).click();
+    await button(editor, add("private_photos")).click();
+    await search(add("private_photos"));
+    await pickMedia(editor, add("private_photos"), [extra.name], "Add to gallery");
 
     const create = responseFor(editor, "POST", "/api/v1/content");
     await button(editor, "Create draft").click();
@@ -4302,7 +4306,7 @@ test("ordered image galleries preserve draft versions and require public opt-in"
     assert.equal(retract, 200);
     await editor.reload();
     await openDraft(editor);
-    await visible(list(1).getByText(/Image version unavailable/));
+    await visible(list(1).getByText(/^Unavailable version /));
     const saveDraft = async () => {
       const pending = responseFor(editor, "PUT", contentPath);
       await button(editor, "Save draft").click();
@@ -4315,10 +4319,10 @@ test("ordered image galleries preserve draft versions and require public opt-in"
     const reordered = ordered((await saveDraft()).values);
     assert.deepEqual(reordered.map(ids), [ids(before[0]).reverse(), ids(before[1])]);
     const replace = group(list(1), "Section photos image 1");
-    await button(replace, "Replace image version").click();
-    await search(replace);
-    assert.equal(await option(replace, original).count(), 0);
-    await option(replace, extra).click();
+    await button(replace, "Replace image").click();
+    await search("Section photos image 1");
+    assert.equal(await option("Section photos image 1", original).count(), 0);
+    await pickMedia(editor, "Section photos image 1", [extra.name], "Use this image");
     const updated = ordered((await saveDraft()).values);
     assert.deepEqual(ids(updated[0]), [[reordered[0][0].value_id, reordered[0][0].parent_value_id, extra.version_id], ids(before[0])[0]]);
     assert.deepEqual(ids(updated[1]), ids(before[1]));
@@ -6014,9 +6018,7 @@ test("publishing desk through a real browser", {timeout: 300000}, async () => {
       } finally { await context.close(); }
     }
 
-    await openMenuEntry(page, "Content types");
-    await field(page, "Content type").selectOption({label: "Book"});
-    await visible(page.getByRole("heading", {name: "Book fields"}));
+    await openTypeFields(page, "Book");
     await button(page, "Add field").click();
     const added = page.getByRole("group", {name: "New field"});
     await field(added, "Key").fill("browser_notes");
@@ -6027,6 +6029,8 @@ test("publishing desk through a real browser", {timeout: 300000}, async () => {
     const groups = await page.locator("fieldset").all();
     assert.equal(await groups[0].locator("legend").textContent(), "browser_notes");
 
+    await openMenuEntry(page, "Import and export");
+    await field(page, "Content type").selectOption({label: "Book"});
     const downloading = page.waitForEvent("download");
     await page.getByRole("link", {name: "Export active schema"}).click();
     const exported = JSON.parse(await readFile(await (await downloading).path(), "utf8"));
@@ -6060,7 +6064,7 @@ test("publishing desk through a real browser", {timeout: 300000}, async () => {
     }, exported);
     assert.deepEqual(preconditions, [428, 412]);
 
-    await page.getByText("Register a content type", {exact: true}).click();
+    await openMenuEntry(page, "Add new type");
     await field(page, "Type label").fill("Browser guide");
     await field(page, "Type key").fill(`guide_${slug.replaceAll("-", "_")}`);
     await button(page, "Create type").click();
@@ -6071,16 +6075,17 @@ test("publishing desk through a real browser", {timeout: 300000}, async () => {
     const copied = structuredClone(exported);
     copied.definition.key = `copied_${slug.replaceAll("-", "_")}`;
     copied.definition.label = "Copied book";
+    await openMenuEntry(page, "Import and export");
+    await page.getByText("Import a schema", {exact: true}).click();
     await field(page, "Schema export file").setInputFiles({name: "copy.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(copied))});
     await button(page, "Use a new ID").click();
     await button(page, "Review import").click();
     await visible(page.getByText("Ready to register a new type.", {exact: true}));
     await button(page, "Apply reviewed schema").click();
     await visible(page.getByText("Schema imported.", {exact: true}));
-    await visible(page.getByRole("heading", {name: "Copied book fields"}));
+    await openTypeFields(page, "Copied book");
 
-    await field(page, "Content type").selectOption({label: "Book"});
-    await visible(page.getByRole("heading", {name: "Book fields"}));
+    await openTypeFields(page, "Book");
     await button(page, "Add field").click();
     await field(page.getByRole("group", {name: "New field"}), "Key").fill("observations");
     const container = page.getByRole("group", {name: "observations", exact: true});

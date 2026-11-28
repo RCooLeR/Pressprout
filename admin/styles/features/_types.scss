@@ -1,21 +1,288 @@
-// Content types: the active schema beside its management tools.
-.ps-admin {
-  .ps-schema-workspace {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    gap: 1rem;
+// Content types: the type list and settings, the field group list and builder, import and
+// export, and the media picker fields of the article editor.
+
+.ps-types-lede { margin: 0 0 .5rem; max-width: 70ch; }
+.ps-types-name { text-decoration: none; }
+.ps-types-description {
+  margin: .2rem 0 0;
+  color: var(--ps-muted);
+  font-size: .875rem;
+  white-space: pre-line;
+  max-width: 50ch;
+}
+.ps-types-number { font-variant-numeric: tabular-nums; }
+.ps-types-archive { overflow-wrap: anywhere; }
+.ps-types-pills { display: inline-flex; flex-wrap: wrap; gap: .25rem; }
+.ps-types-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.4rem;
+  padding: 0 .5rem;
+  border-radius: 999px;
+  background: var(--ps-soft);
+  color: var(--ps-green-strong);
+  font-size: .75rem;
+  font-weight: 600;
+  &.is-off {
+    background: var(--ps-rail);
+    color: var(--ps-muted);
+    border: 1px solid var(--ps-border);
   }
-  .ps-schema-active { flex: 3 1 36rem; min-width: 0; }
-  .ps-schema-active > label { max-width: 28rem; }
-  .ps-schema-management {
-    flex: 1 1 17rem;
-    min-width: 0;
-    > h2 { margin-block-end: .65rem; }
-    .ps-form-row > label { flex-basis: 100%; }
+}
+.ps-types-short { max-width: 14rem; }
+
+// Settings and builder screens: the main column beside a column of boxes (Save, Field group,
+// Publish, Location rules), stacked when the content is narrow.
+// Above the base rule that stacks every desk form in a column.
+.ps-admin :is(.ps-types-layout, .ps-fg-layout) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 1.25rem;
+}
+.ps-types-main, .ps-fg-main, .ps-types-aside, .ps-fg-aside { min-width: 0; }
+@media (min-width: 60rem) {
+  .ps-admin :is(.ps-types-layout, .ps-fg-layout) { grid-template-columns: minmax(0, 1fr) minmax(15rem, 18rem); }
+}
+
+.ps-types-panel {
+  background: var(--ps-paper);
+  border: 1px solid var(--ps-border);
+  border-radius: .4rem;
+  padding: .25rem 1.1rem 1rem;
+  margin-bottom: 1rem;
+  > h2 {
+    font-size: 1rem;
+    font-weight: 650;
+    margin: .85rem 0 .25rem;
   }
-  .ps-schema-jump { display: none; }
-  @media (max-width: 60rem) {
-    .ps-schema-jump { display: inline; }
+  > label { display: grid; gap: .3rem; max-width: 28rem; margin-block: .5rem; }
+}
+.ps-types-checks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: .45rem 1.25rem;
+  max-width: 36rem;
+}
+
+.ps-types-box {
+  background: var(--ps-paper);
+  border: 1px solid var(--ps-border);
+  border-radius: .4rem;
+  margin-bottom: 1rem;
+  padding: 0 .9rem .9rem;
+  > h2 {
+    font-size: .9rem;
+    font-weight: 650;
+    margin: 0 -.9rem .75rem;
+    padding: .7rem .9rem;
+    border-bottom: 1px solid var(--ps-border);
   }
+  p { margin: 0 0 .5rem; }
+}
+.ps-types-box-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  margin: .75rem -.9rem -.9rem;
+  padding: .65rem .9rem;
+  border-top: 1px solid var(--ps-border);
+  background: var(--ps-rail);
+  border-radius: 0 0 .4rem .4rem;
+}
+.ps-types-tools {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: 0 1.25rem;
+  align-items: start;
+}
+
+// The builder.
+.ps-fg-title input {
+  width: 100%;
+  height: 2.75rem;
+  margin-bottom: 1rem;
+  padding: 0 .75rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+  border: 1px solid var(--ps-control);
+  border-radius: .4rem;
+  background: var(--ps-paper);
+  color: var(--ps-ink);
+}
+.ps-fg-box {
+  background: var(--ps-paper);
+  border: 1px solid var(--ps-border);
+  border-radius: .4rem;
+  margin-bottom: 1rem;
+}
+.ps-fg-box-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem 1rem;
+  padding: .55rem .9rem;
+  border-bottom: 1px solid var(--ps-border);
+  h2 { flex: 1 1 auto; margin: 0; font-size: .95rem; font-weight: 650; }
+}
+.ps-fg-empty { margin: 0; padding: .9rem; }
+.ps-fg-paging { padding: .5rem .9rem; border-bottom: 1px solid var(--ps-border); }
+.ps-fg-head, .ps-fg-row {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 2fr) minmax(0, 1.5fr) minmax(0, 1.2fr);
+  gap: .65rem;
+  align-items: center;
+  padding-inline: .9rem;
+}
+.ps-fg-head {
+  min-height: 2.1rem;
+  font-size: .8rem;
+  font-weight: 600;
+  color: var(--ps-muted);
+  background: var(--ps-rail);
+  border-bottom: 1px solid var(--ps-border);
+}
+.ps-admin .ps-fg-list > .ps-fg-field {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--ps-border);
+  border-radius: 0;
+  min-width: 0;
+}
+.ps-fg-field.is-open > .ps-fg-row { background: var(--ps-soft); }
+.ps-fg-row {
+  min-height: 3rem;
+  padding-block: .35rem;
+  padding-inline-start: calc(.9rem + var(--ps-fg-depth, 0) * 1.5rem);
+}
+.ps-fg-order {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1px solid var(--ps-border);
+  border-radius: 50%;
+  font-size: .8rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--ps-muted);
+  background: var(--ps-paper);
+}
+.ps-fg-name { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .6rem; min-width: 0; }
+.ps-admin .ps-fg-toggle {
+  border: 0;
+  background: none;
+  padding: .25rem 0;
+  color: var(--ps-green);
+  font: inherit;
+  font-weight: 650;
+  text-align: start;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  &:hover .ps-fg-label { text-decoration: underline; }
+}
+.ps-fg-required { font-size: .75rem; color: var(--ps-danger); }
+.ps-fg-key { overflow-wrap: anywhere; font-size: .8rem; }
+.ps-fg-type { font-size: .875rem; }
+.ps-fg-settings {
+  padding: .25rem .9rem 1rem;
+  padding-inline-start: calc(3.95rem + var(--ps-fg-depth, 0) * 1.5rem);
+  border-top: 1px solid var(--ps-border);
+}
+.ps-fg-section {
+  padding-block: .65rem;
+  & + & { border-top: 1px dashed var(--ps-border); }
+  > h4 {
+    margin: 0 0 .5rem;
+    font-size: .75rem;
+    font-weight: 700;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: var(--ps-muted);
+  }
+  small { display: block; margin-top: .2rem; font-size: .8rem; }
+}
+.ps-fg-stored {
+  margin-block: .5rem;
+  padding: .45rem .6rem .6rem;
+  border: 1px solid var(--ps-border);
+  border-radius: .35rem;
+  background: var(--ps-rail);
+  > .ps-form-row { align-items: end; }
+}
+.ps-fg-caption {
+  display: block;
+  margin-bottom: .25rem;
+  font-size: .75rem;
+  font-weight: 600;
+  color: var(--ps-muted);
+}
+.ps-fg-section > .ps-form-row { align-items: end; }
+.ps-fg-wide { display: grid; gap: .3rem; max-width: 36rem; margin-block: .5rem; textarea { width: 100%; } }
+.ps-fg-labelled { display: grid; gap: .3rem; min-width: 0; }
+.ps-fg-actions { border-top: 1px solid var(--ps-border); padding-top: .65rem; }
+.ps-fg-foot { padding: .75rem .9rem; }
+.ps-fg-clone {
+  margin: 0 .9rem .9rem;
+  padding: .75rem .9rem;
+  border: 1px solid var(--ps-border);
+  border-radius: .4rem;
+  background: var(--ps-rail);
+  h3 { margin: 0 0 .35rem; font-size: .95rem; }
+  > label { display: grid; gap: .3rem; max-width: 24rem; margin-block: .5rem; }
+}
+.ps-fg-facts {
+  display: grid;
+  gap: .35rem;
+  margin: 0;
+  > div { display: flex; justify-content: space-between; gap: .5rem; font-size: .875rem; }
+  dt { color: var(--ps-muted); font-weight: 400; }
+  dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+}
+.ps-fg-rule-caption { font-weight: 600; font-size: .875rem; }
+.ps-fg-rule {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem;
+  margin-bottom: .6rem;
+  select { max-width: 100%; }
+}
+.ps-link {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--ps-green);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+@media (max-width: 40rem) {
+  .ps-fg-head { display: none; }
+  .ps-fg-row { grid-template-columns: 2rem minmax(0, 1fr); }
+  .ps-fg-key, .ps-fg-type { grid-column: 2; }
+  .ps-fg-settings { padding-inline-start: .9rem; }
+}
+
+// Image, file and gallery fields in the article editor.
+.ps-media-field {
+  display: grid;
+  gap: .35rem;
+  .ps-actions { margin-top: .15rem; }
+}
+.ps-media-field-label { font-weight: 600; }
+.ps-media-field-item { display: inline-flex; align-items: center; gap: .6rem; min-width: 0; overflow-wrap: anywhere; }
+.ps-media-field-thumb {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  overflow: hidden;
+  border: 1px solid var(--ps-border);
+  border-radius: .3rem;
+  background: var(--ps-rail);
+  img { width: 100%; height: 100%; object-fit: cover; }
 }
