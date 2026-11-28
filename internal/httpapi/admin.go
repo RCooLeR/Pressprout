@@ -156,6 +156,7 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.mux.HandleFunc("GET /api/v1/federation/callback", api.finishFederation)
 	api.themes = c.Themes
 	api.registerFormSubmissions()
+	api.registerOverview()
 	api.mux.HandleFunc("GET /api/v1/themes/releases", api.auth(api.themeReleases))
 	api.mux.HandleFunc("GET /api/v1/themes/releases/{id}/{version}", api.auth(api.themeReleaseDetails))
 	api.mux.HandleFunc("GET /api/v1/themes/releases/{id}/{version}/screenshot", api.auth(api.themeReleaseScreenshot))
