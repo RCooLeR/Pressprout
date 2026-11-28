@@ -101,7 +101,7 @@ test("the block canvas inserts, transforms, moves, duplicates and removes blocks
 
     // Clicking a block selects it: its toolbar appears and the sidebar shows its settings.
     await page.getByRole("textbox", {name:"Paragraph text", exact:true}).first().click();
-    assert.equal(await page.getByRole("tab", {name:"Block", exact:true}).getAttribute("aria-selected"), "true");
+    await page.getByRole("tab", {name:"Block", exact:true, selected:true}).waitFor();
     const tools = page.getByRole("toolbar", {name:"Block tools", exact:true});
     assert.equal(await button("Move block 1 up", tools).isDisabled(), true);
     await page.locator(".ps-block-inspector").getByText("Paragraph", {exact:true}).waitFor();
