@@ -109,14 +109,31 @@ async function openDisclosure(page, label) {
 
 async function structuredBody(page) {
   await page.locator(".ps-block-editor").waitFor({state:"attached"});
-  const toggle = button(page, "Structured editor");
-  if (await toggle.isVisible()) await toggle.click();
+  const toggle = button(page.getByRole("group", {name:"Editor", exact:true}), "Block editor");
+  if (await toggle.isVisible() && await toggle.getAttribute("aria-pressed") !== "true") await toggle.click();
 }
+
+// The block inserter names blocks; the former Insert menu's labels map onto them.
+const inserterNames = {"Add paragraph":"Paragraph", "Add heading":"Heading", "Add rich text":"Rich text", "Add bulleted list":"Bulleted list",
+  "Add numbered list":"Numbered list", "Add image":"Image", "Add resource summary":"Resource summary", "Add reusable section":"Reusable section"};
 
 async function insertBodyBlock(page, label) {
   await structuredBody(page);
-  await openDisclosure(page, "Insert");
-  await button(page, label).click();
+  // Like the former Insert menu, a block goes in at the end.
+  await button(page, "Add block at the end").click();
+  await button(page.getByRole("dialog", {name:"Add block", exact:true}), inserterNames[label] ?? label).click();
+}
+
+// Block commands live in the selected block's toolbar: focusing a block selects it.
+async function removeBlock(block) {
+  await block.focus();
+  await button(block, "Options").click();
+  await block.page().getByRole("menuitem", {name:"Remove block", exact:true}).click();
+}
+
+async function moveBlock(page, number, direction) {
+  await page.locator(".ps-block-canvas > .ps-block").nth(number - 1).focus();
+  await button(page, `Move block ${number} ${direction}`).click();
 }
 
 async function seoTab(page, tab = "General") {
@@ -138,7 +155,7 @@ async function activateRichText(within, label) {
   return textbox;
 }
 
-const headingBlock = (page, index = 0) => page.locator(".ps-block").filter({has:field(page, "Heading level")}).nth(index);
+const headingBlock = (page, index = 0) => page.locator('.ps-block[data-block-type="core.heading"]').nth(index);
 const headingPreview = (page, index = 0) => button(headingBlock(page, index), "Heading text");
 const blockText = block => block.attrs.text ??
   block.attrs.document.content[0].content.map(run => run.type === "hardBreak" ? "\n" : run.text).join("");
@@ -3443,10 +3460,15 @@ test("rich text and native lists retain IDs and publish semantic HTML", {timeout
     const route = `/en/${slug}`;
     const group = (within, name) => within.getByRole("group", {name, exact:true});
     const list = group(page, "List");
-    const item = (within, position) => within.locator("xpath=./fieldset").nth(position - 1);
-    const itemText = within => within.locator("xpath=./div[contains(@class, 'rich-editor')]");
-    const controls = within => within.locator(":scope > .ps-form-row");
+    const item = (within, position) => within.locator(":scope > .ps-list-items > li").nth(position - 1);
+    const itemText = within => within.locator(":scope > .ps-list-item-row > .rich-editor");
+    // A selected list shows its settings in the block inspector.
+    const controls = () => page.locator(".ps-block-inspector .ps-list-settings");
     const actions = within => within.locator(":scope > .ps-actions");
+    const itemCommand = async (within, position, command) => {
+      await button(item(within, position).locator(":scope > .ps-list-item-row"), `Item ${position} options`).click();
+      await page.getByRole("menuitem", {name:command, exact:true}).click();
+    };
     const editText = async (within, text) => {
       const editor = await activateRichText(itemText(within), "Item text");
       await editor.press("ControlOrMeta+a");
@@ -3480,7 +3502,7 @@ test("rich text and native lists retain IDs and publish semantic HTML", {timeout
     await kitEditor.press("End");
     await kitEditor.press("Shift+Enter");
     await kitEditor.pressSequentially("Check before leaving");
-    await button(first, "Add nested list").click();
+    await itemCommand(list, 1, "Add nested list");
     const nested = within => group(within, "Nested list");
     await editText(item(nested(first), 1), "Bandages");
     await button(actions(nested(first)), "Add item").click();
@@ -3488,9 +3510,9 @@ test("rich text and native lists retain IDs and publish semantic HTML", {timeout
     await button(actions(list), "Add item").click();
     await editText(item(list, 2), "Route");
     await button(actions(list), "Add item").click();
-    await button(actions(item(list, 3)).first(), "Remove item 3").click();
+    await itemCommand(list, 3, "Remove item");
     await insertBodyBlock(page, "Add bulleted list");
-    await button(page.locator(".ps-block").last(), "Remove").click();
+    await removeBlock(page.locator(".ps-block").last());
     const opaque = {id: randomUUID(), type: "core.list", version: 1, attrs: {ordered: false, items: [
       {id: randomUUID(), content: [{type: "text", text: "Opaque list text"}]},
     ]}};
@@ -3503,7 +3525,7 @@ test("rich text and native lists retain IDs and publish semantic HTML", {timeout
       ]},
       {type:"paragraph", content:[{type:"text", text:"Original notes"}]},
     ]}}};
-    const richBlock = page.locator(".ps-block").filter({has:page.getByText("Rich text", {exact:true})});
+    const richBlock = page.locator('.ps-block[data-block-type="core.rich-text"]');
     const authored = await readBody();
     assert.deepEqual(authored.list_blocks, [authored.blocks[0].id]);
     await button(page, "Edit JSON").click();
@@ -3559,8 +3581,8 @@ test("rich text and native lists retain IDs and publish semantic HTML", {timeout
       element.dispatchEvent(new ClipboardEvent("paste", {bubbles:true, cancelable:true, clipboardData}));
     });
     assert.equal(await richEditor.locator("p").last().locator("strong").textContent(), "appended");
-    await button(actions(first).first(), "Move item 1 down").click();
-    await button(actions(item(nested(item(list, 2)), 1)).first(), "Move item 1 down").click();
+    await itemCommand(list, 1, "Move item down");
+    await itemCommand(nested(item(list, 2)), 1, "Move item down");
     await button(page, "Save draft").click();
     await visible(page.getByText("Draft saved.", {exact:true}));
     const after = await readBody();
@@ -3604,7 +3626,7 @@ test("rich text and native lists retain IDs and publish semantic HTML", {timeout
     publisher.setDefaultTimeout(9000);
     await openEditorialSession(publisher, admin, "browser-publisher", password);
     await chooseArticle(publisher, title);
-    const readOnlyRich = publisher.locator(".ps-block").filter({has:publisher.getByText("Rich text", {exact:true})});
+    const readOnlyRich = publisher.locator('.ps-block[data-block-type="core.rich-text"]');
     await visible(readOnlyRich.getByText("guide", {exact:true}));
     assert.equal(await readOnlyRich.getByRole("textbox", {name:"Rich text", exact:true}).count(), 0);
     assert.equal(await button(readOnlyRich, "Bold").count(), 0);
@@ -4606,7 +4628,7 @@ test("inline images use scoped preview and independent public approval", {timeou
     await structuredBody(editor);
     await paragraphText(editor).fill("Field report");
     await insertBodyBlock(editor, "Add image");
-    const inlineGroup = editor.getByRole("group", {name:"Inline image", exact:true});
+    const imageSettings = editor.getByRole("group", {name:"Image settings", exact:true});
     // "Add image" opens the media picker, which inserts an image block with the library texts.
     const pickMedia = async version => {
       const dialog = editor.getByRole("dialog", {name:"Add media", exact:true});
@@ -4616,11 +4638,14 @@ test("inline images use scoped preview and independent public approval", {timeou
       await button(dialog, "Insert into article").click();
       await dialog.waitFor({state:"detached"});
     };
-    const selectImage = async (picker, version) => {
-      const search = field(picker, "Search image versions");
-      await search.fill(version.name);
-      await search.press("Enter");
-      await button(picker, `Select image version ${version.name} · image/png · ${version.bytes} bytes · Version ${version.version_id}`).click();
+    const replaceImage = async version => {
+      await button(imageSettings, "Replace image").click();
+      const dialog = editor.getByRole("dialog", {name:"Replace image", exact:true});
+      await dialog.getByLabel("Search media", {exact:true}).fill(version.name);
+      await button(dialog, "Search").click();
+      await button(dialog, version.name).click();
+      await button(dialog, "Use this image").click();
+      await dialog.waitFor({state:"detached"});
     };
     await pickMedia(original);
     const needsInlineApproval = editor.getByText("An administrator can prepare this version in Media to show it in previews and published articles.", {exact:true});
@@ -4628,14 +4653,13 @@ test("inline images use scoped preview and independent public approval", {timeou
     const alt = "Alt <text> & image", caption = "Caption <script> plain text";
     await field(editor, "Alt text").fill(alt);
     await field(editor, "Caption").fill(caption);
-    await button(inlineGroup, "Replace image version").click();
-    await selectImage(inlineGroup, approved);
+    await replaceImage(approved);
     await needsInlineApproval.waitFor({state:"hidden"});
-    await button(editor, "Move block 2 up").click();
+    await moveBlock(editor, 2, "up");
     await insertBodyBlock(editor, "Add image");
     await pickMedia(original);
-    await button(editor.locator(".ps-block").last(), "Remove").click();
-    assert.equal(await inlineGroup.count(), 1);
+    await removeBlock(editor.locator(".ps-block").last());
+    assert.equal(await editor.locator('.ps-block[data-block-type="core.image"]').count(), 1);
 
     const created = editor.waitForResponse(response => response.request().method() === "POST" &&
       new URL(response.url()).pathname === "/api/v1/content");
@@ -4728,7 +4752,7 @@ test("visual edits preserve an image block with extension data until it is remov
     await field(editor, "Title").fill(revised);
     await structuredBody(editor);
     await paragraphText(editor).fill("Updated in the visual editor");
-    await button(editor, "Move block 1 down").click();
+    await moveBlock(editor, 1, "down");
     assert.equal(await blocks.last().getByText("core.image", {exact:true}).count(), 1);
 
     const save = async () => {
@@ -4758,7 +4782,7 @@ test("visual edits preserve an image block with extension data until it is remov
     await structuredBody(editor);
     assert.equal(await paragraphText(editor).textContent(), "Updated in the visual editor");
     assert.equal(await editor.getByRole("group", {name:"Inline image", exact:true}).count(), 0);
-    await button(opaque, "Remove").click();
+    await removeBlock(opaque);
     await opaque.waitFor({state:"hidden"});
     const removed = await (await save()).json();
     assert.deepEqual(removed.body.blocks, saved.body.blocks.slice(0, 1));
@@ -4961,10 +4985,11 @@ test("resource summary authoring retains opaque blocks and stable IDs", {timeout
     await reloadDesk(page);
     await openArticle();
     await visible(picker.getByText(/Article unavailable/));
+    await blocks.nth(2).focus();
     await label.fill("");
     const withoutLabel = await save();
     assert.deepEqual(withoutLabel[2], {...authored, attrs:{content_id:resource.content_id}});
-    await button(blocks.nth(2), "Remove").click();
+    await removeBlock(blocks.nth(2));
     assert.equal((await save()).some(block => block.id === authored.id), false);
   } finally { await browser.close(); }
 });

@@ -1,4 +1,5 @@
-import {useEffect, useId, useMemo, useRef, useState} from "react";
+import {useEffect, useId, useLayoutEffect, useMemo, useRef, useState} from "react";
+import type {ReactNode} from "react";
 import {createPortal} from "react-dom";
 import {useDeskLanguage, useMessages} from "./desk-language";
 import {blockMessages} from "./block-messages";
@@ -6,7 +7,19 @@ import {errorText, parseJSON, writeJSON} from "./api";
 import type {Session} from "./api";
 import {MediaPicker} from "./features/media";
 import type {MediaPick} from "./features/media";
+import {MediaThumbnail} from "./features/media/media-thumbnail";
 import {editorMessages} from "./features/editor/editor-messages";
+import {BlockCanvas} from "./features/editor/blocks/block-canvas";
+import type {CanvasBlock} from "./features/editor/blocks/block-canvas";
+import {BlockIcon} from "./features/editor/blocks/block-icons";
+import {blockEditorMessages} from "./features/editor/blocks/block-editor-messages";
+import type {BlockEditorMessage} from "./features/editor/blocks/block-editor-messages";
+import {blockPatterns, blockText, documentOutline, duplicateBlock, excerpt, inserterItems, kindLabels, listItemCount, listLabel, newBlock,
+  patternBlocks, targetLabels, transformBlock, transformTargets} from "./features/editor/blocks/block-model";
+import type {BlockKind, InsertableBlock, NewBlocks} from "./features/editor/blocks/block-model";
+import {rememberMode, rememberedMode} from "./features/editor/blocks/editor-mode";
+import type {EditorMode} from "./features/editor/blocks/editor-mode";
+import {MenuButton} from "./features/editor/blocks/ui/menu-button";
 import {ReferencePicker, referenceID, useReferenceSummaries} from "./reference-picker";
 import {RichTextEditor} from "./rich-editor";
 import {ClassicBody} from "./classic-body";
@@ -329,22 +342,44 @@ export function readBlockDocument(value: string) {
   } catch (error) {return {doc:undefined, problem:errorText(error)};}
 }
 
-export function BlocksEditor({value, change, disabled, referenceScope, locale, savedOpaque, allowSections, sectionOnly, post, flexibleRows, focusFields, onSourceDirty, preferStructured = false, session}: {
+
+/** What the block canvas reports to the edit screen: whether it shows, and the selected block. */
+export interface BlockCanvasState {active: boolean; selected: string}
+
+type Picking = {kind: "insert"; at: number} | {kind: "replace"; id: string};
+
+const kindIcon = (kind: BlockKind, list?: ListAttributes) => kind === "list" ? list?.ordered ? "numbered-list" : "bulleted-list" : kind;
+
+export function BlocksEditor({value, change, disabled, referenceScope, locale, savedOpaque, allowSections, sectionOnly, post, flexibleRows, focusFields,
+  onSourceDirty, preferStructured = false, session, defaultEditor, rememberKey = "", inspectorHost, onCanvasState, onShowSettings}: {
   value: string; change: (value: string) => void; disabled: boolean; referenceScope: string; locale: string; savedOpaque: ReadonlySet<string>;
   /** With a session, new images come from the media picker, which copies the library alt text and caption. */
   session?: Session;
   allowSections?: boolean; sectionOnly?: boolean; post?: boolean; onSourceDirty?:(dirty:boolean)=>void; preferStructured?:boolean;
   flexibleRows?: FlexibleRowChoice[]; focusFields?:(row?:FlexibleRowChoice)=>void;
+  /** The content type's editor: "classic" (the default) or "block". */
+  defaultEditor?: EditorMode;
+  /** The article ID under which this browser remembers the author's editor choice. */
+  rememberKey?: string;
+  /** Where the block settings show (the edit screen's sidebar); without it they show under the canvas. */
+  inspectorHost?: HTMLElement | null;
+  onCanvasState?: (state: BlockCanvasState) => void;
+  /** Asks the edit screen to bring the block settings into view. */
+  onShowSettings?: () => void;
 }) {
   const {locale: deskLocale} = useDeskLanguage();
   const t = useMessages(blockMessages);
+  const b = useMessages(blockEditorMessages);
   const e = useMessages(editorMessages);
-  const [pickingMedia, setPickingMedia] = useState(false);
+  const [picking, setPicking] = useState<Picking>();
   const excerptID = useId();
   const pinHelp = useId();
+  const modeHint = useId();
   const [showJSON, setShowJSON] = useState(false);
-  const [structured,setStructured] = useState(preferStructured);
+  const [choice, setChoice] = useState<EditorMode | undefined>(() => rememberedMode(rememberKey));
   const [sourcePending,setSourcePending] = useState(false);
+  const [selected, setSelected] = useState("");
+  const root = useRef<HTMLDivElement>(null);
   const insertMenu = useRef<HTMLDetailsElement>(null);
   useEffect(()=>{
     const outside = (event:PointerEvent) => {
@@ -359,6 +394,8 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
     document.addEventListener("pointerdown",outside);
     return ()=>document.removeEventListener("pointerdown",outside);
   },[]);
+  // A new draft remembers its choice once it is saved and has an ID.
+  useEffect(() => { if (choice && rememberKey) rememberMode(rememberKey, choice); }, [rememberKey]);
   const forceStructured = preferStructured && disabled;
   const [writingPlaceholder] = useState(() => ({id:newID(), type:"core.rich-text", version:1,
     attrs:{document:{type:"doc", content:[{type:"paragraph"}]}}}));
@@ -375,6 +412,14 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
   const lastClassicModel = useRef(classicModel);
   if (classicModel) lastClassicModel.current=classicModel;
   const canvasModel = classicModel ?? (sourcePending ? lastClassicModel.current : undefined);
+  const preferred: EditorMode = choice ?? (preferStructured ? "block" : defaultEditor ?? "classic");
+  const classicMode = !!canvasModel && preferred === "classic" && !forceStructured;
+  const canvasActive = !!blocks && !showJSON && !classicMode;
+  const selectedID = canvasActive && blocks.some(entry => str(object(entry)?.id) === selected) ? selected : "";
+  const reportCanvas = useRef(onCanvasState);
+  reportCanvas.current = onCanvasState;
+  useLayoutEffect(() => { reportCanvas.current?.({active: canvasActive, selected: selectedID}); }, [canvasActive, selectedID]);
+  useEffect(() => () => reportCanvas.current?.({active: false, selected: ""}), []);
   const nativeFieldRows = registeredFieldRows(doc);
   const rowChoices = new Map(flexibleRows?.map(row=>[rowChoiceKey(row),row]));
   const selectedRow = rowChoices.get(rowToAdd);
@@ -388,7 +433,8 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
     const list = block && nativeLists.some(listID => listID.toLowerCase() === id.toLowerCase()) && isList(block) ? listAttributes(block) : undefined;
     if (list) lists.set(id, list);
   }
-  const canAddListItem = [...lists.values()].reduce((count, list) => count + listItemIDs(list).length, 0) < listItemLimit;
+  const listItemsUsed = [...lists.values()].reduce((count, list) => count + listItemIDs(list).length, 0);
+  const canAddListItem = listItemsUsed < listItemLimit;
   const imageVersions = (blocks ?? []).flatMap(entry => {
     const block = object(entry);
     return editableImage(block, savedOpaque) ? [str(object(block?.attrs)?.version_id)] : [];
@@ -417,24 +463,274 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
     update([...(blocks ?? []), {id, type, version: type === headingType ? 2 : 1, attrs}], listIDs);
   };
   const clip = (text: string, limit: number) => Array.from(text).slice(0, limit).join("");
-  // Each picked version becomes an image block with its own copy of the library texts.
-  const insertImages = (picks: MediaPick[]) => {
-    if (!picks.length) return;
-    update([...(blocks ?? []), ...picks.map(pick => ({id: newID(), type: "core.image", version: 1, attrs: {version_id: pick.version.version_id,
-      alt: clip(pick.texts?.alt ?? "", imageTextLimits.alt), caption: clip(pick.texts?.caption ?? "", imageTextLimits.caption)}}))]);
+  // Select a block and focus it once the canvas shows it (an insert can switch the canvas on).
+  const focusBlock = (id: string) => {
+    setSelected(id);
+    requestAnimationFrame(() => root.current?.querySelector<HTMLElement>(`.ps-block[data-block-id="${CSS.escape(id)}"]`)?.focus());
   };
-  const addMedia = () => session ? setPickingMedia(true) : add("core.image");
-  return <div className="ps-block-editor" lang={deskLocale}>
+  // Each picked version becomes an image block with its own copy of the library texts.
+  const insertImages = (picks: MediaPick[], at = blocks?.length ?? 0) => {
+    if (!picks.length || !blocks) return;
+    const created = picks.map(pick => ({id: newID(), type: "core.image", version: 1, attrs: {version_id: pick.version.version_id,
+      alt: clip(pick.texts?.alt ?? "", imageTextLimits.alt), caption: clip(pick.texts?.caption ?? "", imageTextLimits.caption)}}));
+    update([...blocks.slice(0, at), ...created, ...blocks.slice(at)]);
+    focusBlock(created[created.length - 1].id);
+  };
+  // A replacement keeps the block's own texts; empty ones take the library's.
+  const replaceImage = (id: string, pick: MediaPick | undefined) => {
+    const index = blocks?.findIndex(entry => str(object(entry)?.id) === id) ?? -1;
+    const block = object(blocks?.[index]);
+    if (!pick || !blocks || !block) return;
+    const attrs = object(block.attrs) ?? {};
+    update(blocks.map((entry, offset) => offset !== index ? entry : {...block, attrs: {...attrs, version_id: pick.version.version_id,
+      alt: attrs.decorative === true ? "" : str(attrs.alt) || clip(pick.texts?.alt ?? "", imageTextLimits.alt),
+      caption: str(attrs.caption) || clip(pick.texts?.caption ?? "", imageTextLimits.caption)}}));
+  };
+  const addMedia = (at?: number) => session ? setPicking({kind: "insert", at: at ?? blocks?.length ?? 0}) : add("core.image");
+  const chooseMode = (mode: EditorMode) => {
+    setChoice(mode);
+    rememberMode(rememberKey, mode);
+  };
+  const pickerFor = picking && blocks ? picking.kind === "replace" ? object(blocks.find(entry => str(object(entry)?.id) === picking.id)) : undefined : undefined;
+
+  // --- Block canvas ---
+  const blockIndex = (id: string) => blocks?.findIndex(entry => str(object(entry)?.id) === id) ?? -1;
+  const kindOf = (block: ObjectValue | undefined): BlockKind => {
+    const type = str(block?.type), attrs = object(block?.attrs), id = str(block?.id);
+    if (type === headingType && (block?.version === 1 || block?.version === 2)) return "heading";
+    if (type === "core.paragraph" && block?.version === 1) return "paragraph";
+    if (type === "core.rich-text" && block?.version === 1) return attrs?.blockquote === true ? "quote" : "rich-text";
+    if (lists.has(id)) return "list";
+    if (editableImage(block, savedOpaque)) return "image";
+    if (editableResourceSummary(block, savedOpaque)) return "resource";
+    if (type === sectionType && block?.version === 1) return "section";
+    if (isFieldRow(block) && nativeFieldRows.some(row => row.toLowerCase() === id.toLowerCase())) return "field-row";
+    if (type === "wordpress.source" && block?.version === 1 && typeof attrs?.source_html === "string") return "source";
+    return "extension";
+  };
+  // Transforms rewrite only native shapes the format defines; saved data the desk preserves stays as it is.
+  const transformable = (block: ObjectValue, kind: BlockKind) => {
+    const attrs = object(block.attrs);
+    if (!attrs || savedOpaque.has(str(block.id))) return false;
+    if (kind === "paragraph") return hasOnlyKeys(attrs, ["text"]) && typeof attrs.text === "string";
+    if (kind === "heading") return block.version === 1 ? hasOnlyKeys(attrs, ["level", "text"]) : hasOnlyKeys(attrs, ["level", "document"]);
+    if (kind === "rich-text" || kind === "quote") return hasOnlyKeys(attrs, ["document", "blockquote"]);
+    return kind === "list";
+  };
+  const placed = (created: NewBlocks, at: number, replacing = 0, removedList = "") => {
+    if (!blocks) return;
+    const listIDs = created.lists.length || removedList ? [...nativeLists.filter(id => id.toLowerCase() !== removedList.toLowerCase()), ...created.lists] : undefined;
+    const rowIDs = created.fieldRows.length ? [...nativeFieldRows, ...created.fieldRows] : undefined;
+    update([...blocks.slice(0, at), ...created.blocks, ...blocks.slice(at + replacing)], listIDs ? [...new Set(listIDs)] : undefined, rowIDs);
+    return str(created.blocks[0]?.id) || undefined;
+  };
+  const newItems = (created: NewBlocks) => created.blocks.reduce((count, block) => count + (created.lists.includes(str(block.id))
+    ? listItemCount(block.attrs as ListAttributes) : 0), 0);
+  const fitsListBudget = (created: NewBlocks, freed = 0) => listItemsUsed - freed + newItems(created) <= listItemLimit;
+  const insertBlock = (key: InsertableBlock, at: number) => {
+    if (key === "image" && session) { setPicking({kind: "insert", at}); return; }
+    const row = key === "field-row" ? flexibleRows?.[0] : undefined;
+    if (key === "field-row" && !row) return;
+    const created = newBlock(key, newID, row && rowAttrs(row));
+    if (!fitsListBudget(created)) return;
+    if (key === "image") setNewImage(str(created.blocks[0].id));
+    return placed(created, at);
+  };
+  const removeBlock = (id: string) => {
+    const index = blockIndex(id);
+    if (!blocks || index < 0) return;
+    const listIDs = nativeLists.filter(entry => entry.toLowerCase() !== id.toLowerCase());
+    const rowIDs = nativeFieldRows.filter(entry => entry.toLowerCase() !== id.toLowerCase());
+    update(blocks.filter((_, offset) => index !== offset), listIDs.length !== nativeLists.length ? listIDs : undefined,
+      rowIDs.length !== nativeFieldRows.length ? rowIDs : undefined);
+  };
+  const outline = documentOutline((blocks ?? []).map(entry => {
+    const block = object(entry) ?? {};
+    return {block, kind: kindOf(block), list: lists.get(str(block.id))};
+  }));
+  const canvasBlocks: CanvasBlock[] = !canvasActive ? [] : blocks.map((value, index) => {
+    const block = object(value) ?? {};
+    const attrs = object(block.attrs);
+    const replace = (next: ObjectValue, version = block.version) =>
+      update(blocks.map((entry, offset) => index === offset ? {...block, version, attrs: next} : entry));
+    const type = str(block.type);
+    const kind = kindOf(block);
+    const blockID = str(block.id) || `block-${index}`;
+    const plainHeading = kind === "heading" && block.version === 1;
+    const richHeading = kind === "heading" && block.version === 2;
+    const visualParagraph = kind === "paragraph" && typeof attrs?.text === "string" && hasOnlyKeys(attrs, ["text"]);
+    const list = lists.get(str(block.id));
+    const level = Number(attrs?.level) || 2;
+    const label = kind === "list" ? b(listLabel(list)) : kind === "extension" ? type || b("Extension block") : b(kindLabels[kind]);
+    let content: ReactNode, settings: ReactNode, tools: ReactNode;
+    switch (kind) {
+      case "heading":
+        content = <div className={`ps-heading-canvas ps-heading-level-${level}`}>
+          {plainHeading && <textarea lang={locale || undefined} aria-label={t("Heading text")} value={str(attrs?.text)} rows={1} disabled={disabled}
+            onChange={event => replace({...attrs, text:event.target.value})}/>}
+          {richHeading && <RichTextEditor locale={locale} label="Heading text" mode="heading" value={attrs} readOnly={disabled}
+            onChange={document => replace({...attrs, document})} />}
+        </div>;
+        tools = <MenuButton toolbarItem className="ps-toolbar-level" label={b("Change heading level")} content={<strong>H{level}</strong>}
+          items={[2, 3, 4, 5, 6].map(option => ({key: String(option), label: b("Heading {level}", {level: option}), checked: option === level,
+            onSelect: () => replace({...attrs, level: option})}))}/>;
+        settings = <>
+          <label>{t("Heading level")} <select aria-label={t("Heading level")} disabled={disabled} value={level} onChange={event => replace({...attrs, level: Number(event.target.value)})}>
+            {[2, 3, 4, 5, 6].map(option => <option key={option} value={option}>H{option}</option>)}
+          </select></label>
+          {plainHeading && attrs && typeof attrs.text === "string" && headingLevel(attrs.level) && hasOnlyKeys(attrs, ["level", "text"]) &&
+            <button type="button" className="ps-quiet" disabled={disabled}
+              onClick={() => replace({level: attrs.level, document: plainHeadingDocument(str(attrs.text))}, 2)}>{t("Add heading formatting")}</button>}
+        </>;
+        break;
+      case "paragraph":
+        content = visualParagraph
+          ? <NativeTextBlock block={block} paragraph locale={locale} disabled={disabled} defer={blocks.length > 24}
+            change={next => update(blocks.map((entry, offset) => index === offset ? next : entry))}/>
+          : <textarea lang={locale || undefined} aria-label={t("Paragraph text")} value={str(attrs?.text)} rows={3} disabled={disabled} onChange={event => replace({...attrs, text:event.target.value})}/>;
+        break;
+      case "rich-text":
+      case "quote":
+        content = <div className={kind === "quote" ? "ps-quote-canvas" : undefined}>
+          <NativeTextBlock block={block} paragraph={false} locale={locale} disabled={disabled} defer={blocks.length > 24}
+            change={next => update(blocks.map((entry, offset) => index === offset ? next : entry))}/>
+        </div>;
+        settings = <label className="ps-checkbox"><input type="checkbox" checked={attrs?.blockquote === true} disabled={disabled}
+          onChange={event => replace({...attrs, blockquote:event.target.checked || undefined})}/> {t("Format as quotation")}</label>;
+        break;
+      case "list":
+        content = list && <ListEditor list={list} locale={locale} depth={1} canAdd={canAddListItem} disabled={disabled} inlineSettings={false}
+          change={next => replace({...next})} />;
+        settings = list && <ListSettings list={list} disabled={disabled} change={next => replace({...next})}/>;
+        break;
+      case "image": {
+        const imageVersion = str(attrs?.version_id), imageID = referenceID(imageVersion), summary = images.lookup(imageID);
+        const media = typeof summary === "object" ? summary.media : undefined;
+        const fallback = <div lang="en" style={{display:"contents"}}><ReferencePicker key={referenceScope} kind="image" label="Inline image" value={imageVersion}
+          summary={typeof summary === "object" ? summary : undefined} disabled={disabled} required
+          autoOpen={!!blockID && newImage === blockID} loading={!!imageID && summary === undefined} loadFailed={summary === "failed"}
+          onChange={version => {
+            setNewImage("");
+            replace({...attrs, version_id: version, alt: str(attrs?.alt), caption: str(attrs?.caption)});
+          }} /></div>;
+        content = <figure className="ps-image-canvas">
+          {!session ? fallback : imageID ? <>
+            <button type="button" className="ps-image-preview" disabled={disabled} aria-label={b("Replace image: {name}", {name: media?.name ?? imageVersion})}
+              onClick={() => setPicking({kind: "replace", id: blockID})}>
+              {media ? <MediaThumbnail item={media} withPreview={!!session.can_operate}/>
+                : <span className="ps-image-placeholder">{summary === "failed" ? b("Could not load image details") : summary === "unavailable" ? b("Image unavailable") : b("Loading image details…")}</span>}
+            </button>
+          </> : <div className="ps-image-placeholder ps-image-empty">
+            <BlockIcon name="image" size={28}/>
+            <span>{b("Choose an image from the media library.")}</span>
+            <button type="button" className="btn btn-sm" disabled={disabled} onClick={() => setPicking({kind: "replace", id: blockID})}>{b("Choose image")}</button>
+          </div>}
+          {str(attrs?.caption) && <figcaption lang={locale || undefined}>{str(attrs?.caption)}</figcaption>}
+          {typeof summary === "object" && summary.inlinePrepared === false &&
+            <p className="ps-muted">{t("An administrator can prepare this version in Media to show it in previews and published articles.")}</p>}
+        </figure>;
+        if (session && !disabled) tools = <button type="button" className="ps-tool-button" data-toolbar-item="" onClick={() => setPicking({kind: "replace", id: blockID})}>
+          <BlockIcon name="replace"/><span>{b(imageID ? "Replace" : "Choose image")}</span></button>;
+        settings = <div role="group" aria-label={b("Image settings")} className="ps-image-settings">
+          {session && <button type="button" className="btn btn-sm" disabled={disabled} onClick={() => setPicking({kind: "replace", id: blockID})}>{b(imageID ? "Replace image" : "Choose image")}</button>}
+          <label>{t("Alt text")}<input value={str(attrs?.alt)} lang={locale || undefined} disabled={disabled || attrs?.decorative === true}
+            onChange={event => replace({...attrs, alt: event.target.value})} /></label>
+          <label className="ps-checkbox"><input type="checkbox" checked={attrs?.decorative === true} disabled={disabled || !!str(attrs?.alt)}
+            onChange={event => replace({...attrs, decorative: event.target.checked})} /> {t("Decorative image")}</label>
+          <label>{t("Caption")}<textarea rows={2} value={str(attrs?.caption)} lang={locale || undefined} disabled={disabled}
+            onChange={event => replace({...attrs, caption: event.target.value})} /></label>
+        </div>;
+        break;
+      }
+      case "resource": {
+        const resource = str(attrs?.content_id), resourceID = referenceID(resource), resourceDetails = resources.lookup(resourceID);
+        content = <div lang="en" style={{display:"contents"}}><ReferencePicker key={JSON.stringify([referenceScope, locale])} kind="article" label="Resource" value={resource}
+          articleFilter={{typeKey:"resource", locale}}
+          summary={typeof resourceDetails === "object" ? resourceDetails : undefined} disabled={disabled || !locale.trim()} required
+          autoOpen={false} loading={!!resourceID && resourceDetails === undefined} loadFailed={resourceDetails === "failed"}
+          chooseLabel="Replace resource" missingMessage="Choose a resource or remove this summary block."
+          onChange={content_id => replace({...attrs, content_id})} /></div>;
+        settings = <>
+          <label>{t("Custom link text (optional)")}<input value={str(attrs?.label)} lang={locale || undefined} disabled={disabled}
+            onChange={event => {
+              const next = {...attrs};
+              if (event.target.value) next.label = event.target.value;
+              else delete next.label;
+              replace(next);
+            }} /></label>
+          <p className="ps-muted">{t("The site shows this block when Resource Tools is enabled and the selected resource is public.")}</p>
+        </>;
+        break;
+      }
+      case "section":
+        content = <div lang="en" style={{display:"contents"}}><SectionControl key={locale} locale={locale} pinned={readSectionPin(attrs)} disabled={disabled}
+          link={pin => replace({...pin})} copy={copied => {
+            const current = latestDocument.current;
+            const currentBlocks = bodyBlocks(current);
+            const position = currentBlocks?.findIndex(entry => object(entry)?.id === block.id) ?? -1;
+            const at = object(currentBlocks?.[position]);
+            if (!currentBlocks || position < 0 || at?.type !== sectionType || writeJSON(at.attrs) !== writeJSON(attrs)) {
+              throw new Error("The section block changed before its copy was ready.");
+            }
+            const next = [...currentBlocks];
+            next.splice(position, 1, ...copied.blocks);
+            const listIDs = [...registeredLists(current), ...(copied.list_blocks ?? [])];
+            change(writeJSON({...current, blocks:next, list_blocks:listIDs.length ? listIDs : undefined}, true));
+          }}/></div>;
+        break;
+      case "field-row": {
+        const referencedRow = rowChoices.get(readFieldRow(attrs));
+        content = <>
+          {!referencedRow && <p className="ps-muted">{t("The referenced row is unavailable. Choose another row or remove this block.")}</p>}
+          <label>{t("Flexible row")}<select disabled={disabled || !rowChoices.size}
+            value={referencedRow ? rowChoiceKey(referencedRow) : ""} onChange={event => {
+              const target = rowChoices.get(event.target.value);
+              if (target) replace(rowAttrs(target));
+            }}>
+            {!referencedRow && <option value="" disabled>{t("Choose a flexible row")}</option>}
+            {rowOptions}
+          </select></label>
+          {referencedRow && focusFields && <button type="button" onClick={()=>focusFields(referencedRow)}>{t("Go to referenced row")}</button>}
+        </>;
+        break;
+      }
+      case "source":
+        content = <WordPressSource source={str(attrs?.source_html)} locale={locale}/>;
+        break;
+      case "extension":
+        content = <><p className="ps-muted"><code>{type || "?"}</code></p><p className="ps-muted">{t("Extension data is preserved. Use Edit JSON to inspect it.")}</p></>;
+        break;
+    }
+    const transforms = !disabled && transformable(block, kind) ? transformTargets(block, kind, list)
+      .filter(target => !target.endsWith("-list") || kind === "list" || canAddListItem)
+      .map(target => ({target, label: b(targetLabels[target])})) : [];
+    return {id: blockID, type, kind, icon: kindIcon(kind, list), label, content, settings, tools: disabled ? undefined : tools, transforms,
+      canDuplicate: !disabled && !savedOpaque.has(str(block.id)) && kind !== "field-row" && kind !== "source" && kind !== "extension",
+      writing: kind === "rich-text" || kind === "quote" || visualParagraph, excerpt: excerpt(blockText(block, kind, list))};
+  });
+  const available = (key: InsertableBlock) => key === "bulleted-list" || key === "numbered-list" ? canAddListItem
+    : key === "resource" ? !sectionOnly : key === "section" ? !!allowSections && !!locale.trim()
+    : key === "field-row" ? !sectionOnly && !!flexibleRows?.length : true;
+  const insertionPoint = () => {
+    const index = blockIndex(selectedID);
+    return index < 0 ? blocks?.length ?? 0 : index + 1;
+  };
+
+  return <div className="ps-block-editor" lang={deskLocale} ref={root}>
     {/* The editor sits inside the draft form, and a form inside a form breaks the picker's search: render it in
         the body, and keep its submit from bubbling (through React) into the draft's onSubmit. */}
-    {pickingMedia && session && createPortal(<div className="ps-media-picker-host" lang={deskLocale} onSubmit={event => event.stopPropagation()}>
-      <MediaPicker session={session} title={t("Add media")} confirmLabel={e("Insert into article")} kind="image" multiple
-        locale={locale || undefined} onSelect={picks => { setPickingMedia(false); insertImages(picks); }} onClose={() => setPickingMedia(false)}/>
+    {picking && session && createPortal(<div className="ps-media-picker-host" lang={deskLocale} onSubmit={event => event.stopPropagation()}>
+      {picking.kind === "insert"
+        ? <MediaPicker session={session} title={t("Add media")} confirmLabel={e("Insert into article")} kind="image" multiple
+          locale={locale || undefined} onSelect={picks => { setPicking(undefined); insertImages(picks, picking.at); }} onClose={() => setPicking(undefined)}/>
+        : <MediaPicker session={session} title={b("Replace image")} confirmLabel={b("Use this image")} kind="image"
+          locale={locale || undefined} initialSelection={referenceID(str(object(pickerFor?.attrs)?.version_id)) ? [str(object(pickerFor?.attrs)?.version_id)] : undefined}
+          onSelect={picks => { setPicking(undefined); replaceImage(picking.id, picks[0]); }} onClose={() => setPicking(undefined)}/>}
     </div>, document.body)}
     <div className="ps-body-controls">
       <h3 className="visually-hidden">{t("Article body")}</h3>
-      {blocks && !showJSON && !disabled && <div className="ps-body-insert-controls">
-        <button type="button" className="btn btn-sm btn-outline-secondary" disabled={disabled || sourcePending} onClick={addMedia}>{t("Add media")}</button>
+      {blocks && !showJSON && !disabled && classicMode && <div className="ps-body-insert-controls">
+        <button type="button" className="btn btn-sm btn-outline-secondary" disabled={disabled || sourcePending} onClick={() => addMedia()}>{t("Add media")}</button>
         <details ref={insertMenu} className="ps-insert-menu" onClick={event=>{
           if ((event.target as HTMLElement).closest("button")) {event.currentTarget.open=false;event.currentTarget.querySelector("summary")?.focus();}
         }} onKeyDown={event=>{
@@ -447,14 +743,19 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
         <button type="button" className="ps-primary" disabled={disabled || sourcePending} onClick={() => add("core.rich-text")}>{t("Add rich text")}</button>
         <button type="button" disabled={disabled || sourcePending || !canAddListItem} onClick={() => add(listType)}>{t("Add bulleted list")}</button>
         <button type="button" disabled={disabled || sourcePending || !canAddListItem} onClick={() => add(listType, true)}>{t("Add numbered list")}</button>
-        <button type="button" disabled={disabled || sourcePending} onClick={addMedia}>{t("Add image")}</button>
+        <button type="button" disabled={disabled || sourcePending} onClick={() => addMedia()}>{t("Add image")}</button>
         {!sectionOnly && <button type="button" disabled={disabled || sourcePending} onClick={() => add(resourceSummaryType)}>{t("Add resource summary")}</button>}
         {allowSections && <button type="button" disabled={disabled || sourcePending || !locale.trim()} onClick={() => add(sectionType)}>{t("Add reusable section")}</button>}
       </div>
         </details>
       </div>}
       <div className="ps-body-view-controls">
-        {classicModel && !showJSON && !forceStructured && <button type="button" className="ps-quiet" disabled={sourcePending} onClick={()=>setStructured(!structured)}>{t(structured ? "Writing canvas" : "Structured editor")}</button>}
+        {blocks && !showJSON && !sectionOnly && !forceStructured && <div className="ps-editor-mode" role="group" aria-label={b("Editor")}>
+          <button type="button" aria-pressed={classicMode} disabled={!canvasModel || sourcePending} aria-describedby={!canvasModel ? modeHint : undefined}
+            onClick={() => chooseMode("classic")}>{b("Classic editor")}</button>
+          <button type="button" aria-pressed={!classicMode} disabled={sourcePending} onClick={() => chooseMode("block")}>{b("Block editor")}</button>
+          {!canvasModel && <span id={modeHint} className="visually-hidden">{b("The classic editor cannot show some blocks of this article, such as images, reusable sections or extension blocks.")}</span>}
+        </div>}
         {blocks && <button type="button" className="ps-quiet" disabled={sourcePending} onClick={()=>setShowJSON(!showJSON)}>{t(showJSON ? "Visual editor" : "Edit JSON")}</button>}
       </div>
     </div>
@@ -463,129 +764,37 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
       <textarea lang={locale || undefined} aria-label={t("Article body JSON")} className="ps-code" value={value} disabled={disabled} onChange={event => change(event.target.value)} />
       {problem && <p className="ps-muted">{t("Fix the JSON to return to the visual editor.")}</p>}
     </> : <>
-      {canvasModel && !structured && !forceStructured ? <ClassicBody model={canvasModel} blocked={!classicModel} value={value} locale={locale} disabled={disabled} makeID={newID}
+      {classicMode && canvasModel ? <ClassicBody model={canvasModel} blocked={!classicModel} value={value} locale={locale} disabled={disabled} makeID={newID}
         change={(blocks,listIDs)=>update(blocks,listIDs)} onSourceDirty={dirty=>{setSourcePending(dirty);onSourceDirty?.(dirty);}}/>
-        : blocks.map((value, index) => {
-        const block = object(value);
-        const attrs = object(block?.attrs);
-        const replace = (next: ObjectValue, version = block?.version) =>
-          update(blocks.map((entry, offset) => index === offset ? {...block, version, attrs: next} : entry));
-        const type = str(block?.type);
-        const plainHeading = type === headingType && block?.version === 1;
-        const richHeading = type === headingType && block?.version === 2;
-        const heading = plainHeading || richHeading;
-        const paragraph = type === "core.paragraph" && block?.version === 1;
-        const visualParagraph = paragraph && typeof attrs?.text === "string" && hasOnlyKeys(attrs, ["text"]);
-        const rich = type === "core.rich-text" && block?.version === 1;
-        const blockID = str(block?.id);
-        const source = type === "wordpress.source" && block?.version === 1 && typeof attrs?.source_html === "string";
-        const list = lists.get(blockID);
-        const image = editableImage(block, savedOpaque);
-        const resourceSummary = editableResourceSummary(block, savedOpaque);
-        const section = type === sectionType && block?.version === 1;
-        const fieldRow = isFieldRow(block) && nativeFieldRows.some(id=>id.toLowerCase() === blockID.toLowerCase());
-        const referencedRow = fieldRow && rowChoices.get(readFieldRow(attrs));
-        const imageVersion = str(attrs?.version_id);
-        const imageID = referenceID(imageVersion);
-        const summary = images.lookup(imageID);
-        const resource = str(attrs?.content_id);
-        const resourceID = referenceID(resource);
-        const resourceDetails = resources.lookup(resourceID);
-        return <section key={str(block?.id) || index} className={rich || visualParagraph ? "ps-block ps-writing-block" : "ps-block"}>
-          <div className="ps-section-heading">
-            <strong>{heading ? t("Heading") : paragraph ? t("Paragraph") : rich ? t(attrs?.blockquote === true ? "Quotation" : "Rich text") : image ? t("Image") :
-              list ? t(list.ordered ? "Numbered list" : "Bulleted list") :
-              resourceSummary ? t("Resource summary") : section ? t("Reusable section") : fieldRow ? t("Flexible row") : type || t("Extension block")}</strong>
-            <div className="ps-actions">
-              <button type="button" className="ps-icon btn btn-sm btn-light" aria-label={t("Move block {number} up").replace("{number}", String(index + 1))} disabled={disabled || index === 0} onClick={() => update(move(blocks, index, index - 1))}>↑</button>
-              <button type="button" className="ps-icon btn btn-sm btn-light" aria-label={t("Move block {number} down").replace("{number}", String(index + 1))} disabled={disabled || index === blocks.length - 1} onClick={() => update(move(blocks, index, index + 1))}>↓</button>
-              <button type="button" className="ps-quiet" disabled={disabled} onClick={() => {
-                const listIDs = nativeLists.filter(id => id.toLowerCase() !== blockID.toLowerCase());
-                const rowIDs = nativeFieldRows.filter(id => id.toLowerCase() !== blockID.toLowerCase());
-                update(blocks.filter((_, offset) => index !== offset), listIDs.length !== nativeLists.length ? listIDs : undefined,
-                  rowIDs.length !== nativeFieldRows.length ? rowIDs : undefined);
-              }}>{t("Remove")}</button>
-            </div>
-          </div>
-          {heading && <label>{t("Heading level")} <select aria-label={t("Heading level")} disabled={disabled} value={Number(attrs?.level) || 2} onChange={event => replace({...attrs, level: Number(event.target.value)})}>
-            {[2, 3, 4, 5, 6].map(level => <option key={level} value={level}>H{level}</option>)}
-          </select></label>}
-          {plainHeading && <textarea lang={locale || undefined} aria-label={t("Heading text")} value={str(attrs?.text)} rows={1} disabled={disabled} onChange={event => replace({...attrs, text:event.target.value})}/>}
-          {paragraph && !visualParagraph && <textarea lang={locale || undefined} aria-label={t("Paragraph text")} value={str(attrs?.text)} rows={3} disabled={disabled} onChange={event => replace({...attrs, text:event.target.value})}/>}
-          {plainHeading && attrs && typeof attrs.text === "string" && headingLevel(attrs.level) && hasOnlyKeys(attrs, ["level", "text"]) &&
-            <button type="button" className="ps-quiet" disabled={disabled}
-              onClick={() => replace({level: attrs.level, document: plainHeadingDocument(str(attrs.text))}, 2)}>{t("Add heading formatting")}</button>}
-          {richHeading && <RichTextEditor locale={locale} label="Heading text" mode="heading" value={attrs} readOnly={disabled}
-            onChange={document => replace({...attrs, document})} />}
-          {(rich || visualParagraph) && block && <NativeTextBlock block={block} paragraph={!!visualParagraph} locale={locale} disabled={disabled} defer={blocks.length > 24}
-            change={next => update(blocks.map((entry, offset) => index === offset ? next : entry))}/>}
-          {rich && <label><input type="checkbox" checked={attrs?.blockquote === true} disabled={disabled}
-            onChange={event => replace({...attrs, blockquote:event.target.checked || undefined})}/> {t("Format as quotation")}</label>}
-          {list && <ListEditor list={list} locale={locale} depth={1} canAdd={canAddListItem} disabled={disabled}
-            change={next => replace({...next})} />}
-          {fieldRow && <>
-            {!referencedRow && <p className="ps-muted">{t("The referenced row is unavailable. Choose another row or remove this block.")}</p>}
-            <label>{t("Flexible row")}<select disabled={disabled || !rowChoices.size}
-              value={referencedRow ? rowChoiceKey(referencedRow) : ""} onChange={event => {
-                const target = rowChoices.get(event.target.value);
-                if (target) replace(rowAttrs(target));
-              }}>
-              {!referencedRow && <option value="" disabled>{t("Choose a flexible row")}</option>}
-              {rowOptions}
-            </select></label>
-            {referencedRow && focusFields && <button type="button" onClick={()=>focusFields(referencedRow)}>{t("Go to referenced row")}</button>}
-          </>}
-          {image && <>
-            <div lang="en" style={{display:"contents"}}><ReferencePicker key={referenceScope} kind="image" label="Inline image" value={imageVersion}
-              summary={typeof summary === "object" ? summary : undefined} disabled={disabled} required
-              autoOpen={!!blockID && newImage === blockID} loading={!!imageID && summary === undefined} loadFailed={summary === "failed"}
-              onChange={version => {
-                setNewImage("");
-                replace({...attrs, version_id: version, alt: str(attrs?.alt), caption: str(attrs?.caption)});
-              }} /></div>
-            {typeof summary === "object" && summary.inlinePrepared === false &&
-              <p className="ps-muted">{t("An administrator can prepare this version in Media to show it in previews and published articles.")}</p>}
-            <label>{t("Alt text")}<input value={str(attrs?.alt)} lang={locale || undefined} disabled={disabled || attrs?.decorative === true}
-              onChange={event => replace({...attrs, alt: event.target.value})} /></label>
-            <label><input type="checkbox" checked={attrs?.decorative === true} disabled={disabled || !!str(attrs?.alt)}
-              onChange={event => replace({...attrs, decorative: event.target.checked})} /> {t("Decorative image")}</label>
-            <label>{t("Caption")}<textarea rows={2} value={str(attrs?.caption)} lang={locale || undefined} disabled={disabled}
-              onChange={event => replace({...attrs, caption: event.target.value})} /></label>
-          </>}
-          {resourceSummary && <>
-            <div lang="en" style={{display:"contents"}}><ReferencePicker key={JSON.stringify([referenceScope, locale])} kind="article" label="Resource" value={resource}
-              articleFilter={{typeKey:"resource", locale}}
-              summary={typeof resourceDetails === "object" ? resourceDetails : undefined} disabled={disabled || !locale.trim()} required
-              autoOpen={false} loading={!!resourceID && resourceDetails === undefined} loadFailed={resourceDetails === "failed"}
-              chooseLabel="Replace resource" missingMessage="Choose a resource or remove this summary block."
-              onChange={content_id => replace({...attrs, content_id})} /></div>
-            <label>{t("Custom link text (optional)")}<input value={str(attrs?.label)} lang={locale || undefined} disabled={disabled}
-              onChange={event => {
-                const next = {...attrs};
-                if (event.target.value) next.label = event.target.value;
-                else delete next.label;
-                replace(next);
-              }} /></label>
-            <p className="ps-muted">{t("The site shows this block when Resource Tools is enabled and the selected resource is public.")}</p>
-          </>}
-          {section && <div lang="en" style={{display:"contents"}}><SectionControl key={locale} locale={locale} pinned={readSectionPin(attrs)} disabled={disabled}
-            link={pin => replace({...pin})} copy={copied => {
-              const current = latestDocument.current;
-              const currentBlocks = bodyBlocks(current);
-              const position = currentBlocks?.findIndex(entry => object(entry)?.id === blockID) ?? -1;
-              const at = object(currentBlocks?.[position]);
-              if (!currentBlocks || position < 0 || at?.type !== sectionType || writeJSON(at.attrs) !== writeJSON(attrs)) {
-                throw new Error("The section block changed before its copy was ready.");
-              }
-              const next = [...currentBlocks];
-              next.splice(position, 1, ...copied.blocks);
-              const listIDs = [...registeredLists(current), ...(copied.list_blocks ?? [])];
-              change(writeJSON({...current, blocks:next, list_blocks:listIDs.length ? listIDs : undefined}, true));
-            }}/></div>}
-          {source && <WordPressSource source={str(attrs?.source_html)} locale={locale}/>}
-          {!source && !heading && !paragraph && !rich && !list && !image && !resourceSummary && !section && !fieldRow && <p className="ps-muted">{t("Extension data is preserved. Use Edit JSON to inspect it.")}</p>}
-        </section>;
-      })}
+        : <BlockCanvas blocks={canvasBlocks} disabled={disabled} selected={selectedID} onSelect={setSelected} outline={outline}
+          inspectorHost={inspectorHost} onSettings={onShowSettings}
+          onMove={(id, delta) => {
+            const from = blockIndex(id);
+            if (from >= 0 && from + delta >= 0 && from + delta < blocks.length) update(move(blocks, from, from + delta));
+          }}
+          onRemove={removeBlock}
+          onDuplicate={id => {
+            const index = blockIndex(id), block = object(blocks[index]);
+            const copy = block && duplicateBlock(block, kindOf(block), newID);
+            return copy && fitsListBudget(copy) ? placed(copy, index + 1) : undefined;
+          }}
+          onTransform={(id, target) => {
+            const index = blockIndex(id), block = object(blocks[index]);
+            if (!block) return;
+            const kind = kindOf(block), list = lists.get(str(block.id));
+            const result = transformBlock(block, kind, target, newID, list);
+            if (!result || !fitsListBudget(result, list ? listItemIDs(list).length : 0)) return;
+            return placed(result, index, 1, kind === "list" ? str(block.id) : "");
+          }}
+          inserter={disabled ? undefined : {items: inserterItems.filter(item => available(item.key)),
+            patterns: blockPatterns.filter(pattern => pattern.parts.every(available)),
+            insert: insertBlock,
+            insertPattern: (pattern, at) => {
+              const created = patternBlocks(pattern, newID);
+              return fitsListBudget(created) ? placed(created, at) : undefined;
+            }}}
+          tools={<button type="button" className="ps-tool-button" data-toolbar-item="" disabled={sourcePending} onClick={() => addMedia(insertionPoint())}>
+            <BlockIcon name="image"/><span>{t("Add media")}</span></button>}/>}
       {flexibleRows && <fieldset className="ps-field">
         <legend>{t("Add flexible row block")}</legend>
         {rowChoices.size > 0 ? <>
@@ -599,6 +808,7 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
             const id = newID();
             update([...blocks,{id,type:fieldRowType,version:1,attrs:rowAttrs(selectedRow)}],undefined,[...nativeFieldRows,id]);
             setRowToAdd("");
+            focusBlock(id);
           }}>{t("Add flexible row block")}</button>
           <p className="ps-muted">{t("Save the draft to keep the row values and body placement.")}</p>
         </> : <p className="ps-muted">{t("Add a public flexible row in Custom fields to place it in the body.")}</p>}
@@ -622,7 +832,7 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
           aria-describedby={`${excerptID}-help`} ref={field => {
             if (!field) return;
             const value = field.value;
-            const problem = /(?![\t\n\r])\p{Cc}|[\uFFFE\uFFFF]|\p{Cs}/u.test(value)
+            const problem = /(?![\t\n\r])\p{Cc}|[￾￿]|\p{Cs}/u.test(value)
               ? t("Use plain text with valid characters in the excerpt.")
               : encoder.encode(value).length > excerptLimit ? t("Use at most {limit} UTF-8 bytes.", {limit: excerptLimit}) : "";
             field.setCustomValidity(problem);
@@ -635,67 +845,80 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
           }}/>
         <p className="ps-muted" id={`${excerptID}-help`}>{t("Leave blank to generate a preview from the article body.")}</p>
       </details>}
-
     </>}
-
   </div>;
 }
 
-function ListEditor({list, locale, depth, canAdd, disabled, change, remove}: {
+const numberingLabels: Record<string, BlockEditorMessage> = {"1": "1, 2, 3", "a": "a, b, c", "A": "A, B, C", "i": "i, ii, iii", "I": "I, II, III"};
+
+/** A list's own settings: style, first number, numbering and counting down. */
+function ListSettings({list, disabled, change}: {list: ListAttributes; disabled: boolean; change: (list: ListAttributes) => void}) {
+  const b = useMessages(blockEditorMessages);
+  return <fieldset className="ps-list-settings" disabled={disabled}>
+    <legend className="visually-hidden">{b("List settings")}</legend>
+    <label>{b("List style")}<select value={list.ordered ? "numbered" : "bulleted"} onChange={event => {
+      const ordered = event.target.value === "numbered";
+      change(ordered ? {...list, ordered} : {ordered, items: list.items});
+    }}>
+      <option value="bulleted">{b("Bulleted")}</option>
+      <option value="numbered">{b("Numbered")}</option>
+    </select></label>
+    {list.ordered && <>
+      <label>{b("First number")}<input type="text" inputMode="numeric" value={list.start ?? ""} onChange={event => {
+        const entered = event.target.value;
+        const number = Number(entered);
+        const start = entered === "" ? undefined : /^-?\d+$/.test(entered) && validListStart(number) ? number : entered;
+        change({...list, start});
+      }} /></label>
+      <label>{b("Numbering style")}<select value={list.type ?? "1"} onChange={event => {
+        change({...list, type: event.target.value === "1" ? undefined : event.target.value});
+      }}>
+        {numberingStyles.map(style => <option key={style} value={style}>{b(numberingLabels[style])}</option>)}
+      </select></label>
+      <label className="ps-checkbox"><input type="checkbox" checked={list.reversed === true}
+        onChange={event => change({...list, reversed: event.target.checked || undefined})} /> {b("Count down")}</label>
+    </>}
+  </fieldset>;
+}
+
+function ListEditor({list, locale, depth, canAdd, disabled, change, remove, inlineSettings = true}: {
   list: ListAttributes; locale: string; depth: number; canAdd: boolean; disabled: boolean;
   change: (list: ListAttributes) => void; remove?: () => void;
+  /** Shows the list settings inside the list; the canvas shows a top-level list's settings in the inspector. */
+  inlineSettings?: boolean;
 }) {
+  const b = useMessages(blockEditorMessages);
   const updateItems = (items: ListItem[]) => change({...list, items});
-  return <fieldset className="ps-rich" lang="en" disabled={disabled}>
-    <legend>{depth === 1 ? "List" : "Nested list"}</legend>
-    <div className="ps-form-row">
-      <label>List style<select aria-label="List style" value={list.ordered ? "numbered" : "bulleted"} onChange={event => {
-        const ordered = event.target.value === "numbered";
-        change(ordered ? {...list, ordered} : {ordered, items: list.items});
-      }}>
-        <option value="bulleted">Bulleted</option>
-        <option value="numbered">Numbered</option>
-      </select></label>
-      {list.ordered && <>
-        <label>First number<input type="text" inputMode="numeric" value={list.start ?? ""} onChange={event => {
-          const entered = event.target.value;
-          const number = Number(entered);
-          const start = entered === "" ? undefined : /^-?\d+$/.test(entered) && validListStart(number) ? number : entered;
-          change({...list, start});
-        }} /></label>
-        <label>Numbering style<select aria-label="Numbering style" value={list.type ?? "1"} onChange={event => {
-          change({...list, type: event.target.value === "1" ? undefined : event.target.value});
-        }}>
-          {numberingStyles.map(style => <option key={style}>{style}</option>)}
-        </select></label>
-        <label className="ps-checkbox"><input type="checkbox" checked={list.reversed === true}
-          onChange={event => change({...list, reversed: event.target.checked || undefined})} /> Count down</label>
-      </>}
-    </div>
+  const Tag = list.ordered ? "ol" : "ul";
+  return <fieldset className={`ps-rich ps-list-canvas ps-list-${list.ordered ? "numbered" : "bulleted"}`} disabled={disabled}>
+    <legend className={depth === 1 ? "visually-hidden" : undefined}>{b(depth === 1 ? "List" : "Nested list")}</legend>
+    {inlineSettings && <ListSettings list={list} disabled={disabled} change={change}/>}
+    <Tag className="ps-list-items" start={list.ordered && typeof list.start === "number" ? list.start : undefined} reversed={list.ordered && list.reversed ? true : undefined}
+      type={list.ordered && list.type ? list.type as "1" | "a" | "A" | "i" | "I" : undefined}>
     {list.items.map((item, index) => {
-      const label = `Item ${index + 1}`;
+      const number = index + 1;
       const replace = (next: ListItem) => updateItems(list.items.map(entry => entry.id === item.id ? next : entry));
-      return <fieldset className="ps-rich" key={item.id}>
-        <legend>{label}</legend>
-        <div className="ps-actions">
-          <button type="button" className="ps-icon" aria-label={`Move ${label.toLowerCase()} up`} disabled={index === 0}
-            onClick={() => updateItems(move(list.items, index, index - 1))}>↑</button>
-          <button type="button" className="ps-icon" aria-label={`Move ${label.toLowerCase()} down`} disabled={index === list.items.length - 1}
-            onClick={() => updateItems(move(list.items, index, index + 1))}>↓</button>
-          <button type="button" className="ps-quiet" aria-label={`Remove ${label.toLowerCase()}`}
-            onClick={() => updateItems(list.items.filter(entry => entry.id !== item.id))}>Remove item</button>
+      return <li className="ps-block-list-item" key={item.id}>
+        <div className="ps-list-item-row" role="group" aria-label={b("Item {number}", {number})}>
+          <RichTextEditor locale={locale} label="Item text" mode="inline" value={item.content} readOnly={disabled}
+            onChange={content => { if (Array.isArray(content)) replace({...item, content}); }} />
+          {!disabled && <MenuButton className="ps-list-item-menu" label={b("Item {number} options", {number})} content={<BlockIcon name="more" size={16}/>} align="end"
+            items={[
+              {key: "up", label: b("Move item up"), disabled: index === 0, onSelect: () => updateItems(move(list.items, index, index - 1))},
+              {key: "down", label: b("Move item down"), disabled: index === list.items.length - 1, onSelect: () => updateItems(move(list.items, index, index + 1))},
+              ...(!item.list ? [{key: "nest", label: b("Add nested list"), disabled: !canAdd || depth === listDepthLimit,
+                onSelect: () => replace({...item, list: newList(false)})}] : []),
+              {key: "remove", label: b("Remove item"), danger: true, onSelect: () => updateItems(list.items.filter(entry => entry.id !== item.id))},
+            ]}/>}
         </div>
-        <RichTextEditor locale={locale} label="Item text" mode="inline" value={item.content} readOnly={disabled}
-          onChange={content => { if (Array.isArray(content)) replace({...item, content}); }} />
-        {item.list ? <ListEditor list={item.list} locale={locale} depth={depth + 1} canAdd={canAdd} disabled={disabled}
-          change={next => replace({...item, list: next})} remove={() => replace({...item, list: undefined})} /> :
-          <button type="button" className="ps-quiet" disabled={!canAdd || depth === listDepthLimit}
-            onClick={() => replace({...item, list: newList(false)})}>Add nested list</button>}
-      </fieldset>;
+        {item.list && <ListEditor list={item.list} locale={locale} depth={depth + 1} canAdd={canAdd} disabled={disabled}
+          change={next => replace({...item, list: next})} remove={() => replace({...item, list: undefined})} />}
+      </li>;
     })}
-    <div className="ps-actions">
-      <button type="button" disabled={!canAdd} onClick={() => updateItems([...list.items, newListItem()])}>Add item</button>
-      {remove && <button type="button" className="ps-quiet" onClick={remove}>Remove nested list</button>}
-    </div>
+    </Tag>
+    {!disabled && <div className="ps-actions">
+      <button type="button" className="ps-list-action" disabled={!canAdd} onClick={() => updateItems([...list.items, newListItem()])}>{b("Add item")}</button>
+      {remove && <button type="button" className="ps-list-action" onClick={remove}>{b("Remove nested list")}</button>}
+    </div>}
   </fieldset>;
 }

@@ -109,9 +109,9 @@ test("Classic writing preserves native IDs, source, unsupported data and keyboar
     assert.deepEqual((await body()).blocks.slice(0,3).map(block=>block.id),ids);
     assert.equal(await page.locator(".ps-classic-status").textContent(),"Words: 7");
 
-    await button("Structured editor").click();
+    await button("Block editor").click();
     assert.equal(await page.locator(".ps-block").count(),4);
-    await button("Writing canvas").click();
+    await button("Classic editor").click();
     await editor.waitFor();
     await button("Edit JSON").click();
     const json = page.getByRole("textbox",{name:"Article body JSON",exact:true});
