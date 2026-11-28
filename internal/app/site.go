@@ -155,7 +155,7 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		w.Header().Set("Cache-Control", "private, no-store")
 		http.NotFound(w, r)
 	})
-	var featured, inline, gallery http.Handler = unavailableImage, unavailableImage, unavailableImage
+	var featured, inline, gallery, siteImages http.Handler = unavailableImage, unavailableImage, unavailableImage, unavailableImage
 	if c.privateFiles != "" {
 		files, err = downloads.NewHandlerWithMirror(siteID, c.public, store, c.privateFiles, c.downloadMirror)
 		if err != nil {
@@ -164,6 +164,7 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		featured = downloads.FeaturedHandler(siteID, hostID, store, c.privateFiles)
 		inline = downloads.InlineHandler(siteID, hostID, store, c.privateFiles)
 		gallery = downloads.GalleryHandler(siteID, hostID, store, c.privateFiles)
+		siteImages = downloads.SiteImageHandler(siteID, store, c.privateFiles)
 	}
 	public := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		path := r.URL.EscapedPath()
@@ -187,6 +188,9 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 			return
 		case strings.HasPrefix(path, content.GalleryImagePrefix):
 			gallery.ServeHTTP(w, r)
+			return
+		case strings.HasPrefix(path, content.SiteImagePrefix):
+			siteImages.ServeHTTP(w, r)
 			return
 		}
 		if strings.HasPrefix(r.URL.EscapedPath(), httpserver.TaxonomyPrefix) {

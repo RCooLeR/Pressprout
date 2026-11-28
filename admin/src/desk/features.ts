@@ -7,6 +7,7 @@ import {mediaFeature} from "../features/media";
 import {menusFeature} from "../features/menus";
 import {overviewFeature} from "../features/overview";
 import {securityFeature} from "../features/security";
+import {seoFeature} from "../features/seo";
 import {settingsFeature} from "../features/settings";
 import {taxonomiesFeature} from "../features/taxonomies";
 import {themesFeature} from "../features/themes";
@@ -25,6 +26,7 @@ export const deskFeatures: readonly DeskFeature[] = [
   menusFeature,
   overviewFeature,
   securityFeature,
+  seoFeature,
   settingsFeature,
   taxonomiesFeature,
   themesFeature,

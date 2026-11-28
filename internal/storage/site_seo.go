@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"slices"
 
 	"github.com/google/uuid"
 	"pressprout/internal/content"
@@ -18,6 +19,10 @@ type SiteSEOSettings struct {
 	Version  int64           `json:"version"`
 	Settings content.SiteSEO `json:"settings"`
 }
+
+// ErrSiteSEOImageUnavailable rejects a newly chosen SEO image without a
+// public rendition: public pages could not show it.
+var ErrSiteSEOImageUnavailable = fmt.Errorf("%w: site SEO image has no public rendition", ErrInvalid)
 
 func (s *Store) SiteSEOSettings(ctx context.Context, siteID uuid.UUID) (SiteSEOSettings, error) {
 	if siteID == uuid.Nil {
@@ -35,6 +40,7 @@ func (s *Store) SetSiteSEOSettings(ctx context.Context, siteID uuid.UUID, expect
 	if err := settings.Validate(); err != nil {
 		return SiteSEOSettings{}, fmt.Errorf("%w: %v", ErrInvalid, err)
 	}
+	settings = settings.Normalized()
 	raw, err := json.Marshal(settings)
 	if err != nil {
 		return SiteSEOSettings{}, err
@@ -48,9 +54,25 @@ func (s *Store) SetSiteSEOSettings(ctx context.Context, siteID uuid.UUID, expect
 		if current.Version != expected {
 			return ErrConflict
 		}
-		if current.Settings == settings {
+		if current.Settings.Equal(settings) {
 			result = current
 			return nil
+		}
+		// Only a newly chosen image must have a public rendition, so a later
+		// withdrawn rendition never blocks saving the other defaults.
+		for _, image := range settings.Images() {
+			if slices.Contains(current.Settings.Images(), image) {
+				continue
+			}
+			var present int
+			err := tx.QueryRowContext(ctx, s.bind("SELECT 1 FROM public_featured_media WHERE site_id=? AND version_id=?"),
+				s.id(siteID), s.id(uuid.MustParse(image))).Scan(&present)
+			if errors.Is(err, sql.ErrNoRows) {
+				return ErrSiteSEOImageUnavailable
+			}
+			if err != nil {
+				return err
+			}
 		}
 		if expected == 0 {
 			_, err = tx.ExecContext(ctx, s.bind("INSERT INTO site_seo_settings(site_id,version,definition) VALUES (?,1,?)"), s.id(siteID), string(raw))
@@ -79,6 +101,28 @@ func (s *Store) SetSiteSEOSettings(ctx context.Context, siteID uuid.UUID, expect
 		return SiteSEOSettings{}, err
 	}
 	return result, nil
+}
+
+// SiteSEOImageRendition returns the public rendition of a media version only
+// while the site's SEO settings name it as the social image or logo.
+func (s *Store) SiteSEOImageRendition(ctx context.Context, siteID, version uuid.UUID) (FeaturedRendition, error) {
+	if siteID == uuid.Nil || version == uuid.Nil {
+		return FeaturedRendition{}, ErrInvalid
+	}
+	current, err := s.SiteSEOSettings(ctx, siteID)
+	if err != nil {
+		return FeaturedRendition{}, err
+	}
+	if !slices.Contains(current.Settings.Images(), version.String()) {
+		return FeaturedRendition{}, ErrNotFound
+	}
+	var out FeaturedRendition
+	err = s.db.QueryRowContext(ctx, s.bind("SELECT checksum,byte_length,width,height FROM public_featured_media WHERE site_id=? AND version_id=?"),
+		s.id(siteID), s.id(version)).Scan(&out.Checksum, &out.Size, &out.Width, &out.Height)
+	if errors.Is(err, sql.ErrNoRows) {
+		return FeaturedRendition{}, ErrNotFound
+	}
+	return out, err
 }
 
 func scanSiteSEO(row *sql.Row) (SiteSEOSettings, error) {

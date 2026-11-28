@@ -34,6 +34,12 @@ type Page struct {
 	Settings         content.SiteSEO
 	Collection       CollectionLinks
 	Breadcrumbs      []Breadcrumb
+	// TypeKey selects the content type's title pattern and description.
+	TypeKey string
+	// SocialImageURL and OrganizationLogoURL are the absolute addresses of the
+	// site SEO images (SiteImageURLs); the featured image wins over the first.
+	SocialImageURL      string
+	OrganizationLogoURL string
 }
 
 // CollectionLinks are same-origin navigation and feed discovery URLs.
@@ -48,6 +54,22 @@ func AbsoluteURL(origin url.URL, decodedPath string) (url.URL, bool) {
 		return url.URL{}, false
 	}
 	return url.URL{Scheme: origin.Scheme, Host: origin.Host, Path: decodedPath}, true
+}
+
+// SiteImageURLs returns the public addresses of the site's social image and
+// organization logo, empty for an image the settings do not name.
+func SiteImageURLs(origin url.URL, settings content.SiteSEO) (social, logo string) {
+	address := func(version string) string {
+		if version == "" {
+			return ""
+		}
+		link, ok := AbsoluteURL(origin, content.SiteImagePath(version))
+		if !ok {
+			return ""
+		}
+		return link.String()
+	}
+	return address(settings.SocialImage), address(settings.OrganizationLogo)
 }
 
 type entityRef struct {
@@ -70,6 +92,8 @@ type entity struct {
 	Publisher        *entityRef       `json:"publisher,omitempty"`
 	Breadcrumb       *entityRef       `json:"breadcrumb,omitempty"`
 	ItemListElement  []breadcrumbItem `json:"itemListElement,omitempty"`
+	Logo             string           `json:"logo,omitempty"`
+	SameAs           []string         `json:"sameAs,omitempty"`
 }
 
 type graph struct {
@@ -105,6 +129,9 @@ var publicHead = template.Must(template.New("public head").Parse(`<title>{{.Titl
 <meta name="twitter:card" content="summary_large_image">
 {{- else}}
 <meta name="twitter:card" content="summary">
+{{- end}}
+{{- if .XSite}}
+<meta name="twitter:site" content="{{.XSite}}">
 {{- end}}
 <meta name="twitter:title" content="{{.TwitterTitle}}">
 {{- if .SocialDescription}}
@@ -172,7 +199,8 @@ func Head(page Page) (template.HTML, error) {
 	if page.Settings.OrganizationURL != "" {
 		id := page.Settings.OrganizationURL + "#organization"
 		nodes[1].Publisher = &entityRef{ID: id}
-		nodes = append(nodes, entity{Type: "Organization", ID: id, URL: page.Settings.OrganizationURL, Name: page.Settings.OrganizationName})
+		nodes = append(nodes, entity{Type: "Organization", ID: id, URL: page.Settings.OrganizationURL, Name: page.Settings.OrganizationName,
+			Logo: page.OrganizationLogoURL, SameAs: page.Settings.OrganizationSameAs})
 	}
 	if items := breadcrumbItems(page); len(items) > 0 {
 		id := page.Canonical + "#breadcrumb"
@@ -181,6 +209,10 @@ func Head(page Page) (template.HTML, error) {
 	}
 	if page.SiteTitle != "" {
 		nodes = append(nodes, website(page.SiteTitle, page.SiteURL, page.Locale))
+	}
+	var xSite string
+	if page.Settings.XUsername != "" {
+		xSite = "@" + page.Settings.XUsername
 	}
 	var out bytes.Buffer
 	if err := publicHead.Execute(&out, struct {
@@ -192,7 +224,9 @@ func Head(page Page) (template.HTML, error) {
 		JSONLD           graph
 		Robots           string
 		SiteTitle        string
-	}{metadata, page.Canonical, page.FeaturedImageURL, page.Alternates, page.Collection, graph{"https://schema.org", nodes}, PublicRobots(metadata), page.SiteTitle}); err != nil {
+		XSite            string
+	}{metadata, page.Canonical, firstText(page.FeaturedImageURL, page.SocialImageURL), page.Alternates, page.Collection,
+		graph{"https://schema.org", nodes}, PublicRobots(metadata), page.SiteTitle, xSite}); err != nil {
 		return "", err
 	}
 	return template.HTML(out.String()), nil
@@ -212,11 +246,11 @@ func compose(page Page) content.SEO {
 	metadata, settings := page.Override, page.Settings
 	if metadata.Title == "" {
 		metadata.Title = page.Title
-		if settings.TitlePattern != "" {
-			metadata.Title = strings.Replace(settings.TitlePattern, "{title}", page.Title, 1)
+		if pattern := settings.TitlePatternFor(page.TypeKey); pattern != "" {
+			metadata.Title = strings.Replace(pattern, "{title}", page.Title, 1)
 		}
 	}
-	metadata.Description = firstText(metadata.Description, settings.Description)
+	metadata.Description = firstText(metadata.Description, settings.DescriptionFor(page.TypeKey))
 	metadata.SocialTitle = firstText(metadata.SocialTitle, settings.SocialTitle, metadata.Title)
 	metadata.SocialDescription = firstText(metadata.SocialDescription, settings.SocialDescription, metadata.Description)
 	metadata.TwitterTitle = firstText(metadata.TwitterTitle, metadata.SocialTitle)
