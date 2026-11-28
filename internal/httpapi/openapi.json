@@ -3423,6 +3423,7 @@
       "get": {
         "operationId": "listArticles",
         "summary": "List or search articles within the editor's scope",
+        "description": "Without page, the list is a keyset page in content ID order (after and limit). With page, it is the desk's numbered list: status, author, category, month, orderby and order apply, the response carries the total and each item its author, dates, categories and translations, and after, limit and state are rejected with HTTP 400. Both modes apply the same grant scope before counting or paging.",
         "parameters": [
           {
             "name": "state", "in": "query",
@@ -3449,15 +3450,55 @@
           },
           {
             "$ref": "#/components/parameters/limit"
+          },
+          {
+            "name": "page", "in": "query",
+            "schema": {"type":"integer","minimum":1,"maximum":1000000},
+            "description": "Selects the numbered list and its page, from 1. A page past the end returns no items and the total."
+          },
+          {
+            "name": "per_page", "in": "query",
+            "schema": {"type":"integer","minimum":1,"maximum":100,"default":20},
+            "description": "Items per numbered page."
+          },
+          {
+            "name": "status", "in": "query",
+            "schema": {"enum":["mine","published","drafts","scheduled","private","trash"]},
+            "description": "Numbered list only. Omitted lists every active article. mine: owned by the caller; published and private: live with that visibility; drafts: neither live nor scheduled; scheduled: with a pending schedule; trash: trashed articles, which requires publication access and does not accept q."
+          },
+          {
+            "name": "author", "in": "query",
+            "schema": {"type":"string","format":"uuid"},
+            "description": "Numbered list only. Articles owned by this account."
+          },
+          {
+            "name": "category", "in": "query",
+            "schema": {"type":"string","format":"uuid"},
+            "description": "Numbered list only. Articles whose current draft is assigned this category."
+          },
+          {
+            "name": "month", "in": "query",
+            "schema": {"type":"string","pattern":"^[0-9]{4}-(0[1-9]|1[0-2])$"},
+            "description": "Numbered list only. Articles whose list date falls in this UTC month: the publication instant, the due instant of a pending schedule for an unpublished article, otherwise when the draft was saved."
+          },
+          {
+            "name": "orderby", "in": "query",
+            "schema": {"enum":["date","title","author"],"default":"date"},
+            "description": "Numbered list only. date is the list date described for month; title sorts case-insensitively; author sorts by the owner's username."
+          },
+          {
+            "name": "order", "in": "query",
+            "schema": {"enum":["asc","desc"]},
+            "description": "Numbered list only. Defaults to desc for date and asc otherwise."
           }
         ],
         "responses": {
           "200": {
-            "description": "Scoped page of article summaries",
+            "description": "Scoped page of article summaries, or a numbered page of list rows when page is given",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Articles"
+                  "oneOf": [{"$ref": "#/components/schemas/Articles"}, {"$ref": "#/components/schemas/ArticleLibraryPage"}]
                 }
               }
             }
@@ -3606,6 +3647,24 @@
                 "properties":{"content_id":{"type":"string","format":"uuid"},"title":{"type":"string"},"locale":{"type":"string"},"type_id":{"type":"string","format":"uuid"}}
               }}}
             }}}
+          },
+          "default": {"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/content/filters": {
+      "get": {
+        "operationId": "listArticleFilters",
+        "summary": "Count the article list's status views and list its filter choices",
+        "description": "Requires draft read access. Counts and choices cover active articles within the caller's grant, narrowed by the type and locale filters. The trash count is present only for accounts with publication access. Authors are capped at 200, months at 240 and categories at 500.",
+        "parameters": [
+          {"name":"type_key","in":"query","schema":{"type":"string","minLength":1,"maxLength":64}},
+          {"name":"locale","in":"query","schema":{"type":"string","maxLength":35}}
+        ],
+        "responses": {
+          "200": {
+            "description": "View counts and filter choices",
+            "content": {"application/json":{"schema":{"$ref":"#/components/schemas/ArticleLibraryFilters"}}}
           },
           "default": {"$ref":"#/components/responses/Problem"}
         }
@@ -5917,6 +5976,55 @@
         "required": [
           "items"
         ]
+      },
+      "ArticleLibraryItem": {
+        "allOf": [{"$ref": "#/components/schemas/Item"}, {
+          "type": "object",
+          "required": ["slug","owner_id","author","modified_at","categories","translations"],
+          "properties": {
+            "slug": {"type":"string"},
+            "owner_id": {"type":"string","format":"uuid"},
+            "author": {"type":"string","description":"The owner's username; empty when the account no longer exists."},
+            "modified_at": {"type":"string","format":"date-time","description":"When the current draft revision was saved."},
+            "published_at": {"type":"string","format":"date-time"},
+            "scheduled_at": {"type":"string","format":"date-time","description":"Due instant of a pending schedule."},
+            "schedule_action": {"enum":["publish","replace","withdraw"]},
+            "categories": {"type":"array","items":{"type":"object","required":["term_id","label"],
+              "properties":{"term_id":{"type":"string","format":"uuid"},"label":{"type":"string","description":"In the article's locale."}}}},
+            "translations": {"type":"array","description":"Other active locales of the article within the caller's grant.","items":{
+              "type":"object","required":["content_id","locale","title","state"],
+              "properties":{"content_id":{"type":"string","format":"uuid"},"locale":{"type":"string"},"title":{"type":"string"},
+                "state":{"enum":["published","private","scheduled","draft"]}}}}
+          }
+        }]
+      },
+      "ArticleLibraryPage": {
+        "type": "object",
+        "required": ["items","total","page","per_page"],
+        "properties": {
+          "items": {"type":"array","items":{"$ref":"#/components/schemas/ArticleLibraryItem"}},
+          "total": {"type":"integer","format":"int64"},
+          "page": {"type":"integer"},
+          "per_page": {"type":"integer"}
+        }
+      },
+      "ArticleLibraryFilters": {
+        "type": "object",
+        "required": ["counts","authors","months","locales","categories"],
+        "properties": {
+          "counts": {"type":"object","required":["all","mine","published","drafts","scheduled","private"],"properties":{
+            "all":{"type":"integer","format":"int64"},"mine":{"type":"integer","format":"int64"},
+            "published":{"type":"integer","format":"int64"},"drafts":{"type":"integer","format":"int64"},
+            "scheduled":{"type":"integer","format":"int64"},"private":{"type":"integer","format":"int64"},
+            "trash":{"type":"integer","format":"int64"}}},
+          "authors": {"type":"array","items":{"type":"object","required":["user_id","username"],
+            "properties":{"user_id":{"type":"string","format":"uuid"},"username":{"type":"string"}}}},
+          "months": {"type":"array","description":"YYYY-MM in UTC, newest first.","items":{"type":"string"}},
+          "locales": {"type":"array","items":{"type":"string"}},
+          "categories": {"type":"array","items":{"type":"object","required":["term_id","labels"],"properties":{
+            "term_id":{"type":"string","format":"uuid"},
+            "labels":{"type":"object","description":"Label by locale.","additionalProperties":{"type":"string"}}}}}
+        }
       },
       "Types": {
         "type": "object",

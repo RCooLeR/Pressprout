@@ -227,6 +227,7 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.mux.HandleFunc("POST /api/v1/content/{id}/media-replacement-preview", api.auth(api.previewSelectedMedia))
 	api.mux.HandleFunc("GET /api/v1/content", api.auth(api.list))
 	api.mux.HandleFunc("GET /api/v1/content/summaries", api.auth(api.articleSummaries))
+	api.mux.HandleFunc("GET /api/v1/content/filters", api.auth(api.contentLibraryFilters))
 	api.mux.HandleFunc("GET /api/v1/seo/drafts", api.auth(api.editorialSEODrafts))
 	api.mux.HandleFunc("GET /api/v1/editorial-calendar", api.auth(api.editorialCalendar))
 	api.mux.HandleFunc("GET /api/v1/editorial-campaigns", api.auth(api.editorialCampaigns))
@@ -709,6 +710,10 @@ func (a *API) list(w http.ResponseWriter, r *http.Request, p access.Principal) {
 	query, err := url.ParseQuery(r.URL.RawQuery)
 	if err != nil {
 		problem(w, 400, "query", "Invalid query encoding.")
+		return
+	}
+	if _, numbered := query["page"]; numbered {
+		a.contentLibrary(w, r, p, query)
 		return
 	}
 	after, limit, ok := pageParams(w, query)
