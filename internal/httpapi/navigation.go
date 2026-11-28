@@ -73,6 +73,8 @@ func (a *API) navigation(w http.ResponseWriter, r *http.Request, p access.Princi
 		}
 		var input struct {
 			Entries []storage.NavigationEntry `json:"entries"`
+			// Name is optional: absent keeps the menu's name.
+			Name *string `json:"name"`
 		}
 		if !decode(w, r, &input, 2<<20) {
 			return
@@ -81,7 +83,16 @@ func (a *API) navigation(w http.ResponseWriter, r *http.Request, p access.Princi
 			failure(w, storage.ErrInvalid)
 			return
 		}
-		updated, err := a.store.SaveNavigationMenu(ctx, a.siteID, p.UserID, locale, key, menu.Version, input.Entries)
+		if input.Name != nil && !storage.ValidNavigationMenuName(*input.Name) {
+			problem(w, http.StatusUnprocessableEntity, "navigation-name", "Use a menu name of 160 characters or fewer, on one line.")
+			return
+		}
+		var updated storage.NavigationMenu
+		if input.Name != nil {
+			updated, err = a.store.SaveNamedNavigationMenu(ctx, a.siteID, p.UserID, locale, key, menu.Version, *input.Name, input.Entries)
+		} else {
+			updated, err = a.store.SaveNavigationMenu(ctx, a.siteID, p.UserID, locale, key, menu.Version, input.Entries)
+		}
 		if err != nil {
 			if errors.Is(err, storage.ErrConflict) {
 				// Another operator may have committed after the precondition read.

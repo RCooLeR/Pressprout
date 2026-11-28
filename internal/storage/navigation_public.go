@@ -47,8 +47,16 @@ func (s *Store) navigationGeneration(ctx context.Context, tx *sql.Tx, site uuid.
 	return generation, err
 }
 
-func (s *Store) navigationLinks(ctx context.Context, tx *sql.Tx, site, host uuid.UUID, locale, key string) ([]content.NavigationLink, error) {
+// navigationLinks prepares the menu a theme location shows: the menu assigned
+// to the location in the locale, otherwise the menu whose key is the location.
+func (s *Store) navigationLinks(ctx context.Context, tx *sql.Tx, site, host uuid.UUID, locale, location string) ([]content.NavigationLink, error) {
 	started := time.Now()
+	key, err := s.navigationMenuForLocation(ctx, tx, site, locale, location)
+	diagnostics.SQL(ctx, "public_navigation_location", navigationLocationSQL, started)
+	if err != nil {
+		return nil, err
+	}
+	started = time.Now()
 	menu, err := s.readNavigationMenu(ctx, tx, site, locale, key)
 	diagnostics.SQL(ctx, "public_navigation_definition", readNavigationMenuSQL, started)
 	if err != nil || len(menu.Entries) == 0 {
@@ -132,6 +140,23 @@ func (s *Store) bumpNavigationTarget(ctx context.Context, tx *sql.Tx, site, id u
 			ON g.site_id=n.site_id AND g.scope='navigation' AND g.scope_key=CAST(CONCAT(n.locale,'/',n.menu_key) AS BINARY)
 			SET g.generation=g.generation+1 WHERE n.site_id=? AND n.` + column + `=? AND n.locale=?`
 	}
-	_, err := tx.ExecContext(ctx, s.bind(query), s.id(site), s.id(id), locale)
+	if _, err := tx.ExecContext(ctx, s.bind(query), s.id(site), s.id(id), locale); err != nil {
+		return err
+	}
+	// Theme locations that show a linked menu count as their pages' menus too. Their counters
+	// exist from the assignment on, so one update covers them without another read.
+	locations := `UPDATE dependency_generations g SET generation=g.generation+1
+		FROM (SELECT DISTINCT a.site_id,CONCAT(a.locale,'/',a.location) AS scope_key FROM ` + table + ` n
+			JOIN navigation_locations a ON a.site_id=n.site_id AND a.locale=n.locale AND a.menu_key=n.menu_key
+			WHERE n.site_id=? AND n.` + column + `=? AND n.locale=?) l
+		WHERE g.site_id=l.site_id AND g.scope='navigation' AND g.scope_key=l.scope_key`
+	if s.engine != PostgreSQL {
+		locations = `UPDATE (SELECT DISTINCT a.site_id,CAST(CONCAT(a.locale,'/',a.location) AS BINARY) AS scope_key FROM ` + table + ` n
+			JOIN navigation_locations a ON a.site_id=n.site_id AND a.locale=n.locale AND a.menu_key=n.menu_key
+			WHERE n.site_id=? AND n.` + column + `=? AND n.locale=?) l
+			STRAIGHT_JOIN dependency_generations g ON g.site_id=l.site_id AND g.scope='navigation' AND g.scope_key=l.scope_key
+			SET g.generation=g.generation+1`
+	}
+	_, err := tx.ExecContext(ctx, s.bind(locations), s.id(site), s.id(id), locale)
 	return err
 }

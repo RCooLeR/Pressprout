@@ -43,20 +43,28 @@ func TestNavigationTermUpgrade(t *testing.T) {
 	exec("INSERT INTO dependency_generations(site_id,scope,scope_key,generation) VALUES (?,'navigation','en/primary',8)", store.id(site))
 
 	migrateUpgradeFixture(t, ctx, engine, dsn, 99)
-	links, err := store.PublicNavigation(ctx, site, host, "en", "primary")
-	check(err)
 	var generation int64
 	check(store.db.QueryRowContext(ctx, store.bind("SELECT generation FROM dependency_generations WHERE site_id=? AND scope='navigation' AND scope_key='en/primary'"), store.id(site)).Scan(&generation))
-	if len(links) != 2 || links[0].URL != "/en/guide" || links[1].URL != "/" || generation != 8 {
-		t.Fatalf("migration changed v98 links or cache generation: %+v, %d", links, generation)
+	if generation != 8 {
+		t.Fatalf("migration changed the v98 cache generation: %d", generation)
 	}
 	// The v99 writer stored only the canonical localization. Keep this
 	// fixture independent of the slug claims introduced in schema 100.
+	// This binary's store needs the current schema, so the v99 menu
+	// writes below are the rows that writer committed.
 	termID := uuid.New()
 	exec("INSERT INTO taxonomy_terms(site_id,term_id,kind) VALUES (?,?,'tag')", store.id(site), store.id(termID))
 	exec("INSERT INTO taxonomy_localizations(site_id,term_id,kind,locale,label,normalized_slug) VALUES (?,?,'tag','en','Trail','trail')", store.id(site), store.id(termID))
-	_, err = store.SaveNavigationMenu(ctx, site, actor, "en", "primary", 1, append(old, NavigationEntry{Label: "Trail archive", TermID: &termID}))
+	linked, err := json.Marshal(append(old, NavigationEntry{Label: "Trail archive", TermID: &termID}))
 	check(err)
+	v99Write := func(version int64, definition []byte) {
+		t.Helper()
+		exec("UPDATE navigation_menus SET version=?,definition=? WHERE site_id=? AND locale='en' AND menu_key='primary'", version, string(definition), store.id(site))
+		exec("INSERT INTO navigation_menu_audit(site_id,locale,menu_key,version,actor_id,definition,created_at) VALUES (?,'en','primary',?,?,?,?)",
+			store.id(site), version, store.id(actor), string(definition), store.now().UTC())
+	}
+	v99Write(2, linked)
+	exec("INSERT INTO navigation_menu_term_targets(site_id,term_id,locale,menu_key) VALUES (?,?,'en','primary')", store.id(site), store.id(termID))
 
 	// Run the production down statement directly so the expected refusal
 	// doesn't advance the test database's migration journal to dirty.
@@ -75,15 +83,21 @@ func TestNavigationTermUpgrade(t *testing.T) {
 	if err := driver.Run(down); err == nil || !strings.Contains(err.Error(), "term-linked navigation menus") {
 		t.Fatalf("v99 downgrade with an active archive link: %v", err)
 	}
-	links, err = store.PublicNavigation(ctx, site, host, "en", "primary")
-	check(err)
-	if len(links) != 3 || links[2].URL != "/_pressprout/terms/en/tag/trail" {
-		t.Fatalf("refusal did not preserve v99 menu: %+v", links)
+	var targets int
+	check(store.db.QueryRowContext(ctx, store.bind("SELECT COUNT(*) FROM navigation_menu_term_targets WHERE site_id=?"), store.id(site)).Scan(&targets))
+	if targets != 1 {
+		t.Fatalf("refusal did not preserve the v99 term link: %d", targets)
 	}
-	_, err = store.SaveNavigationMenu(ctx, site, actor, "en", "primary", 2, old)
-	check(err)
+	v99Write(3, raw)
+	exec("DELETE FROM navigation_menu_term_targets WHERE site_id=? AND locale='en' AND menu_key='primary'", store.id(site))
 	migrateUpgradeFixture(t, ctx, engine, dsn, 98)
 	migrateUpgradeFixture(t, ctx, engine, dsn, 99)
+	migrateUpgradeFixture(t, ctx, engine, dsn, coreSchemaVersion)
+	links, err := store.PublicNavigation(ctx, site, host, "en", "primary")
+	check(err)
+	if len(links) != 2 || links[0].URL != "/en/guide" || links[1].URL != "/" {
+		t.Fatalf("migrations changed the v98 links: %+v", links)
+	}
 	menu, err := store.NavigationMenu(ctx, site, "en", "primary")
 	check(err)
 	var audits int
