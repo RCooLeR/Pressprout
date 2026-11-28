@@ -3,6 +3,7 @@ import {errorText} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {listGrantHistory} from "./api";
 import type {Grant, GrantChange, ManagedUser} from "./api";
+import {identityMessages} from "./identity-messages";
 import {usersMessages} from "./users-messages";
 
 // Who changed an account's grant through the desk or the managed-grant API, newest first. Loads
@@ -11,6 +12,7 @@ export function GrantHistory({user, roleLabel, deny}: {
   user: ManagedUser; roleLabel: (id: string) => string; deny: (error: unknown) => boolean;
 }) {
   const t = useMessages(usersMessages);
+  const ti = useMessages(identityMessages);
   const {locale} = useDeskLanguage();
   const [opened, setOpened] = useState(false);
   const [changes, setChanges] = useState<GrantChange[]>([]);
@@ -53,8 +55,9 @@ export function GrantHistory({user, roleLabel, deny}: {
       {!pending && !problem && !changes.length && <p>{t("No grant changes recorded.")}</p>}
       {!!changes.length && <ol>{changes.map(change => <li key={String(change.version)}>
         <time dateTime={change.changed_at}>{time.format(new Date(change.changed_at))}</time> · {t("Operator")} <code>{change.actor_id}</code>
-        <div>{t("From {grant}", {grant: scope(change.before)})}</div>
-        <div>{t("To {grant}", {grant: scope(change.after)})}</div>
+        {change.before.role
+          ? <><div>{t("From {grant}", {grant: scope(change.before)})}</div><div>{t("To {grant}", {grant: scope(change.after)})}</div></>
+          : <div>{ti("Account added with {grant}", {grant: scope(change.after)})}</div>}
       </li>)}</ol>}
       {next && !problem && <button type="button" className="rc-button" disabled={pending} onClick={() => void load(next)}>{t("Load more grant history")}</button>}
     </div>}

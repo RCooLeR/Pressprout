@@ -2,6 +2,7 @@ package storage
 
 import (
 	"errors"
+	"io"
 	"strings"
 	"testing"
 	"time"
@@ -43,7 +44,19 @@ func TestManagedSiteUserContract(t *testing.T) {
 		if family == "mysql" && direction == "down" {
 			return (mysqlMigrationDriver{db: store.db, ctx: ctx}).dropEmptyManagedTable("site_user_grant_changes", "retained site user grant changes require a verified pre-update backup")
 		}
-		_, err = store.db.ExecContext(ctx, string(statement))
+		if _, err = store.db.ExecContext(ctx, string(statement)); err != nil || direction == "down" {
+			return err
+		}
+		// The table is current again only with the first-grant check of 000232.
+		source, err := newCoreMigrationSource(engine)
+		must(err)
+		defer source.Close()
+		script, _, err := source.ReadUp(232)
+		must(err)
+		defer script.Close()
+		relaxed, err := io.ReadAll(script)
+		must(err)
+		_, err = store.db.ExecContext(ctx, string(relaxed))
 		return err
 	}
 	must(migrate("down"))

@@ -15,6 +15,58 @@ export function takeResetLink(): ResetLink | null {
   return {token: token ?? null};
 }
 
+export type RecoveryEmailLink = {token: string | null};
+
+/** Takes a recovery address confirmation link (#confirm-recovery-email=…) out of the address bar. */
+export function takeRecoveryEmailLink(): RecoveryEmailLink | null {
+  const {hash, pathname, search} = window.location;
+  if (hash !== "#confirm-recovery-email" && !hash.startsWith("#confirm-recovery-email=")) return null;
+  window.history.replaceState(window.history.state, "", pathname + search);
+  const token = /^#confirm-recovery-email=([A-Za-z0-9_-]{42}[AEIMQUYcgkosw048])$/.exec(hash)?.[1];
+  return {token: token ?? null};
+}
+
+// Confirms a recovery address from the link mailed to it. It needs no session, and it asks for a
+// click so that a mail scanner opening the link does not confirm the address on its own.
+export function ConfirmRecoveryEmail({link, close}: {link: RecoveryEmailLink; close: () => void}) {
+  const t = useMessages(accountMessages);
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+  const [invalid, setInvalid] = useState(link.token === null);
+  const [problem, setProblem] = useState<AccountMessage | "">("");
+  const confirm = async (event: FormEvent) => {
+    event.preventDefault();
+    if (busy || done || invalid || !link.token) return;
+    setBusy(true);
+    setProblem("");
+    try {
+      await api("/account-recovery/email/confirm", "POST", {token: link.token});
+      setDone(true);
+    } catch (error) {
+      const status = error instanceof APIError ? error.status : 0;
+      if (status === 400) setInvalid(true);
+      else if (status === 429) setProblem("Too many attempts. Wait a while and try again.");
+      else if (status === 404) setProblem("Password recovery is unavailable. Contact the site operator to recover access.");
+      else setProblem("The address could not be confirmed. Try again later.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return <form className="ps-panel" onSubmit={event => void confirm(event)}>
+    <h1>{t("Confirm your recovery address")}</h1>
+    {invalid
+      ? <p role="alert" className="ps-notice">{t("This confirmation link is invalid or has expired. Enter the address on your profile again.")}</p>
+      : done
+        ? <p role="status" className="ps-notice ps-success">{t("Recovery address confirmed. Password reset links go to it from now on.")}</p>
+        : <>
+          <p className="ps-muted">{t("Use the address this link was sent to for password reset links.")}</p>
+          {problem && <p role="alert" className="ps-notice">{t(problem)}</p>}
+          <button className="ps-primary" type="submit" disabled={busy}>{t(busy ? "Confirming…" : "Confirm this address")}</button>
+        </>}
+    <button className="ps-quiet" type="button" disabled={busy} onClick={close}>{t("Back to publishing desk")}</button>
+  </form>;
+}
+
 export function useRecoveryEnabled(active: boolean) {
   const [enabled, setEnabled] = useState(false);
   useEffect(() => {

@@ -19,6 +19,15 @@ import (
 // RecoveryAction marks password reset intents whose bodies are encrypted.
 const RecoveryAction = "account.password_reset"
 
+// RecoveryEmailAction marks recovery address confirmations, whose bodies carry
+// a single-use link and are encrypted like password reset mail.
+const RecoveryEmailAction = "account.recovery_email_confirm"
+
+// sealedAction reports whether intents of this action carry an encrypted body.
+func sealedAction(action string) bool {
+	return action == RecoveryAction || action == RecoveryEmailAction
+}
+
 const recoveryEnvelope = "pressprout-recovery-v1:"
 
 var errRecoveryBody = errors.New("invalid password recovery mail body")
@@ -63,33 +72,40 @@ func LoadRecoveryKey(path string) (*RecoveryKey, error) {
 	return &RecoveryKey{aead: aead}, nil
 }
 
-// Seal encrypts a body for the specified site, sender and recipient.
+// Seal encrypts a password reset body for the specified site, sender and recipient.
 func (k *RecoveryKey) Seal(siteID uuid.UUID, from, to, body string) (string, error) {
-	if k == nil || k.aead == nil || siteID == uuid.Nil || !storage.ValidMailAddress(from) || !storage.ValidMailAddress(to) ||
+	return k.SealFor(RecoveryAction, siteID, from, to, body)
+}
+
+// SealFor encrypts a body of a sealed action (password reset or recovery
+// address confirmation) for the specified site, sender and recipient.
+func (k *RecoveryKey) SealFor(action string, siteID uuid.UUID, from, to, body string) (string, error) {
+	if k == nil || k.aead == nil || !sealedAction(action) || siteID == uuid.Nil || !storage.ValidMailAddress(from) || !storage.ValidMailAddress(to) ||
 		len(body) == 0 || len(recoveryEnvelope)+base64.RawURLEncoding.EncodedLen(len(body)+k.aead.Overhead()) > storage.MaxMailBodyBytes {
 		return "", errRecoveryBody
 	}
-	sealed := k.aead.Seal(nil, nil, []byte(body), recoveryMailAAD(siteID, from, to))
+	sealed := k.aead.Seal(nil, nil, []byte(body), recoveryMailAAD(action, siteID, from, to))
 	return recoveryEnvelope + base64.RawURLEncoding.EncodeToString(sealed), nil
 }
 
 func (k *RecoveryKey) open(in storage.MailIntent) (string, error) {
 	encoded, ok := strings.CutPrefix(in.Body, recoveryEnvelope)
-	if !ok || k == nil || k.aead == nil || in.Action != RecoveryAction || len(in.Body) > storage.MaxMailBodyBytes {
+	if !ok || k == nil || k.aead == nil || !sealedAction(in.Action) || len(in.Body) > storage.MaxMailBodyBytes {
 		return "", errRecoveryBody
 	}
 	sealed, err := base64.RawURLEncoding.Strict().DecodeString(encoded)
 	if err != nil {
 		return "", errRecoveryBody
 	}
-	plaintext, err := k.aead.Open(nil, nil, sealed, recoveryMailAAD(in.SiteID, in.From, in.To))
+	plaintext, err := k.aead.Open(nil, nil, sealed, recoveryMailAAD(in.Action, in.SiteID, in.From, in.To))
 	if err != nil {
 		return "", errRecoveryBody
 	}
 	return string(plaintext), nil
 }
 
-func recoveryMailAAD(siteID uuid.UUID, from, to string) []byte {
-	// Bare mailboxes contain no NUL, so the boundaries are unambiguous.
-	return []byte(recoveryEnvelope + RecoveryAction + "\x00" + siteID.String() + "\x00" + from + "\x00" + to)
+func recoveryMailAAD(action string, siteID uuid.UUID, from, to string) []byte {
+	// Bare mailboxes contain no NUL, so the boundaries are unambiguous. The
+	// action keeps a sealed body from being replayed as another kind of mail.
+	return []byte(recoveryEnvelope + action + "\x00" + siteID.String() + "\x00" + from + "\x00" + to)
 }

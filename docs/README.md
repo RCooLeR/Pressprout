@@ -131,6 +131,7 @@ Each party is trusted for one thing. The last column names what holds the line, 
 | Declarative package | Register schemas, layouts and catalogs | Execute server code | Validation at installation |
 | Compiled Go module | Run in process with the application's privileges | Nothing can be withheld, since native code cannot be sandboxed | The operator's custom build; declared capabilities make its use reviewable |
 | Operator | Install, configure, migrate and restore | Act without a record | Host access and the audit trail |
+| Identity provider | Prove that a browser controls one exact issuer and subject | Choose which local account that opens, grant a role, or link an identity by its email address | A link made by a local operator or by the password-confirmed account holder, pinned to that account's credential and session; site-local grants |
 | External editorial AI client | Read the fields shared for one saved revision, list eligible covers when granted and submit one proposal | Save an article, publish it or spend the site's image-generation allowance | A short-lived revision-bound MCP grant, rechecked editorial permissions, editor review and explicit operator approval for generation |
 | External provider | Receive the minimum data its job needs | Decide publication or access, or be assumed to have accepted a message | The outbox, idempotency keys and signature checks |
 | Imported content | Be stored as data | Execute as shortcodes, PHP or scripts | The sanitizer, mapped renderers and quarantine of unresolved data |

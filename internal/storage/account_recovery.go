@@ -221,6 +221,11 @@ func (s *Store) ClearRestoredAccountAccess(ctx context.Context) error {
 		if _, err = tx.ExecContext(ctx, "DELETE FROM federated_attempts"); err != nil {
 			return err
 		}
+		// Pending recovery addresses and their links belong to the original
+		// installation as well; holders request a new link after restore.
+		if _, err = tx.ExecContext(ctx, "DELETE FROM site_user_recovery_confirmations"); err != nil {
+			return err
+		}
 		_, err = tx.ExecContext(ctx, "DELETE FROM site_user_recovery")
 		return err
 	})
@@ -249,5 +254,15 @@ func (s *Store) VerifyPasswordRecovery(ctx context.Context) error {
 			return errors.New("invalid site user recovery state")
 		}
 	}
-	return rows.Err()
+	if err = rows.Err(); err != nil {
+		return err
+	}
+	var invalid bool
+	err = s.db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM site_user_recovery_confirmations c
+		LEFT JOIN site_users u ON u.site_id=c.site_id AND u.user_id=c.user_id
+		WHERE u.user_id IS NULL OR u.username IS NULL OR u.erased_at IS NOT NULL)`).Scan(&invalid)
+	if err == nil && invalid {
+		return errors.New("invalid site user recovery confirmation state")
+	}
+	return err
 }

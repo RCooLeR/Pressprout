@@ -81,7 +81,7 @@ func TestMailTemplatesHTTPContract(t *testing.T) {
 			Locales []string `json:"locales"`
 		}
 		decodeBody(request("GET", "/api/v1/mail/templates", operator, "", nil, 200), &catalog)
-		if len(catalog.Notifications) != 3 || catalog.Notifications[0].Key != templates.PasswordReset ||
+		if len(catalog.Notifications) != len(templates.Notifications()) || catalog.Notifications[0].Key != templates.PasswordReset ||
 			!slices.Equal(catalog.Locales, []string{"en", "pl", "uk"}) || !catalog.Notifications[0].Variables[0].Required {
 			t.Fatalf("catalog: %+v", catalog)
 		}

@@ -365,6 +365,11 @@ func (d mysqlMigrationDriver) Run(reader io.Reader) error {
 	case "-- require_no_editorial_field_roles":
 		return d.guardedDDL("schema_versions WRITE", "schema_versions WHERE has_editorial_field_roles",
 			strings.TrimSpace(strings.TrimPrefix(script, marker)), "retained editorial field policies require a verified pre-update backup")
+	case "-- require_empty_site_account_audit":
+		return d.dropEmptyManagedTable("site_account_audit", "retained account audit entries require a verified pre-update backup")
+	case "-- require_no_first_grant_history":
+		return d.guardedDDL("site_user_grant_changes WRITE", "site_user_grant_changes WHERE version=1",
+			strings.TrimSpace(strings.TrimPrefix(script, marker)), "retained first grant history requires a verified pre-update backup")
 	}
 	if strings.TrimSpace(marker) == "-- require_no_publication_windows" {
 		var used bool

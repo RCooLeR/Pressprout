@@ -118,6 +118,8 @@
 
   // Roles matrix, network sites and sessions: plain data tables that scroll inside their box.
   .ps-users-matrix-box {
+    // Hidden cell labels are absolutely positioned: keep them inside the scrolling box.
+    position: relative;
     max-width: 100%;
     overflow-x: auto;
     border: 1px solid var(--ps-border);
@@ -189,4 +191,106 @@
     flex-direction: column;
     gap: .5rem;
   }
+
+  // Custom role editing: the edited column is highlighted and carries its fields and checkboxes.
+  // With more columns the table grows and scrolls in its box instead of squeezing the labels.
+  .ps-users-matrix {
+    .ps-users-matrix-capability, tbody th, tfoot th { min-width: 12rem; }
+    .is-editing {
+      background: var(--ps-soft);
+      box-shadow: inset 1px 0 0 var(--ps-green), inset -1px 0 0 var(--ps-green);
+    }
+    thead th.is-editing { background: var(--ps-soft); }
+    .form-check-input {
+      width: 1.15rem;
+      height: 1.15rem;
+      margin: 0;
+      cursor: pointer;
+      // The desk's disabled-input background would hide the check mark of a required capability.
+      &:disabled {
+        cursor: not-allowed;
+        background-color: var(--ps-disabled);
+        background-image: var(--bs-form-check-bg-image);
+        background-position: center;
+        background-repeat: no-repeat;
+        background-size: contain;
+      }
+      &:disabled:checked {
+        border-color: var(--ps-green);
+        background-color: var(--ps-green);
+      }
+    }
+  }
+
+  .ps-users-role-fields {
+    display: flex;
+    flex-direction: column;
+    gap: .35rem;
+    min-width: 11rem;
+    text-align: left;
+    label { margin: 0; }
+  }
+
+  .ps-users-role-id {
+    display: flex !important;
+    align-items: center;
+    gap: .2rem;
+    font-family: var(--bs-font-monospace, monospace);
+    font-size: .78rem;
+    font-weight: 500;
+    color: var(--ps-muted);
+    input { min-width: 0; font-family: inherit; }
+  }
+
+  .ps-users-role-code {
+    font-size: .78rem;
+    color: var(--ps-muted);
+  }
+
+  .ps-users-role-actions {
+    display: inline-flex;
+    justify-content: center;
+    gap: .25rem;
+    margin-top: .35rem;
+    .rc-button {
+      min-height: 1.75rem;
+      padding: 0 .5rem;
+      font-size: .78rem;
+    }
+  }
+
+  .ps-users-locked { opacity: .6; }
+
+  .ps-users-role-editor {
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+    max-width: 48rem;
+    padding: .75rem 1rem;
+    border: 1px solid var(--ps-border);
+    border-left: 3px solid var(--ps-green);
+    border-radius: 6px;
+    background: var(--ps-paper);
+    p { margin: 0; }
+  }
+
+  .ps-users-status:focus { outline: none; }
+  .ps-users-status:empty { display: none; }
+
+  // The link and recovery address forms hold more than a password, so they get more room.
+  .ps-users-link-zone { max-width: 40rem; }
+  .ps-users-reset {
+    max-width: 40rem;
+    > p { margin: 0 0 .5rem; }
+  }
+  .ps-users-address { font-weight: 600; overflow-wrap: anywhere; }
+  .ps-users-pending {
+    padding: .4rem .6rem;
+    border-left: 3px solid var(--ps-notice-border);
+    background: var(--ps-notice-bg);
+    color: var(--ps-notice-ink);
+    overflow-wrap: anywhere;
+  }
+
+  .ps-users-activity li > div div { color: var(--ps-muted); font-size: .8125rem; }
 }
