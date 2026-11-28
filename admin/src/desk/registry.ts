@@ -70,7 +70,8 @@ export interface DeskScreen {
   render: (context: DeskScreenContext) => ReactNode;
 }
 
-export type DeskSectionId = "overview" | "articles" | "media" | "editorial" | "downloads" | "appearance" | "users" | "tools" | "settings" | "types" | "security" | "network";
+/** The fixed top-level sections, and the runtime ones a feature builds per content type ("type:<key>"). */
+export type DeskSectionId = "overview" | "articles" | "media" | "editorial" | "downloads" | "appearance" | "users" | "tools" | "settings" | "types" | "security" | "network" | `type:${string}`;
 
 export interface DeskMenuSectionDefinition {
   id: DeskSectionId;
@@ -89,10 +90,21 @@ export interface DeskMenuEntry {
   order: number;
   /** Another address than the screen's own path, such as articles/new. */
   path?: string;
+  /** A query for the address, such as {type: "book"}. */
+  query?: Readonly<Record<string, string>>;
+  /** Current only on its exact address, never as the fallback for its screen (per-type entries). */
+  exact?: boolean;
   /** A further condition than the screen's capability check. */
   visible?: (session: Session, context: {canCreate: boolean}) => boolean;
   /** Counts the entry shows; the menu keeps them hidden at zero. */
   count?: (session: Session) => number | undefined;
+}
+
+/** What a feature may read when it builds menu entries at runtime. */
+export interface DeskMenuContext {
+  canCreate: boolean;
+  /** The content types the reader may see, as the workspace loaded them. */
+  types?: readonly ContentType[];
 }
 
 export interface DeskFeature {
@@ -100,6 +112,8 @@ export interface DeskFeature {
   key: string;
   screens: DeskScreen[];
   menu: DeskMenuEntry[];
+  /** Sections and entries built from runtime data, such as one section per content type. */
+  runtimeMenu?: (session: Session, context: DeskMenuContext) => {sections: DeskMenuSectionDefinition[]; entries: DeskMenuEntry[]};
 }
 
 export function defineDeskFeature(feature: DeskFeature): DeskFeature {
@@ -147,29 +161,49 @@ export interface DeskMenuSectionModel {
 
 /** The menu for this reader: visible entries only, sections in order, empty sections left out. */
 export function buildDeskMenu(features: readonly DeskFeature[], sections: readonly DeskMenuSectionDefinition[], session: Session,
-  current: {screen?: string; href: string}, context: {canCreate: boolean}): DeskMenuSectionModel[] {
+  current: {screen?: string; href: string}, context: DeskMenuContext): DeskMenuSectionModel[] {
   const screens = new Map(features.flatMap(feature => feature.screens).map(screen => [screen.id, screen]));
-  const entries = features.flatMap(feature => feature.menu);
-  const models: DeskMenuSectionModel[] = [];
-  for (const section of [...sections].sort((left, right) => left.order - right.order)) {
+  const runtime = features.flatMap(feature => feature.runtimeMenu ? [feature.runtimeMenu(session, context)] : []);
+  const entries = [...features.flatMap(feature => feature.menu), ...runtime.flatMap(menu => menu.entries)];
+  const allSections = [...sections, ...runtime.flatMap(menu => menu.sections)];
+  const models: (DeskMenuSectionModel & {exact: Set<DeskMenuItemModel>})[] = [];
+  for (const section of allSections.sort((left, right) => left.order - right.order)) {
+    const exact = new Set<DeskMenuItemModel>();
     const items = entries.filter(entry => entry.section === section.id)
       .sort((left, right) => left.order - right.order)
       .flatMap(entry => {
         const screen = screens.get(entry.screen);
         if (!screen || !screen.visible(session) || (entry.visible && !entry.visible(session, context))) return [];
-        const href = deskHref(entry.path ?? screen.path);
+        const href = deskHref(entry.path ?? screen.path, entry.query);
         const count = entry.count?.(session);
-        const item: DeskMenuItemModel = {key: `${entry.screen}:${entry.path ?? ""}`, label: entry.label ?? screen.title, href, screen: screen.id, current: false};
+        const item: DeskMenuItemModel = {key: `${entry.screen}:${entry.path ?? ""}:${new URLSearchParams(entry.query).toString()}`,
+          label: entry.label ?? screen.title, href, screen: screen.id, current: false};
         if (count) item.count = count;
+        if (entry.exact) exact.add(item);
         return [item];
       });
-    if (!items.length) continue;
-    // The entry for the exact address wins (Add new over All articles); else the screen's entry.
-    const exact = items.find(item => item.href === current.href) ??
-      items.find(item => item.screen === current.screen && item.href === deskHref(screens.get(item.screen)?.path ?? ""));
-    const match = exact ?? items.find(item => item.screen === current.screen);
-    if (match) match.current = true;
-    models.push({id: section.id, label: section.label, icon: section.icon, href: items[0].href, current: !!match, items});
+    if (items.length) models.push({id: section.id, label: section.label, icon: section.icon, href: items[0].href, current: false, items, exact});
   }
-  return models;
+  // The entry for the address wins anywhere in the menu, the one naming most of its query first
+  // (Add new over All articles, a type's own list over All articles, also while searching it);
+  // else the screen's entry, never a per-type one.
+  const all = models.flatMap(section => section.items.map(item => ({section, item})));
+  const address = new URL(current.href, "http://desk.invalid");
+  const specificity = (href: string) => {
+    const target = new URL(href, address);
+    if (target.pathname !== address.pathname) return -1;
+    let named = 0;
+    for (const [name, value] of target.searchParams) {
+      if (address.searchParams.get(name) !== value) return -1;
+      named++;
+    }
+    return named;
+  };
+  const ranked = all.map(entry => ({...entry, rank: specificity(entry.item.href)})).filter(entry => entry.rank >= 0)
+    .sort((left, right) => right.rank - left.rank);
+  const match = ranked[0] ??
+    all.find(({section, item}) => !section.exact.has(item) && item.screen === current.screen && item.href === deskHref(screens.get(item.screen)?.path ?? "")) ??
+    all.find(({section, item}) => !section.exact.has(item) && item.screen === current.screen);
+  if (match) match.item.current = match.section.current = true;
+  return models.map(({exact: _exact, ...section}) => section);
 }

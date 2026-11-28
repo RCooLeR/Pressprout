@@ -93,7 +93,12 @@ export interface Session {
   can_review_media_rights?: boolean;
   can_review_forms?: boolean;
 }
-export interface ContentType {type_id: string; key: string; label: string;}
+/** A registered type; settings appear once an operator saved them (desk menu, labels, editor boxes). */
+export interface ContentType {type_id: string; key: string; label: string; namespace?: string; settings?: TypeSettings;}
+export interface TypeSettings {
+  plural_label?: string; menu_label?: string; all_items_label?: string; add_new_label?: string; description?: string;
+  hide_from_menu?: boolean; menu_position?: number; menu_icon?: string; supports?: string[];
+}
 export interface ArticleLinkSummary {content_id: string; type_id: string; locale: string; title: string;}
 export interface MediaVersion {
   file_id: string; version_id: string; name: string; bytes: number; detected_type: string; created_at?: string; editorial: boolean;

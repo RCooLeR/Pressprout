@@ -334,6 +334,8 @@ func (d mysqlMigrationDriver) Run(reader io.Reader) error {
 			strings.TrimSpace(strings.TrimPrefix(script, marker)), "retained navigation menu names or deleted menus require a verified pre-update backup")
 	case "-- require_empty_navigation_locations":
 		return d.dropEmptyManagedTable("navigation_locations", "retained navigation menu locations require a verified pre-update backup")
+	case "-- require_empty_content_type_settings":
+		return d.dropEmptyManagedTable("content_type_settings", "retained content type settings require a verified pre-update backup")
 	case "-- require_no_wordpress_feed_capture":
 		return d.dropGuardedManagedTable("wordpress_feed_identities", "wordpress_feed_imports", "",
 			"retained WordPress feed identities require a verified pre-update backup")

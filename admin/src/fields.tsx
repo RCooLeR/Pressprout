@@ -1,6 +1,8 @@
-import {useEffect, useId, useMemo, useState} from "react";
+import {useContext, useEffect, useId, useMemo, useState} from "react";
 import {parseJSON, writeJSON} from "./api";
-import type {Field, FieldPredicate} from "./api";
+import type {Field, FieldPredicate, Session} from "./api";
+import {ArticleDeskContext} from "./features/content/article-desk";
+import {GalleryAdd, MediaField} from "./media-field";
 import {ReferencePicker, referenceID, useReferenceSummaries} from "./reference-picker";
 import {newID} from "./blocks";
 import {fieldSections, FieldTabs, isFirstInvalidControl} from "./field-tabs";
@@ -242,12 +244,16 @@ function LayoutChoice({field, options, populated, minimum, canAdd, append}: {
   </div>;
 }
 
-export function FieldsEditor({fields, restricted, restrictedStructure, referenceScope, document, locale, disabled, update, renderRowPreview, focusAnchor}: {
+export function FieldsEditor({fields, restricted, restrictedStructure, referenceScope, document, locale, disabled, update, renderRowPreview, focusAnchor, session: givenSession}: {
   fields: Field[]; restricted: ReadonlySet<string>; restrictedStructure: ReadonlySet<string>;
   referenceScope: string; document: string; locale?: string; disabled: boolean; update: (value: string) => void;
   renderRowPreview?: (rowID: string) => React.ReactNode;
   focusAnchor?: string;
+  /** Image, file and gallery fields use the media picker with a session; the article desk supplies it. */
+  session?: Session;
 }) {
+  const deskSession = useContext(ArticleDeskContext)?.view.session;
+  const session = givenSession ?? deskSession;
   const {locale: deskLocale} = useDeskLanguage();
   const t = useMessages(fieldMessages);
   const [newReferenceOccurrence, setNewReferenceOccurrence] = useState<{scope: string; id: string}>();
@@ -297,6 +303,12 @@ export function FieldsEditor({fields, restricted, restrictedStructure, reference
       const value = v.state === "scalar" ? String(v.reference_value ?? "") : "";
       const id = referenceID(value);
       const entry = (f.reference_editor === "article" ? articleSummaries : mediaSummaries).lookup(id);
+      if (session && f.reference_editor !== "article") {
+        return <MediaField key={`${referenceScope}:${f.reference_editor}`} label={label} kind={f.reference_editor} value={id}
+          summary={typeof entry === "object" ? entry : undefined} required={!!f.required} disabled={disabled} locale={locale} session={session}
+          loading={!!id && entry === undefined} loadFailed={entry === "failed"}
+          onChange={next => replace(v.value_id, {state: next ? "scalar" : "null", reference_value: next})}/>;
+      }
       return <div lang="en" style={{display:"contents"}}><ReferencePicker key={`${referenceScope}:${f.reference_editor}`} kind={f.reference_editor}
         label={label} value={value} summary={typeof entry === "object" ? entry : undefined}
         disabled={disabled} required={f.required}
@@ -372,6 +384,25 @@ export function FieldsEditor({fields, restricted, restrictedStructure, reference
         create(target);
       }
     };
+    // Several picks in one update: the explicit clear, if any, takes the first.
+    const appendAll = (ids: string[]) => {
+      const targets = [...new Set(ids.map(referenceID).filter(target => target && !selectedIDs.has(target)))];
+      if (!targets.length || !canAdd) return;
+      let next = values;
+      let rest = targets;
+      if (empty) {
+        next = values.map(value => value.value_id === empty.value_id ? {...value, state: "scalar", reference_value: targets[0]} : value);
+        rest = targets.slice(1);
+      }
+      let current = rows.map(row => next.find(value => value.value_id === row.value_id) ?? row);
+      for (const target of rest) {
+        const {ordered, ordinal} = appendPosition(next, siblings, current);
+        const row: Value = {...startingValue(field, ordinal, scope.instance), state: "scalar", reference_value: target};
+        next = [...ordered, row];
+        current = [...current, row];
+      }
+      update(writeJSON(next, true));
+    };
     const clear = () => {
       const row = selected[0];
       if (!row) {create(); return;}
@@ -395,13 +426,19 @@ export function FieldsEditor({fields, restricted, restrictedStructure, reference
               : value.value_id === other.value_id ? {...value, ordinal: row.ordinal ?? 0} : value), true));
           };
           return <li key={row.value_id}>
-            <div lang="en" style={{display:"contents"}}><ReferencePicker key={referenceScope} kind={kind} label={itemLabel} value={String(row.reference_value ?? "")}
+            {session && kind === "image" ? <MediaField key={referenceScope} label={itemLabel} kind="image" value={id} required disabled={disabled}
+              summary={typeof entry === "object" ? entry : undefined} loading={!!id && entry === undefined} loadFailed={entry === "failed"}
+              locale={locale} session={session} disabledIDs={new Set([...selectedIDs].filter(other => other !== id))}
+              onChange={next => {
+                const target = referenceID(next ?? "");
+                if (target && (target === id || !selectedIDs.has(target))) replace(row.value_id, {reference_value: target});
+              }}/> : <div lang="en" style={{display:"contents"}}><ReferencePicker key={referenceScope} kind={kind} label={itemLabel} value={String(row.reference_value ?? "")}
               summary={typeof entry === "object" ? entry : undefined} disabled={disabled} required autoOpen={false}
               loading={!!id && entry === undefined} loadFailed={entry === "failed"} selectedIDs={selectedIDs}
               onChange={next => {
                 const target = referenceID(next ?? "");
                 if (target && (target === id || !selectedIDs.has(target))) replace(row.value_id, {reference_value: target});
-              }}/></div>
+              }}/></div>}
             {!disabled && <div className="ps-actions">
               <button type="button" aria-label={fillFieldMessage(t("Move {item} up"), {item:itemLabel})} disabled={index === 0} onClick={() => move(-1)}>{t("Move up")}</button>
               <button type="button" aria-label={fillFieldMessage(t("Move {item} down"), {item:itemLabel})} disabled={index === selected.length - 1} onClick={() => move(1)}>{t("Move down")}</button>
@@ -414,9 +451,15 @@ export function FieldsEditor({fields, restricted, restrictedStructure, reference
       {!disabled && <>
         {needsSelections && <p className="ps-muted">{missingMessage}</p>}
         {atMaximum && <p className="ps-muted">{fillFieldMessage(t("{label} allows at most {count}."), {label, count:fieldCount(deskLocale, field.max_rows ?? 0, kind)})}</p>}
-        {canAdd && <div lang="en" style={{display:"contents"}}><ReferencePicker key={referenceScope} kind={kind} label={addLabel} value=""
+        {canAdd && (session && kind === "image" ? <>
+          <GalleryAdd label={label} selected={selectedIDs} locale={locale} session={session} onAdd={appendAll}
+            room={Math.min(field.max_rows ? field.max_rows - selected.length : Infinity, maxFieldValues - values.length + (empty ? 1 : 0))}/>
+          {/* Keeps a gallery below its minimum from saving; the add button explains why. */}
+          <input className="visually-hidden" tabIndex={-1} aria-hidden="true" value={needsSelections ? "" : "ok"} required onChange={() => undefined}
+            ref={control => control?.setCustomValidity(needsSelections ? missingMessage : "")}/>
+        </> : <div lang="en" style={{display:"contents"}}><ReferencePicker key={referenceScope} kind={kind} label={addLabel} value=""
           disabled={false} required={needsSelections} autoOpen={false} loading={false} loadFailed={false}
-          chooseLabel={addLabel} missingMessage={missingMessage} selectedIDs={selectedIDs} onChange={append}/></div>}
+          chooseLabel={addLabel} missingMessage={missingMessage} selectedIDs={selectedIDs} onChange={append}/></div>)}
         {!minimum && (empty
           ? <button type="button" onClick={() => remove(empty.value_id)}>{fillFieldMessage(t("Remove {label} clear"), {label})}</button>
           : <button type="button" disabled={!rows.length && values.length >= maxFieldValues} onClick={clear}>{fillFieldMessage(t("Clear {label}"), {label})}</button>)}
