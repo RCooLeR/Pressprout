@@ -73,6 +73,8 @@ export function rebaseSchema(base: Definition, local: Definition, latest: Defini
       fields.push({...latestField,
         key: localField.key === old.key ? latestField.key : localField.key,
         label: localField.label === old.label ? latestField.label : localField.label,
+        instructions: localField.instructions === old.instructions ? latestField.instructions : localField.instructions,
+        group: localField.group === old.group ? latestField.group : localField.group,
         filterable: localField.filterable === old.filterable ? latestField.filterable : localField.filterable,
         public: localField.public === old.public ? latestField.public : localField.public,
         searchable: localField.searchable === old.searchable ? latestField.searchable : localField.searchable,

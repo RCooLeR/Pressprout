@@ -40,7 +40,13 @@ func ValidateTypeDefinition(t TypeDefinition) error {
 	if reserved != (t.Namespace == "core" && t.Key == sectionTypeKey) || (reserved && len(t.Fields) != 0) {
 		return fmt.Errorf("%w: reusable sections use the reserved body-only type", ErrInvalid)
 	}
-	return validateFields(t.Fields)
+	if err := validateFields(t.Fields); err != nil {
+		return err
+	}
+	if reserved && len(t.Groups) != 0 {
+		return fmt.Errorf("%w: reusable sections have no field groups", ErrInvalid)
+	}
+	return ValidateFieldGroups(t.Groups, t.Fields)
 }
 
 func (s *Store) provisionType(ctx context.Context, t TypeDefinition, createOnly bool) error {
@@ -108,7 +114,11 @@ func (s *Store) insertTypeDefinition(ctx context.Context, tx *sql.Tx, t TypeDefi
 	if _, err := tx.ExecContext(ctx, s.bind("INSERT INTO content_types(type_id,site_id,namespace,api_key,label,active_schema_version,provisioning_state) VALUES(?,?,?,?,?,1,'pending')"), s.id(t.TypeID), s.id(t.SiteID), t.Namespace, t.Key, t.Label); err != nil {
 		return err
 	}
-	if _, err := tx.ExecContext(ctx, s.bind("INSERT INTO schema_versions(type_id,schema_version,definition) VALUES(?,1,?)"), s.id(t.TypeID), definition); err != nil {
+	groups, err := encodeFieldGroups(t.Groups)
+	if err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, s.bind("INSERT INTO schema_versions(type_id,schema_version,definition,field_groups) VALUES(?,1,?,?)"), s.id(t.TypeID), definition, groups); err != nil {
 		return err
 	}
 	return s.insertSchemaGalleryFields(ctx, tx, t.TypeID, 1, t.Fields)

@@ -126,6 +126,13 @@ export type FieldConditions = FieldPredicate[][];
 export type EditorDefault = string | boolean | string[];
 export interface ConditionalFieldDefault {when: FieldConditions; value: EditorDefault;}
 export interface FieldTab {group_id: string; id: string; label: string; placement: "top" | "left";}
-export interface Field {id: string; key: string; label?: string; kind: string; parent_id?: string; layout?: string; required?: boolean; min_rows?: number; max_rows?: number; layout_min_rows?: number; layout_max_rows?: number; max_length?: number; filterable?: boolean; public?: boolean; searchable?: boolean; one_layout?: boolean; translation_policy?: string; choices?: {value: string; label: string}[]; choice_list?: boolean; conditions?: FieldConditions; text_editor?: "textarea" | "code" | "html_source" | "color"; reference_editor?: ReferenceEditor; reference_list?: boolean; editor_tab?: FieldTab; edit_roles?: string[]; hide_when_restricted?: boolean; editor_default?: EditorDefault; conditional_defaults?: ConditionalFieldDefault[];}
-export interface Definition {site_id: string; type_id: string; namespace: string; key: string; label: string; fields: Field[];}
+export interface Field {id: string; key: string; label?: string; instructions?: string; group?: string; kind: string; parent_id?: string; layout?: string; required?: boolean; min_rows?: number; max_rows?: number; layout_min_rows?: number; layout_max_rows?: number; max_length?: number; filterable?: boolean; public?: boolean; searchable?: boolean; one_layout?: boolean; translation_policy?: string; choices?: {value: string; label: string}[]; choice_list?: boolean; conditions?: FieldConditions; text_editor?: "textarea" | "code" | "html_source" | "color"; reference_editor?: ReferenceEditor; reference_list?: boolean; editor_tab?: FieldTab; edit_roles?: string[]; hide_when_restricted?: boolean; editor_default?: EditorDefault; conditional_defaults?: ConditionalFieldDefault[];}
+/** A box of a content type's fields on the edit screen, like an ACF field group. */
+export interface SchemaFieldGroup {
+  key: string; title?: string; description?: string;
+  /** Under the body editor (default), between the title and the body editor, or in the sidebar. */
+  position?: "normal" | "after_title" | "side";
+  order?: number; collapsed?: boolean; style?: "boxed" | "seamless"; label_placement?: "top" | "left";
+}
+export interface Definition {site_id: string; type_id: string; namespace: string; key: string; label: string; fields: Field[]; groups?: SchemaFieldGroup[];}
 export interface TypeSchema {version: number; definition: Definition; field_access?: {restricted_structure?: string[]; hidden?: boolean};}

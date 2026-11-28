@@ -1,8 +1,10 @@
-// Thumbnails for the grid and the picker. They reuse the operator's private preview (a JPEG of
-// at most 480 px): the server decodes two originals at a time and answers 429 when busy, so
-// thumbnails load two at a time, only once visible, retry after the server's delay, and stay
-// cached by version ID for the session (versions are immutable). The admin CSP allows data:
-// images but not blob: URLs, so each preview becomes a data URL.
+// Thumbnails for the grid and the picker. Operators see the private preview (a JPEG of at most
+// 480 px); other readers see the version's approved public rendition (featured, else inline),
+// which the server sends only for versions shared with editors, never the original. The server
+// decodes two originals at a time and answers 429 when busy, so thumbnails load two at a time,
+// only once visible, retry after the server's delay, and stay cached by version ID for the
+// session (versions are immutable). The admin CSP allows data: images but not blob: URLs, so
+// each image becomes a data URL.
 import {useEffect, useRef, useState} from "react";
 import type {RefObject} from "react";
 import {extension, renditionImageTypes} from "./media-api";
@@ -53,12 +55,15 @@ const delay = (ms: number, signal: AbortSignal) => new Promise<void>((resolve, r
   signal.addEventListener("abort", cancel, {once: true});
 });
 
-async function loadThumbnail(versionID: string, signal: AbortSignal): Promise<string> {
+/** Where a thumbnail comes from: the operator's private preview or the approved rendition. */
+export type ThumbnailSource = "preview" | "thumbnail";
+
+async function loadThumbnail(versionID: string, source: ThumbnailSource, signal: AbortSignal): Promise<string> {
   for (let attempt = 0; attempt < 6; attempt++) {
     await acquire(signal);
     let retryAfter = 0;
     try {
-      const response = await fetch(`/api/v1/media/versions/${encodeURIComponent(versionID)}/preview`, {
+      const response = await fetch(`/api/v1/media/versions/${encodeURIComponent(versionID)}/${source}`, {
         credentials: "same-origin", cache: "no-store", redirect: "error", headers: {Accept: "image/jpeg"}, signal,
       });
       if (response.status === 429 || response.status === 503) {
@@ -88,23 +93,24 @@ async function loadThumbnail(versionID: string, signal: AbortSignal): Promise<st
 }
 
 /** The thumbnail's data URL once loaded; "" while loading or when unavailable. */
-export function useThumbnail(versionID: string, enabled: boolean, target: RefObject<HTMLElement | null>) {
-  const [image, setImage] = useState(() => cache.get(versionID) ?? "");
-  const [unavailable, setUnavailable] = useState(() => failed.has(versionID));
+export function useThumbnail(versionID: string, enabled: boolean, target: RefObject<HTMLElement | null>, source: ThumbnailSource = "preview") {
+  const key = `${source}:${versionID}`;
+  const [image, setImage] = useState(() => cache.get(key) ?? "");
+  const [unavailable, setUnavailable] = useState(() => failed.has(key));
   useEffect(() => {
-    setImage(cache.get(versionID) ?? "");
-    setUnavailable(failed.has(versionID));
-    if (!enabled || cache.has(versionID) || failed.has(versionID)) return;
+    setImage(cache.get(key) ?? "");
+    setUnavailable(failed.has(key));
+    if (!enabled || cache.has(key) || failed.has(key)) return;
     const request = new AbortController();
     let observer: IntersectionObserver | undefined;
     const start = () => {
       observer?.disconnect();
-      loadThumbnail(versionID, request.signal).then(data => {
-        cache.set(versionID, data);
+      loadThumbnail(versionID, source, request.signal).then(data => {
+        cache.set(key, data);
         if (!request.signal.aborted) setImage(data);
       }, error => {
         if (request.signal.aborted || (error instanceof DOMException && error.name === "AbortError")) return;
-        failed.add(versionID);
+        failed.add(key);
         setUnavailable(true);
       });
     };
@@ -121,7 +127,7 @@ export function useThumbnail(versionID: string, enabled: boolean, target: RefObj
       observer?.disconnect();
       request.abort();
     };
-  }, [versionID, enabled, target]);
+  }, [key, enabled, target]);
   return {image, unavailable};
 }
 
@@ -136,12 +142,18 @@ function TypeIcon({item}: {item: Pick<LibraryItem, "detected_type">}) {
 }
 
 /**
- * A tile picture: the private preview for operators' decodable images (JPEG, PNG, GIF, WebP), else the type icon with the
- * extension and file name. `withPreview` is false for readers who may not open private previews.
+ * A tile picture: the private preview for operators' decodable images (JPEG, PNG, GIF, WebP), else the approved rendition
+ * when the version has one, else the type icon with the extension and file name. `withPreview` is false for readers who may
+ * not open private previews; `withRendition` (default: without a preview) allows the approved rendition.
  */
-export function MediaThumbnail({item, withPreview, showName = true}: {item: LibraryItem; withPreview: boolean; showName?: boolean}) {
+export function MediaThumbnail({item, withPreview, withRendition = !withPreview, showName = true}: {
+  item: Pick<LibraryItem, "version_id" | "detected_type" | "name" | "featured_rendition" | "inline_rendition">;
+  withPreview: boolean; withRendition?: boolean; showName?: boolean;
+}) {
   const box = useRef<HTMLSpanElement>(null);
-  const {image, unavailable} = useThumbnail(item.version_id, withPreview && renditionImageTypes.has(item.detected_type.toLowerCase()), box);
+  const decodable = renditionImageTypes.has(item.detected_type.toLowerCase());
+  const rendition = !withPreview && withRendition && decodable && !!(item.featured_rendition || item.inline_rendition);
+  const {image, unavailable} = useThumbnail(item.version_id, (withPreview && decodable) || rendition, box, withPreview ? "preview" : "thumbnail");
   return <span ref={box} className="ps-media-thumb">
     {image && !unavailable ? <img src={image} alt="" decoding="async"/> : <span className="ps-media-thumb-type">
       <TypeIcon item={item}/>

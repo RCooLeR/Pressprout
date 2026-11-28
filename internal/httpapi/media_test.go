@@ -68,7 +68,7 @@ func TestMediaUploadValidation(t *testing.T) {
 		req.Header.Set("Content-Type", input.media)
 		req.ContentLength = input.length
 		record := httptest.NewRecorder()
-		a.uploadMedia(record, req, uuid.Nil)
+		a.uploadMedia(record, req, uuid.Nil, uuid.Nil)
 		if record.Code != input.want {
 			t.Errorf("validation returned %d, want %d", record.Code, input.want)
 		}

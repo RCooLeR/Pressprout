@@ -103,7 +103,7 @@ func (a *API) mediaFiles(w http.ResponseWriter, r *http.Request, p access.Princi
 		}
 	}
 	if r.Method == http.MethodPost {
-		a.uploadMedia(w, r, fileID)
+		a.uploadMedia(w, r, fileID, p.UserID)
 		return
 	}
 	query, err := url.ParseQuery(r.URL.RawQuery)
@@ -159,7 +159,7 @@ func validMediaName(name string) bool {
 		utf8.ValidString(name) && !strings.ContainsAny(name, "/\\") && strings.IndexFunc(name, unicode.IsControl) == -1
 }
 
-func (a *API) uploadMedia(w http.ResponseWriter, r *http.Request, fileID uuid.UUID) {
+func (a *API) uploadMedia(w http.ResponseWriter, r *http.Request, fileID, actorID uuid.UUID) {
 	if a.privateFilesDir == "" {
 		problem(w, http.StatusServiceUnavailable, "media-store", "Private file storage is not configured.")
 		return
@@ -183,7 +183,13 @@ func (a *API) uploadMedia(w http.ResponseWriter, r *http.Request, fileID uuid.UU
 	// any version metadata becomes visible. No upload is decoded as JSON.
 	body := http.MaxBytesReader(w, r.Body, downloads.MaxFileBytes)
 	defer body.Close()
-	version, err := downloads.Import(r.Context(), a.privateFilesDir, a.store, a.siteID, fileID, name, "", body)
+	var version storage.PrivateFileVersion
+	if fileID == uuid.Nil {
+		version, err = downloads.Import(r.Context(), a.privateFilesDir, a.store, a.siteID, fileID, name, "", body)
+	} else {
+		// A new version of a library file starts with the previous version's texts and rights.
+		version, err = downloads.ImportReplacement(r.Context(), a.privateFilesDir, a.store, a.siteID, fileID, actorID, name, body)
+	}
 	var tooLarge *http.MaxBytesError
 	if errors.As(err, &tooLarge) {
 		problem(w, http.StatusRequestEntityTooLarge, "media-too-large", "The private file exceeds the 128 MiB upload limit.")

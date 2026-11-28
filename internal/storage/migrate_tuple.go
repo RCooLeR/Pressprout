@@ -336,6 +336,11 @@ func (d mysqlMigrationDriver) Run(reader io.Reader) error {
 		return d.dropEmptyManagedTable("navigation_locations", "retained navigation menu locations require a verified pre-update backup")
 	case "-- require_empty_content_type_settings":
 		return d.dropEmptyManagedTable("content_type_settings", "retained content type settings require a verified pre-update backup")
+	case "-- require_no_field_groups":
+		return d.runGuardedDDL("schema_versions WRITE, site_option_pages WRITE, taxonomy_field_groups WRITE, user_field_groups WRITE", fieldGroupsGuard,
+			strings.TrimSpace(strings.TrimPrefix(script, marker)), "retained field groups or field instructions require a verified pre-update backup")
+	case "-- require_empty_site_user_preferences":
+		return d.dropEmptyManagedTable("site_user_preferences", "retained user editor preferences require a verified pre-update backup")
 	case "-- require_empty_mail_templates":
 		return d.dropEmptyManagedTable("mail_templates", "retained mail templates require a verified pre-update backup")
 	case "-- require_empty_security_ip_rules":
