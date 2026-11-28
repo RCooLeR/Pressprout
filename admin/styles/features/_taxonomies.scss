@@ -1,208 +1,387 @@
-// Taxonomy management and article term selection.
+// Taxonomy screens (Categories, Tags) and the article sidebar's term selection.
 
-.ps-taxonomy-layout {
-  align-items: start;
-  margin-top: .5rem;
-  margin-inline: 0;
-  &>section {
-    min-width: 0;
-  }
-}
-
-@media(min-width: 992px) {
-  .ps-taxonomy-layout > .ps-taxonomy-editor {
-    flex: 0 0 24rem;
-    width: 24rem;
-  }
-  .ps-taxonomy-layout > .ps-taxonomy-library {
-    flex: 1;
-    width: auto;
-  }
-}
-
-.ps-taxonomy-editor h2, .ps-taxonomy-library h2 {
-  font-size: 1.1rem;
-  font-weight: 650;
-  line-height: 1.4;
-}
-
-.ps-taxonomy-editor {
-  &>form .ps-form-row {
-    display: flex;
-    flex-flow: column nowrap;
-    align-items: stretch;
-    gap: 1rem;
-  }
-  &>form .ps-form-row>* {
-    flex: 0 1 auto;
-  }
-  &>form fieldset {
-    border: 0;
-    padding: 0;
-    margin: 0;
-  }
-  &>form legend {
-    font-size: .875rem;
-    color: var(--ps-muted);
-    margin-bottom: 1rem;
-  }
-}
-
-.ps-taxonomy-editor label, .ps-taxonomy-library label {
-  font-size: .875rem;
-  font-weight: 550;
-}
-
-.ps-taxonomy-editor input, .ps-taxonomy-editor select {
-  font-weight: 400;
-}
-
-.ps-taxonomy-editor {
-  .ps-term-details {
-    border-top: 1px solid var(--ps-border);
-    padding-top: 1.25rem;
-    margin-top: 1.5rem;
-  }
-}
-
-.ps-term-details {
-  h3 {
-    font-size: 1rem;
-    margin: 0 0 .65rem;
-  }
-  h4 {
-    font-size: .875rem;
-  }
-}
-
-.ps-term-details p, .ps-term-details li {
-  font-size: .875rem;
-  overflow-wrap: anywhere;
-}
-
-.ps-taxonomy {
-  .ps-taxonomy-library form {
-    margin-top: 1rem;
-  }
-}
-
-.ps-taxonomy-locale {
-  flex-wrap: wrap;
-  border: 0;
-  padding: 0;
-  margin: 0;
-  label {
-    flex: 1;
-    min-width: 0;
-  }
-  button {
-    white-space: nowrap;
-  }
-}
-
-.ps-taxonomy {
-  .ps-taxonomy-filters {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1rem;
-    margin: 1rem 0;
-    align-items: end;
-  }
-}
-
-.ps-taxonomy-filters {
-  label {
-    flex: 1 1 10rem;
-  }
-  label:first-child {
-    flex-grow: 2;
-  }
-}
-
-.ps-taxonomy-locale label, .ps-taxonomy-filters label, .ps-taxonomy-picker>label, .ps-term-create>label {
+// The two-pane term screen: the add form beside the list, stacked when the content is narrow.
+.ps-terms-layout {
   display: flex;
-  flex-direction: column;
-  gap: .4rem;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1.25rem 2rem;
+  margin-top: .75rem;
+}
+
+.ps-terms-add {
+  flex: 1 1 18rem;
+  max-width: 25rem;
+  min-width: 0;
+  h2 {
+    font-size: 1.05rem;
+    font-weight: 620;
+    margin: .25rem 0 .85rem;
+  }
+  textarea.rc-input {
+    min-height: 5.5rem;
+    resize: vertical;
+  }
+}
+
+.ps-terms-list {
+  flex: 999 1 34rem;
   min-width: 0;
 }
 
-.ps-taxonomy-heading {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  align-items: center;
-  h2 {
-    margin: 0;
-  }
-}
-
-.ps-term-count, .ps-term-kind {
-  background: var(--ps-state);
-  color: var(--ps-muted);
-  font-weight: 500;
-  padding: .3rem .65rem;
-  font-size: .75rem;
-  white-space: nowrap;
-}
-
-.ps-term-list {
-  list-style: none;
-  margin: 1rem 0;
+// Plain form groups: no frame of their own.
+.ps-term-fieldset {
+  border: 0;
+  margin: 0;
   padding: 0;
-  border-top: 1px solid var(--ps-border);
-  li {
-    padding: 0;
-    background: transparent;
-    border-color: var(--ps-border);
+  min-width: 0;
+}
+
+.ps-term-field {
+  display: flex;
+  flex-direction: column;
+  gap: .3rem;
+  margin: 0 0 .95rem;
+  label {
+    font-size: .875rem;
+    font-weight: 600;
   }
-  button {
-    display: flex;
-    width: 100%;
-    justify-content: space-between;
+}
+
+.ps-term-help, .ps-locale-labels-help, .ps-terms-note {
+  margin: 0;
+  font-size: .8125rem;
+  color: var(--ps-muted);
+}
+
+.ps-terms-note {
+  margin-top: .75rem;
+  max-width: 46rem;
+}
+
+// Names of a new term in the site's other languages.
+.ps-locale-labels {
+  border: 1px solid var(--ps-border);
+  border-radius: .45rem;
+  background: var(--ps-paper);
+  padding: .55rem .75rem .25rem;
+  margin: 0 0 1rem;
+  legend {
+    float: none;
+    width: auto;
+    font-size: .875rem;
+    font-weight: 600;
+    margin: 0;
+    padding: 0 .3rem;
+  }
+  .ps-locale-labels-help {
+    margin-bottom: .5rem;
+  }
+}
+
+// The form is narrow, so each language's name sits above its two fields.
+.ps-locale-labels-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: .3rem .45rem;
+  align-items: center;
+  margin: 0 0 .6rem;
+}
+
+.ps-locale-labels-language {
+  grid-column: 1 / -1;
+  font-size: .8125rem;
+  color: var(--ps-muted);
+  span {
+    color: var(--ps-ink);
+    font-weight: 600;
+  }
+}
+
+// The list table's columns.
+.ps-terms .rc-list-table {
+  .ps-term-name {
+    font-weight: 620;
+    text-decoration: none;
+    overflow-wrap: break-word;
+  }
+  .ps-term-depth {
+    color: var(--ps-muted);
+    margin-inline-end: .2rem;
+    white-space: nowrap;
+  }
+  .ps-term-description {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: .875rem;
+    white-space: pre-line;
+  }
+  .ps-term-slug {
+    font-size: .875rem;
+    overflow-wrap: break-word;
+  }
+  :is(th, td).ps-term-count {
+    text-align: end;
+    width: 5.5rem;
+  }
+  tr.is-quick-editing > * {
+    background: var(--ps-rail);
+  }
+}
+
+// Row action buttons read as links, like the Edit and View links beside them.
+.ps-terms .rc-row-actions > button.rc-row-action:not(.is-danger, :disabled) {
+  color: var(--ps-green);
+}
+
+// On a phone, links (Edit, View) and buttons (Quick edit, Delete) share one line and touch height.
+@media(max-width: 760px) {
+  .ps-terms .rc-row-actions > .rc-row-action {
+    display: inline-flex;
     align-items: center;
-    gap: 1rem;
-    text-align: start;
-    padding: 1rem .75rem;
-    background: transparent;
-    border: 0;
-    border-radius: 0;
-    color: inherit;
+    min-height: 2rem;
   }
 }
 
-.ps-term-list button:hover, .ps-term-list button[aria-current=true] {
+.ps-term-none {
+  color: var(--ps-muted);
+}
+
+.ps-term-languages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem;
+}
+
+.ps-term-language {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
+  padding: 0 .55rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
   background: var(--ps-soft);
-}
-
-.ps-term-list {
-  button>span:first-child {
-    min-width: 0;
+  color: var(--ps-green-strong);
+  font-size: .75rem;
+  font-weight: 620;
+  text-decoration: none;
+  &.is-current {
+    background: var(--ps-green);
+    color: var(--ps-on-green);
   }
-}
-
-.ps-term-list strong, .ps-term-list small {
-  display: block;
-  overflow-wrap: anywhere;
-}
-
-.ps-term-list {
-  small {
-    margin-top: .3rem;
+  &.is-missing {
+    background: none;
+    border: 1px dashed var(--ps-control);
     color: var(--ps-muted);
   }
 }
 
-.ps-taxonomy-empty {
-  padding: 1.5rem 0;
-  margin: 1rem 0;
-  line-height: 1.6;
-  color: var(--ps-muted);
-  h3 {
-    font-size: 1rem;
-    color: var(--ps-ink);
+a.ps-term-language:hover {
+  border-color: var(--ps-hover-border);
+}
+
+// Quick edit, inside the name cell of its row.
+.ps-term-quick-edit {
+  .ps-term-fieldset {
+    padding: .15rem 0;
+  }
+  legend {
+    float: none;
+    width: auto;
+    font-size: .75rem;
+    font-weight: 650;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--ps-muted);
+    margin: 0 0 .4rem;
   }
 }
 
+.ps-term-quick-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: .5rem .85rem;
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: .25rem;
+    font-size: .8125rem;
+    font-weight: 600;
+  }
+}
+
+.ps-term-quick-actions, .ps-term-review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin-top: .65rem;
+}
+
+// The language tabs under a taxonomy screen's title.
+.ps-term-language-tabs {
+  margin: .25rem 0 .9rem;
+}
+
+.ps-term-locale-code {
+  color: var(--ps-muted);
+  font-size: .8125rem;
+}
+
+// The edit screen.
+.ps-term-back {
+  margin: .75rem 0 0;
+  font-size: .875rem;
+}
+
+.ps-term-form {
+  max-width: 62rem;
+  textarea.rc-input {
+    min-height: 6.5rem;
+    resize: vertical;
+  }
+}
+
+.ps-terms .rc-button.ps-term-delete {
+  border-color: transparent;
+  background: none;
+  color: var(--ps-danger);
+  &:hover:not(:disabled) {
+    border-color: var(--ps-danger-border);
+    background: var(--ps-danger-bg);
+  }
+}
+
+.ps-term-review {
+  max-width: 62rem;
+  margin: 0 0 1rem;
+  padding: .85rem 1rem;
+  border: 1px solid var(--ps-notice-border);
+  border-radius: .45rem;
+  background: var(--ps-notice-bg);
+  color: var(--ps-notice-ink);
+  h2 {
+    font-size: 1rem;
+    font-weight: 650;
+    margin: 0 0 .5rem;
+  }
+  dl {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: .25rem 1rem;
+    margin: 0;
+  }
+  dt {
+    font-weight: 600;
+  }
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+  }
+}
+
+.ps-term-boxes {
+  max-width: 62rem;
+  margin-top: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  // A wide table scrolls inside its box instead of widening the page.
+  & > * {
+    min-width: 0;
+  }
+}
+
+// Its own table: the list table's phone layout would hide every column but the first.
+.ps-term-table-scroll {
+  position: relative;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.ps-term-translation-table {
+  width: 100%;
+  min-width: 36rem;
+  border-collapse: collapse;
+  border: 1px solid var(--ps-border);
+  background: var(--ps-paper);
+  font-size: .875rem;
+  :is(th, td) {
+    padding: .5rem .65rem;
+    text-align: start;
+    vertical-align: middle;
+    border-top: 1px solid var(--ps-border);
+  }
+  thead th {
+    border-top: 0;
+    background: var(--ps-rail);
+    color: var(--ps-muted);
+    font-size: .8125rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  tr.is-current > * {
+    background: var(--ps-soft);
+  }
+  th[scope=row] {
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  td:is(:nth-child(2), :nth-child(3)) {
+    white-space: nowrap;
+  }
+  td a {
+    overflow-wrap: anywhere;
+  }
+  .rc-input {
+    min-width: 8rem;
+    width: 100%;
+  }
+}
+
+.ps-term-addresses {
+  dl {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: .5rem 1rem;
+    margin: 0;
+  }
+  dt {
+    font-weight: 600;
+    font-size: .875rem;
+  }
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: .4rem;
+  }
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .35rem .75rem;
+  }
+}
+
+@media(max-width: 760px) {
+  .ps-terms-add {
+    max-width: none;
+  }
+  .ps-term-addresses dl, .ps-term-review dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+// The article sidebar's term selection.
 .ps-taxonomy-selector {
   border: 1px solid var(--ps-border);
   border-radius: .65rem;
@@ -261,49 +440,9 @@
   gap: .75rem;
 }
 
-.ps-taxonomy dd, .ps-taxonomy a {
-  overflow-wrap: anywhere;
-}
-
-@media(min-width: 992px) {
-  .ps-taxonomy-editor {
-    padding-inline-end: 2rem;
-  }
-
-  .ps-taxonomy-library {
-    border-inline-start: 1px solid var(--ps-border);
-    padding-inline-start: 2rem;
-  }
-}
-
-@media(max-width: 991px) {
-  .ps-taxonomy-library {
-    border-top: 1px solid var(--ps-border);
-    padding-top: 1.5rem;
-  }
-}
 
 @media(max-width: 575px) {
-  .ps-taxonomy-filters {
-    label {
-      flex-basis: 100%;
-    }
-  }
-
   .ps-taxonomy-options {
-    label {
-      flex-basis: 100%;
-    }
-  }
-
-  .ps-term-list {
-    button {
-      padding: .8rem .25rem;
-      gap: .5rem;
-    }
-  }
-
-  .ps-taxonomy-locale {
     label {
       flex-basis: 100%;
     }

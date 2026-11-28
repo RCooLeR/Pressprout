@@ -1933,6 +1933,12 @@
             }
           },
           {
+            "name": "counts",
+            "in": "query",
+            "schema": {"type": "string", "enum": ["1"]},
+            "description": "Set to 1 to add each term's count: the articles published in the locale whose published revision has the term."
+          },
+          {
             "$ref": "#/components/parameters/after"
           },
           {
@@ -2005,12 +2011,22 @@
                   "slug": {
                     "type": "string"
                   },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 4000,
+                    "description": "The localization's description. Omit to keep the stored one."
+                  },
+                  "parent_id": {
+                    "type": "string",
+                    "description": "Parent term UUID of the same hierarchical taxonomy (categories). An empty string moves the term to the top level; omit to keep the stored parent. The parent is shared by every localization."
+                  },
                   "expected": {
                     "type": "object",
-                    "description": "Previous localized label and slug from a read. Requires term_id. Omit for an unconditional save.",
+                    "description": "Previous localized label and slug, and optionally description, from a read. Requires term_id. Omit for an unconditional save.",
                     "properties": {
                       "label": {"type": "string"},
-                      "slug": {"type": "string"}
+                      "slug": {"type": "string"},
+                      "description": {"type": "string"}
                     },
                     "required": ["label", "slug"],
                     "additionalProperties": false
@@ -2058,7 +2074,7 @@
                     {"$ref": "#/components/schemas/Problem"},
                     {"properties": {"current": {
                       "type": "object",
-                      "properties": {"label": {"type": "string"}, "slug": {"type": "string"}},
+                      "properties": {"label": {"type": "string"}, "slug": {"type": "string"}, "description": {"type": "string"}},
                       "required": ["label", "slug"]
                     }}}
                   ]
@@ -2066,9 +2082,36 @@
               }
             }
           },
+          "422": {
+            "description": "Invalid input. The taxonomy-parent problem type names a parent from another taxonomy, the term itself, one of its descendants, or any parent for a tag.",
+            "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}
+          },
           "default": {
             "$ref": "#/components/responses/Problem"
           }
+        }
+      }
+    },
+    "/taxonomy/terms/{id}": {
+      "parameters": [
+        {"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}
+      ],
+      "delete": {
+        "operationId": "deleteTaxonomyTermLocalization",
+        "summary": "Delete one localization of a term",
+        "description": "Requires a site-wide operator grant. Removes the localization's label, slug, description, archive addresses and term field values. A term that a current article revision (draft or published) or a menu in that locale uses is refused with the taxonomy-term-in-use problem type and the counts. Earlier revisions keep their assignments. Deleting the last localization moves the term's children to its parent.",
+        "parameters": [
+          {"$ref":"#/components/parameters/origin"},
+          {"name":"locale","in":"query","required":true,"schema":{"type":"string"},"description":"Locale of the localization to delete."}
+        ],
+        "responses": {
+          "204":{"description":"Deleted"},
+          "404":{"$ref":"#/components/responses/Problem"},
+          "409":{"description":"The term is in use in this locale.","content":{"application/problem+json":{"schema":{"allOf":[
+            {"$ref":"#/components/schemas/Problem"},
+            {"properties":{"articles":{"type":"integer","description":"Articles in the locale whose draft or published revision has the term."},"menus":{"type":"integer","description":"Menus in the locale that link to the term."}},"required":["articles","menus"]}
+          ]}}}},
+          "default":{"$ref":"#/components/responses/Problem"}
         }
       }
     },
@@ -2107,7 +2150,8 @@
           "content": {"application/json":{"schema":{"type":"object","additionalProperties":false,"required":["locale","label","slug"],"properties":{
             "locale":{"type":"string","minLength":1},
             "label":{"type":"string","minLength":1},
-            "slug":{"type":"string","minLength":1}
+            "slug":{"type":"string","minLength":1},
+            "description":{"type":"string","maxLength":4000}
           }}}}
         },
         "responses": {
@@ -6418,6 +6462,19 @@
           },
           "slug": {
             "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "description": "The localization's description; omitted when empty."
+          },
+          "parent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The logical term's parent, shared by every localization; omitted at the top level."
+          },
+          "count": {
+            "type": "integer",
+            "description": "Articles published in the locale whose published revision has the term. Only with counts=1."
           }
         },
         "required": [

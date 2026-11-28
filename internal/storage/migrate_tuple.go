@@ -249,6 +249,12 @@ func (d mysqlMigrationDriver) Run(reader io.Reader) error {
 	case "-- require_empty_download_account_limits":
 		return d.guardedDDL("download_packages WRITE", "download_packages WHERE account_download_limit<>0",
 			strings.TrimSpace(strings.TrimPrefix(script, marker)), "retained account download quota data requires a verified pre-update backup")
+	case "-- require_no_taxonomy_parents":
+		return d.guardedDDL("taxonomy_terms WRITE", "taxonomy_terms WHERE parent_id IS NOT NULL",
+			strings.TrimSpace(strings.TrimPrefix(script, marker)), "retained category hierarchy requires a verified pre-update backup")
+	case "-- require_no_taxonomy_descriptions":
+		return d.guardedDDL("taxonomy_localizations WRITE", "taxonomy_localizations WHERE description<>''",
+			strings.TrimSpace(strings.TrimPrefix(script, marker)), "retained term descriptions require a verified pre-update backup")
 	case "-- require_empty_download_grant_accounts":
 		return d.guardedDDL("download_grants WRITE", "download_grants WHERE account_id IS NOT NULL",
 			strings.TrimSpace(strings.TrimPrefix(script, marker)), "retained account download quota data requires a verified pre-update backup")

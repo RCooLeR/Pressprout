@@ -1,14 +1,26 @@
-import {TaxonomyManagement} from "../../taxonomy-management";
 import {deskMessage, defineDeskFeature} from "../../desk/registry";
-import {workspaceMessages} from "../../workspace-messages";
+import type {DeskScreen} from "../../desk/registry";
+import {taxonomyDescriptors, taxonomyIndexPath} from "./taxonomies";
+import {taxonomiesMessages, taxonomyTexts} from "./taxonomies-messages";
+import {TaxonomyIndex, TaxonomyScreen} from "./taxonomy-screen";
 
-// Categories and tags. Owner session: Taxonomies.
+// Categories and tags, one screen each under Articles, as in WordPress. Owner session: Taxonomies.
+const taxonomyScreens: DeskScreen[] = taxonomyDescriptors.map(taxonomy => ({
+  id: taxonomy.screen,
+  path: taxonomy.path,
+  prefix: true,
+  title: deskMessage(taxonomiesMessages, taxonomyTexts[taxonomy.key].plural),
+  visible: session => session.can_operate,
+  render: context => <TaxonomyScreen key={taxonomy.key} taxonomy={taxonomy} context={context}/>,
+}));
+
 export const taxonomiesFeature = defineDeskFeature({
   key: "taxonomies",
-  screens: [{
-    id: "taxonomy", path: "taxonomies", title: deskMessage(workspaceMessages, "Categories and tags"), visible: session => session.can_operate,
-    untranslated: true,
-    render: ({session, setDirty, setBusy}) => <TaxonomyManagement publicOrigin={session.public_origin} onDirty={setDirty} onBusy={setBusy}/>,
-  }],
-  menu: [{section: "articles", screen: "taxonomy", order: 30}],
+  screens: [
+    ...taxonomyScreens,
+    // The former single screen's address and id: it opens Categories.
+    {id: "taxonomy", path: taxonomyIndexPath, prefix: true, title: deskMessage(taxonomiesMessages, "Taxonomies"),
+      visible: session => session.can_operate, render: ({rest}) => <TaxonomyIndex rest={rest}/>},
+  ],
+  menu: taxonomyDescriptors.map(taxonomy => ({section: "articles" as const, screen: taxonomy.screen, order: taxonomy.menuOrder})),
 });
