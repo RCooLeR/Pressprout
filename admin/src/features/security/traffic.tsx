@@ -5,6 +5,7 @@ import {deskHref} from "../../desk/router";
 import type {Session} from "../../api";
 import {GateUnavailable, gatePanelHref, LoadProblem, SecurityScreen} from "./common";
 import {useGate} from "./gate";
+import {LiveTraffic} from "./live-traffic";
 import {ipLists} from "./security-api";
 import type {GateEvent, IPRule} from "./security-api";
 import {securityMessages} from "./security-messages";
@@ -13,9 +14,9 @@ import {RelativeTime, StatusPill, useNow, useResource} from "./ui/parts";
 
 const actions = ["blocked", "detected"] as const;
 
-// Security › Traffic: the requests the firewall flagged or refused (sanitized rule events: a fixed
-// route label, never the address, URL or query) and the refusals of the site's own block list.
-// Visit counts belong to Analytics; the full live traffic with addresses stays in Gate's panel.
+// Security › Traffic: Gate's live traffic (private operator data in Gate's memory), the requests the
+// firewall flagged or refused (sanitized rule events: a fixed route label, never the address, URL or
+// query) and the refusals of the site's own block list. Visit counts belong to Analytics.
 export function SecurityTraffic({session, query}: {session: Session; query: URLSearchParams}) {
   const t = useMessages(securityMessages);
   const {locale} = useDeskLanguage();
@@ -28,10 +29,13 @@ export function SecurityTraffic({session, query}: {session: Session; query: URLS
   const events = gate.data?.events ?? [];
   const counts = eventCounts(events);
   const refused = (lists.data?.rules ?? []).filter(rule => rule.action === "block" && rule.hits);
+  // A Gate build that exposes live traffic in its JSON state; older builds keep it in the panel.
+  const liveTraffic = Boolean(gate.data?.traffic);
 
-  return <SecurityScreen title={t("Traffic")} lead={t("Requests the firewall flagged or refused, and refusals by the site's own block list. Visit statistics are in Analytics.")}>
+  return <SecurityScreen title={t("Traffic")} lead={t("Requests passing the firewall now, the ones it flagged or refused, and refusals by the site's own block list. Visit statistics are in Analytics.")}>
     {session.aegrail_gate ? <>
       {gate.error !== undefined && <LoadProblem message={t("Could not read the firewall state.")} error={gate.error} retry={gate.reload}/>}
+      {liveTraffic && <LiveTraffic gate={gate}/>}
       <h2 className="ps-security-heading">{t("Firewall rule events")}</h2>
       <ListTable<GateEvent> label={t("Firewall rule events")} rows={filterEvents(events, action)} rowKey={event => event.request_id + event.rule_id + event.time}
         labels={labels.listTable} loading={gate.loading && !gate.data}
@@ -68,14 +72,17 @@ export function SecurityTraffic({session, query}: {session: Session; query: URLS
         <p className="ps-security-note">{t("Counts belong to this server process and start again when it restarts. Nothing about a refused request is stored.")}</p>
       </div>
       <aside className="ps-security-aside">
-        <PostBox title={t("Live traffic")}>
+        {liveTraffic ? <PostBox title={t("Firewall panel")}>
+          <p className="ps-security-note">{t("The rule catalog, exceptions and policy history are in the firewall panel.")}</p>
+          <a className="rc-button" href={gatePanelHref("events")}>{t("Open the firewall panel")}</a>
+        </PostBox> : <PostBox title={t("Live traffic")}>
           {session.aegrail_gate
             ? <>
               <p className="ps-security-note">{t("Every request with its client address, method, status and Gate action is in the firewall panel, which refreshes every five seconds while it is open.")}</p>
               <a className="rc-button" href={gatePanelHref("traffic")}>{t("Open live traffic")}</a>
             </>
             : <p className="ps-security-note">{t("Without Aegrail Gate, Pressprout records no per-request traffic.")}</p>}
-        </PostBox>
+        </PostBox>}
       </aside>
     </div>
   </SecurityScreen>;

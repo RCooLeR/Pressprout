@@ -23,7 +23,7 @@ const protection = {rate_enabled:true, requests_per_minute:600, not_found_per_mi
   allow_ips:[], block_ips:["192.0.2.0/24"], login_paths:["/api/v1/session"], reset_paths:["/api/v1/account-recovery/request"], ignore_404:["/favicon.ico"]};
 const defaults = {window_minutes:15, account_attempts:10, source_attempts:40, reset_account_attempts:5, reset_source_attempts:30, reset_confirm_attempts:40, version:0};
 
-async function openDesk(browser, {viewport = {width:1280, height:900}, language, operate = true, gate = true} = {}) {
+async function openDesk(browser, {viewport = {width:1280, height:900}, language, operate = true, gate = true, liveGate = true} = {}) {
   const [{outputFiles}, {outputFiles:css}] = await Promise.all([bundle, stylesheet]);
   const state = {
     revision: {version:3, created_at:minutesAgo(90), operation:"apply", policy:{schema_version:2, mode:"detect-only", exceptions:[], paranoia_level:1, protection}},
@@ -33,6 +33,12 @@ async function openDesk(browser, {viewport = {width:1280, height:900}, language,
       {time:minutesAgo(9), site_id:siteID, route:"/api/…", rule_id:1200002, action:"blocked", request_id:"a3"},
     ],
     staleGate: false,
+    traffic: [
+      {time:minutesAgo(1), site_id:siteID, route:"Site page", method:"GET", ip:"192.0.2.7", class:"other", action:"allowed", status:200, request_id:"r1"},
+      {time:minutesAgo(3), site_id:siteID, route:"/wp-login.php", method:"POST", ip:"203.0.113.50", class:"crawler", action:"blocked", status:403, rule_id:1200006, request_id:"r2"},
+      {time:minutesAgo(4), site_id:siteID, route:"/api/…", method:"GET", ip:"198.51.100.20", class:"other", action:"detected", status:200, rule_id:942100, request_id:"r3"},
+    ],
+    blocks: [{ip:"203.0.113.50", until:new Date(Date.now() + 1_200_000).toISOString(), reason:"login-failures"}, {ip:"198.51.100.21", until:new Date(Date.now() + 300_000).toISOString(), reason:"rate-limit"}],
     policy: {...defaults},
     staleLimits: false,
     rules: [
@@ -45,7 +51,7 @@ async function openDesk(browser, {viewport = {width:1280, height:900}, language,
   const calls = [];
   const context = await browser.newContext({locale:"en-US", viewport});
   if (language) await context.addInitScript(value => localStorage.setItem("pressprout.desk.language", value), language);
-  const gateSite = () => ({sites:[{id:siteID, active:state.revision, history:[state.revision], events:state.events}]});
+  const gateSite = () => ({sites:[{id:siteID, active:state.revision, history:[state.revision], events:state.events, ...(liveGate ? {traffic:state.traffic, blocks:state.blocks} : {})}]});
   await context.route(origin + "/**", async route => {
     const request = route.request();
     const url = new URL(request.url());
@@ -71,6 +77,12 @@ async function openDesk(browser, {viewport = {width:1280, height:900}, language,
           state.staleGate = false;
           state.revision = {...state.revision, version:state.revision.version + 1};
           return route.fulfill({status:409, contentType:"text/plain", body:"active version changed; reload the page\n"});
+        }
+        if (body.action === "unblock-temporary") {
+          // A release changes no policy revision, like Gate.
+          if (!state.blocks.some(block => block.ip === body.ip)) return route.fulfill({status:422, contentType:"text/plain", body:"temporary block has already expired or does not exist\n"});
+          state.blocks = state.blocks.filter(block => block.ip !== body.ip);
+          return reply(gateSite());
         }
         if (body.policy.protection?.requests_per_minute === 0) return route.fulfill({status:422, contentType:"text/plain", body:"traffic-control thresholds or time windows are outside supported bounds\n"});
         state.revision = {version:state.revision.version + 1, created_at:new Date().toISOString(), operation:"apply", policy:body.policy};
@@ -184,11 +196,63 @@ test("Traffic filters firewall events by action and lists refusals of the site's
     const refused = page.getByRole("table", {name:"Refused by the site's block list"});
     await refused.getByText("203.0.113.0/24", {exact:true}).waitFor();
     await refused.getByText("12", {exact:true}).waitFor();
-    await page.getByRole("link", {name:"Open live traffic"}).click();
-    await page.waitForURL(/\/admin\/security\/aegrail-gate\?tab=traffic$/);
-    assert.match(await page.locator("iframe.ps-security-frame").getAttribute("src"), /tab=traffic/);
-    assert.match(await page.locator("iframe.ps-security-frame").getAttribute("src"), new RegExp(`site=${siteID}`));
+    assert.equal(await page.getByRole("link", {name:"Open the firewall panel"}).getAttribute("href"), "/admin/security/aegrail-gate?tab=events");
     assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+});
+
+test("Live traffic refreshes, filters, pauses and blocks an address in Gate; an older Gate links to its panel", {timeout:90_000}, async () => {
+  const browser = await launch();
+  try {
+    const {page, calls, state, errors} = await openDesk(browser);
+    await page.goto(origin + "/admin/security/traffic");
+    const live = page.getByRole("table", {name:"Live traffic"});
+    await live.getByText("192.0.2.7", {exact:true}).waitFor();
+    assert.equal(await live.getByRole("row").count(), 4);
+    await live.getByText("Crawler", {exact:false}).waitFor();
+
+    // A new request appears on the next refresh, without reloading the screen.
+    state.traffic = [{time:new Date().toISOString(), site_id:siteID, route:"/robots.txt", method:"GET", ip:"192.0.2.99", class:"other", action:"allowed", status:200, request_id:"r4"}, ...state.traffic];
+    await live.getByText("192.0.2.99", {exact:true}).waitFor({timeout:12_000});
+
+    await page.getByLabel("Gate action", {exact:true}).selectOption("blocked");
+    await live.getByText("192.0.2.7", {exact:true}).waitFor({state:"detached"});
+    assert.equal(await live.getByRole("row").count(), 2);
+    await page.getByLabel("Gate action", {exact:true}).selectOption("");
+    await page.getByLabel("Search address, route or request ID", {exact:true}).fill("198.51.100");
+    assert.equal(await live.getByRole("row").count(), 2);
+    await page.getByLabel("Search address, route or request ID", {exact:true}).fill("nothing-like-this");
+    await live.getByText("No requests match these filters.").waitFor();
+    await page.getByLabel("Search address, route or request ID", {exact:true}).fill("");
+
+    await button(page, "Pause").click();
+    assert.equal(await button(page, "Resume").getAttribute("aria-pressed"), "true");
+    await page.getByText("Paused. Resume to see new requests.", {exact:false}).waitFor();
+    const reads = calls.filter(call => call.method === "GET" && call.path === "/api/v1/security/aegrail-gate").length;
+    await page.waitForTimeout(6000);
+    assert.equal(calls.filter(call => call.method === "GET" && call.path === "/api/v1/security/aegrail-gate").length, reads, "a paused table does not refresh");
+    await button(page, "Resume").click();
+
+    await page.getByRole("button", {name:"Block 198.51.100.20 in Aegrail Gate", exact:true}).click();
+    await page.getByRole("group", {name:"Block 198.51.100.20 in Aegrail Gate?"}).getByRole("button", {name:"Block", exact:true}).click();
+    await page.getByText("Firewall policy saved.").waitFor();
+    const change = calls.findLast(call => call.method === "POST" && call.path === "/api/v1/security/aegrail-gate");
+    assert.deepEqual(change.body.policy.protection.block_ips, ["192.0.2.0/24", "198.51.100.20"]);
+    await page.getByRole("button", {name:"Block 198.51.100.20 in Aegrail Gate", exact:true}).waitFor({state:"detached"});
+    assert.deepEqual(errors, []);
+    await page.context().close();
+
+    const older = await openDesk(browser, {liveGate:false});
+    await older.page.goto(origin + "/admin/security/traffic");
+    await older.page.getByRole("table", {name:"Firewall rule events"}).getByText("942100", {exact:true}).waitFor();
+    assert.equal(await older.page.getByRole("table", {name:"Live traffic"}).count(), 0);
+    await older.page.getByRole("link", {name:"Open live traffic"}).click();
+    await older.page.waitForURL(/\/admin\/security\/aegrail-gate\?tab=traffic$/);
+    assert.match(await older.page.locator("iframe.ps-security-frame").getAttribute("src"), /tab=traffic/);
+    assert.match(await older.page.locator("iframe.ps-security-frame").getAttribute("src"), new RegExp(`site=${siteID}`));
+    assert.deepEqual(older.errors, []);
   } finally {
     await browser.close();
   }
@@ -308,7 +372,18 @@ test("Login security lists lockouts, clears an account and shows authenticator a
     assert.equal(await roles.getByRole("link", {name:"Administrator", exact:true}).getAttribute("href"), "/admin/users?role=admin");
     assert.equal(await page.getByRole("table", {name:"Operators without an authenticator"}).getByRole("link", {name:"olena"}).getAttribute("href"), `/admin/users/${id(21)}`);
     assert.equal(await page.getByLabel("Failed sign-ins before a lockout", {exact:true}).inputValue(), "5");
-    assert.equal(await page.getByRole("link", {name:"Open brute-force protection"}).getAttribute("href"), "/admin/security/aegrail-gate?tab=brute");
+    assert.equal(await page.getByRole("link", {name:"Open brute-force protection"}).count(), 0, "Gate's locks are listed here, not only in its panel");
+
+    const gateLocks = page.getByRole("table", {name:"Addresses Gate locked out"});
+    await gateLocks.getByText("Failed sign-ins", {exact:true}).waitFor();
+    await gateLocks.getByText("Too many requests", {exact:true}).waitFor();
+    await page.getByRole("button", {name:"Release 203.0.113.50", exact:true}).click();
+    await page.getByRole("group", {name:"Let 203.0.113.50 send requests again now?"}).getByRole("button", {name:"Release", exact:true}).click();
+    await page.getByText("The temporary block of 203.0.113.50 was released.").waitFor();
+    const release = calls.findLast(call => call.method === "POST" && call.path === "/api/v1/security/aegrail-gate");
+    assert.deepEqual(release.body, {site_id:siteID, expected_version:3, action:"unblock-temporary", ip:"203.0.113.50"});
+    await gateLocks.getByText("203.0.113.50", {exact:true}).waitFor({state:"detached"});
+    await gateLocks.getByText("198.51.100.21", {exact:true}).waitFor();
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

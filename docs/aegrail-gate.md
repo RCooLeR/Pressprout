@@ -26,7 +26,11 @@ Traffic, IP lists, Rate limits and Login security screens read Gate's scoped
 JSON state (below) and change the mode, the allow and block lists, the request
 rates and the brute-force settings through Gate's versioned JSON apply, beside
 Pressprout's own IP lists and sign-in limits (repository README, "Protect the
-site from the Security section"). **Security > Aegrail Gate** embeds Gate's own
+site from the Security section"). With a Gate checkout whose JSON state carries
+live traffic and temporary blocks, Traffic shows the live requests (refreshed
+every five seconds while the screen is open, with a block action) and Login
+security lists the temporary blocks with a release action; an older Gate keeps
+both in its panel and the desk links there. **Security > Aegrail Gate** embeds Gate's own
 panel; a desk address such as `/admin/security/aegrail-gate?tab=traffic` opens
 one of its tabs. The shared server-rendered dashboard has Overview, Rules, Access, Rate limiting,
 Brute force, Live traffic, Rule events and History sections. Rules show the real
@@ -102,7 +106,8 @@ go test -tags aegrailgate ./internal/app -run '^TestAegrailGateHTTPStack$' -coun
 Set `PRESSPROUT_TEST_GATE_BROWSER=1` to also open the normal embedded desk in
 headless Chrome, switch the mode to enforce and back from the Security status
 screen, validate policy in the embedded panel and verify that a new ordinary
-public request appears automatically in Live traffic. The existing admin
+public request appears automatically in the panel's Live traffic and in the
+desk's Traffic screen. The existing admin
 Playwright dependency is used; `PRESSPROUT_BROWSER_CHANNEL` can select a different
 installed browser channel.
 

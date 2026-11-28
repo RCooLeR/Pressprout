@@ -165,3 +165,16 @@
     background: var(--ps-paper);
   }
 }
+
+.ps-admin {
+  // Filters above the live traffic table: wrap on narrow screens.
+  .ps-security-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: .5rem .75rem;
+    .ps-security-filter { display: flex; flex-direction: column; gap: .2rem; font-size: .8125rem; }
+    select, input { inline-size: auto; min-inline-size: 11rem; max-inline-size: 100%; }
+  }
+  .ps-security-live { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+}

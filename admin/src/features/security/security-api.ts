@@ -65,7 +65,15 @@ export interface GatePolicy {
 }
 export interface GateRevision {version: number; created_at: string; operation: string; policy: GatePolicy;}
 export interface GateEvent {time: string; site_id: string; route: string; rule_id: number; action: string; request_id: string;}
-export interface GateSite {id: string; active: GateRevision; history: GateRevision[]; events: GateEvent[];}
+/** One completed request in Gate's live traffic: private operator data, kept in memory only. */
+export interface GateHit {
+  time: string; site_id: string; route: string; method: string; ip?: string; class: string;
+  action: string; status: number; rule_id?: number; request_id: string;
+}
+/** An address Gate refuses until a time, after too many requests, missing pages or failures. */
+export interface GateBlock {ip: string; until: string; reason: string;}
+/** A Gate build that exposes live traffic in its JSON state always sends both arrays. */
+export interface GateSite {id: string; active: GateRevision; history: GateRevision[]; events: GateEvent[]; traffic?: GateHit[]; blocks?: GateBlock[];}
 
 /** A refusal from the Gate panel: its answers are plain text, not problem details. */
 export class GateError extends Error {
@@ -93,3 +101,7 @@ export const gateState = (signal?: AbortSignal) => gateRequest({method: "GET", s
 /** Applies a complete policy when the active revision is still expectedVersion. */
 export const applyGatePolicy = (siteID: string, expectedVersion: number, policy: GatePolicy) =>
   gateRequest({method: "POST", body: JSON.stringify({site_id: siteID, expected_version: expectedVersion, action: "apply", policy})});
+
+/** Releases one temporary block; the active revision guards against a stale screen. */
+export const releaseGateBlock = (siteID: string, expectedVersion: number, ip: string) =>
+  gateRequest({method: "POST", body: JSON.stringify({site_id: siteID, expected_version: expectedVersion, action: "unblock-temporary", ip})});

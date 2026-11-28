@@ -158,7 +158,10 @@ const {chromium}=require('playwright');
   if(!requestID)throw Error('missing inspected public request ID');
   await panel.getByText(requestID,{exact:true}).waitFor({timeout:14000});
   await publicPage.close();
-  console.log('Embedded Security forms and automatic live traffic refresh passed.');
+  // The desk renders the same live traffic from Gate's JSON state.
+  await page.goto(process.env.GATE_QA_ORIGIN+'/admin/security/traffic');
+  await page.getByRole('table',{name:'Live traffic',exact:true}).getByText(requestID,{exact:true}).waitFor();
+  console.log('Desk Security screens, embedded panel forms and live traffic passed.');
  }finally{await browser.close();}
 })().catch(error=>{console.error(String(error.message).split(process.env.GATE_QA_SESSION).join('[session]'));process.exitCode=1});
 `)

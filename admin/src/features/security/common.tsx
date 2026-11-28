@@ -38,7 +38,9 @@ export function GateNotices({gate}: {gate: Gate}) {
   const labels = useAdminPatternLabels();
   const outcome = gate.outcome;
   if (!outcome) return null;
-  if (outcome.saved) return <Notice tone="success" inline dismissLabel={labels.dismiss} onDismiss={gate.clearOutcome}>{t("Firewall policy saved.")}</Notice>;
+  if (outcome.saved) return <Notice tone="success" inline dismissLabel={labels.dismiss} onDismiss={gate.clearOutcome}>
+    {outcome.released ? t("The temporary block of {address} was released.", {address: outcome.released}) : t("Firewall policy saved.")}
+  </Notice>;
   if (outcome.stale) return <Notice tone="warning" inline>{t("The firewall policy changed elsewhere. This screen now shows the current policy; repeat your change.")}</Notice>;
   return <Notice tone="error" inline>{t("The firewall refused the change.")} {outcome.message && <span lang="en">{outcome.message}</span>}</Notice>;
 }
