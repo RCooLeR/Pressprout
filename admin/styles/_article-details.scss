@@ -726,16 +726,3 @@
     }
   }
 }
-
-// Keep populated package tables readable on narrow screens; scroll the table,
-// rather than breaking every heading and numeric count into single letters.
-.ps-downloads .ps-download-table {
-  max-inline-size: 100%;
-  overflow-x: auto;
-  table { inline-size: 100%; min-inline-size: 48rem; table-layout: auto; }
-  th, td { overflow-wrap: normal; }
-  th:first-child { min-inline-size: 16rem; }
-  th[scope="row"] { max-inline-size: 24rem; }
-  th[scope="row"] :is(button, code) { overflow-wrap: anywhere; }
-  td { white-space: nowrap; }
-}

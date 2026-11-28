@@ -154,8 +154,8 @@ export function DownloadTermsEditor({packageID, onDenied, onDirty, onBusy}: {
 
   const currentVersion = saved ? BigInt(String(saved.version)) : 0n;
   const viewedVersion = history ? BigInt(String(history.version)) : currentVersion;
-  return <section className="ps-panel" lang={locale} aria-labelledby="download-terms-heading">
-    <h2 id="download-terms-heading">{t("Download terms")}</h2>
+  // The edit screen's "Download terms" box supplies the heading and the region around this form.
+  return <div className="ps-dl-terms" lang={locale}>
     {!saved && !notice && <p role="status">{t("Loading download terms…")}</p>}
     {notice && <p role={notice === "Download terms saved." ? "status" : "alert"}>{t(notice)}</p>}
     {!saved && notice && <button type="button" onClick={() => {setNotice(undefined);setLoad(previous => previous+1);}}>{t("Retry loading terms")}</button>}
@@ -204,5 +204,5 @@ export function DownloadTermsEditor({packageID, onDenied, onDirty, onBusy}: {
         </>}
       </details>}
     </>}
-  </section>;
+  </div>;
 }
