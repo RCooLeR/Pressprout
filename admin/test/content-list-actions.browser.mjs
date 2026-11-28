@@ -103,7 +103,8 @@ test("quick edit, bulk edit and Trash change articles from the list", {timeout:9
     await bulk.getByRole("button", {name:"Update", exact:true}).click();
     await notice("“About studio” updated.").waitFor();
     assert.deepEqual(writes().slice(before), [`DELETE /api/v1/content/${id(23)}/publication`]);
-    assert.ok((await row("About studio").locator(".rc-column-title").innerText()).includes("— Draft"));
+    // The notice comes before the list reloads, so wait for the row to show its new state.
+    await row("About studio").locator(".rc-column-title").filter({hasText:"— Draft"}).waitFor();
 
     // Bulk Trash asks before withdrawing live articles; the notice restores them as drafts.
     await row("Asters").getByRole("checkbox").check();
