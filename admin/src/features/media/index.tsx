@@ -1,25 +1,27 @@
-import {Media} from "../../media";
-import {MediaExpiryReport} from "../../media-rights";
 import {deskShellMessages} from "../../desk-shell-messages";
 import {deskMessage, defineDeskFeature} from "../../desk/registry";
-import {workspaceMessages} from "../../workspace-messages";
+import {MediaLibraryScreen} from "./library";
+import {mediaMessages} from "./media-messages";
+import {MediaRightsScreen} from "./rights-screen";
 
-// Media library and the media rights report. Owner session: Media library.
+// The media picker for the editors (featured image, image fields, the classic editor).
+export {MediaPicker} from "./media-picker";
+export type {MediaPick, MediaPickerProps} from "./media-picker";
+
+// Media library, uploads and media rights. Owner session: Media library.
 export const mediaFeature = defineDeskFeature({
   key: "media",
   screens: [
-    {id: "media", path: "media", title: deskMessage(workspaceMessages, "Media"), visible: session => session.can_operate,
-      keepsArticle: true, untranslated: true,
-      render: ({session, articles, setDirty}) => <Media session={session} onOpen={id => articles.open(id)} onDirty={setDirty}/>},
-    {id: "media-rights", path: "media/rights", title: deskMessage(workspaceMessages, "Media rights"),
-      visible: session => !!session.can_review_media_rights, keepsArticle: true, untranslated: true,
-      render: ({session, articles}) => <main className="ps-main" id="main">
-        <MediaExpiryReport onOpen={id => articles.open(id)} canEdit={session.can_edit} canPublish={session.can_publish}/>
-      </main>},
+    {id: "media", path: "media", aliases: ["media/new"], title: deskMessage(mediaMessages, "Media Library"),
+      visible: session => session.can_operate, keepsArticle: true,
+      render: context => <MediaLibraryScreen {...context}/>},
+    {id: "media-rights", path: "media/rights", title: deskMessage(mediaMessages, "Media rights"),
+      visible: session => session.can_operate || !!session.can_review_media_rights, keepsArticle: true,
+      render: context => <MediaRightsScreen {...context}/>},
   ],
   menu: [
     {section: "media", screen: "media", label: deskMessage(deskShellMessages, "Library"), order: 10},
-    // Operators reach the rights report from a file's versions in the library.
-    {section: "media", screen: "media-rights", order: 20, visible: session => !session.can_operate},
+    {section: "media", screen: "media", path: "media/new", label: deskMessage(mediaMessages, "Add new media file"), order: 15},
+    {section: "media", screen: "media-rights", order: 20},
   ],
 });

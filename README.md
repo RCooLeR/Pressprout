@@ -267,9 +267,19 @@ The `user create` and `user grant` commands accept built-in and site-defined rol
 
 The desk calls the versioned REST API on its own origin. Its machine-readable contract is available at `/api/v1/openapi.json`. A write to an existing draft uses the strong `ETag` from its last read as `If-Match`. A stale write returns 412 with the current version. [Editorial API specification](internal/httpapi/openapi.json)
 
+### Manage the media library
+
+Open **Media** as a site operator. The library shows one tile per file, its newest version, with a thumbnail for JPEG, PNG, GIF and WebP images. Switch to the list for a table with type, size, sharing, usage and date. Filter by type, by the month of the newest upload and to unattached files, which no article revision or download package uses, or search by the start of a filename. The address keeps these choices, so a filtered library can be bookmarked and reloaded.
+
+To upload, choose **Add new media file** and select files, or drop them anywhere on the library. Each file shows its progress; a failed file can be retried. A file stays private until you share it with editors. Uploads are limited to 128 MiB per file.
+
+Select a file to open its attachment details. Set its **Alternative text** and **Caption** for each content language: editors start from these texts when they insert the image, and each article keeps its own copy, so a later change here leaves saved articles untouched. The **Versions** tab uploads a replacement version and shows earlier ones; **Rights**, **Usage** and **Download package** apply to the version shown.
+
+**Delete permanently** removes a file with all its versions, rights history, description, texts and prepared public images. Files that an article revision (including older revisions) or a download package uses are kept and reported; remove those references first. Choose **Bulk select** in the grid, or the bulk action in the list, to delete several files at once. The stored bytes remain in the private files directory.
+
 ### Review an expiring image license
 
-Open **Media rights** in the publishing desk. Select draft, scheduled or public usage, enter the UTC date range and optionally filter by territory. **Where used** lists the articles you can access that use that shared version in the selected stage. Operators can also manage the underlying license terms in **Media**.
+Open **Media rights** in the publishing desk. Select draft, scheduled or public usage, enter the UTC date range and optionally filter by territory. **Where used** lists the articles you can access that use that shared version in the selected stage. Operators find expiring terms across the whole library on the same screen and open a version's terms in **Media**.
 
 For example, if a Ukrainian photograph's license expires before a scheduled release, a publisher can select the scheduled occurrence and compare its alt text, caption and approved image dimensions with a replacement, even if someone has since edited the draft. An editor can replace the selected occurrence in the working draft and save a new revision. Review and publish or reschedule that revision to change what readers see. [Media rights workflow](docs/editorial-workflows.md#media-rights-and-replacement)
 
@@ -878,7 +888,7 @@ To import WordPress featured images, pass `--featured-images` to `import wordpre
 
 In **Articles**, choose **Featured image** and save the draft. Each translation and revision has its own selection. To make the cover available to themes, a site operator opens its exact version in **Media** and selects **Prepare public featured image**. This generates a JPEG of at most 1,280 pixels on the longer edge from a JPEG, PNG, GIF first frame or decodable WebP of up to 24 megapixels. Transparent pixels are drawn on white. The JPEG contains the rendered pixels without source metadata or trailing bytes.
 
-To inspect a private image first, open **Media** and choose **Preview image** on the file or on an older entry under **Versions and replacement**. The desk shows that exact version at up to 480 pixels on the longer edge. An operator can review it before any article uses it. **Share with editors**, **Prepare public featured image** and **Prepare public inline image** are separate decisions.
+To inspect a private image first, open **Media** and select the file. Its attachment details show the newest version at up to 480 pixels on the longer edge; the **Versions** tab opens an older one. An operator can review it before any article uses it. **Share with editors**, **Prepare public featured image** and **Prepare public inline image** are separate decisions.
 
 The preview link can show the prepared cover for its pinned revision while the article is still a draft. Publishing makes that revision's cover available at its article-specific URL. Selecting a replacement in a newer draft leaves the published cover in place. **Revoke public featured image** withdraws that version from every article using it. Withdrawing one article disables that article's image URL. The public image and its HTTP validator are checked against the current publication on every request.
 
@@ -888,7 +898,7 @@ Custom article templates receive `.Content.FeaturedImageURL`. The default theme 
 
 In the article body, choose **Add image**, select a media version and enter alt text and an optional caption. Each occurrence keeps its own text and position, including when two blocks use the same version. A decorative image can have empty alt text.
 
-In **Media**, choose **Prepare public inline image** for the version to display. A private preview then serves the prepared JPEG for its pinned revision. Publishing serves the version in the published revision. **Revoke public inline image** removes its image blocks from public pages and private previews on their next request. An operator can approve the same version separately as a featured image. Run the serving instances with access to the shared private files directory.
+In **Media**, select the file and choose **Prepare public inline image** for the version to display, on the **Details** or **Versions** tab. A private preview then serves the prepared JPEG for its pinned revision. Publishing serves the version in the published revision. **Revoke public inline image** removes its image blocks from public pages and private previews on their next request. An operator can approve the same version separately as a featured image. Run the serving instances with access to the shared private files directory.
 
 Pass `--inline-images` to `import wordpress apply` to convert simple top-level Gutenberg image blocks into editable blocks. The importer uses each WordPress attachment ID to select an immutable image from the uploads copy or the explicit attachment map. Alt text and plain captions survive the conversion. An unmapped attachment or a non-image version leaves the article pending. Blocks without a source ID and blocks with links, formatting or other unsupported structure stay in the original source for review. The importer never fetches the original URLs.
 
