@@ -37,10 +37,7 @@ for (const pkg of [...packages].sort()) {
   const dir = resolve(root, pkg);
   const {name, version} = JSON.parse(await readFile(resolve(dir, "package.json"), "utf8"));
   const notices = (await readdir(dir)).filter(file => /^(?:licen[sc]e|copying|notice)(?:\.|$)/i.test(file)).sort();
-  // Workspace packages currently distribute their MIT license at the sibling
-  // repository root rather than inside each installed package.
   const noticePaths = notices.map(file => resolve(dir, file));
-  if (!noticePaths.length && name.startsWith("@rcooler/")) noticePaths.push(resolve(root, "../../web-kit/LICENSE"));
   if (!noticePaths.length) throw new Error(`Missing bundled license for ${name}@${version}`);
   const texts = await Promise.all(noticePaths.map(file => readFile(file, "utf8")));
   licenses.push([`${name}@${version}`, ...texts.map(text => text.replace(/\r\n/g, "\n").trimEnd())].join("\n\n"));
