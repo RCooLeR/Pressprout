@@ -44,7 +44,7 @@ test("Network is independent of site permissions and preserves stale edits", {ti
         body:'<!doctype html><div id="fixture"></div><script type="module" src="/bundle.js"></script>'});
       if (url.pathname === "/bundle.js") return route.fulfill({contentType:"application/javascript",body:outputFiles[0].text});
       if (url.pathname === "/api/v1/session/authenticator") return route.fulfill({json:{available:false,enabled:false}});
-      if (url.pathname === "/api/v1/types" || url.pathname === "/api/v1/content") return route.fulfill({json:{items:[]}});
+      if (url.pathname === "/api/v1/types" || url.pathname === "/api/v1/content" || url.pathname === "/api/v1/content/filters") return route.fulfill({json:{items:[]}});
       if (url.pathname === provisionPath && request.method() === "POST") {
         const {key,...details} = request.postDataJSON();
         reservations.push(request.postDataJSON());
