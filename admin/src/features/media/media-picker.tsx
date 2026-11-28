@@ -1,0 +1,212 @@
+// The media picker: a dialog the editors open to choose library versions (featured image,
+// image fields, images in the classic editor). It lists the versions the reader may pick
+// (operators: every version; editors: versions shared with them), searches by filename,
+// shows the focused version's details and its library alt text and caption for the article's
+// language, and lets operators upload new files. The editor receives each picked version with
+// those texts as defaults; the article keeps its own copy.
+import {useEffect, useId, useRef, useState} from "react";
+import type {FormEvent} from "react";
+import {api, errorText} from "../../api";
+import type {MediaVersion, Session} from "../../api";
+import {useDeskLanguage, useMessages} from "../../desk-language";
+import {fileSize, isImage, readTexts, uploadLimit, uploadMediaFile} from "./media-api";
+import type {LibraryItem} from "./media-api";
+import {mediaMessages} from "./media-messages";
+import {MediaThumbnail} from "./media-thumbnail";
+import {useUploadLabels} from "./upload-labels";
+import {Modal} from "./ui/modal";
+import {TileGrid} from "./ui/tile-grid";
+import {DropZone, UploadList, useUploadQueue} from "./ui/uploader";
+
+/** A picked version with its library alt text and caption for the requested language. */
+export interface MediaPick {
+  version: MediaVersion;
+  /** Present when `locale` was given and the texts could be read; empty strings when none are saved. */
+  texts?: {locale: string; alt: string; caption: string};
+}
+
+export interface MediaPickerProps {
+  session: Session;
+  /** The dialog title, such as "Featured image". */
+  title: string;
+  /** The confirm button, such as "Set featured image"; "Select" by default. */
+  confirmLabel?: string;
+  /** "image" lists images only (default); "file" lists every type. */
+  kind?: "image" | "file";
+  multiple?: boolean;
+  /** The article's content language: picks carry the library alt text and caption in it. */
+  locale?: string;
+  /** Versions that cannot be picked here, such as images already in the gallery. */
+  disabledIDs?: ReadonlySet<string>;
+  /** Version IDs selected when the dialog opens. */
+  initialSelection?: readonly string[];
+  onSelect: (picks: MediaPick[]) => void;
+  onClose: () => void;
+}
+
+interface SelectionPage {items: MediaVersion[]; next?: string}
+type PickerTab = "library" | "upload";
+
+export function MediaPicker({session, title, confirmLabel, kind = "image", multiple = false, locale, disabledIDs, initialSelection,
+  onSelect, onClose}: MediaPickerProps) {
+  const t = useMessages(mediaMessages);
+  const {locale: deskLocale} = useDeskLanguage();
+  const id = useId();
+  const canUpload = session.can_operate;
+  const [tab, setTab] = useState<PickerTab>("library");
+  const [items, setItems] = useState<MediaVersion[]>([]);
+  const [next, setNext] = useState("");
+  const [query, setQuery] = useState("");
+  const [submitted, setSubmitted] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [problem, setProblem] = useState("");
+  const [selected, setSelected] = useState<string[]>(() => [...(initialSelection ?? [])]);
+  const [focused, setFocused] = useState<string>(initialSelection?.[0] ?? "");
+  const [texts, setTexts] = useState<{alt: string; caption: string} | "loading" | "failed">();
+  const [confirming, setConfirming] = useState(false);
+  const request = useRef<AbortController | null>(null);
+
+  async function load(prefix: string, before?: string) {
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
+    setLoading(true); setProblem("");
+    const params = new URLSearchParams({limit: "40", kind});
+    if (prefix) params.set("prefix", prefix);
+    if (before) params.set("before", before);
+    try {
+      const page = await api<SelectionPage>(`/media/selections?${params}`, "GET", undefined, undefined, controller.signal);
+      if (controller.signal.aborted) return;
+      setItems(previous => before ? [...previous, ...page.items] : page.items);
+      setNext(page.next ?? "");
+    } catch (error) {
+      if (!controller.signal.aborted) setProblem(errorText(error));
+    } finally {
+      if (!controller.signal.aborted) setLoading(false);
+    }
+  }
+  useEffect(() => {
+    void load(submitted);
+    return () => request.current?.abort();
+  }, [submitted, kind]);
+
+  const focusedItem = items.find(item => item.version_id === focused);
+  useEffect(() => {
+    if (!locale || !focusedItem) { setTexts(undefined); return; }
+    const controller = new AbortController();
+    setTexts("loading");
+    readTexts(focusedItem.version_id, locale, controller.signal).then(result => {
+      if (!controller.signal.aborted) setTexts({alt: result.alt, caption: result.caption});
+    }, () => { if (!controller.signal.aborted) setTexts("failed"); });
+    return () => controller.abort();
+  }, [focusedItem?.version_id, locale]);
+
+  const uploads = useUploadQueue((file, onProgress, signal) => uploadMediaFile(file, {onProgress, signal}), {
+    concurrency: 2, maxBytes: uploadLimit,
+    tooLarge: () => t("This file is larger than the 128 MiB upload limit."),
+    errorText: error => errorText(error),
+    onUploaded: version => {
+      if (kind === "image" && !isImage(version)) return;
+      setItems(previous => [version, ...previous.filter(item => item.version_id !== version.version_id)]);
+      setSelected(previous => multiple ? [...previous, version.version_id] : [version.version_id]);
+      setFocused(version.version_id);
+      setTab("library");
+    },
+  });
+  const uploadLabels = useUploadLabels();
+
+  const toggle = (item: MediaVersion) => {
+    setFocused(item.version_id);
+    setSelected(previous => previous.includes(item.version_id)
+      ? previous.filter(value => value !== item.version_id)
+      : multiple ? [...previous, item.version_id] : [item.version_id]);
+  };
+
+  async function confirm() {
+    const picks = selected.map(value => items.find(item => item.version_id === value)).filter((item): item is MediaVersion => !!item);
+    if (!picks.length || confirming) return;
+    setConfirming(true);
+    const result: MediaPick[] = await Promise.all(picks.map(async version => {
+      if (!locale) return {version};
+      try {
+        const saved = await readTexts(version.version_id, locale);
+        return {version, texts: {locale: saved.locale, alt: saved.alt, caption: saved.caption}};
+      } catch {
+        return {version};
+      }
+    }));
+    setConfirming(false);
+    onSelect(result);
+  }
+
+  const languageName = (tag: string) => {
+    try { return new Intl.DisplayNames([deskLocale], {type: "language"}).of(tag) ?? tag; } catch { return tag; }
+  };
+  const selectedSet = new Set(selected);
+  return <Modal title={title} closeLabel={t("Close dialog")} onClose={onClose} className="ps-media-picker" footer={<>
+    <span role="status">{t("{count} selected", {count: selected.length})}</span>
+    <span className="ps-media-grow"/>
+    <button type="button" className="rc-button" onClick={onClose}>{t("Cancel")}</button>
+    <button type="button" className="rc-button rc-button-primary" disabled={!selected.length || confirming} onClick={() => void confirm()}>
+      {confirmLabel ?? t("Select")}</button>
+  </>}>
+    <div lang={deskLocale} className="ps-media-picker-body">
+      {canUpload && <div className="ps-media-tabs" role="tablist" aria-label={t("Picker sections")}>
+        {(["upload", "library"] as const).map(entry => <button key={entry} type="button" role="tab" id={`${id}-${entry}-tab`}
+          aria-selected={tab === entry} aria-controls={`${id}-${entry}`} onClick={() => setTab(entry)}>
+          {entry === "upload" ? t("Upload files") : t("Media Library")}</button>)}
+      </div>}
+      {tab === "upload" && canUpload ? <div id={`${id}-upload`} role="tabpanel" aria-labelledby={`${id}-upload-tab`} className="ps-media-picker-upload">
+        <DropZone onFiles={files => uploads.add(files)} accept={kind === "image" ? "image/*" : undefined} labels={{region: t("Upload files"),
+          title: t("Drop files to upload"), or: t("or"), select: t("Select files"), input: t("New file"),
+          hint: t("Maximum upload file size: 128 MiB. Files stay private until you share them with editors.")}}/>
+        <UploadList items={uploads.items} labels={uploadLabels} onRetry={uploads.retry} onDismiss={uploads.dismiss}/>
+      </div> : <div id={`${id}-library`} role={canUpload ? "tabpanel" : undefined} aria-labelledby={canUpload ? `${id}-library-tab` : undefined}
+        className="ps-media-picker-library">
+        <div className="ps-media-picker-main">
+          <form className="ps-media-search" role="search" onSubmit={(event: FormEvent) => { event.preventDefault(); setSubmitted(query.trim()); }}>
+            <label className="rc-visually-hidden" htmlFor={`${id}-search`}>{t("Search media")}</label>
+            <input id={`${id}-search`} type="search" value={query} maxLength={255} placeholder={t("Filename starts with…")}
+              onChange={event => setQuery(event.target.value.replace(/[/\\]/g, ""))}/>
+            <button type="submit" className="rc-button">{t("Search")}</button>
+          </form>
+          {problem && <p className="ps-notice" role="alert">{t("Could not load the media library.")} <span lang="en">{problem}</span></p>}
+          {items.length > 0 && <TileGrid label={t("Media items")} items={items} itemKey={item => item.version_id} itemLabel={item => item.name}
+            renderTile={item => <MediaThumbnail item={item as LibraryItem} withPreview={session.can_operate} showName={false}/>} showName
+            selected={selectedSet} onOpen={toggle} disabled={item => !!disabledIDs?.has(item.version_id) && !selectedSet.has(item.version_id)}
+            current={focused}/>}
+          {!loading && !problem && items.length === 0 && <p className="ps-media-empty">{submitted
+            ? t("No media files match these filters.") : kind === "image" ? t("No images you can choose yet.") : t("No files you can choose yet.")}</p>}
+          <div className="ps-media-more">
+            {loading && <p role="status">{t("Loading media…")}</p>}
+            {next && !loading && <button type="button" className="rc-button" onClick={() => void load(submitted, next)}>{t("Load more")}</button>}
+          </div>
+        </div>
+        <aside className="ps-media-picker-side" aria-label={t("Attachment details")}>
+          {focusedItem ? <>
+            <h3>{t("Attachment details")}</h3>
+            <span className="ps-media-picker-thumb"><MediaThumbnail item={focusedItem as LibraryItem} withPreview={session.can_operate}/></span>
+            <dl className="ps-media-facts">
+              <dt>{t("File name")}</dt><dd>{focusedItem.name}</dd>
+              <dt>{t("File type")}</dt><dd>{focusedItem.detected_type} · {fileSize(focusedItem.bytes, deskLocale)}</dd>
+              <dt>{t("Version")}</dt><dd><code>{focusedItem.version_id}</code></dd>
+              {isImage(focusedItem) && <><dt>{t("Public images")}</dt><dd>
+                {focusedItem.featured_rendition ? t("Featured image prepared") : t("Featured image not prepared")}
+                {" · "}{focusedItem.inline_rendition ? t("Inline image prepared") : t("Inline image not prepared")}</dd></>}
+            </dl>
+            {locale && <>
+              <h3>{t("Library defaults · {language}", {language: languageName(locale)})}</h3>
+              {texts === "loading" && <p role="status">{t("Loading alt text and caption…")}</p>}
+              {texts === "failed" && <p className="ps-muted">{t("The library alt text and caption could not be loaded.")}</p>}
+              {texts && typeof texts === "object" && <dl className="ps-media-facts">
+                {isImage(focusedItem) && <><dt>{t("Alternative text")}</dt><dd lang={locale}>{texts.alt || "—"}</dd></>}
+                <dt>{t("Caption")}</dt><dd lang={locale}>{texts.caption || "—"}</dd>
+              </dl>}
+              <p className="ps-muted">{t("The article keeps its own copy; edit it there.")}</p>
+            </>}
+          </> : <p className="ps-muted">{t("Select a file to see its details.")}</p>}
+        </aside>
+      </div>}
+    </div>
+  </Modal>;
+}

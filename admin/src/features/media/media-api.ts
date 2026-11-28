@@ -1,0 +1,139 @@
+// The media library's API: the private library, its date filter, deletion, library alt text
+// and captions, and uploads with progress. Uploads use XMLHttpRequest because fetch cannot
+// report upload progress; everything else goes through the desk's api().
+import {api, APIError} from "../../api";
+import type {MediaVersion} from "../../api";
+
+/** A library row: a version with its attachment state (file view: any version of the file). */
+export interface LibraryItem extends MediaVersion {
+  sha256?: string;
+  attached?: boolean;
+  version_count?: number;
+}
+
+export interface LibraryPage {items: LibraryItem[]; next?: string}
+export interface LibraryMonth {month: string; files: number}
+export interface MediaTexts {version_id: string; locale: string; alt: string; caption: string; revision: number}
+
+export const mediaTypes = ["image", "audio", "video", "document", "archive", "other"] as const;
+export type MediaType = typeof mediaTypes[number];
+
+/** The server's per-file upload limit. */
+export const uploadLimit = 128 * 1024 * 1024;
+export const renditionImageTypes = new Set(["image/jpeg", "image/png", "image/gif", "image/webp"]);
+export const isImage = (item: Pick<MediaVersion, "detected_type">) => item.detected_type.toLowerCase().startsWith("image/");
+
+export interface LibraryFilter {type?: MediaType | ""; month?: string; unattached?: boolean; prefix?: string}
+
+export function libraryPath(filter: LibraryFilter, options: {before?: string; limit?: number; fileID?: string} = {}) {
+  const params = new URLSearchParams();
+  if (!options.fileID) params.set("view", "files");
+  if (filter.type) params.set("type", filter.type);
+  if (filter.month) params.set("month", filter.month);
+  if (filter.unattached) params.set("unattached", "1");
+  if (filter.prefix) params.set("prefix", filter.prefix);
+  if (options.limit) params.set("limit", String(options.limit));
+  if (options.before) params.set("before", options.before);
+  const base = options.fileID ? `/media/files/${encodeURIComponent(options.fileID)}/versions` : "/media/files";
+  const query = params.toString();
+  return query ? `${base}?${query}` : base;
+}
+
+export const readLibrary = (filter: LibraryFilter, options: {before?: string; limit?: number; fileID?: string}, signal?: AbortSignal) =>
+  api<LibraryPage>(libraryPath(filter, options), "GET", undefined, undefined, signal);
+
+export const readMonths = (signal?: AbortSignal) =>
+  api<{items?: unknown[]}>("/media/files/months", "GET", undefined, undefined, signal).then(result => (result.items ?? []).filter(
+    (entry): entry is LibraryMonth => typeof (entry as LibraryMonth)?.month === "string" && /^\d{4}-\d{2}$/.test((entry as LibraryMonth).month)));
+
+export const deleteMediaFile = (fileID: string) => api<null>(`/media/files/${encodeURIComponent(fileID)}`, "DELETE");
+
+const textsPath = (versionID: string, locale: string) =>
+  `/media/versions/${encodeURIComponent(versionID)}/texts?locale=${encodeURIComponent(locale)}`;
+
+export const readTexts = (versionID: string, locale: string, signal?: AbortSignal) =>
+  api<MediaTexts>(textsPath(versionID, locale), "GET", undefined, undefined, signal);
+
+export const saveTexts = (versionID: string, locale: string, revision: number, alt: string, caption: string) =>
+  api<MediaTexts>(textsPath(versionID, locale), "PUT", {alt, caption}, revision);
+
+export const setEditorial = (versionID: string, editorial: boolean) =>
+  api<{editorial: boolean}>(`/media/versions/${encodeURIComponent(versionID)}/editorial`, "PUT", {editorial});
+
+export type RenditionKind = "featured" | "inline";
+export const setRendition = (versionID: string, kind: RenditionKind, enabled: boolean) =>
+  api<Pick<MediaVersion, "featured_rendition" | "inline_rendition">>(
+    `/media/versions/${encodeURIComponent(versionID)}/${kind}-rendition`, "PUT", {enabled});
+
+/** Uploads one file as a new logical file, or as a new version of fileID, reporting progress 0–1. */
+export function uploadMediaFile(file: File, options: {fileID?: string; onProgress?: (fraction: number) => void; signal?: AbortSignal} = {}): Promise<MediaVersion> {
+  const path = options.fileID ? `/api/v1/media/files/${encodeURIComponent(options.fileID)}/versions` : "/api/v1/media/files";
+  return new Promise((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    const abort = () => request.abort();
+    request.open("POST", `${path}?name=${encodeURIComponent(file.name)}`);
+    request.withCredentials = true;
+    request.setRequestHeader("Content-Type", "application/octet-stream");
+    request.setRequestHeader("Accept", "application/json");
+    request.upload.onprogress = event => {
+      if (event.lengthComputable && event.total > 0) options.onProgress?.(event.loaded / event.total);
+    };
+    request.onload = () => {
+      options.signal?.removeEventListener("abort", abort);
+      let payload: unknown = null;
+      try { payload = request.responseText ? JSON.parse(request.responseText) : null; } catch { payload = null; }
+      if (request.status < 200 || request.status >= 300) {
+        const problem = payload as {title?: string; detail?: string} | null;
+        reject(new APIError(request.status, problem?.detail ?? problem?.title ?? `Upload failed (${request.status}).`, payload));
+        return;
+      }
+      const receipt = payload as Partial<MediaVersion> | null;
+      if (!receipt || typeof receipt.version_id !== "string" || typeof receipt.file_id !== "string" ||
+        typeof receipt.name !== "string" || typeof receipt.detected_type !== "string" || typeof receipt.bytes !== "number") {
+        reject(new Error("The server returned an invalid upload receipt."));
+        return;
+      }
+      options.onProgress?.(1);
+      resolve(payload as MediaVersion);
+    };
+    request.onerror = () => {
+      options.signal?.removeEventListener("abort", abort);
+      reject(new Error("The upload was interrupted. Check the connection and try again."));
+    };
+    request.onabort = () => {
+      options.signal?.removeEventListener("abort", abort);
+      reject(new DOMException("The upload was canceled.", "AbortError"));
+    };
+    if (options.signal?.aborted) {
+      reject(new DOMException("The upload was canceled.", "AbortError"));
+      return;
+    }
+    options.signal?.addEventListener("abort", abort, {once: true});
+    request.send(file);
+  });
+}
+
+/** "2026-11" in the desk language: "November 2026". */
+export function monthLabel(month: string, locale: string) {
+  const [year, number] = month.split("-").map(Number);
+  if (!year || !number) return month;
+  return new Intl.DateTimeFormat(locale, {month: "long", year: "numeric", timeZone: "UTC"}).format(new Date(Date.UTC(year, number - 1, 1)));
+}
+
+export function fileSize(bytes: number, locale: string) {
+  const units = ["B", "KB", "MB", "GB"] as const;
+  let value = bytes;
+  let unit = 0;
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024;
+    unit++;
+  }
+  const format = new Intl.NumberFormat(locale, {maximumFractionDigits: unit === 0 || value >= 10 ? 0 : 1});
+  return `${format.format(value)} ${units[unit]}`;
+}
+
+/** The file name's extension in capitals, for type tiles: "PDF". */
+export function extension(name: string) {
+  const dot = name.lastIndexOf(".");
+  return dot > 0 && dot < name.length - 1 ? name.slice(dot + 1, dot + 6).toUpperCase() : "";
+}

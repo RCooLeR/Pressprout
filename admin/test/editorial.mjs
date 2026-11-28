@@ -45,6 +45,22 @@ async function chooseArticle(page, title) {
 const field = (page, name) => page.getByLabel(name, {exact: true});
 const paragraphText = page => page.getByRole("textbox", {name:"Paragraph text", exact:true});
 const visible = (locator) => locator.waitFor({state: "visible"});
+// The media library opens a file's versions, rights and usage in its attachment details dialog.
+async function closeMediaDetails(page) {
+  const dialog = page.getByRole("dialog", {name: "Attachment details", exact: true});
+  if (!await dialog.count()) return;
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({state: "detached"});
+}
+async function openMediaVersions(page, name) {
+  await closeMediaDetails(page);
+  await openMenuEntry(page, "Media");
+  await page.getByRole("link", {name, exact: true}).first().click();
+  const details = page.getByRole("dialog", {name: "Attachment details", exact: true});
+  await details.getByRole("link", {name: /^Versions \(\d+\)$/}).click();
+  await visible(details.getByRole("region", {name: "Version history", exact: true}));
+  return details;
+}
 
 async function openDisclosure(page, label) {
   const summary = page.locator("summary").filter({hasText:new RegExp("^" + label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "$")});
@@ -504,11 +520,11 @@ async function authorMediaReferences(page, browser, admin, password, slug) {
   }
   await button(page, "Save schema").click();
   await visible(page.getByText("Schema updated.", {exact:true}));
-  await openMenuEntry(page, "Media");
-  const versionRow = version => page.getByRole("listitem").filter({has:page.getByText(version.version_id, {exact:true})});
+  const versionRow = version => page.getByRole("dialog").getByRole("listitem").filter({has:page.getByText(version.version_id, {exact:true})});
+  await openMediaVersions(page, misleading.name);
   await button(versionRow(misleading), "Share with editors").click();
   await visible(versionRow(misleading).getByText("Shared with editors", {exact:true}));
-  await button(versionRow(replacement), "Versions and replacement").click();
+  await openMediaVersions(page, replacement.name);
   const history = page.getByRole("region", {name:"Version history",exact:true});
   await visible(history);
   for (const version of [original, replacement]) {
@@ -2068,9 +2084,8 @@ test("media rights history and territorial expiration stay separate from file ve
       return {status:response.status, result:await response.json()};
     }, name);
     assert.equal(upload.status, 201);
-    await openMenuEntry(page, "Media");
-    const version = page.getByRole("listitem").filter({has:page.getByText(name,{exact:true})});
-    await button(version, "Media rights").click();
+    const details = await openMediaVersions(page, name);
+    await button(details.getByRole("listitem").filter({has:page.getByText(name,{exact:true})}), "Media rights").click();
     const editor = page.getByRole("region",{name:"Media rights editor"});
     await visible(editor.getByText("New rights terms", {exact:false}));
     await field(editor, "Rights territory").fill("UA");
@@ -2102,6 +2117,8 @@ test("media rights history and territorial expiration stay separate from file ve
     await editor.getByText("Rights history",{exact:true}).click();
     await visible(editor.getByText(/Initial credit/));
 
+    await closeMediaDetails(page);
+    await openMenuEntry(page, "Media rights");
     const report = page.getByRole("region",{name:"Media rights expiration"});
     await field(report, "From (UTC, inclusive)").fill("2031-08-02T12:00");
     await field(report, "Until (UTC, exclusive)").fill("2031-08-03T12:00");
@@ -2119,7 +2136,9 @@ test("media rights history and territorial expiration stay separate from file ve
     await field(report, "Until (UTC, exclusive)").fill("2031-08-02T12:00");
     await button(report, "Find expiring rights").click();
     await visible(report.getByText("No rights expire in this interval.",{exact:true}));
-    assert.equal(await version.getByText(upload.result.version_id,{exact:true}).count(),1);
+    const versions = await openMediaVersions(page, name);
+    assert.equal(await versions.getByRole("listitem").count(),1);
+    assert.equal(await versions.getByText(upload.result.version_id,{exact:true}).count(),1);
   } finally {await browser.close();}
 });
 
@@ -2827,9 +2846,8 @@ test("reference usage shows article and media occurrences without disclosing res
     await field(articleUsage, "Revision selection").selectOption("public");
     await visible(articleUsage.getByText("No references in this revision selection.", {exact:true}));
 
-    await openMenuEntry(page, "Media");
-    const mediaRow = page.getByRole("listitem").filter({hasText:imageName});
-    await button(mediaRow, "View usage").click();
+    const mediaDetails = await openMediaVersions(page, imageName);
+    await button(mediaDetails.getByRole("listitem").filter({hasText:imageName}).first(), "View usage").click();
     const usage = page.getByRole("region", {name:"Media reference usage"});
     await visible(button(usage, british));
     await visible(button(usage, ukrainian));
@@ -2939,10 +2957,8 @@ test("selective reference changes preserve unselected pins and immutable media h
     const replacement = await upload(`replacement-${suffix}.png`, original.file_id);
     const mediaDraft = await create(type.type_id, `media-${suffix}`, `Media edition ${suffix}`,
       [block("core.image", {version_id:original.version_id,alt:"Picture description",caption:"Picture caption"})]);
-    await openMenuEntry(page, "Media");
-    const row = page.getByRole("listitem").filter({hasText:replacement.name});
-    await button(row, "Versions and replacement").click();
-    await button(page.getByRole("listitem").filter({hasText:original.name}), "View usage").click();
+    const replaced = await openMediaVersions(page, replacement.name);
+    await button(replaced.getByRole("listitem").filter({hasText:original.name}), "View usage").click();
     await button(page.getByRole("region", {name:"Media reference usage"}), "Replace this occurrence").click();
     await field(proposed, "Search image versions").fill(replacement.name);
     await button(proposed, "Search").click();
@@ -2962,10 +2978,10 @@ test("selective reference changes preserve unselected pins and immutable media h
     await approve(imageSection);
     const pinnedImage = await create(type.type_id, `pinned-image-${suffix}`, `Pinned image edition ${suffix}`,
       [block("core.section", {section_id:imageSection.content_id,revision:1})]);
+    await closeMediaDetails(page);
     await openMenuEntry(page, "Articles");
-    await openMenuEntry(page, "Media");
-    await button(row, "Versions and replacement").click();
-    await button(page.getByRole("listitem").filter({hasText:original.name}), "View usage").click();
+    const again = await openMediaVersions(page, replacement.name);
+    await button(again.getByRole("listitem").filter({hasText:original.name}), "View usage").click();
     const inherited = page.getByRole("region", {name:"Media reference usage"}).getByRole("listitem").filter({hasText:pinnedImage.title});
     await visible(button(inherited, "Open originating section"));
     await button(inherited, "Replace this occurrence").click();
@@ -4351,14 +4367,15 @@ test("featured images follow revision and public rendition approval", {timeout: 
       context.fillRect(0, 0, canvas.width, canvas.height);
       return canvas.toDataURL("image/png").split(",")[1];
     });
-    await field(page, "New file").setInputFiles({name: filename, mimeType: "image/png", buffer: Buffer.from(png, "base64")});
+    await button(page, "Add new media file").click();
     const uploaded = page.waitForResponse(response => response.request().method() === "POST" &&
       new URL(response.url()).pathname === "/api/v1/media/files");
-    await button(page, "Upload private file").click();
+    await field(page, "New file").setInputFiles({name: filename, mimeType: "image/png", buffer: Buffer.from(png, "base64")});
     const receipt = await uploaded;
     assert.equal(receipt.status(), 201);
     const version = await receipt.json();
-    const mediaRow = page.getByRole("listitem").filter({has:page.getByText(version.version_id, {exact:true})});
+    await openMediaVersions(page, filename);
+    const mediaRow = page.getByRole("dialog").getByRole("listitem").filter({has:page.getByText(version.version_id, {exact:true})});
     await button(mediaRow, "Prepare public featured image").click();
     await visible(button(mediaRow, "Revoke public featured image"));
     await visible(mediaRow.getByText("Operator only", {exact:true}));
@@ -4470,7 +4487,7 @@ test("featured images follow revision and public rendition approval", {timeout: 
     await visible(cover);
     await cover.evaluate(image => image.decode());
 
-    await openMenuEntry(page, "Media");
+    await openMediaVersions(page, filename);
     await button(mediaRow, "Revoke public featured image").click();
     await visible(button(mediaRow, "Prepare public featured image"));
     await fetchRendition(404);
@@ -4529,21 +4546,24 @@ test("inline images use scoped preview and independent public approval", {timeou
         context.fillRect(0, 0, canvas.width, canvas.height);
         return canvas.toDataURL("image/png").split(",")[1];
       }, color);
+      if (!await field(operator, "New file").count()) await button(operator, "Add new media file").click();
+      const uploaded = operator.waitForResponse(response => response.request().method() === "POST" &&
+        new URL(response.url()).pathname === "/api/v1/media/files");
       await field(operator, "New file").setInputFiles({
         name: `${slug}-${suffix}.png`, mimeType: "image/png", buffer: Buffer.from(png, "base64"),
       });
-      const uploaded = operator.waitForResponse(response => response.request().method() === "POST" &&
-        new URL(response.url()).pathname === "/api/v1/media/files");
-      await button(operator, "Upload private file").click();
       const response = await uploaded;
       assert.equal(response.status(), 201);
       const version = await response.json();
+      await openMediaVersions(operator, version.name);
       await button(mediaRow(version), "Share with editors").click();
       await visible(mediaRow(version).getByText("Shared with editors", {exact:true}));
+      await closeMediaDetails(operator);
       return version;
     };
-    const mediaRow = version => operator.getByRole("listitem").filter({has:operator.getByText(version.version_id, {exact:true})});
+    const mediaRow = version => operator.getByRole("dialog").getByRole("listitem").filter({has:operator.getByText(version.version_id, {exact:true})});
     const original = await upload("original", "#2863a9"), approved = await upload("replacement", "#15803d");
+    await openMediaVersions(operator, approved.name);
     const row = mediaRow(approved);
     await button(row, "Prepare public featured image").click();
     await visible(button(row, "Revoke public featured image"));
@@ -4551,6 +4571,7 @@ test("inline images use scoped preview and independent public approval", {timeou
     await button(row, "Prepare public inline image").click();
     await visible(button(row, "Revoke public inline image"));
     await visible(button(row, "Revoke public featured image"));
+    await closeMediaDetails(operator);
 
     await signIn(editor, admin, "browser-editor", password);
     await button(editor, "New article").click();
@@ -4634,7 +4655,7 @@ test("inline images use scoped preview and independent public approval", {timeou
     await visible(liveImage);
     await liveImage.evaluate(image => image.decode());
     await visible(reader.locator("figcaption").filter({hasText:caption}));
-    await openMenuEntry(operator, "Media");
+    await openMediaVersions(operator, approved.name);
     await button(row, "Revoke public inline image").click();
     await visible(button(row, "Prepare public inline image"));
     await visible(button(row, "Revoke public featured image"));
