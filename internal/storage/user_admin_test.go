@@ -51,7 +51,7 @@ func TestManagedSiteUserContract(t *testing.T) {
 		source, err := newCoreMigrationSource(engine)
 		must(err)
 		defer source.Close()
-		script, _, err := source.ReadUp(232)
+		script, _, err := source.ReadUp(239)
 		must(err)
 		defer script.Close()
 		relaxed, err := io.ReadAll(script)

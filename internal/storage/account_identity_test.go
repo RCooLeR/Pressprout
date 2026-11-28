@@ -414,8 +414,8 @@ func TestAccountIdentityContract(t *testing.T) {
 			version uint
 			reason  string
 		}{
-			{232, "retained first grant history requires a verified pre-update backup"},
-			{230, "retained account audit entries require a verified pre-update backup"},
+			{239, "retained first grant history requires a verified pre-update backup"},
+			{237, "retained account audit entries require a verified pre-update backup"},
 		} {
 			if err := run(check.version, false); err == nil || !strings.Contains(err.Error(), check.reason) {
 				t.Fatalf("schema downgrade %d did not guard retained rows: %v", check.version, err)
@@ -425,10 +425,10 @@ func TestAccountIdentityContract(t *testing.T) {
 			_, err := store.db.ExecContext(ctx, statement)
 			want(err, nil)
 		}
-		for _, version := range []uint{232, 231, 230} {
+		for _, version := range []uint{239, 238, 237} {
 			want(run(version, false), nil)
 		}
-		for _, version := range []uint{230, 231, 232} {
+		for _, version := range []uint{237, 238, 239} {
 			want(run(version, true), nil)
 		}
 		added, err := store.CreateManagedSiteUser(ctx, site, admin, "returning", "verifier", UserGrant{Role: "editor"})

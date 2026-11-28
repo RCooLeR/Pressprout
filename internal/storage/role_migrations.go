@@ -48,10 +48,10 @@ func (s migrationScripts) Open(name string) (fs.File, error) {
 			name = "migrations/mariadb/000176_forms_review_capability.up.sql"
 		case "migrations/mysql/000176_forms_review_capability.down.sql":
 			name = "migrations/mariadb/000176_forms_review_capability.down.sql"
-		case "migrations/mysql/000232_first_grant_history.up.sql":
-			name = "migrations/mariadb/000232_first_grant_history.up.sql"
-		case "migrations/mysql/000232_first_grant_history.down.sql":
-			name = "migrations/mariadb/000232_first_grant_history.down.sql"
+		case "migrations/mysql/000239_first_grant_history.up.sql":
+			name = "migrations/mariadb/000239_first_grant_history.up.sql"
+		case "migrations/mysql/000239_first_grant_history.down.sql":
+			name = "migrations/mariadb/000239_first_grant_history.down.sql"
 		}
 	}
 	return s.FS.Open(name)
