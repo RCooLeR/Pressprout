@@ -1,0 +1,133 @@
+import type {FormEvent, ReactNode} from "react";
+import type {Article} from "../../api";
+import {articleMessages} from "../../article-messages";
+import {useDeskLanguage, useMessages} from "../../desk-language";
+import {editorMessages} from "./editor-messages";
+
+// The Publish box of the classic edit screen: save and preview on top, then one row each for
+// status, visibility (with the publication password of a private edition), address, schedule
+// and revisions, and the trash, withdraw and publish actions at the foot. The article editor
+// owns the state and the requests; this box only lays them out.
+
+export interface PublishPreview {
+  url: string;
+  revision: number;
+  expires_at: string;
+}
+
+export interface PublishBoxProps {
+  article: Article | null;
+  publicOrigin: string;
+  canEdit: boolean;
+  canPublish: boolean;
+  /** A reusable section: it is approved, not published. */
+  section: boolean;
+  /** Edits not yet saved as a draft. */
+  dirty: boolean;
+  /** Any unsaved state, including the address and visibility inputs. */
+  unsaved: boolean;
+  locked: boolean;
+  saveBlocked: boolean;
+  publishBlocked: boolean;
+  /** False while a new article has no content type to save into. */
+  canCreate: boolean;
+  previewBlocked: boolean;
+  preview?: PublishPreview | null;
+  previewProblem?: ReactNode;
+  previewOptions?: ReactNode;
+  onPreview: () => void;
+  path: string;
+  setPath: (path: string) => void;
+  visibility: string;
+  setVisibility: (visibility: string) => void;
+  onPublish: (event: FormEvent) => void;
+  onWithdraw: () => void;
+  onTrash: () => void;
+  onBrowseRevisions: () => void;
+  /** The publication password of a private edition. */
+  password?: ReactNode;
+  /** The schedule disclosure. */
+  schedule?: ReactNode;
+  /** The approval of a reusable section. */
+  approval?: ReactNode;
+}
+
+function liveURL(article: Article, origin: string) {
+  if (article.visibility !== "public" || !article.path?.startsWith("/") || article.path.startsWith("//")) return "";
+  return new URL(article.path.split("/").map(encodeURIComponent).join("/"), origin).href;
+}
+
+export function PublishBox(props: PublishBoxProps) {
+  const {article, section, locked, dirty} = props;
+  const t = useMessages(articleMessages);
+  const e = useMessages(editorMessages);
+  const {locale: deskLocale} = useDeskLanguage();
+  const live = article ? liveURL(article, props.publicOrigin) : "";
+  const status = article?.visibility === "public" ? "Published" : article?.visibility === "private" ? "Private" : "Draft";
+  const changed = !!article?.published_revision && String(article.published_revision) !== String(article.draft_revision);
+  const publishing = !!article && props.canPublish && !section;
+  return <>
+    <div className="ps-publish-body">
+      <div className="ps-actions ps-publish-draft-actions">
+        {props.canEdit && <button form="article-draft-form" type="submit" className={article ? undefined : "ps-primary"}
+          disabled={props.saveBlocked || (article ? !dirty : !props.canCreate)}>{t(article ? "Save draft" : "Create draft")}</button>}
+        {article && <button type="button" disabled={props.previewBlocked} onClick={props.onPreview}>{t("Create preview link")}</button>}
+      </div>
+      {article && <>
+        <details className="ps-publish-options"><summary>{t("Preview options")}</summary>{props.previewOptions}</details>
+        {props.previewProblem && <p className="ps-notice" role="alert">{props.previewProblem}</p>}
+        {!dirty && props.preview && String(props.preview.revision) === String(article.draft_revision) && <div className="ps-publish-preview">
+          <a href={props.preview.url} target="_blank" rel="noreferrer">{t("Open preview ↗")}</a>
+          <span className="ps-muted">{t("Draft revision")} {String(props.preview.revision)} · {t("Expires {time}")
+            .replace("{time}", new Date(props.preview.expires_at).toLocaleTimeString(deskLocale))}</span>
+        </div>}
+      </>}
+      {!article && <p className="ps-muted ps-publish-hint">{e("Save the draft to preview, schedule or publish it.")}</p>}
+      <div className="ps-publish-rows">
+        <div className="ps-publish-row ps-publish-status">
+          <span className="ps-publish-label">{t("Status")}</span>
+          <strong>{t(status)}</strong>
+          {changed && <span className="ps-publish-badge">{e("Unpublished changes")}</span>}
+          {live && <a href={live} target="_blank" rel="noreferrer">{t("View live page ↗")}</a>}
+        </div>
+        {publishing && <form id="article-publication-form" className="ps-publish-form" onSubmit={props.onPublish}>
+          <label className="ps-publish-row">
+            <span className="ps-publish-label">{t("Visibility")}</span>
+            <select id="article-publication-visibility" aria-label={t("Visibility")} value={props.visibility}
+              onChange={event => props.setVisibility(event.target.value)} disabled={locked}>
+              <option value="public">{t("Public")}</option><option value="private">{t("Private")}</option>
+            </select>
+          </label>
+          <label className="ps-publish-row ps-publish-path">
+            <span className="ps-publish-label">{t("Path")}</span>
+            <input lang={article.locale} value={props.path} onChange={event => props.setPath(event.target.value)} disabled={locked}
+              placeholder={`/${article.locale}/${article.slug || "article"}`} required/>
+          </label>
+          {dirty && <p className="ps-muted">{t("Save your changes before publishing the draft.")}</p>}
+        </form>}
+        {publishing && props.password}
+        {publishing && props.schedule && <div className="ps-publish-row ps-publish-schedule">{props.schedule}</div>}
+        {article && <div className="ps-publish-row ps-publish-revision-count">
+          <span className="ps-publish-label">{e("Revisions")}</span>
+          <strong>{String(article.draft_revision)}</strong>
+          <button type="button" className="ps-link-button" onClick={props.onBrowseRevisions}>{e("Browse")}</button>
+        </div>}
+        {article && section && props.approval}
+        {article && <details className="ps-publish-revisions"><summary>{t("Publication details")}</summary>
+          <dl>
+            <div><dt>{t("Draft revision")}</dt><dd>{String(article.draft_revision)}</dd></div>
+            <div><dt>{t("Published revision")}</dt><dd>{article.published_revision ? String(article.published_revision) : t("None")}</dd></div>
+            <div><dt>{t("Version")}</dt><dd>{String(article.version)}</dd></div>
+          </dl>
+        </details>}
+      </div>
+    </div>
+    {article && props.canPublish && <div className="ps-publish-footer">
+      <div className="ps-publish-removals">
+        <button type="button" className="ps-danger" disabled={locked || props.unsaved} onClick={props.onTrash}>{t("Move to Trash")}</button>
+        {!section && !!article.published_revision && <button type="button" className="ps-danger" disabled={locked} onClick={props.onWithdraw}>{t("Withdraw")}</button>}
+      </div>
+      {!section && <button form="article-publication-form" type="submit" className="ps-primary" disabled={props.publishBlocked}>{t("Publish")}</button>}
+    </div>}
+  </>;
+}
