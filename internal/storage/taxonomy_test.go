@@ -124,4 +124,7 @@ func TestTaxonomyContract(t *testing.T) {
 	if _, items, err = store.PublicTaxonomy(ctx, query, "tag", "guide"); err != nil || len(items) != 1 || items[0].Revision != restored.Revision {
 		t.Fatalf("new membership was not published: %+v, %v", items, err)
 	}
+	t.Run("hierarchy, descriptions, counts and deletion", func(t *testing.T) {
+		testTaxonomyHierarchy(t, ctx, store, engine, dsn)
+	})
 }

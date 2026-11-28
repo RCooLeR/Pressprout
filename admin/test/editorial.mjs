@@ -6237,9 +6237,10 @@ test("taxonomy aliases follow renames and can be released for reuse", {timeout: 
     const page = await browser.newPage({locale: "en-US"});
     page.setDefaultTimeout(9000);
     await openEditorialSession(page, admin, "browser-taxonomy-admin", password);
-    await openMenuEntry(page, "Categories and tags");
-    const editor = page.getByRole("region", {name:"New term", exact:true})
-      .or(page.getByRole("region", {name:"Edit category", exact:true}));
+    await openMenuEntry(page, "Categories");
+    await visible(page.getByRole("heading", {name:"Categories", exact:true}));
+    const add = page.getByRole("region", {name:"Add new category", exact:true});
+    const editor = page.getByRole("region", {name:"Edit category", exact:true});
     const base = `trail-${randomUUID().slice(0, 8)}`;
     const first = `${base}-café`;
     const second = `${base}-notes`;
@@ -6248,13 +6249,16 @@ test("taxonomy aliases follow renames and can be released for reuse", {timeout: 
     const label = "Bilingual trail notes";
     const changed = "Revised trail notes";
     const archive = slug => `/_pressprout/terms/uk/category/${encodeURIComponent(slug)}`;
-    const saveTerm = (name, message) => async () => {
-      await button(editor, name).click();
-      await visible(editor.getByText(message, {exact:true}));
+    const ukList = () => page.goto(new URL("/admin/taxonomies/category?locale=uk", page.url()).href);
+    const create = async () => {
+      await button(add, "Add new category").click();
+      await visible(page.getByText("Category added.", {exact:true}));
     };
-    const create = saveTerm("Create term", "Term created.");
-    const save = saveTerm("Save term", "Term updated.");
-    const setSlug = slug => field(editor, "Archive slug").fill(slug);
+    const save = async () => {
+      await button(editor, "Update").click();
+      await visible(page.getByText("Category updated.", {exact:true}));
+    };
+    const setSlug = slug => field(editor, "Slug").fill(slug);
     const reader = await browser.newPage({locale: "en-US"});
     async function direct(slug) {
       return reader.request.get(new URL(archive(slug), publicSite).href, {maxRedirects:0});
@@ -6265,11 +6269,11 @@ test("taxonomy aliases follow renames and can be released for reuse", {timeout: 
       assert.equal(new URL(response.headers().location, publicSite).pathname, archive(to));
     }
 
-    await field(page, "Locale").fill("uk");
-    await button(page, "Load terms").click();
-    await visible(page.getByRole("heading", {name:"Term library · uk", exact:true}));
-    await field(editor, "Label").fill(label);
-    await setSlug(first);
+    // The term language comes from the address; a language outside the reading settings still opens.
+    await ukList();
+    await visible(page.getByRole("table", {name:/^Categories in /}));
+    await field(add, "Name").fill(label);
+    await field(add, "Slug").fill(first);
     await create();
     const original = await page.evaluate(async slug => {
       const response = await fetch("/api/v1/taxonomy/terms?locale=uk");
@@ -6277,15 +6281,17 @@ test("taxonomy aliases follow renames and can be released for reuse", {timeout: 
     }, first);
     assert.equal(original.label, label);
     assert.equal((await direct(first)).status(), 200);
+    await page.getByRole("link", {name:`Edit ${label}`, exact:true}).click();
+    await visible(editor);
     await setSlug(second);
     await save();
     await redirects(first, second);
-    await field(editor, "Label").fill(changed);
+    await field(editor, "Name").fill(changed);
     await setSlug(third);
     await save();
     await redirects(first, third);
     await redirects(second, third);
-    const addresses = page.getByRole("region", {name:"Archive addresses"});
+    const addresses = page.getByRole("region", {name:"Archive addresses", exact:true});
     const former = addresses.getByRole("link", {name:archive(first), exact:true});
     const current = addresses.getByRole("link", {name:archive(third), exact:true});
     await visible(former);
@@ -6301,18 +6307,18 @@ test("taxonomy aliases follow renames and can be released for reuse", {timeout: 
     assert.equal(new URL(reader.url()).pathname, archive(third));
     await visible(reader.getByRole("heading", {name:changed, exact:true}));
 
-    await button(page, "New term").click();
-    await field(editor, "Label").fill("Other trail");
-    await setSlug(first);
+    // A retained address blocks another term until it is released.
+    await ukList();
+    await field(add, "Name").fill("Other trail");
+    await field(add, "Slug").fill(first);
     const collision = page.waitForResponse(response => response.request().method() === "POST" &&
       new URL(response.url()).pathname === "/api/v1/taxonomy/terms");
-    await button(editor, "Create term").click();
+    await button(add, "Add new category").click();
     assert.equal((await collision).status(), 409);
-    await visible(editor.getByRole("alert"));
-    await setSlug(other);
+    await visible(add.getByRole("alert"));
+    await field(add, "Slug").fill(other);
     await create();
-    const editOriginal = button(page, `Edit ${changed} (Category) · ${third}`);
-    await editOriginal.click();
+    await page.getByRole("link", {name:`Edit ${changed}`, exact:true}).click();
     const release = button(addresses, `Release ${archive(first)}`);
     await visible(release);
     page.once("dialog", dialog => {
@@ -6327,7 +6333,9 @@ test("taxonomy aliases follow renames and can be released for reuse", {timeout: 
     await visible(addresses.getByText("Archive address released.", {exact:true}));
     assert.equal((await direct(first)).status(), 404);
     await redirects(second, third);
-    await button(page, `Edit Other trail (Category) · ${other}`).click();
+    await ukList();
+    await page.getByRole("link", {name:"Edit Other trail", exact:true}).click();
+    await visible(editor);
     await setSlug(first);
     await save();
     const reused = await reader.goto(new URL(archive(first), publicSite).href);
@@ -6337,7 +6345,7 @@ test("taxonomy aliases follow renames and can be released for reuse", {timeout: 
 
     const editorPage = await browser.newPage({locale: "en-US"});
     await signIn(editorPage, admin, "browser-editor", password);
-    assert.equal(await button(editorPage, "Categories and tags").count(), 0);
+    assert.equal(await menuEntry(editorPage, "Categories").count(), 0);
     const denied = await editorPage.evaluate(async id => (await fetch(`/api/v1/taxonomy/terms/${id}/aliases?locale=uk`)).status, original.term_id);
     assert.equal(denied, 403);
   } finally { await browser.close(); }
@@ -6354,24 +6362,25 @@ test("taxonomy localization review preserves competing edits", {timeout: 90000},
     }
     const slug = `term-review-${randomUUID().slice(0, 8)}`;
     const region = page => page.getByRole("region", {name:"Edit category", exact:true});
-    const save = page => button(region(page), "Save term").click();
-    async function openTerm(page, label, currentSlug) {
-      await button(page, `Edit ${label} (Category) · ${currentSlug}`).click();
+    const save = page => button(region(page), "Update").click();
+    async function openTerm(page, label) {
+      await page.getByRole("link", {name:`Edit ${label}`, exact:true}).click();
       await visible(region(page));
     }
-    await button(first, "Categories and tags").click();
-    const newTerm = first.getByRole("region", {name:"New term", exact:true});
-    await field(newTerm, "Label").fill("Original label");
-    await field(newTerm, "Archive slug").fill(slug);
-    await button(newTerm, "Create term").click();
-    await visible(first.getByText("Term created.", {exact:true}));
-    await openMenuEntry(second, "Categories and tags");
-    await openTerm(second, "Original label", slug);
+    await openMenuEntry(first, "Categories");
+    const newTerm = first.getByRole("region", {name:"Add new category", exact:true});
+    await field(newTerm, "Name").fill("Original label");
+    await field(newTerm, "Slug").fill(slug);
+    await button(newTerm, "Add new category").click();
+    await visible(first.getByText("Category added.", {exact:true}));
+    await openTerm(first, "Original label");
+    await openMenuEntry(second, "Categories");
+    await openTerm(second, "Original label");
 
-    await field(region(first), "Label").fill("First operator label");
+    await field(region(first), "Name").fill("First operator label");
     await save(first);
-    await visible(first.getByText("Term updated.", {exact:true}));
-    await field(region(second), "Archive slug").fill(slug + "-new");
+    await visible(first.getByText("Category updated.", {exact:true}));
+    await field(region(second), "Slug").fill(slug + "-new");
     const stale = second.waitForResponse(response => response.status() === 409 && response.request().method() === "POST");
     await save(second);
     const conflict = await (await stale).json();
@@ -6379,21 +6388,21 @@ test("taxonomy localization review preserves competing edits", {timeout: 90000},
     assert.deepEqual(conflict.current, {label:"First operator label", slug});
     const review = second.getByRole("region", {name:"Review the current term", exact:true});
     await visible(review.getByText("First operator label", {exact:true}));
-    assert.equal(await field(region(second), "Archive slug").inputValue(), slug + "-new");
+    assert.equal(await field(region(second), "Slug").inputValue(), slug + "-new");
     await button(review, "Keep my edits").click();
-    assert.equal(await field(region(second), "Label").inputValue(), "First operator label");
+    assert.equal(await field(region(second), "Name").inputValue(), "First operator label");
     await save(second);
-    await visible(second.getByText("Term updated.", {exact:true}));
+    await visible(second.getByText("Category updated.", {exact:true}));
 
-    await field(region(first), "Label").fill("Reviewed label");
+    await field(region(first), "Name").fill("Reviewed label");
     await save(first);
     const firstReview = first.getByRole("region", {name:"Review the current term", exact:true});
     await visible(firstReview.getByText(slug + "-new", {exact:true}));
     await button(firstReview, "Keep my edits").click();
-    assert.equal(await field(region(first), "Archive slug").inputValue(), slug + "-new");
-    assert.equal(await field(region(first), "Label").inputValue(), "Reviewed label");
+    assert.equal(await field(region(first), "Slug").inputValue(), slug + "-new");
+    assert.equal(await field(region(first), "Name").inputValue(), "Reviewed label");
     await save(first);
-    await visible(first.getByText("Term updated.", {exact:true}));
+    await visible(first.getByText("Category updated.", {exact:true}));
     const aliases = first.getByRole("region", {name:"Archive addresses", exact:true});
     await visible(aliases.getByRole("link", {name:`/_pressprout/terms/en/category/${slug}-new`, exact:true}));
   } finally { await browser.close(); }
@@ -6415,7 +6424,7 @@ test("taxonomy translations retain identity in localized menus", {timeout: 90000
     const ukrainian = "Українська стежка";
     const archive = (locale, slug) => `/_pressprout/terms/${locale}/category/${slug}`;
     const editor = page.getByRole("region", {name:"Edit category", exact:true});
-    const translations = editor.getByRole("region", {name:"Translations", exact:true});
+    const languages = page.getByRole("region", {name:"Languages", exact:true});
     async function waitForPost(path, status, action) {
       const response = page.waitForResponse(response => response.request().method() === "POST" && new URL(response.url()).pathname === path);
       await action();
@@ -6430,60 +6439,66 @@ test("taxonomy translations retain identity in localized menus", {timeout: 90000
     }, reserved);
     assert.equal(blocker.status, 201);
 
-    await openMenuEntry(page, "Categories and tags");
-    const create = page.getByRole("region", {name:"New term", exact:true});
-    await field(create, "Label").fill(english);
-    await field(create, "Archive slug").fill(original);
-    const term = await waitForPost("/api/v1/taxonomy/terms", 201, () => button(create, "Create term").click());
+    await openMenuEntry(page, "Categories");
+    await page.goto(new URL("/admin/taxonomies/category?locale=en", page.url()).href);
+    const create = page.getByRole("region", {name:"Add new category", exact:true});
+    await field(create, "Name").fill(english);
+    await field(create, "Slug").fill(original);
+    const term = await waitForPost("/api/v1/taxonomy/terms", 201, () => button(create, "Add new category").click());
     const endpoint = `/api/v1/taxonomy/terms/${term.term_id}/translations`;
-    await button(translations, "Add translation").click();
-    await field(translations, "Translation locale").fill("EN");
-    await field(translations, "Translation label").fill(ukrainian);
-    await field(translations, "Translation archive slug").fill(reserved);
-    const post = status => waitForPost(endpoint, status, () => button(translations, "Create translation").click());
-    assert.equal((await post(409)).type, "urn:pressprout:problem:taxonomy-translation-exists");
-    await visible(translations.getByText(/already has a translation/i));
-    assert.equal(await field(translations, "Translation label").inputValue(), ukrainian);
-    await field(translations, "Translation locale").fill("UK");
+    // An existing localization in any spelling of its locale is kept.
+    const duplicate = await page.evaluate(async ({endpoint, label, slug}) => {
+      const response = await fetch(endpoint, {method:"POST", headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({locale:"EN", label, slug})});
+      return (await response.json()).type;
+    }, {endpoint, label:ukrainian, slug:reserved});
+    assert.equal(duplicate, "urn:pressprout:problem:taxonomy-translation-exists");
+
+    // The Ukrainian tab of a term without that language adds the translation.
+    await page.goto(new URL(`/admin/taxonomies/category/${term.term_id}?locale=uk`, page.url()).href);
+    await visible(page.getByText(`“${english}” has no Українська translation yet.`, {exact:true}));
+    await field(editor, "Name").fill(ukrainian);
+    await field(editor, "Slug").fill(reserved);
+    const post = status => waitForPost(endpoint, status, () => button(editor, "Add translation").click());
     assert.equal((await post(409)).type, "urn:pressprout:problem:conflict");
-    await visible(translations.getByText(/archive slug is already reserved/i));
-    assert.equal(await field(translations, "Translation archive slug").inputValue(), reserved);
-    await field(translations, "Translation archive slug").fill(translated);
+    await visible(page.getByText(/slug is already used in this language/i));
+    assert.equal(await field(editor, "Slug").inputValue(), reserved);
+    await field(editor, "Slug").fill(translated);
     const created = await post(201);
     assert.deepEqual(created, {term_id:term.term_id, kind:"category", locale:"uk", label:ukrainian, slug:translated});
-    await visible(page.getByRole("heading", {name:"Term library · uk", exact:true}));
-    assert.equal(await field(page, "Locale").inputValue(), "uk");
-    assert.equal(await field(editor, "Label").inputValue(), ukrainian);
-    await visible(translations.getByRole("link", {name:archive("en",original), exact:true}));
+    await visible(page.getByText("Translation added.", {exact:true}));
+    assert.equal(await field(editor, "Name").inputValue(), ukrainian);
+    await visible(languages.getByRole("link", {name:archive("en",original), exact:true}));
     const reader = await browser.newPage({locale: "en-US"});
-    const ukrainianLink = translations.getByRole("link", {name:archive("uk",translated), exact:true});
+    const ukrainianLink = languages.getByRole("link", {name:archive("uk",translated), exact:true});
     assert.equal((await reader.goto(await ukrainianLink.getAttribute("href")))?.status(), 200);
     await visible(reader.getByRole("heading", {name:ukrainian, exact:true}));
 
-    await button(translations, "Add translation").click();
-    await field(translations, "Translation locale").fill("fr");
+    // Unsaved edits keep the reader on the language until they choose to leave.
+    const editEnglish = languages.getByRole("link", {name:`Edit the English translation: ${english}`, exact:true});
+    await field(editor, "Name").fill(`${ukrainian} draft`);
     page.once("dialog", dialog => dialog.dismiss());
-    await button(translations, "Edit translation en").click();
-    assert.equal(await field(translations, "Translation locale").inputValue(), "fr");
-    await button(translations, "Cancel translation").click();
-    await button(translations, "Edit translation en").click();
-    await visible(page.getByRole("heading", {name:"Term library · en", exact:true}));
-    assert.equal(await field(editor, "Label").inputValue(), english);
+    await editEnglish.click();
+    assert.equal(await field(editor, "Name").inputValue(), `${ukrainian} draft`);
+    await field(editor, "Name").fill(ukrainian);
+    await editEnglish.click();
+    await page.waitForURL(/locale=en$/);
+    assert.equal(await field(editor, "Name").inputValue(), english);
     const rename = async slug => {
-      await field(editor, "Archive slug").fill(slug);
-      await button(editor, "Save term").click();
-      await visible(editor.getByText("Term updated.", {exact:true}));
+      await field(editor, "Slug").fill(slug);
+      await button(editor, "Update").click();
+      await visible(page.getByText("Category updated.", {exact:true}));
     };
     await rename(newEnglish);
-    const aliases = editor.getByRole("region", {name:"Archive addresses", exact:true});
+    const aliases = page.getByRole("region", {name:"Archive addresses", exact:true});
     await visible(aliases.getByRole("link", {name:archive("en",original), exact:true}));
-    await button(translations, "Edit translation uk").click();
-    await visible(page.getByRole("heading", {name:"Term library · uk", exact:true}));
+    await languages.getByRole("link", {name:`Edit the Українська translation: ${ukrainian}`, exact:true}).click();
+    await page.waitForURL(/locale=uk$/);
     await visible(aliases.getByText("No previous addresses.", {exact:true}));
     await rename(newUkrainian);
     await visible(aliases.getByRole("link", {name:archive("uk",translated), exact:true}));
     assert.equal(await aliases.getByRole("link", {name:archive("en",original), exact:true}).count(), 0);
-    await visible(translations.getByRole("link", {name:archive("en",newEnglish), exact:true}));
+    await visible(languages.getByRole("link", {name:archive("en",newEnglish), exact:true}));
 
     await openMenuEntry(page, "Articles");
     await button(page, "New article").click();

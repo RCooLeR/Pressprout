@@ -1,0 +1,258 @@
+package storage
+
+import (
+	"context"
+	"errors"
+	"strings"
+	"testing"
+
+	"github.com/google/uuid"
+)
+
+// testTaxonomyHierarchy covers parents, descriptions, published counts and
+// deleting localizations. It expects contractType to be provisioned.
+func testTaxonomyHierarchy(t *testing.T, ctx context.Context, store *Store, engine Engine, dsn string) {
+	register := func(in TaxonomyTermInput) TaxonomyTerm {
+		t.Helper()
+		in.SiteID = contractSite
+		term, err := store.RegisterTaxonomyTerm(ctx, in)
+		if err != nil {
+			t.Fatalf("register %+v: %v", in, err)
+		}
+		return term
+	}
+	ptr := func(id uuid.UUID) *uuid.UUID { return &id }
+	text := func(value string) *string { return &value }
+	list := func(locale, kind string) map[uuid.UUID]TaxonomyTerm {
+		t.Helper()
+		items, err := store.ListTaxonomyTermsWithCounts(ctx, contractSite, locale, kind, uuid.Nil, 101)
+		if err != nil {
+			t.Fatal(err)
+		}
+		found := make(map[uuid.UUID]TaxonomyTerm, len(items))
+		for _, item := range items {
+			if item.Count == nil {
+				t.Fatalf("counted listing omitted a count: %+v", item)
+			}
+			found[item.ID] = item
+		}
+		return found
+	}
+
+	garden := register(TaxonomyTermInput{Kind: "category", Locale: "en", Label: "Garden", Slug: "h-garden",
+		Description: text("Planting and\r\nseasonal work")})
+	if garden.Description != "Planting and\nseasonal work" || garden.ParentID != uuid.Nil {
+		t.Fatalf("new category returned %+v", garden)
+	}
+	seeds := register(TaxonomyTermInput{Kind: "category", Locale: "en", Label: "Seeds", Slug: "h-seeds", ParentID: ptr(garden.ID)})
+	tomatoes := register(TaxonomyTermInput{Kind: "category", Locale: "en", Label: "Tomatoes", Slug: "h-tomatoes", ParentID: ptr(seeds.ID)})
+	tag := register(TaxonomyTermInput{Kind: "tag", Locale: "en", Label: "Heirloom", Slug: "h-heirloom"})
+	if tomatoes.ParentID != seeds.ID {
+		t.Fatalf("child returned parent %v", tomatoes.ParentID)
+	}
+	for name, in := range map[string]TaxonomyTermInput{
+		"cycle":        {TermID: garden.ID, Kind: "category", Locale: "en", Label: "Garden", Slug: "h-garden", ParentID: ptr(tomatoes.ID)},
+		"self":         {TermID: garden.ID, Kind: "category", Locale: "en", Label: "Garden", Slug: "h-garden", ParentID: ptr(garden.ID)},
+		"tag parent":   {TermID: tag.ID, Kind: "tag", Locale: "en", Label: "Heirloom", Slug: "h-heirloom", ParentID: ptr(garden.ID)},
+		"other kind":   {Kind: "category", Locale: "en", Label: "Mixed", Slug: "h-mixed", ParentID: ptr(tag.ID)},
+		"missing":      {Kind: "category", Locale: "en", Label: "Orphan", Slug: "h-orphan", ParentID: ptr(uuid.New())},
+		"control char": {Kind: "category", Locale: "en", Label: "Bell", Slug: "h-bell", Description: text("ring\a")},
+	} {
+		in.SiteID = contractSite
+		_, err := store.RegisterTaxonomyTerm(ctx, in)
+		want := ErrTaxonomyParent
+		if name == "control char" {
+			want = ErrInvalid
+		}
+		if !errors.Is(err, want) {
+			t.Fatalf("%s returned %v", name, err)
+		}
+	}
+	if _, err := store.RegisterTaxonomyTerm(ctx, TaxonomyTermInput{SiteID: contractSite, Kind: "category", Locale: "en",
+		Label: "Long", Slug: "h-long", Description: text(strings.Repeat("ж", maxTaxonomyDescription+1))}); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("oversized description returned %v", err)
+	}
+
+	// A save without description or parent keeps both; an empty parent moves
+	// the term to the top level.
+	kept := register(TaxonomyTermInput{TermID: seeds.ID, Kind: "category", Locale: "en", Label: "Seed saving", Slug: "h-seeds",
+		Expected: &TaxonomyTermLocalization{Label: "Seeds", Slug: "h-seeds"}})
+	if kept.ParentID != garden.ID || kept.Description != "" {
+		t.Fatalf("partial save changed the parent or description: %+v", kept)
+	}
+	uk := register(TaxonomyTermInput{TermID: seeds.ID, Kind: "category", Locale: "uk", Label: "Насіння", Slug: "h-насіння",
+		Description: text("Український опис")})
+	if uk.ParentID != garden.ID {
+		t.Fatalf("a localization does not share the logical parent: %+v", uk)
+	}
+	_, err := store.RegisterTaxonomyTerm(ctx, TaxonomyTermInput{SiteID: contractSite, TermID: seeds.ID, Kind: "category", Locale: "uk",
+		Label: "Насіння", Slug: "h-насіння", Description: text("Інший"),
+		Expected: &TaxonomyTermLocalization{Label: "Насіння", Slug: "h-насіння", Description: text("Застарілий")}})
+	var conflict *TaxonomyLocalizationConflict
+	if !errors.As(err, &conflict) || conflict.Current.Description == nil || *conflict.Current.Description != "Український опис" {
+		t.Fatalf("stale description returned %v", err)
+	}
+	moved := register(TaxonomyTermInput{TermID: tomatoes.ID, Kind: "category", Locale: "en", Label: "Tomatoes", Slug: "h-tomatoes", ParentID: ptr(uuid.Nil)})
+	if moved.ParentID != uuid.Nil {
+		t.Fatalf("empty parent kept %v", moved.ParentID)
+	}
+	register(TaxonomyTermInput{TermID: tomatoes.ID, Kind: "category", Locale: "en", Label: "Tomatoes", Slug: "h-tomatoes", ParentID: ptr(seeds.ID)})
+	translated, err := store.CreateTaxonomyTranslation(ctx, contractSite, tomatoes.ID, "uk", "Томати", "h-томати", "Опис\r\nрядком")
+	if err != nil || translated.Description != "Опис\nрядком" {
+		t.Fatalf("translation description returned %+v, %v", translated, err)
+	}
+	listed := list("en", "category")
+	if listed[garden.ID].Description != "Planting and\nseasonal work" || listed[seeds.ID].ParentID != garden.ID ||
+		listed[tomatoes.ID].ParentID != seeds.ID || listed[garden.ID].ParentID != uuid.Nil {
+		t.Fatalf("listing lost hierarchy or descriptions: %+v", listed)
+	}
+	plain, err := store.ListTaxonomyTerms(ctx, contractSite, "uk", "category", uuid.Nil, 101)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, item := range plain {
+		if item.Count != nil {
+			t.Fatal("plain listing counted articles")
+		}
+		if item.ID == seeds.ID && (item.Description != "Український опис" || item.ParentID != garden.ID) {
+			t.Fatalf("plain listing returned %+v", item)
+		}
+	}
+
+	// Counts follow published revisions in the term's locale.
+	draft := func(locale string, terms ...uuid.UUID) Snapshot {
+		t.Helper()
+		snap, err := store.CreateDraft(ctx, CreateDraftInput{SiteID: contractSite, TypeID: contractType, OwnerID: contractActor,
+			EditorID: contractActor, Locale: locale, Title: "Hierarchy fixture", Slug: "hierarchy", Body: []byte(`[]`), TermIDs: terms})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return snap
+	}
+	publish := func(snap Snapshot, path string) {
+		t.Helper()
+		if _, err := store.Publish(ctx, PublishInput{PublicationChange: PublicationChange{SiteID: contractSite,
+			ContentID: snap.ContentID, ActorID: contractActor, ExpectedVersion: snap.Version},
+			HostID: contractHost, Revision: snap.Revision, Path: path, Visibility: "public"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	published := draft("en", seeds.ID, tag.ID)
+	publish(published, "/en/hierarchy-published")
+	unpublished := draft("en", seeds.ID)
+	if got := *list("en", "category")[seeds.ID].Count; got != 1 {
+		t.Fatalf("seeds count %d, want the one published article", got)
+	}
+	if got := *list("uk", "category")[seeds.ID].Count; got != 0 {
+		t.Fatalf("uk seeds count %d, want 0", got)
+	}
+	if got := *list("en", "tag")[tag.ID].Count; got != 1 {
+		t.Fatalf("tag count %d", got)
+	}
+
+	// Deleting: a localization used by a current revision or a menu stays.
+	var inUse *TaxonomyTermInUse
+	if err := store.DeleteTaxonomyLocalization(ctx, contractSite, seeds.ID, "en"); !errors.As(err, &inUse) || inUse.Articles != 2 || inUse.Menus != 0 {
+		t.Fatalf("deleting a used term returned %v (%+v)", err, inUse)
+	}
+	if !errors.Is(store.DeleteTaxonomyLocalization(ctx, contractSite, seeds.ID, "pl"), ErrNotFound) ||
+		!errors.Is(store.DeleteTaxonomyLocalization(ctx, uuid.New(), seeds.ID, "en"), ErrNotFound) {
+		t.Fatal("deleting a missing localization did not report not found")
+	}
+	// The uk localization is unused: deleting it frees its address and keeps
+	// the English term, its hierarchy and its children.
+	if err := store.DeleteTaxonomyLocalization(ctx, contractSite, seeds.ID, "uk"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.RegisterTaxonomyTerm(ctx, TaxonomyTermInput{SiteID: contractSite, Kind: "category", Locale: "uk",
+		Label: "Інше насіння", Slug: "h-насіння"}); err != nil {
+		t.Fatalf("released address was not reusable: %v", err)
+	}
+	if _, ok := list("uk", "category")[seeds.ID]; ok {
+		t.Fatal("deleted localization is still listed")
+	}
+	if list("en", "category")[seeds.ID].ParentID != garden.ID {
+		t.Fatal("deleting one localization changed the shared parent")
+	}
+	// Removing the term from the current revisions allows deletion; earlier
+	// revisions keep their assignment, so the logical term stays hidden.
+	save := func(snap Snapshot, version int64, terms []uuid.UUID) Snapshot {
+		t.Helper()
+		next, err := store.SaveDraft(ctx, SaveDraftInput{ContentID: snap.ContentID, TypeID: contractType, EditorID: contractActor,
+			ExpectedVersion: version, Title: "Hierarchy fixture", Slug: "hierarchy", Body: []byte(`[]`), TermIDs: terms})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return next
+	}
+	// Publishing advanced the article's version.
+	cleared := save(published, published.Version+1, []uuid.UUID{tag.ID})
+	publish(cleared, "/en/hierarchy-published")
+	save(unpublished, unpublished.Version, []uuid.UUID{})
+	if err := store.DeleteTaxonomyLocalization(ctx, contractSite, seeds.ID, "en"); err != nil {
+		t.Fatalf("deleting an unused localization: %v", err)
+	}
+	after := list("en", "category")
+	if _, ok := after[seeds.ID]; ok {
+		t.Fatal("deleted term is still listed")
+	}
+	if after[tomatoes.ID].ParentID != garden.ID {
+		t.Fatalf("child was not moved to the deleted term's parent: %v", after[tomatoes.ID].ParentID)
+	}
+	if list("uk", "category")[tomatoes.ID].ParentID != garden.ID {
+		t.Fatal("the moved parent is not shared by the child's other localization")
+	}
+	var retained bool
+	if err := store.db.QueryRowContext(ctx, store.bind(`SELECT EXISTS (SELECT 1 FROM taxonomy_terms WHERE site_id=? AND term_id=?)`),
+		store.id(contractSite), store.id(seeds.ID)).Scan(&retained); err != nil || !retained {
+		t.Fatalf("a term named by earlier revisions was removed: %v", err)
+	}
+	// An unused term without revisions disappears entirely with its last
+	// localization.
+	spare := register(TaxonomyTermInput{Kind: "tag", Locale: "en", Label: "Spare", Slug: "h-spare"})
+	if err := store.DeleteTaxonomyLocalization(ctx, contractSite, spare.ID, "en"); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.db.QueryRowContext(ctx, store.bind(`SELECT EXISTS (SELECT 1 FROM taxonomy_terms WHERE site_id=? AND term_id=?)`),
+		store.id(contractSite), store.id(spare.ID)).Scan(&retained); err != nil || retained {
+		t.Fatalf("an unused term stayed after its last localization: %v", err)
+	}
+
+	checkTaxonomyHierarchyDowngrade(t, store, engine, dsn)
+}
+
+// checkTaxonomyHierarchyDowngrade runs the 221 and 220 down migrations while
+// descriptions and parents exist: both refuse and leave the schema intact.
+func checkTaxonomyHierarchyDowngrade(t *testing.T, store *Store, engine Engine, dsn string) {
+	t.Helper()
+	ctx := t.Context()
+	db, err := openPool(engine, dsn, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	driver, err := newCoreMigrationDriver(ctx, db, engine, DefaultMigrationStatementTimeout)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer driver.Close()
+	source, err := newCoreMigrationSource(engine)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer source.Close()
+	for version, message := range map[uint]string{221: "retained term descriptions", 220: "retained category hierarchy"} {
+		down, _, err := source.ReadDown(version)
+		if err != nil {
+			t.Fatal(err)
+		}
+		err = driver.Run(down)
+		down.Close()
+		if err == nil || !strings.Contains(err.Error(), message) {
+			t.Fatalf("down %d did not guard retained data: %v", version, err)
+		}
+	}
+	if err := store.CheckSchema(ctx); err != nil {
+		t.Fatal(err)
+	}
+}

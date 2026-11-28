@@ -101,7 +101,7 @@ func runTaxonomyTranslation(ctx context.Context, c *cli.Command, output io.Write
 	defer db.Close()
 	encoder := json.NewEncoder(output)
 	if create {
-		term, err := db.CreateTaxonomyTranslation(ctx, siteID, termID, locale, label, slug)
+		term, err := db.CreateTaxonomyTranslation(ctx, siteID, termID, locale, label, slug, "")
 		if err != nil {
 			return err
 		}

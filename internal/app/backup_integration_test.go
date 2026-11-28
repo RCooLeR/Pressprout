@@ -302,7 +302,7 @@ func TestBackupCLIContract(t *testing.T) {
 	categoryInput.TermID, categoryInput.Slug = category.ID, "restore-field-notes"
 	category, err = store.RegisterTaxonomyTerm(ctx, categoryInput)
 	check(err)
-	ukCategory, err := store.CreateTaxonomyTranslation(ctx, site, category.ID, "uk", "Польові нотатки", "polovi-notatky")
+	ukCategory, err := store.CreateTaxonomyTranslation(ctx, site, category.ID, "uk", "Польові нотатки", "polovi-notatky", "")
 	check(err)
 	_, err = store.SaveNavigationMenu(ctx, site, actor, "en", menuKey, 0, []storage.NavigationEntry{
 		{Label: menuLabel, TermID: &category.ID},

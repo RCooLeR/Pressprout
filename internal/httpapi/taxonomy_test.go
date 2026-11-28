@@ -104,3 +104,67 @@ func TestTaxonomyAliasesRejectMalformedQueries(t *testing.T) {
 		}
 	}
 }
+
+func TestTaxonomyTermDeletionRequiresSiteWideOperator(t *testing.T) {
+	site := uuid.New()
+	api := &API{siteID: site}
+	for _, principal := range []access.Principal{
+		{SiteID: site, UserID: uuid.New(), Role: access.Editor},
+		{SiteID: site, UserID: uuid.New(), Role: access.Admin, Locale: "en"},
+		{SiteID: site, UserID: uuid.New(), Role: access.Admin, ContentID: uuid.New()},
+	} {
+		w := httptest.NewRecorder()
+		r := httptest.NewRequest(http.MethodDelete, "/?locale=en", nil)
+		r.SetPathValue("id", uuid.NewString())
+		api.deleteTaxonomyTerm(w, r, principal)
+		if w.Code != http.StatusForbidden {
+			t.Fatalf("scoped %s deletion returned %d", principal.Role, w.Code)
+		}
+	}
+}
+
+func TestTaxonomyTermDeletionRejectsMalformedQueries(t *testing.T) {
+	site := uuid.New()
+	api := &API{siteID: site}
+	operator := access.Principal{SiteID: site, UserID: uuid.New(), Role: access.Admin}
+	for _, query := range []string{"", "locale=", "locale=bad_locale", "locale=en&locale=uk", "locale=en&slug=a", "locale=%zz"} {
+		w := httptest.NewRecorder()
+		r := httptest.NewRequest(http.MethodDelete, "/?"+query, nil)
+		r.SetPathValue("id", uuid.NewString())
+		api.deleteTaxonomyTerm(w, r, operator)
+		if w.Code != http.StatusBadRequest {
+			t.Fatalf("malformed deletion query %q returned %d", query, w.Code)
+		}
+	}
+	w := httptest.NewRecorder()
+	r := httptest.NewRequest(http.MethodDelete, "/?locale=en", nil)
+	r.SetPathValue("id", "not-a-uuid")
+	api.deleteTaxonomyTerm(w, r, operator)
+	if w.Code != http.StatusNotFound {
+		t.Fatalf("malformed term id returned %d", w.Code)
+	}
+}
+
+func TestTaxonomyTermsRejectMalformedParentsAndCounts(t *testing.T) {
+	site := uuid.New()
+	api := &API{siteID: site}
+	operator := access.Principal{SiteID: site, UserID: uuid.New(), Role: access.Admin}
+	for _, parent := range []string{`"not-a-uuid"`, `"00000000-0000-0000-0000-000000000000"`} {
+		w := httptest.NewRecorder()
+		body := `{"kind":"category","locale":"en","label":"Label","slug":"label","parent_id":` + parent + `}`
+		r := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(body))
+		r.Header.Set("Content-Type", "application/json")
+		api.taxonomyTerms(w, r, operator)
+		if w.Code != http.StatusUnprocessableEntity || !strings.Contains(w.Body.String(), "taxonomy-parent") {
+			t.Fatalf("parent %s returned %d %s", parent, w.Code, w.Body.String())
+		}
+	}
+	for _, counts := range []string{"0", "true", "yes"} {
+		w := httptest.NewRecorder()
+		r := httptest.NewRequest(http.MethodGet, "/?locale=en&counts="+counts, nil)
+		api.taxonomyTerms(w, r, operator)
+		if w.Code != http.StatusBadRequest {
+			t.Fatalf("counts=%s returned %d", counts, w.Code)
+		}
+	}
+}
