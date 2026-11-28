@@ -114,6 +114,18 @@ func (s *Store) RestoreRevision(ctx context.Context, in RestoreRevisionInput) (S
 		if err != nil {
 			return Snapshot{}, err
 		}
+		// A term deleted in the article's language since this revision was
+		// written is left out, as WordPress forgets a deleted term.
+		var locale string
+		if err := tx.QueryRowContext(ctx, s.bind(`SELECT locale FROM content_items WHERE site_id=? AND content_id=?`),
+			s.id(in.Scope.SiteID), s.id(in.ContentID)).Scan(&locale); err != nil {
+			return Snapshot{}, err
+		}
+		var dropped []uuid.UUID
+		snapshot.TermIDs, dropped, err = s.localizedTerms(ctx, tx, in.Scope.SiteID, locale, snapshot.TermIDs)
+		if err != nil {
+			return Snapshot{}, err
+		}
 		featuredImage := uuid.Nil
 		if snapshot.FeaturedImageVersionID != nil {
 			featuredImage = *snapshot.FeaturedImageVersionID
@@ -121,13 +133,15 @@ func (s *Store) RestoreRevision(ctx context.Context, in RestoreRevisionInput) (S
 				return Snapshot{}, err
 			}
 		}
-		return s.saveDraftWithEdition(ctx, tx, SaveDraftInput{ContentID: in.ContentID, TypeID: typeID,
+		restored, err := s.saveDraftWithEdition(ctx, tx, SaveDraftInput{ContentID: in.ContentID, TypeID: typeID,
 			EditorID: in.EditorID, ExpectedVersion: current, Title: snapshot.Title, Slug: snapshot.Slug,
 			LayoutKey: &snapshot.LayoutKey, Values: snapshot.Values, TermIDs: snapshot.TermIDs,
 			FeaturedImageVersionID: &featuredImage, attribution: &snapshot.Attribution,
 			ReferenceScope:          &in.Scope,
 			FieldEditRole:           in.FieldEditRole,
 			restoredModuleOverrides: snapshot.ModuleOverrides}, body, snapshot.SharedEditionID, true)
+		restored.DroppedTermIDs = dropped
+		return restored, err
 	})
 }
 

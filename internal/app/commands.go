@@ -57,6 +57,7 @@ func Run(ctx context.Context, args []string, output io.Writer, register ...func(
 			outboxCommand(output),
 			mailCommand(output),
 			downloadCommand(output),
+			mediaCommand(output),
 			verifyCommand(output),
 			verifyURLsCommand(output),
 			qualityCommand(output),

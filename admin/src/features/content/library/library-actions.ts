@@ -138,3 +138,30 @@ export async function quickEditArticle(item: LibraryItem, changes: QuickEditChan
   const revision = !live || changes.publishDraft ? draftRevision : item.published_revision as number;
   await api<Article>(`/content/${item.content_id}/publication`, "POST", {revision, path: defaultArticlePath(current), visibility}, version);
 }
+
+/** What a permanent deletion removed besides the article. */
+export interface PurgeRecord {content_id: string; menu_items?: number; revoked_packages?: number}
+
+/** Why a permanent deletion was refused: the server explains a block; other refusals read as usual. */
+export function purgeFailureReason(error: unknown, blocked: string): string {
+  if (error instanceof APIError && (error.payload as {type?: string} | undefined)?.type?.endsWith(":content-purge-blocked")) return blocked;
+  return failureReason(error);
+}
+
+/**
+ * Deletes trashed articles permanently, one at a time, with the version the list read. Each
+ * done item carries the purge record's menu item count.
+ */
+export async function purgeArticles(items: readonly LibraryItem[], blocked: string): Promise<ActionResult & {menuItems: number}> {
+  const result: ActionResult & {menuItems: number} = {done: [], failed: [], menuItems: 0};
+  for (const item of items) {
+    try {
+      const record = await api<PurgeRecord>(`/content/${item.content_id}`, "DELETE", undefined, item.version);
+      result.menuItems += record?.menu_items ?? 0;
+      result.done.push(item);
+    } catch (error) {
+      result.failed.push({item, reason: purgeFailureReason(error, blocked)});
+    }
+  }
+  return result;
+}
