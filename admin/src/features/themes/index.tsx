@@ -1,13 +1,22 @@
-import {Themes} from "../../themes";
 import {deskMessage, defineDeskFeature} from "../../desk/registry";
-import {workspaceMessages} from "../../workspace-messages";
+import {SiteDesignScreen} from "./site-design-screen";
+import {themesMessages} from "./themes-messages";
+import {designPath, ThemesScreen, themesPath} from "./themes-screen";
 
-// Themes. Owner session: Themes.
+// Appearance → Themes (installed themes, details, activation history) and Appearance → Site design
+// (the visual design editor). Owner session: Themes.
 export const themesFeature = defineDeskFeature({
   key: "themes",
   screens: [{
-    id: "themes", path: "themes", title: deskMessage(workspaceMessages, "Themes"), visible: session => Boolean(session.can_manage_themes),
-    render: ({session, setBusy}) => <Themes onBusy={setBusy} siteID={session.site_id}/>,
+    id: "themes", path: themesPath, prefix: true, title: deskMessage(themesMessages, "Themes"), visible: session => Boolean(session.can_manage_themes),
+    render: context => <ThemesScreen context={context}/>,
+  }, {
+    // An exact path wins over the themes prefix.
+    id: "theme-design", path: designPath, title: deskMessage(themesMessages, "Site design"), visible: session => Boolean(session.can_manage_themes),
+    render: context => <SiteDesignScreen context={context}/>,
   }],
-  menu: [{section: "appearance", screen: "themes", order: 10}],
+  menu: [
+    {section: "appearance", screen: "themes", order: 10},
+    {section: "appearance", screen: "theme-design", order: 15},
+  ],
 });
