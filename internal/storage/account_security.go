@@ -150,7 +150,10 @@ func (s *Store) UnlinkUserFederatedIdentity(ctx context.Context, siteID, userID 
 		} else if count == 0 {
 			return ErrConflict
 		}
-		return s.revokeAfterFactorChange(ctx, tx, siteID, userID)
+		if err = s.revokeAfterFactorChange(ctx, tx, siteID, userID); err != nil {
+			return err
+		}
+		return s.writeAccountAudit(ctx, tx, siteID, userID, AuditFederationUnlinked, userID, "", nil)
 	})
 }
 
@@ -171,5 +174,136 @@ func (s *Store) DisableUserTOTPWithCode(ctx context.Context, siteID, userID uuid
 			return err
 		}
 		return s.revokeAfterFactorChange(ctx, tx, siteID, userID)
+	})
+}
+
+// ErrStaleCredential means the credential an operator confirmed changed before the write.
+var ErrStaleCredential = errors.New("the confirmed credential changed")
+
+// ErrIdentityTaken means the provider identity is already linked to another account.
+var ErrIdentityTaken = errors.New("provider identity is linked to another account")
+
+// ResetManagedUserTOTP removes another account's authenticator for a current
+// site-wide operator who confirmed their own password (at actorVersion) and a
+// fresh code from their own authenticator (actorCounter, newer than the last
+// code they used). The account's sessions end, a notice is queued to its
+// recovery mailbox when it has one, and the change is audited, all in one
+// transaction. It reports whether a notice was queued.
+func (s *Store) ResetManagedUserTOTP(ctx context.Context, siteID, actorID uuid.UUID, actorVersion, actorCounter int64, userID uuid.UUID, makeNotice func(email string) (MailIntent, error)) (bool, error) {
+	if siteID == uuid.Nil || actorID == uuid.Nil || userID == uuid.Nil || actorID == userID || actorVersion < 1 || actorCounter < 0 {
+		return false, ErrInvalid
+	}
+	var notified bool
+	err := s.runWrite(ctx, func(tx *sql.Tx) error {
+		notified = false
+		if err := s.lockManagedAccess(ctx, tx, siteID, actorID); err != nil {
+			return err
+		}
+		// The operator's own factor: same credential, and a code not used before.
+		if err := s.lockUserTOTPVersion(ctx, tx, siteID, actorID, actorVersion); errors.Is(err, ErrNotFound) {
+			return ErrStaleCredential
+		} else if err != nil {
+			return err
+		}
+		result, err := tx.ExecContext(ctx, s.bind(`UPDATE site_user_totp SET last_counter=?
+			WHERE site_id=? AND user_id=? AND last_counter<?`), actorCounter, s.id(siteID), s.id(actorID), actorCounter)
+		if err := requireTOTPWrite(result, err); errors.Is(err, ErrNotFound) {
+			return ErrStaleCredential
+		} else if err != nil {
+			return err
+		}
+		if _, err = s.lockSessionAccount(ctx, tx, siteID, userID); err != nil {
+			return err
+		}
+		site, user := s.id(siteID), s.id(userID)
+		result, err = tx.ExecContext(ctx, s.bind(`DELETE FROM site_user_totp WHERE site_id=? AND user_id=?`), site, user)
+		if err := requireTOTPWrite(result, err); errors.Is(err, ErrNotFound) {
+			return ErrConflict
+		} else if err != nil {
+			return err
+		}
+		if err = s.revokeAfterFactorChange(ctx, tx, siteID, userID); err != nil {
+			return err
+		}
+		var email string
+		err = tx.QueryRowContext(ctx, s.bind(`SELECT email FROM site_user_recovery WHERE site_id=? AND user_id=?`), site, user).Scan(&email)
+		switch {
+		case errors.Is(err, sql.ErrNoRows):
+		case err != nil:
+			return err
+		case makeNotice != nil:
+			intent, err := makeNotice(email)
+			if err != nil {
+				return err
+			}
+			if intent.SiteID != siteID || intent.To != email {
+				return ErrInvalid
+			}
+			if _, err = s.enqueueMailTx(ctx, tx, intent); err != nil {
+				return err
+			}
+			notified = true
+		}
+		return s.writeAccountAudit(ctx, tx, siteID, actorID, AuditAuthenticatorReset, userID, "", AuthenticatorResetDetails{Notified: notified})
+	})
+	if err != nil {
+		return false, err
+	}
+	return notified, nil
+}
+
+// LinkHolderFederatedIdentity binds a verified provider identity to the account
+// whose holder started the link from the desk after checking their password.
+// The write happens only while the account still has the verified credential
+// version and the session that started the link is still live, so it completes
+// for that account alone. The account must have no link yet, and the identity
+// must not belong to another account. Like every change to how the account
+// signs in, it ends all the account's sessions.
+func (s *Store) LinkHolderFederatedIdentity(ctx context.Context, siteID, userID uuid.UUID, version int64, session [sha256.Size]byte, issuer, subject string) error {
+	digest, err := federatedIdentityDigest(siteID, issuer, subject)
+	if err != nil || userID == uuid.Nil || version < 1 || session == ([sha256.Size]byte{}) {
+		return ErrInvalid
+	}
+	return s.runWrite(ctx, func(tx *sql.Tx) error {
+		current, err := s.lockSessionAccount(ctx, tx, siteID, userID)
+		if err != nil {
+			return err
+		}
+		if current != version {
+			return ErrNotFound
+		}
+		site, user := s.id(siteID), s.id(userID)
+		var live bool
+		if err = tx.QueryRowContext(ctx, s.bind(`SELECT EXISTS (SELECT 1 FROM user_sessions
+			WHERE site_id=? AND user_id=? AND token_digest=? AND credential_version=? AND expires_at>?)`),
+			site, user, session[:], version, s.now().UTC()).Scan(&live); err != nil {
+			return err
+		}
+		if !live {
+			return ErrNotFound
+		}
+		var owner uuid.UUID
+		err = tx.QueryRowContext(ctx, s.bind(`SELECT user_id FROM federated_identities WHERE site_id=? AND (user_id=? OR identity_digest=?)
+			ORDER BY CASE WHEN user_id=? THEN 0 ELSE 1 END LIMIT 1`), site, user, digest[:], user).Scan(&owner)
+		switch {
+		case err == nil && owner == userID:
+			return ErrConflict
+		case err == nil:
+			return ErrIdentityTaken
+		case !errors.Is(err, sql.ErrNoRows):
+			return err
+		}
+		_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO federated_identities (site_id,user_id,identity_digest) VALUES (?,?,?)`),
+			site, user, digest[:])
+		if uniqueViolation(err) {
+			return ErrIdentityTaken
+		}
+		if err != nil {
+			return err
+		}
+		if err = s.revokeAfterFactorChange(ctx, tx, siteID, userID); err != nil {
+			return err
+		}
+		return s.writeAccountAudit(ctx, tx, siteID, userID, AuditFederationLinked, userID, "", nil)
 	})
 }

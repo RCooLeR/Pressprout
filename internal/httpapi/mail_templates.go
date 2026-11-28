@@ -230,6 +230,13 @@ func (a *API) sampleValues(n templates.Notification) map[string]string {
 	if _, ok := values["expires_minutes"]; ok {
 		values["expires_minutes"] = strconv.Itoa(storage.PasswordResetMinutes)
 	}
+	if _, ok := values["confirm_link"]; ok && a.origin != nil && a.origin.Host != "" {
+		link := url.URL{Scheme: a.origin.Scheme, Host: a.origin.Host, Path: "/admin/", Fragment: "confirm-recovery-email=sample-link-for-preview"}
+		values["confirm_link"] = link.String()
+	}
+	if _, ok := values["expires_hours"]; ok {
+		values["expires_hours"] = strconv.Itoa(storage.RecoveryEmailConfirmationHours)
+	}
 	return values
 }
 

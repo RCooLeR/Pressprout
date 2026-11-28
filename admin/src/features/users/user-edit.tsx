@@ -7,17 +7,20 @@ import {useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import {deskHref} from "../../desk/router";
 import {UserFields} from "../../site-options";
+import {AccountActivity} from "./account-activity";
 import {accessLost, readUser, saveGrant} from "./api";
 import type {Grant, ManagedUser} from "./api";
 import {GrantFields} from "./grant-fields";
 import {GrantHistory} from "./grant-history";
+import {identityMessages} from "./identity-messages";
 import {grantBody, grantProblem, sameGrant} from "./roles-model";
 import type {GrantProblem} from "./roles-model";
 import {StatusBadge} from "./ui/status-badge";
+import {UserAuthenticatorReset} from "./user-authenticator-reset";
 import {useCustomRoles, useRoleLabel} from "./use-roles";
 import {usersMessages} from "./users-messages";
 
-type Outcome = "" | "saved" | "reloaded" | "conflict" | "last-admin" | "invalid";
+type Outcome = "" | "saved" | "reloaded" | "conflict" | "last-admin" | "invalid" | "reset-notified" | "reset-quiet";
 
 // Edit user: the account's grant (role, language, article), its sign-in factors, the site's
 // private profile fields and the grant history. A grant saved over a newer one is refused and
@@ -27,8 +30,10 @@ export function UserEdit({id, session, added, onDirty, onBusy, close}: {
   onDirty: (dirty: boolean) => void; onBusy: (busy: boolean) => void; close: (message?: string) => void;
 }) {
   const t = useMessages(usersMessages);
+  const ti = useMessages(identityMessages);
   const labels = useAdminPatternLabels();
   const [user, setUser] = useState<ManagedUser>();
+  const [activityRevision, setActivityRevision] = useState(0);
   const [grant, setGrant] = useState<Grant>({role: ""});
   const [readProblem, setReadProblem] = useState("");
   const [missing, setMissing] = useState(false);
@@ -109,7 +114,18 @@ export function UserEdit({id, session, added, onDirty, onBusy, close}: {
       setSaving(false);
     }
   };
-  useEffect(() => { if (outcome === "saved" || outcome === "reloaded") heading.current?.focus(); }, [outcome]);
+  // A reset changes the account's credential version, which is also its grant version: read it again.
+  const afterReset = async (notified: boolean) => {
+    if (!user) return;
+    setOutcome(notified ? "reset-notified" : "reset-quiet");
+    setActivityRevision(previous => previous + 1);
+    try {
+      adopt(await readUser(user.user_id));
+    } catch (error) {
+      if (!deny(error)) setFailure(errorText(error));
+    }
+  };
+  useEffect(() => { if (outcome === "saved" || outcome === "reloaded" || outcome.startsWith("reset-")) heading.current?.focus(); }, [outcome]);
 
   if (missing) return <main className="ps-main ps-users" id="main">
     <ScreenHeader title={t("Edit user")}>
@@ -131,6 +147,10 @@ export function UserEdit({id, session, added, onDirty, onBusy, close}: {
       <form className="ps-users-grant" aria-labelledby="ps-users-grant-heading" onSubmit={event => void save(event)} noValidate>
         <h2 id="ps-users-grant-heading" tabIndex={-1} ref={heading}>{t("Grant")}</h2>
         {outcome === "saved" && <Notice tone="success" inline><p>{t("Grant saved.")}</p></Notice>}
+        {outcome.startsWith("reset-") && <Notice tone="success" inline>
+          <p>{ti("Authenticator turned off for {username}. All their sessions ended.", {username: user.username})}</p>
+          <p>{outcome === "reset-notified" ? ti("A notice went to their recovery address.") : ti("They have no recovery address: tell them yourself.")}</p>
+        </Notice>}
         {outcome === "reloaded" && <Notice tone="info" inline><p>{t("Current grant loaded. Review it before making changes.")}</p></Notice>}
         {outcome === "conflict" && <Notice tone="error" inline>
           <p>{t("This grant changed since you opened it. Reload the current grant and review it before saving.")}</p>
@@ -146,10 +166,12 @@ export function UserEdit({id, session, added, onDirty, onBusy, close}: {
           <GrantFields grant={grant} onChange={next => { setGrant(next); setProblem(""); }} roles={custom.roles}
             disabled={locked || outcome === "conflict"} problem={problem}/>
           <FormTableRow label={t("Sign-in")}>
-            {() => <span className="ps-users-badges">
-              <StatusBadge on={!!user.authenticator}>{user.authenticator ? t("Authenticator on") : t("No authenticator")}</StatusBadge>
-              <StatusBadge on={!!user.linked_sign_in}>{user.linked_sign_in ? t("Linked sign-in") : t("No linked sign-in")}</StatusBadge>
-            </span>}
+            {() => <div className="ps-users-stack">
+              <span className="ps-users-badges">
+                <StatusBadge on={!!user.authenticator}>{user.authenticator ? t("Authenticator on") : t("No authenticator")}</StatusBadge>
+                <StatusBadge on={!!user.linked_sign_in}>{user.linked_sign_in ? t("Linked sign-in") : t("No linked sign-in")}</StatusBadge>
+              </span>
+            </div>}
           </FormTableRow>
         </FormTable>
         {custom.problem && <p role="alert">{t("Could not load the custom roles.")}{" "}
@@ -159,9 +181,14 @@ export function UserEdit({id, session, added, onDirty, onBusy, close}: {
           <button type="submit" className="ps-primary btn btn-primary" disabled={!dirty || locked || outcome === "conflict"}>{t("Save grant")}</button>
         </FormActions>
       </form>
+      {user.authenticator && !self && <section className="ps-users-section" aria-labelledby="ps-users-reset-heading">
+        <h2 id="ps-users-reset-heading">{t("Two-step sign-in")}</h2>
+        <UserAuthenticatorReset user={user} disabled={locked} onReset={notified => void afterReset(notified)} deny={deny}/>
+      </section>}
       <UserFields userID={user.user_id} username={user.username} disabled={saving}
         onDirty={setFieldsDirty} onBusy={setFieldsBusy} onDenied={deny}/>
       <GrantHistory key={user.user_id} user={user} roleLabel={roleLabel} deny={deny}/>
+      <AccountActivity key={"activity-" + user.user_id} title={ti("Account activity")} filter={{user: user.user_id}} revision={activityRevision} deny={deny}/>
     </>}
   </main>;
 }

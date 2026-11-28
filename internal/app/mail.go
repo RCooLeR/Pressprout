@@ -267,6 +267,9 @@ func cliMailIntent(c *cli.Command, siteID uuid.UUID) (storage.MailIntent, error)
 		if intent.Action == mail.RecoveryAction {
 			return storage.MailIntent{}, errors.New("password recovery mail requires an account recovery request")
 		}
+		if intent.Action == mail.RecoveryEmailAction {
+			return storage.MailIntent{}, errors.New("recovery address confirmation mail requires a request from the account holder")
+		}
 		intent.Body, err = readBoundedTextFile(c.String("body-file"), storage.MaxMailBodyBytes)
 		if err != nil {
 			return storage.MailIntent{}, fmt.Errorf("read message body file: %w", err)

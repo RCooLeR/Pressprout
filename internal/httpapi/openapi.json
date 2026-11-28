@@ -4206,6 +4206,92 @@
           }}}}},
           "400":{"$ref":"#/components/responses/Problem"},"401":{"$ref":"#/components/responses/Problem"},"403":{"$ref":"#/components/responses/Problem"}
         }
+      },
+      "post": {
+        "operationId":"createManagedUserRole",
+        "summary":"Define a custom role",
+        "description":"Requires an unrestricted site administrator. Built-in roles cannot be redefined, and a custom role cannot carry site.operate, so the Administrator role always manages users. Recorded in the account activity.",
+        "parameters":[{"$ref":"#/components/parameters/origin"}],
+        "requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"required":["id","label","capabilities"],"properties":{
+          "id":{"type":"string","pattern":"^custom:[a-z][a-z0-9-]{0,39}$"},
+          "label":{"type":"string","minLength":1,"maxLength":128},
+          "capabilities":{"$ref":"#/components/schemas/CustomRoleCapabilities"}
+        }}}}},
+        "responses":{
+          "201":{"description":"The new role at version 1.","headers":{"ETag":{"schema":{"type":"string"}},"Location":{"schema":{"type":"string"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/CustomRole"}}}},
+          "400":{"$ref":"#/components/responses/Problem"},"401":{"$ref":"#/components/responses/Problem"},"403":{"$ref":"#/components/responses/Problem"},
+          "409":{"description":"Another role uses this ID (urn:pressprout:problem:role-exists).","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
+          "422":{"description":"A built-in role ID (built-in-role), a malformed ID (role-id), or an invalid label or capability set (invalid).","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}
+        }
+      }
+    },
+    "/roles/{role}": {
+      "parameters":[{"name":"role","in":"path","required":true,"schema":{"type":"string","pattern":"^custom:[a-z][a-z0-9-]{0,39}$"},"description":"Custom role ID."}],
+      "put":{
+        "operationId":"updateManagedUserRole",
+        "summary":"Change a custom role's label and capabilities",
+        "description":"Requires an unrestricted site administrator and the current version. A capability change ends the sessions of every account holding the role and clears their outstanding password reset links in the same transaction; signed_out counts those accounts. A label-only change keeps them signed in. Recorded in the account activity.",
+        "parameters":[{"$ref":"#/components/parameters/ifMatch"},{"$ref":"#/components/parameters/origin"}],
+        "requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"required":["label","capabilities"],"properties":{
+          "label":{"type":"string","minLength":1,"maxLength":128},"capabilities":{"$ref":"#/components/schemas/CustomRoleCapabilities"}
+        }}}}},
+        "responses":{
+          "200":{"description":"The role at its new version.","headers":{"ETag":{"schema":{"type":"string"}}},"content":{"application/json":{"schema":{"allOf":[{"$ref":"#/components/schemas/CustomRole"},{"type":"object","required":["signed_out"],"properties":{"signed_out":{"type":"integer","format":"int64","minimum":0}}}]}}}},
+          "401":{"$ref":"#/components/responses/Problem"},"403":{"$ref":"#/components/responses/Problem"},"404":{"$ref":"#/components/responses/Problem"},
+          "412":{"description":"The role changed since it was read (urn:pressprout:problem:stale).","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
+          "422":{"description":"A built-in role (built-in-role) or an invalid label or capability set (invalid).","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
+          "428":{"$ref":"#/components/responses/Problem"}
+        }
+      },
+      "delete":{
+        "operationId":"deleteManagedUserRole",
+        "summary":"Delete a custom role that no account holds",
+        "description":"Requires an unrestricted site administrator and the current version. Recorded in the account activity. Field edit-role lists keep the ID; it grants nothing while the role does not exist.",
+        "parameters":[{"$ref":"#/components/parameters/ifMatch"},{"$ref":"#/components/parameters/origin"}],
+        "responses":{
+          "204":{"description":"Role deleted."},
+          "401":{"$ref":"#/components/responses/Problem"},"403":{"$ref":"#/components/responses/Problem"},"404":{"$ref":"#/components/responses/Problem"},
+          "409":{"description":"Accounts still hold the role (urn:pressprout:problem:role-in-use).","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
+          "412":{"description":"The role changed since it was read (urn:pressprout:problem:stale).","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
+          "422":{"$ref":"#/components/responses/Problem"},"428":{"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/users/activity": {
+      "get": {
+        "operationId":"listAccountActivity",
+        "summary":"Read the account audit: custom role changes and changes to how accounts sign in or recover access",
+        "description":"Requires an unrestricted site administrator. Newest first. Entries never contain a password, code, token, provider identity or mail address. Actions: role.created, role.updated, role.deleted, account.authenticator_reset, account.federation_linked, account.federation_unlinked, account.recovery_email_requested, account.recovery_email_confirmed, account.recovery_email_removed. Grant changes have their own history per account.",
+        "parameters":[{"$ref":"#/components/parameters/limit"},
+          {"name":"user","in":"query","schema":{"type":"string","format":"uuid"},"description":"Only entries about this account."},
+          {"name":"role","in":"query","schema":{"type":"string"},"description":"Only entries about this custom role; not combined with user."},
+          {"name":"kind","in":"query","schema":{"type":"string","enum":["role","account"]},"description":"Only custom role changes (role) or only changes to an account (account)."},
+          {"name":"before","in":"query","schema":{"type":"string","format":"uuid"},"description":"Exclusive entry ID from the last page."}],
+        "responses":{
+          "200":{"description":"A page of entries.","content":{"application/json":{"schema":{"type":"object","required":["items"],"properties":{
+            "items":{"type":"array","items":{"$ref":"#/components/schemas/AccountActivity"}},"next":{"type":"string"}
+          }}}}},
+          "400":{"$ref":"#/components/responses/Problem"},"401":{"$ref":"#/components/responses/Problem"},"403":{"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/users/{id}/authenticator": {
+      "parameters":[{"$ref":"#/components/parameters/managedUserID"}],
+      "delete":{
+        "operationId":"resetManagedUserAuthenticator",
+        "summary":"Turn off another account's authenticator",
+        "description":"Requires an unrestricted site administrator who has an authenticator of their own and confirms their password and a fresh code from it (the code is spent). The account's sessions end and its outstanding password reset link stops working. If it has a recovery address, the account.authenticator_reset notice is queued to it in the operator's desk language. Recorded in the account activity.",
+        "parameters":[{"$ref":"#/components/parameters/origin"}],
+        "requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","required":["password","code"],"additionalProperties":false,"properties":{"password":{"type":"string","writeOnly":true},"code":{"type":"string","pattern":"^[0-9]{6}$"}}}}}},
+        "responses":{
+          "200":{"description":"Authenticator removed.","content":{"application/json":{"schema":{"type":"object","required":["notified"],"properties":{"notified":{"type":"boolean","description":"Whether a notice was queued to the account's recovery address."}}}}}},
+          "403":{"description":"Not an operator (forbidden), or the operator's password or code is not correct (password-check).","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
+          "404":{"$ref":"#/components/responses/Problem"},
+          "409":{"description":"The account has no authenticator (not-enrolled), or the operator has none to confirm with (operator-authenticator).","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
+          "422":{"description":"The operator's own account (urn:pressprout:problem:own-account).","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
+          "429":{"$ref":"#/components/responses/Problem"},
+          "503":{"description":"The authenticator key is not configured on this server.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}
+        }
       }
     },
     "/users/{id}/grant": {
@@ -4232,7 +4318,7 @@
         "summary":"Read changes made through managed grant updates for one site account",
         "parameters":[{"$ref":"#/components/parameters/limit"},{"name":"before","in":"query","schema":{"type":"integer","format":"int64","minimum":1},"description":"Exclusive credential version from the last page."}],
         "responses":{
-          "200":{"description":"Newest changes first. Existing accounts start with an empty managed history.","content":{"application/json":{"schema":{"type":"object","required":["items"],"properties":{
+          "200":{"description":"Newest changes first. An account added through POST /users starts with entry 1, its first grant, whose before grant has an empty role. Accounts added otherwise start with an empty managed history.","content":{"application/json":{"schema":{"type":"object","required":["items"],"properties":{
             "items":{"type":"array","items":{"$ref":"#/components/schemas/ManagedGrantChange"}},"next":{"type":"string"}
           }}}}},
           "400":{"$ref":"#/components/responses/Problem"},"401":{"$ref":"#/components/responses/Problem"},"403":{"$ref":"#/components/responses/Problem"},"404":{"$ref":"#/components/responses/Problem"}
@@ -4273,6 +4359,21 @@
           "204":{"description":"Password changed, prior sessions revoked and confirmation mail queued. Sign in with the new password."},
           "400":{"description":"Malformed request or invalid, expired or spent reset link."},"403":{"$ref":"#/components/responses/Problem"},
           "404":{"description":"Recovery is disabled."},"422":{"description":"The replacement password does not meet the account password policy."},
+          "429":{"description":"Request limit reached.","headers":{"Retry-After":{"schema":{"type":"integer","minimum":1}}}}}
+      }
+    },
+    "/account-recovery/email/confirm": {
+      "post": {
+        "operationId":"confirmAccountRecoveryEmail",
+        "summary":"Confirm a recovery address with the link mailed to it",
+        "description":"Needs no session: the link proves control of the mailbox and the account holder's password was checked when it was sent. The desk takes the token from the #confirm-recovery-email= fragment. The address becomes the account's recovery address and an outstanding password reset link stops working. Forty attempts per client address in fifteen minutes.",
+        "security":[],
+        "parameters":[{"$ref":"#/components/parameters/origin"}],
+        "requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"required":["token"],"properties":{"token":{"type":"string","writeOnly":true}}}}}},
+        "responses":{
+          "204":{"description":"Recovery address confirmed."},
+          "400":{"description":"Invalid, expired, replaced or spent link (urn:pressprout:problem:recovery-link).","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
+          "404":{"description":"Recovery is disabled."},
           "429":{"description":"Request limit reached.","headers":{"Retry-After":{"schema":{"type":"integer","minimum":1}}}}}
       }
     },
@@ -4407,13 +4508,82 @@
       "delete": {
         "operationId": "unlinkAccountFederation",
         "summary": "Remove the current account's provider link",
-        "description": "Checks the current password and ends every session of the account. A site operator links identities with the CLI.",
+        "description": "Checks the current password and ends every session of the account. The holder links an identity again with POST /session/federation/link; a site operator can also link one with the CLI.",
         "parameters": [{"$ref":"#/components/parameters/origin"}],
         "requestBody": {"required": true, "content": {"application/json": {"schema": {"type":"object","required":["password"],"additionalProperties":false,"properties":{"password":{"type":"string"}}}}}},
         "responses": {
           "204":{"description":"Link removed; the session cookie is cleared."},
           "403":{"description":"The password is not correct (urn:pressprout:problem:password-check).","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
           "409":{"description":"The account has no provider link (urn:pressprout:problem:not-enrolled).","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
+          "429":{"$ref":"#/components/responses/Problem"},
+          "default":{"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/session/federation/link": {
+      "post": {
+        "operationId": "startAccountFederationLink",
+        "summary": "Start linking an organization or social identity to the current account",
+        "description": "Checks the current password against the sign-in attempt budget, then starts an OpenID Connect request whose attempt pins this account, its credential version and this session. It expires with other sign-in attempts after five minutes. The browser opens authorization_url; the provider returns to /api/v1/federation/callback. A verified identity is linked only while the account keeps that credential version and this session is live, and only if no other account holds the identity. Success ends every session of the account and redirects to /admin/?signin=linked; a failure redirects to /admin/profile?link=failed, or ?link=taken when another account holds the identity.",
+        "parameters": [{"$ref":"#/components/parameters/origin"}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"type":"object","required":["password"],"additionalProperties":false,"properties":{
+          "password":{"type":"string","writeOnly":true},
+          "provider":{"type":"string","enum":["google","apple","facebook","github"],"description":"A configured social provider; omit for the organization's own sign-in."}
+        }}}}},
+        "responses": {
+          "200":{"description":"Open this address in the browser. A short-lived attempt cookie is set.","content":{"application/json":{"schema":{"type":"object","required":["authorization_url"],"properties":{"authorization_url":{"type":"string","format":"uri"}}}}}},
+          "400":{"description":"The social provider is not offered on this site (urn:pressprout:problem:provider-unavailable).","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
+          "403":{"description":"The password is not correct (urn:pressprout:problem:password-check). The session stays valid.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
+          "404":{"description":"Shared sign-in is not configured (urn:pressprout:problem:federation-disabled).","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
+          "409":{"description":"The account already has a provider link (urn:pressprout:problem:already-linked).","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
+          "429":{"$ref":"#/components/responses/Problem"},
+          "default":{"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/session/recovery-email": {
+      "get": {
+        "operationId": "getAccountRecoveryEmail",
+        "summary": "Read the current account's recovery address",
+        "responses": {
+          "200":{"description":"The confirmed address and a pending one that still waits for confirmation.","content":{"application/json":{"schema":{"type":"object","required":["available"],"properties":{
+            "available":{"type":"boolean","description":"Whether this server can mail recovery links."},
+            "email":{"type":"string","format":"email"},
+            "pending":{"type":"object","required":["email","expires_at"],"properties":{"email":{"type":"string","format":"email"},"expires_at":{"type":"string","format":"date-time"}}}
+          }}}}},
+          "default":{"$ref":"#/components/responses/Problem"}
+        }
+      },
+      "put": {
+        "operationId": "requestAccountRecoveryEmail",
+        "summary": "Add or change the current account's recovery address",
+        "description": "Checks the current password, then mails a single-use confirmation link to the new address. The address is used only after the link is opened within 24 hours. A newer request, a password, authenticator, link or grant change cancels a pending address. Accept-Language selects English, Ukrainian or Polish for the mail. At most five requests per account in fifteen minutes.",
+        "parameters": [{"$ref":"#/components/parameters/origin"}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"type":"object","required":["password","email"],"additionalProperties":false,"properties":{
+          "password":{"type":"string","writeOnly":true},"email":{"type":"string","format":"email"}
+        }}}}},
+        "responses": {
+          "202":{"description":"Confirmation mail queued.","content":{"application/json":{"schema":{"type":"object","required":["pending"],"properties":{
+            "pending":{"type":"object","required":["email","expires_at"],"properties":{"email":{"type":"string","format":"email"},"expires_at":{"type":"string","format":"date-time"}}}
+          }}}}},
+          "403":{"description":"The password is not correct (urn:pressprout:problem:password-check).","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
+          "404":{"description":"Account recovery mail is not configured (urn:pressprout:problem:recovery-disabled).","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
+          "409":{"description":"The address is already the confirmed recovery address (urn:pressprout:problem:unchanged).","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
+          "422":{"description":"Not a usable mail address (urn:pressprout:problem:email).","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
+          "429":{"$ref":"#/components/responses/Problem"},
+          "default":{"$ref":"#/components/responses/Problem"}
+        }
+      },
+      "delete": {
+        "operationId": "removeAccountRecoveryEmail",
+        "summary": "Remove the current account's recovery address",
+        "description": "Checks the current password and removes the confirmed and any pending address. An outstanding password reset link stops working.",
+        "parameters": [{"$ref":"#/components/parameters/origin"}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"type":"object","required":["password"],"additionalProperties":false,"properties":{"password":{"type":"string","writeOnly":true}}}}}},
+        "responses": {
+          "204":{"description":"Recovery address removed."},
+          "403":{"description":"The password is not correct (urn:pressprout:problem:password-check).","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
+          "409":{"description":"The account has no recovery address (urn:pressprout:problem:not-enrolled).","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
           "429":{"$ref":"#/components/responses/Problem"},
           "default":{"$ref":"#/components/responses/Problem"}
         }
@@ -5905,6 +6075,29 @@
           "version":{"type":"integer","format":"int64","minimum":1},"actor_id":{"type":"string","format":"uuid"},
           "changed_at":{"type":"string","format":"date-time"},
           "before":{"$ref":"#/components/schemas/ManagedUserGrant"},"after":{"$ref":"#/components/schemas/ManagedUserGrant"}
+        }
+      },
+      "CustomRoleCapabilities":{
+        "type":"array","uniqueItems":true,
+        "description":"Read drafts (content.read_draft) is required when any other capability is present. site.operate is never a custom capability.",
+        "items":{"type":"string","enum":["content.read_draft","content.edit","content.preview","content.publish","discussion.moderate","site.manage_themes","forms.review"]}
+      },
+      "CustomRole":{
+        "type":"object","required":["id","label","capabilities","version"],"properties":{
+          "id":{"type":"string"},"label":{"type":"string"},"capabilities":{"type":"array","items":{"type":"string"}},
+          "version":{"type":"integer","format":"int64","minimum":1}
+        }
+      },
+      "AccountActivity":{
+        "type":"object","required":["id","action","details","created_at"],"properties":{
+          "id":{"type":"string","format":"uuid"},
+          "action":{"type":"string"},
+          "actor_id":{"type":"string","format":"uuid","description":"Absent for a trusted local operator command."},
+          "actor_username":{"type":"string","description":"Absent once the actor's account is erased."},
+          "user_id":{"type":"string","format":"uuid"},"username":{"type":"string"},
+          "role_id":{"type":"string"},
+          "details":{"type":"object","description":"For roles: label, capabilities and, on updates, previous_label, previous_capabilities and signed_out. For an authenticator reset: notified."},
+          "created_at":{"type":"string","format":"date-time"}
         }
       },
       "ImageJob": {

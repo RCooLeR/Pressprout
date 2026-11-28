@@ -3,7 +3,7 @@ import type {FormEvent} from "react";
 import {createRoot} from "react-dom/client";
 import {api, APIError, errorText} from "./api";
 import type {Session} from "./api";
-import {RecoveryRequest, ResetPassword, takeResetLink, useRecoveryEnabled} from "./account-recovery";
+import {ConfirmRecoveryEmail, RecoveryRequest, ResetPassword, takeRecoveryEmailLink, takeResetLink, useRecoveryEnabled} from "./account-recovery";
 import {accountMessages, isAccountMessage} from "./account-messages";
 import {DeskLanguageProvider, DeskLanguageSelect, useDeskLanguage, useMessages} from "./desk-language";
 import {Brand} from "./desk-brand";
@@ -141,8 +141,9 @@ function Login({start, initialError, notice, recoveryEnabled, allowPassive}: {
   </main>;
 }
 
-function App({initialResetLink, initialProblem, localSignIn}: {
-  initialResetLink: ReturnType<typeof takeResetLink>; initialProblem: string; localSignIn: boolean;
+function App({initialResetLink, initialConfirmLink, initialProblem, initialNotice, localSignIn}: {
+  initialResetLink: ReturnType<typeof takeResetLink>; initialConfirmLink: ReturnType<typeof takeRecoveryEmailLink>;
+  initialProblem: string; initialNotice: string; localSignIn: boolean;
 }) {
   const t = useMessages(accountMessages);
   const [session, setSession] = useState<Session | null>();
@@ -150,11 +151,20 @@ function App({initialResetLink, initialProblem, localSignIn}: {
   const [workspace, setWorkspace] = useState<typeof import("./workspace") | null>();
   const [reset, setReset] = useState({link: initialResetLink, revision: 0});
   const {link: resetLink, revision: resetRevision} = reset;
-  const [notice, setNotice] = useState("");
-  const [allowPassive, setAllowPassive] = useState(!localSignIn && !initialResetLink);
+  const [notice, setNotice] = useState(initialNotice);
+  const [confirm, setConfirm] = useState({link: initialConfirmLink, revision: 0});
+  const confirmLink = confirm.link;
+  const [allowPassive, setAllowPassive] = useState(!localSignIn && !initialResetLink && !initialConfirmLink);
   const recoveryEnabled = useRecoveryEnabled(session === null && !resetLink);
   useEffect(() => {
     const openResetLink = () => {
+      const confirmation = takeRecoveryEmailLink();
+      if (confirmation) {
+        reservePassiveSignIn();
+        setAllowPassive(false);
+        setConfirm(previous => ({link: confirmation, revision: previous.revision + 1}));
+        return;
+      }
       const link = takeResetLink();
       if (!link) return;
       setSession(undefined);
@@ -191,6 +201,10 @@ function App({initialResetLink, initialProblem, localSignIn}: {
     });
     return () => { active = false; };
   }, [showWorkspace, workspace]);
+  if (confirmLink) return <main className="ps-login">
+    {brand}
+    <ConfirmRecoveryEmail key={confirm.revision} link={confirmLink} close={() => setConfirm(previous => ({...previous, link: null}))} />
+  </main>;
   if (resetLink) return <main className="ps-login">
     {brand}
     <ResetPassword key={resetRevision} link={resetLink} close={() => setReset({...reset, link: null})} complete={() => {
@@ -226,13 +240,16 @@ const root = document.getElementById("pressprout-admin");
 if (root) {
   const url = new URL(window.location.href);
   const failed = url.searchParams.get("signin") === "failed";
-  const localSignIn = failed || url.searchParams.get("signin") === "local";
-  const initialResetLink = takeResetLink();
-  if (initialResetLink || localSignIn) reservePassiveSignIn();
+  const linked = url.searchParams.get("signin") === "linked";
+  const localSignIn = failed || linked || url.searchParams.get("signin") === "local";
+  const initialConfirmLink = takeRecoveryEmailLink();
+  const initialResetLink = initialConfirmLink ? null : takeResetLink();
+  if (initialResetLink || initialConfirmLink || localSignIn) reservePassiveSignIn();
   if (localSignIn) {
     url.searchParams.delete("signin");
     window.history.replaceState(window.history.state, "", url.pathname + url.search + window.location.hash);
   }
-  createRoot(root).render(<DeskLanguageProvider><DeskThemeProvider><App initialResetLink={initialResetLink} localSignIn={localSignIn}
+  createRoot(root).render(<DeskLanguageProvider><DeskThemeProvider><App initialResetLink={initialResetLink} initialConfirmLink={initialConfirmLink} localSignIn={localSignIn}
+    initialNotice={linked ? "Linked sign-in added. Sign in again with your password or your organization." : ""}
     initialProblem={failed ? "Shared sign-in could not be completed. Try again or contact the site operator." : ""} /></DeskThemeProvider></DeskLanguageProvider>);
 }
