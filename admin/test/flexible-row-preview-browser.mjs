@@ -130,7 +130,10 @@ test("the desk previews a saved public flexible row and revokes its session link
     assert.deepEqual(article.body.field_row_blocks,[placed.id]);
     await newRow.getByRole("button",{name:"Remove row",exact:true}).click();
     await editor.getByText("The referenced row is unavailable. Choose another row or remove this block.",{exact:true}).waitFor();
-    await editor.locator(".ps-block").filter({has:target}).getByRole("button",{name:"Remove",exact:true}).click();
+    const rowBlock = editor.locator(".ps-block").filter({has:target});
+    await rowBlock.focus();
+    await rowBlock.getByRole("button",{name:"Options",exact:true}).click();
+    await editor.getByRole("menuitem",{name:"Remove block",exact:true}).click();
     const saveRemoval = editor.waitForResponse(response=>response.url().endsWith(endpoint) && response.request().method()==="PUT");
     await editor.getByRole("button",{name:"Save draft",exact:true}).click();
     await saveRemoval;

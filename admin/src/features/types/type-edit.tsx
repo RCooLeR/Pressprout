@@ -43,6 +43,7 @@ export function cleanSettings(settings: TypeSettings): TypeSettings {
   if (settings.hide_from_menu) clean.hide_from_menu = true;
   if (settings.menu_position) clean.menu_position = settings.menu_position;
   if (settings.supports) clean.supports = typeSupports.filter(box => settings.supports!.includes(box));
+  if (settings.editor === "block") clean.editor = "block";
   return clean;
 }
 
@@ -164,6 +165,13 @@ export function TypeEdit({id, context}: {id: string; context: DeskScreenContext}
                   const next = event.target.checked ? [...current, box] : current.filter(other => other !== box);
                   set({supports: next.length === typeSupports.length ? undefined : next});
                 }}/>{t(supportLabels[box])}</label>)}</div>}
+            </FormTableRow>
+            <FormTableRow label={t("Editor")} description={t("Articles of this type open in this editor. Authors can switch an article to the other editor when its content allows it.")}>
+              {control => <select {...control} className="form-select ps-types-short" value={draft.editor ?? "classic"}
+                onChange={event => set({editor: event.target.value === "block" ? "block" : undefined})}>
+                <option value="classic">{t("Classic editor")}</option>
+                <option value="block">{t("Block editor")}</option>
+              </select>}
             </FormTableRow>
           </FormTable>
         </section>

@@ -11,7 +11,7 @@ import (
 
 func TestValidateTypeSettings(t *testing.T) {
 	valid := TypeSettings{PluralLabel: "Books", MenuLabel: "Library", AllItemsLabel: "All books", AddNewLabel: "Add new book",
-		Description: "Reviews\nand reading lists", MenuPosition: 99, MenuIcon: "types", Supports: []string{"editor", "tags"}}
+		Description: "Reviews\nand reading lists", MenuPosition: 99, MenuIcon: "types", Supports: []string{"editor", "tags"}, Editor: "block"}
 	if err := ValidateTypeSettings(valid); err != nil {
 		t.Fatal(err)
 	}
@@ -30,6 +30,7 @@ func TestValidateTypeSettings(t *testing.T) {
 		"icon":              {MenuIcon: "Types"},
 		"unknown box":       {Supports: []string{"excerpt"}},
 		"repeated box":      {Supports: []string{"seo", "seo"}},
+		"unknown editor":    {Editor: "gutenberg"},
 		"invalid text":      {PluralLabel: "Bo\x00oks"},
 	} {
 		if err := ValidateTypeSettings(settings); !errors.Is(err, ErrInvalid) {
@@ -62,7 +63,7 @@ func TestTypeSettingsContract(t *testing.T) {
 	}
 
 	settings := TypeSettings{PluralLabel: "Books", MenuLabel: "Library", AllItemsLabel: "All books", AddNewLabel: "Add new book",
-		Description: "Reviews and reading lists.\nEach book has an ISBN.", MenuPosition: 8, MenuIcon: "types", Supports: []string{"editor", "tags"}}
+		Description: "Reviews and reading lists.\nEach book has an ISBN.", MenuPosition: 8, MenuIcon: "types", Supports: []string{"editor", "tags"}, Editor: "block"}
 	saved, err := s.SaveTypeSettings(ctx, site, book.TypeID, 0, settings)
 	if err != nil || saved.Version != 1 {
 		t.Fatalf("first save: %+v %v", saved, err)

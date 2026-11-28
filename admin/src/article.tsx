@@ -7,6 +7,7 @@ import type {ArticleRemovalNotice} from "./workspace-messages";
 import {api, APIError, errorText, parseJSON, writeJSON} from "./api";
 import type {Article, ArticleLayout, ContentType, Session, TypeSchema} from "./api";
 import {BlocksEditor, blockEditorProblem, emptyBody, newID, savedOpaqueBlocks} from "./blocks";
+import type {BlockCanvasState} from "./blocks";
 import {Scheduling} from "./scheduling";
 import {Redirects} from "./redirects";
 import type {RedirectChange} from "./redirects";
@@ -47,6 +48,8 @@ import type {ApprovedArtwork} from "./external-editorial";
 import {useAdminPatternLabels} from "./desk/admin-pattern-labels";
 import {EditorScreenOptions, revealInBox, useEditorBoxes} from "./features/editor/editor-boxes";
 import {editorMessages} from "./features/editor/editor-messages";
+import {editorMode} from "./features/editor/blocks/editor-mode";
+import {EditorSidebar} from "./features/editor/blocks/editor-sidebar";
 import {FeaturedImageBox} from "./features/editor/featured-image-box";
 import {fieldGroupBoxID, fieldGroups} from "./features/editor/field-groups";
 import type {FieldGroup} from "./features/editor/field-groups";
@@ -174,12 +177,14 @@ function draftFromArticle(article: Article | null, preferredLocale: string) {
   };
 }
 
-export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDirty, translationSource, translationLocale, onTranslate, onOpen, redirectPath, onFinishRedirect, openReview, openQuality, onBrowse, onNew}: {
+export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDirty, translationSource, translationLocale, initialTypeKey, onTranslate, onOpen, redirectPath, onFinishRedirect, openReview, openQuality, onBrowse, onNew}: {
   initial: Article | null; session: Session; types: ContentType[]; onSaved: (article: Article) => void; onDirty: (dirty: boolean) => void;
   onTrashed: (article: Article, message: ArticleRemovalNotice, eventID?: string) => void;
   translationSource: Article | null; onTranslate: (source: Article, locale?: string) => void; onOpen: (id: string) => void;
   /** The language a new translation starts in, when its tab named one. */
   translationLocale?: string;
+  /** A new draft starts with the type of this key (from /admin/articles/new?type=), else the first type. */
+  initialTypeKey?: string;
   redirectPath: string; onFinishRedirect: () => void; openReview: boolean; openQuality: boolean;
   onBrowse?: () => void; onNew?: () => void;
 }) {
@@ -190,7 +195,8 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   const [newFormID] = useState(newID);
   const [draft, setDraft] = useState(() => draftFromArticle(initial, preferredLocale));
   const [overrideEdits, setOverrideEdits] = useState<Record<string, string>>({});
-  const [typeID, setTypeID] = useState(initial?.type_id ?? translationSource?.type_id ?? types[0]?.type_id ?? "");
+  const defaultTypeID = (initialTypeKey ? types.find(type => type.key === initialTypeKey)?.type_id : undefined) ?? types[0]?.type_id ?? "";
+  const [typeID, setTypeID] = useState(initial?.type_id ?? translationSource?.type_id ?? defaultTypeID);
   const [path, setPath] = useState(initial?.path ?? "");
   const [visibility, setVisibility] = useState(initial?.visibility ?? "public");
   const [conflict, setConflict] = useState<Article | null>(null);
@@ -224,7 +230,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   }, [layoutAttempt]);
   const baseline = useMemo(() => draftFromArticle(article, preferredLocale), [article, preferredLocale]);
   const savedOpaque = useMemo(() => savedOpaqueBlocks(article?.body), [article?.body]);
-  const selectedTypeID = typeID || types[0]?.type_id || "";
+  const selectedTypeID = typeID || defaultTypeID;
   const schemaScope = JSON.stringify([selectedTypeID, session.role, session.locale, session.content_id]);
   const [schemaState, setSchemaState] = useState<{scope: string; schema?: TypeSchema; error?: string}>();
   useEffect(() => {
@@ -276,7 +282,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
     return edits;
   }, [draft, baseline]);
   const dirty = Object.keys(overrideEdits).length > 0 || Object.keys(draftEdits).length > 0 ||
-    (!article && !translationSource && selectedTypeID !== (types[0]?.type_id ?? ""));
+    (!article && !translationSource && selectedTypeID !== defaultTypeID);
   useEffect(() => {
     setPreview(null);
     setPreviewProblem("");
@@ -391,7 +397,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
         .filter(([id, value]) => value !== String(latest && article ? latest.module_overrides?.[id] ?? "" : ""))));
       const retained = Object.entries(edits).some(([key, value]) => base[key as keyof typeof base] !== value) ||
         Object.entries(overrides).some(([key, value]) => value !== String(latest && article ? latest.module_overrides?.[key] ?? "" : "")) ||
-        (!article && !source && copy.typeID !== (types[0]?.type_id ?? ""));
+        (!article && !source && copy.typeID !== defaultTypeID);
       if (retained) recovery.markRecovered(copy);
       else recovery.discard(copy.id);
       setMessage({text: changed ? "Edits recovered. The server version changed. Review your edits before saving." : "Edits recovered. Review them before saving."});
@@ -553,6 +559,15 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   const problemDetail = (detail: string) => Object.hasOwn(articleMessages, detail)
     ? t(detail as ArticleMessage) : <span lang="en">{detail}</span>;
   const boxes = useEditorBoxes();
+  // The block canvas reports whether it shows and its selected block; the sidebar then has
+  // Article and Block tabs, and the canvas renders the block settings into the Block panel.
+  const [canvas, setCanvas] = useState<BlockCanvasState>({active: false, selected: ""});
+  const [inspectorHost, setInspectorHost] = useState<HTMLDivElement | null>(null);
+  const [revealBlock, setRevealBlock] = useState(0);
+  // A type's settings may switch boxes off (absent: every box). The body editor stays on until
+  // the owner decides what a body-less type saves.
+  const supports = type?.settings?.supports;
+  const supported = (box: "featured_image" | "categories" | "tags" | "seo" | "discussion") => !supports || supports.includes(box);
   const labels = useAdminPatternLabels();
   const e = useMessages(editorMessages);
   const tx = useMessages(taxonomyMessages);
@@ -623,11 +638,11 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
       approval={article && reusableSection ? <EnglishPanel><SectionApproval key={`section-approval:${article.content_id}:${article.draft_revision}`}
         article={article} allowed={session.can_publish} blocked={saveBlocked || dirty}/></EnglishPanel> : undefined}/>},
     ...(!article ? [documentBox, languageBox] : []),
-    {id:"categories", title:tx("Categories"), className:"ps-taxonomy-box ps-categories-box", render:() =>
-      <CategoryBox canCreate={session.can_operate} locale={draft.locale} value={draft.termIDs} disabled={termsDisabled} change={value => set("termIDs", value)}/>},
-    {id:"tags", title:tx("Tags"), className:"ps-taxonomy-box ps-tags-box", render:() =>
-      <TagBox canCreate={session.can_operate} locale={draft.locale} value={draft.termIDs} disabled={termsDisabled} change={value => set("termIDs", value)}/>},
-    ...(!reusableSection ? [{id:"featured", title:t("Featured image"), className:"ps-featured-box", render:() => <FeaturedImageBox session={session}
+    ...(supported("categories") ? [{id:"categories", title:tx("Categories"), className:"ps-taxonomy-box ps-categories-box", render:() =>
+      <CategoryBox canCreate={session.can_operate} locale={draft.locale} value={draft.termIDs} disabled={termsDisabled} change={value => set("termIDs", value)}/>}] : []),
+    ...(supported("tags") ? [{id:"tags", title:tx("Tags"), className:"ps-taxonomy-box ps-tags-box", render:() =>
+      <TagBox canCreate={session.can_operate} locale={draft.locale} value={draft.termIDs} disabled={termsDisabled} change={value => set("termIDs", value)}/>}] : []),
+    ...(!reusableSection && supported("featured_image") ? [{id:"featured", title:t("Featured image"), className:"ps-featured-box", render:() => <FeaturedImageBox session={session}
       value={draft.featuredImage} media={typeof featuredSummary === "object" ? featuredSummary.media : undefined}
       loading={!!featuredID && featuredSummary === undefined} failed={featured.failed || featuredSummary === "failed"} onRetry={featured.retry}
       locale={draft.locale} disabled={!session.can_edit || locked} onChange={next => set("featuredImage", next)}/>}] : []),
@@ -641,7 +656,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
         contentID={article?.content_id} revision={article?.draft_revision} dirty={dirty} locked={saveBlocked}
         canListThemes={!!session.can_list_theme_releases}/> : undefined}/>}));
   const advancedBoxes: ColumnBox[] = [
-    ...(seo.available ? [{id:"seo", title:e("SEO"), className:"ps-article-seo", actions:seo.badge, render:() => seo.body}] : []),
+    ...(seo.available && supported("seo") ? [{id:"seo", title:e("SEO"), className:"ps-article-seo", actions:seo.badge, render:() => seo.body}] : []),
     ...(article ? [
       {id:"workflow", title:e("Editorial workflow"), className:"ps-workflow-box", render:() => <div className="ps-editor-workflow">
         <section className="ps-metabox ps-panel"><EnglishPanel>
@@ -657,7 +672,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
           restore={revision => void perform(() => api(`/content/${article.content_id}/revisions/${revision}/restore`, "POST", undefined, article.version),
             "Revision {revision} restored as a new draft.", true, true, String(revision))}/>
       </EnglishPanel>},
-      ...(session.can_moderate_discussion ? [{id:"discussion", title:e("Discussion"), className:"ps-discussion-box", render:() =>
+      ...(session.can_moderate_discussion && supported("discussion") ? [{id:"discussion", title:e("Discussion"), className:"ps-discussion-box", render:() =>
         <EnglishPanel><Discussion articleID={article.content_id}/></EnglishPanel>}] : []),
       {id:"tools", title:t("Article tools"), anchor:"article-tools-box", className:"ps-article-tools", render:() => <div className="ps-article-tools-content">
         <div>
@@ -764,7 +779,10 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
           onSourceDirty={setPendingBodySource} sectionOnly={reusableSection}
           flexibleRows={reusableSection ? undefined : fieldRows} focusFields={schema && fieldAccess.fields.length ? focusFields : undefined}
           post={schema?.definition.namespace === "core" && schema.definition.key === "post"}
-          allowSections={types.some(item => item.key === reusableSectionType)} />
+          allowSections={types.some(item => item.key === reusableSectionType)}
+          defaultEditor={editorMode(type?.settings?.editor)} rememberKey={article?.content_id ?? ""} inspectorHost={inspectorHost}
+          onCanvasState={state => setCanvas(previous => previous.active === state.active && previous.selected === state.selected ? previous : state)}
+          onShowSettings={() => setRevealBlock(count => count + 1)} />
         </div>
 
         {(compose || shareArticle || suggestText || insertText || findImage || generateImage) && <EditorialTools>
@@ -818,7 +836,10 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
       </form>
       </div>
       <div className="ps-document-sidebar">
-        <PostBoxColumn boxes={sideBoxes} state={boxes} labels={labels.postBox} label={e("Article settings")}/>
+        <EditorSidebar blockMode={canvas.active} selected={canvas.selected} reveal={revealBlock} inspectorRef={setInspectorHost}
+          top={<PostBoxColumn boxes={sideBoxes.filter(box => box.id === "publish")} state={boxes} labels={labels.postBox} className="ps-sidebar-publish"/>}>
+          <PostBoxColumn boxes={sideBoxes.filter(box => box.id !== "publish")} state={boxes} labels={labels.postBox} label={e("Article settings")}/>
+        </EditorSidebar>
       </div>
       <div className="ps-editor-supplement">
         {advancedBoxes.length > 0 && <PostBoxColumn boxes={advancedBoxes} state={boxes} labels={labels.postBox} label={e("Boxes under the editor")}

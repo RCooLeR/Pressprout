@@ -1,0 +1,576 @@
+// The block canvas (features/editor/blocks): document tools, blocks as they read with the selected
+// block's toolbar, the inserter, the document overview, the inspector in the edit screen's sidebar,
+// and the classic or block switch. The classic canvas keeps _classic-body.scss.
+.ps-admin .ps-block-editor {
+  container: block-editor / inline-size;
+
+  .visually-hidden:not(:focus):not(:active) { position: absolute; }
+
+  // Classic or block: a two-button segmented switch beside "Edit JSON".
+  .ps-editor-mode {
+    display: inline-flex;
+    border: 1px solid var(--ps-control);
+    border-radius: .4rem;
+    overflow: hidden;
+    button {
+      border: 0;
+      border-radius: 0;
+      padding: .25rem .6rem;
+      background: var(--ps-paper);
+      color: var(--ps-muted);
+      font-size: .75rem;
+      font-weight: 600;
+      & + button { border-inline-start: 1px solid var(--ps-control); }
+      &[aria-pressed=true] { background: var(--ps-soft); color: var(--ps-green-strong); }
+      &[aria-pressed=true]:disabled { opacity: 1; }
+    }
+  }
+
+  .ps-icon-button, .ps-tool-button, .ps-menu-button > button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .35rem;
+    min-height: 2rem;
+    border: 1px solid transparent;
+    border-radius: .35rem;
+    background: transparent;
+    color: var(--ps-ink);
+    font-size: .8125rem;
+    font-weight: 560;
+    line-height: 1.2;
+    &:hover:not(:disabled) { border-color: transparent; background: var(--ps-soft); color: var(--ps-green-strong); }
+    &[aria-pressed=true], &[aria-expanded=true] { background: var(--ps-soft); color: var(--ps-green-strong); }
+    &:focus-visible { outline: 2px solid var(--ps-focus); outline-offset: 1px; }
+  }
+  .ps-icon-button, .ps-menu-button > button { width: 2rem; padding: 0; }
+  .ps-tool-button { padding: .25rem .55rem; }
+  .ps-block-icon { flex: none; }
+
+  // Document tools above the canvas.
+  .ps-block-header {
+    position: relative;
+    z-index: 6;
+    margin-bottom: .25rem;
+  }
+  .ps-document-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .2rem;
+    padding: .25rem;
+    border: 1px solid var(--ps-border);
+    border-radius: .45rem;
+    background: var(--ps-rail);
+  }
+  .ps-add-block {
+    background: var(--ps-green);
+    color: var(--ps-on-green);
+    &:hover:not(:disabled), &[aria-expanded=true] { background: var(--ps-green-strong); color: var(--ps-on-green); }
+  }
+
+  // The canvas: blocks read like the article; hover and selection draw the block's outline.
+  .ps-block-workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: .75rem;
+  }
+  .ps-block-workspace.ps-with-overview { grid-template-columns: minmax(13rem, 16rem) minmax(0, 1fr); }
+  .ps-block-workspace.ps-with-overview > .ps-block-header { grid-column: 1 / -1; }
+  .ps-block-workspace > .ps-block-inspector-inline { grid-column: 1 / -1; }
+
+  .ps-block-canvas {
+    display: flex;
+    flex-direction: column;
+    gap: .15rem;
+    min-width: 0;
+    padding: 2.75rem clamp(.5rem, 3cqi, 2.25rem) 1.25rem;
+    border: 1px solid var(--ps-border);
+    border-radius: .45rem;
+    background: var(--ps-paper);
+  }
+  .ps-block-canvas .ps-block {
+    position: relative;
+    min-width: 0;
+    margin: 0;
+    padding: .35rem .6rem;
+    border: 1px solid transparent;
+    border-radius: .35rem;
+    background: transparent;
+    font-size: 1rem;
+    line-height: 1.7;
+    &:hover { border-color: var(--ps-border); }
+    &.is-selected { border-color: var(--ps-green); box-shadow: 0 0 0 1px var(--ps-green); }
+    &:focus { outline: none; }
+    &:focus-visible { box-shadow: 0 0 0 3px var(--ps-focus); }
+    label, .ps-muted { margin-top: .35rem; }
+    select { max-width: none; }
+  }
+  .ps-block-content { min-width: 0; }
+
+  // Text editors inside blocks lose their form frame; formatting shows on the selected block only.
+  .ps-block-canvas {
+    .rich-editor-preview, .rich-editor-input {
+      min-height: 1.7em;
+      padding: .15rem 0;
+      border-color: transparent;
+      background: transparent;
+      font-size: inherit;
+      line-height: inherit;
+    }
+    .rich-editor-input:focus { outline: none; }
+    .ps-block:not(.is-selected) .rich-editor-toolbar { display: none; }
+    // The selected block's formatting floats above it, right of the block toolbar, so selecting a
+    // block never moves its text.
+    .ps-block.is-selected .rich-editor-toolbar {
+      position: absolute;
+      inset-inline-end: -1px;
+      bottom: calc(100% + .3rem);
+      z-index: 5;
+      max-width: 55%;
+      padding: .15rem;
+      border: 1px solid var(--ps-border);
+      border-radius: .4rem;
+      background: var(--ps-paper);
+      box-shadow: 0 .35rem 1rem rgb(0 0 0 / 10%);
+    }
+    textarea:not(.ps-code) {
+      width: 100%;
+      field-sizing: content;
+      border-color: transparent;
+      background: transparent;
+      resize: none;
+      font: inherit;
+      &:focus { border-color: var(--ps-control); }
+    }
+  }
+  .ps-heading-canvas {
+    font-weight: 680;
+    line-height: 1.3;
+    letter-spacing: -.01em;
+    textarea, .rich-editor-preview, .rich-editor-input { font-weight: inherit; }
+  }
+  .ps-heading-level-2 { font-size: 1.55rem; }
+  .ps-heading-level-3 { font-size: 1.3rem; }
+  .ps-heading-level-4 { font-size: 1.15rem; }
+  .ps-heading-level-5 { font-size: 1.05rem; }
+  .ps-heading-level-6 { font-size: .95rem; text-transform: uppercase; letter-spacing: .03em; }
+  .ps-quote-canvas {
+    padding: .25rem 0 .25rem 1.1rem;
+    border-inline-start: 3px solid var(--ps-ink);
+    font-size: 1.1rem;
+    font-style: italic;
+  }
+
+  // Lists edit item by item; each item's menu appears on hover and focus.
+  .ps-list-canvas {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    > .ps-actions { margin-top: .15rem; }
+    .ps-list-canvas { margin-top: .15rem; }
+  }
+  .ps-list-items {
+    margin: 0;
+    padding-inline-start: 1.6rem;
+    > li { display: list-item; }
+  }
+  ul.ps-list-items { list-style-type: disc; }
+  .ps-list-canvas {
+    .rich-editor-preview, .rich-editor-input { min-height: 0; padding: .05rem 0; font: inherit; }
+    .rich-editor-preview-line { min-height: 1lh; }
+  }
+  button.ps-list-action {
+    padding: .15rem .45rem;
+    border: 1px dashed var(--ps-control);
+    background: transparent;
+    color: var(--ps-muted);
+    font-size: .78rem;
+    font-weight: 560;
+    &:hover:not(:disabled) { border-style: solid; color: var(--ps-green-strong); }
+  }
+  .ps-list-item-row {
+    display: flex;
+    align-items: flex-start;
+    gap: .25rem;
+    > .rich-editor { flex: 1; min-width: 0; }
+  }
+  .ps-list-item-menu > button { opacity: 0; width: 1.75rem; min-height: 1.75rem; }
+  .ps-list-item-row:is(:hover, :focus-within) .ps-list-item-menu > button,
+  .ps-list-item-menu > button[aria-expanded=true] { opacity: 1; }
+  .ps-list-settings {
+    display: grid;
+    gap: .5rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  // Images: the library preview (operators) or the file type (editors), and the caption.
+  .ps-image-canvas {
+    margin: 0;
+    figcaption { margin-top: .4rem; color: var(--ps-muted); font-size: .875rem; text-align: center; }
+  }
+  // The library thumbnail fills its box (absolute in the media styles): the box keeps a 16:9 frame.
+  .ps-image-preview {
+    position: relative;
+    display: block;
+    width: 100%;
+    max-height: 24rem;
+    aspect-ratio: 16 / 9;
+    padding: 0;
+    border: 0;
+    border-radius: .3rem;
+    background: var(--ps-wash);
+    overflow: hidden;
+    &:hover:not(:disabled) { background: var(--ps-wash); }
+    .ps-media-thumb img { object-fit: contain; }
+    > .ps-image-placeholder { position: absolute; inset: 0; min-height: 0; }
+    // Without a preview (editors, or no rendition yet) the file type needs only a short frame.
+    &:not(:has(img)) { aspect-ratio: auto; height: 7.5rem; }
+  }
+  .ps-image-placeholder {
+    display: grid;
+    place-items: center;
+    gap: .5rem;
+    min-height: 9rem;
+    padding: 1rem;
+    border: 1px dashed var(--ps-control);
+    border-radius: .3rem;
+    background: var(--ps-rail);
+    color: var(--ps-muted);
+    font-size: .875rem;
+    text-align: center;
+  }
+
+  // The selected block's toolbar floats above it, like a familiar block toolbar.
+  .ps-block-toolbar {
+    position: absolute;
+    inset-inline-start: -1px;
+    bottom: calc(100% + .3rem);
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: .1rem;
+    max-width: calc(100% + 2px);
+    padding: .15rem;
+    border: 1px solid var(--ps-ink);
+    border-radius: .4rem;
+    background: var(--ps-paper);
+    box-shadow: 0 .35rem 1rem rgb(0 0 0 / 12%);
+    font-size: .8125rem;
+    line-height: 1.2;
+  }
+  .ps-toolbar-group {
+    display: inline-flex;
+    align-items: center;
+    gap: .1rem;
+    padding-inline-start: .15rem;
+    border-inline-start: 1px solid var(--ps-border);
+  }
+  .ps-toolbar-type > button, .ps-toolbar-type-static {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    width: auto;
+    padding: 0 .5rem;
+    min-height: 2rem;
+    font-weight: 600;
+  }
+  .ps-toolbar-type-static { color: var(--ps-ink); }
+  .ps-toolbar-level > button { width: auto; padding: 0 .5rem; }
+
+  // Menus (block type, options, list items).
+  .ps-menu-button { position: relative; display: inline-flex; }
+  .ps-menu {
+    position: absolute;
+    top: calc(100% + .25rem);
+    z-index: 8;
+    display: flex;
+    flex-direction: column;
+    min-width: 13rem;
+    padding: .3rem;
+    border: 1px solid var(--ps-border);
+    border-radius: .4rem;
+    background: var(--ps-paper);
+    box-shadow: 0 .5rem 1.5rem rgb(0 0 0 / 16%);
+  }
+  .ps-menu-start { inset-inline-start: 0; }
+  .ps-menu-end { inset-inline-end: 0; }
+  .ps-menu-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    width: 100%;
+    padding: .45rem .6rem;
+    border: 0;
+    border-radius: .3rem;
+    background: transparent;
+    color: var(--ps-ink);
+    font-size: .8125rem;
+    font-weight: 500;
+    text-align: start;
+    white-space: nowrap;
+    &:hover:not(:disabled), &:focus-visible { background: var(--ps-soft); color: var(--ps-green-strong); outline: none; }
+    &[aria-checked=true] { font-weight: 700; }
+    &[aria-checked=true]::after { content: "✓"; }
+    kbd { padding: 0; background: none; color: var(--ps-muted); font-size: .72rem; font-family: inherit; }
+  }
+  .ps-menu-danger { color: var(--ps-danger); &:hover:not(:disabled) { color: var(--ps-danger); background: var(--ps-danger-bg); } }
+  .ps-menu-separator { height: 1px; margin: .25rem 0; background: var(--ps-border); }
+
+  // End-of-document appender.
+  .ps-block-appender {
+    position: relative;
+    margin-top: .5rem;
+    > button {
+      display: inline-flex;
+      align-items: center;
+      gap: .4rem;
+      border: 1px dashed var(--ps-control);
+      background: transparent;
+      color: var(--ps-muted);
+      font-size: .8125rem;
+      font-weight: 560;
+      &:hover:not(:disabled), &[aria-expanded=true] { border-style: solid; color: var(--ps-green-strong); }
+    }
+  }
+
+  // The inserter: search, tabs, block grid and patterns.
+  .ps-block-inserter-panel {
+    position: absolute;
+    inset-inline-start: 0;
+    top: calc(100% + .35rem);
+    z-index: 9;
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+    width: min(22rem, calc(100cqi - 1rem));
+    max-height: min(32rem, 70vh);
+    padding: .6rem;
+    border: 1px solid var(--ps-border);
+    border-radius: .5rem;
+    background: var(--ps-paper);
+    box-shadow: 0 .75rem 2rem rgb(0 0 0 / 18%);
+    line-height: 1.35;
+    font-size: .875rem;
+    font-style: normal;
+    font-weight: 400;
+    letter-spacing: normal;
+    text-transform: none;
+  }
+  .ps-block .ps-block-inserter-panel { top: 0; }
+  .ps-inserter-head {
+    display: flex;
+    gap: .35rem;
+    input { flex: 1; min-width: 0; }
+  }
+  .ps-inserter-tabs, .ps-overview-tabs {
+    display: flex;
+    gap: 1rem;
+    border-bottom: 1px solid var(--ps-border);
+    button {
+      margin-bottom: -1px;
+      padding: .3rem 0 .45rem;
+      border: 0;
+      border-radius: 0;
+      background: none;
+      color: var(--ps-muted);
+      font-size: .8125rem;
+      &[aria-selected=true] { color: var(--ps-ink); box-shadow: inset 0 -2px 0 var(--ps-green); }
+      &:hover:not(:disabled) { background: none; color: var(--ps-ink); }
+    }
+  }
+  .ps-inserter-results { overflow-y: auto; min-height: 0; }
+  .ps-inserter-group {
+    & + .ps-inserter-group { margin-top: .6rem; }
+    h3 { margin: 0 0 .35rem; color: var(--ps-muted); font-size: .7rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  }
+  .ps-inserter-blocks {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(6.25rem, 1fr));
+    gap: .25rem;
+  }
+  .ps-inserter-block {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .35rem;
+    min-height: 4.5rem;
+    padding: .55rem .35rem;
+    border: 1px solid transparent;
+    border-radius: .35rem;
+    background: transparent;
+    color: var(--ps-ink);
+    font-size: .78rem;
+    font-weight: 500;
+    text-align: center;
+    &:hover:not(:disabled), &:focus-visible { border-color: var(--ps-green); background: var(--ps-soft); color: var(--ps-green-strong); outline: none; }
+  }
+  .ps-inserter-patterns { display: grid; gap: .35rem; }
+  .ps-inserter-pattern {
+    display: grid;
+    gap: .2rem;
+    width: 100%;
+    padding: .55rem .65rem;
+    border: 1px solid var(--ps-border);
+    border-radius: .35rem;
+    background: var(--ps-paper);
+    color: var(--ps-ink);
+    font-weight: 400;
+    text-align: start;
+    & + .ps-inserter-pattern { margin-top: .3rem; }
+    &:hover:not(:disabled), &:focus-visible { border-color: var(--ps-green); background: var(--ps-soft); outline: none; }
+    strong { font-size: .85rem; }
+    .ps-muted { margin: 0; font-size: .78rem; }
+  }
+  .ps-inserter-pattern-preview { display: flex; gap: .25rem; color: var(--ps-muted); }
+
+  // Document overview: list view and outline beside the canvas.
+  .ps-document-overview {
+    align-self: start;
+    position: sticky;
+    top: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+    max-height: calc(100vh - 6rem);
+    padding: .55rem;
+    border: 1px solid var(--ps-border);
+    border-radius: .45rem;
+    background: var(--ps-rail);
+    font-size: .8125rem;
+    overflow: auto;
+  }
+  .ps-overview-head { display: flex; align-items: flex-start; justify-content: space-between; gap: .5rem; }
+  .ps-overview-list {
+    display: grid;
+    gap: .1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    li {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: center;
+      column-gap: .4rem;
+      padding: .3rem .4rem;
+      border-radius: .3rem;
+      cursor: pointer;
+      &:hover { background: var(--ps-soft); }
+      &[aria-selected=true] { background: var(--ps-green); color: var(--ps-on-green); .ps-overview-excerpt { color: inherit; opacity: .85; } }
+      &:focus-visible { outline: 2px solid var(--ps-focus); outline-offset: -2px; }
+    }
+  }
+  .ps-overview-label { font-weight: 600; }
+  .ps-overview-excerpt { grid-column: 2; color: var(--ps-muted); font-size: .75rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ps-overview-hint { font-size: .72rem; }
+  .ps-overview-counts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .35rem;
+    margin: 0 0 .5rem;
+    div { padding: .35rem .4rem; border: 1px solid var(--ps-border); border-radius: .3rem; background: var(--ps-paper); }
+    dt { color: var(--ps-muted); font-size: .7rem; font-weight: 600; }
+    dd { margin: 0; font-size: .95rem; font-weight: 650; }
+  }
+  .ps-overview-outline {
+    display: grid;
+    gap: .2rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    @for $level from 3 through 6 { li[data-level="#{$level}"] { padding-inline-start: #{($level - 2) * .75}rem; } }
+    button { padding: 0; border: 0; background: none; color: var(--ps-ink); font-size: inherit; font-weight: 500; text-align: start; }
+  }
+  .ps-outline-level { display: inline-block; min-width: 1.6rem; color: var(--ps-muted); font-size: .7rem; font-weight: 700; }
+  .ps-outline-warning { display: block; padding-inline-start: 1.6rem; color: var(--ps-draft-ink); font-size: .72rem; }
+
+  // Without the edit screen's sidebar, the settings sit under the canvas.
+  .ps-block-inspector-inline {
+    padding: .75rem;
+    border: 1px solid var(--ps-border);
+    border-radius: .45rem;
+    background: var(--ps-rail);
+  }
+
+  // Narrow editors: the toolbar joins the block's flow and the overview stacks above the canvas.
+  @container block-editor (max-width: 40rem) {
+    .ps-block-workspace.ps-with-overview { grid-template-columns: minmax(0, 1fr); }
+    .ps-document-overview { position: static; max-height: 18rem; }
+    .ps-block-canvas { padding-top: .75rem; }
+    .ps-block-toolbar {
+      position: static;
+      flex-wrap: wrap;
+      margin: -.1rem 0 .4rem;
+      box-shadow: none;
+    }
+    .ps-toolbar-type-label { display: none; }
+    .ps-block-canvas .ps-block.is-selected .rich-editor-toolbar { position: static; max-width: none; margin-bottom: .25rem; box-shadow: none; }
+    .ps-block .ps-block-inserter-panel { position: static; width: 100%; margin-bottom: .4rem; }
+  }
+}
+
+// The inspector: in the sidebar's Block tab or under the canvas.
+.ps-admin .ps-block-inspector {
+  display: grid;
+  gap: .75rem;
+  font-size: .875rem;
+  .ps-inspector-card {
+    display: flex;
+    align-items: flex-start;
+    gap: .6rem;
+    h3 { margin: 0; font-size: .95rem; font-weight: 680; }
+    p { margin: .15rem 0 0; font-size: .8125rem; }
+    .ps-block-icon { margin-top: .1rem; color: var(--ps-green); }
+  }
+  .ps-inspector-settings, .ps-image-settings {
+    display: grid;
+    gap: .6rem;
+    label:not(.ps-checkbox) { display: grid; gap: .25rem; font-weight: 600; }
+    input:not([type=checkbox]), select, textarea { width: 100%; font-weight: 400; }
+  }
+  .ps-image-settings > .btn { justify-self: start; }
+  .ps-inspector-advanced {
+    border-top: 1px solid var(--ps-border);
+    padding-top: .5rem;
+    summary { color: var(--ps-muted); font-size: .8125rem; font-weight: 600; cursor: pointer; }
+    dl { display: grid; gap: .35rem; margin: .5rem 0 0; }
+    dt { color: var(--ps-muted); font-size: .72rem; font-weight: 600; }
+    dd { margin: 0; overflow-wrap: anywhere; }
+  }
+  .ps-inspector-empty p { margin: 0 0 .35rem; }
+}
+
+// The edit screen's sidebar in block mode: Publish on top, then the Article and Block tabs.
+.ps-admin .ps-article-editor .ps-document-sidebar {
+  .ps-sidebar-publish { margin-bottom: 1rem; }
+  .ps-sidebar-tabs {
+    display: flex;
+    margin-bottom: .75rem;
+    border: 1px solid var(--ps-border);
+    border-radius: .45rem;
+    background: var(--ps-paper);
+    overflow: hidden;
+    button {
+      flex: 1;
+      padding: .5rem .75rem;
+      border: 0;
+      border-radius: 0;
+      background: none;
+      color: var(--ps-muted);
+      font-size: .875rem;
+      font-weight: 620;
+      & + button { border-inline-start: 1px solid var(--ps-border); }
+      &[aria-selected=true] { color: var(--ps-ink); box-shadow: inset 0 -2px 0 var(--ps-green); background: var(--ps-rail); }
+      &:hover:not(:disabled) { background: var(--ps-soft); }
+    }
+  }
+  .ps-sidebar-block:not([hidden]) {
+    padding: .85rem;
+    border: 1px solid var(--ps-border);
+    border-radius: .45rem;
+    background: var(--ps-paper);
+  }
+}

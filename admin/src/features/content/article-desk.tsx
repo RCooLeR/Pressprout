@@ -27,8 +27,19 @@ export function articleRoute(path: string): string | undefined {
   return rest || undefined;
 }
 
+/** The type key a new draft started with ("new:<n>:<type key>"), or "". */
+export function draftType(id: string) {
+  return id.startsWith("new:") ? id.split(":")[2] ?? "" : "";
+}
+
 export function articleHref(id: string) {
-  return deskHref(id.startsWith("new:") ? `${articlesPath}/new` : `${articlesPath}/${encodeURIComponent(id)}`);
+  return id.startsWith("new:") ? deskHref(`${articlesPath}/new`, {type: draftType(id)}) : deskHref(`${articlesPath}/${encodeURIComponent(id)}`);
+}
+
+/** An open new draft serves an address for a new draft when no type is asked for, or the same type. */
+function servesNewDraft(id: string, query: URLSearchParams) {
+  const type = query.get("type") ?? "";
+  return id.startsWith("new:") && (!type || draftType(id) === type);
 }
 
 interface PendingOpen {id: string; source: Article | null; locale?: string; redirectPath: string; from: string}
@@ -94,6 +105,8 @@ export function useArticleDesk({session, types, reloadTypes, location, screen, s
   const [translationLocale, setTranslationLocale] = useState<string>();
   const [trashRevision, setTrashRevision] = useState(0);
   const nextDraft = useRef(0);
+  // A new draft's key carries the type it starts with, so "Add new Book" opens a Book draft.
+  const newDraft = (type = "") => `new:${++nextDraft.current}${/^[a-z0-9_-]+$/i.test(type) ? `:${type}` : ""}`;
   const pendingOpen = useRef<PendingOpen | null>(null);
   // Going from the editor back to the list keeps it as it was, unless articles changed meanwhile.
   const quietBrowse = useRef(false);
@@ -130,8 +143,9 @@ export function useArticleDesk({session, types, reloadTypes, location, screen, s
         setRedirectPath("");
       }
     } else {
+      const requestedType = location.query.get("type") ?? "";
       const wanted = routeTarget === "new" ?
-        opening?.id.startsWith("new:") ? opening.id : target.startsWith("new:") ? target : canCreate ? `new:${++nextDraft.current}` : "" :
+        opening?.id.startsWith("new:") ? opening.id : servesNewDraft(target, location.query) ? target : canCreate ? newDraft(requestedType) : "" :
         routeTarget;
       // The loaded article counts only while it is still the open one (a saved new draft).
       const same = wanted !== "" && target !== "" && (wanted === target || article?.content_id === wanted);
@@ -173,7 +187,6 @@ export function useArticleDesk({session, types, reloadTypes, location, screen, s
     pendingOpen.current = {id, source: options.source ?? null, locale: options.locale, redirectPath: options.redirectPath ?? "", from: screenID.current};
     if (!navigate(articleHref(id))) pendingOpen.current = null;
   };
-  const newDraft = () => `new:${++nextDraft.current}`;
   const create = canCreate ? () => open(newDraft()) : undefined;
   const changed = () => {
     setTrashRevision(previous => previous + 1);
@@ -196,7 +209,7 @@ export function useArticleDesk({session, types, reloadTypes, location, screen, s
   const keepsWork = (to: DeskLocation) => {
     const destination = articleRoute(to.path);
     if (destination === undefined) return true;
-    const wanted = destination === "new" ? pendingOpen.current?.id ?? (target.startsWith("new:") ? target : "") : destination;
+    const wanted = destination === "new" ? pendingOpen.current?.id ?? (servesNewDraft(target, to.query) ? target : "") : destination;
     return wanted !== "" && target !== "" && (wanted === target || article?.content_id === wanted);
   };
   return {
@@ -258,7 +271,7 @@ export function ArticlesScreen() {
             onDirty={view.setDirty} onBrowse={view.browse}
             onNew={desk.create} redirectPath={view.redirectPath} onFinishRedirect={view.finishRedirect}
             openReview={view.openReview} openQuality={view.openQuality} translationSource={view.translationSource}
-            translationLocale={view.translationLocale}
+            translationLocale={view.translationLocale} initialTypeKey={draftType(target)}
             onOpen={id => desk.open(id)} onTranslate={(source, locale) => desk.translate(source, locale)} />}
       </div>}
     </main>
