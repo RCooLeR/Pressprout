@@ -19,12 +19,15 @@ var ErrResetLink = errors.New("password reset link is invalid or expired")
 // mailbox. The store calls makeMail only while reserving a fresh challenge.
 func (s *Service) RequestPasswordReset(ctx context.Context, site uuid.UUID, username, client string, makeMail func(email, token string) (storage.MailIntent, error)) error {
 	username = strings.ToLower(username)
-	source := storage.SignInBucket{Digest: storage.SignInBucketDigest(site, "password-reset-source", clientAddress(client)), Limit: 30}
-	buckets := []storage.SignInBucket{source}
-	if ValidUsername(username) {
-		buckets = append(buckets, storage.SignInBucket{Digest: storage.SignInBucketDigest(site, "password-reset-account", username), Limit: 5})
+	policy, err := s.store.SignInPolicy(ctx, site)
+	if err != nil {
+		return err
 	}
-	if err := s.reserveRecoveryAttempts(ctx, site, buckets...); err != nil {
+	buckets := []storage.SignInBucket{storage.NewSignInBucket(site, "password-reset-source", clientAddress(client), policy.ResetSourceAttempts)}
+	if ValidUsername(username) {
+		buckets = append(buckets, storage.NewSignInBucket(site, "password-reset-account", username, policy.ResetAccountAttempts))
+	}
+	if err := s.reserveRecoveryAttempts(ctx, site, policy, buckets...); err != nil {
 		return err
 	}
 	if !ValidUsername(username) {
@@ -40,8 +43,12 @@ func (s *Service) RequestPasswordReset(ctx context.Context, site uuid.UUID, user
 // ResetPassword spends the password hashing budget only after a cheap indexed
 // challenge check. Consumption rechecks everything after hashing under lock.
 func (s *Service) ResetPassword(ctx context.Context, site uuid.UUID, token, password, client string, makeNotice func(email string) (storage.MailIntent, error)) error {
-	source := storage.SignInBucket{Digest: storage.SignInBucketDigest(site, "password-reset-confirm", clientAddress(client)), Limit: 40}
-	if err := s.reserveRecoveryAttempts(ctx, site, source); err != nil {
+	policy, err := s.store.SignInPolicy(ctx, site)
+	if err != nil {
+		return err
+	}
+	source := storage.NewSignInBucket(site, "password-reset-confirm", clientAddress(client), policy.ResetConfirmAttempts)
+	if err := s.reserveRecoveryAttempts(ctx, site, policy, source); err != nil {
 		return err
 	}
 	digest, ok := tokenDigest(token)
@@ -72,8 +79,8 @@ func (s *Service) ResetPassword(ctx context.Context, site uuid.UUID, token, pass
 	return err
 }
 
-func (s *Service) reserveRecoveryAttempts(ctx context.Context, site uuid.UUID, buckets ...storage.SignInBucket) error {
-	wait, err := s.store.ReserveSignIn(ctx, site, s.now().UTC(), signInWindow, buckets...)
+func (s *Service) reserveRecoveryAttempts(ctx context.Context, site uuid.UUID, policy storage.SignInPolicy, buckets ...storage.SignInBucket) error {
+	wait, err := s.store.ReserveSignIn(ctx, site, s.now().UTC(), policy.Window(), buckets...)
 	if err == nil && wait > 0 {
 		return &RateLimitError{RetryAfter: wait}
 	}

@@ -131,8 +131,18 @@ const {chromium}=require('playwright');
   const context=await browser.newContext({locale:'en-US'});
   await context.addCookies([{name:'pressprout_dev',value:process.env.GATE_QA_SESSION,url:process.env.GATE_QA_ORIGIN,httpOnly:true,sameSite:'Lax'}]);
   const page=await context.newPage();page.setDefaultTimeout(10000);
-  await page.goto(process.env.GATE_QA_ORIGIN+'/admin/');
-  await page.getByRole('button',{name:'Aegrail Gate',exact:true}).click();
+  await page.goto(process.env.GATE_QA_ORIGIN+'/admin/security');
+  await page.getByRole('list',{name:'Security at a glance',exact:true}).getByText('Detect only',{exact:true}).waitFor();
+  await page.getByRole('heading',{name:'Aegrail Gate firewall',exact:true}).waitFor();
+  // The Status screen changes the mode through Gate's versioned JSON apply, then restores it.
+  await page.getByRole('button',{name:'Switch to enforce',exact:true}).click();
+  await page.getByRole('group',{name:'Refuse requests that match a detector from now on?'}).getByRole('button',{name:'Switch to enforce',exact:true}).click();
+  await page.getByText('Firewall policy saved.',{exact:true}).waitFor();
+  await page.getByRole('list',{name:'Security at a glance',exact:true}).getByText('Enforcing',{exact:true}).waitFor();
+  await page.getByRole('button',{name:'Switch to detect only',exact:true}).click();
+  await page.getByRole('group',{name:'Stop refusing requests that match a detector?'}).getByRole('button',{name:'Switch to detect only',exact:true}).click();
+  await page.getByRole('list',{name:'Security at a glance',exact:true}).getByText('Detect only',{exact:true}).waitFor();
+  await page.goto(process.env.GATE_QA_ORIGIN+'/admin/security/aegrail-gate');
   await page.getByRole('heading',{name:'Aegrail Gate',exact:true}).waitFor();
   const panel=page.frameLocator('iframe[title="Aegrail Gate"]');
   await panel.getByLabel('Policy mode',{exact:true}).waitFor();
@@ -148,7 +158,10 @@ const {chromium}=require('playwright');
   if(!requestID)throw Error('missing inspected public request ID');
   await panel.getByText(requestID,{exact:true}).waitFor({timeout:14000});
   await publicPage.close();
-  console.log('Embedded Security forms and automatic live traffic refresh passed.');
+  // The desk renders the same live traffic from Gate's JSON state.
+  await page.goto(process.env.GATE_QA_ORIGIN+'/admin/security/traffic');
+  await page.getByRole('table',{name:'Live traffic',exact:true}).getByText(requestID,{exact:true}).waitFor();
+  console.log('Desk Security screens, embedded panel forms and live traffic passed.');
  }finally{await browser.close();}
 })().catch(error=>{console.error(String(error.message).split(process.env.GATE_QA_SESSION).join('[session]'));process.exitCode=1});
 `)

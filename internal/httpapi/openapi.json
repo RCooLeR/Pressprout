@@ -3440,6 +3440,229 @@
         }
       }
     },
+    "/security/sign-in-limits": {
+      "get": {
+        "operationId": "getSignInLimits",
+        "summary": "Read the attempt limits of password sign-in and account recovery",
+        "description": "Requires a site-wide operator grant. Every limit counts attempts in one fixed window that starts with the first attempt; a bucket that reaches its limit refuses attempts until the window ends. Version 0 is the built-in default before the first save. fixed lists the built-in limits of linked sign-in and password-protected articles and downloads, which this policy does not change. The ETag carries the version.",
+        "responses": {
+          "200": {
+            "description": "Current limits, the defaults and the fixed limits",
+            "headers": {"ETag": {"description": "The policy version.", "schema": {"type": "string"}}},
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/SignInLimits"}}}
+          },
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      },
+      "put": {
+        "operationId": "setSignInLimits",
+        "summary": "Change the attempt limits of password sign-in and account recovery",
+        "description": "Requires a site-wide operator grant and the current version in If-Match (\"0\" before the first save). Attempts already counted stay, so a change never grants a fresh allowance; a lower limit applies from the next attempt. A stale version returns 409 with the current ETag.",
+        "parameters": [{"name": "If-Match", "in": "header", "required": true, "schema": {"type": "string"}}],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {
+            "type": "object", "additionalProperties": false,
+            "required": ["window_minutes", "account_attempts", "source_attempts", "reset_account_attempts", "reset_source_attempts", "reset_confirm_attempts"],
+            "properties": {
+              "window_minutes": {"type": "integer", "minimum": 1, "maximum": 1440, "description": "The counting window of every limit, also the longest lockout."},
+              "account_attempts": {"type": "integer", "minimum": 3, "maximum": 100, "description": "Sign-in attempts per account name."},
+              "source_attempts": {"type": "integer", "minimum": 5, "maximum": 1000, "description": "Sign-in attempts per client address. Allow-listed networks skip this limit."},
+              "reset_account_attempts": {"type": "integer", "minimum": 1, "maximum": 100, "description": "Password reset requests per account name."},
+              "reset_source_attempts": {"type": "integer", "minimum": 5, "maximum": 1000, "description": "Password reset requests per client address."},
+              "reset_confirm_attempts": {"type": "integer", "minimum": 5, "maximum": 1000, "description": "New-password submissions per client address."}
+            }
+          }}}
+        },
+        "responses": {
+          "200": {
+            "description": "Saved limits",
+            "headers": {"ETag": {"description": "The new policy version.", "schema": {"type": "string"}}},
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/SignInLimits"}}}
+          },
+          "409": {"$ref": "#/components/responses/Problem"},
+          "422": {"$ref": "#/components/responses/Problem"},
+          "428": {"$ref": "#/components/responses/Problem"},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/security/lockouts": {
+      "get": {
+        "operationId": "listSignInLockouts",
+        "summary": "Report the attempt buckets that currently refuse attempts",
+        "description": "Requires a site-wide operator grant. accounts lists live accounts whose sign-in or password reset limit is used up (scope account or password-reset-account). scopes counts every locked bucket by kind, including per-address buckets and names that match no account; client addresses are stored only as digests and never returned. unscoped counts buckets locked before this report existed.",
+        "responses": {
+          "200": {
+            "description": "Current lockouts",
+            "content": {"application/json": {"schema": {
+              "type": "object", "required": ["checked_at", "accounts", "scopes", "unscoped"],
+              "properties": {
+                "checked_at": {"type": "string", "format": "date-time"},
+                "accounts": {"type": "array", "items": {"$ref": "#/components/schemas/LockedAccount"}},
+                "scopes": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 1}},
+                "unscoped": {"type": "integer", "minimum": 0}
+              }
+            }}}
+          },
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/security/lockouts/{id}": {
+      "parameters": [{"name": "id", "in": "path", "required": true, "description": "The account's user ID.", "schema": {"type": "string", "format": "uuid"}}],
+      "delete": {
+        "operationId": "clearSignInLockout",
+        "summary": "Forget one account's sign-in and password reset attempt counts",
+        "description": "Requires a site-wide operator grant. Per-address buckets stay. Clearing an account without counted attempts succeeds.",
+        "responses": {
+          "204": {"description": "Cleared"},
+          "404": {"$ref": "#/components/responses/Problem"},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/security/authenticators": {
+      "get": {
+        "operationId": "getAuthenticatorAdoption",
+        "summary": "Count accounts with an authenticator per role",
+        "description": "Requires a site-wide operator grant. Counts live accounts by effective role with an authenticator and with a linked provider sign-in, and names up to 50 site operators without an authenticator. enrollment_available reports whether this server has an authenticator key. Neither factor is exposed.",
+        "responses": {
+          "200": {
+            "description": "Adoption by role",
+            "content": {"application/json": {"schema": {
+              "type": "object", "required": ["enrollment_available", "roles", "operators_without", "operators_without_total"],
+              "properties": {
+                "enrollment_available": {"type": "boolean"},
+                "roles": {"type": "array", "items": {
+                  "type": "object", "required": ["role", "users", "authenticator", "linked_sign_in"],
+                  "properties": {
+                    "role": {"type": "string"},
+                    "users": {"type": "integer", "minimum": 1},
+                    "authenticator": {"type": "integer", "minimum": 0},
+                    "linked_sign_in": {"type": "integer", "minimum": 0}
+                  }
+                }},
+                "operators_without": {"type": "array", "maxItems": 50, "items": {
+                  "type": "object", "required": ["user_id", "username"],
+                  "properties": {"user_id": {"type": "string", "format": "uuid"}, "username": {"type": "string"}}
+                }},
+                "operators_without_total": {"type": "integer", "minimum": 0}
+              }
+            }}}
+          },
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/security/ip-rules": {
+      "get": {
+        "operationId": "listIPRules",
+        "summary": "List the site's own IP allow and block lists",
+        "description": "Requires a site-wide operator grant. Pressprout enforces these lists in every build: a blocked network gets 403 on the public origin and on the admin origin's sign-in and account recovery endpoints; signed-in sessions keep the rest of the desk. An allow entry exempts its addresses from every block entry and from the per-address sign-in limit. hits counts the requests a block entry refused in the serving process since counting_since; other processes keep their own counts. Saved changes apply at once in the serving process and within refresh_seconds in others. client_address is the caller's own address as the server sees it.",
+        "responses": {
+          "200": {
+            "description": "Both lists",
+            "content": {"application/json": {"schema": {
+              "type": "object", "required": ["rules", "enforced", "limit_per_list", "refresh_seconds"],
+              "properties": {
+                "rules": {"type": "array", "items": {"$ref": "#/components/schemas/IPRule"}},
+                "enforced": {"type": "boolean", "description": "Whether this server applies the lists."},
+                "limit_per_list": {"type": "integer"},
+                "refresh_seconds": {"type": "integer"},
+                "counting_since": {"type": "string", "format": "date-time"},
+                "client_address": {"type": "string"}
+              }
+            }}}
+          },
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      },
+      "post": {
+        "operationId": "addIPRule",
+        "summary": "Add a network to the allow or block list",
+        "description": "Requires a site-wide operator grant. A network is an address or CIDR network, IPv4 /8 or narrower and IPv6 /16 or narrower, stored masked. It can be in one list only (409 duplicate-network). Blocking a network that includes the caller's own address returns 409 own-network unless confirm_own_network is true.",
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {
+            "type": "object", "additionalProperties": false, "required": ["network", "action"],
+            "properties": {
+              "network": {"type": "string", "maxLength": 64},
+              "action": {"type": "string", "enum": ["allow", "block"]},
+              "note": {"type": "string", "maxLength": 200},
+              "confirm_own_network": {"type": "boolean"}
+            }
+          }}}
+        },
+        "responses": {
+          "201": {"description": "Added", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/IPRule"}}}},
+          "409": {"$ref": "#/components/responses/Problem"},
+          "422": {"$ref": "#/components/responses/Problem"},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/security/ip-rules/{id}": {
+      "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+      "delete": {
+        "operationId": "deleteIPRule",
+        "summary": "Remove a network from its list",
+        "description": "Requires a site-wide operator grant.",
+        "responses": {
+          "204": {"description": "Removed"},
+          "404": {"$ref": "#/components/responses/Problem"},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/security/aegrail-gate": {
+      "get": {
+        "operationId": "getAegrailGate",
+        "summary": "Open the Aegrail Gate panel or read its state",
+        "description": "Only on builds with the aegrailgate tag that serve with --aegrail-gate-state; requires a site-wide operator grant. Serves the shared server-rendered panel (site, tab and filter query parameters) or, with Accept: application/json, the scoped state that Aegrail Gate defines: the active policy revision, the revision history (newest first) and sanitized rule events of the last 24 hours. Errors from the panel itself are plain text. See docs/aegrail-gate.md.",
+        "parameters": [
+          {"name": "site", "in": "query", "schema": {"type": "string"}},
+          {"name": "tab", "in": "query", "schema": {"type": "string", "enum": ["overview", "rules", "access", "rate", "brute", "traffic", "events", "history"]}}
+        ],
+        "responses": {
+          "200": {
+            "description": "The panel or the state",
+            "content": {
+              "text/html": {"schema": {"type": "string"}},
+              "application/json": {"schema": {"$ref": "#/components/schemas/AegrailGateState"}}
+            }
+          },
+          "403": {"$ref": "#/components/responses/Problem"},
+          "default": {"description": "A panel error as plain text"}
+        }
+      },
+      "post": {
+        "operationId": "changeAegrailGate",
+        "summary": "Validate, apply or roll back the Aegrail Gate policy",
+        "description": "Only on builds with the aegrailgate tag that serve with --aegrail-gate-state; requires a site-wide operator grant and the exact admin Origin. Accepts the panel's form posts or a JSON change: site_id (this site's ID), expected_version (the active revision), action (validate, apply or rollback) and the complete policy. A JSON change answers with the state; a stale version is 409, an invalid policy 422, both as plain text.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {"schema": {
+              "type": "object", "additionalProperties": false, "required": ["site_id", "expected_version", "action", "policy"],
+              "properties": {
+                "site_id": {"type": "string"},
+                "expected_version": {"type": "integer"},
+                "action": {"type": "string", "enum": ["validate", "apply", "rollback"]},
+                "policy": {"$ref": "#/components/schemas/AegrailGatePolicy"}
+              }
+            }},
+            "application/x-www-form-urlencoded": {"schema": {"type": "object"}}
+          }
+        },
+        "responses": {
+          "200": {"description": "The state after the change", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/AegrailGateState"}}, "text/html": {"schema": {"type": "string"}}}},
+          "303": {"description": "A panel form post was applied"},
+          "403": {"$ref": "#/components/responses/Problem"},
+          "default": {"description": "A panel error as plain text"}
+        }
+      }
+    },
     "/redirects": {
       "get": {
         "operationId": "listSiteRedirects",
@@ -7216,6 +7439,138 @@
           "client_limit": {"type": "integer", "minimum": 1, "maximum": 255},
           "site_limit": {"type": "integer", "maximum": 100000},
           "version": {"type": "integer", "minimum": 0}
+        }
+      },
+      "SignInPolicy": {
+        "type": "object",
+        "required": ["window_minutes", "account_attempts", "source_attempts", "reset_account_attempts", "reset_source_attempts", "reset_confirm_attempts", "version"],
+        "properties": {
+          "window_minutes": {"type": "integer", "minimum": 1, "maximum": 1440},
+          "account_attempts": {"type": "integer", "minimum": 3, "maximum": 100},
+          "source_attempts": {"type": "integer", "minimum": 5, "maximum": 1000},
+          "reset_account_attempts": {"type": "integer", "minimum": 1, "maximum": 100},
+          "reset_source_attempts": {"type": "integer", "minimum": 5, "maximum": 1000},
+          "reset_confirm_attempts": {"type": "integer", "minimum": 5, "maximum": 1000},
+          "version": {"type": "integer", "minimum": 0},
+          "updated_at": {"type": "string", "format": "date-time"},
+          "updated_by": {"type": "string", "format": "uuid"}
+        }
+      },
+      "SignInLimits": {
+        "type": "object",
+        "required": ["policy", "defaults", "fixed"],
+        "properties": {
+          "policy": {"$ref": "#/components/schemas/SignInPolicy"},
+          "defaults": {"$ref": "#/components/schemas/SignInPolicy"},
+          "fixed": {"type": "array", "items": {
+            "type": "object", "required": ["scope", "attempts", "window_minutes"],
+            "properties": {
+              "scope": {"type": "string", "description": "oidc-source, article-password-source, article-password-edition, download-password-source or download-password-package."},
+              "attempts": {"type": "integer"},
+              "window_minutes": {"type": "integer"}
+            }
+          }}
+        }
+      },
+      "LockedAccount": {
+        "type": "object",
+        "required": ["user_id", "username", "scope", "attempts", "limit", "until"],
+        "properties": {
+          "user_id": {"type": "string", "format": "uuid"},
+          "username": {"type": "string"},
+          "scope": {"type": "string", "enum": ["account", "password-reset-account"]},
+          "attempts": {"type": "integer"},
+          "limit": {"type": "integer"},
+          "until": {"type": "string", "format": "date-time"}
+        }
+      },
+      "IPRule": {
+        "type": "object",
+        "required": ["id", "network", "action", "note", "created_at"],
+        "properties": {
+          "id": {"type": "string", "format": "uuid"},
+          "network": {"type": "string", "description": "A masked CIDR network; a single address is /32 or /128."},
+          "action": {"type": "string", "enum": ["allow", "block"]},
+          "note": {"type": "string", "maxLength": 200},
+          "created_at": {"type": "string", "format": "date-time"},
+          "created_by": {"type": "string", "format": "uuid"},
+          "created_by_name": {"type": "string", "description": "The creator's current username; absent after account erasure."},
+          "hits": {
+            "type": "object", "required": ["count", "last"], "description": "Requests this block entry refused in the serving process.",
+            "properties": {"count": {"type": "integer", "minimum": 1}, "last": {"type": "string", "format": "date-time"}}
+          }
+        }
+      },
+      "AegrailGatePolicy": {
+        "type": "object",
+        "description": "The Aegrail Gate policy document, schema 2 (schema/policy-v2.json in Aegrail Gate). Unknown fields are refused.",
+        "required": ["schema_version", "mode", "exceptions"],
+        "properties": {
+          "schema_version": {"type": "integer", "enum": [1, 2]},
+          "mode": {"type": "string", "enum": ["detect-only", "enforce"]},
+          "exceptions": {"type": "array", "maxItems": 8, "items": {
+            "type": "object", "required": ["rule_id", "route", "method"],
+            "properties": {"rule_id": {"type": "integer"}, "route": {"type": "string"}, "method": {"type": "string"}}
+          }},
+          "paranoia_level": {"type": "integer", "minimum": 1, "maximum": 4},
+          "disabled_rules": {"type": "array", "items": {"type": "integer"}},
+          "protection": {
+            "type": "object",
+            "properties": {
+              "rate_enabled": {"type": "boolean"},
+              "requests_per_minute": {"type": "integer", "minimum": 1, "maximum": 100000},
+              "not_found_per_minute": {"type": "integer", "minimum": 0, "maximum": 10000},
+              "crawler_requests_per_minute": {"type": "integer", "minimum": 0, "maximum": 100000},
+              "crawler_not_found_per_minute": {"type": "integer", "minimum": 0, "maximum": 10000},
+              "login_failures": {"type": "integer", "minimum": 1, "maximum": 100},
+              "reset_attempts": {"type": "integer", "minimum": 0, "maximum": 100},
+              "window_minutes": {"type": "integer", "minimum": 1, "maximum": 1440},
+              "lockout_minutes": {"type": "integer", "minimum": 1, "maximum": 10080},
+              "brute_force": {"type": "boolean"},
+              "wordpress_probes": {"type": "boolean"},
+              "allow_ips": {"type": "array", "maxItems": 128, "items": {"type": "string"}},
+              "block_ips": {"type": "array", "maxItems": 128, "items": {"type": "string"}},
+              "login_paths": {"type": "array", "maxItems": 32, "items": {"type": "string"}},
+              "reset_paths": {"type": "array", "maxItems": 32, "items": {"type": "string"}},
+              "ignore_404": {"type": "array", "maxItems": 32, "items": {"type": "string"}}
+            }
+          }
+        }
+      },
+      "AegrailGateState": {
+        "type": "object",
+        "required": ["sites"],
+        "properties": {
+          "sites": {"type": "array", "maxItems": 1, "items": {
+            "type": "object", "required": ["id", "active", "history", "events"],
+            "properties": {
+              "id": {"type": "string"},
+              "active": {"$ref": "#/components/schemas/AegrailGateRevision"},
+              "history": {"type": "array", "maxItems": 16, "items": {"$ref": "#/components/schemas/AegrailGateRevision"}},
+              "events": {"type": "array", "maxItems": 256, "items": {
+                "type": "object", "required": ["time", "site_id", "route", "rule_id", "action", "request_id"],
+                "description": "A sanitized rule event: a fixed route label, never a URL, query, matched text or client address.",
+                "properties": {
+                  "time": {"type": "string", "format": "date-time"},
+                  "site_id": {"type": "string"},
+                  "route": {"type": "string"},
+                  "rule_id": {"type": "integer"},
+                  "action": {"type": "string"},
+                  "request_id": {"type": "string"}
+                }
+              }}
+            }
+          }}
+        }
+      },
+      "AegrailGateRevision": {
+        "type": "object",
+        "required": ["version", "created_at", "operation", "policy"],
+        "properties": {
+          "version": {"type": "integer", "minimum": 1},
+          "created_at": {"type": "string", "format": "date-time"},
+          "operation": {"type": "string", "enum": ["initialize", "apply", "rollback", "upgrade"]},
+          "policy": {"$ref": "#/components/schemas/AegrailGatePolicy"}
         }
       },
       "SiteRedirect": {
