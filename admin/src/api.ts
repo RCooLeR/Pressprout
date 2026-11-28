@@ -98,6 +98,8 @@ export interface ContentType {type_id: string; key: string; label: string; names
 export interface TypeSettings {
   plural_label?: string; menu_label?: string; all_items_label?: string; add_new_label?: string; description?: string;
   hide_from_menu?: boolean; menu_position?: number; menu_icon?: string; supports?: string[];
+  /** The editor new and switchable articles of this type start in; absent means "classic". */
+  editor?: "classic" | "block";
 }
 export interface ArticleLinkSummary {content_id: string; type_id: string; locale: string; title: string;}
 export interface MediaVersion {

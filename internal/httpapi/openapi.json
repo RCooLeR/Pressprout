@@ -5964,6 +5964,11 @@
             "uniqueItems": true,
             "items": {"enum": ["editor", "featured_image", "categories", "tags", "seo", "discussion"]},
             "description": "Editor boxes the type offers. Absent means every box; an empty list leaves the title and the type's fields."
+          },
+          "editor": {
+            "type": "string",
+            "enum": ["classic", "block"],
+            "description": "The body editor articles of the type open in. Absent means classic. Authors can switch an article whose content converts without loss."
           }
         }
       },
