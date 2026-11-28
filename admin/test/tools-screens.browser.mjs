@@ -1,0 +1,278 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {fileURLToPath} from "node:url";
+import {build} from "esbuild";
+import {chromium} from "playwright";
+import {deskSassPlugin} from "../styles.mjs";
+import {openMenuEntry} from "./desk-menu.mjs";
+import {auditExpandedLayout} from "./expanded-layout.mjs";
+
+// The Tools screens against a mocked API: the WordPress import (check, busy server, streamed
+// import, review), Export links, Backups (configured and not), Redirects (list, search, pages,
+// add through the destination search, status change, removal, prefix rules) and the 404 report's
+// Create redirect, in English and Ukrainian and at phone width.
+const root = fileURLToPath(new URL("../", import.meta.url));
+const bundle = build({entryPoints:[root + "src/main.tsx"], bundle:true, platform:"browser", format:"esm", write:false, jsx:"automatic"});
+const stylesheet = build({absWorkingDir:root, entryPoints:["styles/desk.scss"], plugins:[deskSassPlugin()], bundle:true, write:false, external:["/admin/*"]});
+const origin = "http://tools.localhost";
+const id = number => `70000000-0000-4000-8000-${String(number).padStart(12, "0")}`;
+
+async function openDesk(browser, {viewport = {width:1280, height:900}, language} = {}) {
+  const [{outputFiles}, {outputFiles:css}] = await Promise.all([bundle, stylesheet]);
+  const state = {
+    redirects: [
+      {path:"/en/2019/guide", status:308, content_id:id(1), locale:"en", version:4, title:"Seed guide", target_path:"/en/seed-guide", public:true},
+      {path:"/old-guide", status:301, content_id:id(1), locale:"en", version:4, title:"Seed guide", target_path:"/en/seed-guide", public:true},
+      {path:"/uk/stare", status:302, content_id:id(2), locale:"uk", version:2, title:"Насіння", public:false},
+    ],
+    patterns: [],
+    backups: {configured:true, directory:"/backups", available:true, omitted:0, truncated:false, items:[
+      {name:"library-2026-11-28", state:"incomplete", modified_at:"2026-11-28T03:00:00Z", this_site:false, modules:0},
+      {name:"library-2026-11-27", state:"complete", created_at:"2026-11-27T02:00:00Z", modified_at:"2026-11-27T02:10:00Z", engine:"postgres", this_site:true, modules:3, inventory_bytes:1_200_000},
+    ]},
+    busyOnce: true,
+  };
+  const calls = [];
+  const context = await browser.newContext({locale:"en-US", viewport});
+  if (language) await context.addInitScript(value => localStorage.setItem("pressprout.desk.language", value), language);
+  await context.route(origin + "/**", async route => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const path = url.pathname;
+    const method = request.method();
+    const reply = (json, status = 200) => route.fulfill({status, json});
+    if (/^\/admin\/[^.]*$/.test(path)) return route.fulfill({contentType:"text/html", body:'<!doctype html><html lang="en"><meta name="viewport" content="width=device-width, initial-scale=1">' +
+      '<link rel="stylesheet" href="/admin.css"><body class="ps-admin"><div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script></body></html>'});
+    if (path === "/admin.css") return route.fulfill({contentType:"text/css", body:css[0].text});
+    if (path === "/bundle.js") return route.fulfill({contentType:"text/javascript", body:outputFiles[0].text});
+    if (path.startsWith("/api/")) calls.push({method, path, query:url.search, body:method === "GET" ? undefined : request.postData()});
+    if (path === "/api/v1/session") return reply({username:"operator", role:"admin", can_edit:true, can_publish:true, can_operate:true, public_origin:"https://public.example"});
+    if (path === "/api/v1/types") return reply({items:[{type_id:id(90), key:"post", label:"Post"}, {type_id:id(91), key:"book", label:"Book"}]});
+    if (path === "/api/v1/import/wordpress/inventory") {
+      return reply({inventory:{items:3, types:{post:2, page:1}, statuses:{publish:2, draft:1}, locales:{en:2, uk:1}, shortcodes:{gallery:2},
+        unsupported:{source_password_protection:1, comments:0}, discussion:{comments:4, items_with_comments:1}}});
+    }
+    if (path === "/api/v1/import/wordpress/apply") {
+      if (state.busyOnce) {
+        state.busyOnce = false;
+        return reply({type:"urn:pressprout:problem:import-busy", status:409, title:"Another import is running on this server."}, 409);
+      }
+      const lines = [{type:"progress", items:0}, {type:"progress", items:2},
+        {type:"report", items:3, unreconciled:true, report:{source_key:"commons", outcomes:{created:2, conflict:1}, published:0, omitted_details:0, complete:true,
+          details:[{external_id:9, outcome:"conflict", reason:"target was edited or the identity mapping changed since the previous import", result:{content_id:id(9)}},
+            {external_id:7, outcome:"created", result:{content_id:id(7), action:"created"}}]}}];
+      return route.fulfill({status:200, contentType:"application/x-ndjson", body:lines.map(line => JSON.stringify(line)).join("\n") + "\n"});
+    }
+    if (path === "/api/v1/backups") return reply(state.backups);
+    if (path === "/api/v1/redirects") {
+      const search = url.searchParams.get("q") ?? "", after = url.searchParams.get("after") ?? "";
+      const matching = state.redirects.filter(row => row.path.includes(search) && row.path > after).sort((a, b) => a.path < b.path ? -1 : 1);
+      const page = matching.slice(0, 2);
+      return reply({items:page, ...(matching.length > 2 ? {next:page.at(-1).path} : {})});
+    }
+    if (path === "/api/v1/content" && url.searchParams.get("state") === "redirect-destinations") {
+      return reply({items:[{content_id:id(5), type_id:id(90), locale:"en", title:"Sowing calendar", path:"/en/sowing", version:7, draft_revision:1}]});
+    }
+    const article = path.match(/^\/api\/v1\/content\/([^/]+)(\/redirects)?$/);
+    if (article && !article[2] && method === "GET") return reply({content_id:article[1], type_id:id(90), locale:"en", title:"Sowing calendar", version:7, draft_revision:1, slug:"sowing", body:[], values:[], schema_version:1});
+    if (article?.[2]) {
+      const body = request.postDataJSON();
+      if (method === "PUT") {
+        const existing = state.redirects.find(row => row.path === body.path);
+        if (existing) existing.status = body.status;
+        else state.redirects.push({path:body.path, status:body.status, content_id:article[1], locale:"en", version:body.expected_version + 1, title:"Sowing calendar", target_path:"/en/sowing", public:true});
+      } else state.redirects = state.redirects.filter(row => row.path !== body.path);
+      return reply({version:body.expected_version + 1});
+    }
+    if (path === "/api/v1/redirects/patterns") {
+      if (method === "GET") return reply({enabled:false, items:state.patterns});
+      const body = request.postDataJSON();
+      if (method === "PUT") {
+        if (!body.source.endsWith("/*")) return reply({title:"Use two different prefixes in the same language."}, 422);
+        state.patterns = [...state.patterns.filter(rule => rule.source !== body.source), {source:body.source, target:body.target, status:body.status, version:body.expected_version + 1}];
+        return reply(state.patterns.at(-1));
+      }
+      state.patterns = state.patterns.filter(rule => rule.source !== body.source);
+      return route.fulfill({status:204, body:""});
+    }
+    if (path === "/api/v1/reports/not-found") return reply({enabled:true, items:[{path:"/legacy/seed", hits:4, last_seen:"2026-11-28T10:00:00Z"}]});
+    return reply({items:[]});
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(8000);
+  return {page, state, calls, context};
+}
+
+const overflows = page => page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+const file = (name, content) => ({name, mimeType:name.endsWith(".xml") ? "text/xml" : "application/json", buffer:Buffer.from(content)});
+
+test("Import checks a WordPress export, imports it with progress and lists what needs review", {timeout:90_000}, async () => {
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    const {page, calls} = await openDesk(browser);
+    await page.goto(origin + "/admin/tools/import");
+    await page.getByRole("heading", {name:"Import", exact:true}).waitFor();
+    const check = page.getByRole("button", {name:"Check export", exact:true});
+    const run = page.getByRole("button", {name:"Import articles", exact:true});
+    assert.equal(await check.isDisabled(), true);
+    assert.equal(await run.isDisabled(), true);
+    await page.getByLabel("WordPress export (WXR)", {exact:true}).setInputFiles(file("commons.xml", "<rss/>"));
+    await page.getByText("commons.xml", {exact:true}).waitFor();
+    await check.click();
+    await page.getByRole("table", {name:"Items by type"}).waitFor();
+    const figures = page.locator(".ps-import-inventory .ps-stat-grid");
+    await figures.getByText("Items in the export", {exact:true}).waitFor();
+    assert.equal(await figures.locator("dd").first().textContent(), "3");
+    await page.getByRole("table", {name:"Content the importer keeps for review"}).getByText("source_password_protection").waitFor();
+    assert.equal(await page.getByRole("table", {name:"Content the importer keeps for review"}).getByText("comments", {exact:true}).count(), 0);
+    const inventory = calls.find(call => call.path === "/api/v1/import/wordpress/inventory");
+    assert.match(inventory.body, /name="wxr"; filename="commons.xml"/);
+    assert.doesNotMatch(inventory.body, /name="publish"/);
+    assert.equal(await page.getByRole("list", {name:"Import steps"}).locator('[aria-current="step"]').textContent(), "2Map and import");
+    assert.equal(await run.isDisabled(), true, "importing needs the mapping");
+    await page.getByLabel("Mapping file", {exact:true}).setInputFiles(file("mapping.json", '{"source_key":"commons","types":{}}'));
+    await page.getByLabel("Publish eligible articles on this site", {exact:false}).check();
+    await run.click();
+    await page.getByRole("alert").filter({hasText:"Another import is running on this server. Try again when it finishes."}).waitFor();
+    await run.click();
+    const result = page.getByRole("region", {name:"3. Review the result"});
+    await result.getByRole("alert").filter({hasText:"Import finished. 1 items need review."}).waitFor();
+    const applied = calls.filter(call => call.path === "/api/v1/import/wordpress/apply").at(-1);
+    assert.match(applied.body, /name="mapping"; filename="mapping.json"/);
+    assert.match(applied.body, /name="publish"\r\n\r\ntrue/);
+    const review = result.getByRole("table", {name:"Items to review"});
+    await review.getByText("target was edited", {exact:false}).waitFor();
+    assert.equal(await review.getByRole("link", {name:"Open draft"}).getAttribute("href"), `/admin/articles/${id(9)}`);
+    assert.equal(await review.getByText("7", {exact:true}).count(), 0, "created items stay out of the review list");
+    await result.locator(".ps-stat-grid").getByText("Conflicts", {exact:true}).waitFor();
+    const download = page.waitForEvent("download");
+    await result.getByRole("button", {name:"Download the report (JSON)", exact:true}).click();
+    assert.equal((await download).suggestedFilename(), "pressprout-import-commons.json");
+    await auditExpandedLayout(page, "Import inventory and result");
+    await page.setViewportSize({width:390, height:844});
+    assert.equal(await overflows(page), false, "the import fits a phone");
+    await result.getByRole("button", {name:"Start another import", exact:true}).click();
+    assert.equal(await page.getByRole("region", {name:"3. Review the result"}).count(), 0);
+    assert.equal(await check.isDisabled(), true);
+  } finally { await browser.close(); }
+});
+
+test("Export, Backups and the 404 report link to what the site already offers", {timeout:90_000}, async () => {
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    const {page, state, calls} = await openDesk(browser);
+    await page.goto(origin + "/admin/tools/export");
+    await page.getByRole("heading", {name:"Export", exact:true}).waitFor();
+    await page.getByRole("combobox", {name:"Content type"}).selectOption({label:"Post"});
+    assert.equal(await page.getByRole("link", {name:"Download type"}).getAttribute("href"), `/api/v1/types/${id(90)}/export`);
+    assert.equal(await page.getByRole("link", {name:"Download CSV"}).getAttribute("href"), "/api/v1/reports/not-found.csv");
+    assert.equal(await page.getByRole("link", {name:"Download account data"}).getAttribute("href"), "/api/v1/session/export");
+    assert.equal(await page.getByRole("link", {name:"Open content packages"}).getAttribute("href"), "/admin/packages");
+
+    await openMenuEntry(page, "Backups");
+    await page.getByRole("heading", {name:"Backups", exact:true}).waitFor();
+    await page.getByRole("status").filter({hasText:"Latest complete backup of this site:"}).waitFor();
+    const bundles = page.getByRole("table", {name:"Bundles in the backups folder"});
+    await bundles.getByText("library-2026-11-27", {exact:true}).waitFor();
+    await bundles.getByText("No manifest", {exact:true}).waitFor();
+    await bundles.getByText("PostgreSQL", {exact:true}).waitFor();
+    await bundles.getByText("1.2 MB", {exact:true}).waitFor();
+    await page.getByText("pressprout backup --output /backups/<new-bundle>", {exact:false}).waitFor();
+    state.backups = {configured:false, available:false, items:[], omitted:0, truncated:false};
+    await page.getByRole("button", {name:"Refresh", exact:true}).click();
+    await page.getByRole("status").filter({hasText:"start the server with --backup-dir"}).waitFor();
+    assert.equal(await page.getByRole("table", {name:"Bundles in the backups folder"}).count(), 0);
+
+    await openMenuEntry(page, "404 report");
+    const misses = page.getByRole("table", {name:"Missing paths"});
+    await misses.getByText("/legacy/seed", {exact:true}).waitFor();
+    await page.getByRole("button", {name:"Create redirect for /legacy/seed", exact:true}).click();
+    const picker = page.getByRole("group", {name:"Redirect destination"});
+    await picker.getByLabel("Search articles", {exact:true}).fill("sow");
+    await picker.getByRole("button", {name:"Search", exact:true}).click();
+    await picker.getByRole("button", {name:"Select Sowing calendar (en)", exact:true}).click();
+    // The article desk opens the chosen article with the path for its Redirects box.
+    await page.waitForURL(url => url.pathname === `/admin/articles/${id(5)}`);
+    assert.ok(calls.some(call => call.method === "GET" && call.path === `/api/v1/content/${id(5)}`));
+  } finally { await browser.close(); }
+});
+
+test("Redirects list, add, change and remove article redirects and prefix rules", {timeout:120_000}, async () => {
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    const {page, state, calls} = await openDesk(browser);
+    page.on("dialog", dialog => dialog.accept());
+    await page.goto(origin + "/admin/tools/redirects");
+    await page.getByRole("heading", {name:"Redirects", exact:true}).waitFor();
+    const table = page.getByRole("table", {name:"Article redirects"});
+    await table.getByText("/en/2019/guide", {exact:true}).waitFor();
+    await table.getByText("/en/seed-guide", {exact:true}).first().waitFor();
+    await page.getByRole("button", {name:"Next page"}).first().click();
+    await table.getByText("/uk/stare", {exact:true}).waitFor();
+    await table.getByText("Not public", {exact:true}).waitFor();
+    await page.getByRole("searchbox", {name:"Search paths"}).fill("old");
+    await page.getByRole("button", {name:"Search paths", exact:true}).click();
+    await table.getByText("/old-guide", {exact:true}).waitFor();
+    assert.equal(await table.getByText("/en/2019/guide", {exact:true}).count(), 0);
+    assert.ok(calls.some(call => call.path === "/api/v1/redirects" && new URLSearchParams(call.query).get("q") === "old"));
+
+    const form = page.getByRole("form", {name:"Add redirect"});
+    await form.getByLabel("From path", {exact:true}).fill("/calendar-2020");
+    const add = form.getByRole("button", {name:"Add redirect", exact:true});
+    assert.equal(await add.isDisabled(), true, "a redirect needs a destination");
+    const picker = form.getByRole("group", {name:"Redirect destination"});
+    await picker.getByLabel("Search articles", {exact:true}).fill("sow");
+    await picker.getByRole("button", {name:"Search", exact:true}).click();
+    await picker.getByRole("button", {name:"Select Sowing calendar (en)", exact:true}).click();
+    await form.getByText("/en/sowing", {exact:true}).waitFor();
+    await form.getByLabel("Status", {exact:true}).selectOption("302");
+    await add.click();
+    await page.getByRole("status").filter({hasText:"Redirect added."}).waitFor();
+    const put = calls.filter(call => call.method === "PUT").at(-1);
+    assert.equal(put.path, `/api/v1/content/${id(5)}/redirects`);
+    assert.deepEqual(JSON.parse(put.body), {path:"/calendar-2020", status:302, expected_version:7});
+    assert.equal(await form.getByLabel("From path", {exact:true}).inputValue(), "");
+
+    await page.getByRole("searchbox", {name:"Search paths"}).fill("");
+    await page.getByRole("button", {name:"Search paths", exact:true}).click();
+    await table.getByText("/calendar-2020", {exact:true}).waitFor();
+    await page.getByRole("button", {name:"Change status of /calendar-2020", exact:true}).click();
+    const row = table.getByRole("row").filter({hasText:"/calendar-2020"});
+    await row.getByRole("combobox").selectOption("308");
+    await row.getByRole("button", {name:"Save status", exact:true}).click();
+    await page.getByRole("status").filter({hasText:"Redirect saved."}).waitFor();
+    assert.deepEqual(JSON.parse(calls.filter(call => call.method === "PUT").at(-1).body), {path:"/calendar-2020", status:308, expected_version:8});
+    await page.getByRole("button", {name:"Remove redirect /calendar-2020", exact:true}).click();
+    await page.getByRole("status").filter({hasText:"Redirect removed."}).waitFor();
+    const removal = calls.filter(call => call.method === "DELETE").at(-1);
+    assert.deepEqual(JSON.parse(removal.body), {path:"/calendar-2020", expected_version:8});
+    assert.equal(state.redirects.some(row => row.path === "/calendar-2020"), false);
+    await auditExpandedLayout(page, "Redirects list and add form");
+
+    await page.getByRole("link", {name:"Prefix redirects", exact:true}).click();
+    await page.waitForURL(url => url.searchParams.get("view") === "prefix");
+    await page.getByRole("status").filter({hasText:"--pattern-redirects"}).waitFor();
+    const rules = page.getByRole("form", {name:"Save prefix redirect"});
+    await rules.getByLabel("Source prefix", {exact:true}).fill("/en/old");
+    await rules.getByLabel("Target prefix", {exact:true}).fill("/en/new/*");
+    await rules.getByRole("button", {name:"Save prefix redirect", exact:true}).click();
+    await page.getByRole("alert").filter({hasText:"Could not save the redirect."}).waitFor();
+    await rules.getByLabel("Source prefix", {exact:true}).fill("/en/old/*");
+    await rules.getByRole("button", {name:"Save prefix redirect", exact:true}).click();
+    await page.getByRole("status").filter({hasText:"Prefix redirect saved."}).waitFor();
+    await page.getByRole("table", {name:"Prefix redirects"}).getByText("/en/new/*", {exact:true}).waitFor();
+    await page.getByRole("button", {name:"Edit /en/old/*", exact:true}).click();
+    assert.equal(await rules.getByLabel("Source prefix", {exact:true}).getAttribute("readonly"), "");
+    await rules.getByRole("button", {name:"Cancel", exact:true}).click();
+    await page.getByRole("button", {name:"Remove /en/old/*", exact:true}).click();
+    await page.getByRole("status").filter({hasText:"Prefix redirect removed."}).waitFor();
+    assert.deepEqual(JSON.parse(calls.filter(call => call.method === "DELETE").at(-1).body), {source:"/en/old/*", expected_version:1});
+
+    await page.getByRole("combobox", {name:"Interface language"}).selectOption("uk");
+    await page.getByRole("heading", {name:"Переспрямування", exact:true}).waitFor();
+    await page.getByRole("link", {name:"Переспрямування статей", exact:true}).click();
+    await page.getByRole("table", {name:"Переспрямування статей"}).getByText("/en/2019/guide", {exact:true}).waitFor();
+    await page.setViewportSize({width:390, height:844});
+    assert.equal(await overflows(page), false, "redirects fit a phone");
+  } finally { await browser.close(); }
+});

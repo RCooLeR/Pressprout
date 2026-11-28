@@ -2892,6 +2892,238 @@
         }
       }
     },
+    "/site/discussion": {
+      "get": {
+        "operationId": "getDiscussionSettings",
+        "summary": "Read the site's limits on accepted visitor comments",
+        "description": "Requires a site-wide operator grant. The limits apply to each ten-minute window, as the discussion limits command shows them. Version 0 is the built-in default (5 per visitor group, 120 across the site) before the first save. The ETag carries the version.",
+        "responses": {
+          "200": {
+            "description": "Current visitor comment limits",
+            "headers": {"ETag": {"description": "The policy version.", "schema": {"type": "string"}}},
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/DiscussionSettings"}}}
+          },
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      },
+      "put": {
+        "operationId": "setDiscussionSettings",
+        "summary": "Change the site's limits on accepted visitor comments",
+        "description": "Requires a site-wide operator grant and the current version in If-Match (\"0\" before the first save). Changes apply at once on every serving instance and keep the current window's counts. A stale version returns 409 with the current ETag.",
+        "parameters": [{"name": "If-Match", "in": "header", "required": true, "schema": {"type": "string"}}],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {
+            "type": "object", "additionalProperties": false, "required": ["client_limit", "site_limit"],
+            "properties": {
+              "client_limit": {"type": "integer", "minimum": 1, "maximum": 255, "description": "Accepted comments per anonymous visitor group in a window."},
+              "site_limit": {"type": "integer", "maximum": 100000, "description": "Accepted comments across the site in a window; at least client_limit."}
+            }
+          }}}
+        },
+        "responses": {
+          "200": {
+            "description": "Saved limits",
+            "headers": {"ETag": {"description": "The new policy version.", "schema": {"type": "string"}}},
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/DiscussionSettings"}}}
+          },
+          "409": {"$ref": "#/components/responses/Problem"},
+          "422": {"$ref": "#/components/responses/Problem"},
+          "428": {"$ref": "#/components/responses/Problem"},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/redirects": {
+      "get": {
+        "operationId": "listSiteRedirects",
+        "summary": "List every exact article redirect on the configured public host",
+        "description": "Requires a site-wide operator grant. Returns redirects in byte order of their path with the destination article, its locale, title, current public path and editorial version. Change or remove a redirect through /content/{id}/redirects with that version. Former canonical paths of a moved article are listed with status 308; withdrawing an article removes its redirects.",
+        "parameters": [
+          {"name": "after", "in": "query", "description": "The next value of the preceding page: a normalized path.", "schema": {"type": "string", "maxLength": 512}},
+          {"name": "limit", "in": "query", "schema": {"type": "integer", "minimum": 1, "maximum": 100, "default": 50}},
+          {"name": "q", "in": "query", "description": "Keep paths containing these bytes (case-sensitive).", "schema": {"type": "string", "maxLength": 256}}
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of redirects",
+            "content": {"application/json": {"schema": {
+              "type": "object", "required": ["items"],
+              "properties": {
+                "items": {"type": "array", "items": {"$ref": "#/components/schemas/SiteRedirect"}},
+                "next": {"type": "string", "description": "Pass as after for the next page."}
+              }
+            }}}
+          },
+          "400": {"$ref": "#/components/responses/Problem"},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/redirects/patterns": {
+      "get": {
+        "operationId": "listPrefixRedirects",
+        "summary": "List the host's prefix (wildcard) redirects",
+        "description": "Requires a site-wide operator grant. The same rules as the pattern-redirects command. enabled reports whether this server applies them (--pattern-redirects); rules can be prepared either way.",
+        "parameters": [
+          {"name": "after", "in": "query", "description": "The next value of the preceding page: a source ending in /*.", "schema": {"type": "string"}},
+          {"name": "limit", "in": "query", "schema": {"type": "integer", "minimum": 1, "maximum": 100, "default": 50}}
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of active rules in source order",
+            "content": {"application/json": {"schema": {
+              "type": "object", "required": ["enabled", "items"],
+              "properties": {
+                "enabled": {"type": "boolean"},
+                "items": {"type": "array", "items": {"$ref": "#/components/schemas/PrefixRedirect"}},
+                "next": {"type": "string"}
+              }
+            }}}
+          },
+          "400": {"$ref": "#/components/responses/Problem"},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      },
+      "put": {
+        "operationId": "setPrefixRedirect",
+        "summary": "Create or change a prefix redirect",
+        "description": "Requires a site-wide operator grant. Source and target are different literal prefixes in the same canonical locale, each ending in /*. Use expected_version 0 for a new rule, otherwise the rule's version.",
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {
+            "type": "object", "additionalProperties": false, "required": ["source", "target", "status", "expected_version"],
+            "properties": {
+              "source": {"type": "string", "example": "/en/old/*"},
+              "target": {"type": "string", "example": "/en/new/*"},
+              "status": {"type": "integer", "enum": [301, 302, 307, 308]},
+              "expected_version": {"type": "integer", "minimum": 0}
+            }
+          }}}
+        },
+        "responses": {
+          "200": {"description": "The saved rule", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PrefixRedirect"}}}},
+          "409": {"$ref": "#/components/responses/Problem"},
+          "422": {"$ref": "#/components/responses/Problem"},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      },
+      "delete": {
+        "operationId": "removePrefixRedirect",
+        "summary": "Remove a prefix redirect",
+        "description": "Requires a site-wide operator grant and the rule's current version.",
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {
+            "type": "object", "additionalProperties": false, "required": ["source", "expected_version"],
+            "properties": {"source": {"type": "string"}, "expected_version": {"type": "integer", "minimum": 1}}
+          }}}
+        },
+        "responses": {
+          "204": {"description": "Removed"},
+          "409": {"$ref": "#/components/responses/Problem"},
+          "422": {"$ref": "#/components/responses/Problem"},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/backups": {
+      "get": {
+        "operationId": "getBackupStatus",
+        "summary": "List backup bundles in the server's local backups folder",
+        "description": "Requires a site-wide operator grant. Reads the manifest header of each bundle in the folder given by --backup-dir (PRESSPROUT_BACKUP_DIR), newest first, without verifying payloads. It reads nothing else and cannot start, download or restore a backup. configured is false without the flag; available is false when the folder cannot be read. Up to 500 entries are read and 50 bundles listed.",
+        "responses": {
+          "200": {
+            "description": "Backup status",
+            "content": {"application/json": {"schema": {
+              "type": "object", "required": ["configured", "available", "items", "omitted", "truncated"],
+              "properties": {
+                "configured": {"type": "boolean"},
+                "directory": {"type": "string"},
+                "available": {"type": "boolean"},
+                "omitted": {"type": "integer", "description": "Bundles read but not listed."},
+                "truncated": {"type": "boolean", "description": "The folder holds more entries than were read."},
+                "items": {"type": "array", "items": {
+                  "type": "object", "required": ["name", "state", "modified_at", "this_site", "modules"],
+                  "properties": {
+                    "name": {"type": "string"},
+                    "state": {"type": "string", "enum": ["complete", "incomplete", "invalid"], "description": "incomplete: no manifest yet; invalid: unreadable or unsupported manifest."},
+                    "created_at": {"type": "string", "format": "date-time"},
+                    "modified_at": {"type": "string", "format": "date-time"},
+                    "engine": {"type": "string", "enum": ["postgres", "mysql", "mariadb"]},
+                    "this_site": {"type": "boolean"},
+                    "modules": {"type": "integer"},
+                    "inventory_bytes": {"type": "integer"}
+                  }
+                }}
+              }
+            }}}
+          },
+          "400": {"$ref": "#/components/responses/Problem"},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/import/wordpress/inventory": {
+      "post": {
+        "operationId": "checkWordPressExport",
+        "summary": "Inventory a WordPress export without writing anything",
+        "description": "Requires a site-wide operator grant. One import or check runs per server at a time (409 import-busy). The same inventory as import wordpress inventory; problem names duplicate_post_ids or unreconciled records, which also appear in the inventory.",
+        "requestBody": {
+          "required": true,
+          "content": {"multipart/form-data": {"schema": {
+            "type": "object", "required": ["wxr"],
+            "properties": {
+              "wxr": {"type": "string", "format": "binary", "description": "WordPress WXR 1.2 export, at most 64 MiB."},
+              "acf": {"type": "string", "format": "binary", "description": "Optional ACF Local JSON, at most 2 MiB."},
+              "mapping": {"type": "string", "format": "binary", "description": "Optional mapping JSON, at most 16 MiB."}
+            }
+          }}}
+        },
+        "responses": {
+          "200": {
+            "description": "The export's inventory",
+            "content": {"application/json": {"schema": {
+              "type": "object", "required": ["inventory"],
+              "properties": {
+                "inventory": {"type": "object", "description": "The importer's inventory: items, types, statuses, locales, blocks, shortcodes, meta_keys, acf_field_types, unsupported and optional sections."},
+                "problem": {"type": "string", "enum": ["duplicate_post_ids", "unreconciled"]}
+              }
+            }}}
+          },
+          "409": {"$ref": "#/components/responses/Problem"},
+          "413": {"$ref": "#/components/responses/Problem"},
+          "422": {"$ref": "#/components/responses/Problem"},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/import/wordpress/apply": {
+      "post": {
+        "operationId": "importWordPressExport",
+        "summary": "Import a WordPress export as the signed-in operator, with progress",
+        "description": "Requires a site-wide operator grant. Imports like import wordpress apply with the operator as actor and this host for publication; attachments need the command line with --uploads-dir. After the upload checks the response is NDJSON: lines {\"type\":\"progress\",\"items\":n}, then one {\"type\":\"report\",\"report\":{...},\"unreconciled\":true?} or {\"type\":\"error\",\"title\":\"...\"} line. Running it again resumes from the importer's checkpoints. Closing the connection stops the import.",
+        "requestBody": {
+          "required": true,
+          "content": {"multipart/form-data": {"schema": {
+            "type": "object", "required": ["wxr", "mapping"],
+            "properties": {
+              "wxr": {"type": "string", "format": "binary"},
+              "acf": {"type": "string", "format": "binary"},
+              "mapping": {"type": "string", "format": "binary"},
+              "publish": {"type": "string", "enum": ["true", "false"], "default": "false"}
+            }
+          }}}
+        },
+        "responses": {
+          "200": {"description": "Progress lines and the final report", "content": {"application/x-ndjson": {"schema": {"type": "string"}}}},
+          "409": {"$ref": "#/components/responses/Problem"},
+          "413": {"$ref": "#/components/responses/Problem"},
+          "422": {"$ref": "#/components/responses/Problem"},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
     "/diagnostics": {
       "get": {
         "operationId": "listDiagnostics",
@@ -6099,6 +6331,39 @@
         "required": [
           "items"
         ]
+      },
+      "DiscussionSettings": {
+        "type": "object",
+        "required": ["client_limit", "site_limit", "version"],
+        "properties": {
+          "client_limit": {"type": "integer", "minimum": 1, "maximum": 255},
+          "site_limit": {"type": "integer", "maximum": 100000},
+          "version": {"type": "integer", "minimum": 0}
+        }
+      },
+      "SiteRedirect": {
+        "type": "object",
+        "required": ["path", "status", "content_id", "locale", "version", "title", "public"],
+        "properties": {
+          "path": {"type": "string"},
+          "status": {"type": "integer", "enum": [301, 302, 307, 308]},
+          "content_id": {"type": "string", "format": "uuid"},
+          "locale": {"type": "string"},
+          "version": {"type": "integer", "description": "The article's editorial version for /content/{id}/redirects."},
+          "title": {"type": "string", "description": "The published title, or the draft title when the article is not public."},
+          "target_path": {"type": "string", "description": "The article's current public path; absent when it is not public."},
+          "public": {"type": "boolean"}
+        }
+      },
+      "PrefixRedirect": {
+        "type": "object",
+        "required": ["source", "target", "status", "version"],
+        "properties": {
+          "source": {"type": "string", "example": "/en/old/*"},
+          "target": {"type": "string", "example": "/en/new/*"},
+          "status": {"type": "integer", "enum": [301, 302, 307, 308]},
+          "version": {"type": "integer"}
+        }
       },
       "NotFoundReport": {
         "type": "object",

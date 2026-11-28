@@ -1,0 +1,271 @@
+package httpapi
+
+import (
+	"bufio"
+	"bytes"
+	"encoding/json"
+	"mime/multipart"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/google/uuid"
+
+	"pressprout/internal/access"
+	"pressprout/internal/storage"
+)
+
+// TestSettingsToolsHTTPContract covers the desk's Discussion settings,
+// Redirects, Backups and WordPress import endpoints.
+func TestSettingsToolsHTTPContract(t *testing.T) {
+	ctx, store := t.Context(), editorialAITestStore(t)
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	site, host, kind := uuid.New(), uuid.New(), uuid.New()
+	must(store.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: kind, Namespace: "desk", Key: "post", Label: "Posts"}))
+	identity := access.New(store)
+	login := func(name string, role access.Role, locale string) (uuid.UUID, string) {
+		t.Helper()
+		password := uuid.NewString()
+		id, err := identity.CreateUser(ctx, site, name, password, role, locale, uuid.Nil, role == access.Admin)
+		must(err)
+		session, err := identity.SignIn(ctx, site, name, password)
+		must(err)
+		return id, session.Token
+	}
+	actor, operator := login("tools-admin", access.Admin, "")
+	_, editor := login("tools-editor", access.Editor, "en")
+	backups := t.TempDir()
+	origin, _ := url.Parse("https://desk.example")
+	api, err := New(Config{SiteID: site, HostID: host, Store: store, AdminOrigin: origin, PublicOrigin: origin, BackupDir: backups})
+	must(err)
+	request := editorialAIRequest(t, &api, origin)
+	decodeBody := func(reply *httptest.ResponseRecorder, value any) {
+		t.Helper()
+		must(json.Unmarshal(reply.Body.Bytes(), value))
+	}
+
+	t.Run("discussion settings", func(t *testing.T) {
+		const path = "/api/v1/site/discussion"
+		request("GET", path, "", "", nil, 401)
+		request("GET", path, editor, "", nil, 403)
+		var policy storage.DiscussionRatePolicy
+		initial := request("GET", path, operator, "", nil, 200)
+		decodeBody(initial, &policy)
+		if initial.Header().Get("ETag") != versionTag(0) || policy.Version != 0 || policy.ClientLimit != 5 || policy.SiteLimit != 120 {
+			t.Fatalf("unexpected default policy %+v", policy)
+		}
+		request("PUT", path, editor, versionTag(0), map[string]int{"client_limit": 8, "site_limit": 180}, 403)
+		request("PUT", path, operator, "", map[string]int{"client_limit": 8, "site_limit": 180}, 428)
+		request("PUT", path, operator, versionTag(0), map[string]any{"client_limit": 8, "site_limit": 180, "window": 10}, 400)
+		for _, limits := range []map[string]int{{"client_limit": 0, "site_limit": 10}, {"client_limit": 256, "site_limit": 300},
+			{"client_limit": 10, "site_limit": 9}, {"client_limit": 10, "site_limit": 100001}} {
+			request("PUT", path, operator, versionTag(0), limits, 422)
+		}
+		saved := request("PUT", path, operator, versionTag(0), map[string]int{"client_limit": 8, "site_limit": 180}, 200)
+		decodeBody(saved, &policy)
+		if saved.Header().Get("ETag") != versionTag(1) || policy != (storage.DiscussionRatePolicy{ClientLimit: 8, SiteLimit: 180, Version: 1}) {
+			t.Fatalf("unexpected saved policy %+v", policy)
+		}
+		stale := request("PUT", path, operator, versionTag(0), map[string]int{"client_limit": 9, "site_limit": 180}, 409)
+		if stale.Header().Get("ETag") != versionTag(1) {
+			t.Fatal("a stale save must report the current version")
+		}
+	})
+
+	t.Run("redirects", func(t *testing.T) {
+		draft, err := store.CreateDraft(ctx, storage.CreateDraftInput{SiteID: site, TypeID: kind, OwnerID: actor, EditorID: actor,
+			Locale: "en", Slug: "guide", Title: "Seed guide", Body: json.RawMessage(`[]`)})
+		must(err)
+		change := storage.PublicationChange{SiteID: site, ContentID: draft.ContentID, ActorID: actor, ExpectedVersion: draft.Version}
+		_, err = store.Publish(ctx, storage.PublishInput{PublicationChange: change, HostID: host, Revision: draft.Revision, Path: "/en/guide", Visibility: "public"})
+		must(err)
+		change.ExpectedVersion++
+		for _, path := range []string{"/old-guide", "/en/2019/guide", "/en/seeds"} {
+			change.ExpectedVersion, err = store.SetArticleRedirect(ctx, change, host, path, 301)
+			must(err)
+		}
+		request("GET", "/api/v1/redirects", editor, "", nil, 403)
+		for _, query := range []string{"?limit=0", "?limit=101", "?after=old-guide", "?q=a&q=b", "?view=all", "?q=" + strings.Repeat("a", 257)} {
+			request("GET", "/api/v1/redirects"+query, operator, "", nil, 400)
+		}
+		list := func(query string) (page storage.SiteRedirectPage) {
+			t.Helper()
+			decodeBody(request("GET", "/api/v1/redirects"+query, operator, "", nil, 200), &page)
+			return page
+		}
+		page := list("?limit=2")
+		if len(page.Items) != 2 || page.Items[0].Path != "/en/2019/guide" || page.Next != "/en/seeds" ||
+			page.Items[0].Title != "Seed guide" || page.Items[0].TargetPath != "/en/guide" || page.Items[0].Version != change.ExpectedVersion {
+			t.Fatalf("unexpected first page %+v", page)
+		}
+		page = list("?after=" + url.QueryEscape(page.Next))
+		if len(page.Items) != 1 || page.Items[0].Path != "/old-guide" || page.Next != "" {
+			t.Fatalf("unexpected last page %+v", page)
+		}
+		page = list("?q=2019")
+		if len(page.Items) != 1 || page.Items[0].Path != "/en/2019/guide" {
+			t.Fatalf("unexpected search %+v", page)
+		}
+
+		const patterns = "/api/v1/redirects/patterns"
+		request("GET", patterns, editor, "", nil, 403)
+		var listing struct {
+			Enabled bool                      `json:"enabled"`
+			Items   []storage.PatternRedirect `json:"items"`
+		}
+		decodeBody(request("GET", patterns, operator, "", nil, 200), &listing)
+		if listing.Enabled || len(listing.Items) != 0 {
+			t.Fatalf("unexpected empty pattern listing %+v", listing)
+		}
+		rule := map[string]any{"source": "/en/old/*", "target": "/en/new/*", "status": 301, "expected_version": 0}
+		request("PUT", patterns, editor, "", rule, 403)
+		request("PUT", patterns, operator, "", map[string]any{"source": "/en/old/*", "target": "/uk/new/*", "status": 301, "expected_version": 0}, 422)
+		request("PUT", patterns, operator, "", map[string]any{"source": "/en/old/*", "target": "/en/new/*", "status": 303, "expected_version": 0}, 422)
+		var saved storage.PatternRedirect
+		decodeBody(request("PUT", patterns, operator, "", rule, 200), &saved)
+		if saved != (storage.PatternRedirect{Source: "/en/old/*", Target: "/en/new/*", Status: 301, Version: 1}) {
+			t.Fatalf("unexpected rule %+v", saved)
+		}
+		request("PUT", patterns, operator, "", rule, 409)
+		decodeBody(request("GET", patterns, operator, "", nil, 200), &listing)
+		if len(listing.Items) != 1 || listing.Items[0] != saved {
+			t.Fatalf("unexpected pattern listing %+v", listing)
+		}
+		request("DELETE", patterns, operator, "", map[string]any{"source": "/en/old/*", "expected_version": 0}, 422)
+		request("DELETE", patterns, operator, "", map[string]any{"source": "/en/old/*", "expected_version": 5}, 409)
+		request("DELETE", patterns, operator, "", map[string]any{"source": "/en/old/*", "expected_version": 1}, 204)
+	})
+
+	t.Run("backups", func(t *testing.T) {
+		request("GET", "/api/v1/backups", editor, "", nil, 403)
+		request("GET", "/api/v1/backups?all=1", operator, "", nil, 400)
+		write := func(name, body string) {
+			t.Helper()
+			must(os.MkdirAll(filepath.Join(backups, filepath.Dir(name)), 0o700))
+			must(os.WriteFile(filepath.Join(backups, name), []byte(body), 0o600))
+		}
+		write("library-1/manifest.json", `{"version":1,"site_id":"`+site.String()+`","engine":"postgres","created_at":"2026-11-28T02:00:00Z",`+
+			`"modules":[],"inventory":{"path":"files.ndjson","size":42,"sha256":"`+strings.Repeat("c", 64)+`"}}`)
+		write("library-2/database.dump", "partial")
+		var status backupStatus
+		decodeBody(request("GET", "/api/v1/backups", operator, "", nil, 200), &status)
+		if !status.Configured || !status.Available || status.Directory != backups || len(status.Items) != 2 {
+			t.Fatalf("unexpected backup status %+v", status)
+		}
+		// Newest first: the unfinished bundle's folder time is newer than the manifest's.
+		complete := status.Items[1]
+		if complete.Name != "library-1" || complete.State != "complete" || !complete.ThisSite || complete.Engine != "postgres" ||
+			complete.InventoryBytes != 42 || complete.CreatedAt == nil || status.Items[0].State != "incomplete" {
+			t.Fatalf("unexpected backup entries %+v", status.Items)
+		}
+		unconfigured, err := New(Config{SiteID: site, HostID: host, Store: store, AdminOrigin: origin, PublicOrigin: origin})
+		must(err)
+		decodeBody(editorialAIRequest(t, &unconfigured, origin)("GET", "/api/v1/backups", operator, "", nil, 200), &status)
+		if status.Configured || status.Available || len(status.Items) != 0 {
+			t.Fatalf("an unconfigured folder must report no backups: %+v", status)
+		}
+	})
+
+	t.Run("wordpress import", func(t *testing.T) {
+		const wxr = `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:excerpt="http://wordpress.org/export/1.2/excerpt/" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:wp="http://wordpress.org/export/1.2/">
+<channel><title>Fixture</title><wp:wxr_version>1.2</wp:wxr_version>
+<item><title>Imported note</title><dc:creator>fixture</dc:creator><wp:post_id>7</wp:post_id><wp:post_date_gmt>2026-01-02 10:00:00</wp:post_date_gmt><wp:post_name>imported-note</wp:post_name><wp:post_type>post</wp:post_type><wp:status>draft</wp:status><content:encoded><![CDATA[<p>Hello from WordPress.</p>]]></content:encoded></item>
+</channel></rss>`
+		mapping := `{"source_key":"desk-import","types":{"post":{"type_id":"` + kind.String() + `","locale":"en"}}}`
+		upload := func(path, token, originHeader string, parts map[string]string) *httptest.ResponseRecorder {
+			t.Helper()
+			var body bytes.Buffer
+			form := multipart.NewWriter(&body)
+			for _, name := range []string{"wxr", "acf", "mapping", "publish", "extra"} {
+				if value, ok := parts[name]; ok {
+					field, err := form.CreateFormFile(name, name+".dat")
+					must(err)
+					_, err = field.Write([]byte(value))
+					must(err)
+				}
+			}
+			must(form.Close())
+			req := httptest.NewRequest(http.MethodPost, origin.String()+path, &body)
+			req.Header.Set("Content-Type", form.FormDataContentType())
+			req.Header.Set("Origin", originHeader)
+			if token != "" {
+				req.AddCookie(&http.Cookie{Name: "__Host-pressprout", Value: token})
+			}
+			reply := httptest.NewRecorder()
+			api.ServeHTTP(reply, req)
+			return reply
+		}
+		const inventory = "/api/v1/import/wordpress/inventory"
+		const apply = "/api/v1/import/wordpress/apply"
+		for _, tc := range []struct {
+			path, token, origin string
+			parts               map[string]string
+			code                int
+		}{
+			{inventory, operator, "https://foreign.example", map[string]string{"wxr": wxr}, 403},
+			{inventory, "", origin.String(), map[string]string{"wxr": wxr}, 401},
+			{inventory, editor, origin.String(), map[string]string{"wxr": wxr}, 403},
+			{inventory, operator, origin.String(), map[string]string{}, 422},
+			{inventory, operator, origin.String(), map[string]string{"wxr": wxr, "extra": "x"}, 400},
+			{inventory, operator, origin.String(), map[string]string{"wxr": wxr, "publish": "true"}, 400},
+			{inventory, operator, origin.String(), map[string]string{"wxr": wxr, "mapping": `{"source_key":""}`}, 422},
+			{inventory, operator, origin.String(), map[string]string{"wxr": "<rss>"}, 422},
+			{apply, operator, origin.String(), map[string]string{"wxr": wxr}, 422},
+			{apply, operator, origin.String(), map[string]string{"wxr": wxr, "mapping": mapping, "publish": "yes"}, 400},
+		} {
+			if reply := upload(tc.path, tc.token, tc.origin, tc.parts); reply.Code != tc.code {
+				t.Fatalf("%s with %v = %d, want %d: %s", tc.path, tc.parts, reply.Code, tc.code, reply.Body)
+			}
+		}
+		checked := upload(inventory, operator, origin.String(), map[string]string{"wxr": wxr, "mapping": mapping})
+		var result struct {
+			Inventory struct {
+				Items int            `json:"items"`
+				Types map[string]int `json:"types"`
+			} `json:"inventory"`
+			Problem string `json:"problem"`
+		}
+		decodeBody(checked, &result)
+		if checked.Code != 200 || result.Inventory.Items != 1 || result.Inventory.Types["post"] != 1 || result.Problem != "" {
+			t.Fatalf("unexpected inventory %d %s", checked.Code, checked.Body)
+		}
+		run := func() map[string]any {
+			t.Helper()
+			reply := upload(apply, operator, origin.String(), map[string]string{"wxr": wxr, "mapping": mapping, "publish": "false"})
+			if reply.Code != 200 || !strings.HasPrefix(reply.Header().Get("Content-Type"), "application/x-ndjson") {
+				t.Fatalf("apply = %d %s", reply.Code, reply.Body)
+			}
+			var last map[string]any
+			lines := bufio.NewScanner(bytes.NewReader(reply.Body.Bytes()))
+			lines.Buffer(make([]byte, 1<<20), 1<<24)
+			count := 0
+			for lines.Scan() {
+				count++
+				must(json.Unmarshal(lines.Bytes(), &last))
+			}
+			if count < 2 || last["type"] != "report" {
+				t.Fatalf("unexpected import stream %s", reply.Body)
+			}
+			return last
+		}
+		first := run()
+		outcomes := first["report"].(map[string]any)["outcomes"].(map[string]any)
+		if outcomes["created"] != float64(1) || first["items"] != float64(1) || first["unreconciled"] != nil {
+			t.Fatalf("unexpected first import %v", first)
+		}
+		replay := run()
+		if replay["report"].(map[string]any)["outcomes"].(map[string]any)["unchanged"] != float64(1) {
+			t.Fatalf("a replay must resume without duplicates: %v", replay)
+		}
+	})
+}

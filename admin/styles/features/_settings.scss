@@ -1,4 +1,5 @@
-// Reading settings and the network directory.
+// Settings (General, Reading, Discussion, Site options, the network directory) and Tools (Import,
+// Export, Redirects, 404 report, Backups, Diagnostics).
 
 .ps-admin {
   .ps-reading-form {
@@ -188,4 +189,397 @@
 }
 @media(max-width: 991px) {
   .ps-network-editor { order: -1; max-inline-size: none; flex-basis: 100%; }
+}
+
+// Shared parts of the settings and tools screens.
+.ps-admin {
+  .ps-settings-screen,
+  .ps-tools-screen,
+  .ps-site-options {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    min-width: 0;
+  }
+
+  .ps-screen-lead {
+    margin: .35rem 0 .75rem;
+    max-width: 52rem;
+    color: var(--ps-muted);
+    font-size: .875rem;
+  }
+
+  .ps-settings-note {
+    margin: 0;
+    max-width: 52rem;
+    color: var(--ps-muted);
+    font-size: .8125rem;
+  }
+
+  .ps-settings-fact { margin: .35rem 0 0; max-width: 44rem; }
+
+  // Beats the desk's full-width input rule, as Reading's numeric inputs do.
+  .ps-settings-screen input.ps-settings-number { width: 10ch; max-width: 100%; }
+
+  .ps-settings-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    li {
+      padding: .2rem .75rem;
+      border: 1px solid var(--ps-border);
+      border-radius: 999px;
+      background: var(--ps-rail);
+      font-size: .8125rem;
+    }
+  }
+
+  .ps-settings-profile {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: .75rem 1.25rem;
+    max-inline-size: 48rem;
+  }
+
+  .ps-settings-field {
+    display: flex;
+    flex-direction: column;
+    gap: .3rem;
+    min-width: 0;
+    label { font-size: .875rem; font-weight: 600; }
+    p { margin: 0; font-size: .8rem; }
+  }
+
+  .ps-settings-latest ul { margin: 0; padding-inline-start: 1.25rem; }
+
+  .ps-inline-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+    min-width: 0;
+    > select, > input { inline-size: auto; max-inline-size: 100%; }
+    > select { min-inline-size: 12rem; }
+  }
+
+  .ps-badge {
+    display: inline-block;
+    padding: .05rem .55rem;
+    border: 1px solid var(--ps-success-border);
+    border-radius: 999px;
+    background: var(--ps-soft);
+    color: var(--ps-ink);
+    font-size: .75rem;
+    font-weight: 600;
+    white-space: nowrap;
+    &.is-pending {
+      border-color: var(--ps-notice-border);
+      background: var(--ps-notice-bg);
+      color: var(--ps-notice-ink);
+    }
+  }
+
+  .ps-tool-box {
+    min-width: 0;
+    border: 1px solid var(--ps-border);
+    border-radius: 8px;
+    background: var(--ps-paper);
+    > h2 {
+      margin: 0;
+      padding: .75rem 1rem;
+      border-bottom: 1px solid var(--ps-border);
+      font-size: .9375rem;
+      font-weight: 650;
+    }
+  }
+
+  .ps-tool-box-body {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1rem;
+    min-width: 0;
+  }
+
+  .ps-tools-columns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+    gap: 1.25rem;
+    align-items: start;
+  }
+
+  .ps-tools-with-aside {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 1.25rem;
+  }
+  .ps-tools-main { flex: 999 1 36rem; min-width: 0; display: flex; flex-direction: column; gap: .75rem; }
+  .ps-tools-aside { flex: 1 1 18rem; min-width: 0; display: flex; flex-direction: column; gap: 1rem; }
+
+  .ps-facts {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: .35rem .75rem;
+    margin: 0 0 .5rem;
+    dt { color: var(--ps-muted); }
+    dd { margin: 0; overflow-wrap: anywhere; }
+  }
+
+  .ps-command {
+    margin: 0;
+    padding: .6rem .75rem;
+    border: 1px solid var(--ps-border);
+    border-radius: 6px;
+    background: var(--ps-rail);
+    font-size: .78rem;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  // A file chooser that also takes a dropped file.
+  .ps-file-drop {
+    display: flex;
+    flex-direction: column;
+    gap: .35rem;
+    min-width: 0;
+  }
+  .ps-file-drop-label { font-weight: 600; font-size: .875rem; }
+  .ps-file-drop-description { margin: 0; color: var(--ps-muted); font-size: .8125rem; }
+  .ps-file-drop-zone {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .75rem;
+    padding: .75rem;
+    border: 1px dashed var(--ps-control);
+    border-radius: 8px;
+    background: var(--ps-rail);
+  }
+  .ps-file-drop.is-over .ps-file-drop-zone { border-color: var(--ps-green); background: var(--ps-soft); }
+  .ps-file-drop.is-disabled .ps-file-drop-zone { opacity: .7; }
+  .ps-file-drop-file {
+    flex: 1 1 12rem;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    overflow-wrap: anywhere;
+    span { color: var(--ps-muted); font-size: .8125rem; }
+  }
+  // The native input stays focusable for keyboards; the button opens it for pointers.
+  .ps-file-drop-input {
+    position: absolute;
+    inset-inline-start: 0;
+    inset-block-start: 0;
+    inline-size: 1px;
+    block-size: 1px;
+    opacity: 0;
+    overflow: hidden;
+    &:focus-visible + .rc-button { outline: 2px solid var(--ps-focus); outline-offset: 2px; }
+  }
+
+  .ps-progress {
+    display: flex;
+    flex-direction: column;
+    gap: .35rem;
+    progress {
+      inline-size: 100%;
+      block-size: .5rem;
+      accent-color: var(--ps-green);
+    }
+  }
+  .ps-progress-label { margin: 0; font-weight: 600; font-size: .875rem; }
+  .ps-progress-detail { margin: 0; color: var(--ps-muted); font-size: .8125rem; }
+
+  .ps-steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    li {
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+      padding: .3rem .8rem .3rem .3rem;
+      border: 1px solid var(--ps-border);
+      border-radius: 999px;
+      background: var(--ps-paper);
+      color: var(--ps-muted);
+      font-size: .8125rem;
+    }
+    li.is-current { border-color: var(--ps-green); color: var(--ps-ink); font-weight: 600; }
+    li.is-done .ps-step-number { background: var(--ps-green); color: var(--ps-on-green); }
+  }
+  .ps-step-number {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    border-radius: 50%;
+    background: var(--ps-rail);
+    color: var(--ps-ink);
+    font-size: .75rem;
+    font-weight: 700;
+  }
+
+  .ps-stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+    gap: .6rem;
+    margin: 0;
+    > div {
+      display: flex;
+      flex-direction: column-reverse;
+      padding: .55rem .75rem;
+      border: 1px solid var(--ps-border);
+      border-radius: 6px;
+      background: var(--ps-rail);
+      min-width: 0;
+    }
+    dt { color: var(--ps-muted); font-size: .78rem; font-weight: 500; }
+    dd { margin: 0; font-size: 1.25rem; font-weight: 650; overflow-wrap: anywhere; }
+  }
+
+  .ps-import-inventory { display: flex; flex-direction: column; gap: .9rem; }
+  .ps-import-tables {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: .9rem;
+    align-items: start;
+  }
+  .ps-count-table {
+    inline-size: 100%;
+    border-collapse: collapse;
+    font-size: .8125rem;
+    caption { caption-side: top; text-align: start; font-weight: 600; padding-bottom: .35rem; color: var(--ps-ink); }
+    th { text-align: start; color: var(--ps-muted); font-weight: 600; padding: .35rem .5rem; background: var(--ps-rail); border-bottom: 1px solid var(--ps-border); }
+    td { padding: .35rem .5rem; border-top: 1px solid var(--ps-border); overflow-wrap: anywhere; }
+    td:last-child, th:last-child { text-align: end; font-variant-numeric: tabular-nums; }
+  }
+
+  .ps-checkbox-row {
+    display: flex;
+    align-items: flex-start;
+    gap: .5rem;
+    input { margin-top: .25rem; accent-color: var(--ps-green); }
+    label { display: flex; flex-direction: column; gap: .15rem; font-size: .875rem; }
+    .rc-form-description { font-weight: 400; margin-top: 0; }
+  }
+
+  // Redirects: the add form and the destination search.
+  .ps-redirect-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) auto auto;
+    gap: .75rem;
+    align-items: end;
+    padding: 1rem;
+    border: 1px solid var(--ps-border);
+    border-radius: 8px;
+    background: var(--ps-paper);
+  }
+  .ps-redirect-field {
+    display: flex;
+    flex-direction: column;
+    gap: .3rem;
+    min-width: 0;
+    > label, > span:first-child { font-size: .875rem; font-weight: 600; }
+  }
+  .ps-redirect-destination { align-self: start; }
+  .ps-redirect-submit { display: flex; gap: .5rem; flex-wrap: wrap; }
+  .ps-redirect-help { grid-column: 1 / -1; margin: 0; }
+  .ps-redirect-target {
+    display: flex;
+    flex-direction: column;
+    gap: .15rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    code { font-size: .8rem; }
+  }
+
+  .ps-destination-search {
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+    min-width: 0;
+    p { margin: 0; }
+    input[type="search"] { inline-size: 16rem; max-inline-size: 100%; }
+  }
+  .ps-destination-results {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border: 1px solid var(--ps-border);
+    border-radius: 6px;
+    li {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: .5rem;
+      padding: .45rem .6rem;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    li + li { border-top: 1px solid var(--ps-border); }
+    code { color: var(--ps-muted); font-size: .8rem; }
+  }
+
+  .ps-not-found-redirect h2 { font-size: .9375rem; overflow-wrap: anywhere; }
+
+  .rc-list-table tr.is-selected > td { background: var(--ps-soft); }
+  .rc-list-table tr.is-muted > td { color: var(--ps-muted); }
+
+  .ps-site-options-body h2 { margin: 0 0 .5rem; font-size: 1rem; font-weight: 650; }
+  .ps-site-options-body {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: var(--ps-box-padding, 1rem);
+    border: 1px solid var(--ps-border);
+    border-radius: 8px;
+    background: var(--ps-paper);
+    min-width: 0;
+    > section > ul {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .5rem;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+  }
+
+  // The network directory in the admin layout.
+  .ps-network-toolbar { margin-bottom: .75rem; flex-wrap: wrap; }
+  .ps-network-empty { color: var(--ps-muted); }
+  .ps-network-name { font-size: 1rem; }
+  .ps-network-links { margin-top: .4rem; }
+  .ps-network-links .rc-button { white-space: normal; text-align: start; max-inline-size: 100%; min-inline-size: 0; overflow-wrap: anywhere; }
+  .ps-network-directory {
+    padding: 1rem;
+    border: 1px solid var(--ps-border);
+    border-radius: 8px;
+    background: var(--ps-paper);
+  }
+  .ps-network-editor > fieldset > legend { font-size: 1.05rem; font-weight: 650; margin-bottom: .5rem; }
+  .ps-network-latest { margin-top: 1rem; }
+}
+
+@media (max-width: 991px) {
+  .ps-admin .ps-redirect-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .ps-admin .ps-redirect-destination { grid-column: 1 / -1; grid-row: 2; }
+}
+
+@media (max-width: 575px) {
+  .ps-admin {
+    .ps-redirect-form { grid-template-columns: minmax(0, 1fr); }
+    .ps-redirect-destination { grid-row: auto; }
+    .ps-redirect-submit .btn { flex: 1 1 auto; }
+    .ps-tool-box-body { padding: .75rem; }
+  }
 }

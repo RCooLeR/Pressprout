@@ -10,7 +10,7 @@ test("Reading settings preserves staged entries, paginates published targets and
   const {outputFiles} = await build({stdin:{
     contents:`import {createRoot} from 'react-dom/client';
       import {DeskLanguageProvider, DeskLanguageSelect} from './src/desk-language';
-      import {Reading} from './src/reading';
+      import {Reading} from './src/features/settings/reading';
       createRoot(document.getElementById('fixture')).render(<DeskLanguageProvider>
         <DeskLanguageSelect/><Reading onDirty={()=>{}} onBusy={()=>{}}/>
       </DeskLanguageProvider>);`,
@@ -77,18 +77,9 @@ test("Reading settings preserves staged entries, paginates published targets and
     assert.ok((await localeCards.nth(1).boundingBox()).y>(await localeCards.nth(0).boundingBox()).y,"locale profiles stack on phones");
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
     await page.setViewportSize({width:2400,height:1200});
-    const profile = page.getByRole("group",{name:"Site profile for uk",exact:true});
-    const title = "🌿".repeat(120);
-    const tagline = "Ростемо разом";
-    const save = button("Save reading settings");
-    await profile.getByLabel("Site title",{exact:true}).fill(title + "🌿");
-    assert.equal(await save.isDisabled(),true);
-    await profile.getByRole("status").filter({hasText:"Enter up to 120 characters."}).waitFor();
-    await profile.getByLabel("Site title",{exact:true}).fill(title);
-    assert.equal(await save.isEnabled(),true);
-    await profile.getByLabel("Tagline",{exact:true}).fill("   ");
-    assert.equal(await save.isDisabled(),true);
-    await profile.getByLabel("Tagline",{exact:true}).fill(tagline);
+    // Site titles and taglines moved to General settings; Reading links there and never sends them.
+    assert.equal(await page.getByRole("group",{name:"Site profile for uk",exact:true}).count(),0);
+    assert.equal(await page.getByRole("link",{name:"Site titles and taglines are in General settings."}).getAttribute("href"),"/admin/settings/general");
     await field("uk as default").check();
     const homeGroup = page.getByRole("group",{name:"Homepage for uk",exact:true});
     await homeGroup.getByLabel("Homepage content",{exact:true}).selectOption("static");
@@ -103,7 +94,7 @@ test("Reading settings preserves staged entries, paginates published targets and
     const postsGroup = page.getByRole("group",{name:"Posts page for uk",exact:true});
     await postsGroup.getByText("Find a published page",{exact:true}).click();
     await postsGroup.getByRole("button",{name:"Choose Дописник",exact:true}).click();
-    if (process.env.PRESSPROUT_EXPANDED_AUDIT) await page.locator(".ps-reading-locale").filter({has:profile}).locator("details").evaluateAll(elements => elements.forEach(element => {element.open = true;}));
+    if (process.env.PRESSPROUT_EXPANDED_AUDIT) await page.locator(".ps-reading-locale").filter({has:homeGroup}).locator("details").evaluateAll(elements => elements.forEach(element => {element.open = true;}));
     await auditExpandedLayout(page,"Reading multilingual profiles and page choices");
     assert.equal(await field("Posts per page").inputValue(),"20");
     await field("Posts per page").fill("101");
@@ -116,9 +107,6 @@ test("Reading settings preserves staged entries, paginates published targets and
     await field("Feed items").fill("2");
     await field("Feed content").selectOption("full");
     await field("Interface language").selectOption("uk");
-    const translatedProfile = page.getByRole("group",{name:"Профіль сайту для uk",exact:true});
-    assert.equal(await translatedProfile.getByLabel("Назва сайту",{exact:true}).inputValue(),title);
-    assert.equal(await translatedProfile.getByLabel("Слоган",{exact:true}).inputValue(),tagline);
     await page.getByText("Вибрана головна сторінка: Бібліотека",{exact:false}).waitFor();
     await page.getByText("Вибрана сторінка дописів: Дописник",{exact:false}).waitFor();
     assert.equal(await field("Дописів на сторінці").inputValue(),"1");
@@ -126,7 +114,7 @@ test("Reading settings preserves staged entries, paginates published targets and
     assert.equal(await field("Вміст стрічки").inputValue(),"full");
     assert.equal(await field("uk як типова мова").isChecked(),true);
 
-    settings = {version:1,default_locale:"uk",posts_per_page:20,locales:[{locale:"uk",content_id:"a"}]};
+    settings = {version:1,default_locale:"uk",posts_per_page:20,locales:[{locale:"uk",content_id:"a",site_title:"Майстерня саду"}]};
     await button("Зберегти налаштування читання").click();
     await page.getByRole("alert").filter({hasText:"Ваші правки залишилися"}).waitFor();
     assert.equal(await button("Зберегти налаштування читання").isDisabled(),true);
@@ -136,7 +124,7 @@ test("Reading settings preserves staged entries, paginates published targets and
     await button("Зберегти налаштування читання").click();
     await page.getByRole("status").filter({hasText:"Налаштування читання збережено."}).waitFor();
     const expected = {default_locale:"uk",posts_per_page:1,feed_items:2,feed_content:"full",
-      locales:[{locale:"en"},{locale:"uk",content_id:"b",posts_page_id:"c",site_title:title,tagline}]};
+      locales:[{locale:"en"},{locale:"uk",content_id:"b",posts_page_id:"c"}]};
     assert.deepEqual(writes,[{tag:'"0"',body:expected},{tag:'"1"',body:expected}]);
     postsAvailable = false;
     await page.reload();
@@ -149,14 +137,11 @@ test("Reading settings preserves staged entries, paginates published targets and
     assert.equal("feed_items" in writes.at(-1).body,false);
     assert.equal("feed_content" in writes.at(-1).body,false);
     assert.equal(settings.locales[1].posts_page_id,"c");
-    assert.equal(settings.locales[1].site_title,title);
-    assert.equal(settings.locales[1].tagline,tagline);
-    await translatedProfile.getByLabel("Слоган",{exact:true}).fill("");
+    assert.equal(settings.locales[1].site_title,"Майстерня саду","a saved title survives Reading saves");
     await button("Скасувати призначення сторінки дописів").click();
     await button("Зберегти налаштування читання").click();
     await page.getByRole("status").filter({hasText:"Налаштування читання збережено."}).waitFor();
-    assert.deepEqual(writes.at(-1).body.locales,[{locale:"en"},{locale:"uk",content_id:"b",posts_page_id:null,tagline:""}]);
-    assert.equal(settings.locales[1].tagline,undefined);
+    assert.deepEqual(writes.at(-1).body.locales,[{locale:"en"},{locale:"uk",content_id:"b",posts_page_id:null}]);
     await button("Повернути типові налаштування").click();
     await button("Зберегти налаштування читання").click();
     await page.getByRole("status").filter({hasText:"Налаштування читання збережено."}).waitFor();

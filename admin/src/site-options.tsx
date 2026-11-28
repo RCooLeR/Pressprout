@@ -1,4 +1,5 @@
 import {useEffect, useId, useMemo, useRef, useState} from "react";
+import {ScreenHeader} from "@rcooler/react-admin";
 import {api, APIError, canonicalJSON, writeJSON} from "./api";
 import type {Field, JSONInteger} from "./api";
 import {useDeskLanguage, useMessages} from "./desk-language";
@@ -9,6 +10,7 @@ import {defineMessages} from "./desk-language-packs";
 
 const messages = defineMessages({
   "Site options":"Параметри сайту",
+  "Options pages hold site-wide custom fields for each language. Developers define them with the options command.":"Сторінки параметрів містять загальносайтові додаткові поля для кожної мови. Розробники визначають їх командою options.",
   "Options pages":"Сторінки параметрів",
   "Loading options pages…":"Завантаження сторінок параметрів…",
   "Could not load options pages.":"Не вдалося завантажити сторінки параметрів.",
@@ -124,9 +126,11 @@ function editionLocale(value: string) {
 export function SiteOptions(props: EditionProps) {
   const t = useMessages(messages);
   const {locale} = useDeskLanguage();
-  return <main id="main" className="ps-panel" lang={locale}>
-    <h1>{t("Site options")}</h1>
-    <FieldEditions {...props}/>
+  return <main id="main" className="ps-main ps-site-options" lang={locale}>
+    <ScreenHeader title={t("Site options")}>
+      <p className="ps-screen-lead">{t("Options pages hold site-wide custom fields for each language. Developers define them with the options command.")}</p>
+    </ScreenHeader>
+    <div className="ps-site-options-body"><FieldEditions {...props}/></div>
   </main>;
 }
 
