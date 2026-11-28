@@ -43,14 +43,7 @@ Run `pressprout version` to inspect a binary before installation. Its JSON repor
 
 To build from source, use Go 1.27.4 or newer. CI reads its Go version from [go.mod](go.mod). To install a site with a prebuilt or locally built executable, prepare a fresh database. Set `PRESSPROUT_DB_ENGINE` to `postgres`, `mysql` or `mariadb`. Set `PRESSPROUT_DB_DSN_FILE` to the path of a private file containing the pgx connection string or the go-sql-driver/mysql DSN for that database. The MySQL-family DSN must name the database. Keep this file outside the repository.
 
-The checked-in desk bundles are embedded in the Go executable. To rebuild them, keep a sibling checkout of `RCooLeR/web-kit` at commit `041ba25e5988c6b094c203f5037218a2b414ff64` (it adds `@rcooler/react-admin`) next to Pressprout: the admin dependencies use `file:../../web-kit/packages/...`. First select the Node.js version from `../web-kit/.nvmrc` and run:
-
-```sh
-npm ci --prefix ../web-kit
-npm run build --prefix ../web-kit
-```
-
-Then select Node.js 26 for Pressprout and run:
+The checked-in desk bundles are embedded in the Go executable. To rebuild them, select Node.js 26 and run:
 
 ```sh
 npm ci --prefix admin
@@ -58,7 +51,7 @@ npm test --prefix admin
 npm run build --prefix admin
 ```
 
-The admin's `.npmrc` installs the shared packages locally so their components use the desk's React instance. The lockfile records the sibling package paths. Build web-kit before installing the admin dependencies.
+The shared web packages `@rcooler/react-admin`, `@rcooler/react-ui` and `@rcooler/tokens` come from npm at the exact version in `admin/package.json`; they take React as a peer dependency, so their components use the desk's React instance.
 
 The stylesheet entry is `admin/styles/desk.scss`. Configure Bootstrap in that entry, edit the light and dark colors in `_palette.scss`, and keep a feature's screen rules in its partial under `admin/styles/features/`. `_admin-patterns.scss` maps the palette onto web-kit's admin patterns. The admin build compiles Sass, includes web-kit’s tokens and admin pattern styles, and writes the CSS, JavaScript, and license notices to `admin/dist`. Rebuild the Go executable to serve the updated desk.
 

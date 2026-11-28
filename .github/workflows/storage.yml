@@ -12,21 +12,6 @@ jobs:
       - uses: actions/checkout@v7
         with:
           path: Pressprout
-      - uses: actions/checkout@v7
-        with:
-          repository: RCooLeR/web-kit
-          ref: 38200cbea1239f0b6b199f93a717c52e621b04ff
-          path: web-kit
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: web-kit/.nvmrc
-          cache: npm
-          cache-dependency-path: web-kit/package-lock.json
-      - name: Build the pinned shared web packages
-        working-directory: web-kit
-        run: |
-          npm ci
-          npm run build
       - uses: actions/setup-node@v7
         with:
           node-version: '26.x'
