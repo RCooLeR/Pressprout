@@ -338,6 +338,9 @@ func (d mysqlMigrationDriver) Run(reader io.Reader) error {
 		return d.dropEmptyManagedTable("content_type_settings", "retained content type settings require a verified pre-update backup")
 	case "-- require_empty_mail_templates":
 		return d.dropEmptyManagedTable("mail_templates", "retained mail templates require a verified pre-update backup")
+	case "-- require_no_theme_activation_times":
+		return d.runGuardedDDL("theme_activations WRITE", "SELECT EXISTS (SELECT 1 FROM theme_activations WHERE activated_at IS NOT NULL)",
+			strings.TrimSpace(strings.TrimPrefix(script, marker)), "retained theme activation times require a verified pre-update backup")
 	case "-- require_no_wordpress_feed_capture":
 		return d.dropGuardedManagedTable("wordpress_feed_identities", "wordpress_feed_imports", "",
 			"retained WordPress feed identities require a verified pre-update backup")

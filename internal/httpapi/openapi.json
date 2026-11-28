@@ -1074,6 +1074,63 @@
         }
       }
     },
+    "/themes/releases/{id}/{version}": {
+      "parameters": [
+        {"in":"path","name":"id","required":true,"schema":{"type":"string","maxLength":98}},
+        {"in":"path","name":"version","required":true,"schema":{"type":"string"}},
+        {"in":"query","name":"digest","required":true,"description":"The release digest from the catalog; the only query parameter.","schema":{"type":"string","pattern":"^[a-f0-9]{64}$"}}
+      ],
+      "get": {
+        "operationId": "getThemeReleaseDetails",
+        "summary": "Describe an exact installed theme release",
+        "description": "Requires draft preview access within the account's grant or site-wide theme management access. Verifies the package and its parents against their digests without compiling templates. Lists the inherited releases nearest first, each resolved template and partial with the package that supplies it, the layouts, the menu locations it shows with their labels, its message locales and asset names. Another site's generated designs and releases with a different digest are reported as not found.",
+        "responses": {
+          "200": {"description":"The release","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ThemeReleaseDetails"}}}},
+          "400": {"$ref":"#/components/responses/Problem"},
+          "403": {"$ref":"#/components/responses/Problem"},
+          "404": {"$ref":"#/components/responses/Problem"},
+          "503": {"$ref":"#/components/responses/Problem"},
+          "default": {"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/themes/releases/{id}/{version}/screenshot": {
+      "parameters": [
+        {"in":"path","name":"id","required":true,"schema":{"type":"string","maxLength":98}},
+        {"in":"path","name":"version","required":true,"schema":{"type":"string"}},
+        {"in":"query","name":"digest","required":true,"description":"The release digest; the only query parameter.","schema":{"type":"string","pattern":"^[a-f0-9]{64}$"}}
+      ],
+      "get": {
+        "operationId": "getThemeReleaseScreenshot",
+        "summary": "Read the screenshot a theme release declares",
+        "description": "Same access as the release details. Serves the raster image asset the manifest's screenshot names from the desk origin, with a content-hash ETag and a sandboxing content security policy. Like every API response it is private and not stored.",
+        "responses": {
+          "200": {"description":"The screenshot","content":{"image/png":{"schema":{"type":"string","format":"binary"}},"image/jpeg":{"schema":{"type":"string","format":"binary"}},"image/webp":{"schema":{"type":"string","format":"binary"}},"image/avif":{"schema":{"type":"string","format":"binary"}},"image/gif":{"schema":{"type":"string","format":"binary"}}}},
+          "304": {"description":"The cached screenshot is current"},
+          "400": {"$ref":"#/components/responses/Problem"},
+          "403": {"$ref":"#/components/responses/Problem"},
+          "404": {"description":"A theme-release or theme-screenshot problem: the release is not installed with this digest, or it declares no screenshot"},
+          "default": {"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/themes/selection/history": {
+      "get": {
+        "operationId": "listThemeActivations",
+        "summary": "Page through the site's theme activations, newest first",
+        "description": "Requires site-wide theme management access. Each generation names the release it activated, or null for the built-in theme. Changes made through the desk carry the account and, from schema 226, the time.",
+        "parameters": [
+          {"in":"query","name":"limit","schema":{"type":"integer","minimum":1,"maximum":100,"default":20}},
+          {"in":"query","name":"before","description":"The next value of the preceding page: only generations below it.","schema":{"type":"string","pattern":"^[1-9][0-9]{0,18}$"}}
+        ],
+        "responses": {
+          "200": {"description":"One page of activations","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ThemeActivationPage"}}}},
+          "400": {"$ref":"#/components/responses/Problem"},
+          "403": {"$ref":"#/components/responses/Problem"},
+          "default": {"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
     "/themes/selection": {
       "get": {
         "operationId":"getThemeSelection",
@@ -5812,6 +5869,7 @@
             "type":"object","required":["location","menu_key","templates","declared"],
             "properties":{
               "location":{"$ref":"#/components/schemas/NavigationMenuKey"},
+              "label":{"type":"string","maxLength":120,"description":"The active theme's name for the location from its navigation_locations, inherited from parents; absent when the theme names none."},
               "menu_key":{"type":"string","description":"The assigned menu; empty shows the menu whose key is the location."},
               "templates":{"type":"array","items":{"type":"string"},"description":"Entry templates of the active theme that show the location; empty for primary when only the built-in templates show it."},
               "declared":{"type":"boolean","description":"False for an assignment the active theme does not show."}
@@ -7670,6 +7728,53 @@
         "type":"object",
         "properties":{"id":{"type":"string"},"version":{"type":"string"},"digest":{"type":"string","pattern":"^[a-f0-9]{64}$"}},
         "required":["id","version","digest"],"additionalProperties":false
+      },
+      "ThemeReleaseDetails": {
+        "type":"object",
+        "required":["id","version","digest","screenshot","theme_api","default_locale","visual","parents","templates","partials","layouts","navigation","locales","assets"],
+        "properties":{
+          "id":{"type":"string"},"version":{"type":"string"},"digest":{"type":"string","pattern":"^[a-f0-9]{64}$"},
+          "name":{"type":"string","maxLength":120,"description":"The manifest's name; absent when it gives none."},
+          "description":{"type":"string","maxLength":1000},
+          "author":{"type":"string","maxLength":120},
+          "screenshot":{"type":"boolean","description":"The release declares a screenshot; read it from the screenshot path."},
+          "theme_api":{"type":"string"},
+          "default_locale":{"type":"string"},
+          "visual":{"type":"boolean","description":"A release generated by this site's visual design editor."},
+          "parents":{"type":"array","maxItems":3,"description":"Inherited releases, nearest first.","items":{
+            "type":"object","required":["id","version","digest"],
+            "properties":{"id":{"type":"string"},"version":{"type":"string"},"digest":{"type":"string"},"name":{"type":"string"}}
+          }},
+          "templates":{"type":"array","items":{"$ref":"#/components/schemas/ThemeTemplateSource"}},
+          "partials":{"type":"array","items":{"$ref":"#/components/schemas/ThemeTemplateSource"}},
+          "layouts":{"type":"array","items":{"type":"object","required":["key","label"],"properties":{"key":{"type":"string"},"label":{"type":"string"}}}},
+          "navigation":{"type":"array","description":"Menu locations the release shows, primary first. Templates are empty for primary when only the host's built-in templates show it.","items":{
+            "type":"object","required":["location","templates"],
+            "properties":{"location":{"$ref":"#/components/schemas/NavigationMenuKey"},"label":{"type":"string","maxLength":120},"templates":{"type":"array","items":{"type":"string"}}}
+          }},
+          "locales":{"type":"array","items":{"type":"string"},"description":"Locales with message catalogs in the release or its parents."},
+          "assets":{"type":"array","items":{"type":"string"},"description":"Declared asset names, inherited ones included."}
+        }
+      },
+      "ThemeTemplateSource": {
+        "type":"object","required":["name","package"],
+        "properties":{"name":{"type":"string","description":"The template file name."},"package":{"type":"string","description":"The supplying release as id@version."}}
+      },
+      "ThemeActivationPage": {
+        "type":"object","required":["items"],
+        "properties":{
+          "items":{"type":"array","maxItems":100,"items":{
+            "type":"object","required":["generation","release"],
+            "properties":{
+              "generation":{"type":"integer","format":"int64","minimum":1},
+              "release":{"oneOf":[{"type":"null"},{"$ref":"#/components/schemas/InstalledThemeReference"}],"description":"Null restored the built-in theme."},
+              "actor_id":{"type":"string","format":"uuid","description":"The account that made the change through the desk; absent for command-line and earlier changes."},
+              "actor":{"type":"string","description":"That account's username; absent once the account is erased."},
+              "activated_at":{"type":"string","format":"date-time","description":"Absent for changes recorded before schema 226."}
+            }
+          }},
+          "next":{"type":"string","description":"Pass as before for the next page."}
+        }
       },
       "ThemeSelection": {
         "type":"object",

@@ -120,8 +120,8 @@ func (s *Store) setTheme(ctx context.Context, siteID, actorID uuid.UUID, digest 
 			return nil
 		}
 		_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO theme_activations
-			(site_id,generation,theme_id,theme_version,release_digest,actor_id) VALUES (?,?,?,?,?,?)`),
-			s.id(siteID), expected+1, ref.ID, ref.Version, ref.Digest, actor)
+			(site_id,generation,theme_id,theme_version,release_digest,actor_id,activated_at) VALUES (?,?,?,?,?,?,?)`),
+			s.id(siteID), expected+1, ref.ID, ref.Version, ref.Digest, actor, s.now().UTC().Truncate(time.Microsecond))
 		if uniqueViolation(err) {
 			return ErrConflict
 		}
@@ -137,6 +137,67 @@ func (s *Store) setTheme(ctx context.Context, siteID, actorID uuid.UUID, digest 
 		return ThemeState{}, err
 	}
 	return result, nil
+}
+
+// ThemeActivation is one recorded change of a site's theme selection. A nil
+// Release restored the built-in theme. Actor and ActivatedAt are empty for
+// command-line changes, changes recorded before schema 228 and erased accounts.
+type ThemeActivation struct {
+	Generation  int64           `json:"generation"`
+	Release     *ThemeReference `json:"release"`
+	ActorID     *uuid.UUID      `json:"actor_id,omitempty"`
+	Actor       string          `json:"actor,omitempty"`
+	ActivatedAt *time.Time      `json:"activated_at,omitempty"`
+}
+
+// MaxThemeActivationPage bounds one page of the activation history.
+const MaxThemeActivationPage = 100
+
+// ThemeActivations pages through a site's activation history, newest first.
+// A positive before returns only generations below it.
+func (s *Store) ThemeActivations(ctx context.Context, siteID uuid.UUID, before int64, limit int) ([]ThemeActivation, error) {
+	if siteID == uuid.Nil || before < 0 || limit < 1 || limit > MaxThemeActivationPage+1 {
+		return nil, ErrInvalid
+	}
+	args := []any{s.id(siteID)}
+	query := `SELECT a.generation,a.theme_id,a.theme_version,a.release_digest,a.actor_id,a.activated_at,u.username
+		FROM theme_activations a LEFT JOIN site_users u ON u.site_id=a.site_id AND u.user_id=a.actor_id
+		WHERE a.site_id=?`
+	if before > 0 {
+		query += ` AND a.generation<?`
+		args = append(args, before)
+	}
+	query += ` ORDER BY a.generation DESC LIMIT ?`
+	args = append(args, limit)
+	rows, err := s.db.QueryContext(ctx, s.bind(query), args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var history []ThemeActivation
+	for rows.Next() {
+		var item ThemeActivation
+		var ref ThemeReference
+		var actor uuid.NullUUID
+		var at sql.NullTime
+		var username sql.NullString
+		if err := rows.Scan(&item.Generation, &ref.ID, &ref.Version, &ref.Digest, &actor, &at, &username); err != nil {
+			return nil, err
+		}
+		if ref.ID != "" {
+			item.Release = &ref
+		}
+		if actor.Valid {
+			item.ActorID = &actor.UUID
+			item.Actor = username.String
+		}
+		if at.Valid {
+			value := at.Time.UTC()
+			item.ActivatedAt = &value
+		}
+		history = append(history, item)
+	}
+	return history, rows.Err()
 }
 
 // ThemeSelection returns only the current release for public requests.

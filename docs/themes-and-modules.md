@@ -48,6 +48,23 @@ themes/
 
 Install the parent release before its child. The installer resolves the exact parent, rejects cycles and accepts up to four releases in the inheritance chain, including the selected child. Reference declared CSS with `{{asset "overrides"}}`. Share page structure through `partials/` and use `renderBlocks` for the host's prepared blocks.
 
+### Description, screenshot and menu location labels
+
+Optional manifest fields describe a release under Appearance → Themes in the desk. They never change rendering.
+
+```json
+{
+  "name": "Field Notes",
+  "author": "Studio North",
+  "description": "Calm pages for field journals.\nTwo columns on wide screens.",
+  "screenshot": "screenshot",
+  "assets": { "screenshot": "assets/screenshot.png", "site": "assets/site.css" },
+  "navigation_locations": { "primary": "Main menu", "trail-menu": "Trail links" }
+}
+```
+
+`name` and `author` are one line of plain text of up to 120 characters. `description` is plain text of up to 1,000 characters, with line breaks between paragraphs. `screenshot` names a PNG, JPEG, WebP, AVIF or GIF asset declared in the same manifest; a 4:3 image such as 1200 × 900 fills the desk's card. The desk reads it from its own origin through the API, so its content security policy needs no other image source. A child does not inherit these four fields: without its own, the desk shows the theme ID and a placeholder. `navigation_locations` gives up to 64 menu locations a label of up to 120 characters for the Menus screen. A child inherits its parent's labels and can replace each one. The fields belong to theme API 1.0: an older 1.0 host rejects a manifest that uses them, so leave them out of packages that must install there.
+
 ### Consumer API compatibility
 
 The host currently implements theme API `1.0.0` and compiled extension API `1.0.0`. A theme declares its requirement in `theme_api`. A trusted Go module declares its requirement in `extension_api`. These versions are independent of the Pressprout binary and the theme or module release version.
@@ -182,7 +199,7 @@ On Ukrainian editions, the default Post and Page type labels appear as **Доп�
 
 The proposed `url` and `mediaURL` helpers and declarative query blocks are planned additions.
 
-Declare the menu key for each custom entry in `theme.json`, for example `"navigation": {"single-resource.html": "trail-menu", "archive.html": "primary"}`. A child can override a declaration or set its value to an empty string to disable it. The built-in article and archive templates use the `primary` key. An undeclared custom template receives an empty menu. Each declared key is a menu location: operators choose per locale which saved menu it shows under Appearance → Menus → Manage locations, and a location without a choice shows the menu saved under the same key. Templates can use `{{with .Navigation}}` to omit the navigation landmark when there are no visible links. Public menu resolution supports up to 100 entries across four levels. [Managed theme example](../testdata/theme-navigation)
+Declare the menu key for each custom entry in `theme.json`, for example `"navigation": {"single-resource.html": "trail-menu", "archive.html": "primary"}`. A child can override a declaration or set its value to an empty string to disable it. The built-in article and archive templates use the `primary` key. An undeclared custom template receives an empty menu. Each declared key is a menu location: operators choose per locale which saved menu it shows under Appearance → Menus → Manage locations, and a location without a choice shows the menu saved under the same key. Name the locations for operators with [`navigation_locations`](#description-screenshot-and-menu-location-labels). Templates can use `{{with .Navigation}}` to omit the navigation landmark when there are no visible links. Public menu resolution supports up to 100 entries across four levels. [Managed theme example](../testdata/theme-navigation)
 
 Render a group label as text and recurse into its children. Render an article or custom URL as an anchor. An unavailable article hides its subtree. A group drops out when it has no visible children, so the template receives only groups with something to navigate to. [Default theme navigation](../internal/rendering/default-navigation.html)
 

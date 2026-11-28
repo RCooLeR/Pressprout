@@ -1,14 +1,8 @@
 import {defineMessages} from "./desk-language-packs";
+
+// The article editor's theme preview picker. Appearance → Themes keeps its catalog in
+// features/themes/themes-messages.ts.
 export const themeMessages = defineMessages({
-  "Edit design from {version}": "Редагувати оформлення з версії {version}",
-  "Themes": "Теми",
-  "Theme selection": "Вибір теми",
-  "Active release": "Активний випуск",
-  "Previous release": "Попередній випуск",
-  "Selection generation": "Покоління налаштування",
-  "Changed by": "Хто змінив",
-  "No release selected": "Випуск не вибрано",
-  "Default theme": "Тема за замовчуванням",
   "Installed theme releases": "Установлені випуски тем",
   "No theme releases are installed.": "Установлених випусків тем немає.",
   "Loading theme releases…": "Завантажуємо випуски тем…",
@@ -18,23 +12,14 @@ export const themeMessages = defineMessages({
   "Theme release digest": "Контрольна сума випуску теми",
   "Choose {id} {version}": "Вибрати {id} {version}",
   "Enter theme ID and version manually": "Ввести ідентифікатор і версію теми вручну",
-  "Loading the theme selection…": "Завантажуємо налаштування теми…",
-  "Could not load the theme selection.": "Не вдалося завантажити налаштування теми.",
-  "Refresh theme selection": "Оновити налаштування теми",
-  "Review activation of {id} {version}": "Перевірити активацію {id} {version}",
-  "Review rollback": "Перевірити відновлення",
-  "Review theme change": "Перевірити зміну теми",
-  "This changes the active theme for the entire site.": "Активна тема зміниться для всього сайту.",
-  "Activate this release": "Активувати цей випуск",
-  "Restore the previous release": "Відновити попередній випуск",
-  "Restore the default theme": "Відновити тему за замовчуванням",
-  "Cancel theme change": "Скасувати зміну теми",
-  "Updating the theme selection…": "Оновлюємо налаштування теми…",
-  "Theme release activated.": "Випуск теми активовано.",
-  "The previous release was restored.": "Попередній випуск відновлено.",
-  "The default theme was restored.": "Тему за замовчуванням відновлено.",
-  "The theme selection changed. Review the updated releases before applying a change.": "Налаштування теми змінилися. Перевірте оновлені випуски, перш ніж застосовувати зміну.",
-  "Could not update the theme selection.": "Не вдалося оновити налаштування теми."
 }, {pl: {
-  "Themes": "Motywy",
+  "Installed theme releases": "Zainstalowane wydania motywów",
+  "No theme releases are installed.": "Nie zainstalowano żadnych wydań motywów.",
+  "Loading theme releases…": "Wczytujemy wydania motywów…",
+  "Could not load installed theme releases.": "Nie udało się wczytać zainstalowanych wydań motywów.",
+  "Retry loading theme releases": "Ponów wczytywanie wydań motywów",
+  "Load more theme releases": "Wczytaj więcej wydań motywów",
+  "Theme release digest": "Skrót wydania motywu",
+  "Choose {id} {version}": "Wybierz {id} {version}",
+  "Enter theme ID and version manually": "Wpisz identyfikator i wersję motywu ręcznie",
 }});

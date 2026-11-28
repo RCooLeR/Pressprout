@@ -4,6 +4,8 @@ import type {ThemeRelease} from "./api";
 import {useMessages} from "./desk-language";
 import {themeMessages} from "./theme-messages";
 
+// The installed-release picker of an article's theme preview. Appearance → Themes has its own
+// grid in features/themes.
 const releasesPath = "/themes/releases";
 
 function releaseKey({id, version, digest}: ThemeRelease) {
@@ -18,14 +20,10 @@ export function ThemeReleaseIdentity({release}: {release: ThemeRelease}) {
   </div>;
 }
 
-export function ThemeReleaseBrowser({disabled, selected, choose, actionLabel = "Choose {id} {version}", unavailable, hasDesign, openDesign}: {
+export function ThemeReleaseBrowser({disabled, selected, choose}: {
   disabled: boolean;
   selected: (release: ThemeRelease) => boolean;
   choose: (release: ThemeRelease) => void;
-  actionLabel?: "Review activation of {id} {version}" | "Choose {id} {version}";
-  unavailable?: (release: ThemeRelease) => boolean;
-  hasDesign?: (release: ThemeRelease) => boolean;
-  openDesign?: (release: ThemeRelease) => void;
 }) {
   const t = useMessages(themeMessages);
   const heading = useId();
@@ -62,10 +60,8 @@ export function ThemeReleaseBrowser({disabled, selected, choose, actionLabel = "
     {!loading && !problem && !items.length && <p role="status">{t("No theme releases are installed.")}</p>}
     {items.length > 0 && <ul className="ps-list">{items.map(release => <li key={releaseKey(release)}>
       <ThemeReleaseIdentity release={release}/>
-      <button type="button" disabled={disabled || unavailable?.(release)} aria-pressed={selected(release)}
-        onClick={() => choose(release)}>{t(actionLabel, {id:release.id, version:release.version})}</button>
-      {hasDesign?.(release) && <button type="button" disabled={disabled} onClick={()=>openDesign?.(release)}>
-        {t("Edit design from {version}",{version:release.version})}</button>}
+      <button type="button" disabled={disabled} aria-pressed={selected(release)}
+        onClick={() => choose(release)}>{t("Choose {id} {version}", {id:release.id, version:release.version})}</button>
     </li>)}</ul>}
     {next && !problem && <button type="button" disabled={disabled || loading}
       onClick={() => setRequest({after:next})}>{t("Load more theme releases")}</button>}
