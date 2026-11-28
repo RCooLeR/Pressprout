@@ -70,6 +70,15 @@ type Options struct {
 	// ImportAttachment registers a private version from a validated upload-relative path.
 	// Its boolean reports whether the version was newly registered.
 	ImportAttachment func(context.Context, int64, string) (storage.PrivateFileVersion, bool, error)
+	// Progress, when set, receives the number of source items Apply has just
+	// finished materializing, so a caller can report a running count.
+	Progress func(items int)
+}
+
+func (run *wordpressRun) advance(items int) {
+	if run.opts.Progress != nil {
+		run.opts.Progress(items)
+	}
 }
 
 type ItemResult struct {
@@ -233,7 +242,11 @@ func Apply(ctx context.Context, target Target, input io.ReadSeeker, acf io.Reade
 			return report, fmt.Errorf("reopen WXR for materialization: %w", err)
 		}
 		err = walkWXR(input, nil, func(id int64, item sourceItem) error {
-			return run.applyOne(ctx, id, item)
+			if err := run.applyOne(ctx, id, item); err != nil {
+				return err
+			}
+			run.advance(1)
+			return nil
 		})
 	}
 	if err != nil {

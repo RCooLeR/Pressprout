@@ -320,11 +320,13 @@ func (run *wordpressRun) applyInDependencyOrder(ctx context.Context, input io.Re
 			if err = run.applyOne(ctx, group[0], item); err != nil {
 				return err
 			}
+			run.advance(1)
 			continue
 		}
 		if err := run.applyPostObjectGroup(ctx, input, group); err != nil {
 			return err
 		}
+		run.advance(len(group))
 	}
 	return nil
 }
