@@ -102,23 +102,23 @@ func checkSiteSEODependency(t *testing.T, ctx context.Context, writer *Store, en
 	}
 	defer reader.Close()
 	before, page, err := reader.ReadPublicRender(ctx, contractSite, contractHost, "/en/guide")
-	if err != nil || before.SettingsGeneration != 0 || page.SEOSettings != (content.SiteSEO{}) {
+	if err != nil || before.SettingsGeneration != 0 || !page.SEOSettings.Equal(content.SiteSEO{}) {
 		t.Fatalf("unexpected defaults: %+v, %+v, %v", before, page.SEOSettings, err)
 	}
 	settings := content.SiteSEO{TitlePattern: "{title} | Library", Description: "Global SEO fallback"}
 	first, err := writer.SetSiteSEOSettings(ctx, contractSite, 0, settings)
-	if err != nil || first.Version != 1 || first.Settings != settings {
+	if err != nil || first.Version != 1 || !first.Settings.Equal(settings) {
 		t.Fatalf("site SEO write failed: %+v, %v", first, err)
 	}
 	if _, err := reader.SetSiteSEOSettings(ctx, contractSite, 0, content.SiteSEO{}); !errors.Is(err, ErrConflict) {
 		t.Fatalf("stale SEO update accepted: %v", err)
 	}
 	after, page, err := reader.ReadPublicRender(ctx, contractSite, contractHost, "/en/guide")
-	if err != nil || after.Item != before.Item || after.SettingsGeneration != 1 || page.SEOSettings != settings {
+	if err != nil || after.Item != before.Item || after.SettingsGeneration != 1 || !page.SEOSettings.Equal(settings) {
 		t.Fatalf("reader did not see settings plus independent generation: %+v, %+v, %v", after, page.SEOSettings, err)
 	}
 	none, err := reader.SiteSEOSettings(ctx, uuid.New())
-	if err != nil || none != (SiteSEOSettings{}) {
+	if err != nil || none.Version != 0 || !none.Settings.Equal(content.SiteSEO{}) {
 		t.Fatalf("settings crossed sites: %+v, %v", none, err)
 	}
 	cleared, err := writer.SetSiteSEOSettings(ctx, contractSite, 1, content.SiteSEO{})

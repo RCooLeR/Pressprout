@@ -1,0 +1,194 @@
+// The SEO section: dashboard tiles and boxes, the SEO settings tabs and the per-type table.
+
+.ps-admin {
+  .ps-seo-screen {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    min-width: 0;
+  }
+
+  // Number tiles (ui/stat-tiles.tsx).
+  .ps-stat-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+    gap: .75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .ps-stat-tile > :is(a, div) {
+    display: flex;
+    flex-direction: column;
+    gap: .15rem;
+    block-size: 100%;
+    padding: .85rem 1rem;
+    border: 1px solid var(--ps-border);
+    border-radius: 6px;
+    background: var(--ps-paper);
+    color: var(--ps-ink);
+    text-decoration: none;
+  }
+  .ps-stat-tile > a:hover { border-color: var(--ps-hover-border); }
+  .ps-stat-tile > a:focus-visible { outline: 2px solid var(--ps-focus); outline-offset: 2px; }
+  .ps-stat-value {
+    font-size: 1.75rem;
+    font-weight: 650;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+  .ps-stat-label { color: var(--ps-muted); font-size: .85rem; }
+  .ps-stat-attention .ps-stat-value { color: var(--ps-draft-ink); }
+
+  .ps-seo-boxes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    gap: 1.125rem;
+    align-items: start;
+    .rc-postbox { margin: 0; }
+  }
+  .ps-seo-box-foot { margin: .75rem 0 0; padding-top: .75rem; border-top: 1px solid var(--ps-border); }
+  .ps-seo-note { margin: 0; max-width: 52rem; color: var(--ps-muted); font-size: .8125rem; }
+
+  // Checklist rows (ui/status-list.tsx).
+  .ps-status-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    li {
+      display: flex;
+      align-items: flex-start;
+      gap: .65rem;
+      padding: .6rem 0;
+      font-size: .875rem;
+    }
+    li + li { border-top: 1px solid var(--ps-border); }
+  }
+  .ps-status-mark {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    margin-top: .05rem;
+    border-radius: 50%;
+    font-size: .75rem;
+    font-weight: 700;
+  }
+  .ps-status-done { background: var(--ps-soft); color: var(--ps-green); }
+  .ps-status-attention { background: var(--ps-draft-bg); color: var(--ps-draft-ink); }
+  .ps-status-text { display: flex; flex: 1; flex-direction: column; gap: .1rem; min-width: 0; overflow-wrap: anywhere; }
+  .ps-status-title { font-weight: 600; }
+  .ps-status-detail { color: var(--ps-muted); font-size: .8125rem; }
+  .ps-status-value { font-weight: 650; font-variant-numeric: tabular-nums; }
+  .ps-status-action { flex: none; }
+  .ps-status-list code, .ps-seo-titles code {
+    padding: .05rem .3rem;
+    border: 1px solid var(--ps-border);
+    border-radius: 4px;
+    background: var(--ps-rail);
+    color: var(--ps-ink);
+    font-size: .8125rem;
+    overflow-wrap: anywhere;
+  }
+
+  // SEO settings.
+  .ps-seo-settings { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+  .ps-seo-screen :is(input, textarea).ps-seo-text { max-inline-size: 36rem; }
+  .ps-seo-count { white-space: nowrap; }
+  .ps-seo-issue { margin: .35rem 0 0; color: var(--ps-danger); font-size: .8125rem; }
+  .ps-seo-example { margin: .35rem 0 0; color: var(--ps-muted); font-size: .8125rem; overflow-wrap: anywhere; }
+  .ps-seo-intro { margin: .75rem 0; max-width: 52rem; color: var(--ps-muted); font-size: .875rem; }
+
+  .ps-seo-prefix {
+    display: inline-flex;
+    align-items: stretch;
+    inline-size: min(100%, 18rem);
+    > span {
+      display: inline-grid;
+      place-items: center;
+      padding: 0 .65rem;
+      border: 1px solid var(--ps-control);
+      border-inline-end: 0;
+      border-radius: 5px 0 0 5px;
+      background: var(--ps-rail);
+      color: var(--ps-muted);
+    }
+    input { min-width: 0; border-start-start-radius: 0; border-end-start-radius: 0; }
+  }
+
+  .ps-seo-image { display: flex; flex-direction: column; gap: .5rem; }
+  .ps-seo-image-chosen { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; }
+  .ps-seo-image-name { font-weight: 600; overflow-wrap: anywhere; }
+  .ps-seo-image-empty { margin: 0; color: var(--ps-muted); }
+  .ps-seo-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: .1rem .55rem;
+    border-radius: 999px;
+    font-size: .75rem;
+    font-weight: 600;
+  }
+  .ps-seo-tag-ok { background: var(--ps-soft); color: var(--ps-green); }
+  .ps-seo-tag-warn { background: var(--ps-draft-bg); color: var(--ps-draft-ink); }
+
+  .ps-seo-titles { min-width: 0; max-width: 100%; }
+  .ps-seo-table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--ps-border);
+    border-radius: 6px;
+    background: var(--ps-paper);
+  }
+  .ps-seo-table {
+    inline-size: 100%;
+    min-inline-size: 44rem;
+    border-collapse: collapse;
+    font-size: .875rem;
+    :is(th, td) { padding: .75rem .85rem; text-align: start; vertical-align: top; }
+    thead th {
+      border-bottom: 1px solid var(--ps-border);
+      background: var(--ps-rail);
+      color: var(--ps-muted);
+      font-size: .8125rem;
+      font-weight: 600;
+    }
+    tbody tr + tr :is(th, td) { border-top: 1px solid var(--ps-border); }
+    tbody th { inline-size: 12rem; font-weight: 600; }
+    input { inline-size: 100%; }
+  }
+  .ps-seo-key { display: block; color: var(--ps-muted); font-size: .75rem; font-weight: 400; overflow-wrap: anywhere; }
+  // The column headers name the inputs on wide screens; the labels show when the rows stack.
+  .ps-seo-cell-label {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 47.98rem) {
+  .ps-admin {
+    .ps-seo-table {
+      min-inline-size: 0;
+      thead { display: none; }
+      :is(tbody, tr, th, td) { display: block; inline-size: auto; }
+      tbody tr + tr { border-top: 1px solid var(--ps-border); }
+      tbody tr + tr :is(th, td) { border-top: 0; }
+      td { padding-top: 0; }
+    }
+    .ps-seo-cell-label {
+      position: static;
+      inline-size: auto;
+      block-size: auto;
+      overflow: visible;
+      clip-path: none;
+      white-space: normal;
+      display: block;
+      margin-bottom: .3rem;
+      font-size: .8125rem;
+      font-weight: 600;
+    }
+  }
+}

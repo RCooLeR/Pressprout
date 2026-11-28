@@ -1,4 +1,5 @@
 import {deskShellMessages} from "../desk-shell-messages";
+import {seoMessages} from "../features/seo/seo-messages";
 import {workspaceMessages} from "../workspace-messages";
 import {deskMessage} from "./registry";
 import type {DeskMenuSectionDefinition} from "./registry";
@@ -12,6 +13,7 @@ export const deskMenuSections: readonly DeskMenuSectionDefinition[] = [
   {id: "media", label: deskMessage(workspaceMessages, "Media"), icon: "media", order: 10},
   {id: "editorial", label: deskMessage(deskShellMessages, "Editorial"), icon: "reviews", order: 25},
   {id: "downloads", label: deskMessage(workspaceMessages, "Downloads"), icon: "downloads", order: 30},
+  {id: "seo", label: deskMessage(seoMessages, "SEO"), icon: "seo", order: 55},
   {id: "appearance", label: deskMessage(deskShellMessages, "Appearance"), icon: "themes", order: 60},
   {id: "users", label: deskMessage(workspaceMessages, "Users"), icon: "users", order: 70},
   {id: "tools", label: deskMessage(deskShellMessages, "Tools"), icon: "diagnostics", order: 75},

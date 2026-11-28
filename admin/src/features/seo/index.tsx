@@ -1,0 +1,33 @@
+import {deskMessage, defineDeskFeature} from "../../desk/registry";
+import {workspaceMessages} from "../../workspace-messages";
+import {SEODashboard} from "./dashboard";
+import {SEODrafts} from "./seo-drafts";
+import {seoMessages} from "./seo-messages";
+import {seoTab, SEOSettings} from "./settings-screen";
+
+// The SEO section in the Rank Math layout: a dashboard over the drafts the reader may edit, the
+// site's SEO defaults on four tabs (General · Titles & Meta · Social · Schema, one operator form
+// over GET/PUT /api/v1/site/seo) and the SEO drafts list, moved here from Editorial. The old
+// address /admin/seo keeps opening SEO drafts. Redirects and the 404 report stay under Tools.
+export const seoFeature = defineDeskFeature({
+  key: "seo",
+  screens: [
+    {id: "seo-dashboard", path: "seo/dashboard", title: deskMessage(seoMessages, "SEO dashboard"), visible: session => session.can_edit,
+      render: ({session}) => <SEODashboard session={session}/>},
+    {id: "seo-settings", path: "seo/settings", title: deskMessage(seoMessages, "SEO settings"), visible: session => session.can_operate,
+      render: ({session, types, location, setDirty, setBusy}) => <SEOSettings session={session} types={types}
+        tab={seoTab(location.query.get("tab"))} onDirty={setDirty} onBusy={setBusy}/>},
+    {id: "seo-drafts", path: "seo/drafts", aliases: ["seo"], title: deskMessage(workspaceMessages, "SEO drafts"),
+      visible: session => session.can_edit, untranslated: true,
+      render: ({session, types, articles, setDirty, setBusy}) => <SEODrafts types={types} session={session} onOpen={id => articles.open(id)}
+        onDirty={setDirty} onBusy={setBusy}/>},
+  ],
+  menu: [
+    {section: "seo", screen: "seo-dashboard", label: deskMessage(seoMessages, "Dashboard"), order: 10},
+    {section: "seo", screen: "seo-settings", label: deskMessage(seoMessages, "General"), order: 20},
+    {section: "seo", screen: "seo-settings", label: deskMessage(seoMessages, "Titles & Meta"), query: {tab: "titles"}, order: 30},
+    {section: "seo", screen: "seo-settings", label: deskMessage(seoMessages, "Social"), query: {tab: "social"}, order: 40},
+    {section: "seo", screen: "seo-settings", label: deskMessage(seoMessages, "Schema"), query: {tab: "schema"}, order: 50},
+    {section: "seo", screen: "seo-drafts", order: 60},
+  ],
+});
