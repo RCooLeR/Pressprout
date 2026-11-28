@@ -59,6 +59,9 @@ type API struct {
 	moduleActionRequests atomic.Uint64
 	notFoundMonitor      bool
 	notFoundExport       atomic.Bool
+	importRunning        atomic.Bool
+	backupDir            string
+	prefixRedirects      bool
 	modules              *modules.Service
 	privateFilesDir      string
 	imageGeneration      *imagegen.Service
@@ -101,6 +104,10 @@ type Config struct {
 	RecoveryKey               *mail.RecoveryKey
 	RecoveryFrom              string
 	Federation                FederatedProvider
+	// BackupDir is the local folder whose backup bundles the desk lists.
+	BackupDir string
+	// PatternRedirects reports whether the public server applies prefix redirects.
+	PatternRedirects bool
 }
 
 func New(c Config) (*API, error) {
@@ -126,7 +133,7 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	media, _ := c.TextAssistant.(mediaRecommender)
 	api := &API{siteID: siteID, hostID: hostID, store: store, identity: access.NewWithAuthenticator(store, c.AuthenticatorKey), origin: origin.Clone(), publicOrigin: publicOrigin.Clone(),
 		textAssistant: c.TextAssistant, draftComposer: composer, blockProposer: inserter, mediaRecommender: media, assistantRoles: roles, assistantSlots: make(chan struct{}, 2), imageGeneration: c.ImageGeneration,
-		cookie: "__Host-pressprout", preview: c.Previews, traces: c.Traces, traceEvery: c.TraceEvery, notFoundMonitor: c.NotFoundMonitor, modules: c.Modules, privateFilesDir: c.PrivateFilesDir, currentTheme: c.CurrentTheme, publicHandler: c.PublicHandler, mux: mux}
+		cookie: "__Host-pressprout", preview: c.Previews, traces: c.Traces, traceEvery: c.TraceEvery, notFoundMonitor: c.NotFoundMonitor, backupDir: c.BackupDir, prefixRedirects: c.PatternRedirects, modules: c.Modules, privateFilesDir: c.PrivateFilesDir, currentTheme: c.CurrentTheme, publicHandler: c.PublicHandler, mux: mux}
 	api.securityAdmin = c.SecurityAdmin
 	if c.SecurityAdmin != nil {
 		api.mux.HandleFunc("GET /api/v1/security/aegrail-gate", api.auth(api.aegrailGate))
@@ -327,6 +334,8 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.mux.HandleFunc("GET /api/v1/site/reading", api.auth(api.reading))
 	api.mux.HandleFunc("PUT /api/v1/site/reading", api.auth(api.reading))
 	api.mux.HandleFunc("GET /api/v1/site/reading/targets", api.auth(api.readingTargets))
+	api.mux.HandleFunc("GET /api/v1/site/discussion", api.auth(api.discussionSettings))
+	api.mux.HandleFunc("PUT /api/v1/site/discussion", api.auth(api.discussionSettings))
 	api.mux.HandleFunc("GET /api/v1/navigation/{locale}/{key}", api.auth(api.navigation))
 	api.mux.HandleFunc("PUT /api/v1/navigation/{locale}/{key}", api.auth(api.navigation))
 	api.mux.HandleFunc("POST /api/v1/types", api.auth(api.createType))
@@ -341,6 +350,13 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.mux.HandleFunc("PUT /api/v1/downloads/packages/{id}/terms", api.auth(api.downloadTerms))
 	api.mux.HandleFunc("GET /api/v1/reports/not-found", api.auth(api.notFoundReport))
 	api.mux.HandleFunc("GET /api/v1/reports/not-found.csv", api.auth(api.notFoundReportCSV))
+	api.mux.HandleFunc("GET /api/v1/redirects", api.auth(api.siteRedirects))
+	api.mux.HandleFunc("GET /api/v1/redirects/patterns", api.auth(api.patternRedirects))
+	api.mux.HandleFunc("PUT /api/v1/redirects/patterns", api.auth(api.patternRedirects))
+	api.mux.HandleFunc("DELETE /api/v1/redirects/patterns", api.auth(api.patternRedirects))
+	api.mux.HandleFunc("GET /api/v1/backups", api.auth(api.backups))
+	api.mux.HandleFunc(wordpressInventoryRoute, api.auth(api.wordpressInventory))
+	api.mux.HandleFunc(wordpressApplyRoute, api.auth(api.wordpressApply))
 	api.mux.HandleFunc("POST /api/v1/modules/actions/{id}", api.auth(api.moduleAction))
 	api.mux.HandleFunc("GET /api/v1/content/{id}/module-actions", api.auth(api.articleModuleActions))
 	api.mux.HandleFunc("GET /api/v1/types/{id}", api.auth(api.schema))
@@ -379,6 +395,13 @@ func (a *API) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		switch _, pattern := a.mux.Handler(r); pattern {
 		case assistantRoute, composeRoute, mediaAssistantRoute, insertionsRoute:
 			timeout = assistantRequestTimeout
+		}
+	}
+	if r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, "/api/v1/import/") {
+		// An import uploads and parses up to 64 MiB and then writes every item.
+		switch _, pattern := a.mux.Handler(r); pattern {
+		case wordpressInventoryRoute, wordpressApplyRoute:
+			timeout = importRequestTimeout
 		}
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), timeout)

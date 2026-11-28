@@ -1,20 +1,17 @@
 import {useEffect, useId, useRef, useState} from "react";
-import {api, APIError} from "./api";
-import type {JSONInteger} from "./api";
+import {api, APIError} from "../../api";
+import type {JSONInteger} from "../../api";
 import {FormActions, FormTable, FormTableRow, Notice, PostBox, ScreenHeader} from "@rcooler/react-admin";
-import {useDeskLanguage, useMessages} from "./desk-language";
-import {useAdminPatternLabels} from "./desk/admin-pattern-labels";
-import {defineMessages} from "./desk-language-packs";
+import {useDeskLanguage, useMessages} from "../../desk-language";
+import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
+import {deskHref} from "../../desk/router";
+import {defineMessages} from "../../desk-language-packs";
 
 const messages = defineMessages({
   "Reading settings":"Налаштування читання",
   "Homepage content":"Вміст головної сторінки",
   "Languages":"Мови",
-  "Site profile for {language}":"Профіль сайту для {language}",
-  "Site title":"Назва сайту",
-  "Tagline":"Слоган",
-  "Enter up to {limit} characters.":"Введіть не більше {limit} символів.",
-  "Enter text on one line or leave this field empty.":"Введіть текст в один рядок або залиште поле порожнім.",
+  "Site titles and taglines are in General settings.":"Назви сайту й слогани — у загальних налаштуваннях.",
   "Posts page for {language}":"Сторінка дописів для {language}",
   "Posts per page":"Дописів на сторінці",
   "Syndication feeds":"Стрічки RSS та Atom",
@@ -71,12 +68,9 @@ const messages = defineMessages({
   "Retry": "Spróbuj ponownie",
 }});
 
-const profileFields = [
-  {key:"site_title", label:"Site title", limit:120},
-  {key:"tagline", label:"Tagline", limit:280},
-] as const;
-type ProfileField = typeof profileFields[number];
-type LocaleHome = Partial<Record<ProfileField["key"], string>> & {locale:string; content_id?:string; posts_page_id?:string};
+// Site titles and taglines share this resource but belong to General settings: a PUT without
+// site_title or tagline keeps them, so this screen never sends them.
+type LocaleHome = {locale:string; content_id?:string; posts_page_id?:string};
 type Settings = {default_locale:string; locales:LocaleHome[]};
 const feedModes = {links:"Links only",excerpt:"Excerpts",full:"Full text"} as const;
 type FeedMode = keyof typeof feedModes;
@@ -89,7 +83,8 @@ const endpoint = "/site/reading";
 const defaults: Draft = {default_locale:"en", locales:[{locale:"en"}], posts_per_page:"20", feed_items:"20", feed_content:"links"};
 const localeLimit = 32;
 const toDraft = ({default_locale, locales, posts_per_page, feed_items, feed_content}: Receipt): Draft =>
-  ({default_locale, locales, posts_per_page:String(posts_per_page ?? defaults.posts_per_page),
+  ({default_locale, locales:locales.map(({locale,content_id,posts_page_id})=>({locale,content_id,posts_page_id})),
+    posts_per_page:String(posts_per_page ?? defaults.posts_per_page),
     feed_items:String(feed_items ?? defaults.feed_items),feed_content:feed_content ?? defaults.feed_content});
 const validCount = (value: string) => /^(?:[1-9][0-9]?|100)$/.test(value);
 const fingerprint = (settings: Draft) => JSON.stringify({
@@ -97,14 +92,9 @@ const fingerprint = (settings: Draft) => JSON.stringify({
   posts_per_page:settings.posts_per_page,
   feed_items:settings.feed_items,
   feed_content:settings.feed_content,
-  locales:settings.locales.map(({locale,content_id,posts_page_id,site_title,tagline})=>
-    ({locale,content_id,posts_page_id,site_title:site_title ?? "",tagline:tagline ?? ""}))
+  locales:settings.locales.map(({locale,content_id,posts_page_id})=>({locale,content_id,posts_page_id}))
     .sort((left,right)=>left.locale.localeCompare(right.locale)),
 });
-const profileLengthValid = (value: string, limit: number) => Array.from(value).length <= limit;
-const profileTextValid = (value: string) => value === "" ||
-  (/[^\p{White_Space}]/u.test(value) && !/[\p{Cc}\p{Cs}\u2028\u2029\ufffe\uffff]/u.test(value));
-const profileChange = (value?: string, prior?: string) => (value ?? "") === (prior ?? "") ? undefined : value ?? "";
 
 function canonicalTag(raw: string) {
   try { return Intl.getCanonicalLocales(raw.trim())[0] ?? ""; }
@@ -129,10 +119,6 @@ export function Reading({onDirty,onBusy}: {onDirty:(value:boolean)=>void; onBusy
   const dirty = !!draft && !!saved && fingerprint(draft) !== fingerprint(toDraft(saved));
   const pageSizeValid = !!draft && validCount(draft.posts_per_page);
   const feedSizeValid = !!draft && validCount(draft.feed_items);
-  const profilesValid = draft?.locales.every(entry=>profileFields.every(field=>{
-    const value = entry[field.key] ?? "";
-    return profileLengthValid(value,field.limit) && profileTextValid(value);
-  }));
   const complete = draft?.locales.every(entry => entry.content_id !== "");
 
   useEffect(() => onDirty(dirty), [dirty, onDirty]);
@@ -153,8 +139,7 @@ export function Reading({onDirty,onBusy}: {onDirty:(value:boolean)=>void; onBusy
     const language = canonicalTag(tag);
     if (!language || language.length > 35) {setTagProblem("Enter a supported language tag, such as en or uk."); return;}
     if (draft.locales.some(row=>row.locale.toLowerCase() === language.toLowerCase())) {setTagProblem("This language is already configured."); return;}
-    const previous = saved?.locales.find(entry=>entry.locale === language);
-    setDraft({...draft, locales:[...draft.locales,{locale:language,site_title:previous?.site_title,tagline:previous?.tagline}]});
+    setDraft({...draft, locales:[...draft.locales,{locale:language}]});
     setTag("");
     setTagProblem(undefined);
   }
@@ -171,7 +156,7 @@ export function Reading({onDirty,onBusy}: {onDirty:(value:boolean)=>void; onBusy
   }
 
   async function save() {
-    if (!draft || !saved || !dirty || !complete || !pageSizeValid || !feedSizeValid || !profilesValid || pending || conflict) return;
+    if (!draft || !saved || !dirty || !complete || !pageSizeValid || !feedSizeValid || pending || conflict) return;
     setPending(true);
     setNotice(undefined);
     try {
@@ -181,11 +166,9 @@ export function Reading({onDirty,onBusy}: {onDirty:(value:boolean)=>void; onBusy
         posts_per_page:Number(draft.posts_per_page),
         feed_items:draft.feed_items === baseline.feed_items ? undefined : Number(draft.feed_items),
         feed_content:draft.feed_content === baseline.feed_content ? undefined : draft.feed_content,
-        locales:draft.locales.map(({locale,content_id,posts_page_id,site_title,tagline})=>{
+        locales:draft.locales.map(({locale,content_id,posts_page_id})=>{
           const prior = savedLocales.get(locale);
-          return {locale,content_id,
-            posts_page_id:posts_page_id === prior?.posts_page_id ? undefined : posts_page_id ?? null,
-            site_title:profileChange(site_title,prior?.site_title),tagline:profileChange(tagline,prior?.tagline)};
+          return {locale,content_id,posts_page_id:posts_page_id === prior?.posts_page_id ? undefined : posts_page_id ?? null};
         })},saved.version);
       setSaved(receipt);
       setDraft(toDraft(receipt));
@@ -208,12 +191,6 @@ export function Reading({onDirty,onBusy}: {onDirty:(value:boolean)=>void; onBusy
     if (!latest) return;
     setSaved(latest);
     if (useSaved) setDraft(toDraft(latest));
-    else setDraft(previous=>previous && {...previous,locales:previous.locales.map(row=>{
-      const baseline = saved?.locales.find(entry=>entry.locale === row.locale);
-      const current = latest.locales.find(entry=>entry.locale === row.locale);
-      return {...row,site_title:profileChange(row.site_title,baseline?.site_title) ?? current?.site_title,
-        tagline:profileChange(row.tagline,baseline?.tagline) ?? current?.tagline};
-    })});
     setLatest(undefined);
     setConflict(false);
   }
@@ -261,14 +238,10 @@ export function Reading({onDirty,onBusy}: {onDirty:(value:boolean)=>void; onBusy
             {t("{language} as default",{language:row.locale})}
           </label>)}
         </FormTableRow>
-        <FormTableRow group label={t("Languages")}>
+        <FormTableRow group label={t("Languages")}
+          description={<a href={deskHref("settings/general")}>{t("Site titles and taglines are in General settings.")}</a>}>
           {() => <div className="ps-reading-locales">
             {draft.locales.map(row=><div className="ps-reading-locale card" key={row.locale}>
-              <fieldset className="ps-reading-profile" disabled={pending}>
-                <legend>{t("Site profile for {language}",{language:row.locale})}</legend>
-                {profileFields.map(field=><ProfileInput key={field.key} field={field} language={row.locale}
-                  value={row[field.key] ?? ""} onChange={value=>editLocale(row.locale,{[field.key]:value})}/>)}
-              </fieldset>
               <fieldset disabled={pending}>
                 <legend>{t("Homepage for {language}",{language:row.locale})}</legend>
                 <label>{t("Homepage content")}
@@ -303,7 +276,7 @@ export function Reading({onDirty,onBusy}: {onDirty:(value:boolean)=>void; onBusy
         </FormTableRow>
       </FormTable>
       <FormActions>
-        <button type="submit" className="ps-primary btn btn-primary" disabled={pending || !dirty || !complete || !pageSizeValid || !feedSizeValid || !profilesValid || conflict}>{t("Save reading settings")}</button>
+        <button type="submit" className="ps-primary btn btn-primary" disabled={pending || !dirty || !complete || !pageSizeValid || !feedSizeValid || conflict}>{t("Save reading settings")}</button>
         <button type="button" disabled={pending || fingerprint(defaults) === fingerprint(draft)}
           onClick={()=>setDraft(defaults)}>{t("Reset to defaults")}</button>
       </FormActions>
@@ -317,7 +290,6 @@ export function Reading({onDirty,onBusy}: {onDirty:(value:boolean)=>void; onBusy
       <p>{t("Feed items")} {latest.feed_items ?? defaults.feed_items} · {t(feedModes[latest.feed_content ?? defaults.feed_content])}</p>
       <ul>{latest.locales.map(row=><li key={row.locale}>
         {row.locale === latest.default_locale ? t("{language} as default",{language:row.locale}) : row.locale}
-        {profileFields.map(field=>row[field.key] && <p key={field.key}>{t(field.label)} <bdi lang={row.locale}>{row[field.key]}</bdi></p>)}
         <SavedTarget kind="homepage" language={row.locale} selected={row.content_id}/>
         <SavedTarget kind="posts-page" language={row.locale} selected={row.posts_page_id}/>
       </li>)}</ul>
@@ -327,22 +299,6 @@ export function Reading({onDirty,onBusy}: {onDirty:(value:boolean)=>void; onBusy
       </div>
     </PostBox>}
   </main>;
-}
-
-function ProfileInput({field,language,value,onChange}: {field:ProfileField;language:string;value:string;onChange:(value:string)=>void}) {
-  const t = useMessages(messages);
-  const help = useId();
-  const lengthValid = profileLengthValid(value,field.limit);
-  const textValid = profileTextValid(value);
-  const valid = lengthValid && textValid;
-  return <div className="ps-reading-profile-field">
-    <label>{t(field.label)}
-      <input className="form-control" type="text" value={value} lang={language} aria-invalid={!valid} aria-describedby={help}
-        onChange={event=>onChange(event.target.value)}/>
-    </label>
-    <p id={help} role={valid ? undefined : "status"}>{lengthValid && !textValid ?
-      t("Enter text on one line or leave this field empty.") : t("Enter up to {limit} characters.",{limit:String(field.limit)})}</p>
-  </div>;
 }
 
 function targetURL(language: string, kind: PickerKind, params: Record<string,string>) {

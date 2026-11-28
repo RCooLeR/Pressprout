@@ -1,4 +1,5 @@
 import {useEffect, useRef, useState} from "react";
+import {ScreenHeader} from "@rcooler/react-admin";
 import {api, APIError, errorText} from "./api";
 import {useMessages} from "./desk-language";
 import {PublicationEventLink, PublicationEvents} from "./publication-events";
@@ -322,8 +323,10 @@ function TraceSamples() {
 
 export function Diagnostics() {
   const [refresh, setRefresh] = useState(0);
-  return <main id="main" className="ps-main ps-types">
-    <h1>Request diagnostics</h1>
+  return <main id="main" className="ps-main ps-tools-screen ps-diagnostics">
+    <ScreenHeader title="Request diagnostics">
+      <p className="ps-screen-lead">Publication events from the site's database, and request traces sampled by this server instance.</p>
+    </ScreenHeader>
     <PublicationEvents/>
     <section className="ps-panel" aria-labelledby="request-traces-heading">
       <div className="ps-context-heading"><h2 id="request-traces-heading">Request traces</h2>
