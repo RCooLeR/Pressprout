@@ -259,4 +259,81 @@ func TestThemeManagementHTTPContract(t *testing.T) {
 		t.Fatal("the active design was not available for editing")
 	}
 	expect(http.MethodPost, rollback, `"8"`, empty, 9, &three, saved.Release)
+
+	// Release details and screenshots use the catalog's grants and an exact digest.
+	releasePath := func(ref themes.Reference, suffix string) string {
+		return releases + "/" + ref.ID + "/" + ref.Version + suffix + "?digest=" + ref.Digest
+	}
+	var details themes.Details
+	check(json.Unmarshal(request(http.MethodGet, releasePath(three, ""), translator, "", nil, 200).Body.Bytes(), &details))
+	if details.Reference != three || details.Screenshot || details.Visual || len(details.Parents) != 0 ||
+		len(details.Templates) != 1 || details.Templates[0] != (themes.TemplateSource{Name: "single.html", Package: "themes.fixture@1.2.0"}) {
+		t.Fatalf("release details: %+v", details)
+	}
+	request(http.MethodGet, releasePath(three, ""), reader, "", nil, 403)
+	request(http.MethodGet, releasePath(three, ""), scopedManager, "", nil, 403)
+	request(http.MethodGet, releases+"/"+three.ID+"/"+three.Version, manager, "", nil, 400)
+	request(http.MethodGet, releasePath(three, "")+"&digest="+three.Digest, manager, "", nil, 400)
+	request(http.MethodGet, releasePath(three, "")+"&limit=1", manager, "", nil, 400)
+	stale := three
+	stale.Digest = strings.Repeat("c", 64)
+	request(http.MethodGet, releasePath(stale, ""), manager, "", nil, 404)
+	request(http.MethodGet, releasePath(foreign.Reference, ""), manager, "", nil, 404)
+	request(http.MethodGet, releasePath(foreign.Reference, "/screenshot"), manager, "", nil, 404)
+	request(http.MethodGet, releasePath(three, "/screenshot"), manager, "", nil, 404)
+	if visual := request(http.MethodGet, releasePath(*saved.Release, ""), manager, "", nil, 200).Body.String(); !strings.Contains(visual, `"visual":true`) {
+		t.Fatalf("visual release details: %s", visual)
+	}
+
+	pictured := t.TempDir()
+	const png = "\x89PNG\r\n\x1a\npictured"
+	for name, body := range map[string]string{
+		"theme.json": `{"id":"themes.pictured","version":"1.0.0","theme_api":"^1.0.0","name":"Pictured","screenshot":"shot",
+			"assets":{"shot":"assets/shot.png"},"navigation":{"single.html":"trail-links"},
+			"navigation_locations":{"primary":"Main menu","trail-links":"Trail links"}}`,
+		"templates/single.html": "<p>Pictured</p>",
+		"assets/shot.png":       png,
+	} {
+		file := filepath.Join(pictured, filepath.FromSlash(name))
+		check(os.MkdirAll(filepath.Dir(file), 0o700))
+		check(os.WriteFile(file, []byte(body), 0o600))
+	}
+	picture, err := config.Themes.Install(pictured)
+	check(err)
+	shot := request(http.MethodGet, releasePath(picture.Reference, "/screenshot"), translator, "", nil, 200)
+	if shot.Body.String() != png || shot.Header().Get("Content-Type") != "image/png" || shot.Header().Get("ETag") == "" ||
+		shot.Header().Get("X-Content-Type-Options") != "nosniff" ||
+		!strings.Contains(shot.Header().Get("Content-Security-Policy"), "sandbox") {
+		t.Fatalf("screenshot response: %v %q", shot.Header(), shot.Body.String())
+	}
+	request(http.MethodGet, releasePath(picture.Reference, "/screenshot"), reader, "", nil, 403)
+
+	// The Menus screen shows the active theme's location labels.
+	expect(http.MethodPut, selection, `"9"`, picture.Reference, 10, &picture.Reference, &three)
+	var locations navigationLocationsView
+	check(json.Unmarshal(request(http.MethodGet, "/api/v1/navigation-locations/en", operator, "", nil, 200).Body.Bytes(), &locations))
+	if len(locations.Locations) != 2 || locations.Locations[0].Location != "primary" || locations.Locations[0].Label != "Main menu" ||
+		locations.Locations[1].Location != "trail-links" || locations.Locations[1].Label != "Trail links" {
+		t.Fatalf("navigation location labels: %+v", locations.Locations)
+	}
+
+	// The activation history pages newest first and names desk actors.
+	var history themeActivationPage
+	check(json.Unmarshal(request(http.MethodGet, selection+"/history?limit=2", manager, "", nil, 200).Body.Bytes(), &history))
+	if len(history.Items) != 2 || history.Next != "9" || history.Items[0].Generation != 10 || history.Items[0].Release == nil ||
+		*history.Items[0].Release != picture.Reference || history.Items[0].Actor != "theme-operator" || history.Items[0].ActivatedAt == nil ||
+		history.Items[1].Generation != 9 || *history.Items[1].Release != three {
+		t.Fatalf("first history page: %+v", history)
+	}
+	history = themeActivationPage{}
+	check(json.Unmarshal(request(http.MethodGet, selection+"/history?limit=100&before=3", manager, "", nil, 200).Body.Bytes(), &history))
+	if len(history.Items) != 2 || history.Next != "" || history.Items[0].Generation != 2 || history.Items[0].Release != nil ||
+		history.Items[1].Generation != 1 || *history.Items[1].Release != one {
+		t.Fatalf("last history page: %+v", history)
+	}
+	request(http.MethodGet, selection+"/history", translator, "", nil, 403)
+	request(http.MethodGet, selection+"/history", scopedManager, "", nil, 403)
+	for _, suffix := range []string{"?limit=0", "?limit=101", "?before=0", "?before=x", "?before=1&before=2"} {
+		request(http.MethodGet, selection+"/history"+suffix, manager, "", nil, 400)
+	}
 }

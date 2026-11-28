@@ -67,6 +67,8 @@ func (a *API) deleteNavigation(w http.ResponseWriter, r *http.Request, p access.
 // navigationLocationView is one theme location in one locale.
 type navigationLocationView struct {
 	Location string `json:"location"`
+	// Label is the active theme's human name for the location, when it declares one.
+	Label string `json:"label,omitempty"`
 	// MenuKey is the assigned menu; empty shows the menu whose key is the location.
 	MenuKey string `json:"menu_key"`
 	// Templates are the active theme's entry templates that show the location.
@@ -123,7 +125,8 @@ func (a *API) navigationLocations(w http.ResponseWriter, r *http.Request, p acce
 	}
 	view := navigationLocationsView{Locale: locale}
 	var declared map[string][]string
-	view.Theme, declared, view.ThemeUnavailable, err = a.themeNavigationLocations(ctx)
+	var labels map[string]string
+	view.Theme, declared, labels, view.ThemeUnavailable, err = a.themeNavigationLocations(ctx)
 	if err != nil {
 		failure(w, err)
 		return
@@ -133,13 +136,13 @@ func (a *API) navigationLocations(w http.ResponseWriter, r *http.Request, p acce
 		assigned[assignment.Location] = assignment.MenuKey
 	}
 	for _, location := range slices.Sorted(maps.Keys(declared)) {
-		view.Locations = append(view.Locations, navigationLocationView{Location: location, MenuKey: assigned[location],
-			Templates: declared[location], Declared: true})
+		view.Locations = append(view.Locations, navigationLocationView{Location: location, Label: labels[location],
+			MenuKey: assigned[location], Templates: declared[location], Declared: true})
 	}
 	for _, assignment := range assignments {
 		if _, ok := declared[assignment.Location]; !ok {
-			view.Locations = append(view.Locations, navigationLocationView{Location: assignment.Location, MenuKey: assignment.MenuKey,
-				Templates: []string{}})
+			view.Locations = append(view.Locations, navigationLocationView{Location: assignment.Location, Label: labels[assignment.Location],
+				MenuKey: assignment.MenuKey, Templates: []string{}})
 		}
 	}
 	// The built-in location leads, as WordPress lists a theme's primary menu first.
@@ -161,27 +164,28 @@ func locationRank(location navigationLocationView) int {
 }
 
 // themeNavigationLocations maps each location the active theme shows to the
-// entry templates that show it. The built-in templates always show primary.
-func (a *API) themeNavigationLocations(ctx context.Context) (*themes.Reference, map[string][]string, bool, error) {
+// entry templates that show it, with the labels the theme gives locations.
+// The built-in templates always show primary.
+func (a *API) themeNavigationLocations(ctx context.Context) (*themes.Reference, map[string][]string, map[string]string, bool, error) {
 	locations := map[string][]string{builtInNavigationLocation: {}}
 	state, err := a.store.ThemeStatus(ctx, a.siteID)
 	if err != nil {
-		return nil, nil, false, err
+		return nil, nil, nil, false, err
 	}
 	if state.Active == nil {
-		return nil, locations, false, nil
+		return nil, locations, nil, false, nil
 	}
 	if a.themes == nil {
-		return state.Active, locations, true, nil
+		return state.Active, locations, nil, true, nil
 	}
 	release, err := a.themes.Validate(*state.Active)
 	if err != nil {
-		return state.Active, locations, true, nil
+		return state.Active, locations, nil, true, nil
 	}
 	for _, entry := range slices.Sorted(maps.Keys(release.Navigation)) {
 		if key := release.Navigation[entry]; key != "" {
 			locations[key] = append(locations[key], entry)
 		}
 	}
-	return state.Active, locations, false, nil
+	return state.Active, locations, release.NavigationLocations, false, nil
 }

@@ -1,10 +1,14 @@
 package httpapi
 
 import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"net/http"
 	"net/url"
 	"strconv"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -180,4 +184,123 @@ func themeSelectionChanged(w http.ResponseWriter) {
 func writeThemeSelection(w http.ResponseWriter, state storage.ThemeState) {
 	w.Header().Set("ETag", versionTag(state.Generation))
 	writeJSON(w, http.StatusOK, state)
+}
+
+// themeReleaseReference reads an exact release identity from the path and its
+// digest from the only query parameter. The desk reads release details with
+// the same grants that list releases.
+func (a *API) themeReleaseReference(w http.ResponseWriter, r *http.Request, p access.Principal) (themes.Reference, bool) {
+	if !p.Allows(access.Preview, p.Locale, p.ContentID) && !p.Allows(access.ManageThemes, "", uuid.Nil) {
+		problem(w, http.StatusForbidden, "forbidden", "Reading theme releases requires preview access or a site-wide theme management grant.")
+		return themes.Reference{}, false
+	}
+	if !a.themeRepositoryAvailable(w) {
+		return themes.Reference{}, false
+	}
+	query, err := url.ParseQuery(r.URL.RawQuery)
+	if err != nil || len(query) != 1 || len(query["digest"]) != 1 {
+		problem(w, http.StatusBadRequest, "theme-release", "Supply the release digest as the only query parameter.")
+		return themes.Reference{}, false
+	}
+	ref := themes.Reference{ID: r.PathValue("id"), Version: r.PathValue("version"), Digest: query.Get("digest")}
+	if !themes.VisibleToSite(a.siteID, ref.ID) {
+		themeReleaseNotFound(w)
+		return themes.Reference{}, false
+	}
+	return ref, true
+}
+
+func themeReleaseNotFound(w http.ResponseWriter) {
+	problem(w, http.StatusNotFound, "theme-release", "This theme release is not installed with the requested digest.")
+}
+
+func (a *API) themeReleaseDetails(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	ref, ok := a.themeReleaseReference(w, r, p)
+	if !ok {
+		return
+	}
+	details, err := a.themes.Details(ref)
+	if errors.Is(err, themes.ErrReleaseNotFound) {
+		themeReleaseNotFound(w)
+		return
+	}
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, details)
+}
+
+// themeReleaseScreenshot serves a release's screenshot from the desk origin,
+// so the desk's img-src 'self' policy covers it. The digest pins the bytes.
+func (a *API) themeReleaseScreenshot(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	ref, ok := a.themeReleaseReference(w, r, p)
+	if !ok {
+		return
+	}
+	data, contentType, err := a.themes.Screenshot(ref)
+	if errors.Is(err, themes.ErrReleaseNotFound) {
+		themeReleaseNotFound(w)
+		return
+	}
+	if errors.Is(err, themes.ErrScreenshotNotFound) {
+		problem(w, http.StatusNotFound, "theme-screenshot", "This theme release has no screenshot.")
+		return
+	}
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	sum := sha256.Sum256(data)
+	w.Header().Set("Content-Type", contentType)
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; sandbox")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("ETag", `"`+hex.EncodeToString(sum[:])+`"`)
+	http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(data))
+}
+
+type themeActivationPage struct {
+	Items []storage.ThemeActivation `json:"items"`
+	// Next is the generation to pass as before for the following page.
+	Next string `json:"next,omitempty"`
+}
+
+func (a *API) themeActivationHistory(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	if !a.canManageThemes(w, p) {
+		return
+	}
+	query, err := url.ParseQuery(r.URL.RawQuery)
+	if err != nil || len(query["before"]) > 1 || len(query["limit"]) > 1 {
+		problem(w, http.StatusBadRequest, "pagination", "Invalid theme activation pagination parameters.")
+		return
+	}
+	limit, before := 20, int64(0)
+	if query.Has("limit") {
+		limit, err = strconv.Atoi(query.Get("limit"))
+		if err != nil || limit < 1 || limit > storage.MaxThemeActivationPage {
+			problem(w, http.StatusBadRequest, "limit", "Invalid theme activation page size.")
+			return
+		}
+	}
+	if query.Has("before") {
+		before, err = strconv.ParseInt(query.Get("before"), 10, 64)
+		if err != nil || before < 1 {
+			problem(w, http.StatusBadRequest, "pagination", "Invalid theme activation pagination parameters.")
+			return
+		}
+	}
+	items, err := a.store.ThemeActivations(r.Context(), a.siteID, before, limit+1)
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	page := themeActivationPage{Items: items}
+	if len(items) > limit {
+		page.Items = items[:limit]
+		page.Next = strconv.FormatInt(items[limit-1].Generation, 10)
+	}
+	if page.Items == nil {
+		page.Items = []storage.ThemeActivation{}
+	}
+	writeJSON(w, http.StatusOK, page)
 }

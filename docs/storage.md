@@ -499,6 +499,10 @@ Version 225 adds `content_type_settings`: one versioned JSON document per active
 
 Options pages, taxonomy term field groups and user field groups keep their tables and versioning; the desk reads and defines them through `GET`/`PUT /api/v1/field-groups/{location}/{key}` with the same private field policies as the operator CLI. [Definitions](../internal/storage/field_group_definitions.go)
 
+## Theme activation history
+
+`theme_activations` keeps one row per generation of a site's theme selection: the activated release (empty for the built-in theme) and, for desk changes, the account. Version 226 adds `activated_at`, the UTC time a generation was recorded, for desk and command-line changes alike; earlier rows keep it empty. The desk pages through the generations newest first and joins `site_users` for the account's username, which an erased account no longer has. A downgrade refuses while any activation time is recorded. [Activation history](../internal/storage/theme.go) · [Contract](../internal/storage/theme_management_test.go)
+
 ## Editorial media rights queries
 
 Rights are versioned per media version and territory. The editorial expiry report matches current terms in a half-open UTC interval against shared media actually used in the selected draft, scheduled or public revision. It filters access before pagination, breaks expiry ties by version and territory, and loads display names for the returned page. For an account restricted to one article, duplicate occurrences of the same media version are collapsed before joining its rights. [Report query](../internal/storage/media_rights.go)
@@ -520,5 +524,6 @@ Run the same behavioral suite on all three certified lines, including populated 
 - Recovery and access checks restore database plus media onto a clean installation. Verify asset checksums, revision references, retained schemas, outbox replay and private-search/download boundaries.
 - Media library checks cover the file view, type, month, prefix and attachment filters, per-locale library texts with revision conflicts, and deletion that keeps attached files and removes every owned row.
 - Navigation checks cover menu names, deletion with its audit tombstone and continued versions, location assignments per locale with their fallback and cache invalidation (menu saves, linked publications, clearing, deletion), and the downgrade guards.
+- Theme selection checks cover competing activations of one generation, attribution to the session's account, withdrawn grants, the activation history with its paging, actor names and times (empty before schema 226), and the downgrade guards for attribution and times.
 - Type settings checks cover defaults before the first save, version conflicts, unchanged saves, the distinction between no editor box list and an empty one, the listing join and site isolation.
 - Engine semantics checks verify Unicode/path uniqueness, UTC precision, numeric limits, JSON validation, isolation/deadlock handling and multilingual search behavior against their declared contracts.

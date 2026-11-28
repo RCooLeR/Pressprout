@@ -147,6 +147,9 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.themes = c.Themes
 	api.registerFormSubmissions()
 	api.mux.HandleFunc("GET /api/v1/themes/releases", api.auth(api.themeReleases))
+	api.mux.HandleFunc("GET /api/v1/themes/releases/{id}/{version}", api.auth(api.themeReleaseDetails))
+	api.mux.HandleFunc("GET /api/v1/themes/releases/{id}/{version}/screenshot", api.auth(api.themeReleaseScreenshot))
+	api.mux.HandleFunc("GET /api/v1/themes/selection/history", api.auth(api.themeActivationHistory))
 	api.mux.HandleFunc("GET /api/v1/network/sites", api.auth(api.listNetworkSites))
 	api.mux.HandleFunc("POST /api/v1/network/sites", api.auth(api.addNetworkSite))
 	api.mux.HandleFunc("POST /api/v1/network/provisions", api.auth(api.prepareNetworkSite))
