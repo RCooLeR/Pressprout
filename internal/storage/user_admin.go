@@ -409,6 +409,14 @@ func (s *Store) CreateManagedSiteUser(ctx context.Context, siteID, actorID uuid.
 		var err error
 		result, err = scanManagedSiteUser(tx.QueryRowContext(ctx, s.bind(`SELECT `+managedUserColumns+` FROM site_users
 			WHERE site_id=? AND user_id=?`), s.id(siteID), s.id(userID)))
+		if err != nil {
+			return err
+		}
+		// The first grant is history entry 1, with no grant before it.
+		_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO site_user_grant_changes
+			(site_id,user_id,version,actor_id,changed_at,before_role,before_locale,before_object_id,after_role,after_locale,after_object_id)
+			VALUES (?,?,?,?,?,'','',NULL,?,?,?)`), s.id(siteID), s.id(userID), result.Version, s.id(actorID),
+			s.now().UTC().Truncate(time.Microsecond), result.Role, result.Locale, s.nullableID(result.ObjectID))
 		return err
 	})
 	if err != nil {

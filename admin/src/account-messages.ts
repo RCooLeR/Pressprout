@@ -54,6 +54,14 @@ export const accountMessages = defineMessages({
   "Too many attempts. Wait a while and try again.": "Забагато спроб. Зачекайте й спробуйте ще раз.",
   "The password could not be reset. Try again later.": "Не вдалося змінити пароль. Спробуйте пізніше.",
   "Password reset. Sign in with your new password.": "Пароль змінено. Увійдіть із новим паролем.",
+  "Linked sign-in added. Sign in again with your password or your organization.": "Пов’язаний вхід додано. Увійдіть знову з паролем або через організацію.",
+  "Confirm your recovery address": "Підтвердьте адресу відновлення",
+  "Use the address this link was sent to for password reset links.": "Використовувати адресу, на яку надіслано це посилання, для посилань на відновлення пароля.",
+  "Confirm this address": "Підтвердити адресу",
+  "Confirming…": "Підтверджуємо…",
+  "Recovery address confirmed. Password reset links go to it from now on.": "Адресу відновлення підтверджено. Відтепер посилання на відновлення пароля надходитимуть на неї.",
+  "This confirmation link is invalid or has expired. Enter the address on your profile again.": "Посилання для підтвердження недійсне або застаріле. Введіть адресу у своєму профілі ще раз.",
+  "The address could not be confirmed. Try again later.": "Не вдалося підтвердити адресу. Спробуйте пізніше.",
 }, {pl: {
   "Publishing desk": "Panel redakcyjny",
   "Opening publishing desk…": "Otwieranie panelu redakcyjnego…",
@@ -109,6 +117,14 @@ export const accountMessages = defineMessages({
   "Too many attempts. Wait a while and try again.": "Za dużo prób. Zaczekaj chwilę i spróbuj ponownie.",
   "The password could not be reset. Try again later.": "Nie udało się zresetować hasła. Spróbuj ponownie później.",
   "Password reset. Sign in with your new password.": "Hasło zostało zresetowane. Zaloguj się nowym hasłem.",
+  "Linked sign-in added. Sign in again with your password or your organization.": "Dodano połączone logowanie. Zaloguj się ponownie hasłem lub przez organizację.",
+  "Confirm your recovery address": "Potwierdź adres odzyskiwania",
+  "Use the address this link was sent to for password reset links.": "Używaj adresu, na który wysłano ten link, do linków resetowania hasła.",
+  "Confirm this address": "Potwierdź ten adres",
+  "Confirming…": "Potwierdzanie…",
+  "Recovery address confirmed. Password reset links go to it from now on.": "Adres odzyskiwania został potwierdzony. Linki do resetowania hasła będą odtąd wysyłane na ten adres.",
+  "This confirmation link is invalid or has expired. Enter the address on your profile again.": "Ten link potwierdzający jest nieprawidłowy lub wygasł. Wpisz adres ponownie w swoim profilu.",
+  "The address could not be confirmed. Try again later.": "Nie udało się potwierdzić adresu. Spróbuj ponownie później.",
 }});
 
 export type AccountMessage = keyof typeof accountMessages;

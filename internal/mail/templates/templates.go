@@ -19,7 +19,11 @@ import (
 const (
 	PasswordReset   = "account.password_reset"
 	PasswordChanged = "account.password_changed"
-	FormSubmission  = "form.submit"
+	// AuthenticatorReset tells an account that an operator turned off its authenticator.
+	AuthenticatorReset = "account.authenticator_reset"
+	// RecoveryEmailConfirm asks a new recovery address to confirm itself.
+	RecoveryEmailConfirm = "account.recovery_email_confirm"
+	FormSubmission       = "form.submit"
 	// TestAction marks a test message an operator sent to their own address.
 	TestAction = "mail.test"
 )
@@ -80,6 +84,27 @@ var catalog = []Notification{
 			"en": {"Your Pressprout password was changed", "Your Pressprout password was reset and your previous sessions were signed out. If you did not make this change, contact your site operator."},
 			"uk": {"Пароль Pressprout змінено", "Ваш пароль Pressprout змінено, а попередні сеанси завершено. Якщо ви не змінювали пароль, зверніться до оператора сайту."},
 			"pl": {"Hasło do Pressprout zostało zmienione", "Hasło do Twojego konta w Pressprout zostało zmienione. Wszystkie wcześniejsze sesje zostały zakończone. Jeśli ta zmiana nie pochodzi od Ciebie, skontaktuj się z administratorem witryny."},
+		},
+	},
+	{
+		Key: AuthenticatorReset, legacy: AuthenticatorReset + ".v1",
+		Variables: []Variable{{Name: "username", Sample: "journal-editor"}},
+		builtIn: map[string]Text{
+			"en": {"Your Pressprout authenticator was turned off", "A site administrator turned off the authenticator app for your Pressprout account {{username}} and signed out all of its sessions. Sign in with your password, then set up an authenticator again on your profile.\n\nIf you did not ask for this, contact your site operator."},
+			"uk": {"Автентифікатор Pressprout вимкнено", "Адміністратор сайту вимкнув застосунок-автентифікатор для вашого облікового запису Pressprout {{username}} і завершив усі його сеанси. Увійдіть із паролем і знову налаштуйте автентифікатор у своєму профілі.\n\nЯкщо ви про це не просили, зверніться до оператора сайту."},
+			"pl": {"Aplikacja uwierzytelniająca w Pressprout została wyłączona", "Administrator witryny wyłączył aplikację uwierzytelniającą dla Twojego konta {{username}} w Pressprout i zakończył wszystkie jego sesje. Zaloguj się hasłem, a następnie ponownie skonfiguruj aplikację w swoim profilu.\n\nJeśli ta zmiana nie pochodzi od Ciebie, skontaktuj się z administratorem witryny."},
+		},
+	},
+	{
+		Key: RecoveryEmailConfirm, legacy: RecoveryEmailConfirm + ".v1",
+		Variables: []Variable{
+			{Name: "confirm_link", Required: true, BodyOnly: true, Sample: "https://desk.example.org/admin/#confirm-recovery-email=sample-link-for-preview"},
+			{Name: "expires_hours", Sample: "24"},
+		},
+		builtIn: map[string]Text{
+			"en": {"Confirm your Pressprout recovery address", "Someone asked to use this address to recover a Pressprout account. Open this link within {{expires_hours}} hours to confirm it.\n\n{{confirm_link}}\n\nIf you did not ask for this, you can ignore this email. The address will not be used."},
+			"uk": {"Підтвердьте адресу відновлення Pressprout", "Хтось хоче використовувати цю адресу для відновлення облікового запису Pressprout. Відкрийте посилання протягом {{expires_hours}} год, щоб підтвердити її.\n\n{{confirm_link}}\n\nЯкщо ви про це не просили, проігноруйте цей лист. Адресу не буде використано."},
+			"pl": {"Potwierdź adres odzyskiwania konta w Pressprout", "Ktoś chce używać tego adresu do odzyskiwania konta w Pressprout. Otwórz ten link w ciągu {{expires_hours}} godz., aby go potwierdzić.\n\n{{confirm_link}}\n\nJeśli ta prośba nie pochodzi od Ciebie, możesz zignorować tę wiadomość. Adres nie zostanie użyty."},
 		},
 	},
 	{

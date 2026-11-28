@@ -290,11 +290,13 @@ For example, if a Ukrainian photograph's license expires before a scheduled rele
 
 ### Manage a teammate's site access
 
-Sign in as a site-wide administrator and open **Users**. Search by the start of a username, choose the account, and review its current role, language and article scope. To limit an editor to Ukrainian drafts, select **Translator**, enter `uk` as the locale and choose **Save grant**. Add an article ID when the grant should cover a single article. The list of roles includes the site's custom roles.
+Sign in as a site-wide administrator and open **Users**. Filter the list by role or search by the start of a username, choose **Edit** on the account, and review its current role, language and article scope. To limit an editor to Ukrainian drafts, select **Translator**, enter `uk` as the locale and choose **Save grant**. Add an article ID when the grant should cover a single article. The list of roles includes the site's custom roles.
 
 A changed grant expires the account's current sessions. The teammate signs in again with their existing password. Saving your own changed grant also requires signing back in. The site keeps at least one unrestricted administrator. If another operator updates the account first, **Reload current grant** shows their decision before you make a new one.
 
-Open **Grant history** on an account to see who changed its access through the desk or managed-grant API, when it changed, and its previous and new scopes. Recording starts with the first managed change after schema 151 is installed. [Access and languages](docs/publishing.md#example-site-roles)
+Open **Grant history** on an account to see who changed its access through the desk or managed-grant API, when it changed, and its previous and new scopes. Recording starts with the first managed change after schema 151 is installed; from schema 239 an account added in the desk also shows its first grant. **Account activity** lists changes to how the account signs in or recovers access. [Access and languages](docs/publishing.md#example-site-roles)
+
+To define a custom role, open **Users › Roles** and choose **Add role**. Name it, check its capabilities in the highlighted column of the matrix and choose **Add role** again; the ID (`custom:` and a lowercase name) cannot change later. **Edit** on a custom role's column changes its name and capabilities. A capability change signs out every account holding the role, so the desk asks first; a new name keeps them signed in. A role can be deleted once no account holds it. Built-in roles are fixed, and only built-in Administrators manage users and settings, so no role edit can take that away. **Role changes** lists who changed which role and when. The `pressprout role` commands remain for scripted setups.
 
 ### Recover access to the publishing desk
 
@@ -306,7 +308,7 @@ To enable recovery on schema 158 or later, upgrade the server and mail workers. 
 (umask 077; set -C; openssl rand -hex 32 > pressprout-recovery.key)
 ```
 
-A trusted operator verifies the editor's mailbox and enrolls it explicitly. Put the bare address on one line in a private file and run the command against the intended site. Run it again with a replacement file to change the address. Use `--clear` in place of `--email-file` to remove it. Either change invalidates the outstanding link. After restoring a native backup, verify and enroll current addresses again.
+Account holders set their own address: open **Profile**, then **Account recovery**, enter the new address and the current password, and open the confirmation link mailed to that address within 24 hours. The previous address stays in use until then; a newer request, or a password, authenticator or role change, cancels the pending one. **Remove the recovery address** also asks for the password. Alternatively, a trusted operator verifies the editor's mailbox and enrolls it explicitly. Put the bare address on one line in a private file and run the command against the intended site. Run it again with a replacement file to change the address. Use `--clear` in place of `--email-file` to remove it. Either change invalidates the outstanding link. After restoring a native backup, verify and enroll current addresses again.
 
 ```sh
 pressprout user recovery-email --site-id "$PRESSPROUT_SITE_ID" --username "$PRESSPROUT_USERNAME" --email-file "$PRESSPROUT_RECIPIENT_FILE"
@@ -515,6 +517,8 @@ pressprout federation link --site-id "$SITE_ID" --user-id "$USER_ID" \
   --issuer https://accounts.example.org --subject-file /run/secrets/journal-editor-subject
 ```
 
+An account holder can also link their own identity: open **Profile**, then **Linked sign-in** › **Link an account**, enter the current password and finish signing in at the provider within five minutes. The link applies only to that account, only while its password and the session that started it are unchanged, and never to an identity another account already holds. Linking signs the account out everywhere, so sign in again afterwards.
+
 Choose **Sign in with your organization** at the desk. Pressprout verifies the identity token, then applies that site's existing grants. A provider outage leaves local password login available. To withdraw shared access, run `pressprout federation unlink` with the same options. It revokes existing sessions for that user on this site. [OpenID Connect subject identifiers](https://openid.net/specs/openid-connect-core-1_0.html#SubjectIDTypes)
 
 When someone opens a linked desk, it can check for an existing provider session using a top-level OpenID Connect request with `prompt=none`. A visitor with a central session goes directly to their linked local account. A visitor without that session sees the ordinary local form and the organization sign-in button. Each project registers its own client ID, client secret and exact callback. Access follows the account's role on that project. Local sign-out ends the desk session; the central account has its own sign-out.
@@ -546,7 +550,7 @@ Migrate to schema 219 and provision a dedicated AES-256 key for the installation
 
 Sign into the desk, open the account menu and choose the authenticator option. Enter the displayed setup key in your authenticator app and confirm with your current local password and the six-digit code. The setup expires after ten minutes. Successful enrollment revokes existing site sessions. Use the next code at sign-in. Password reset preserves enrollment, and all replicas share the counter that prevents reuse of an accepted code.
 
-For a lost device, a trusted operator can verify the member's identity and run `pressprout user authenticator-reset --site-id SITE_UUID --username LOGIN`. This clears that member's factor and revokes their sessions so they can enroll again. An enrolled local account continues to require its factor if a server starts without its encryption key.
+For a lost device, a site-wide administrator who has an authenticator of their own opens the member's account under **Users**, then **Two-step sign-in** › **Reset authenticator**, and confirms with their own password and a fresh code. The member's sessions end, and a notice goes to the member's recovery address if one is set. A trusted operator can also verify the member's identity and run `pressprout user authenticator-reset --site-id SITE_UUID --username LOGIN`. This clears that member's factor and revokes their sessions so they can enroll again. An enrolled local account continues to require its factor if a server starts without its encryption key.
 
 To accept central MFA for a locally enrolled account, set `required_acr` in that desk's OIDC config to the exact authentication context its issuer enforces for MFA. Kit requests that context and verifies the signed claim. With no trusted context configured, the member uses their local password and authenticator. Projects that use the central identity provider's own optional OTP policy can leave local enrollment off.
 
