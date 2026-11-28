@@ -11,6 +11,7 @@ import (
 // MailDetail contains the redacted status and recent history of one message.
 type MailDetail struct {
 	MailStatus
+	MailNotice
 	History   []MailAttempt  `json:"history"`
 	Decisions []MailDecision `json:"decisions"`
 }
@@ -39,10 +40,15 @@ func (s *Store) MailDetail(ctx context.Context, siteID, mailID uuid.UUID) (MailD
 	if err != nil {
 		return MailDetail{}, err
 	}
+	var notice MailNotice
+	if err = tx.QueryRowContext(ctx, s.bind(`SELECT initiating_action,template_version,locale FROM mail_intents WHERE site_id=? AND mail_id=?`),
+		s.id(siteID), s.id(mailID)).Scan(&notice.Action, &notice.Template, &notice.Locale); err != nil {
+		return MailDetail{}, err
+	}
 	if err := tx.Commit(); err != nil {
 		return MailDetail{}, err
 	}
-	return MailDetail{MailStatus: status, History: history, Decisions: decisions}, nil
+	return MailDetail{MailStatus: status, MailNotice: notice, History: history, Decisions: decisions}, nil
 }
 
 func (s *Store) readMailDecisions(ctx context.Context, tx *sql.Tx, siteID, mailID uuid.UUID) ([]MailDecision, error) {

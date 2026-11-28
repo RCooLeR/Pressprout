@@ -17,6 +17,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"pressprout/internal/mail/templates"
 	"pressprout/internal/storage"
 )
 
@@ -54,6 +55,7 @@ type postmarkMessage struct {
 	To            string
 	Subject       string
 	TextBody      string
+	HtmlBody      string
 	MessageStream string
 	TrackLinks    string
 	TrackOpens    bool
@@ -72,7 +74,7 @@ func (p *postmarkTransport) send(ctx context.Context, claim storage.MailClaim, b
 		from = claim.Intent.From
 	}
 	raw, err := json.Marshal(postmarkMessage{
-		From: from, To: claim.Intent.To, Subject: claim.Intent.Subject, TextBody: body,
+		From: from, To: claim.Intent.To, Subject: claim.Intent.Subject, TextBody: body, HtmlBody: templates.HTML(body, claim.Intent.Locale),
 		MessageStream: p.stream, TrackLinks: "None",
 		Headers: []postmarkHeader{{Name: "Message-ID", Value: deliveryMessageID(claim)}},
 	})
