@@ -525,6 +525,10 @@ The replacement preview reads usage, the selected immutable revision and current
 
 Locale-wide reports start from rights in expiry order. A first page can inspect many rights when very few belong to the requested language. An alternative locale index favored rare languages but added about 2.5–3 MiB per 30,000 items in a local three-engine trial and made trash updates slower on all three. The single-article query uses the existing occurrence index. For large multilingual deployments, measure report latency with the site's actual dates and language distribution before changing indexes.
 
+## Overview summaries
+
+The desk's overview counts the article list's status views for every type in one grouped query, with the same joins and grant restrictions as the numbered list, so each count matches the list it links to; trash is counted only for readers who may open it. Missing translations are counted for site-wide scopes when two or more locales are in use: the translation groups with an active item, minus the groups with an active edition in each locale. Recent edits order the active items in scope by the save time of their current draft revision, newest first, and name the account that saved it. Site health reads the core migration journal and the server's version number with the runtime credentials; no schema change backs these summaries.
+
 ## Required test contracts
 
 Run the same behavioral suite on all three certified lines, including populated upgrade fixtures. These contracts cover the prototype and the later services that depend on it. The repository README lists the executable checks.
@@ -542,4 +546,5 @@ Run the same behavioral suite on all three certified lines, including populated 
 - Download desk checks cover the list's status views, literal case-insensitive search, both orders and cursor pages, lifetime version and transfer totals, the counts, the detail per version, version binding (idempotent, closed packages, the 50-version limit, other sites' versions), grants without accounts, the log's filters and gapless cursor pages, and daily buckets with a partial first day.
 - Type settings checks cover defaults before the first save, version conflicts, unchanged saves, the distinction between no editor box list and an empty one, the listing join and site isolation.
 - Mail template checks cover version conflicts, unchanged saves, validation, locale candidates, the form notification built from a saved text, log filters that never match addresses, queue and connection health, worker reports, the operator's own test address, the downgrade guard and site isolation.
+- Overview summary checks cover per-type status and trash counts within site-wide, locale and single-article grants, missing translations only for site-wide scopes with two or more locales, recent edits by draft save time with the saving account and pending schedules, and the core schema version and server version reported by each engine.
 - Engine semantics checks verify Unicode/path uniqueness, UTC precision, numeric limits, JSON validation, isolation/deadlock handling and multilingual search behavior against their declared contracts.

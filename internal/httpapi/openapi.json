@@ -3350,6 +3350,23 @@
         }
       }
     },
+    "/site/health": {
+      "get": {
+        "operationId": "getSiteHealth",
+        "summary": "Read the database engine and the core schema version",
+        "description": "Requires a site-wide operator grant. The desk's site health reads backups, mail, the theme and diagnostics from their own endpoints; this one adds what no other endpoint exposes. The server starts only when the schema version equals the required one, so a difference means another binary migrated the database while this one runs. Takes no query parameters.",
+        "responses": {
+          "200": {
+            "description": "Database and schema status",
+            "content": {"application/json":{"schema":{"$ref":"#/components/schemas/SiteHealth"}}}
+          },
+          "400":{"$ref":"#/components/responses/Problem"},
+          "401":{"$ref":"#/components/responses/Problem"},
+          "403":{"$ref":"#/components/responses/Problem"},
+          "default": {"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
     "/site/discussion": {
       "get": {
         "operationId": "getDiscussionSettings",
@@ -4394,6 +4411,43 @@
               }}}
             }}}
           },
+          "default": {"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/content/counts": {
+      "get": {
+        "operationId": "countArticlesByType",
+        "summary": "Count the article list's status views for every content type",
+        "description": "Requires draft read access. Counts cover the items within the caller's grant, like the numbered article list, so each count matches the list it links to. Types without active or trashed items are left out. Trash counts are present only for accounts with publication access. missing_translations is present for site-wide grants when two or more locales are in use: per locale, the articles whose translation group has no active edition in it. Takes no query parameters.",
+        "responses": {
+          "200": {
+            "description": "Counts per type, the locales in use and the missing translations",
+            "content": {"application/json":{"schema":{"$ref":"#/components/schemas/ContentCounts"}}}
+          },
+          "400":{"$ref":"#/components/responses/Problem"},
+          "401":{"$ref":"#/components/responses/Problem"},
+          "403":{"$ref":"#/components/responses/Problem"},
+          "default": {"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/content/recent-edits": {
+      "get": {
+        "operationId": "listRecentEdits",
+        "summary": "List the active articles whose drafts were saved last",
+        "description": "Requires draft read access. Newest draft save first, within the caller's grant. The numbered article list orders by the publication instant instead.",
+        "parameters": [
+          {"name":"limit","in":"query","schema":{"type":"integer","minimum":1,"maximum":20,"default":5}}
+        ],
+        "responses": {
+          "200": {
+            "description": "Recently edited articles",
+            "content": {"application/json":{"schema":{"type":"object","required":["items"],"properties":{"items":{"type":"array","items":{"$ref":"#/components/schemas/RecentEdit"}}}}}}
+          },
+          "400":{"$ref":"#/components/responses/Problem"},
+          "401":{"$ref":"#/components/responses/Problem"},
+          "403":{"$ref":"#/components/responses/Problem"},
           "default": {"$ref":"#/components/responses/Problem"}
         }
       }
@@ -7066,6 +7120,47 @@
                 "state":{"enum":["published","private","scheduled","draft"]}}}}
           }
         }]
+      },
+      "ContentCounts": {
+        "type": "object",
+        "required": ["types","locales"],
+        "properties": {
+          "types": {"type":"array","description":"By type key.","items":{"type":"object","required":["type_id","key","counts"],"properties":{
+            "type_id":{"type":"string","format":"uuid"},
+            "key":{"type":"string"},
+            "counts":{"type":"object","required":["all","mine","published","drafts","scheduled","private"],"properties":{
+              "all":{"type":"integer","format":"int64"},"mine":{"type":"integer","format":"int64"},
+              "published":{"type":"integer","format":"int64"},"drafts":{"type":"integer","format":"int64"},
+              "scheduled":{"type":"integer","format":"int64"},"private":{"type":"integer","format":"int64"},
+              "trash":{"type":"integer","format":"int64"}}}}}},
+          "locales": {"type":"array","description":"Locales of the active items in scope.","items":{"type":"string"}},
+          "missing_translations": {"type":"array","items":{"type":"object","required":["locale","missing"],"properties":{
+            "locale":{"type":"string"},"missing":{"type":"integer","format":"int64","minimum":0}}}}
+        }
+      },
+      "RecentEdit": {
+        "allOf": [{"$ref": "#/components/schemas/Item"}, {
+          "type": "object",
+          "required": ["modified_at","editor"],
+          "properties": {
+            "modified_at": {"type":"string","format":"date-time","description":"When the current draft revision was saved."},
+            "editor": {"type":"string","description":"Who saved the current draft; empty when the account no longer exists."},
+            "scheduled_at": {"type":"string","format":"date-time","description":"Due instant of a pending schedule."}
+          }
+        }]
+      },
+      "SiteHealth": {
+        "type": "object",
+        "required": ["database","schema"],
+        "properties": {
+          "database": {"type":"object","required":["engine","server_version"],"properties":{
+            "engine":{"enum":["postgres","mysql","mariadb"]},
+            "server_version":{"type":"string","description":"The leading dotted number the server reports, such as 17.2."}}},
+          "schema": {"type":"object","required":["version","required","dirty"],"properties":{
+            "version":{"type":"integer","format":"int64","description":"The core migration journal's version."},
+            "required":{"type":"integer","format":"int64","description":"The version this binary requires."},
+            "dirty":{"type":"boolean"}}}
+        }
       },
       "ArticleLibraryPage": {
         "type": "object",
