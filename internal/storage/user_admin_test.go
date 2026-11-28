@@ -169,4 +169,53 @@ func TestManagedSiteUserContract(t *testing.T) {
 	}
 	must(first)
 	want(second, ErrLastAdministrator)
+	// Role views, counts, one account and accounts added by an operator.
+	viewSite := uuid.New()
+	viewAdmin := create(viewSite, "view-admin", "admin", true)
+	viewEditor := create(viewSite, "view-editor", "editor", false)
+	_, err = store.SetSiteRole(ctx, viewSite, "custom:reader", "Reader", []string{"content.read_draft"}, 0)
+	must(err)
+	_, err = store.CreateManagedSiteUser(ctx, viewSite, viewEditor, "blocked", "fixture-verifier", UserGrant{Role: "editor"})
+	want(err, ErrForbidden)
+	_, err = store.CreateManagedSiteUser(ctx, viewSite, viewAdmin, "Upper", "fixture-verifier", UserGrant{Role: "editor"})
+	want(err, ErrInvalid)
+	_, err = store.CreateManagedSiteUser(ctx, viewSite, viewAdmin, "missing-role", "fixture-verifier", UserGrant{Role: "custom:missing"})
+	want(err, ErrInvalid)
+	_, err = store.CreateManagedSiteUser(ctx, viewSite, viewAdmin, "scoped-admin", "fixture-verifier", UserGrant{Role: "admin", Locale: "uk"})
+	want(err, ErrInvalid)
+	_, err = store.CreateManagedSiteUser(ctx, viewSite, viewAdmin, "view-editor", "fixture-verifier", UserGrant{Role: "editor"})
+	want(err, ErrConflict)
+	reader, err := store.CreateManagedSiteUser(ctx, viewSite, viewAdmin, "reader", "fixture-verifier", UserGrant{Role: "custom:reader", Locale: "UK"})
+	must(err)
+	if reader.Username != "reader" || reader.Role != "custom:reader" || reader.Locale != "uk" || reader.Version != 1 {
+		t.Fatalf("created account = %+v", reader)
+	}
+	if credential, err := store.SiteUserCredential(ctx, viewSite, "reader"); err != nil || credential.UserID != reader.UserID || credential.Verifier != "fixture-verifier" {
+		t.Fatalf("created credential = %+v, %v", credential, err)
+	}
+	counts, err := store.ManagedSiteUserCounts(ctx, viewSite, viewAdmin)
+	must(err)
+	if len(counts) != 3 || counts[0] != (ManagedRoleCount{"admin", 1}) || counts[1] != (ManagedRoleCount{"custom:reader", 1}) || counts[2] != (ManagedRoleCount{"editor", 1}) {
+		t.Fatalf("counts = %+v", counts)
+	}
+	_, err = store.ManagedSiteUserCounts(ctx, viewSite, viewEditor)
+	want(err, ErrForbidden)
+	users, err = store.QueryManagedSiteUsers(ctx, viewSite, viewAdmin, ManagedUserQuery{Role: "custom:reader"}, 101)
+	must(err)
+	if len(users) != 1 || users[0].UserID != reader.UserID || users[0].Authenticator || users[0].LinkedSignIn {
+		t.Fatalf("custom role view = %+v", users)
+	}
+	_, err = store.QueryManagedSiteUsers(ctx, viewSite, viewAdmin, ManagedUserQuery{Role: "owner"}, 101)
+	want(err, ErrInvalid)
+	must(store.EnableUserTOTP(ctx, viewSite, viewEditor, 1, []byte("sealed fixture"), 1))
+	must(store.LinkFederatedIdentity(ctx, viewSite, viewEditor, "https://idp.example", "view-editor"))
+	one, err := store.ReadManagedSiteUser(ctx, viewSite, viewAdmin, viewEditor)
+	must(err)
+	if one.Username != "view-editor" || one.Role != "editor" || one.Version != 2 || !one.Authenticator || !one.LinkedSignIn {
+		t.Fatalf("single account = %+v", one)
+	}
+	_, err = store.ReadManagedSiteUser(ctx, viewSite, viewAdmin, admin)
+	want(err, ErrNotFound)
+	_, err = store.ReadManagedSiteUser(ctx, viewSite, viewEditor, viewAdmin)
+	want(err, ErrForbidden)
 }

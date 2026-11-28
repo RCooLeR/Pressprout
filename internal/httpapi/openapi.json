@@ -3018,13 +3018,69 @@
         "parameters": [
           {"$ref":"#/components/parameters/limit"},
           {"name":"after","in":"query","description":"Exclusive username cursor from the preceding page.","schema":{"type":"string","maxLength":64}},
-          {"name":"prefix","in":"query","description":"Literal username prefix.","schema":{"type":"string","maxLength":64}}
+          {"name":"prefix","in":"query","description":"Literal username prefix.","schema":{"type":"string","maxLength":64}},
+          {"name":"role","in":"query","description":"Only accounts whose effective role is this built-in role or custom:<name> role.","schema":{"type":"string","maxLength":47}}
         ],
         "responses": {
-          "200":{"description":"Accounts in username order.","content":{"application/json":{"schema":{"type":"object","required":["items"],"properties":{
+          "200":{"description":"Accounts in username order, each with the presence of its authenticator and provider link.","content":{"application/json":{"schema":{"type":"object","required":["items"],"properties":{
             "items":{"type":"array","items":{"$ref":"#/components/schemas/ManagedSiteUser"}},"next":{"type":"string"}
           }}}}},
           "400":{"$ref":"#/components/responses/Problem"},"401":{"$ref":"#/components/responses/Problem"},"403":{"$ref":"#/components/responses/Problem"}
+        }
+      },
+      "post": {
+        "operationId": "createManagedUser",
+        "summary": "Add an account to the operator's site",
+        "description": "Requires an unrestricted site administrator. The operator sets the first password; the username is stored in lower case and must be free on this site. The store checks the operator's grant, the custom role and the article scope in the same transaction.",
+        "parameters": [{"$ref":"#/components/parameters/origin"}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ManagedUserCreation"}}}},
+        "responses": {
+          "201":{"description":"The new account at version 1.","headers":{"Location":{"schema":{"type":"string"}},"ETag":{"schema":{"type":"string"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ManagedSiteUser"}}}},
+          "400":{"$ref":"#/components/responses/Problem"},"401":{"$ref":"#/components/responses/Problem"},"403":{"$ref":"#/components/responses/Problem"},
+          "409":{"description":"Another live account uses this username (problem type urn:pressprout:problem:username-taken).","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
+          "422":{"description":"Invalid username, password (urn:pressprout:problem:password), role or scope.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}
+        }
+      }
+    },
+    "/users/counts": {
+      "get": {
+        "operationId": "countManagedUsers",
+        "summary": "Count the site's live accounts per effective role",
+        "description": "Requires an unrestricted site administrator. Roles that nobody holds are left out.",
+        "responses": {
+          "200":{"description":"The total and one count per held role, in role order.","content":{"application/json":{"schema":{"type":"object","required":["total","roles"],"properties":{
+            "total":{"type":"integer","format":"int64","minimum":0},
+            "roles":{"type":"array","items":{"type":"object","required":["role","count"],"properties":{"role":{"type":"string"},"count":{"type":"integer","format":"int64","minimum":1}}}}
+          }}}}},
+          "400":{"$ref":"#/components/responses/Problem"},"401":{"$ref":"#/components/responses/Problem"},"403":{"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/users/capabilities": {
+      "get": {
+        "operationId": "listGrantCapabilities",
+        "summary": "List the grant capabilities and what each built-in role allows",
+        "description": "Requires an unrestricted site administrator. The built-in policy comes from the same check that authorizes requests. Custom roles list their capabilities on /users/roles.",
+        "responses": {
+          "200":{"description":"Capabilities in display order and the built-in roles.","content":{"application/json":{"schema":{"type":"object","required":["capabilities","roles"],"properties":{
+            "capabilities":{"type":"array","items":{"type":"string"}},
+            "roles":{"type":"array","items":{"type":"object","required":["id","label","capabilities","scope"],"properties":{
+              "id":{"type":"string"},"label":{"type":"string"},"capabilities":{"type":"array","items":{"type":"string"}},
+              "scope":{"type":"string","enum":["site-wide","locale","any"],"description":"site-wide: no language or article scope; locale: a language is required; any: both optional."}
+            }}}
+          }}}}},
+          "400":{"$ref":"#/components/responses/Problem"},"401":{"$ref":"#/components/responses/Problem"},"403":{"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/users/{id}": {
+      "parameters": [{"$ref":"#/components/parameters/managedUserID"}],
+      "get": {
+        "operationId": "getManagedUser",
+        "summary": "Read one live account and its current grant",
+        "responses": {
+          "200":{"description":"The account, its grant and version.","headers":{"ETag":{"schema":{"type":"string"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ManagedSiteUser"}}}},
+          "400":{"$ref":"#/components/responses/Problem"},"401":{"$ref":"#/components/responses/Problem"},"403":{"$ref":"#/components/responses/Problem"},"404":{"$ref":"#/components/responses/Problem"}
         }
       }
     },
@@ -3035,7 +3091,7 @@
         "parameters":[{"$ref":"#/components/parameters/limit"},{"name":"after","in":"query","schema":{"type":"string"},"description":"Exclusive custom role ID."}],
         "responses":{
           "200":{"description":"Custom role choices ordered by ID.","content":{"application/json":{"schema":{"type":"object","required":["items"],"properties":{
-            "items":{"type":"array","items":{"type":"object","required":["id","label"],"properties":{"id":{"type":"string"},"label":{"type":"string"}}}},
+            "items":{"type":"array","items":{"type":"object","required":["id","label","capabilities","version"],"properties":{"id":{"type":"string"},"label":{"type":"string"},"capabilities":{"type":"array","items":{"type":"string"}},"version":{"type":"integer","format":"int64","minimum":1}}}},
             "next":{"type":"string"}
           }}}}},
           "400":{"$ref":"#/components/responses/Problem"},"401":{"$ref":"#/components/responses/Problem"},"403":{"$ref":"#/components/responses/Problem"}
@@ -3143,6 +3199,90 @@
         "responses": {
           "204": {"description":"Enables the authenticator and revokes all sessions for this account. Sign in again with the password and a new code."},
           "default": {"$ref":"#/components/responses/Problem"}
+        }
+      },
+      "delete": {
+        "operationId": "disableAuthenticator",
+        "summary": "Turn off the current account's authenticator app",
+        "description": "Checks the password and a code newer than the last one used, removes the authenticator and ends every session of the account. Sign in again with the password only.",
+        "parameters": [{"$ref":"#/components/parameters/origin"}],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"type":"object","required":["password","code"],"additionalProperties":false,"properties":{"password":{"type":"string"},"code":{"type":"string","pattern":"^[0-9]{6}$"}}}}}},
+        "responses": {
+          "204": {"description":"Authenticator removed; the session cookie is cleared."},
+          "403": {"description":"The password or code is not correct, or the code was already used (urn:pressprout:problem:password-check).","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
+          "409": {"description":"The account has no authenticator (urn:pressprout:problem:not-enrolled).","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
+          "429": {"$ref":"#/components/responses/Problem"},
+          "default": {"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/session/password": {
+      "put": {
+        "operationId": "changePassword",
+        "summary": "Replace the current account's password",
+        "description": "Checks the current password against the sign-in attempt budget and ends every session of the account, this one included. Sign in again with the new password.",
+        "parameters": [{"$ref":"#/components/parameters/origin"}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"type":"object","required":["current_password","password"],"additionalProperties":false,"properties":{
+          "current_password":{"type":"string"},"password":{"type":"string","minLength":15}
+        }}}}},
+        "responses": {
+          "204":{"description":"Password replaced; the session cookie is cleared."},
+          "403":{"description":"The current password is not correct (problem type urn:pressprout:problem:password-check). The session stays valid.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
+          "422":{"description":"The new password is unusable (urn:pressprout:problem:password).","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
+          "429":{"$ref":"#/components/responses/Problem"},
+          "default":{"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/session/sessions": {
+      "get": {
+        "operationId": "listAccountSessions",
+        "summary": "List the current account's live sessions",
+        "responses": {
+          "200":{"description":"This session first, then by expiry, at most 100.","content":{"application/json":{"schema":{"type":"object","required":["items"],"properties":{
+            "items":{"type":"array","items":{"type":"object","required":["id","signed_in_at","expires_at","current"],"properties":{
+              "id":{"type":"string","description":"An opaque name for the session while it lives; never a credential."},
+              "signed_in_at":{"type":"string","format":"date-time"},"expires_at":{"type":"string","format":"date-time"},
+              "current":{"type":"boolean","description":"The session this request came with."}
+            }}}
+          }}}}},
+          "default":{"$ref":"#/components/responses/Problem"}
+        }
+      },
+      "delete": {
+        "operationId": "endOtherAccountSessions",
+        "summary": "End every other session of the current account",
+        "parameters": [{"$ref":"#/components/parameters/origin"}],
+        "responses": {
+          "200":{"description":"The number of live sessions ended; this session stays.","content":{"application/json":{"schema":{"type":"object","required":["ended"],"properties":{"ended":{"type":"integer","format":"int64","minimum":0}}}}}},
+          "default":{"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/session/federation": {
+      "get": {
+        "operationId": "getAccountFederation",
+        "summary": "Check the current account's linked sign-in",
+        "description": "The link stores only a digest of the provider identity, so the provider is not named.",
+        "responses": {
+          "200":{"description":"Whether shared sign-in is configured, whether this account is linked, and the social providers offered.","content":{"application/json":{"schema":{"type":"object","required":["enabled","linked"],"properties":{
+            "enabled":{"type":"boolean"},"linked":{"type":"boolean"},"social_providers":{"type":"array","items":{"type":"string"}}
+          }}}}},
+          "default":{"$ref":"#/components/responses/Problem"}
+        }
+      },
+      "delete": {
+        "operationId": "unlinkAccountFederation",
+        "summary": "Remove the current account's provider link",
+        "description": "Checks the current password and ends every session of the account. A site operator links identities with the CLI.",
+        "parameters": [{"$ref":"#/components/parameters/origin"}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"type":"object","required":["password"],"additionalProperties":false,"properties":{"password":{"type":"string"}}}}}},
+        "responses": {
+          "204":{"description":"Link removed; the session cookie is cleared."},
+          "403":{"description":"The password is not correct (urn:pressprout:problem:password-check).","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
+          "409":{"description":"The account has no provider link (urn:pressprout:problem:not-enrolled).","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
+          "429":{"$ref":"#/components/responses/Problem"},
+          "default":{"$ref":"#/components/responses/Problem"}
         }
       }
     },
@@ -4439,7 +4579,16 @@
         "type":"object","required":["user_id","username","role","version"],"properties":{
           "user_id":{"type":"string","format":"uuid"},"username":{"type":"string"},
           "role":{"type":"string"},"locale":{"type":"string"},"content_id":{"type":"string","format":"uuid"},
-          "version":{"type":"integer","format":"int64","minimum":1}
+          "version":{"type":"integer","format":"int64","minimum":1},
+          "authenticator":{"type":"boolean","description":"The account has an authenticator app. Present on account reads, not after grant writes."},
+          "linked_sign_in":{"type":"boolean","description":"A provider identity is linked to the account. Present on account reads, not after grant writes."}
+        }
+      },
+      "ManagedUserCreation":{
+        "type":"object","required":["username","password","role"],"additionalProperties":false,"properties":{
+          "username":{"type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"},
+          "password":{"type":"string","minLength":15,"description":"At least 15 characters and at most 1024 UTF-8 bytes."},
+          "role":{"type":"string"},"locale":{"type":"string"},"content_id":{"type":"string","format":"uuid"}
         }
       },
       "ManagedGrantChange":{

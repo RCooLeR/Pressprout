@@ -105,4 +105,78 @@ func TestIdentityContract(t *testing.T) {
 			t.Fatalf("rate-limit wait %s, want %s, err %v", wait, attempt.wait, err)
 		}
 	}
+	// The holder's own sign-in changes from the profile screen.
+	holderSite := uuid.New()
+	holder, err := store.CreateSiteUser(ctx, holderSite, "holder", "first-verifier", UserGrant{Role: "editor"}, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	keep, other, stale := sha256.Sum256([]byte("keep")), sha256.Sum256([]byte("other")), sha256.Sum256([]byte("stale"))
+	for _, session := range []struct {
+		digest  [32]byte
+		expires time.Time
+	}{{keep, now.Add(2 * time.Hour)}, {other, now.Add(time.Hour)}, {stale, now.Add(time.Minute)}} {
+		if err = store.CreateUserSession(ctx, holderSite, holder, 1, session.digest, session.expires); err != nil {
+			t.Fatal(err)
+		}
+	}
+	issued := now
+	now = now.Add(2 * time.Minute)
+	sessions, err := store.UserSessions(ctx, holderSite, holder)
+	if err != nil || len(sessions) != 2 || sessions[0].Digest != keep || !sessions[0].ExpiresAt.Equal(issued.Add(2*time.Hour)) || sessions[1].Digest != other {
+		t.Fatalf("live sessions %+v, %v", sessions, err)
+	}
+	if sessions, err = store.UserSessions(ctx, contractSite, holder); err != nil || len(sessions) != 0 {
+		t.Fatalf("another site listed the holder's sessions: %+v, %v", sessions, err)
+	}
+	if _, err = store.RevokeOtherUserSessions(ctx, holderSite, holder, stale); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("an expired session ended the others: %v", err)
+	}
+	ended, err := store.RevokeOtherUserSessions(ctx, holderSite, holder, keep)
+	if err != nil || ended != 1 {
+		t.Fatalf("ended %d sessions, %v", ended, err)
+	}
+	if sessions, err = store.UserSessions(ctx, holderSite, holder); err != nil || len(sessions) != 1 || sessions[0].Digest != keep {
+		t.Fatalf("sessions after ending the others %+v, %v", sessions, err)
+	}
+	if err = store.ReplaceSiteUserPassword(ctx, holderSite, holder, 2, "second-verifier"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("a stale credential version replaced the password: %v", err)
+	}
+	if err = store.ReplaceSiteUserPassword(ctx, holderSite, holder, 1, "second-verifier"); err != nil {
+		t.Fatal(err)
+	}
+	replaced, err := store.SiteUserCredential(ctx, holderSite, "holder")
+	if err != nil || replaced.Verifier != "second-verifier" || replaced.Version != 2 {
+		t.Fatalf("replaced credential %+v, %v", replaced, err)
+	}
+	if _, err = store.UserForSession(ctx, holderSite, keep, now); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("a password change kept a session: %v", err)
+	}
+	if linked, err := store.FederatedIdentityLinked(ctx, holderSite, holder); err != nil || linked {
+		t.Fatalf("linked before linking: %v, %v", linked, err)
+	}
+	if err = store.UnlinkUserFederatedIdentity(ctx, holderSite, holder, 2); !errors.Is(err, ErrConflict) {
+		t.Fatalf("unlinking without a link: %v", err)
+	}
+	if err = store.LinkFederatedIdentity(ctx, holderSite, holder, "https://idp.example", "holder-subject"); err != nil {
+		t.Fatal(err)
+	}
+	if linked, err := store.FederatedIdentityLinked(ctx, holderSite, holder); err != nil || !linked {
+		t.Fatalf("link not reported: %v, %v", linked, err)
+	}
+	if err = store.CreateUserSession(ctx, holderSite, holder, 2, keep, now.Add(time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	if err = store.UnlinkUserFederatedIdentity(ctx, holderSite, holder, 1); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("a stale credential version unlinked: %v", err)
+	}
+	if err = store.UnlinkUserFederatedIdentity(ctx, holderSite, holder, 2); err != nil {
+		t.Fatal(err)
+	}
+	if linked, err := store.FederatedIdentityLinked(ctx, holderSite, holder); err != nil || linked {
+		t.Fatalf("link kept after unlinking: %v, %v", linked, err)
+	}
+	if _, err = store.UserForSession(ctx, holderSite, keep, now); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("unlinking kept a session: %v", err)
+	}
 }
