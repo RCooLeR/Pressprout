@@ -165,7 +165,12 @@ func serveCommand(output io.Writer) *cli.Command {
 				return err
 			}
 			setGateDeployment(securityGate, siteID.String(), c.String("public-origin"), c.String("listen"), c.String("admin-origin"), c.StringSlice("trusted-proxy"))
-			public, err := newSiteHandler(ctx, siteID, hostID, store, registry, siteConfig{gate: securityGate, gatePeer: func(r *http.Request) string { return proxies.ResolveClientIP(r).String() }, public: c.String("public-origin"), admin: c.String("admin-origin"), hybridSearch: search,
+			ipAccess := siteIPAccess(store, siteID)
+			if err := ipAccess.Refresh(ctx); err != nil {
+				return fmt.Errorf("load the site's IP lists: %w", err)
+			}
+			public, err := newSiteHandler(ctx, siteID, hostID, store, registry, siteConfig{gate: securityGate, gatePeer: func(r *http.Request) string { return proxies.ResolveClientIP(r).String() },
+				ipAccess: ipAccess, clientAddr: proxies.ResolveClientIP, public: c.String("public-origin"), admin: c.String("admin-origin"), hybridSearch: search,
 				searchFallbackLocale:  c.String("search-fallback-locale"),
 				contentFallbackLocale: c.String("content-fallback-locale"),
 				newsPublicationName:   c.String("news-publication-name"), patternRedirects: c.Bool("pattern-redirects"),

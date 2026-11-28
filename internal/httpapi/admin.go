@@ -24,6 +24,7 @@ import (
 	"pressprout/internal/diagnostics"
 	"pressprout/internal/httpserver"
 	"pressprout/internal/imagegen"
+	"pressprout/internal/ipaccess"
 	"pressprout/internal/mail"
 	"pressprout/internal/modules"
 	"pressprout/internal/preview"
@@ -45,6 +46,7 @@ type editorialMux interface {
 
 type API struct {
 	securityAdmin        http.Handler
+	ipAccess             *ipaccess.Guard
 	siteID, hostID       uuid.UUID
 	store                *storage.Store
 	identity             *access.Service
@@ -110,6 +112,9 @@ type Config struct {
 	BackupDir string
 	// PatternRedirects reports whether the public server applies prefix redirects.
 	PatternRedirects bool
+	// IPAccess enforces the site's own IP lists; the security endpoints edit them
+	// and allow-listed clients skip per-address sign-in limits. Nil disables both.
+	IPAccess *ipaccess.Guard
 	// MailFrom is the sender of desk test messages; empty disables them.
 	MailFrom string
 }
@@ -138,7 +143,8 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api := &API{siteID: siteID, hostID: hostID, store: store, identity: access.NewWithAuthenticator(store, c.AuthenticatorKey), origin: origin.Clone(), publicOrigin: publicOrigin.Clone(),
 		textAssistant: c.TextAssistant, draftComposer: composer, blockProposer: inserter, mediaRecommender: media, assistantRoles: roles, assistantSlots: make(chan struct{}, 2), imageGeneration: c.ImageGeneration,
 		cookie: "__Host-pressprout", preview: c.Previews, traces: c.Traces, traceEvery: c.TraceEvery, notFoundMonitor: c.NotFoundMonitor, backupDir: c.BackupDir, prefixRedirects: c.PatternRedirects, modules: c.Modules, privateFilesDir: c.PrivateFilesDir, currentTheme: c.CurrentTheme, publicHandler: c.PublicHandler, mux: mux}
-	api.securityAdmin = c.SecurityAdmin
+	api.securityAdmin, api.ipAccess = c.SecurityAdmin, c.IPAccess
+	api.registerSecurity()
 	if c.SecurityAdmin != nil {
 		api.mux.HandleFunc("GET /api/v1/security/aegrail-gate", api.auth(api.aegrailGate))
 		api.mux.HandleFunc("POST /api/v1/security/aegrail-gate", api.auth(api.aegrailGate))
@@ -655,7 +661,12 @@ func (a *API) signIn(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &in, 8<<10) {
 		return
 	}
-	session, err := a.identity.SignInWithAuthenticator(r.Context(), a.siteID, in.Username, in.Password, in.Code, httpserver.ClientIP(r).String())
+	// An allow-listed network skips the per-address limit; the account limit always applies.
+	var source []string
+	if client := httpserver.ClientIP(r); a.ipAccess == nil || !a.ipAccess.Allowed(client) {
+		source = append(source, client.String())
+	}
+	session, err := a.identity.SignInWithAuthenticator(r.Context(), a.siteID, in.Username, in.Password, in.Code, source...)
 	if limited, ok := errors.AsType[*access.RateLimitError](err); ok {
 		w.Header().Set("Retry-After", strconv.Itoa(max(1, int(math.Ceil(limited.RetryAfter.Seconds())))))
 		problem(w, 429, "rate-limit", "Too many sign-in attempts. Try again later.")

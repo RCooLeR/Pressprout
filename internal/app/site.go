@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"strings"
 	"time"
@@ -22,6 +23,7 @@ import (
 	"pressprout/internal/httpapi"
 	"pressprout/internal/httpserver"
 	"pressprout/internal/imagegen"
+	"pressprout/internal/ipaccess"
 	"pressprout/internal/mail"
 	"pressprout/internal/modules"
 	"pressprout/internal/preview"
@@ -35,6 +37,9 @@ import (
 type siteConfig struct {
 	gate                                                                  siteGate
 	gatePeer                                                              func(*http.Request) string
+	// ipAccess enforces the site's own IP lists; clientAddr resolves the client behind trusted proxies.
+	ipAccess   *ipaccess.Guard
+	clientAddr func(*http.Request) netip.Addr
 	hybridSearch                                                          *semantic.Search
 	searchFallbackLocale                                                  string
 	contentFallbackLocale                                                 string
@@ -231,7 +236,8 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		if c.preview != "" {
 			return nil, errors.New("preview-origin requires admin-origin")
 		}
-		return protectPublicGate(c.gate, siteID.String(), publicOrigin.Host, withDiscussion(site), c.gatePeer), nil
+		return protectPublicGate(c.gate, siteID.String(), publicOrigin.Host,
+			protectPublicAddresses(c.ipAccess, publicOrigin.Host, withDiscussion(site), c.clientAddress), c.gatePeer), nil
 	}
 	adminOrigin, err := httpserver.ParseOrigin(c.admin)
 	if err != nil {
@@ -284,7 +290,8 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		Modules: modules.NewService(registry, store), PrivateFilesDir: c.privateFiles, CurrentTheme: currentTheme,
 		NotFoundMonitor: c.notFoundRecorder != nil, BackupDir: c.backupDir, PatternRedirects: c.patternRedirects, PublicHandler: qualityPublic,
 		TextAssistant: assistant, AssistantRoles: c.aiRoles, ImageGeneration: c.imageGeneration, ExternalEditorial: c.externalEditorial,
-		AuthenticatorKey: key, RecoveryKey: c.recoveryKey, RecoveryFrom: c.recoveryFrom, MailFrom: c.mailFrom, Federation: sharedLogin, SecurityAdmin: gateAdmin(c.gate, siteID.String())})
+		AuthenticatorKey: key, RecoveryKey: c.recoveryKey, RecoveryFrom: c.recoveryFrom, MailFrom: c.mailFrom, Federation: sharedLogin, SecurityAdmin: gateAdmin(c.gate, siteID.String()),
+		IPAccess: c.ipAccess})
 	if err != nil {
 		return nil, err
 	}
@@ -302,7 +309,11 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		mux.ServeHTTP(w, r)
 	})
-	return protectPublicGate(c.gate, siteID.String(), publicOrigin.Host, withDiscussion(httpserver.AtOrigin(adminOrigin, protectGateAuthentication(c.gate, siteID.String(), editor, c.gatePeer), site)), c.gatePeer), nil
+	// Gate inspects first; the site's own lists refuse what it lets through.
+	authentication := protectAuthenticationAddresses(c.ipAccess, editor, c.clientAddress)
+	return protectPublicGate(c.gate, siteID.String(), publicOrigin.Host, protectPublicAddresses(c.ipAccess, publicOrigin.Host,
+		withDiscussion(httpserver.AtOrigin(adminOrigin, protectGateAuthentication(c.gate, siteID.String(), authentication, c.gatePeer), site)),
+		c.clientAddress), c.gatePeer), nil
 }
 
 // Match only the site-wide RSS forms. A singular post can use a feed query
