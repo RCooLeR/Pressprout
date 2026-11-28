@@ -1,8 +1,10 @@
 import {useEffect, useRef, useState} from "react";
 import type {FormEvent} from "react";
-import {api, APIError, errorText} from "./api";
-import {ReferenceUsage, usageStages} from "./reference-usage";
-import type {UsageStage} from "./reference-usage";
+import {api, APIError, errorText} from "../../api";
+import {ReferenceUsage, usageStages} from "../../reference-usage";
+import type {UsageStage} from "../../reference-usage";
+import {useDeskLanguage, useMessages} from "../../desk-language";
+import {mediaRightsMessages} from "./media-rights-messages";
 
 export interface RightsSelection {version_id: string; name: string; territory: string;}
 
@@ -20,7 +22,7 @@ const territoryPattern = "GLOBAL|[A-Z]{2}";
 const textFields = [
   ["creator", "Creator", 255], ["credit", "Credit", 255], ["license", "License", 255],
   ["source", "Source", 1024], ["use_scope", "Permitted uses", 1024],
-] as const;
+] as const satisfies readonly (readonly [string, keyof typeof mediaRightsMessages, number])[];
 
 function utcInput(value?: string) {
   return value?.slice(0, 19) ?? "";
@@ -41,6 +43,8 @@ function displayTime(value?: string) {
 export function MediaRightsEditor({selection, close, select}: {
   selection: RightsSelection; close: () => void; select: (value: RightsSelection) => void;
 }) {
+  const t = useMessages(mediaRightsMessages);
+  const {locale} = useDeskLanguage();
   const [territory, setTerritory] = useState(selection.territory);
   const [saved, setSaved] = useState<Rights>();
   const [terms, setTerms] = useState<RightsTerms>({creator:"", credit:"", license:"", source:"", use_scope:""});
@@ -80,7 +84,7 @@ export function MediaRightsEditor({selection, close, select}: {
       }, saved.rights_revision);
       receive(rights);
       setHistory(previous=>previous ? {...previous, items:[rights, ...previous.items]} : previous);
-      setStatus("Rights terms saved.");
+      setStatus(t("Rights terms saved."));
     } catch (error) {
       setProblem(errorText(error));
       setStale(error instanceof APIError && error.status === 412);
@@ -103,44 +107,45 @@ export function MediaRightsEditor({selection, close, select}: {
     finally {setBusy(false);}
   }
 
-  return <section className="ps-panel" id="media-panel-rights" tabIndex={-1} aria-label="Media rights editor">
-    <h2>Rights for {selection.name}</h2>
-    <button type="button" disabled={busy} onClick={close}>Close rights</button>
+  return <section className="ps-panel ps-media-rights" id="media-panel-rights" tabIndex={-1} aria-label={t("Media rights editor")} lang={locale}>
+    <h2>{t("Rights for {name}", {name: selection.name})}</h2>
+    <button type="button" className="rc-button" disabled={busy} onClick={close}>{t("Close rights")}</button>
     <form className="ps-form-row" onSubmit={event => {event.preventDefault(); select({...selection, territory});}}>
-      <label>Rights territory<input value={territory} onChange={event=>setTerritory(event.target.value.toUpperCase())}
+      <label>{t("Rights territory")}<input value={territory} onChange={event=>setTerritory(event.target.value.toUpperCase())}
         required pattern={territoryPattern} maxLength={6} disabled={busy} /></label>
-      <button type="submit" disabled={busy || territory===selection.territory}>Load territory</button>
+      <button type="submit" disabled={busy || territory===selection.territory} className="rc-button">{t("Load territory")}</button>
     </form>
-    {problem && <p role="alert" className="ps-notice">{problem}</p>}
+    {problem && <p role="alert" className="ps-notice" lang="en">{problem}</p>}
     {status && <p role="status" className="ps-notice ps-success">{status}</p>}
-    {stale && <button type="button" disabled={busy} onClick={()=>void reload()}>Reload saved rights</button>}
-    {!saved && !problem && <p role="status">Loading media rights…</p>}
-    {saved && <form onSubmit={event=>void save(event)} aria-label="Edit rights terms">
-      <p>{saved.rights_revision ? `Rights revision ${saved.rights_revision}` : "New rights terms"} · {selection.territory}</p>
+    {stale && <button type="button" className="rc-button" disabled={busy} onClick={()=>void reload()}>{t("Reload saved rights")}</button>}
+    {!saved && !problem && <p role="status">{t("Loading media rights…")}</p>}
+    {saved && <form onSubmit={event=>void save(event)} aria-label={t("Edit rights terms")}>
+      <p>{saved.rights_revision ? t("Rights revision {revision}", {revision: saved.rights_revision}) : t("New rights terms")} · {selection.territory}</p>
       <div className="ps-form-row">
-        {textFields.map(([key,label,max])=><label key={key}>{label}<input value={terms[key]} maxLength={max} disabled={busy}
+        {textFields.map(([key,label,max])=><label key={key}>{t(label)}<input value={terms[key]} maxLength={max} disabled={busy}
           onChange={event=>setTerms(previous=>({...previous,[key]:event.target.value}))} /></label>)}
-        <label>Valid from (UTC)<input type="datetime-local" step="1" value={validFrom} disabled={busy} onChange={event=>setValidFrom(event.target.value)} /></label>
-        <label>Expires at (UTC)<input type="datetime-local" step="1" value={expiresAt} disabled={busy} onChange={event=>setExpiresAt(event.target.value)} /></label>
+        <label>{t("Valid from (UTC)")}<input type="datetime-local" step="1" value={validFrom} disabled={busy} onChange={event=>setValidFrom(event.target.value)} /></label>
+        <label>{t("Expires at (UTC)")}<input type="datetime-local" step="1" value={expiresAt} disabled={busy} onChange={event=>setExpiresAt(event.target.value)} /></label>
       </div>
-      <button type="submit" className="ps-primary" disabled={busy || stale}>Save rights</button>
+      <button type="submit" className="rc-button rc-button-primary" disabled={busy || stale}>{t("Save rights")}</button>
     </form>}
     {saved?.rights_revision ? <details onToggle={event=>{if (event.currentTarget.open && !history) void readHistory();}}>
-      <summary>Rights history</summary>
+      <summary>{t("Rights history")}</summary>
       {history && <ul>{history.items.map(item=><li key={item.rights_revision}>
-        <strong>Revision {item.rights_revision}</strong> · {displayTime(item.changed_at)}
+        <strong>{t("Revision {revision}", {revision: item.rights_revision})}</strong> · {displayTime(item.changed_at)}
         <p>{[item.credit, item.license, item.use_scope].filter(Boolean).join(" · ")}</p>
-        <p>{displayTime(item.valid_from)} to {displayTime(item.expires_at)}</p>
+        <p>{t("{from} to {to}", {from: displayTime(item.valid_from), to: displayTime(item.expires_at)})}</p>
       </li>)}</ul>}
-      {history?.next && <button type="button" disabled={busy} onClick={()=>void readHistory(history.next)}>Older rights terms</button>}
+      {history?.next && <button type="button" disabled={busy} onClick={()=>void readHistory(history.next)} className="rc-button">{t("Older rights terms")}</button>}
     </details> : null}
   </section>;
 }
 
-type ExpiryPage = {items: (RightsSelection & {expires_at: string})[]; next?: string};
+type ExpiryItem = RightsSelection & {expires_at: string; file_id?: string};
+type ExpiryPage = {items: ExpiryItem[]; next?: string};
 type ExpiryReportProps = {
-  open: (selection: RightsSelection) => void;
-  usage?: (asset: {version_id: string; name: string}) => void;
+  open: (selection: ExpiryItem) => void;
+  usage?: (asset: ExpiryItem) => void;
 } | {
   onOpen: (id: string) => void;
   canEdit: boolean;
@@ -148,6 +153,8 @@ type ExpiryReportProps = {
 };
 
 export function MediaExpiryReport(props: ExpiryReportProps) {
+  const t = useMessages(mediaRightsMessages);
+  const {locale} = useDeskLanguage();
   const editorial = "onOpen" in props;
   const [from, setFrom] = useState(() => utcInput(new Date().toISOString()));
   const [to, setTo] = useState(() => utcInput(new Date(Date.now() + 30*24*60*60*1000).toISOString()));
@@ -189,43 +196,43 @@ export function MediaExpiryReport(props: ExpiryReportProps) {
     try {
       const params = new URLSearchParams({from:new Date(from+"Z").toISOString(), to:new Date(to+"Z").toISOString()});
       if (new Date(from+"Z") >= new Date(to+"Z")) {
-        setProblem("Enter an end time after the start time.");
+        setProblem(t("Enter an end time after the start time."));
         return;
       }
       if (territory) params.set("territory", territory);
       if (editorial) params.set("scope", stage);
       void query(params.toString());
-    } catch {setProblem("Enter a valid UTC start and end.");}
+    } catch {setProblem(t("Enter a valid UTC start and end."));}
   }
 
-  return <section className="ps-panel" aria-label="Media rights expiration">
-    {editorial ? <h1>Expiring media rights</h1> : <h2>Expiring media rights</h2>}
+  return <section className="ps-panel ps-media-expiry" aria-label={t("Media rights expiration")} lang={locale}>
+    {editorial ? <h1>{t("Expiring media rights")}</h1> : <h2>{t("Expiring media rights")}</h2>}
     <form className="ps-form-row" onSubmit={find}>
-      {editorial && <label>Revision selection<select value={stage} onChange={event => {clearReport(); setStage(event.target.value as UsageStage);}}>
+      {editorial && <label>{t("Revision selection")}<select value={stage} onChange={event => {clearReport(); setStage(event.target.value as UsageStage);}}>
         {Object.entries(usageStages).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
       </select></label>}
-      <label>From (UTC, inclusive)<input type="datetime-local" required step="1" value={from} disabled={!editorial && busy}
+      <label>{t("From (UTC, inclusive)")}<input type="datetime-local" required step="1" value={from} disabled={!editorial && busy}
         onChange={event => {if (editorial) clearReport(); setFrom(event.target.value);}} /></label>
-      <label>Until (UTC, exclusive)<input type="datetime-local" required step="1" value={to} disabled={!editorial && busy}
+      <label>{t("Until (UTC, exclusive)")}<input type="datetime-local" required step="1" value={to} disabled={!editorial && busy}
         onChange={event => {if (editorial) clearReport(); setTo(event.target.value);}} /></label>
-      <label>Filter by territory<input value={territory} pattern={territoryPattern} maxLength={6} disabled={!editorial && busy}
+      <label>{t("Filter by territory")}<input value={territory} pattern={territoryPattern} maxLength={6} disabled={!editorial && busy}
         onChange={event => {if (editorial) clearReport(); setTerritory(event.target.value.toUpperCase());}} /></label>
-      <button type="submit" disabled={busy}>Find expiring rights</button>
+      <button type="submit" className="rc-button" disabled={busy}>{t("Find expiring rights")}</button>
     </form>
     {problem && <p role="alert" className="ps-notice">{problem}</p>}
-    {busy && <p role="status">Loading expiration report…</p>}
-    {report?.items.length === 0 && <p role="status">No rights expire in this interval.</p>}
+    {busy && <p role="status">{t("Loading expiration report…")}</p>}
+    {report?.items.length === 0 && <p role="status">{t("No rights expire in this interval.")}</p>}
     {!!report?.items.length && <ul>{report.items.map(item=><li key={item.version_id+"-"+item.territory}>
       <strong>{item.name}</strong> · {item.territory} · <time dateTime={item.expires_at}>{displayTime(item.expires_at)}</time>
       {editorial ? <ReferenceUsage endpoint={`/media/versions/${item.version_id}/usage`} onOpen={props.onOpen} stage={stage}
-        summaryLabel={`Where used for ${item.name}, ${item.territory}`}
+        summaryLabel={t("Where used for {name}, {territory}", {name: item.name, territory: item.territory})}
         change={props.canEdit && stage === "draft" ? {kind:"media", id:item.version_id} : undefined}
         previewMedia={props.canEdit || props.canPublish ? item.version_id : undefined}/> : <>
-        <button type="button" disabled={busy} onClick={()=>props.open(item)}>Open rights</button>
-        {props.usage && <button type="button" disabled={busy} onClick={()=>props.usage?.(item)}>View expiration usage</button>}
+        <button type="button" className="rc-button" disabled={busy} onClick={()=>props.open(item)}>{t("Open rights")}</button>
+        {props.usage && <button type="button" className="rc-button" disabled={busy} onClick={()=>props.usage?.(item)}>{t("View expiration usage")}</button>}
       </>}
     </li>)}</ul>}
-    {report?.next && <button type="button" disabled={busy} onClick={()=>void query(filter, report.next)}>More expirations</button>}
-    {report && !editorial && <p className="ps-muted">Review public and scheduled usage separately before choosing a replacement.</p>}
+    {report?.next && <button type="button" disabled={busy} onClick={()=>void query(filter, report.next)} className="rc-button">{t("More expirations")}</button>}
+    {report && !editorial && <p className="ps-muted">{t("Review public and scheduled usage separately before choosing a replacement.")}</p>}
   </section>;
 }

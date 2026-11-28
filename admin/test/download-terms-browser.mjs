@@ -63,7 +63,9 @@ test("operators create packages with terms and retain unsaved edits while review
     const button = (name, scope=page) => scope.getByRole("button",{name,exact:true});
     await page.goto(origin+"/admin/");
     await openMenuEntry(page, "Media");
-    await button("Prepare download package").click();
+    await page.getByRole("link",{name:"guide.pdf",exact:true}).click();
+    const details = page.getByRole("dialog",{name:"Attachment details",exact:true});
+    await details.getByRole("link",{name:"Download package",exact:true}).click();
     const create = button("Create package");
     const input = page.getByRole("textbox",{name:"Download terms (optional)",exact:true});
     await input.fill("ї".repeat(8192)+"a");
@@ -80,6 +82,8 @@ test("operators create packages with terms and retain unsaved edits while review
     assert.deepEqual({...created,quota:undefined},{version_id:id(5),label:"guide.pdf",terms:"Follow the field guide.\nKeep a copy.",quota:undefined,download_limit:17});
     assert.match(createdBody,/"quota":9007199254740997[,}]/);
 
+    await page.keyboard.press("Escape");
+    await details.waitFor({state:"detached"});
     await openMenuEntry(page, "Downloads");
     const row = page.getByRole("row").filter({hasText:packageID});
     await row.getByRole("cell",{name:"9,007,199,254,740,997",exact:true}).waitFor();

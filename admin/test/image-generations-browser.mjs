@@ -11,7 +11,7 @@ test("operator image generation preserves request keys and requires separate pri
   const session={username:"operator",role:"operator",site_id:id(1),user_id:id(2),can_operate:true,ai_image_generation:true};
   const versionID=id(90), fileID=id(91);
   const {outputFiles}=await build({stdin:{contents:`
-    import React from "react";import {createRoot} from "react-dom/client";import {Media} from "./src/media";
+    import React from "react";import {createRoot} from "react-dom/client";import {Media} from "./src/features/media/library";
     const session=${JSON.stringify(session)};session.ai_image_generation=new URLSearchParams(location.search).get('enabled')!=='false';
     createRoot(document.getElementById('root')).render(<Media session={session} onOpen={()=>{}} onDirty={()=>{}}/>);
   `,loader:"tsx",resolveDir:fileURLToPath(new URL("..",import.meta.url))},bundle:true,platform:"browser",format:"esm",write:false,jsx:"automatic"});
@@ -78,7 +78,7 @@ test("operator image generation preserves request keys and requires separate pri
     const posts=()=>requests.filter(request=>request.path==="/api/v1/media/image-generations" && request.method==="POST");
     const recovery=()=>page.evaluate(()=>Object.entries(sessionStorage).filter(([key])=>key.startsWith("pressprout:image-generation:")));
     const newRequest=async()=> {await button("Start a new image request").click();await button("Generate private image").waitFor();};
-    await page.goto(origin+"?enabled=false");await page.getByRole("heading",{name:"Media",exact:true}).waitFor();
+    await page.goto(origin+"?enabled=false");await page.getByRole("heading",{name:"Media Library",exact:true}).waitFor();
     assert.equal(await summary().count(),0);assert.equal(requests.some(request=>request.path.includes("image-generations")),false);
     await page.goto(origin);await summary().waitFor();assert.equal(posts().length,0);
     assert.equal(requests.some(request=>request.path.includes("image-generations")),false);
@@ -97,8 +97,8 @@ test("operator image generation preserves request keys and requires separate pri
     behavior="accept";statusSteps.set(first.request_id,["running","completed"]);
     await button("Retry same image request").click();await selected().getByRole("heading",{name:"Completed",exact:true}).waitFor();
     assert.deepEqual(posts()[1].body,first);assert.deepEqual(await recovery(),[]);
-    await page.getByText("Generated.png",{exact:true}).waitFor();
-    assert.equal(requests.some(request=>request.path.endsWith("/preview")),false);
+    // The completed image joins the library grid, which loads operator thumbnails itself.
+    await page.getByRole("link",{name:"Generated.png",exact:true}).waitFor();
     await button("Preview generated image").click();
     const preview=page.getByRole("img",{name:`Preview of Generated image ${first.request_id}`,exact:true});await preview.waitFor();await preview.evaluate(image=>image.decode());
     await button("Hide generated image preview").click();assert.equal(await preview.count(),0);
