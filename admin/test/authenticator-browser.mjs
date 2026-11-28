@@ -6,6 +6,11 @@ import {fileURLToPath} from "node:url";
 import {build} from "esbuild";
 import {chromium} from "playwright";
 
+// Each test builds the desk and drives Chrome; the full browser suite runs three files at once, so
+// one step can wait well past a second on a busy machine. Steps get room, the flows stay exact.
+const stepTimeout = 15_000;
+const testTimeout = 120_000;
+
 async function serveDesk() {
   const {outputFiles} = await build({
     entryPoints: [fileURLToPath(new URL("../src/main.tsx", import.meta.url))],
@@ -36,13 +41,13 @@ async function serveDesk() {
   return {origin, desk: origin + "/admin/", close: () => new Promise(resolve => server.close(resolve))};
 }
 
-test("the Desk enrolls an authenticator without resending the seed, then prompts for the next code", {timeout: 60_000}, async () => {
+test("the Desk enrolls an authenticator without resending the seed, then prompts for the next code", {timeout: testTimeout}, async () => {
   const {desk, close} = await serveDesk();
   let browser;
   try {
     browser = await chromium.launch({channel: process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
     const page = await browser.newPage({locale: "en-US"});
-    page.setDefaultTimeout(5_000);
+    page.setDefaultTimeout(stepTimeout);
     const session = {username: "editor", can_edit: true};
     const setup = {secret: "JBSWY3DPEHPK3PXP", uri: "otpauth://totp/editor", setup_token: "opaque-fixture-token"};
     let enabled = false;
@@ -83,7 +88,9 @@ test("the Desk enrolls an authenticator without resending the seed, then prompts
     });
     const button = name => page.getByRole("button", {name, exact: true});
     const field = name => page.getByLabel(name, {exact: true});
+    const status = page.waitForResponse(response => new URL(response.url()).pathname === "/api/v1/session/authenticator");
     await page.goto(desk);
+    await status;
     await page.locator(".ps-account-menu > summary").click();
     await button("Authenticator app").click();
     await button("Set up authenticator").click();
@@ -130,7 +137,7 @@ test("the Desk enrolls an authenticator without resending the seed, then prompts
   }
 });
 
-test("passive sign-in tries once per tab and returns to both local and explicit sign-in choices", {timeout: 60_000}, async () => {
+test("passive sign-in tries once per tab and returns to both local and explicit sign-in choices", {timeout: testTimeout}, async () => {
   const {desk, origin, close} = await serveDesk();
   let browser;
   try {
@@ -162,7 +169,7 @@ test("passive sign-in tries once per tab and returns to both local and explicit 
     });
     await context.route("**/issuer", route => route.fulfill({status: 303, headers: {Location: desk + "?signin=local"}}));
     const page = await context.newPage();
-    page.setDefaultTimeout(5_000);
+    page.setDefaultTimeout(stepTimeout);
     const button = name => page.getByRole("button", {name, exact: true});
     const firstRedirect = page.waitForResponse(response => response.url() === origin + "/issuer");
     await page.goto(desk);
@@ -196,13 +203,13 @@ test("passive sign-in tries once per tab and returns to both local and explicit 
   }
 });
 
-test("the Desk offers only the configured social providers in order and sends the selected provider", {timeout: 60_000}, async () => {
+test("the Desk offers only the configured social providers in order and sends the selected provider", {timeout: testTimeout}, async () => {
   const {desk, origin, close} = await serveDesk();
   let browser;
   try {
     browser = await chromium.launch({channel: process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
     const page = await browser.newPage({locale: "en-US"});
-    page.setDefaultTimeout(5_000);
+    page.setDefaultTimeout(stepTimeout);
     let enabled = false;
     const starts = [];
     await page.route("**/api/v1/**", async route => {

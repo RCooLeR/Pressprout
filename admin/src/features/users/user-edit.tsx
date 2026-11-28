@@ -1,0 +1,167 @@
+import {useEffect, useRef, useState} from "react";
+import type {FormEvent} from "react";
+import {FormActions, FormTable, FormTableRow, Notice, ScreenHeader} from "@rcooler/react-admin";
+import {APIError, errorText} from "../../api";
+import type {Session} from "../../api";
+import {useMessages} from "../../desk-language";
+import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
+import {deskHref} from "../../desk/router";
+import {UserFields} from "../../site-options";
+import {accessLost, readUser, saveGrant} from "./api";
+import type {Grant, ManagedUser} from "./api";
+import {GrantFields} from "./grant-fields";
+import {GrantHistory} from "./grant-history";
+import {grantBody, grantProblem, sameGrant} from "./roles-model";
+import type {GrantProblem} from "./roles-model";
+import {StatusBadge} from "./ui/status-badge";
+import {useCustomRoles, useRoleLabel} from "./use-roles";
+import {usersMessages} from "./users-messages";
+
+type Outcome = "" | "saved" | "reloaded" | "conflict" | "last-admin" | "invalid";
+
+// Edit user: the account's grant (role, language, article), its sign-in factors, the site's
+// private profile fields and the grant history. A grant saved over a newer one is refused and
+// the reader reloads it before deciding again.
+export function UserEdit({id, session, added, onDirty, onBusy, close}: {
+  id: string; session: Session; added: boolean;
+  onDirty: (dirty: boolean) => void; onBusy: (busy: boolean) => void; close: (message?: string) => void;
+}) {
+  const t = useMessages(usersMessages);
+  const labels = useAdminPatternLabels();
+  const [user, setUser] = useState<ManagedUser>();
+  const [grant, setGrant] = useState<Grant>({role: ""});
+  const [readProblem, setReadProblem] = useState("");
+  const [missing, setMissing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [fieldsBusy, setFieldsBusy] = useState(false);
+  const [fieldsDirty, setFieldsDirty] = useState(false);
+  const [problem, setProblem] = useState<GrantProblem>("");
+  const [outcome, setOutcome] = useState<Outcome>("");
+  const [failure, setFailure] = useState("");
+  const [showAdded, setShowAdded] = useState(added);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const deny = (error: unknown) => {
+    if (!accessLost(error)) return false;
+    close(t("Your access to manage users changed. Sign in again."));
+    return true;
+  };
+  const custom = useCustomRoles(deny);
+  const roleLabel = useRoleLabel(custom.roles);
+  const dirty = !!user && !sameGrant(user, grant);
+  const locked = saving || fieldsBusy;
+  const self = user?.user_id === session.user_id;
+
+  const adopt = (account: ManagedUser) => {
+    setUser(account);
+    setGrant({role: account.role, locale: account.locale ?? "", content_id: account.content_id ?? ""});
+    setProblem("");
+  };
+  useEffect(() => {
+    const request = new AbortController();
+    readUser(id, request.signal).then(account => { if (!request.signal.aborted) adopt(account); }).catch(error => {
+      if (request.signal.aborted || deny(error)) return;
+      if (error instanceof APIError && (error.status === 404 || error.status === 400)) setMissing(true);
+      else setReadProblem(errorText(error));
+    });
+    return () => request.abort();
+  }, [id]);
+  useEffect(() => { onDirty(dirty || fieldsDirty); return () => onDirty(false); }, [dirty, fieldsDirty, onDirty]);
+  useEffect(() => { onBusy(locked); return () => onBusy(false); }, [locked, onBusy]);
+
+  const reload = async () => {
+    if (!user || locked) return;
+    setSaving(true);
+    setFailure("");
+    try {
+      adopt(await readUser(user.user_id));
+      setOutcome("reloaded");
+    } catch (error) {
+      if (!deny(error)) setFailure(errorText(error));
+    } finally {
+      setSaving(false);
+    }
+  };
+  const save = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!user || locked || !dirty || outcome === "conflict") return;
+    const found = grantProblem(grant);
+    setProblem(found);
+    if (found) return;
+    setSaving(true);
+    setOutcome("");
+    setFailure("");
+    try {
+      const saved = await saveGrant(user, grantBody(grant));
+      if (saved.user_id !== user.user_id) throw new Error(t("The server returned another account. Reload this page before editing again."));
+      adopt({...user, ...saved, locale: saved.locale, content_id: saved.content_id});
+      if (self) {
+        close(t("Your grant was saved. Sign in again with your updated access."));
+        return;
+      }
+      setOutcome("saved");
+    } catch (error) {
+      if (deny(error)) return;
+      if (error instanceof APIError && error.status === 412) setOutcome("conflict");
+      else if (error instanceof APIError && error.status === 409) setOutcome("last-admin");
+      else if (error instanceof APIError && error.status === 422) setOutcome("invalid");
+      else setFailure(errorText(error));
+    } finally {
+      setSaving(false);
+    }
+  };
+  useEffect(() => { if (outcome === "saved" || outcome === "reloaded") heading.current?.focus(); }, [outcome]);
+
+  if (missing) return <main className="ps-main ps-users" id="main">
+    <ScreenHeader title={t("Edit user")}>
+      <Notice tone="error"><p>{t("This account does not exist on this site.")}</p><a href={deskHref("users")}>{t("Back to all users")}</a></Notice>
+    </ScreenHeader>
+  </main>;
+  return <main className="ps-main ps-users ps-users-edit" id="main">
+    <ScreenHeader title={user ? t("Edit user {username}", {username: user.username}) : t("Edit user")}
+      action={{label: t("Add user"), href: deskHref("users/new")}}>
+      {showAdded && <Notice tone="success" onDismiss={() => setShowAdded(false)} dismissLabel={labels.dismiss}>
+        <p>{t("User added.")}</p><a href={deskHref("users")}>{t("Back to all users")}</a>
+      </Notice>}
+      {self && <Notice tone="info"><p>{t("This is your account. Your password, authenticator and sessions are on your profile.")}</p>
+        <a href={deskHref("profile")}>{t("Open your profile")}</a></Notice>}
+      {readProblem && <Notice tone="error"><p>{t("Could not load this account.")} <span lang="en">{readProblem}</span></p></Notice>}
+    </ScreenHeader>
+    {!user && !readProblem && <p role="status">{t("Loading the account…")}</p>}
+    {user && <>
+      <form className="ps-users-grant" aria-labelledby="ps-users-grant-heading" onSubmit={event => void save(event)} noValidate>
+        <h2 id="ps-users-grant-heading" tabIndex={-1} ref={heading}>{t("Grant")}</h2>
+        {outcome === "saved" && <Notice tone="success" inline><p>{t("Grant saved.")}</p></Notice>}
+        {outcome === "reloaded" && <Notice tone="info" inline><p>{t("Current grant loaded. Review it before making changes.")}</p></Notice>}
+        {outcome === "conflict" && <Notice tone="error" inline>
+          <p>{t("This grant changed since you opened it. Reload the current grant and review it before saving.")}</p>
+          <button type="button" className="rc-button" disabled={locked} onClick={() => void reload()}>{t("Reload current grant")}</button>
+        </Notice>}
+        {outcome === "last-admin" && <Notice tone="error" inline><p>{t("The site must keep a site-wide administrator. Give that access to another account first.")}</p></Notice>}
+        {outcome === "invalid" && <Notice tone="error" inline><p>{t("Use a role of this site and a language or article it has.")}</p></Notice>}
+        {failure && <Notice tone="error" inline><p>{t("Could not save the grant.")} <span lang="en">{failure}</span></p></Notice>}
+        <FormTable>
+          <FormTableRow label={t("Username")} description={t("Usernames cannot be changed.")}>
+            {control => <input {...control} className="form-control ps-users-short" value={user.username} readOnly/>}
+          </FormTableRow>
+          <GrantFields grant={grant} onChange={next => { setGrant(next); setProblem(""); }} roles={custom.roles}
+            disabled={locked || outcome === "conflict"} problem={problem}/>
+          <FormTableRow label={t("Sign-in")}>
+            {() => <span className="ps-users-badges">
+              <StatusBadge on={!!user.authenticator}>{user.authenticator ? t("Authenticator on") : t("No authenticator")}</StatusBadge>
+              <StatusBadge on={!!user.linked_sign_in}>{user.linked_sign_in ? t("Linked sign-in") : t("No linked sign-in")}</StatusBadge>
+            </span>}
+          </FormTableRow>
+        </FormTable>
+        {custom.problem && <p role="alert">{t("Could not load the custom roles.")}{" "}
+          <button type="button" className="rc-button" onClick={custom.retry}>{t("Retry")}</button></p>}
+        <p className="ps-muted">{t("A changed grant signs the account out everywhere.")}</p>
+        <FormActions>
+          <button type="submit" className="ps-primary btn btn-primary" disabled={!dirty || locked || outcome === "conflict"}>{t("Save grant")}</button>
+        </FormActions>
+      </form>
+      <UserFields userID={user.user_id} username={user.username} disabled={saving}
+        onDirty={setFieldsDirty} onBusy={setFieldsBusy} onDenied={deny}/>
+      <GrantHistory key={user.user_id} user={user} roleLabel={roleLabel} deny={deny}/>
+    </>}
+  </main>;
+}

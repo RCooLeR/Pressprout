@@ -20,6 +20,8 @@ type ManagedSiteUser struct {
 	Username, Role, Locale string
 	ObjectID               uuid.UUID
 	Version                int64
+	// Filled by account reads, not by grant writes.
+	Authenticator, LinkedSignIn bool
 }
 
 const managedUserColumns = `user_id,username,COALESCE(custom_role,role),locale,object_id,credential_version`
@@ -57,11 +59,47 @@ func (s *Store) requireUserAdministrator(ctx context.Context, tx *sql.Tx, siteID
 
 // ListManagedSiteUsers pages live site accounts in username order without exposing verifiers.
 func (s *Store) ListManagedSiteUsers(ctx context.Context, siteID, actorID uuid.UUID, after, prefix string, limit int) ([]ManagedSiteUser, error) {
+	return s.QueryManagedSiteUsers(ctx, siteID, actorID, ManagedUserQuery{After: after, Prefix: prefix}, limit)
+}
+
+// ManagedUserQuery narrows a managed account page: a username cursor, a
+// username prefix and an effective role (built-in or custom).
+type ManagedUserQuery struct {
+	After, Prefix, Role string
+}
+
+// The sign-in factors an operator sees beside each account. Neither exposes
+// the factor itself: only whether an authenticator or a provider link exists.
+const managedUserFactorColumns = `,EXISTS (SELECT 1 FROM site_user_totp t WHERE t.site_id=site_users.site_id AND t.user_id=site_users.user_id)` +
+	`,EXISTS (SELECT 1 FROM federated_identities f WHERE f.site_id=site_users.site_id AND f.user_id=site_users.user_id)`
+
+func scanManagedSiteUserFactors(row interface{ Scan(...any) error }) (ManagedSiteUser, error) {
+	var user ManagedSiteUser
+	var object uuid.NullUUID
+	err := row.Scan(&user.UserID, &user.Username, &user.Role, &user.Locale, &object, &user.Version, &user.Authenticator, &user.LinkedSignIn)
+	if errors.Is(err, sql.ErrNoRows) {
+		return ManagedSiteUser{}, ErrNotFound
+	}
+	user.ObjectID = object.UUID
+	return user, err
+}
+
+// QueryManagedSiteUsers pages live site accounts in username order, optionally
+// in one effective role, with the presence of their extra sign-in factors.
+func (s *Store) QueryManagedSiteUsers(ctx context.Context, siteID, actorID uuid.UUID, filter ManagedUserQuery, limit int) ([]ManagedSiteUser, error) {
+	after, prefix := filter.After, filter.Prefix
 	if siteID == uuid.Nil || actorID == uuid.Nil || !validUserListKey(after) || !validUserListKey(prefix) || limit < 1 || limit > 101 {
 		return nil, ErrInvalid
 	}
-	query := `SELECT ` + managedUserColumns + ` FROM site_users WHERE site_id=? AND username>? AND erased_at IS NULL`
+	if _, _, err := persistedRole(filter.Role); filter.Role != "" && err != nil {
+		return nil, ErrInvalid
+	}
+	query := `SELECT ` + managedUserColumns + managedUserFactorColumns + ` FROM site_users WHERE site_id=? AND username>? AND erased_at IS NULL`
 	args := []any{s.id(siteID), after}
+	if filter.Role != "" {
+		query += ` AND COALESCE(custom_role,role)=?`
+		args = append(args, filter.Role)
+	}
 	if prefix != "" {
 		// Usernames use a binary collation. Bound the indexed range by the
 		// next ASCII prefix so SQL pattern characters remain literal.
@@ -85,7 +123,7 @@ func (s *Store) ListManagedSiteUsers(ctx context.Context, siteID, actorID uuid.U
 		defer rows.Close()
 		users = make([]ManagedSiteUser, 0, limit)
 		for rows.Next() {
-			user, err := scanManagedSiteUser(rows)
+			user, err := scanManagedSiteUserFactors(rows)
 			if err != nil {
 				return err
 			}
@@ -99,40 +137,78 @@ func (s *Store) ListManagedSiteUsers(ctx context.Context, siteID, actorID uuid.U
 	return users, nil
 }
 
-// SetManagedSiteUserGrant updates an immutable account ID and expires its sessions.
-func (s *Store) SetManagedSiteUserGrant(ctx context.Context, siteID, actorID, userID uuid.UUID, expected int64, grant UserGrant) (ManagedSiteUser, error) {
-	if siteID == uuid.Nil || actorID == uuid.Nil || userID == uuid.Nil || expected < 1 || expected == math.MaxInt64 ||
-		(grant.Role == "admin" && (grant.Locale != "" || grant.ObjectID != uuid.Nil)) || (grant.Role == "translator" && grant.Locale == "") {
-		return ManagedSiteUser{}, ErrInvalid
+// normalizeManagedGrant checks the role and scope shape of a grant written
+// through managed site access and canonicalizes its locale.
+func normalizeManagedGrant(grant UserGrant) (UserGrant, any, any, error) {
+	if (grant.Role == "admin" && (grant.Locale != "" || grant.ObjectID != uuid.Nil)) || (grant.Role == "translator" && grant.Locale == "") {
+		return UserGrant{}, nil, nil, ErrInvalid
 	}
 	if grant.Locale != "" {
 		locale, err := CanonicalLocale(grant.Locale)
 		if err != nil || locale == "und" {
-			return ManagedSiteUser{}, ErrInvalid
+			return UserGrant{}, nil, nil, ErrInvalid
 		}
 		grant.Locale = locale
 	}
 	builtIn, custom, err := persistedRole(grant.Role)
 	if err != nil {
+		return UserGrant{}, nil, nil, err
+	}
+	return grant, builtIn, custom, nil
+}
+
+// lockManagedAccess takes the site's access-generation row and checks the
+// actor's current operator grant. Managed writes lock before authorizing or
+// counting administrators, matching CLI grant writes and erasure.
+func (s *Store) lockManagedAccess(ctx context.Context, tx *sql.Tx, siteID, actorID uuid.UUID) error {
+	var generation int64
+	err := tx.QueryRowContext(ctx, s.bind(`SELECT generation FROM dependency_generations
+		WHERE site_id=? AND scope='access' AND scope_key='' FOR UPDATE`), s.id(siteID)).Scan(&generation)
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrForbidden
+	}
+	if err != nil {
+		return err
+	}
+	return s.requireUserAdministrator(ctx, tx, siteID, actorID)
+}
+
+// requireManagedGrantTargets checks the site-specific references of a grant:
+// a defined custom role and an article of this site in the granted locale.
+func (s *Store) requireManagedGrantTargets(ctx context.Context, tx *sql.Tx, siteID uuid.UUID, grant UserGrant, custom any) error {
+	if err := s.requireSiteRole(ctx, tx, siteID, custom); errors.Is(err, ErrNotFound) {
+		return ErrInvalid
+	} else if err != nil {
+		return err
+	}
+	if grant.ObjectID == uuid.Nil {
+		return nil
+	}
+	var locale string
+	err := tx.QueryRowContext(ctx, s.bind(`SELECT locale FROM content_items WHERE site_id=? AND content_id=?`), s.id(siteID), s.id(grant.ObjectID)).Scan(&locale)
+	if errors.Is(err, sql.ErrNoRows) || (err == nil && grant.Locale != "" && grant.Locale != locale) {
+		return ErrInvalid
+	}
+	return err
+}
+
+// SetManagedSiteUserGrant updates an immutable account ID and expires its sessions.
+func (s *Store) SetManagedSiteUserGrant(ctx context.Context, siteID, actorID, userID uuid.UUID, expected int64, grant UserGrant) (ManagedSiteUser, error) {
+	if siteID == uuid.Nil || actorID == uuid.Nil || userID == uuid.Nil || expected < 1 || expected == math.MaxInt64 {
+		return ManagedSiteUser{}, ErrInvalid
+	}
+	grant, builtIn, custom, err := normalizeManagedGrant(grant)
+	if err != nil {
 		return ManagedSiteUser{}, err
 	}
 	var result ManagedSiteUser
 	err = s.runWrite(ctx, func(tx *sql.Tx) error {
-		// Match CLI grant writes and erasure. Lock before authorizing or
-		// counting administrators, but advance only for an accepted change.
-		var generation int64
-		err := tx.QueryRowContext(ctx, s.bind(`SELECT generation FROM dependency_generations
-			WHERE site_id=? AND scope='access' AND scope_key='' FOR UPDATE`), s.id(siteID)).Scan(&generation)
-		if errors.Is(err, sql.ErrNoRows) {
-			return ErrForbidden
-		}
-		if err != nil {
-			return err
-		}
-		if err = s.requireUserAdministrator(ctx, tx, siteID, actorID); err != nil {
+		// Advance the access generation only for an accepted change.
+		if err := s.lockManagedAccess(ctx, tx, siteID, actorID); err != nil {
 			return err
 		}
 		site, user := s.id(siteID), s.id(userID)
+		var err error
 		result, err = scanManagedSiteUser(tx.QueryRowContext(ctx, s.bind(`SELECT `+managedUserColumns+` FROM site_users
 			WHERE site_id=? AND user_id=? AND username IS NOT NULL AND erased_at IS NULL FOR UPDATE`), site, user))
 		if err != nil {
@@ -149,20 +225,8 @@ func (s *Store) SetManagedSiteUserGrant(ctx context.Context, siteID, actorID, us
 				return err
 			}
 		}
-		if err = s.requireSiteRole(ctx, tx, siteID, custom); errors.Is(err, ErrNotFound) {
-			return ErrInvalid
-		} else if err != nil {
+		if err = s.requireManagedGrantTargets(ctx, tx, siteID, grant, custom); err != nil {
 			return err
-		}
-		if grant.ObjectID != uuid.Nil {
-			var locale string
-			err = tx.QueryRowContext(ctx, s.bind(`SELECT locale FROM content_items WHERE site_id=? AND content_id=?`), site, s.id(grant.ObjectID)).Scan(&locale)
-			if errors.Is(err, sql.ErrNoRows) || (err == nil && grant.Locale != "" && grant.Locale != locale) {
-				return ErrInvalid
-			}
-			if err != nil {
-				return err
-			}
 		}
 		if err = s.advanceAccess(ctx, tx, siteID, false); err != nil {
 			return err
@@ -253,4 +317,102 @@ func (s *Store) ManagedUserGrantHistory(ctx context.Context, siteID, actorID, us
 		return nil, err
 	}
 	return changes, nil
+}
+
+// ManagedRoleCount is the number of live accounts holding one effective role.
+type ManagedRoleCount struct {
+	Role  string
+	Count int64
+}
+
+// ManagedSiteUserCounts counts live accounts per effective role in role order,
+// leaving out roles that nobody holds.
+func (s *Store) ManagedSiteUserCounts(ctx context.Context, siteID, actorID uuid.UUID) ([]ManagedRoleCount, error) {
+	if siteID == uuid.Nil || actorID == uuid.Nil {
+		return nil, ErrInvalid
+	}
+	var counts []ManagedRoleCount
+	err := s.runWrite(ctx, func(tx *sql.Tx) error {
+		if err := s.requireUserAdministrator(ctx, tx, siteID, actorID); err != nil {
+			return err
+		}
+		rows, err := tx.QueryContext(ctx, s.bind(`SELECT COALESCE(custom_role,role),COUNT(*) FROM site_users
+			WHERE site_id=? AND username IS NOT NULL AND erased_at IS NULL
+			GROUP BY COALESCE(custom_role,role) ORDER BY COALESCE(custom_role,role)`), s.id(siteID))
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		counts = []ManagedRoleCount{}
+		for rows.Next() {
+			var count ManagedRoleCount
+			if err := rows.Scan(&count.Role, &count.Count); err != nil {
+				return err
+			}
+			counts = append(counts, count)
+		}
+		return rows.Err()
+	})
+	if err != nil {
+		return nil, err
+	}
+	return counts, nil
+}
+
+// ReadManagedSiteUser reads one live account and its current grant for an operator.
+func (s *Store) ReadManagedSiteUser(ctx context.Context, siteID, actorID, userID uuid.UUID) (ManagedSiteUser, error) {
+	if siteID == uuid.Nil || actorID == uuid.Nil || userID == uuid.Nil {
+		return ManagedSiteUser{}, ErrInvalid
+	}
+	var user ManagedSiteUser
+	err := s.runWrite(ctx, func(tx *sql.Tx) error {
+		if err := s.requireUserAdministrator(ctx, tx, siteID, actorID); err != nil {
+			return err
+		}
+		var err error
+		user, err = scanManagedSiteUserFactors(tx.QueryRowContext(ctx, s.bind(`SELECT `+managedUserColumns+managedUserFactorColumns+
+			` FROM site_users WHERE site_id=? AND user_id=? AND username IS NOT NULL AND erased_at IS NULL`), s.id(siteID), s.id(userID)))
+		return err
+	})
+	if err != nil {
+		return ManagedSiteUser{}, err
+	}
+	return user, nil
+}
+
+// CreateManagedSiteUser adds an account with an initial password verifier for a
+// current site-wide operator. The username must already be lower case; a login
+// another live account holds is a conflict.
+func (s *Store) CreateManagedSiteUser(ctx context.Context, siteID, actorID uuid.UUID, username, verifier string, grant UserGrant) (ManagedSiteUser, error) {
+	if siteID == uuid.Nil || actorID == uuid.Nil || username == "" || username != strings.ToLower(username) || !validUserListKey(username) || verifier == "" {
+		return ManagedSiteUser{}, ErrInvalid
+	}
+	grant, _, custom, err := normalizeManagedGrant(grant)
+	if err != nil {
+		return ManagedSiteUser{}, err
+	}
+	userID, err := s.newID()
+	if err != nil {
+		return ManagedSiteUser{}, err
+	}
+	var result ManagedSiteUser
+	err = s.runWrite(ctx, func(tx *sql.Tx) error {
+		if err := s.lockManagedAccess(ctx, tx, siteID, actorID); err != nil {
+			return err
+		}
+		if err := s.requireManagedGrantTargets(ctx, tx, siteID, grant, custom); err != nil {
+			return err
+		}
+		if err := s.createSiteUser(ctx, tx, siteID, userID, username, verifier, grant, false); err != nil {
+			return err
+		}
+		var err error
+		result, err = scanManagedSiteUser(tx.QueryRowContext(ctx, s.bind(`SELECT `+managedUserColumns+` FROM site_users
+			WHERE site_id=? AND user_id=?`), s.id(siteID), s.id(userID)))
+		return err
+	})
+	if err != nil {
+		return ManagedSiteUser{}, err
+	}
+	return result, nil
 }

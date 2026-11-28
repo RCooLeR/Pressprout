@@ -1,5 +1,6 @@
 import {auditExpandedLayout} from "./expanded-layout.mjs";
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
 import {createServer} from "node:http";
 import test from "node:test";
 import {fileURLToPath} from "node:url";
@@ -7,180 +8,344 @@ import {build} from "esbuild";
 import {chromium} from "playwright";
 import {menuEntry, openMenuEntry} from "./desk-menu.mjs";
 
-const id = number => `10000000-0000-4000-8000-${String(number).padStart(12,"0")}`;
-const admin = {user_id:id(1), username:"admin", role:"admin", version:1};
-const editor = {user_id:id(2), username:"edit_name", role:"editor", version:2};
-const session = {site_id:id(3), user_id:admin.user_id, username:admin.username, role:admin.role, can_edit:true, can_operate:true};
+// Users and roles with a mocked API: the list with role views, search and a bulk role change; Add
+// user; Edit user with validation, concurrent edits, the leave guard and access changes; Roles
+// with network sites.
+const id = number => `10000000-0000-4000-8000-${String(number).padStart(12, "0")}`;
 const changedAt = "2026-11-24T12:00:00Z";
+const capabilities = ["content.read_draft", "content.preview", "content.edit", "content.publish", "discussion.moderate", "forms.review", "site.manage_themes", "site.operate"];
+const builtIn = [
+  {id: "admin", label: "Administrator", scope: "site-wide", capabilities},
+  {id: "editor", label: "Editor", scope: "any", capabilities: ["content.read_draft", "content.preview", "content.edit", "discussion.moderate", "forms.review"]},
+  {id: "publisher", label: "Publisher", scope: "any", capabilities: ["content.read_draft", "content.preview", "content.publish"]},
+  {id: "translator", label: "Translator", scope: "locale", capabilities: ["content.read_draft", "content.preview", "content.edit"]},
+];
+const customRoles = [
+  {id: "custom:desk", label: "Desk editor", capabilities: ["content.read_draft", "content.edit"], version: 1},
+  {id: "custom:newsletter", label: "Newsletter editor", capabilities: ["content.read_draft"], version: 1},
+];
 
-test("operators can page users, review grant history, and resolve concurrent grant edits explicitly",{timeout:60_000},async()=>{
-  const {outputFiles} = await build({entryPoints:[fileURLToPath(new URL("../src/main.tsx",import.meta.url))],
-    bundle:true,platform:"browser",format:"esm",jsx:"automatic",write:false});
-  const server = createServer((request,response)=>{
-    if (request.url === "/bundle.js") {
-      response.writeHead(200,{"Content-Type":"application/javascript"}).end(outputFiles[0].text);
+async function serveDesk() {
+  const {outputFiles} = await build({entryPoints: [fileURLToPath(new URL("../src/main.tsx", import.meta.url))],
+    bundle: true, platform: "browser", format: "esm", jsx: "automatic", write: false});
+  const server = createServer((request, response) => {
+    if (request.url === "/admin/admin.css") {
+      response.writeHead(200, {"Content-Type": "text/css"}).end(readFileSync(new URL("../dist/admin.css", import.meta.url)));
       return;
     }
-    response.writeHead(200,{"Content-Type":"text/html"}).end('<div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script>');
+    if (request.url === "/bundle.js") {
+      response.writeHead(200, {"Content-Type": "application/javascript"}).end(outputFiles[0].text);
+      return;
+    }
+    response.writeHead(200, {"Content-Type": "text/html"})
+      .end('<link rel="stylesheet" href="/admin/admin.css"><body class="ps-admin"><div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script>');
   });
-  await new Promise((resolve,reject)=>server.once("error",reject).listen(0,"127.0.0.1",resolve));
+  await new Promise((resolve, reject) => server.once("error", reject).listen(0, "127.0.0.1", resolve));
   const origin = `http://127.0.0.1:${server.address().port}`;
-  let browser, finishWrite;
+  return {origin, close: () => { server.closeAllConnections(); return new Promise(resolve => server.close(resolve)); }};
+}
+
+// The mocked site: accounts, grant writes with versions, history, roles, counts and network sites.
+function siteAPI(page, state) {
+  const requests = [];
+  return {requests, ready: page.route("**/api/v1/**", async route => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const query = Object.fromEntries(url.searchParams);
+    const {pathname: path} = url;
+    const method = request.method();
+    const body = request.postDataJSON();
+    requests.push({path, method, query, version: request.headers()["if-match"], body});
+    if (path === "/api/v1/session") return state.signedIn ? route.fulfill({json: state.session}) : route.fulfill({status: 401, json: {}});
+    if (path === "/api/v1/content" || path === "/api/v1/types") return route.fulfill({json: {items: []}});
+    if (path === "/api/v1/session/authenticator") return route.fulfill({json: {available: false, enabled: false}});
+    if (path === "/api/v1/users" && method === "GET") {
+      let rows = [...state.users.values()].sort((a, b) => a.username.localeCompare(b.username));
+      if (query.role) rows = rows.filter(user => user.role === query.role);
+      if (query.prefix) rows = rows.filter(user => user.username.startsWith(query.prefix.toLowerCase()));
+      if (query.after) rows = rows.filter(user => user.username > query.after);
+      const limit = Number(query.limit ?? 50);
+      return route.fulfill({json: {items: rows.slice(0, limit), next: rows.length > limit ? rows[limit - 1].username : undefined}});
+    }
+    if (path === "/api/v1/users" && method === "POST") {
+      if (state.createFault) return route.fulfill({status: state.createFault.status, json: {type: "urn:pressprout:problem:" + state.createFault.type, title: "Refused."}});
+      const user = {user_id: id(90), username: body.username.toLowerCase(), role: body.role, locale: body.locale, content_id: body.content_id, version: 1};
+      state.users.set(user.user_id, {...user, authenticator: false, linked_sign_in: false});
+      return route.fulfill({status: 201, json: user});
+    }
+    if (path === "/api/v1/users/counts") {
+      const roles = new Map();
+      for (const user of state.users.values()) roles.set(user.role, (roles.get(user.role) ?? 0) + 1);
+      return route.fulfill({json: {total: state.users.size, roles: [...roles].sort().map(([role, count]) => ({role, count}))}});
+    }
+    if (path === "/api/v1/users/capabilities") return route.fulfill({json: {capabilities, roles: builtIn}});
+    if (path === "/api/v1/users/roles") return route.fulfill({json: query.after ? {items: customRoles.slice(1)} : {items: customRoles.slice(0, 1), next: customRoles[0].id}});
+    if (path === "/api/v1/network/sites") return route.fulfill({json: {items: state.sites}});
+    const [, userID, action] = path.match(/^\/api\/v1\/users\/([^/]+)(?:\/(grant|grant-history))?$/) ?? [];
+    if (userID && !action) {
+      const user = state.users.get(userID);
+      return user ? route.fulfill({json: user}) : route.fulfill({status: 404, json: {title: "Not found."}});
+    }
+    if (action === "grant-history") {
+      const entries = state.changes.get(userID) ?? [];
+      const eligible = query.before ? entries.filter(change => change.version < Number(query.before)) : entries;
+      return route.fulfill({json: {items: eligible.slice(0, 1), next: eligible.length > 1 ? String(eligible[0].version) : undefined}});
+    }
+    if (action === "grant" && method === "PUT") {
+      if (state.pendingWrite) await state.pendingWrite;
+      if (state.writeFault) return route.fulfill({status: state.writeFault, json: {title: "Grant rejected."}});
+      const saved = state.users.get(userID);
+      if (request.headers()["if-match"] !== `"${saved.version}"`) return route.fulfill({status: 412, json: {title: "Grant changed."}});
+      const updated = {user_id: userID, username: saved.username, version: saved.version + 1, ...body};
+      state.changes.set(userID, [{version: updated.version, actor_id: id(1), changed_at: changedAt,
+        before: {role: saved.role, locale: saved.locale, content_id: saved.content_id}, after: body}, ...(state.changes.get(userID) ?? [])]);
+      state.users.set(userID, {...updated, authenticator: saved.authenticator, linked_sign_in: saved.linked_sign_in});
+      return route.fulfill({json: updated});
+    }
+    return route.fulfill({status: 404, json: {title: "Unexpected request."}});
+  })};
+}
+
+function fixture() {
+  const admin = {user_id: id(1), username: "admin", role: "admin", version: 1, authenticator: true, linked_sign_in: false};
+  const editor = {user_id: id(2), username: "edit_name", role: "editor", version: 2, authenticator: false, linked_sign_in: true};
+  const translator = {user_id: id(3), username: "olena", role: "translator", locale: "uk", version: 4, authenticator: false, linked_sign_in: false};
+  const oldChange = {version: 1, actor_id: id(1), changed_at: changedAt, before: {role: "translator", locale: "uk"}, after: {role: "editor"}};
+  return {
+    admin, editor, translator, signedIn: true,
+    session: {site_id: id(50), user_id: admin.user_id, username: admin.username, role: "admin", can_edit: true, can_operate: true, can_manage_network: true, public_origin: ""},
+    users: new Map([admin, editor, translator].map(user => [user.user_id, user])),
+    changes: new Map([[editor.user_id, [{...oldChange, version: 2}, oldChange]]]),
+    sites: [
+      {site_id: id(50), display_name: "Garden Commons", public_origin: "https://garden.example", desk_origin: "https://desk.garden.example", version: 1},
+      {site_id: id(51), display_name: "Seed Library", public_origin: "https://seeds.example", desk_origin: "https://desk.seeds.example", version: 1},
+      {site_id: id(52), display_name: "Allotments", public_origin: "https://allotments.example", desk_origin: "https://desk.allotments.example", version: 1, provision_state: "pending"},
+    ],
+  };
+}
+
+async function withDesk(run) {
+  const desk = await serveDesk();
+  let browser;
   try {
-    browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
-    const page = await browser.newPage({locale: "en-US"});
-    page.setDefaultTimeout(5_000);
-    const requests = [];
-    const grants = new Map([[admin.user_id,admin],[editor.user_id,editor]]);
-    const oldChange = {version:1, actor_id:admin.user_id, changed_at:changedAt,before:{role:"translator",locale:"uk"},after:{role:"editor"}};
-    const changes = new Map([[editor.user_id,[{...oldChange,version:2},oldChange]]]);
-    let currentSession = {...session,can_operate:false};
-    let writeFault = 0;
-    let pendingWrite;
-    await page.route("**/api/v1/**",async route=>{
-      const request = route.request();
-      const url = new URL(request.url());
-      const query = Object.fromEntries(url.searchParams);
-      const {pathname:path} = url;
-      const method = request.method();
-      requests.push({path,method,query,version:request.headers()["if-match"],body:request.postDataJSON()});
-      if (path==="/api/v1/session") return route.fulfill({json:currentSession});
-      if (path==="/api/v1/content" || path==="/api/v1/types") return route.fulfill({json:{items:[]}});
-      if (path==="/api/v1/users") return route.fulfill({json:query.prefix || query.after ? {items:!query.prefix || editor.username.startsWith(query.prefix) ? [grants.get(editor.user_id)] : []} :
-        {items:[grants.get(admin.user_id)],next:admin.username}});
-      if (path==="/api/v1/users/roles") return route.fulfill({json:query.after ? {items:[{id:"custom:desk",label:"Desk editor"}]} :
-        {items:[{id:"custom:newsletter",label:"Newsletter editor"}],next:"custom:newsletter"}});
-      const [,userID,action] = path.match(/^\/api\/v1\/users\/([^/]+)\/(grant|grant-history)$/) ?? [];
-      if (action==="grant-history") {
-        const entries = changes.get(userID) ?? [];
-        const eligible = query.before ? entries.filter(change=>change.version<Number(query.before)) : entries;
-        return route.fulfill({json:{items:eligible.slice(0,1),next:eligible.length>1 ? String(eligible[0].version) : undefined}});
-      }
-      if (action==="grant" && method==="PUT") {
-        if (pendingWrite) await pendingWrite;
-        if (writeFault) return route.fulfill({status:writeFault,json:{detail:"Grant rejected."}});
-        const saved = grants.get(userID);
-        if (request.headers()["if-match"]!==`"${saved.version}"`) return route.fulfill({status:412,json:{detail:"Grant changed."}});
-        const body = request.postDataJSON();
-        const updated = {user_id:userID,username:saved.username,version:saved.version+1,...body};
-        const before = {role:saved.role,locale:saved.locale,content_id:saved.content_id};
-        changes.set(userID,[{version:updated.version, actor_id:admin.user_id,changed_at:changedAt,before,after:body},...(changes.get(userID) ?? [])]);
-        grants.set(userID,updated);
-        return route.fulfill({json:updated});
-      }
-      return route.fulfill({status:404,json:{detail:"Unexpected request."}});
-    });
-
-    const button = name=>page.getByRole("button",{name,exact:true});
-    const role = page.getByRole("combobox",{name:"Role",exact:true});
-    const locale = page.getByLabel("Locale",{exact:true});
-    const article = page.getByLabel("Article ID (optional)",{exact:true});
-    const save = button("Save grant");
-    const writes = ()=>requests.filter(request=>request.method==="PUT");
-    const open = async()=>{await openMenuEntry(page, "Users");await page.getByRole("heading",{name:"Users",exact:true}).waitFor();};
-    await page.goto(origin);
-    await menuEntry(page, "Articles").waitFor();
-    assert.equal(await menuEntry(page, "Users").count(),0);
-    assert.equal(requests.some(request=>request.path.startsWith("/api/v1/users")),false);
-
-    currentSession = session;
-    await page.reload();
-    await open();
-    await button("Load more users").click();
-    await button(`Manage ${editor.username}`).waitFor();
-    assert.equal(requests.find(request=>request.query.after===admin.username)?.path,"/api/v1/users");
-    const prefix = page.getByLabel("Username prefix",{exact:true});
-    await prefix.fill("edit_%");
-    const search = page.waitForResponse(response=>new URL(response.url()).searchParams.get("prefix")==="edit_%");
-    await button("Search users").click();
-    await search;
-    await page.getByText("No users found.",{exact:true}).waitFor();
-    await prefix.fill("edit_");
-    await button("Search users").click();
-    await button(`Manage ${editor.username}`).click();
-    const heading = page.getByRole("heading",{name:`Grant for ${editor.username}`,exact:true});
-    assert.ok(await heading.evaluate(element=>element===document.activeElement));
-    await role.selectOption("translator");
-    await save.click();
-    assert.equal(await locale.evaluate(element=>element.validity.valueMissing),true);
-    assert.equal(writes().length,0);
-    await locale.fill("uk");
-    await article.fill("not-a-uuid");
-    await save.click();
-    await page.getByRole("alert").filter({hasText:"valid article UUID"}).waitFor();
-    assert.equal(writes().length,0);
-    await article.fill(id(4));
-    await button("Load more roles").click();
-    await role.selectOption("custom:desk");
-    assert.equal(requests.find(request=>request.query.after==="custom:newsletter")?.path,"/api/v1/users/roles");
-
-    await page.getByText("Grant history",{exact:true}).click();
-    await button("Load more grant history").click();
-    await page.getByText("From translator · uk · All articles",{exact:true}).last().waitFor();
-    await auditExpandedLayout(page, "Users grant and populated history");
-    assert.equal(requests.find(request=>request.query.before==="2")?.path,`/api/v1/users/${editor.user_id}/grant-history`);
-    grants.set(editor.user_id,{...editor,role:"publisher",version:3});
-    await save.click();
-    await page.getByRole("alert").filter({hasText:"This grant changed"}).waitFor();
-    assert.equal(await save.isDisabled(),true);
-    assert.equal(writes().length,1);
-    await button("Reload current grant").click();
-    await page.getByRole("status").filter({hasText:"Current grant loaded"}).waitFor();
-    assert.equal(await role.inputValue(),"publisher");
-    assert.equal(await locale.inputValue(),"");
-    assert.equal(await article.inputValue(),"");
-    assert.equal(writes().length,1);
-
-    await role.selectOption("custom:desk");
-    await locale.fill("uk");
-    await article.fill(id(4));
-    const confirm = page.waitForEvent("dialog");
-    const navigate = openMenuEntry(page, "Articles");
-    await (await confirm).dismiss();
-    await navigate;
-    assert.equal(await role.inputValue(),"custom:desk");
-    pendingWrite = new Promise(resolve=>{finishWrite=resolve;});
-    const submitted = page.waitForRequest(request=>request.method()==="PUT");
-    await save.click();
-    await submitted;
-    await openMenuEntry(page, "Articles");
-    await page.getByRole("heading",{name:`Grant for ${editor.username}`,exact:true}).waitFor();
-    assert.equal(await save.isDisabled(),true);
-    finishWrite();
-    await page.getByRole("status").filter({hasText:"Grant saved."}).waitFor();
-    await page.getByText(`To custom:desk · uk · ${id(4)}`,{exact:true}).waitFor();
-    assert.equal(writes().at(-1).version,'"3"');
-    assert.deepEqual(writes().at(-1).body,{role:"custom:desk",locale:"uk",content_id:id(4)});
-
-    await page.getByLabel("Username prefix",{exact:true}).fill("");
-    await button("Search users").click();
-    await button("Manage admin").click();
-    await role.selectOption("editor");
-    writeFault = 409;
-    await save.click();
-    await page.getByRole("alert").filter({hasText:"must keep a site-wide operator"}).waitFor();
-    assert.equal(await role.inputValue(),"editor");
-    writeFault = 0;
-    await save.click();
-    await page.getByRole("alert").filter({hasText:"Your grant was saved. Sign in again"}).waitFor();
-    await page.getByRole("heading",{name:"Publishing desk",exact:true}).waitFor();
-    await page.getByLabel("Username",{exact:true}).waitFor();
-    assert.equal(await menuEntry(page, "Users").count(),0);
-
-    await page.reload();
-    await open();
-    await button("Load more users").click();
-    await button(`Manage ${editor.username}`).click();
-    assert.equal(await role.inputValue(),"custom:desk");
-    await role.selectOption("publisher");
-    writeFault = 403;
-    await save.click();
-    await page.getByRole("alert").filter({hasText:"Your access to manage users changed."}).waitFor();
-    assert.equal(writes().length,5);
+    browser = await chromium.launch({channel: process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+    const page = await browser.newPage({locale: "en-US", viewport: {width: 1440, height: 1000}});
+    page.setDefaultTimeout(15_000);
+    await run(page, desk.origin);
   } finally {
-    finishWrite?.();
     await browser?.close();
-    server.closeAllConnections();
-    await new Promise(resolve=>server.close(resolve));
+    await desk.close();
   }
-});
+}
+
+test("operators filter users by role, search them and change roles in bulk", {timeout: 120_000}, async () => withDesk(async (page, origin) => {
+  const state = fixture();
+  state.session = {...state.session, can_operate: false, can_manage_network: false};
+  const {requests, ready} = siteAPI(page, state);
+  await ready;
+  const button = name => page.getByRole("button", {name, exact: true});
+  const views = page.getByRole("list", {name: "Filter users by role"});
+  const rows = () => page.locator(".rc-list-table tbody tr").filter({has: page.locator(".ps-users-name")});
+
+  await page.goto(origin + "/admin/");
+  await menuEntry(page, "Articles").waitFor();
+  assert.equal(await menuEntry(page, "All users").count(), 0);
+  await menuEntry(page, "Profile").waitFor({state: "attached"});
+  assert.equal(requests.some(request => request.path.startsWith("/api/v1/users")), false);
+
+  state.session = fixture().session;
+  await page.goto(origin + "/admin/");
+  await openMenuEntry(page, "All users");
+  await page.getByRole("heading", {name: "Users", exact: true}).waitFor();
+  await views.getByRole("link", {name: "All (3)"}).waitFor();
+  await views.getByRole("link", {name: "Translator (1)"}).waitFor();
+  assert.equal(await rows().count(), 3);
+  await page.getByText("Password only").first().waitFor();
+
+  await views.getByRole("link", {name: "Editor (1)"}).click();
+  await page.waitForURL(/\/admin\/users\?role=editor$/);
+  await page.getByRole("link", {name: "edit_name", exact: true}).waitFor();
+  assert.equal(await rows().count(), 1);
+  assert.equal(requests.findLast(request => request.path === "/api/v1/users")?.query.role, "editor");
+
+  await views.getByRole("link", {name: "All (3)"}).click();
+  await page.getByRole("searchbox", {name: "Search users"}).fill("ol");
+  await page.getByRole("search").getByRole("button", {name: "Search users"}).click();
+  await page.waitForURL(/s=ol/);
+  await page.getByText("Search results for “ol”").waitFor();
+  await page.getByRole("link", {name: "olena", exact: true}).waitFor();
+  assert.equal(requests.findLast(request => request.path === "/api/v1/users")?.query.prefix, "ol");
+
+  // Bulk: the operator's own account is skipped, a translator needs a language.
+  await views.getByRole("link", {name: "All (3)"}).click();
+  await page.getByRole("link", {name: "olena", exact: true}).waitFor();
+  await page.getByRole("checkbox", {name: "Select all"}).check();
+  await page.getByRole("combobox", {name: "Bulk actions"}).selectOption({label: "Change role to Translator"});
+  await page.locator(".rc-bulk-actions").getByRole("button", {name: "Apply"}).click();
+  const notice = page.locator(".rc-notice").filter({hasText: "Changed 0 accounts to Translator."});
+  await notice.waitFor();
+  await notice.getByText("Your own account was left unchanged.").waitFor();
+  await notice.getByText("These accounts need a language to become translators: edit_name").waitFor();
+  assert.equal(requests.filter(request => request.method === "PUT").length, 0);
+
+  await page.getByRole("checkbox", {name: "Select edit_name"}).check();
+  await page.getByRole("checkbox", {name: "Select olena"}).check();
+  await page.getByRole("combobox", {name: "Bulk actions"}).selectOption({label: "Change role to Publisher"});
+  await page.locator(".rc-bulk-actions").getByRole("button", {name: "Apply"}).click();
+  await page.locator(".rc-notice").filter({hasText: "Changed 2 accounts to Publisher."}).waitFor();
+  const writes = requests.filter(request => request.method === "PUT");
+  assert.deepEqual(writes.map(write => [write.path, write.version, write.body]), [
+    [`/api/v1/users/${state.editor.user_id}/grant`, '"2"', {role: "publisher"}],
+    [`/api/v1/users/${state.translator.user_id}/grant`, '"4"', {role: "publisher", locale: "uk"}],
+  ]);
+  await views.getByRole("link", {name: "Publisher (2)"}).waitFor();
+  await auditExpandedLayout(page, "Users list after a bulk role change");
+
+  await page.locator(".rc-list-table").getByRole("link", {name: "Edit olena"}).click();
+  await page.waitForURL(new RegExp(`/admin/users/${state.translator.user_id}$`));
+  await page.getByRole("heading", {name: "Edit user olena", exact: true}).waitFor();
+}));
+
+test("operators add a user with a generated password and a valid grant", {timeout: 120_000}, async () => withDesk(async (page, origin) => {
+  const state = fixture();
+  const {requests, ready} = siteAPI(page, state);
+  await ready;
+  const field = name => page.getByLabel(name, {exact: true});
+  const submit = page.locator("form").getByRole("button", {name: "Add user", exact: true});
+  await page.goto(origin + "/admin/users/new");
+  await page.getByRole("heading", {name: "Add user", exact: true}).waitFor();
+  await field("Username (required)").fill("-bad");
+  await submit.click();
+  await page.getByText("Enter a valid username.").waitFor();
+  await field("Username (required)").fill("New.Writer");
+  await field("Password (required)").fill("short");
+  await submit.click();
+  await page.getByText("The password is too short or too long.").waitFor();
+  await page.getByRole("button", {name: "Generate password"}).click();
+  const generated = await field("Password (required)").inputValue();
+  assert.equal(generated.length, 24);
+  assert.equal(await field("Password (required)").getAttribute("type"), "text");
+  await page.getByRole("combobox", {name: "Role"}).selectOption("translator");
+  await submit.click();
+  await page.getByText("Enter a language for the translator.").waitFor();
+  assert.equal(requests.some(request => request.method === "POST"), false);
+  await field("Language (required)").fill("uk");
+  state.createFault = {status: 409, type: "username-taken"};
+  await submit.click();
+  await page.getByText("Another account uses this username. Choose another one.").waitFor();
+  state.createFault = undefined;
+  await submit.click();
+  await page.waitForURL(new RegExp(`/admin/users/${id(90)}\\?added=1$`));
+  await page.getByText("User added.").waitFor();
+  await page.getByRole("heading", {name: "Edit user new.writer", exact: true}).waitFor();
+  const post = requests.find(request => request.method === "POST");
+  assert.deepEqual(post.body, {username: "New.Writer", password: generated, role: "translator", locale: "uk"});
+}));
+
+test("operators edit a grant, resolve concurrent edits and lose access cleanly", {timeout: 120_000}, async () => withDesk(async (page, origin) => {
+  const state = fixture();
+  const {requests, ready} = siteAPI(page, state);
+  await ready;
+  const button = name => page.getByRole("button", {name, exact: true});
+  const role = page.getByRole("combobox", {name: "Role", exact: true});
+  const language = page.getByLabel(/^Language/);
+  const article = page.getByLabel("Article ID", {exact: true});
+  const save = button("Save grant");
+  const writes = () => requests.filter(request => request.method === "PUT");
+
+  await page.goto(origin + "/admin/users/" + state.editor.user_id);
+  await page.getByRole("heading", {name: "Edit user edit_name", exact: true}).waitFor();
+  await page.getByText("Linked sign-in", {exact: true}).waitFor();
+  await role.locator("option", {hasText: "Newsletter editor"}).waitFor({state: "attached"});
+  await role.selectOption("translator");
+  await save.click();
+  await page.getByText("Enter a language for the translator.").waitFor();
+  await language.fill("uk");
+  await article.fill("not-a-uuid");
+  await save.click();
+  await page.getByText("Enter a valid article UUID or leave the article ID empty.").waitFor();
+  assert.equal(writes().length, 0);
+  await article.fill(id(4));
+  await role.selectOption("custom:desk");
+
+  await page.getByText("Grant history", {exact: true}).click();
+  await button("Load more grant history").click();
+  await page.getByText("From Translator · uk · All articles", {exact: true}).last().waitFor();
+  await auditExpandedLayout(page, "Edit user with grant history");
+
+  // Another operator saved first: the save is refused until the reader reloads the grant.
+  state.users.set(state.editor.user_id, {...state.users.get(state.editor.user_id), role: "publisher", version: 3});
+  await save.click();
+  await page.getByText("This grant changed since you opened it.", {exact: false}).waitFor();
+  assert.equal(await save.isDisabled(), true);
+  assert.equal(writes().length, 1);
+  await button("Reload current grant").click();
+  await page.getByText("Current grant loaded. Review it before making changes.").waitFor();
+  assert.equal(await role.inputValue(), "publisher");
+  assert.equal(await language.inputValue(), "");
+
+  // Unsaved changes ask before leaving; a write in flight keeps the screen.
+  await role.selectOption("custom:desk");
+  await language.fill("uk");
+  await article.fill(id(4));
+  const confirm = page.waitForEvent("dialog");
+  const leaving = openMenuEntry(page, "Articles");
+  await (await confirm).dismiss();
+  await leaving;
+  assert.equal(await role.inputValue(), "custom:desk");
+  let finishWrite;
+  state.pendingWrite = new Promise(resolve => { finishWrite = resolve; });
+  const submitted = page.waitForRequest(request => request.method() === "PUT");
+  await save.click();
+  await submitted;
+  await openMenuEntry(page, "Articles");
+  await page.getByRole("heading", {name: "Edit user edit_name", exact: true}).waitFor();
+  assert.equal(await save.isDisabled(), true);
+  finishWrite();
+  state.pendingWrite = undefined;
+  await page.getByText("Grant saved.", {exact: true}).waitFor();
+  assert.equal(writes().at(-1).version, '"3"');
+  assert.deepEqual(writes().at(-1).body, {role: "custom:desk", locale: "uk", content_id: id(4)});
+
+  // The operator's own account: the last administrator stays, a saved change signs out.
+  await page.goto(origin + "/admin/users/" + state.admin.user_id);
+  await page.getByText("This is your account.", {exact: false}).waitFor();
+  await role.selectOption("editor");
+  state.writeFault = 409;
+  await save.click();
+  await page.getByText("The site must keep a site-wide administrator.", {exact: false}).waitFor();
+  state.writeFault = 0;
+  await save.click();
+  await page.getByRole("alert").filter({hasText: "Your grant was saved. Sign in again"}).waitFor();
+  await page.getByLabel("Username", {exact: true}).waitFor();
+
+  state.session = fixture().session;
+  await page.goto(origin + "/admin/users/" + state.translator.user_id);
+  await role.selectOption("publisher");
+  state.writeFault = 403;
+  await save.click();
+  await page.getByRole("alert").filter({hasText: "Your access to manage users changed."}).waitFor();
+  await page.goto(origin + "/admin/users/" + id(77));
+  await page.getByText("This account does not exist on this site.").waitFor();
+}));
+
+test("the roles screen reads the policy from the server and links network sites", {timeout: 120_000}, async () => withDesk(async (page, origin) => {
+  const state = fixture();
+  const {ready} = siteAPI(page, state);
+  await ready;
+  await page.goto(origin + "/admin/users/roles");
+  const matrix = page.getByRole("table", {name: "Capabilities by role"});
+  await matrix.waitFor();
+  await matrix.getByRole("columnheader", {name: /Newsletter editor custom/}).waitFor();
+  await matrix.getByRole("link", {name: "1 user"}).first().waitFor();
+  await matrix.getByRole("link", {name: "No users"}).first().waitFor();
+  const publish = matrix.getByRole("row", {name: /^Publish/});
+  assert.deepEqual(await publish.locator("td").evaluateAll(cells => cells.map(cell => cell.querySelector("[aria-label='Yes']") ? "yes" : "no")),
+    ["yes", "no", "yes", "no", "no", "no"]);
+  await matrix.getByRole("cell", {name: "One language required"}).waitFor();
+  const sites = page.locator(".ps-users-sites");
+  await sites.getByRole("link", {name: "All users"}).waitFor();
+  assert.equal(await sites.getByRole("link", {name: "Manage users on Seed Library"}).getAttribute("href"), "https://desk.seeds.example/admin/users");
+  await sites.getByText("Not ready yet").waitFor();
+  await auditExpandedLayout(page, "Roles and network sites");
+}));

@@ -44,6 +44,21 @@ func TestUserTOTPContract(t *testing.T) {
 	want(store.CreateUserSessionWithTOTP(ctx, site, user, 1, [32]byte{2}, expiry, 101), ErrNotFound)
 	want(store.CreateUserSessionWithTOTP(ctx, site, user, 2, [32]byte{2}, expiry, 100), ErrNotFound)
 
+	// The holder turns the factor off with a code newer than the last one used.
+	holderSite := uuid.New()
+	holder, err := store.CreateSiteUser(ctx, holderSite, "holder", "verifier", UserGrant{Role: "editor"}, false)
+	want(err, nil)
+	want(store.EnableUserTOTP(ctx, holderSite, holder, 1, sealed, 40), nil)
+	want(store.CreateUserSessionWithTOTP(ctx, holderSite, holder, 2, [32]byte{9}, expiry, 41), nil)
+	want(store.DisableUserTOTPWithCode(ctx, holderSite, holder, 2, 41), ErrNotFound)
+	want(store.DisableUserTOTPWithCode(ctx, holderSite, holder, 1, 42), ErrNotFound)
+	want(store.DisableUserTOTPWithCode(ctx, holderSite, holder, 2, 42), nil)
+	_, err = store.UserForSession(ctx, holderSite, [32]byte{9}, now)
+	want(err, ErrNotFound)
+	_, err = store.UserTOTP(ctx, holderSite, holder)
+	want(err, ErrNotFound)
+	want(store.DisableUserTOTPWithCode(ctx, holderSite, holder, 3, 43), ErrNotFound)
+
 	// Two application instances attempt to consume the same counter.
 	second, err := Open(ctx, engine, dsn)
 	want(err, nil)
