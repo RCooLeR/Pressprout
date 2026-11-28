@@ -147,7 +147,7 @@ test("Classic article composition uses the available desktop width and stacks re
     }
     article={...article,published_revision:article.draft_revision,visibility:"public",path:"/en/classic-layout"};
     await reloadDesk(page);
-    await page.getByRole("region",{name:"Articles",exact:true}).getByRole("button",{name:longTitle,exact:true}).click();
+    await page.getByRole("region",{name:"Articles",exact:true}).getByRole("link",{name:longTitle,exact:true}).click();
     assert.equal(await field("Title").inputValue(),longTitle);
     assert.equal(await field("Article body").innerText(),bodyText);
     await page.locator(".ps-desk-language select").selectOption("uk");

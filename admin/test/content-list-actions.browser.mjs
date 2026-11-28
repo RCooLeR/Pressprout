@@ -1,0 +1,156 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {chromium} from "playwright";
+import {article, buildDesk, id, librarySession, libraryRoutes} from "./content-library-fixture.mjs";
+
+// The list's writes: quick edit (title, slug, status, schedule) with Escape and conflicts, bulk
+// edit of the status, bulk Trash with restore from the notice, and the Trash screen's restore.
+test("quick edit, bulk edit and Trash change articles from the list", {timeout:90_000}, async () => {
+  const desk = await buildDesk();
+  const origin = "http://actions.localhost";
+  const state = {requests:[], session:librarySession(), articles:[
+    article(20, "Garden Zinnia", {state:"draft", day:4}),
+    article(21, "Garden Aster", {locale:"uk", state:"published", day:6}),
+    article(22, "Cover crops", {state:"draft", day:3}),
+    article(23, "About studio", {type:1, state:"private", day:8}),
+    article(24, "Old notice", {state:"draft", day:1}),
+  ]};
+  const errors = [];
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    const page = await browser.newPage({locale:"en-US", viewport:{width:1440, height:1000}, timezoneId:"Europe/Warsaw"});
+    page.setDefaultTimeout(5000);
+    page.on("pageerror", error => errors.push(error.message));
+    await page.route(origin + "/**", libraryRoutes(desk, state));
+    const library = page.locator(".ps-article-library");
+    const table = library.getByRole("table", {name:"Articles", exact:true});
+    const row = title => table.getByRole("row").filter({has:page.getByRole("link", {name:title, exact:true})});
+    const writes = () => state.requests.filter(line => !line.startsWith("GET "));
+    const quick = title => row(title).getByRole("button", {name:`Quick edit “${title}”`, exact:true});
+    const form = page.getByRole("form", {name:/^Quick edit · /});
+    const notice = text => library.getByRole("status").filter({hasText:text});
+
+    await page.goto(origin + "/admin/");
+    await row("Garden Zinnia").waitFor();
+
+    // Escape closes quick edit and returns focus to the title.
+    await quick("Garden Aster").click();
+    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("lang")), "uk", "the title field takes focus");
+    await page.keyboard.press("Escape");
+    await row("Garden Aster").waitFor();
+    assert.equal(await page.evaluate(() => document.activeElement?.textContent), "Garden Aster");
+    assert.equal(writes().length, 0);
+
+    // A draft gets a new title and slug and is published at /locale/slug.
+    await quick("Garden Zinnia").click();
+    assert.equal(await form.getByRole("combobox", {name:"Status", exact:true}).inputValue(), "draft");
+    await form.getByRole("textbox", {name:"Title", exact:true}).fill("Zinnias for cutting");
+    await form.getByRole("textbox", {name:"Slug", exact:true}).fill("zinnias");
+    await form.getByRole("combobox", {name:"Status", exact:true}).selectOption("published");
+    assert.equal(await form.getByRole("checkbox").count(), 0, "a first publication needs no choice about the draft");
+    await form.getByRole("button", {name:"Update", exact:true}).click();
+    await notice("“Zinnias for cutting” updated.").waitFor();
+    assert.deepEqual(writes(), [`PUT /api/v1/content/${id(20)}`, `POST /api/v1/content/${id(20)}/publication`]);
+    assert.deepEqual(state.publications.at(-1), {id:id(20), revision:2, path:"/en/zinnias", visibility:"public"});
+    await row("Zinnias for cutting").getByRole("link", {name:"View “Zinnias for cutting” on the site"}).waitFor();
+    assert.equal(await page.evaluate(() => document.activeElement?.textContent), "Zinnias for cutting");
+
+    // A live article publishes its updated draft at its own path unless the reader opts out.
+    await quick("Garden Aster").click();
+    await form.getByRole("textbox", {name:"Title", exact:true}).fill("Asters");
+    const publishDraft = form.getByRole("checkbox", {name:"Publish the updated draft", exact:true});
+    assert.equal(await publishDraft.isChecked(), true);
+    await form.getByRole("button", {name:"Update", exact:true}).click();
+    await notice("“Asters” updated.").waitFor();
+    assert.deepEqual(state.publications.at(-1), {id:id(21), revision:2, path:"/uk/entry-21", visibility:"public"});
+
+    // Scheduling checks the local time first, then sends the instant and the browser's zone.
+    await quick("Cover crops").click();
+    await form.getByRole("combobox", {name:"Status", exact:true}).selectOption("scheduled");
+    await form.getByLabel("Publish on", {exact:true}).fill("2020-01-01T09:00");
+    await form.getByRole("button", {name:"Update", exact:true}).click();
+    await form.getByRole("alert").filter({hasText:"Choose a valid future time in your local time zone."}).waitFor();
+    await form.getByLabel("Publish on", {exact:true}).fill("2030-03-01T09:00");
+    await form.getByRole("button", {name:"Update", exact:true}).click();
+    await notice("“Cover crops” updated.").waitFor();
+    const schedule = state.schedules.at(-1);
+    assert.deepEqual({...schedule}, {id:id(22), action:"publish", due_at:"2030-03-01T08:00:00.000Z", timezone:"Europe/Warsaw",
+      expected_generation:0, revision:1, path:"/en/entry-22", visibility:"public"});
+    assert.ok((await row("Cover crops").locator(".rc-column-title").innerText()).includes("— Scheduled"));
+
+    // A conflict keeps quick edit open with the reader's changes.
+    await quick("Old notice").click();
+    await form.getByRole("textbox", {name:"Title", exact:true}).fill("Older notice");
+    state.articles.find(item => item.content_id === id(24)).version = 9;
+    await form.getByRole("button", {name:"Update", exact:true}).click();
+    await form.getByRole("alert").filter({hasText:"The article changed. Reload the list and try again."}).waitFor();
+    assert.equal(await form.getByRole("textbox", {name:"Title", exact:true}).inputValue(), "Older notice");
+    await form.getByRole("button", {name:"Cancel", exact:true}).click();
+    await page.reload();
+    await row("Old notice").waitFor();
+
+    // Bulk edit: the selection can shrink before the status applies to each article.
+    await row("About studio").getByRole("checkbox").check();
+    await row("Asters").getByRole("checkbox").check();
+    await library.getByText("2 selected", {exact:true}).waitFor();
+    await library.getByRole("combobox", {name:"Bulk actions", exact:true}).selectOption("edit");
+    await library.getByRole("button", {name:"Apply", exact:true}).first().click();
+    const bulk = page.getByRole("form", {name:"Bulk edit"});
+    await bulk.getByRole("button", {name:"Remove “Asters” from the selection", exact:true}).click();
+    assert.deepEqual(await bulk.getByRole("list", {name:"Selected articles"}).getByRole("listitem").allInnerTexts(), ["About studio"]);
+    await bulk.getByRole("combobox", {name:"Status", exact:true}).selectOption("draft");
+    const before = writes().length;
+    await bulk.getByRole("button", {name:"Update", exact:true}).click();
+    await notice("“About studio” updated.").waitFor();
+    assert.deepEqual(writes().slice(before), [`DELETE /api/v1/content/${id(23)}/publication`]);
+    assert.ok((await row("About studio").locator(".rc-column-title").innerText()).includes("— Draft"));
+
+    // Bulk Trash asks before withdrawing live articles; the notice restores them as drafts.
+    await row("Asters").getByRole("checkbox").check();
+    await row("Old notice").getByRole("checkbox").check();
+    await library.getByRole("combobox", {name:"Bulk actions", exact:true}).selectOption("trash");
+    page.once("dialog", dialog => void dialog.dismiss());
+    await library.getByRole("button", {name:"Apply", exact:true}).first().click();
+    assert.equal(writes().filter(line => line.endsWith("/trash")).length, 0, "dismissing the question keeps the articles");
+    await library.getByRole("combobox", {name:"Bulk actions", exact:true}).selectOption("trash");
+    page.once("dialog", dialog => void dialog.accept());
+    await library.getByRole("button", {name:"Apply", exact:true}).first().click();
+    await notice("2 articles moved to Trash.").waitFor();
+    await row("Old notice").waitFor({state:"detached"});
+    assert.deepEqual(writes().filter(line => line.startsWith("PUT") && line.endsWith("/trash")),
+      [`PUT /api/v1/content/${id(21)}/trash`, `PUT /api/v1/content/${id(24)}/trash`]);
+    await library.getByRole("link", {name:"Trash (2)"}).waitFor();
+    await library.getByRole("button", {name:"Restore as drafts", exact:true}).click();
+    await notice("2 articles restored as unpublished drafts.").waitFor();
+    await row("Old notice").waitFor();
+
+    // The Trash screen restores one article and opens it.
+    await row("Old notice").getByRole("button", {name:"Move “Old notice” to Trash", exact:true}).click();
+    await notice("Article moved to Trash.").waitFor();
+    await page.goto(origin + "/admin/trash");
+    const trash = page.getByRole("table", {name:"Trash", exact:true});
+    await trash.getByRole("row").filter({hasText:"Old notice"}).waitFor();
+    assert.equal(await page.getByRole("searchbox").count(), 0, "Trash has no search");
+    assert.equal(await trash.getByRole("link", {name:"Old notice"}).count(), 0, "trashed titles are not links");
+    await page.getByRole("button", {name:"Restore Old notice as draft", exact:true}).click();
+    await page.getByRole("status").filter({hasText:"Article restored as an unpublished draft."}).waitFor();
+    await trash.getByText("Trash is empty.", {exact:true}).waitFor();
+    await page.getByRole("button", {name:"Open restored draft", exact:true}).click();
+    await page.getByRole("textbox", {name:"Title", exact:true}).waitFor();
+    assert.equal(new URL(page.url()).pathname, `/admin/articles/${id(24)}`);
+
+    // On a phone the edit row spans the screen and its fields stack.
+    await page.setViewportSize({width:390, height:844});
+    await page.goto(origin + "/admin/");
+    await row("Cover crops").waitFor();
+    await row("Cover crops").getByRole("button", {name:"Show more details"}).click();
+    await quick("Cover crops").click();
+    const title = await form.getByRole("textbox", {name:"Title", exact:true}).boundingBox();
+    const slug = await form.getByRole("textbox", {name:"Slug", exact:true}).boundingBox();
+    assert.ok(title.width > 250 && slug.y > title.y, "fields stack at phone width");
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+});

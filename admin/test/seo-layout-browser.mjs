@@ -53,7 +53,7 @@ test("SEO keeps phrase actions and real results together across widths and owns 
       const page=await context.newPage();page.setDefaultTimeout(5_000);
       page.on("pageerror",error=>errors.push(error.message));
       await page.goto(origin+"/admin/");
-      await page.getByRole("region",{name:"Articles",exact:true}).getByRole("button",{name:article.title,exact:true}).click();
+      await page.getByRole("region",{name:"Articles",exact:true}).getByRole("link",{name:article.title,exact:true}).click();
       await page.locator(".ps-article-seo").waitFor();
       await page.locator(".ps-focus-panel > summary").click();
       await page.locator(".ps-readability-panel > summary").click();
