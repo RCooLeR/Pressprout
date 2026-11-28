@@ -33,7 +33,7 @@ async function articleLibrary(page) {
 
 async function chooseArticle(page, title) {
   const library = await articleLibrary(page);
-  const article = library.getByRole("button", {name:typeof title === "string" ? new RegExp(title) : title});
+  const article = library.locator(".ps-row-title", {hasText:typeof title === "string" ? new RegExp(title) : title}).first();
   if (typeof title === "string" && !await article.isVisible()) {
     // The default cursor page need not contain a draft created later in the suite.
     await library.getByRole("searchbox").fill(title);
@@ -3614,7 +3614,7 @@ test("large list previews defer the rich editor and mount one editable surface",
       await field(page, "Username").fill("fixture");
       await field(page, "Password").fill("fixture");
       await button(page, "Sign in").click();
-      const articleResult = page.getByRole("button", {name:/Trail itinerary/});
+      const articleResult = page.getByRole("link", {name:"Trail itinerary", exact:true});
       await visible(articleResult);
       assert.deepEqual(editorRequests, []);
       await articleResult.click();
@@ -4850,7 +4850,7 @@ test("resource summary authoring retains opaque blocks and stable IDs", {timeout
       return route.fulfill({json:endpoints[url.pathname] ?? {items:[]}});
     });
     await page.goto(address);
-    const openArticle = () => page.getByRole("button", {name:/Summary host/}).click();
+    const openArticle = () => page.getByRole("link", {name:"Summary host", exact:true}).click();
     await openArticle();
     const blocks = page.locator(".ps-block");
     await visible(blocks.nth(2).getByText("Extension data is preserved. Use Edit JSON to inspect it.", {exact:true}));

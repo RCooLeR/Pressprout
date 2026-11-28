@@ -7,7 +7,7 @@ import {menuEntry, openMenuEntry} from "./desk-menu.mjs";
 
 // The desk shell: every screen has an address, the menu follows it, the leave guard protects
 // unsaved settings, and Trash (the first list on the admin patterns) restores in bulk and pages
-// through a cursor list.
+// through numbered pages.
 test("desk addresses open screens, keep history and guard unsaved settings", {timeout:60_000}, async () => {
   const {outputFiles} = await build({entryPoints:[fileURLToPath(new URL("../src/main.tsx", import.meta.url))],
     bundle:true, platform:"browser", format:"esm", write:false, jsx:"automatic"});
@@ -25,6 +25,7 @@ test("desk addresses open screens, keep history and guard unsaved settings", {ti
   try {
     const page = await browser.newPage({locale:"en-US", viewport:{width:1280, height:900}});
     page.setDefaultTimeout(5_000);
+    await page.addInitScript(() => localStorage.setItem("pressprout.desk.articles.per-page", "2"));
     page.on("pageerror", error => errors.push(error.message));
     await page.route(origin + "/**", async route => {
       const request = route.request();
@@ -39,9 +40,9 @@ test("desk addresses open screens, keep history and guard unsaved settings", {ti
         public_origin:"https://public.example"});
       if (path === "/api/v1/types") return reply({items:[type]});
       if (path.startsWith("/api/v1/types/")) return reply({version:1, definition:{...type, fields:[]}});
-      if (path === "/api/v1/content" && url.searchParams.get("state") === "trash") {
-        const after = url.searchParams.get("after");
-        return reply(after === "page-2" ? {items:trash.slice(2)} : {items:trash.slice(0, 2), ...(trash.length > 2 ? {next:"page-2"} : {})});
+      if (path === "/api/v1/content" && url.searchParams.get("status") === "trash") {
+        const number = Number(url.searchParams.get("page")), size = Number(url.searchParams.get("per_page"));
+        return reply({items:trash.slice((number - 1) * size, number * size), total:trash.length});
       }
       if (path === "/api/v1/content") return reply({items:[article]});
       const restore = /^\/api\/v1\/content\/([^/]+)\/trash$/.exec(path);
@@ -64,11 +65,12 @@ test("desk addresses open screens, keep history and guard unsaved settings", {ti
     await table.getByRole("row").filter({hasText:"Cover crops"}).waitFor();
     await page.evaluate(() => { window.deskLoaded = true; });
 
-    // The cursor list pages forward and back.
-    await page.getByRole("button", {name:"Next page", exact:true}).first().click();
+    // Numbered pages are links that keep the page in the address.
+    await page.getByRole("link", {name:"Next page", exact:true}).first().click();
     await table.getByRole("row").filter({hasText:"Old notice"}).waitFor();
-    assert.ok(requests.includes("GET /api/v1/content?state=trash&after=page-2"));
-    await page.getByRole("button", {name:"Previous page", exact:true}).first().click();
+    assert.ok(requests.includes("GET /api/v1/content?page=2&per_page=2&status=trash"));
+    assert.equal(new URL(page.url()).search, "?paged=2");
+    await page.getByRole("link", {name:"Previous page", exact:true}).first().click();
     await table.getByRole("row").filter({hasText:"Cover crops"}).waitFor();
 
     // Bulk restore sends one conditional request per selected article.
@@ -79,7 +81,7 @@ test("desk addresses open screens, keep history and guard unsaved settings", {ti
     await page.getByRole("status").filter({hasText:"2 articles restored as unpublished drafts."}).waitFor();
     assert.equal(requests.filter(line => line.startsWith("DELETE")).length, 2);
     await table.getByRole("row").filter({hasText:"Old notice"}).waitFor();
-    assert.equal(await page.getByRole("button", {name:"Next page", exact:true}).count(), 0);
+    assert.equal(await page.getByRole("link", {name:"Next page", exact:true}).count(), 0);
 
     // Menu links move without a page load; Back returns to the previous screen.
     await openMenuEntry(page, "Reading settings");

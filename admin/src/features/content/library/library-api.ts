@@ -1,0 +1,85 @@
+import {api} from "../../../api";
+import type {ArticleSummary} from "../../../api";
+import {filtersRequest, libraryRequest} from "./library-query";
+import type {LibraryQuery} from "./library-query";
+
+// The numbered article list (GET /api/v1/content?page=…) and its counts and filter choices
+// (GET /api/v1/content/filters). Fields beyond ArticleSummary are optional so the list still
+// renders the summaries an older server or a test double returns.
+
+export type LibraryState = "published" | "private" | "scheduled" | "draft";
+
+export interface LibraryTranslation {content_id: string; locale: string; title: string; state: LibraryState}
+export interface LibraryTerm {term_id: string; label: string}
+
+export interface LibraryItem extends ArticleSummary {
+  slug?: string;
+  owner_id?: string;
+  author?: string;
+  modified_at?: string;
+  published_at?: string;
+  scheduled_at?: string;
+  schedule_action?: "publish" | "replace" | "withdraw" | string;
+  categories?: LibraryTerm[];
+  translations?: LibraryTranslation[];
+}
+
+export interface LibraryPage {items: LibraryItem[]; total: number}
+
+export interface LibraryCounts {
+  all: number; mine: number; published: number; drafts: number; scheduled: number; private: number; trash?: number;
+}
+
+export interface LibraryFilters {
+  counts?: LibraryCounts;
+  authors: {user_id: string; username: string}[];
+  months: string[];
+  locales: string[];
+  categories: {term_id: string; labels: Record<string, string>}[];
+}
+
+export const noLibraryFilters: LibraryFilters = {authors: [], months: [], locales: [], categories: []};
+
+export async function loadLibraryPage(query: LibraryQuery, perPage: number, signal: AbortSignal): Promise<LibraryPage> {
+  const result = await api<{items?: LibraryItem[]; total?: number}>(`/content?${libraryRequest(query, perPage)}`, "GET", undefined, undefined, signal);
+  const items = result.items ?? [];
+  return {items, total: typeof result.total === "number" ? result.total : items.length};
+}
+
+/** Counts and choices are a convenience: without them the list still works, unfiltered by them. */
+export async function loadLibraryFilters(query: LibraryQuery, signal: AbortSignal): Promise<LibraryFilters> {
+  const search = filtersRequest(query);
+  const result = await api<Partial<LibraryFilters>>(`/content/filters${search ? `?${search}` : ""}`, "GET", undefined, undefined, signal);
+  const list = <T>(value: T[] | undefined) => Array.isArray(value) ? value : [];
+  const counts = result.counts && typeof result.counts.all === "number" ? result.counts : undefined;
+  return {counts, authors: list(result.authors), months: list(result.months), locales: list(result.locales),
+    categories: list(result.categories)};
+}
+
+/** Where the article stands: live, live behind a password, waiting for its schedule, or a draft. */
+export function libraryState(item: Pick<LibraryItem, "visibility" | "published_revision" | "scheduled_at">): LibraryState {
+  if (item.published_revision && item.visibility === "public") return "published";
+  if (item.published_revision && item.visibility === "private") return "private";
+  if (item.scheduled_at) return "scheduled";
+  return "draft";
+}
+
+/** The draft has revisions after the live one. */
+export function hasUnpublishedChanges(item: Pick<LibraryItem, "published_revision" | "draft_revision">): boolean {
+  return !!item.published_revision && item.draft_revision > item.published_revision;
+}
+
+/** The public address of a live article, when its path is local and the site origin is known. */
+export function publicArticleURL(item: Pick<LibraryItem, "visibility" | "published_revision" | "path">, origin: string | undefined): string | undefined {
+  if (!origin || !/^https?:\/\//i.test(origin) || item.visibility !== "public" || !item.published_revision ||
+    !item.path?.startsWith("/") || item.path.startsWith("//")) return undefined;
+  try { return new URL(item.path.split("/").map(encodeURIComponent).join("/"), origin).href; }
+  catch { return undefined; }
+}
+
+/** The path a first publication uses when the article has none: /locale/slug. */
+export function defaultArticlePath(item: Pick<LibraryItem, "locale" | "slug" | "path" | "content_id">): string {
+  if (item.path) return item.path;
+  const slug = (item.slug ?? "").trim() || item.content_id;
+  return `/${item.locale}/${slug}`;
+}

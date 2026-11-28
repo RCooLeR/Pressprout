@@ -2,199 +2,192 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {mkdir} from "node:fs/promises";
 import {join} from "node:path";
-import {fileURLToPath} from "node:url";
-import {build} from "esbuild";
-import {deskSassPlugin} from "../styles.mjs";
 import {chromium} from "playwright";
+import {andrii, article, buildDesk, growing, id, librarySession, libraryRoutes, soil} from "./content-library-fixture.mjs";
 
-test("article library sorts, combines server filters, paginates and retains readable mobile metadata", {timeout:60_000}, async () => {
-  const root=fileURLToPath(new URL("../",import.meta.url));
-  const [script,styles]=await Promise.all([
-    build({absWorkingDir:root,entryPoints:["src/main.tsx"],bundle:true,platform:"browser",format:"esm",write:false,jsx:"automatic"}),
-    build({absWorkingDir:root,entryPoints:["styles/desk.scss"],plugins:[deskSassPlugin()],bundle:true,write:false,external:["/admin/*"]}),
-  ]);
-  const origin="http://desk.localhost";
-  const id=number=>`50000000-0000-4000-8000-${String(number).padStart(12,"0")}`;
-  const types=[{type_id:id(1),key:"post",label:"Post"},{type_id:id(2),key:"page",label:"Page"}];
-  const article=(number,title,type,locale,visibility)=>({content_id:id(number),type_id:types[type].type_id,type_key:types[type].key,
-    title,locale,version:1,draft_revision:1,...(visibility ? {visibility,published_revision:1,path:`/${locale}/entry-${number}`} : {}),
-    slug:`entry-${number}`,schema_version:1,body:{format:"pressprout.blocks",version:1,blocks:[]},values:[]});
-  const articles=[
-    article(10,"Garden Zinnia",0,"en"),article(11,"Apple notes",1,"en","public"),
-    article(12,"Garden Aster",0,"uk","public"),article(13,"Garden Cedar",0,"en","private"),
-    article(14,"About studio",1,"uk","private"),
-  ];
-  articles[1].path="//outside.example/not-a-local-path";
-  articles[3].path="/en/"+"long-published-destination-".repeat(12);
-  const output=process.env.PRESSPROUT_ARTICLE_PLACEMENT_OUTPUT;
-  if (output) await mkdir(output,{recursive:true});
-  let failNextList=false;
-  const queries=[],errors=[];
-  const browser=await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+// The article list: status views with counts, sortable columns, server filters and search kept in
+// the address, numbered pages with the per-page screen option, hideable columns, language states,
+// safe live links, load errors, the phone layout, read-only access and the Polish pack.
+test("article list views, sorts, filters, pages and keeps readable rows at every width", {timeout:90_000}, async () => {
+  const desk = await buildDesk();
+  const origin = "http://desk.localhost";
+  const state = {requests:[], session:librarySession(), articles:[
+    article(10, "Garden Zinnia", {state:"draft", owner:andrii, day:4, categories:[soil]}),
+    article(11, "Apple notes", {type:1, state:"published", day:2, path:"//outside.example/not-a-local-path"}),
+    article(12, "Garden Aster", {locale:"uk", state:"published", day:6, group:13, categories:[growing]}),
+    article(13, "Garden Aster in English", {state:"draft", day:3, group:13, categories:[growing]}),
+    article(14, "About studio", {type:1, state:"private", owner:andrii, day:8}),
+    article(15, "Seed swap", {state:"scheduled", day:5}),
+  ]};
+  const output = process.env.PRESSPROUT_ARTICLE_PLACEMENT_OUTPUT;
+  if (output) await mkdir(output, {recursive:true});
+  const errors = [];
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
   try {
-    const page=await browser.newPage({locale:"en-US",viewport:{width:1440,height:1000}});
+    const page = await browser.newPage({locale:"en-US", viewport:{width:1440, height:1000}, timezoneId:"UTC"});
     page.setDefaultTimeout(5000);
-    page.on("pageerror",error=>errors.push(error.message));
-    await page.route(origin+"/**",async route=>{
-      const request=route.request(),url=new URL(request.url()),path=url.pathname;
-      const reply=json=>route.fulfill({json});
-      if (/^\/admin\/[^.]*$/.test(path)) return route.fulfill({contentType:"text/html",body:'<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/style.css"></head><body class="ps-admin"><div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script></body></html>'});
-      if (path==="/bundle.js") return route.fulfill({contentType:"application/javascript",body:script.outputFiles[0].text});
-      if (path==="/style.css") return route.fulfill({contentType:"text/css",body:styles.outputFiles[0].text});
-      if (path==="/api/v1/session") return reply({username:"author",role:"editor",can_edit:!page.url().includes("readonly"),can_publish:!page.url().includes("readonly"),can_operate:false,public_origin:"https://public.example"});
-      if (path==="/api/v1/types") return reply({items:types});
-      if (path.startsWith("/api/v1/types/")) return reply({version:1,definition:{...types.find(type=>path.endsWith(type.type_id)),fields:[]}});
-      if (path==="/api/v1/content") {
-        const query=Object.fromEntries(url.searchParams);queries.push(query);
-        if (failNextList) {failNextList=false;return route.fulfill({status:503,json:{title:"Temporarily unavailable."}});}
-        let rows=articles.filter(item=>(!query.type_key || item.type_key===query.type_key) && (!query.q || item.title.toLowerCase().includes(query.q.toLowerCase())));
-        if (query.after) assert.equal(query.after,`${query.type_key}:${query.q}:second`);
-        const paginated=!!query.type_key && !!query.q;
-        const more=paginated && !query.after && rows.length>2;
-        if (paginated) rows=query.after ? rows.slice(2) : rows.slice(0,2);
-        return reply({items:rows,...(more ? {next:`${query.type_key}:${query.q}:second`} : {})});
-      }
-      if (path.startsWith("/api/v1/content/") && articles.some(item=>path.endsWith(item.content_id))) return reply(articles.find(item=>path.endsWith(item.content_id)));
-      if (path.endsWith("/schedule")) return route.fulfill({status:404});
-      return reply({items:[],layouts:[]});
-    });
-    const library=page.locator(".ps-article-library");
-    const titles=()=>library.locator("tbody .ps-list-item strong").allTextContents();
-    const button=name=>library.getByRole("button",{name,exact:true});
-    async function waitList(expected) {
-      await page.waitForFunction(titles=>JSON.stringify(Array.from(document.querySelectorAll('.ps-article-library tbody .ps-list-item strong'),item=>item.textContent))===JSON.stringify(titles),expected);
-    }
-    await page.goto(origin+"/admin/");
-    await library.getByRole("button",{name:"Garden Aster",exact:true}).waitFor();
-    const publishedRow=library.getByRole("row").filter({has:page.getByRole("button",{name:"Garden Aster",exact:true})});
-    assert.equal(await publishedRow.getByRole("link",{name:/^View live/}).getAttribute("href"),"https://public.example/uk/entry-12");
-    assert.equal(await publishedRow.locator(".ps-library-path").innerText(),"/uk/entry-12");
-    assert.equal(await publishedRow.locator(".ps-library-path a").count(),0);
-    assert.equal(await library.getByText(articles[1].path,{exact:true}).count(),0,"nonlocal paths are omitted");
-    for (const name of ["Garden Zinnia","Garden Cedar","Apple notes"]) {
-      const item=library.getByRole("row").filter({has:page.getByRole("button",{name,exact:true})});
-      assert.equal(await item.getByRole("link",{name:/^View live/}).count(),0,"private, unpublished and nonlocal paths have no live View action");
-    }
-    await button("Title").click();
-    assert.equal(await library.getByRole("columnheader",{name:"Title",exact:true}).getAttribute("aria-sort"),"ascending");
-    assert.deepEqual(await titles(),["About studio","Apple notes","Garden Aster","Garden Cedar","Garden Zinnia"]);
-    await button("Title").click();
-    assert.deepEqual(await titles(),["Garden Zinnia","Garden Cedar","Garden Aster","Apple notes","About studio"]);
-    await button("Status").click();
-    assert.deepEqual(await library.locator("tbody .ps-article-status").allTextContents(),["Draft","Private","Private","Published","Published"]);
-    await button("Status").click();
-    assert.equal(await library.getByRole("columnheader",{name:"Status",exact:true}).getAttribute("aria-sort"),"descending");
-    assert.deepEqual(await library.locator("tbody .ps-article-status").allTextContents(),["Published","Published","Private","Private","Draft"]);
+    page.on("pageerror", error => errors.push(error.message));
+    await page.route(origin + "/**", libraryRoutes(desk, state));
+    const library = page.locator(".ps-article-library");
+    const table = library.getByRole("table", {name:"Articles", exact:true});
+    const titles = () => table.locator("tbody .ps-row-title").allTextContents();
+    const lists = () => state.requests.filter(line => line.startsWith("GET /api/v1/content?"));
+    const waitTitles = expected => page.waitForFunction(names => JSON.stringify(Array.from(
+      document.querySelectorAll(".ps-article-library tbody .ps-row-title"), link => link.textContent)) === JSON.stringify(names), expected);
+    const row = title => table.getByRole("row").filter({has:page.getByRole("link", {name:title, exact:true})});
 
-    await library.getByRole("button",{name:"Garden Aster",exact:true}).click();
-    await page.getByRole("textbox",{name:"Title",exact:true}).waitFor();
-    assert.equal(await page.getByRole("textbox",{name:"Title",exact:true}).inputValue(),"Garden Aster");
-    await page.getByRole("button",{name:/All articles$/}).click();
-    await library.getByRole("combobox",{name:"Content type",exact:true}).selectOption("post");
-    await waitList(["Garden Zinnia","Garden Aster","Garden Cedar"]);
-    assert.deepEqual(queries.at(-1),{type_key:"post"});
-    await library.getByRole("searchbox",{name:"Search articles",exact:true}).fill("Garden");
-    await button("Search").click();
-    await waitList(["Garden Zinnia","Garden Aster"]);
-    assert.deepEqual(queries.at(-1),{q:"Garden",type_key:"post"});
-    await button("Load more").click();
-    await waitList(["Garden Zinnia","Garden Aster","Garden Cedar"]);
-    assert.deepEqual(queries.at(-1),{q:"Garden",type_key:"post",after:"post:Garden:second"});
-    const refreshCount=queries.length;
-    await button("Refresh articles").click();
-    await waitList(["Garden Zinnia","Garden Aster"]);
-    assert.equal(queries.length,refreshCount+1);
-    assert.deepEqual(queries.at(-1),{q:"Garden",type_key:"post"},"refresh preserves the server search and type filter");
-    if (output) await page.screenshot({path:join(output,"en-filtered-1440.png"),fullPage:true});
-    await button("Clear search").click();
-    await page.waitForFunction(()=>document.querySelector('.ps-article-library input[type="search"]').value==="");
-    await library.getByRole("status").filter({hasText:"3"}).waitFor();
-    assert.deepEqual(queries.at(-1),{type_key:"post"});
-    await library.getByRole("combobox",{name:"Content type",exact:true}).selectOption("");
-    await waitList(articles.map(item=>item.title));
-    assert.deepEqual(queries.at(-1),{});
+    await page.goto(origin + "/admin/");
+    await waitTitles(["Seed swap", "About studio", "Garden Aster", "Garden Zinnia", "Garden Aster in English", "Apple notes"]);
+    assert.equal(lists().at(-1), "GET /api/v1/content?page=1&per_page=20");
+    const views = library.getByRole("list", {name:"Filter articles by status", exact:true});
+    assert.deepEqual(await views.getByRole("listitem").allInnerTexts(),
+      ["All (6)", "Mine (4)", "Published (2)", "Drafts (2)", "Scheduled (1)", "Private (1)"]);
+    assert.equal(await views.getByRole("link", {name:"All (6)"}).getAttribute("aria-current"), "page");
+    assert.equal(await library.getByRole("status").filter({hasText:"Showing 6 articles"}).count(), 1);
 
-    await library.getByRole("searchbox",{name:"Search articles",exact:true}).fill("no-matching-title");
-    await button("Search").click();
-    await library.getByRole("status").filter({hasText:"No matching articles."}).waitFor();
-    await page.setViewportSize({width:360,height:844});
-    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
-    if (output) await page.screenshot({path:join(output,"en-empty-search-360.png"),fullPage:true});
-    await button("Clear search").click();await waitList(articles.map(item=>item.title));
-    failNextList=true;
-    await button("Refresh articles").click();
+    // Rows: state after the title, author, categories in the row's language, every edition's state, the date.
+    const aster = row("Garden Aster");
+    assert.equal(await aster.locator(".ps-row-title-text").getAttribute("lang"), "uk");
+    assert.equal(await aster.locator(".rc-column-author").innerText(), "marta");
+    assert.equal(await aster.locator(".rc-column-categories").innerText(), "Вирощування");
+    assert.equal(await aster.locator(".rc-column-categories a").getAttribute("href"), `/admin/articles?category=${growing}`);
+    assert.deepEqual((await aster.locator(".ps-locale-chip").allInnerTexts()).map(text => text.replace(/\s+/g, " ")), ["uk", "en draft"]);
+    assert.equal(await aster.getByRole("link", {name:"en draft"}).getAttribute("href"), `/admin/articles/${id(13)}`);
+    assert.equal(await row("Garden Zinnia").locator(".rc-column-title").innerText().then(text => text.includes("— Draft")), true);
+    assert.equal(await row("Garden Zinnia").locator(".ps-locale-chip.is-missing").textContent(), "No uk translationuk");
+    assert.equal((await row("Seed swap").locator(".rc-column-date").innerText()).replace(/\s+/g, " "), "Scheduled for Dec 5, 2026, 8:00 AM");
+    assert.equal((await aster.locator(".rc-column-date").innerText()).replace(/\s+/g, " "), "Published on Nov 6, 2026, 9:30 AM");
+    const view = aster.getByRole("link", {name:"View “Garden Aster” on the site", exact:true});
+    assert.equal(await view.getAttribute("href"), "https://public.example/uk/entry-12");
+    assert.equal(await view.getAttribute("target"), "_blank");
+    assert.equal(await row("Apple notes").getByRole("link", {name:/on the site/}).count(), 0, "nonlocal paths get no live link");
+    assert.equal(await row("About studio").getByRole("link", {name:/on the site/}).count(), 0, "private articles get no live link");
+
+    // Sorting links keep the order in the address and the server sorts.
+    await table.getByRole("link", {name:"Title", exact:true}).click();
+    await waitTitles(["About studio", "Apple notes", "Garden Aster", "Garden Aster in English", "Garden Zinnia", "Seed swap"]);
+    assert.equal(new URL(page.url()).search, "?orderby=title&order=asc");
+    assert.equal(await table.getByRole("columnheader", {name:"Title", exact:true}).getAttribute("aria-sort"), "ascending");
+    await table.getByRole("link", {name:"Title", exact:true}).click();
+    await waitTitles(["Seed swap", "Garden Zinnia", "Garden Aster in English", "Garden Aster", "Apple notes", "About studio"]);
+    assert.equal(lists().at(-1), "GET /api/v1/content?page=1&per_page=20&orderby=title&order=desc");
+
+    // A status view, then filters applied together with Filter.
+    await views.getByRole("link", {name:"Drafts (2)"}).click();
+    await waitTitles(["Garden Zinnia", "Garden Aster in English"]);
+    assert.equal(new URL(page.url()).search, "?status=drafts");
+    await views.getByRole("link", {name:"All (6)"}).click();
+    await waitTitles(["Seed swap", "About studio", "Garden Aster", "Garden Zinnia", "Garden Aster in English", "Apple notes"]);
+    const filters = library.getByRole("group", {name:"Filter articles", exact:true});
+    await filters.getByRole("combobox", {name:"Filter by type", exact:true}).selectOption("post");
+    await filters.getByRole("combobox", {name:"Filter by category", exact:true}).selectOption({label:"Growing"});
+    assert.equal(lists().length, 5, "choosing filters waits for Filter");
+    await filters.getByRole("button", {name:"Filter", exact:true}).click();
+    await waitTitles(["Garden Aster", "Garden Aster in English"]);
+    assert.equal(lists().at(-1), `GET /api/v1/content?page=1&per_page=20&type_key=post&category=${growing}`);
+    await filters.getByRole("combobox", {name:"Filter by date", exact:true}).selectOption({label:"November 2026"});
+    await filters.getByRole("combobox", {name:"Filter by author", exact:true}).selectOption({label:"marta"});
+    await filters.getByRole("combobox", {name:"Filter by language", exact:true}).selectOption("en");
+    await filters.getByRole("button", {name:"Filter", exact:true}).click();
+    await waitTitles(["Garden Aster in English"]);
+    assert.match(lists().at(-1), /&locale=en&category=.*&author=.*&month=2026-11$/);
+
+    // Search keeps the other filters and says what it searched for.
+    await page.goto(origin + "/admin/articles?type=post");
+    await library.getByRole("searchbox", {name:"Search articles", exact:true}).fill("garden");
+    await library.getByRole("button", {name:"Search", exact:true}).click();
+    await waitTitles(["Garden Aster", "Garden Zinnia", "Garden Aster in English"]);
+    assert.equal(lists().at(-1), "GET /api/v1/content?page=1&per_page=20&type_key=post&q=garden");
+    await library.getByText("Search results for “garden”").waitFor();
+    await library.getByRole("searchbox", {name:"Search articles", exact:true}).fill("no-such-title");
+    await library.getByRole("button", {name:"Search", exact:true}).click();
+    await table.getByText("No articles found.", {exact:true}).waitFor();
+    await library.getByRole("link", {name:"Clear filters", exact:true}).click();
+    await waitTitles(["Seed swap", "About studio", "Garden Aster", "Garden Zinnia", "Garden Aster in English", "Apple notes"]);
+    assert.equal(new URL(page.url()).search, "");
+
+    // Screen options: two per page gives numbered pages; hidden columns stay hidden after a reload.
+    await library.getByRole("button", {name:"Screen options", exact:true}).click();
+    await library.getByRole("spinbutton", {name:"Number of items per page", exact:true}).fill("2");
+    await library.getByRole("form", {name:"Screen options"}).getByRole("button", {name:"Apply", exact:true}).click();
+    await waitTitles(["Seed swap", "About studio"]);
+    assert.equal(lists().at(-1), "GET /api/v1/content?page=1&per_page=2");
+    await library.locator(".rc-tablenav-top").getByText("6 items", {exact:true}).waitFor();
+    await library.locator(".rc-tablenav-top").getByRole("link", {name:"Next page", exact:true}).click();
+    await waitTitles(["Garden Aster", "Garden Zinnia"]);
+    assert.equal(new URL(page.url()).search, "?paged=2");
+    assert.equal(await library.locator(".rc-tablenav-top .rc-pagination-current").innerText(), "2 of 3");
+    await library.getByRole("checkbox", {name:"Author", exact:true}).uncheck();
+    assert.equal(await table.getByRole("columnheader", {name:"Author", exact:true}).count(), 0);
+    await page.reload();
+    await waitTitles(["Garden Aster", "Garden Zinnia"]);
+    assert.equal(await table.getByRole("columnheader", {name:"Author", exact:true}).count(), 0);
+    await library.getByRole("button", {name:"Screen options", exact:true}).click();
+    await library.getByRole("checkbox", {name:"Author", exact:true}).check();
+    await library.getByRole("spinbutton", {name:"Number of items per page", exact:true}).fill("20");
+    await library.getByRole("form", {name:"Screen options"}).getByRole("button", {name:"Apply", exact:true}).click();
+    await page.waitForURL(url => url.search === "");
+    await waitTitles(["Seed swap", "About studio", "Garden Aster", "Garden Zinnia", "Garden Aster in English", "Apple notes"]);
+    await library.getByRole("button", {name:"Screen options", exact:true}).click();
+
+    // Opening an article and returning with "All articles" keeps the list without reading it again.
+    await row("Garden Aster").getByRole("link", {name:"Garden Aster", exact:true}).click();
+    await page.getByRole("textbox", {name:"Title", exact:true}).waitFor();
+    assert.equal(await page.getByRole("textbox", {name:"Title", exact:true}).inputValue(), "Garden Aster");
+    const before = lists().length;
+    await page.getByRole("button", {name:"All articles", exact:true}).click();
+    await table.waitFor();
+    assert.equal(lists().length, before);
+    assert.equal(await table.locator('a[aria-current="true"]').innerText(), "Garden Aster");
+    await library.getByRole("button", {name:"Return to editor", exact:true}).waitFor();
+
+    // A failed read keeps the address and offers Retry.
+    state.failNext = true;
+    await page.goto(origin + "/admin/articles?status=published");
     await library.getByRole("alert").filter({hasText:"Temporarily unavailable."}).waitFor();
-    await page.setViewportSize({width:1440,height:1000});
-    // The pointer rests where the phone layout's button was, now over the menu; move it away so no
-    // flyout covers the library.
+    await library.getByRole("button", {name:"Retry", exact:true}).click();
+    await waitTitles(["Garden Aster", "Apple notes"]);
+    if (output) await page.screenshot({path:join(output, "list-1440.png"), fullPage:true});
+
+    // Every width keeps the page inside the viewport; phones show titles with a details button.
+    await page.goto(origin + "/admin/");
+    await waitTitles(["Seed swap", "About studio", "Garden Aster", "Garden Zinnia", "Garden Aster in English", "Apple notes"]);
+    for (const width of [2400, 1440, 880, 390]) {
+      await page.setViewportSize({width, height:1000});
+      await page.mouse.move(1, 1);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `no page scroll at ${width}`);
+      const heading = await library.getByRole("heading", {name:"Articles", exact:true}).boundingBox();
+      const create = await library.getByRole("button", {name:"New article", exact:true}).boundingBox();
+      if (width >= 880) assert.ok(create.x >= heading.x + heading.width && create.x - heading.x - heading.width <= 24, "Add new sits beside the title");
+      if (output) await page.screenshot({path:join(output, `list-${width}.png`), fullPage:true});
+    }
+    assert.equal(await aster.locator(".rc-column-author").isVisible(), false);
+    await aster.getByRole("button", {name:"Show more details", exact:true}).click();
+    assert.equal(await aster.locator(".rc-column-author").isVisible(), true);
+    const box = await aster.getByRole("link", {name:"Garden Aster", exact:true}).boundingBox();
+    assert.ok(box.x >= 0 && box.x + box.width <= 390);
+
+    // Polish: views and headings come from the list's catalogs.
+    await page.setViewportSize({width:1440, height:1000});
     await page.mouse.move(1, 1);
-    if (output) await page.screenshot({path:join(output,"en-load-error-1440.png"),fullPage:true});
-    await button("Retry").click();await waitList(articles.map(item=>item.title));
-    for (const width of [2400,1440,768,360]) {
-      await page.setViewportSize({width,height:1000});
-      const header=library.locator(".ps-page-heading");
-      const heading=await header.getByRole("heading",{name:"Articles",exact:true}).boundingBox();
-      const create=await button("New article").boundingBox();
-      if (width>=768) assert.ok(create.x>=heading.x+heading.width && create.x-heading.x-heading.width<=24,"creation stays beside the screen title");
-      if (width>=1440) {
-        const search=await library.locator(".ps-library-search").boundingBox();
-        const filter=await library.getByRole("combobox",{name:"Content type",exact:true}).boundingBox();
-        const frame=await library.boundingBox();
-        assert.ok(Math.abs(search.y+search.height-filter.y-filter.height)<3,"search and type controls align on the same toolbar baseline");
-        assert.ok(search.x>filter.x+filter.width,"search belongs at the right, supported type filtering at the left");
-        assert.ok(Math.abs(search.x+search.width-frame.x-frame.width)<2);
-        if (width===2400) assert.ok(frame.width>2000,"the library uses the large screen workspace");
-      }
-      assert.ok((await library.locator(".ps-library-toolbar").boundingBox()).height<220,"the toolbar must not contain a large empty form column");
-      const longPath=library.getByText(articles[3].path,{exact:true});
-      assert.equal(await longPath.isVisible(),true,"published paths remain visible beside row actions");
-      const pathBox=await longPath.boundingBox();
-      assert.ok(pathBox.x>=0 && pathBox.x+pathBox.width<=width,"long local paths wrap within the workspace");
-      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
-      if (output) await page.screenshot({path:join(output,`en-${width}.png`),fullPage:true});
-    }
-    await publishedRow.getByRole("button",{name:"Edit",exact:true}).click();
-    assert.equal(await page.getByRole("textbox",{name:"Title",exact:true}).inputValue(),"Garden Aster");
-    await page.getByRole("button",{name:"All articles",exact:true}).click();
-    await page.setViewportSize({width:390,height:844});
-    const row=library.getByRole("row").filter({has:page.getByRole("button",{name:"Garden Aster",exact:true})});
-    await row.locator(".ps-mobile-meta").waitFor({state:"visible"});
-    assert.equal(await row.locator(".ps-mobile-meta").innerText(),"Post · uk");
-    assert.equal(await row.locator(".ps-article-status").innerText(),"Published");
-    assert.equal(await row.locator(".ps-library-type").isVisible(),false);
-    assert.equal(await row.locator(".ps-library-locale").isVisible(),false);
-    for (const locator of [row.getByRole("button",{name:"Garden Aster",exact:true}),row.locator(".ps-mobile-meta"),row.locator(".ps-article-status")]) {
-      const box=await locator.boundingBox();
-      assert.ok(box && box.x>=0 && box.x+box.width<=390,"mobile title, metadata and status remain inside the viewport");
-    }
-    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,"mobile library must not force horizontal page scrolling");
-    await page.setViewportSize({width:360,height:820});
-    await page.locator(".ps-account .ps-desk-language select").selectOption("uk");
-    await page.waitForFunction(() => document.documentElement.lang === "uk");
-    const badge = page.getByRole("row").filter({has:page.getByRole("button",{name:"Garden Aster",exact:true})}).locator(".ps-article-status");
-    assert.equal(await badge.innerText(),"Опубліковано");
-    assert.ok(await badge.evaluate(element => {
-      const box = element.getBoundingClientRect();
-      const cell = element.closest("td").getBoundingClientRect();
-      return box.right <= cell.right && box.width >= element.scrollWidth - 1;
-    }),"the localized status fits inside its table cell");
-    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
-    for (const width of [360,768,1440,2400]) {
-      await page.setViewportSize({width,height:1000});
-      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
-      await library.getByRole("button",{name:"Оновити статті",exact:true}).waitFor();
-      if (output) await page.screenshot({path:join(output,`uk-${width}.png`),fullPage:true});
-    }
-    await page.locator(".ps-account .ps-desk-language select").selectOption("en");
-    await library.locator(".ps-library-views").getByRole("button",{name:"Trash",exact:true}).click();
-    await page.getByRole("heading",{name:"Trash",exact:true}).waitFor();
-    assert.equal(queries.at(-1).state,"trash");
-    await page.goto(origin+"/admin/?readonly");
-    await page.getByRole("region",{name:"Articles",exact:true}).getByRole("button",{name:"Garden Aster",exact:true}).waitFor();
-    assert.equal(await button("New article").count(),0);
-    assert.equal(await library.locator(".ps-library-views").getByRole("button",{name:"Trash",exact:true}).count(),0);
-    await publishedRow.getByRole("button",{name:"View draft",exact:true}).click();
-    assert.equal(await page.getByRole("textbox",{name:"Title",exact:true}).isDisabled(),true);
-    assert.deepEqual(errors,[]);
-  } finally {await browser.close();}
+    await page.getByRole("combobox", {name:"Interface language", exact:true}).selectOption("pl");
+    await library.getByRole("heading", {name:"Artykuły", exact:true}).waitFor();
+    await library.getByRole("link", {name:"Wszystkie (6)"}).waitFor();
+    await library.getByRole("table", {name:"Artykuły", exact:true}).getByRole("columnheader", {name:"Tytuł"}).waitFor();
+    await page.getByRole("combobox", {name:"Język interfejsu", exact:true}).selectOption("en");
+
+    // Without edit or publication rights: no creation, no checkboxes, no quick edit or Trash.
+    state.session = librarySession({can_edit:false, can_publish:false});
+    await page.goto(origin + "/admin/");
+    await waitTitles(["Seed swap", "About studio", "Garden Aster", "Garden Zinnia", "Garden Aster in English", "Apple notes"]);
+    assert.equal(await library.getByRole("button", {name:"New article"}).count(), 0);
+    assert.equal(await table.getByRole("checkbox").count(), 0);
+    assert.equal(await views.getByRole("link", {name:/^Trash/}).count(), 0);
+    assert.equal(await aster.getByRole("button", {name:/Quick edit/}).count(), 0);
+    await aster.getByRole("link", {name:"View draft", exact:true}).click();
+    assert.equal(await page.getByRole("textbox", {name:"Title", exact:true}).isDisabled(), true);
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
 });

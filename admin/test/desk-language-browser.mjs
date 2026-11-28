@@ -74,9 +74,7 @@ test("the publishing desk switches interface language without changing the curre
             if (searchParams.has("q")) { holdSearch(); await searchReady; }
             return route.fulfill({json:{items:[article]}});
           }
-          const after = searchParams.get("after");
-          return route.fulfill({json:after === "second" ? {items:articles.slice(2)} :
-            after === "first" ? {items:articles.slice(1, 2), next:"second"} : {items:articles.slice(0, 1), next:"first"}});
+          return route.fulfill({json:{items:articles, total:articles.length}});
         }
         const candidate = articles.find(item => path === `${contentPath}/${item.content_id}`);
         if (candidate && (!limited || candidate === article)) {
@@ -134,7 +132,7 @@ test("the publishing desk switches interface language without changing the curre
     assert.equal(await field(translator, "Search articles").inputValue(), "Новини");
     releaseSearch();
     await status(translator, "Showing 1 article").waitFor();
-    assert.equal(await translator.locator(".ps-article-library button[aria-current]").count(), 1);
+    assert.equal(await translator.locator(".ps-article-library .ps-row-title[aria-current]").count(), 1);
     await button(translator, "Return to editor").click();
     assert.equal(await field(translator, "Title").inputValue(), "Оновлені новини");
     assert.equal(await field(translator, "Title").getAttribute("lang"), "uk");
@@ -144,8 +142,8 @@ test("the publishing desk switches interface language without changing the curre
     assert.equal(await excerpt.inputValue(), excerptText);
     const received = requests.filter(({role, path}) => role === "translator" &&
       [contentPath, articlePath, "/api/v1/session", "/api/v1/types"].includes(path)).map(({path, query}) => `${path}?${query}`);
-    const expected = ["/api/v1/session?", "/api/v1/types?limit=100", `${contentPath}?`, `${articlePath}?`,
-      `${contentPath}?${new URLSearchParams({q:"Новини"})}`];
+    const expected = ["/api/v1/session?", "/api/v1/types?limit=100", `${contentPath}?page=1&per_page=20`, `${articlePath}?`,
+      `${contentPath}?${new URLSearchParams({page:"1", per_page:"20", q:"Новини"})}`];
     assert.deepEqual(received.sort(), expected.sort());
     await button(translator, "Save draft").click();
     await translator.getByText("Draft saved.", {exact:true}).waitFor();
@@ -179,16 +177,11 @@ test("the publishing desk switches interface language without changing the curre
     await status(translator, "Показано 1 статтю").waitFor();
 
     const publisher = await openDesk("publisher", "fr-FR", {width:320, height:860});
-    await status(publisher, "Showing 1 article").waitFor();
+    await status(publisher, "Showing 5 articles").waitFor();
     assert.equal(await language(publisher), "en");
     await selectLanguage(publisher, "Interface language").selectOption("uk");
-    await status(publisher, "Показано 1 статтю").waitFor();
-    assert.equal(await publisher.locator(".ps-topbar").evaluate(header => header.scrollWidth <= header.clientWidth + 1), true);
-    await button(publisher, "Завантажити ще").click();
-    await status(publisher, "Показано 2 статті").waitFor();
-    await button(publisher, "Завантажити ще").click();
     await status(publisher, "Показано 5 статей").waitFor();
-    assert.equal(await button(publisher, "Завантажити ще").count(), 0);
+    assert.equal(await publisher.locator(".ps-topbar").evaluate(header => header.scrollWidth <= header.clientWidth + 1), true);
     await publisher.locator(".ps-article-library").getByText("Fourth edition", {exact:true}).click();
     const legacyJSON = field(publisher, "Текст статті у форматі JSON");
     assert.deepEqual(JSON.parse(await legacyJSON.inputValue()), legacyBody);
