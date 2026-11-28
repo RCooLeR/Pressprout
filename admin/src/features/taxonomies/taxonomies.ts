@@ -32,9 +32,12 @@ export function termEditHref(taxonomy: TaxonomyDescriptor, termID: string, local
   return deskHref(`${taxonomy.path}/${encodeURIComponent(termID)}`, {locale});
 }
 
-/** The article list filtered by a term, where a term's count leads. */
-export function termArticlesHref(termID: string, locale: string) {
-  return deskHref("articles", {term: termID, locale});
+/**
+ * The article list filtered by a term in its language (the Content lists addresses: category takes
+ * any term id). A term's count leads to its published articles; an in-use refusal to all of them.
+ */
+export function termArticlesHref(termID: string, locale: string, options: {published?: boolean} = {}) {
+  return deskHref("articles", {category: termID, lang: locale, status: options.published ? "published" : undefined});
 }
 
 /** The public archive path of a localization. */

@@ -133,7 +133,7 @@ test("categories: add with parent and translation, search, sort, pages, quick ed
     assert.equal(await table.getByRole("link", {name:"Edit the Українська translation: Вирощування", exact:true}).getAttribute("href"),
       `/admin/taxonomies/category/${id(1)}?locale=uk`);
     assert.equal(await table.getByRole("link", {name:"Published articles with Growing: 12", exact:true}).getAttribute("href"),
-      `/admin/articles?term=${id(1)}&locale=en`);
+      `/admin/articles?category=${id(1)}&lang=en&status=published`);
 
     // Add: parent, description and the Ukrainian name in one form.
     const form = page.getByRole("region", {name:"Add new category", exact:true});
@@ -199,7 +199,7 @@ test("categories: add with parent and translation, search, sort, pages, quick ed
     await page.getByRole("status").filter({hasText:"Terms deleted: 1."}).waitFor();
     const inUse = page.getByRole("alert").filter({hasText:"“Notices” is still used in this language (articles: 2, menus: 0)."});
     await inUse.waitFor();
-    assert.equal(await inUse.getByRole("link", {name:"Show these articles", exact:true}).getAttribute("href"), `/admin/articles?term=${id(4)}&locale=en`);
+    assert.equal(await inUse.getByRole("link", {name:"Show these articles", exact:true}).getAttribute("href"), `/admin/articles?category=${id(4)}&lang=en`);
     assert.deepEqual(writes.filter(write => write.method === "DELETE").map(write => write.query), ["?locale=en", "?locale=en"]);
     await page.getByRole("link", {name:"Edit Compost", exact:true}).waitFor({state:"detached"});
 

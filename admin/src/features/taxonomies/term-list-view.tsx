@@ -130,7 +130,7 @@ export function TermListView({taxonomy, locale, siteLocales, library, location, 
       })}
     </span>}] : []),
     {key: "count", header: t("Count"), sortable: true, className: "ps-term-count", render: ({term}) => term.count
-      ? <a href={termArticlesHref(term.term_id, locale)} aria-label={t("Published articles with {name}: {count}", {name: term.label, count: term.count})}>{term.count}</a>
+      ? <a href={termArticlesHref(term.term_id, locale, {published: true})} aria-label={t("Published articles with {name}: {count}", {name: term.label, count: term.count})}>{term.count}</a>
       : <span className="ps-term-none">0</span>},
   ];
   const actions = ({term}: TermRow<Term>): RowAction[] => quick === term.term_id ? [] : [

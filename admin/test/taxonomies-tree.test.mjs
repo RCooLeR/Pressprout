@@ -69,7 +69,8 @@ test("addresses keep the taxonomy, term and language", () => {
   assert.equal(tree.termListHref(category, {locale:"uk", s:"", paged:undefined}), "/admin/taxonomies/category?locale=uk");
   assert.equal(tree.termEditHref(category, "00000000-0000-4000-8000-000000000001", "en"),
     "/admin/taxonomies/category/00000000-0000-4000-8000-000000000001?locale=en");
-  assert.equal(tree.termArticlesHref("t", "uk"), "/admin/articles?term=t&locale=uk");
+  assert.equal(tree.termArticlesHref("t", "uk"), "/admin/articles?category=t&lang=uk");
+  assert.equal(tree.termArticlesHref("t", "uk", {published:true}), "/admin/articles?category=t&lang=uk&status=published");
   assert.equal(tree.archivePath("uk", "category", "кава"), "/_pressprout/terms/uk/category/%D0%BA%D0%B0%D0%B2%D0%B0");
   assert.equal(tree.canonicalLocale("EN-us"), "en-US");
   assert.equal(tree.canonicalLocale("not a locale"), undefined);
