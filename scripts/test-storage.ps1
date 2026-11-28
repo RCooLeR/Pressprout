@@ -533,6 +533,7 @@ try {
                     Invoke-ManagedDatabaseContract httpapi.test TestExternalEditorialHTTPContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestExternalEditorialArtworkHTTPContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestEditorialSEODraftHTTPContract -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestSiteSEOHTTPContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestArticleSEOFocusHTTPContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestReadingSettingsHTTPContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestReadingSiteProfileHTTPContract -Required
@@ -552,6 +553,7 @@ try {
                     Invoke-ManagedDatabaseContract app.test TestArticlePasswordPublicContract -Required
                     Invoke-ManagedDatabaseContract app.test TestImageSitemapPublicationContract
                     Invoke-ManagedDatabaseContract app.test TestPublicBreadcrumbs
+                    Invoke-ManagedDatabaseContract app.test TestPublicSiteSEOContract
                     Invoke-ManagedDatabaseContract app.test TestSelfAccountExportHTTPContract
                     Invoke-ManagedDatabaseContract storage.test TestPasswordRecoveryContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestPasswordRecoveryRestoreContract -Required

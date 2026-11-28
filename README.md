@@ -1072,9 +1072,15 @@ Expand **SEO readability** to review the working article in its own language. Th
 
 Choose **Save focus phrases** to share the ordered list with editors who can read that article. Each translation keeps its own list. Article text and search metadata follow the usual **Save draft** and publication steps. [Editor behavior](docs/publishing.md#routes-seo-and-cache-correctness)
 
+### Set the site's SEO defaults
+
+The desk's **SEO** section (`/admin/seo/dashboard`) opens on a dashboard that counts the drafts you can edit: those without their own search description or focus phrases, hidden from search engines, or published with unpublished changes, and their open quality findings. For site-wide operators it also checks the site's defaults and links to **Redirects** and the **404 report** under Tools and to the public sitemaps.
+
+Operators edit the defaults in **SEO settings** (`/admin/seo/settings`), one form on four tabs: **General** (the title pattern, such as `{title} | Library`, and the search description of articles without their own), **Titles & Meta** (a title pattern and description per content type, falling back to General), **Social** (Open Graph and X title and description, a default image, the X account for `twitter:site`) and **Schema** (the organization named as publisher in structured data, its logo and its profiles on other sites as `sameAs`). **Save changes** saves every tab together. Public pages use the change at once on every server. A default image or logo must be an image version whose public rendition is turned on in the media library; public pages link it under `/_media/site/`. The same versioned settings are `pressprout seo show --site-id "$SITE_ID"` and `pressprout seo set --site-id "$SITE_ID" --expected-version 3 --file seo.json`, where the file holds the complete settings object; the API is `GET` and `PUT /api/v1/site/seo`. [SEO settings API](internal/httpapi/openapi.json)
+
 ### Edit SEO across drafts
 
-Open **SEO drafts** in the publishing desk. Use **Content type** and **Locale** to narrow the list to the articles you want to work on. Editors see the drafts their account can read and edit. **Load more drafts** adds another page to the workspace.
+Open **SEO** › **SEO drafts** in the publishing desk (the earlier address `/admin/seo` still opens it). Use **Content type** and **Locale** to narrow the list to the articles you want to work on. Editors see the drafts their account can read and edit. **Load more drafts** adds another page to the workspace.
 
 Edit each article's **Search title** or **Search description** directly. Expand **Social metadata and crawler directives** to edit its Open Graph or Twitter title and description, or set `noindex` and `nofollow`. Empty text restores the published site's normal fallback for that field. Older bodies without editable native metadata appear read-only.
 

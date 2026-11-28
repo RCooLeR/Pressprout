@@ -441,10 +441,14 @@ func (h *publicHandler) renderPage(ctx context.Context, page storage.PublicPage,
 		featuredURL = link.String()
 	}
 	metadata := seo.Page{
-		FeaturedImageURL: featuredURL,
-		Title:            page.Title, Locale: page.Locale, Canonical: canonical, PublishedAt: page.PublishedAt,
+		FeaturedImageURL: featuredURL, TypeKey: page.TypeKey,
+		Title: page.Title, Locale: page.Locale, Canonical: canonical, PublishedAt: page.PublishedAt,
 		SiteTitle: page.SiteTitle, SiteURL: siteURL(h.origin),
 		UpdatedAt: page.UpdatedAt, Alternates: alternates, Override: override, Settings: page.SEOSettings,
+	}
+	if !h.omitArticleImages {
+		// Like featured images, SEO images need this node's private file store.
+		metadata.SocialImageURL, metadata.OrganizationLogoURL = seo.SiteImageURLs(h.origin, page.SEOSettings)
 	}
 	var breadcrumbs []seo.Breadcrumb
 	if h.collections != nil {
