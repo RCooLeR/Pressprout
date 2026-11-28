@@ -1323,7 +1323,15 @@ pressprout mail list --site-id "$PRESSPROUT_SITE_ID" --state unknown --limit 50
 pressprout mail status --site-id "$PRESSPROUT_SITE_ID" --mail-id "$MAIL_ID"
 ```
 
-In **Mail**, a site operator can filter by delivery state, inspect the relay and outcome of each attempt, and reconcile a message with unknown acceptance. Consult the relay's records first. Recording acceptance or failure closes the intent. An acknowledged resend starts a new retry cycle on the primary connection and keeps the original Message-ID. Each decision records the attempt, time and operator. CLI decisions are identified as local operator actions. [SMTP routing and recovery](docs/platform-services.md#mail-and-forms)
+In **Tools › Mail**, a site operator can filter the log by delivery state and notification, search by mail ID or outcome code, inspect the relay and outcome of each attempt, and reconcile a message with unknown acceptance. The log never shows addresses, subjects or message text. Consult the relay's records first. Recording acceptance or failure closes the intent. An acknowledged resend starts a new retry cycle on the primary connection and keeps the original Message-ID. Each decision records the attempt, time and operator. CLI decisions are identified as local operator actions. [SMTP routing and recovery](docs/platform-services.md#mail-and-forms)
+
+#### Edit notification texts
+
+The **Templates** tab lists every message the site sends: the password reset link, the password changed notice and the form submission notice. Choose a notification and a language, edit the subject and the plain-text message, and save. Placeholders such as `{{reset_link}}` insert the notification's values; the editor lists them and refuses unknown names, a reset link in the subject, or a message without its required link. There is no other template syntax. Every message also carries an HTML version built from the same text: each character is escaped, blank lines start paragraphs and web addresses become links. The preview shows both versions with sample values. **Reset to built-in default** removes the site's text. A language without its own text uses its base language, then English.
+
+To try a text, select **Send test**. The message goes through the queue and the worker to your own recovery address, with a marked subject and sample values that do not work. Set the sender of desk test messages with `serve --mail-from` (`PRESSPROUT_MAIL_FROM`; it defaults to `--account-recovery-from`). An operator without a recovery address cannot receive tests: enroll one with `pressprout user recovery-email --email-file`.
+
+The **Transport** tab shows what each running worker reported at start and every minute: a routes file or individual SMTP settings, each connection's relay, security and sender override, and whether credentials, the recovery key and failure alerts are configured. Passwords and tokens are never shown. Beside it are the queue counts and each connection's outcomes over the seven-day retention. The site stores no transport settings: change the routes file or the worker's environment and restart the workers. **Send test message** checks the whole path to your own address.
 
 ### Back up and restore an installation
 

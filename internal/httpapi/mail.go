@@ -6,6 +6,7 @@ import (
 	"github.com/google/uuid"
 
 	"pressprout/internal/access"
+	"pressprout/internal/storage"
 )
 
 // mailLog exposes delivery outcomes to site operators. The underlying reads
@@ -21,7 +22,8 @@ func (a *API) mailLog(w http.ResponseWriter, r *http.Request, p access.Principal
 		if !ok {
 			return
 		}
-		page, err := a.store.ListMail(r.Context(), p.SiteID, query.Get("state"), after, limit)
+		page, err := a.store.ListMailLog(r.Context(), p.SiteID, storage.MailLogFilter{State: query.Get("state"),
+			Action: query.Get("action"), Query: query.Get("q"), After: after, Limit: limit})
 		if err != nil {
 			failure(w, err)
 			return

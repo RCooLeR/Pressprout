@@ -65,6 +65,7 @@ func serveCommand(output io.Writer) *cli.Command {
 			accountRecoveryKeyFlag(),
 			&cli.StringFlag{Name: "authenticator-key-file", Usage: "File containing a base64 AES-256 key for local authenticator enrollment", Sources: cli.EnvVars("PRESSPROUT_AUTHENTICATOR_KEY_FILE")},
 			&cli.StringFlag{Name: "account-recovery-from", Usage: "Sender mailbox for password reset emails", Sources: cli.EnvVars("PRESSPROUT_ACCOUNT_RECOVERY_FROM")},
+			&cli.StringFlag{Name: "mail-from", Usage: "Sender mailbox for test messages from the desk (defaults to account-recovery-from)", Sources: cli.EnvVars("PRESSPROUT_MAIL_FROM")},
 			&cli.StringFlag{Name: "preview-origin", Usage: "Dedicated host for private draft previews", Sources: cli.EnvVars("PRESSPROUT_PREVIEW_ORIGIN")},
 		}, searchFlags()...),
 		Action: func(ctx context.Context, c *cli.Command) error {
@@ -87,6 +88,12 @@ func serveCommand(output io.Writer) *cli.Command {
 				if !c.IsSet("account-recovery-key-file") || !storage.ValidMailAddress(recoveryFrom) || c.String("admin-origin") == "" {
 					return errors.New("account recovery requires admin-origin, account-recovery-key-file and a valid account-recovery-from mailbox")
 				}
+			}
+			mailFrom := c.String("mail-from")
+			if mailFrom == "" {
+				mailFrom = recoveryFrom
+			} else if !storage.ValidMailAddress(mailFrom) {
+				return errors.New("mail-from must be a bare mailbox")
 			}
 			recoveryKey, err := accountRecoveryKey(c)
 			if err != nil {
@@ -168,7 +175,7 @@ func serveCommand(output io.Writer) *cli.Command {
 				wordpressFeedSource: c.String("wordpress-feed-source"), wordpressFeedBase: c.String("wordpress-feed-base"),
 				wordpressEventFeedSource: c.String("wordpress-event-feed-source"), wordpressEventFeedBase: c.String("wordpress-event-feed-base"),
 				aiOrigin: c.String("ai-ollama-origin"), aiRoles: c.StringSlice("ai-role"), imageGeneration: images, externalEditorial: c.Bool("editorial-mcp"),
-				authenticatorKeyFile: c.String("authenticator-key-file"), recoveryKey: recoveryKey, recoveryFrom: recoveryFrom, oidcFile: c.String("oidc-config-file")})
+				authenticatorKeyFile: c.String("authenticator-key-file"), recoveryKey: recoveryKey, recoveryFrom: recoveryFrom, mailFrom: mailFrom, oidcFile: c.String("oidc-config-file")})
 			if err != nil {
 				return err
 			}

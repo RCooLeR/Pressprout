@@ -69,7 +69,14 @@ func runWorker(ctx context.Context, store *storage.Store, registry *extension.Re
 	const pollInterval = 2 * time.Second
 	const workTimeout = 30 * time.Second
 	encoder := json.NewEncoder(output)
-	workerID := uuid.New()
+	workerID, startedAt := uuid.New(), time.Now()
+	// The desk shows this redacted description of the mail transport; a
+	// failed report never delays publication or delivery.
+	transportReport, err := json.Marshal(mail.Describe(transport, alerts != nil))
+	if err != nil {
+		return err
+	}
+	var nextReport time.Time
 	if err := store.ExpectModulePackages(registry.Packages()); err != nil {
 		return err
 	}
@@ -79,6 +86,14 @@ func runWorker(ctx context.Context, store *storage.Store, registry *extension.Re
 	consumers := append([]jobs.Consumer{jobs.PublicationJournal(store)}, modules.JobConsumers(registry, store)...)
 	var nextPrune time.Time
 	for ctx.Err() == nil {
+		if !time.Now().Before(nextReport) {
+			work, cancel := context.WithTimeout(context.WithoutCancel(ctx), workTimeout)
+			if err := store.ReportMailWorker(work, siteID, workerID, startedAt, transportReport); err != nil {
+				slog.WarnContext(ctx, "could not report the mail transport to the desk", "error", err)
+			}
+			cancel()
+			nextReport = time.Now().Add(time.Minute)
+		}
 		// Stop claiming on shutdown and let the active job finish within its bound.
 		work, cancel := context.WithTimeout(context.WithoutCancel(ctx), workTimeout)
 		schedule, err := store.RunSchedule(work, siteID)
