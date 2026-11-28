@@ -5,7 +5,8 @@ import {deskSassPlugin} from "../styles.mjs";
 
 // A small in-memory server for the article list's browser tests: the numbered list with its
 // filters and sorting, the filters endpoint, and the article, Trash, publication and schedule
-// writes the list's actions use. It checks If-Match like the real API.
+// writes the list's actions use, and permanent deletion from Trash. It checks If-Match like the
+// real API.
 
 export async function buildDesk() {
   const root = fileURLToPath(new URL("../", import.meta.url));
@@ -114,6 +115,13 @@ export function libraryRoutes(desk, state) {
       const write = method !== "GET" && action !== "/schedule";
       if (write && version !== `"${item.version}"`) return reply({title:"The article changed."}, 412);
       if (action === "" && method === "GET") return reply(item);
+      if (action === "" && method === "DELETE") {
+        if (!state.session.can_operate) return reply({title:"Deleting an article permanently requires a site-wide operator grant."}, 403);
+        if (!item.trashed) return reply({type:"urn:pressprout:problem:content-not-trashed", title:"Move the article to Trash first."}, 409);
+        if (item.blocked) return reply({type:"urn:pressprout:problem:content-purge-blocked", title:"Blocked.", sections:1, leased_deliveries:0}, 409);
+        state.articles = state.articles.filter(other => other !== item);
+        return reply({content_id:item.content_id, revisions:item.draft_revision, menu_items:item.menuItems ?? 0, revoked_packages:0});
+      }
       if (action === "" && method === "PUT") {
         const body = request.postDataJSON();
         Object.assign(item, {title:body.title, slug:body.slug, version:item.version + 1, draft_revision:item.draft_revision + 1});

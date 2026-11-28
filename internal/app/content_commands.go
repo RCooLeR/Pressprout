@@ -86,6 +86,10 @@ func contentCommand(output io.Writer) *cli.Command {
 				func(ctx context.Context, store *storage.Store, in storage.PublicationChange) (storage.ContentStatus, error) {
 					return store.RestoreTrash(ctx, in)
 				}, nil),
+			contentSubcommand("purge", "Delete trashed content permanently, keeping only a purge record", output,
+				func(ctx context.Context, store *storage.Store, in storage.PurgeContentInput) (storage.ContentPurge, error) {
+					return store.PurgeTrashedContent(ctx, in)
+				}, nil),
 		},
 	}
 }

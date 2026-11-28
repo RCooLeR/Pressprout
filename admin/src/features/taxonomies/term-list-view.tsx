@@ -8,6 +8,7 @@ import {navigate} from "../../desk/router";
 import type {DeskLocation} from "../../desk/router";
 import {AddTermForm} from "./add-term-form";
 import {deleteTerm, termProblem} from "./term-api";
+import {chosenUsage, deletionQuestion, deletionSummary} from "./term-delete";
 import type {Term} from "./term-api";
 import {filterTerms, orderTerms, pageOf, parseTermOrder} from "./term-tree";
 import type {TermRow} from "./term-tree";
@@ -72,24 +73,28 @@ export function TermListView({taxonomy, locale, siteLocales, library, location, 
 
   const deleteProblem = useCallback((term: Term, error: unknown): ReactNode => {
     const problem = termProblem(error);
-    if (problem.kind === "in-use") return <>{t("“{name}” is still used in this language (articles: {articles}, menus: {menus}). Remove it from them first.",
-      {name: term.label, articles: problem.articles, menus: problem.menus})} <a href={termArticlesHref(term.term_id, locale)}>{t("Show these articles")}</a></>;
+    if (problem.kind === "in-use") return <>{t("“{name}” stays: some articles could not get a revision without it (articles: {articles}). Edit them, then delete it again.",
+      {name: term.label, articles: problem.articles})} <a href={termArticlesHref(term.term_id, locale)}>{t("Show these articles")}</a></>;
     return <>{t("Could not delete “{name}”.", {name: term.label})} {problem.kind === "other" && <span lang="en">{problem.message}</span>}</>;
   }, [t, locale]);
 
   async function remove(chosen: readonly Term[]) {
     if (working || !chosen.length) return;
-    const question = chosen.length === 1
-      ? t("Delete “{name}” in {language}? Its articles stay. Its archive address and fields in this language are removed.", {name: chosen[0].label, language})
-      : t("Delete the selected terms ({count}, {language})? Their articles stay.", {count: chosen.length, language});
-    if (!window.confirm(question)) return;
     setWorking(true);
+    // The confirmation counts the articles and menu items that change.
+    if (!window.confirm(deletionQuestion(t, chosen, language, await chosenUsage(chosen, locale)))) {
+      setWorking(false);
+      return;
+    }
     let deleted = 0;
+    const changed = {articles: 0, menu_items: 0};
     const problems: ReactNode[] = [];
     for (const term of chosen) {
       try {
-        await deleteTerm(term.term_id, locale);
+        const result = await deleteTerm(term.term_id, locale);
         deleted += 1;
+        changed.articles += result.articles;
+        changed.menu_items += result.menu_items;
       } catch (error) {
         problems.push(deleteProblem(term, error));
       }
@@ -97,7 +102,8 @@ export function TermListView({taxonomy, locale, siteLocales, library, location, 
     selection.clear();
     if (quick && chosen.some(term => term.term_id === quick)) setQuick(undefined);
     const next: ScreenNotice[] = [];
-    if (deleted) next.push({tone: "success", text: chosen.length === 1 ? t(texts.deleted) : t("Terms deleted: {count}.", {count: deleted}), at: location.href});
+    if (deleted) next.push({tone: "success", at: location.href,
+      text: [chosen.length === 1 ? t(texts.deleted) : t("Terms deleted: {count}.", {count: deleted}), deletionSummary(t, changed)].filter(Boolean).join(" ")});
     for (const problem of problems) next.push({tone: "error", text: problem, at: location.href});
     onNotices(next);
     setWorking(false);
@@ -185,7 +191,7 @@ export function TermListView({taxonomy, locale, siteLocales, library, location, 
           pagination={{page: page.page, pageCount: page.pageCount, total: page.total, labels: labels.paginationLabels,
             hrefFor: target => href({paged: target > 1 ? target : undefined})}}
           loading={library.pending && !terms} empty={t(texts.empty)} labels={labels.listTable}/>
-        <p className="ps-terms-note">{t("Deleting a term keeps its articles. A term still used by the current version of an article or by a menu cannot be deleted.")}
+        <p className="ps-terms-note">{t("Deleting a term removes it from the articles and menus that use it in this language: each article gets a new revision, and published articles change on the site. Earlier revisions keep the term.")}
           {taxonomy.hierarchical && <> {t("Subcategories move up to the deleted category’s parent.")}</>}</p>
       </section>
     </div>

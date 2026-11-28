@@ -21,9 +21,11 @@ function termStore() {
   const terms = new Map();
   const add = (number, kind, localizations, extra = {}) => terms.set(id(number), {term_id:id(number), kind, localizations:new Map(Object.entries(localizations)), counts:{}, ...extra});
   add(1, "category", {en:{label:"Growing", slug:"growing", description:""}, uk:{label:"Вирощування", slug:"vyroshchuvannia", description:""}}, {counts:{en:12}});
-  add(2, "category", {en:{label:"Seeds", slug:"seeds", description:""}}, {parent_id:id(1), counts:{en:5}});
+  add(2, "category", {en:{label:"Seeds", slug:"seeds", description:""}}, {parent_id:id(1), counts:{en:5},
+    usage:{articles:6, published:5, menus:1, menu_items:2}});
   add(3, "category", {en:{label:"Soil", slug:"soil", description:"Beds and compost"}, uk:{label:"Ґрунт", slug:"grunt", description:""}});
-  add(4, "category", {en:{label:"Notices", slug:"notices", description:""}}, {counts:{en:3}, inUse:true});
+  add(4, "category", {en:{label:"Notices", slug:"notices", description:""}}, {counts:{en:3}, inUse:true,
+    usage:{articles:3, published:3, menus:0, menu_items:0}});
   add(10, "tag", {en:{label:"Heirloom", slug:"heirloom", description:""}, uk:{label:"Старовинні сорти", slug:"starovynni", description:""}});
   let next = 20;
   const view = (term, locale) => {
@@ -96,12 +98,18 @@ async function openScreens(browser, {viewport = {width:1280, height:900}, langua
     }
     if (/\/aliases$/.test(path)) return method === "DELETE" ? route.fulfill({status:204}) :
       reply({items:path.includes(id(1)) && url.searchParams.get("locale") === "en" ? ["growing-old"] : []});
+    const none = {articles:0, published:0, menus:0, menu_items:0};
+    const usage = /^\/api\/v1\/taxonomy\/terms\/([^/]+)\/usage$/.exec(path);
+    if (usage) return reply(store.terms.get(usage[1])?.usage ?? none);
     const single = /^\/api\/v1\/taxonomy\/terms\/([^/]+)$/.exec(path);
     if (single && method === "DELETE") {
       const term = store.terms.get(single[1]);
-      if (term.inUse) return reply({type:"urn:pressprout:problem:taxonomy-term-in-use", status:409, title:"In use", articles:2, menus:0}, 409);
+      // A term deletion rewrites the articles that use it; one that cannot be rewritten keeps the term.
+      if (term.inUse) return reply({type:"urn:pressprout:problem:taxonomy-term-in-use", status:409, title:"In use", articles:2, menus:0,
+        changed:{articles:1, published:1, menu_items:0, menus:0}}, 409);
       term.localizations.delete(url.searchParams.get("locale"));
-      return route.fulfill({status:204});
+      const {articles, published, menus, menu_items} = term.usage ?? none;
+      return reply({articles, published, menus, menu_items});
     }
     return reply({items:[]});
   });
@@ -112,7 +120,7 @@ async function openScreens(browser, {viewport = {width:1280, height:900}, langua
 }
 
 const rowNames = page => page.locator(".ps-terms-list tbody .ps-term-name").allInnerTexts();
-const accept = page => page.once("dialog", dialog => dialog.accept());
+const accept = (page, questions = []) => page.once("dialog", dialog => { questions.push(dialog.message()); return dialog.accept(); });
 
 test("categories: add with parent and translation, search, sort, pages, quick edit and deletion", {timeout:90_000}, async () => {
   const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
@@ -194,19 +202,24 @@ test("categories: add with parent and translation, search, sort, pages, quick ed
     await table.getByRole("checkbox", {name:"Select Notices", exact:true}).check();
     await table.getByRole("checkbox", {name:"Select Compost", exact:true}).check();
     await page.getByRole("combobox", {name:"Bulk actions", exact:true}).selectOption("delete");
-    accept(page);
+    const questions = [];
+    accept(page, questions);
     await page.locator(".ps-terms-list").getByRole("button", {name:"Apply", exact:true}).click();
     await page.getByRole("status").filter({hasText:"Terms deleted: 1."}).waitFor();
-    const inUse = page.getByRole("alert").filter({hasText:"“Notices” is still used in this language (articles: 2, menus: 0)."});
+    assert.deepEqual(questions, ["Delete the selected terms (2, English)? New article revisions without them: 3 (live on the site: 3). Menu items removed: 0. Earlier revisions keep them."]);
+    const inUse = page.getByRole("alert").filter({hasText:"“Notices” stays: some articles could not get a revision without it (articles: 2)."});
     await inUse.waitFor();
     assert.equal(await inUse.getByRole("link", {name:"Show these articles", exact:true}).getAttribute("href"), `/admin/articles?category=${id(4)}&lang=en`);
     assert.deepEqual(writes.filter(write => write.method === "DELETE").map(write => write.query), ["?locale=en", "?locale=en"]);
     await page.getByRole("link", {name:"Edit Compost", exact:true}).waitFor({state:"detached"});
 
-    // A dismissed confirmation deletes nothing.
+    // A dismissed confirmation deletes nothing; it counted the articles and menu items that would change.
     const before = writes.length;
-    page.once("dialog", dialog => dialog.dismiss());
+    const dismissed = new Promise(resolve => page.once("dialog", dialog => { resolve(dialog.message()); return dialog.dismiss(); }));
     await page.getByRole("button", {name:"Delete Seeds", exact:true}).click();
+    assert.equal(await dismissed, "Delete “Seeds” in English? Articles that get a new revision without it: 6 (live on the site: 5). " +
+      "Menu items removed: 2. Earlier revisions keep it.");
+    await page.getByRole("button", {name:"Delete Seeds", exact:true}).and(page.locator(":enabled")).waitFor();
     assert.equal(writes.length, before);
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
@@ -262,13 +275,22 @@ test("edit screen: parent choices, conflict review, translations and delete", {t
     await page.getByRole("status").filter({hasText:"Translation added."}).waitFor();
     assert.equal(await page.getByRole("region", {name:"Edit category", exact:true}).getByLabel("Name", {exact:true}).inputValue(), "Оголошення");
 
-    // Deleting from the edit screen returns to the list with a notice.
+    // Deleting from the edit screen returns to the list with a notice that says what changed.
+    await page.goto(origin + `/admin/taxonomies/category/${id(2)}?locale=en`);
+    await page.getByRole("region", {name:"Edit category", exact:true}).getByLabel("Name", {exact:true}).waitFor();
+    const questions = [];
+    accept(page, questions);
+    await page.getByRole("button", {name:"Delete", exact:true}).click();
+    await page.waitForURL(/\/admin\/taxonomies\/category\?locale=en$/);
+    await page.getByRole("status").filter({hasText:"Category deleted. Articles updated: 6. Menu items removed: 2."}).waitFor();
+    assert.match(questions[0], /^Delete “Seeds” in English\? Articles that get a new revision without it: 6/);
     await page.goto(origin + `/admin/taxonomies/category/${id(3)}?locale=en`);
     await page.getByRole("region", {name:"Edit category", exact:true}).getByLabel("Name", {exact:true}).waitFor();
-    accept(page);
+    accept(page, questions);
     await page.getByRole("button", {name:"Delete", exact:true}).click();
     await page.waitForURL(/\/admin\/taxonomies\/category\?locale=en$/);
     await page.getByRole("status").filter({hasText:"Category deleted."}).waitFor();
+    assert.equal(questions[1], "Delete “Soil” in English? No article or menu uses it in this language.");
     assert.equal(await page.getByRole("link", {name:"Edit Soil", exact:true}).count(), 0);
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }

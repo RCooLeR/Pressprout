@@ -90,8 +90,27 @@ export function addTranslation(termID: string, input: {locale: string; label: st
   });
 }
 
-export async function deleteTerm(termID: string, locale: string): Promise<void> {
-  await api<null>(`${endpoint}/${encodeURIComponent(termID)}?${new URLSearchParams({locale})}`, "DELETE");
+/** What deleting one localization of a term changes, for the confirmation. */
+export interface TermUsage {
+  /** Articles in the language whose current draft or live revision has the term. */
+  articles: number;
+  /** Of those, articles whose live revision has it: the public article changes. */
+  published: number;
+  menus: number;
+  menu_items: number;
+}
+
+/** What a deletion changed: articles with new revisions and removed menu items. */
+export interface TermDeletion {articles: number; published: number; menu_items: number; menus: number}
+
+export function loadTermUsage(termID: string, locale: string, signal?: AbortSignal): Promise<TermUsage> {
+  return api<TermUsage>(`${endpoint}/${encodeURIComponent(termID)}/usage?${new URLSearchParams({locale})}`, "GET", undefined, undefined, signal);
+}
+
+/** Deletes one localization like WordPress: the articles and menus that use it lose it. */
+export async function deleteTerm(termID: string, locale: string): Promise<TermDeletion> {
+  const result = await api<Partial<TermDeletion> | null>(`${endpoint}/${encodeURIComponent(termID)}?${new URLSearchParams({locale})}`, "DELETE");
+  return {articles: result?.articles ?? 0, published: result?.published ?? 0, menu_items: result?.menu_items ?? 0, menus: result?.menus ?? 0};
 }
 
 export async function loadAliases(termID: string, locale: string, signal?: AbortSignal): Promise<string[]> {

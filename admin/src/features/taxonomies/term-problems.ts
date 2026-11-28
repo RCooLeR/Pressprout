@@ -11,7 +11,7 @@ export function problemMessage(t: Translate, problem: TermProblem): string {
     case "slug-taken": return t("That slug is already used in this language. Enter another slug.");
     case "parent": return t("Choose a parent that is neither this category nor one of its subcategories.");
     case "missing": return t("This term no longer exists.");
-    case "in-use": return t("Deleting a term keeps its articles. A term still used by the current version of an article or by a menu cannot be deleted.");
+    case "in-use": return t("Some articles could not get a revision without this term. Edit them, then delete it again.");
     case "other": return problem.message;
   }
 }

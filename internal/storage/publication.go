@@ -55,6 +55,9 @@ type transition struct {
 	trashed               bool
 	suppressNotifications bool
 	wordpressImport       bool
+	// reviewedCopy publishes a system copy of the live revision that differs
+	// only by a removed term, so it needs no review of its own.
+	reviewedCopy bool
 }
 
 func normalizePath(raw string) (string, error) {
@@ -227,7 +230,7 @@ func (s *Store) publishLocked(ctx context.Context, tx *sql.Tx, in PublishInput, 
 	if err != nil {
 		return err
 	}
-	if reviewBlocked {
+	if reviewBlocked && !t.reviewedCopy {
 		return ErrReviewRequired
 	}
 	wordpressFeedMember = nativeItem || wordpressFeedMember
