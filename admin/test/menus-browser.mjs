@@ -1,188 +1,400 @@
-import {auditExpandedLayout} from "./expanded-layout.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import {fileURLToPath} from "node:url";
 import {build} from "esbuild";
-import {deskSassPlugin} from "../styles.mjs";
 import {chromium} from "playwright";
+import {deskSassPlugin} from "../styles.mjs";
+import {menuEntry, openMenuEntry} from "./desk-menu.mjs";
+import {auditExpandedLayout} from "./expanded-layout.mjs";
 
-test("menus support drag ordering and nesting, keyboard moves and persisted additions", {timeout:60000}, async () => {
-  const {outputFiles} = await build({stdin:{contents:'import {createRoot} from "react-dom/client"; import {Navigation} from "./navigation"; import {DeskLanguageProvider} from "./desk-language"; createRoot(document.getElementById("root")).render(<DeskLanguageProvider><Navigation onDirty={() => {}} /></DeskLanguageProvider>);', resolveDir:fileURLToPath(new URL("../src", import.meta.url)), loader:"tsx"}, bundle:true, platform:"browser", format:"esm", write:false, jsx:"automatic"});
-  const {outputFiles:styles} = await build({absWorkingDir:fileURLToPath(new URL("../", import.meta.url)),entryPoints:["styles/desk.scss"],plugins:[deskSassPlugin()],
-    bundle:true,write:false,external:["/admin/*"]});
-  const css = styles[0].text;
-  let stored = {locale:"en",key:"primary",version:1,entries:[{label:"Home",url:"/"},{label:"About",url:"/about"},{label:"Contact",url:"/contact"}]};
-  let created = {locale:"en",key:"secondary",version:0,entries:[]};
+// Appearance → Menus against a mocked API: the menu selector, the add-items accordion (pages,
+// posts, terms, custom links), drag and drop with depth, the keyboard moves, item settings,
+// create, rename, display locations, delete, the conflict review, Manage locations, and the
+// screen in Ukrainian and Polish at phone and desktop widths.
+const root = fileURLToPath(new URL("../", import.meta.url));
+const bundle = build({entryPoints:[root + "src/main.tsx"], bundle:true, platform:"browser", format:"esm", write:false, jsx:"automatic"});
+const stylesheet = build({absWorkingDir:root, entryPoints:["styles/desk.scss"], plugins:[deskSassPlugin()], bundle:true, write:false, external:["/admin/*"]});
+const origin = "http://menus.localhost";
+const id = number => `71000000-0000-4000-8000-${String(number).padStart(12, "0")}`;
+const types = [{type_id:id(901), key:"page", label:"Page"}, {type_id:id(902), key:"post", label:"Post"}, {type_id:id(903), key:"recipe", label:"Recipe"}];
+const articles = [
+  {content_id:id(1), title:"About the garden", type_id:id(901), locale:"en", published:true, date:5},
+  {content_id:id(2), title:"Volunteer workdays", type_id:id(901), locale:"en", published:true, date:9},
+  {content_id:id(3), title:"Seed library rules", type_id:id(901), locale:"en", published:false, date:7},
+  {content_id:id(4), title:"Spring sowing", type_id:id(902), locale:"en", published:true, date:8},
+];
+const terms = [
+  {term_id:id(11), kind:"category", locale:"en", label:"Growing", slug:"growing", count:3},
+  {term_id:id(12), kind:"category", locale:"en", label:"Seeds", slug:"seeds", parent_id:id(11), count:0},
+  {term_id:id(13), kind:"tag", locale:"en", label:"Heirloom", slug:"heirloom", count:1},
+];
+
+function navigationStore() {
+  const menus = new Map([
+    ["en/main", {locale:"en", key:"main", name:"Main menu", version:3, entries:[{label:"Home", url:"/"}, {label:"About", content_id:id(1)}, {label:"Contact", url:"/contact"}]}],
+    ["en/links", {locale:"en", key:"links", name:"", version:1, entries:[{label:"Map", url:"#map"}]}],
+    ["uk/main", {locale:"uk", key:"main", name:"Головне меню", version:1, entries:[{label:"Головна", url:"/uk/"}]}],
+  ]);
+  const assigned = new Map([["en/aside", "links"]]);
+  const declared = [{location:"footer", templates:["page.html"]}, {location:"primary", templates:[]}];
+  const locations = locale => {
+    const rows = declared.map(row => ({...row, menu_key:assigned.get(`${locale}/${row.location}`) ?? "", declared:true}));
+    for (const [key, menu] of assigned) {
+      const [where, location] = key.split("/");
+      if (where === locale && !declared.some(row => row.location === location)) rows.push({location, templates:[], menu_key:menu, declared:false});
+    }
+    rows.sort((a, b) => (a.location === "primary" ? -1 : b.location === "primary" ? 1 : a.declared === b.declared ? 0 : a.declared ? -1 : 1));
+    return {locale, theme:{id:"garden", version:"1.0.0", digest:"a".repeat(64)}, locations:rows};
+  };
+  return {menus, assigned, locations};
+}
+
+async function openDesk(browser, {viewport = {width:1280, height:900}, language, styles = true, conflictOnce = false} = {}) {
+  const [{outputFiles}, {outputFiles:css}] = await Promise.all([bundle, stylesheet]);
+  const store = navigationStore();
+  const writes = [];
   const errors = [];
+  let conflict = conflictOnce;
+  const context = await browser.newContext({locale:"en-US", viewport});
+  if (language) await context.addInitScript(value => localStorage.setItem("pressprout.desk.language", value), language);
+  await context.route(origin + "/**", async route => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const path = url.pathname;
+    const method = request.method();
+    const reply = (json, status = 200, headers = {}) => route.fulfill({status, json, headers});
+    if (/^\/admin\/[^.]*$/.test(path)) return route.fulfill({contentType:"text/html", body:'<!doctype html><html lang="en"><meta name="viewport" content="width=device-width, initial-scale=1">' +
+      (styles ? '<link rel="stylesheet" href="/admin.css">' : "") + '<body class="ps-admin"><div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script></body></html>'});
+    if (path === "/admin.css") return route.fulfill({contentType:"text/css", body:css[0].text});
+    if (path === "/bundle.js") return route.fulfill({contentType:"text/javascript", body:outputFiles[0].text});
+    const body = method === "PUT" ? request.postDataJSON() : undefined;
+    if (method !== "GET") writes.push({method, path, body, ifMatch:request.headers()["if-match"]});
+    if (path === "/api/v1/session") return reply({username:"operator", role:"admin", can_edit:true, can_publish:true, can_operate:true, public_origin:"https://public.example"});
+    if (path === "/api/v1/types") return reply({items:types});
+    if (path === "/api/v1/site/reading") return reply({version:1, default_locale:"en", locales:[{locale:"en"}, {locale:"uk"}], posts_per_page:20, feed_items:20, feed_content:"links"});
+    if (path === "/api/v1/content" && url.searchParams.has("page")) {
+      const locale = url.searchParams.get("locale"), type = types.find(entry => entry.key === url.searchParams.get("type_key"));
+      const search = (url.searchParams.get("q") ?? "").toLowerCase();
+      let items = articles.filter(article => article.locale === locale && article.type_id === type?.type_id && article.title.toLowerCase().includes(search));
+      items = url.searchParams.get("orderby") === "title" ? items.sort((a, b) => a.title.localeCompare(b.title)) : items.sort((a, b) => b.date - a.date);
+      const perPage = Number(url.searchParams.get("per_page")), page = Number(url.searchParams.get("page"));
+      return reply({total:items.length, page, per_page:perPage, items:items.slice((page - 1) * perPage, page * perPage).map(article => ({
+        content_id:article.content_id, title:article.title, type_id:article.type_id, ...(article.published ? {published_revision:1} : {})}))});
+    }
+    if (path === "/api/v1/content/summaries") {
+      const ids = url.searchParams.get("ids").split(",");
+      return reply({items:articles.filter(article => ids.includes(article.content_id)).map(({content_id, title, type_id, locale}) => ({content_id, title, type_id, locale}))});
+    }
+    if (path === "/api/v1/taxonomy/terms") {
+      return reply({items:terms.filter(term => term.kind === url.searchParams.get("kind") && term.locale === url.searchParams.get("locale"))});
+    }
+    const list = /^\/api\/v1\/navigation\/([^/]+)$/.exec(path);
+    if (list) return reply({items:[...store.menus.values()].filter(menu => menu.locale === list[1]).sort((a, b) => a.key.localeCompare(b.key))
+      .map(({key, name, version}) => ({key, name, version}))});
+    const single = /^\/api\/v1\/navigation\/([^/]+)\/([^/]+)$/.exec(path);
+    if (single) {
+      const [, locale, key] = single;
+      const current = store.menus.get(`${locale}/${key}`) ?? {locale, key, name:"", version:0, entries:[]};
+      if (method === "GET") return reply(current, 200, {ETag:`"${current.version}"`});
+      if (request.headers()["if-match"] !== `"${current.version}"`) return reply({title:"Stale", detail:"This version has changed. Reload it before saving again."}, 412);
+      if (method === "DELETE") {
+        store.menus.delete(`${locale}/${key}`);
+        for (const [location, menu] of store.assigned) if (menu === key && location.startsWith(`${locale}/`)) store.assigned.delete(location);
+        return route.fulfill({status:204});
+      }
+      if (conflict) {
+        conflict = false;
+        store.menus.set(`${locale}/${key}`, {...current, version:current.version + 1, entries:[...current.entries, {label:"Added elsewhere", url:"/elsewhere"}]});
+        return reply({title:"Stale", detail:"This version has changed. Reload it before saving again."}, 412);
+      }
+      const updated = {...current, version:current.version + 1, entries:body.entries, name:body.name ?? current.name};
+      store.menus.set(`${locale}/${key}`, updated);
+      return reply(updated, 200, {ETag:`"${updated.version}"`});
+    }
+    const located = /^\/api\/v1\/navigation-locations\/([^/]+)$/.exec(path);
+    if (located) {
+      if (method === "PUT") for (const {location, menu_key} of body.assignments) {
+        if (menu_key) store.assigned.set(`${located[1]}/${location}`, menu_key); else store.assigned.delete(`${located[1]}/${location}`);
+      }
+      return reply(store.locations(located[1]));
+    }
+    return reply({items:[]});
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(5_000);
+  page.on("pageerror", error => errors.push(error.message));
+  return {page, store, writes, errors, context};
+}
+
+const structure = page => page.locator(".rc-sortable-tree-row").evaluateAll(rows => rows.map(row =>
+  `${"-".repeat(Number(row.dataset.depth))}${row.querySelector(".ps-menus-item-label").textContent}`));
+const bar = (page, label) => page.locator(".ps-menus-item-bar").filter({has:page.locator(".ps-menus-item-label", {hasText:new RegExp(`^${label}$`)})});
+const settings = (page, label) => page.getByRole("button", {name:`${label}: item settings`, exact:true});
+const saved = (page, text) => page.locator(".rc-notice-success").filter({hasText:text}).waitFor();
+
+async function drag(page, label, target, {dx = 0, above = false} = {}) {
+  const from = await bar(page, label).boundingBox();
+  const to = await bar(page, target).boundingBox();
+  const startX = from.x + 50, startY = from.y + from.height / 2;
+  await page.mouse.move(startX, startY);
+  await page.mouse.down();
+  await page.mouse.move(startX, startY + (to.y > from.y ? 8 : -8), {steps:2});
+  await page.mouse.move(startX + dx, above ? to.y + 4 : to.y + to.height - 4, {steps:6});
+  await page.locator(".rc-sortable-tree-drop:not(.is-invalid)").waitFor();
+  await page.mouse.up();
+}
+
+test("menus: select, add from every source, drag with depth, keyboard moves, settings and save", {timeout:120_000}, async () => {
   const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
   try {
-    const page = await browser.newPage({locale:"en-US",viewport:{width:1400,height:1000}});
-    page.setDefaultTimeout(5000);
-    page.on("pageerror",error => errors.push(error.message));
-    await page.route("http://menus.localhost/**",async route => {
-      const path = new URL(route.request().url()).pathname;
-      if (path === "/") return route.fulfill({contentType:"text/html",body:'<html><head><link rel="stylesheet" href="/style.css"></head><body class="ps-admin"><div id="root"></div><script type="module" src="/bundle.js"></script></body></html>'});
-      if (path === "/style.css") return route.fulfill({contentType:"text/css",body:css});
-      if (path === "/bundle.js") return route.fulfill({contentType:"text/javascript",body:outputFiles[0].text});
-      if (path === "/api/v1/navigation/en/primary") {
-        if (route.request().method() === "PUT") {
-          assert.equal(route.request().headers()["if-match"],`"${stored.version}"`);
-          stored = {...stored,version:stored.version + 1,entries:route.request().postDataJSON().entries};
-        }
-        return route.fulfill({json:stored});
-      }
-      if (path === "/api/v1/navigation/en/secondary") {
-        if (route.request().method() === "PUT") {
-          assert.equal(route.request().headers()["if-match"],`"${created.version}"`);
-          created = {...created,version:created.version + 1,entries:route.request().postDataJSON().entries};
-        }
-        return route.fulfill({json:created});
-      }
-      if (path === "/api/v1/navigation/en") return route.fulfill({json:{items:[{key:"primary",version:stored.version}]}});
-      if (path === "/api/v1/content") return route.fulfill({json:{items:[{content_id:"article-one",title:"Latest news"}]}});
-      return route.fulfill({json:{items:[]}});
-    });
-    await page.goto("http://menus.localhost/");
-    const heading = label => page.locator(".ps-menu-item-heading").filter({has:page.getByText(label,{exact:true})});
-    const branch = label => page.locator(".ps-menu-branch").filter({has:heading(label)}).last();
-    await heading("Home").waitFor();
+    const {page, store, writes, errors} = await openDesk(browser);
+    await page.goto(origin + "/admin/");
+    await openMenuEntry(page, "Menus");
+    await page.getByRole("heading", {name:"Menus", exact:true}).waitFor();
+    assert.equal(new URL(page.url()).pathname, "/admin/menus");
+    assert.equal(await menuEntry(page, "Menus").getAttribute("aria-current"), "page");
+    assert.equal(await page.getByRole("link", {name:"Edit menus", exact:true}).getAttribute("aria-current"), "page");
+    await bar(page, "Map").waitFor();
+    assert.equal(await page.getByLabel("Select a menu to edit:", {exact:true}).inputValue(), "links", "the first saved menu opens");
+    // The selector opens another menu through its own address.
+    await page.getByLabel("Select a menu to edit:", {exact:true}).selectOption("main");
+    await page.getByRole("button", {name:"Select", exact:true}).click();
+    await page.waitForURL(/menu=main/);
+    await bar(page, "Contact").waitFor();
+    assert.deepEqual(await structure(page), ["Home", "About", "Contact"]);
+    assert.equal(await page.getByLabel("Menu name", {exact:true}).inputValue(), "Main menu");
+    assert.equal(await bar(page, "About").locator(".ps-menus-item-type").innerText(), "Page", "the linked article's type");
 
-    await heading("Contact").locator(".ps-menu-handle").dragTo(branch("Home").locator(":scope > .ps-menu-drop").first());
+    // Pages: Most recent shows drafts with a mark; add two at once.
+    const sources = page.getByRole("region", {name:"Add menu items", exact:true});
+    const pages = sources.getByRole("tabpanel");
+    await pages.getByRole("checkbox", {name:"Volunteer workdays", exact:true}).check();
+    await pages.getByRole("checkbox", {name:"Seed library rules", exact:true}).check();
+    assert.equal(await pages.locator(".ps-menus-draft").count(), 1);
+    await pages.getByRole("button", {name:"Add to menu", exact:true}).click();
+    assert.deepEqual(await structure(page), ["Home", "About", "Contact", "Volunteer workdays", "Seed library rules"]);
+    // View all sorts by title; Search finds by words in the title.
+    await sources.getByRole("tab", {name:"View all", exact:true}).click();
+    assert.deepEqual(await pages.locator(".ps-menus-checklist label").allInnerTexts(), ["About the garden", "Seed library rules", "Volunteer workdays"]);
+    await sources.getByRole("tab", {name:"Search", exact:true}).click();
+    await pages.getByRole("searchbox", {name:"Search Page", exact:true}).fill("seed");
+    await pages.getByRole("button", {name:"Search", exact:true}).click();
+    await pages.getByRole("checkbox", {name:"Seed library rules", exact:true}).waitFor();
+    assert.equal(await pages.getByRole("checkbox").count(), 2, "one result and Select all");
+    // Posts, then Categories (View all as a tree) and a custom link.
+    await sources.getByRole("button", {name:"Post", exact:true}).click();
+    await sources.getByRole("checkbox", {name:"Spring sowing", exact:true}).check();
+    await sources.getByRole("button", {name:"Add to menu", exact:true}).click();
+    await sources.getByRole("button", {name:"Categories", exact:true}).click();
+    await sources.getByRole("checkbox", {name:"Growing", exact:true}).waitFor();
+    assert.equal(await sources.getByRole("checkbox", {name:"Seeds", exact:true}).count(), 0, "Most used leaves out unused terms");
+    await sources.getByRole("tab", {name:"View all", exact:true}).click();
+    await sources.getByRole("checkbox", {name:"Seeds", exact:true}).waitFor();
+    await sources.getByRole("checkbox", {name:"Growing", exact:true}).check();
+    await sources.getByRole("button", {name:"Add to menu", exact:true}).click();
+    await sources.getByRole("button", {name:"Custom links", exact:true}).click();
+    await sources.getByLabel("URL", {exact:true}).fill("javascript:alert(1)");
+    await sources.getByLabel("Link text", {exact:true}).fill("Help");
+    await sources.getByRole("button", {name:"Add to menu", exact:true}).click();
+    await sources.getByText("Use a site path such as /about, a section link such as #map, or an HTTPS address.", {exact:true}).waitFor();
+    await sources.getByLabel("URL", {exact:true}).fill("/help");
+    await sources.getByRole("button", {name:"Add to menu", exact:true}).click();
+    assert.deepEqual(await structure(page), ["Home", "About", "Contact", "Volunteer workdays", "Seed library rules", "Spring sowing", "Growing", "Help"]);
+    assert.equal(await bar(page, "Growing").locator(".ps-menus-item-type").innerText(), "Category");
+    assert.equal(await bar(page, "Spring sowing").locator(".ps-menus-item-type").innerText(), "Post");
 
-    assert.deepEqual(await page.locator(".ps-menu-tree > .ps-menu-branch > fieldset strong").allTextContents(),["Contact","Home","About"]);
-    const grip = await heading("About").locator(".ps-menu-handle").boundingBox();
-    await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+    // Drag: Contact to the top; Volunteer workdays under About, one level right; its sub items travel along.
+    await drag(page, "Contact", "Home", {above:true});
+    assert.deepEqual((await structure(page)).slice(0, 3), ["Contact", "Home", "About"]);
+    await drag(page, "Volunteer workdays", "About", {dx:34});
+    assert.deepEqual((await structure(page)).slice(0, 4), ["Contact", "Home", "About", "-Volunteer workdays"]);
+    await drag(page, "Seed library rules", "Volunteer workdays", {dx:68});
+    assert.deepEqual((await structure(page)).slice(0, 5), ["Contact", "Home", "About", "-Volunteer workdays", "--Seed library rules"]);
+    await drag(page, "About", "Contact", {above:true});
+    assert.deepEqual((await structure(page)).slice(0, 5), ["About", "-Volunteer workdays", "--Seed library rules", "Contact", "Home"]);
+    // Escape cancels a drag.
+    const box = await bar(page, "Home").boundingBox();
+    await page.mouse.move(box.x + 50, box.y + box.height / 2);
     await page.mouse.down();
-    await page.mouse.move(grip.x + grip.width / 2 + 12, grip.y + grip.height / 2, {steps:5});
-    const nestTarget = branch("Home").locator(":scope > .ps-menu-drop-inside");
-    await nestTarget.waitFor({state:"visible"});
-    const nestBox = await nestTarget.boundingBox();
-    await page.mouse.move(nestBox.x + nestBox.width / 2, nestBox.y + nestBox.height / 2, {steps:5});
+    await page.mouse.move(box.x + 50, box.y - 60, {steps:4});
+    await page.keyboard.press("Escape");
     await page.mouse.up();
-    assert.equal(await branch("Home").locator(":scope > .ps-menu-branch").count(),1);
-    await page.getByRole("button",{name:"Save menu",exact:true}).click();
-    await page.getByText("Navigation menu saved.",{exact:true}).waitFor();
-    assert.equal(stored.entries[1].children[0].label,"About");
-    if (await branch("About").locator(":scope > fieldset > details").getAttribute("open") === null) await heading("About").click();
-    const about = branch("About").locator(":scope > fieldset");
-    await auditExpandedLayout(page, "Menu nested item expanded");
-    await about.getByRole("button",{name:"Outdent item",exact:true}).focus();
+    assert.deepEqual((await structure(page)).slice(3, 5), ["Contact", "Home"]);
+
+    // Keyboard moves from the item settings, announced, with focus kept on the move.
+    await settings(page, "Help").click();
+    const help = page.getByRole("group", {name:"Move Help", exact:true});
+    await help.getByRole("button", {name:"Up one", exact:true}).click();
+    assert.equal(await page.evaluate(() => document.activeElement?.textContent), "Up one");
+    await page.getByRole("status").filter({hasText:"Help moved up one."}).waitFor();
+    await help.getByRole("button", {name:"Under Spring sowing", exact:true}).click();
+    await page.getByRole("status").filter({hasText:"Help is now a sub item of Spring sowing."}).waitFor();
+    assert.equal(await bar(page, "Help").locator(".ps-menus-item-sub").innerText(), "sub item");
+    await help.getByRole("button", {name:"Out from under Spring sowing", exact:true}).focus();
     await page.keyboard.press("Enter");
-    await heading("About").click();
-    const moved = branch("About").locator(":scope > fieldset");
-    await moved.getByRole("button",{name:"Move item up",exact:true}).focus();
-    await page.keyboard.press("Enter");
-    assert.deepEqual(await page.locator(".ps-menu-tree > .ps-menu-branch > fieldset strong").allTextContents(),["Contact","About","Home"]);
-    await page.getByText("Custom links",{exact:true}).click();
-    const custom = page.locator(".ps-menu-sources details").filter({has:page.getByText("Custom links",{exact:true})});
-    await custom.getByLabel("URL",{exact:true}).fill("/help");
-    await custom.getByLabel("Link text",{exact:true}).fill("Help");
-    await custom.getByRole("button",{name:"Add link to menu",exact:true}).click();
-    await page.getByLabel("Latest news",{exact:true}).check();
-    await page.getByRole("button",{name:"Add articles to menu",exact:true}).click();
-    await page.getByRole("button",{name:"Save menu",exact:true}).click();
-    await page.getByText("Navigation menu saved.",{exact:true}).waitFor();
-    assert.deepEqual(stored.entries.map(entry => entry.label),["Contact","About","Home","Help","Latest news"]);
-    assert.equal(stored.entries.at(-1).content_id,"article-one");
-    await page.reload();
-    await heading("Latest news").waitFor();
-    assert.deepEqual(await page.locator(".ps-menu-tree > .ps-menu-branch > fieldset strong").allTextContents(),stored.entries.map(entry => entry.label));
-    await page.setViewportSize({width:390,height:844});
-    await heading("About").click();
-    await branch("About").getByRole("button",{name:"Indent item",exact:true}).click();
-    assert.equal(await branch("Contact").locator(":scope > .ps-menu-branch").count(),1);
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),true);
-    {
-      for (const label of ["Contact","About"]) {
-        const details = branch(label).locator(":scope > fieldset > details");
-        if (await details.getAttribute("open") === null) await heading(label).click();
+    await help.getByRole("button", {name:"To the top", exact:true}).click();
+    assert.equal((await structure(page))[0], "Help");
+    await help.getByRole("button", {name:"Down one", exact:true}).click();
+    assert.deepEqual((await structure(page)).slice(0, 3), ["About", "-Volunteer workdays", "--Seed library rules"]);
+    assert.equal((await structure(page))[3], "Help");
+
+    // Settings: label, title attribute, new tab; Cancel reverts; invalid values block the save.
+    const helpID = await bar(page, "Help").evaluate(element => element.closest("[data-menu-item]").dataset.menuItem);
+    const helpSettings = page.locator(`[data-menu-item="${helpID}"] fieldset`);
+    await helpSettings.getByLabel("Navigation label", {exact:true}).fill("Get help");
+    await settings(page, "Get help").waitFor();
+    await page.getByRole("button", {name:"Cancel", exact:true}).click();
+    await settings(page, "Help").waitFor();
+    assert.equal(await settings(page, "Help").evaluate(element => element === document.activeElement), true);
+    await settings(page, "Help").click();
+    await helpSettings.getByLabel("Navigation label", {exact:true}).fill("Get help");
+    await helpSettings.getByLabel("Title attribute", {exact:true}).fill("Ask the volunteers");
+    await helpSettings.getByLabel("Open link in a new tab", {exact:true}).check();
+    await helpSettings.getByLabel("URL", {exact:true}).fill("ftp://help");
+    await page.getByRole("button", {name:"Save menu", exact:true}).first().click();
+    await page.getByText("Fix the marked fields before saving.", {exact:true}).waitFor();
+    assert.equal(await helpSettings.getByLabel("URL", {exact:true}).evaluate(element => element === document.activeElement), true);
+    await helpSettings.getByLabel("URL", {exact:true}).fill("/help");
+    // Remove a parent: its sub item moves up into its place.
+    await settings(page, "Volunteer workdays").click();
+    await page.locator(".ps-menus-item").filter({has:settings(page, "Volunteer workdays")}).getByRole("button", {name:"Remove", exact:true}).click();
+    await page.getByRole("status").filter({hasText:"Volunteer workdays removed."}).waitFor();
+    assert.deepEqual((await structure(page)).slice(0, 2), ["About", "-Seed library rules"]);
+    await auditExpandedLayout(page, "Menus edit screen with an open item");
+
+    await page.getByLabel("Menu name", {exact:true}).fill("Main navigation");
+    await page.getByRole("button", {name:"Save menu", exact:true}).first().click();
+    await saved(page, "Menu “Main navigation” saved.");
+    const put = writes.find(write => write.method === "PUT" && write.path === "/api/v1/navigation/en/main");
+    assert.equal(put.ifMatch, '"3"');
+    assert.equal(put.body.name, "Main navigation");
+    assert.deepEqual(put.body.entries.map(entry => entry.label), ["About", "Get help", "Contact", "Home", "Spring sowing", "Growing"]);
+    assert.deepEqual(put.body.entries[0], {label:"About", content_id:id(1), children:[{label:"Seed library rules", content_id:id(3)}]});
+    assert.deepEqual(put.body.entries[1], {label:"Get help", url:"/help", new_tab:true, title:"Ask the volunteers"});
+    assert.deepEqual(put.body.entries[5], {label:"Growing", term_id:id(11)});
+    assert.equal(store.menus.get("en/main").version, 4);
+    assert.equal(await page.getByRole("button", {name:"Save menu", exact:true}).first().isDisabled(), true);
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+});
+
+test("menus: create with a location, conflicts, display locations, delete and Manage locations", {timeout:120_000}, async () => {
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    const {page, store, writes, errors} = await openDesk(browser, {conflictOnce:true});
+    await page.goto(origin + "/admin/menus?locale=en&menu=main");
+    await bar(page, "Home").waitFor();
+    // A newer version on the server opens the review; keeping the edits saves over it.
+    await settings(page, "Home").click();
+    await page.getByLabel("Navigation label", {exact:true}).fill("Start");
+    await page.getByRole("button", {name:"Save menu", exact:true}).first().click();
+    await page.getByRole("heading", {name:"This menu changed since you opened it.", exact:true}).waitFor();
+    await page.getByText("Review the current menu", {exact:true}).click();
+    await page.getByText("Added elsewhere", {exact:false}).waitFor();
+    await page.getByRole("button", {name:"Keep my edits", exact:true}).click();
+    await page.getByRole("button", {name:"Save menu", exact:true}).first().click();
+    await saved(page, "Menu “Main menu” saved.");
+    assert.equal(writes.filter(write => write.method === "PUT" && write.path.endsWith("/en/main")).at(-1).ifMatch, '"4"');
+    assert.deepEqual(store.menus.get("en/main").entries.map(entry => entry.label), ["Start", "About", "Contact"]);
+
+    // Create: the key follows the name until edited; a display location is assigned with it.
+    await page.getByRole("link", {name:"create a new menu", exact:true}).click();
+    await page.getByRole("heading", {name:"Create a new menu", exact:true}).waitFor();
+    assert.equal(await page.getByRole("region", {name:"Add menu items", exact:true}).getByRole("button", {name:"Page", exact:true}).isDisabled(), true);
+    await page.getByRole("button", {name:"Create menu", exact:true}).click();
+    await page.getByText("Enter a menu name.", {exact:true}).waitFor();
+    await page.getByLabel("Menu name", {exact:true}).fill("Links");
+    assert.equal(await page.getByLabel("Menu key", {exact:true}).inputValue(), "links");
+    await page.getByRole("button", {name:"Create menu", exact:true}).click();
+    await page.getByText("A menu with this key already exists in this language.", {exact:true}).waitFor();
+    await page.getByLabel("Menu name", {exact:true}).fill("Footer links");
+    assert.equal(await page.getByLabel("Menu key", {exact:true}).inputValue(), "footer-links");
+    await page.getByRole("checkbox", {name:"footer", exact:true}).check();
+    await page.getByRole("button", {name:"Create menu", exact:true}).click();
+    await saved(page, "Menu “Footer links” created.");
+    await page.waitForURL(/menu=footer-links/);
+    assert.deepEqual(writes.find(write => write.path === "/api/v1/navigation/en/footer-links").body, {entries:[], name:"Footer links"});
+    assert.equal(writes.find(write => write.path === "/api/v1/navigation/en/footer-links").ifMatch, '"0"');
+    assert.equal(store.assigned.get("en/footer"), "footer-links");
+    await page.getByText("This menu has no items yet.", {exact:false}).waitFor();
+    assert.equal(await page.getByRole("checkbox", {name:"footer", exact:true}).isChecked(), true);
+
+    // Display locations from the menu settings: primary now shows this menu.
+    await page.getByRole("checkbox", {name:"primary", exact:true}).check();
+    await page.getByRole("button", {name:"Save menu", exact:true}).first().click();
+    await saved(page, "Menu “Footer links” saved.");
+    assert.equal(store.assigned.get("en/primary"), "footer-links");
+
+    // Delete asks first, sends the version and frees the locations.
+    await page.getByRole("button", {name:"Delete menu", exact:true}).click();
+    await page.getByRole("button", {name:"Keep it", exact:true}).click();
+    await page.getByRole("button", {name:"Delete menu", exact:true}).click();
+    await page.locator(".ps-menus-confirm").getByRole("button", {name:"Delete menu", exact:true}).click();
+    await saved(page, "Menu “Footer links” deleted.");
+    assert.equal(writes.find(write => write.method === "DELETE").ifMatch, '"2"');
+    assert.equal(store.menus.has("en/footer-links"), false);
+    assert.equal(store.assigned.has("en/footer"), false);
+    await bar(page, "Map").waitFor();
+
+    // Manage locations: each row's menu, stale rows from an earlier theme, and one save for the changes.
+    await page.getByRole("link", {name:"Manage locations", exact:true}).click();
+    await page.getByRole("columnheader", {name:"Theme location", exact:true}).waitFor();
+    assert.equal(new URL(page.url()).pathname, "/admin/menus/locations");
+    await page.locator("code").filter({hasText:"garden 1.0.0"}).waitFor();
+    const primary = page.getByLabel("primary", {exact:true});
+    assert.equal(await primary.inputValue(), "");
+    await page.getByText("Shown by page.html", {exact:true}).waitFor();
+    await page.getByText("Not used by the active theme", {exact:true}).waitFor();
+    assert.equal(await page.getByLabel("aside", {exact:true}).inputValue(), "links");
+    await page.getByText("No menu in this language has the key “footer”, so this location shows no menu.", {exact:true}).waitFor();
+    await primary.selectOption("main");
+    await page.getByLabel("aside", {exact:true}).selectOption("");
+    await page.getByRole("button", {name:"Save changes", exact:true}).click();
+    await saved(page, "Menu locations saved.");
+    assert.deepEqual(writes.at(-1).body, {assignments:[{location:"primary", menu_key:"main"}, {location:"aside", menu_key:""}]});
+    assert.equal(await page.getByLabel("aside", {exact:true}).count(), 0, "a cleared stale location leaves the list");
+    assert.equal(await page.getByRole("row").filter({hasText:"primary"}).getByRole("link", {name:"Edit", exact:true}).getAttribute("href"), "/admin/menus?locale=en&menu=main");
+    // Use new menu preselects the location in the create form.
+    await page.getByRole("row").filter({hasText:"footer"}).getByRole("link", {name:"Use new menu", exact:true}).click();
+    await page.getByRole("heading", {name:"Create a new menu", exact:true}).waitFor();
+    assert.equal(await page.getByRole("checkbox", {name:"footer", exact:true}).isChecked(), true);
+
+    // Another language has its own menus.
+    await page.getByRole("link", {name:/^Українська/}).click();
+    await page.waitForURL(/locale=uk/);
+    await bar(page, "Головна").waitFor();
+    assert.equal(await page.getByLabel("Menu name", {exact:true}).inputValue(), "Головне меню");
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+});
+
+test("menus: Ukrainian and Polish at phone and desktop widths", {timeout:120_000}, async () => {
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    for (const [language, heading, toggle, move] of [["uk", "Меню", "«About»: налаштування пункту", "На одну нижче"], ["pl", "Menu", "„About”: ustawienia pozycji", "O jedną niżej"]]) {
+      const {page, errors, context} = await openDesk(browser, {language, viewport:{width:390, height:844}});
+      await page.goto(origin + "/admin/menus?locale=en&menu=main");
+      await page.getByRole("heading", {name:heading, exact:true}).waitFor();
+      await bar(page, "About").waitFor();
+      await page.getByRole("button", {name:toggle, exact:true}).click();
+      await page.getByRole("button", {name:move, exact:true}).click();
+      assert.deepEqual(await structure(page), ["Home", "Contact", "About"]);
+      for (const width of [390, 880, 1440]) {
+        await page.setViewportSize({width, height:900});
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `${language} at ${width}`);
       }
-      await branch("About").locator(":scope > fieldset").getByRole("button",{name:"Add submenu item",exact:true}).click();
-      const third = page.getByRole("group",{name:"Menu item 1.1.1",exact:true});
-      await third.getByLabel("Link label",{exact:true}).fill("Third level field guide");
-      await third.getByLabel("Link URL",{exact:true}).fill("/third");
-      await third.getByRole("button",{name:"Add submenu item",exact:true}).click();
-      const fourth = page.getByRole("group",{name:"Menu item 1.1.1.1",exact:true});
-      await fourth.getByLabel("Link label",{exact:true}).fill("Fourth level editorial resources");
-      await fourth.getByLabel("Link URL",{exact:true}).fill("/fourth");
-      await auditExpandedLayout(page, "Menu four-level expanded hierarchy");
+      await page.setViewportSize({width:390, height:844});
+      await page.goto(origin + "/admin/menus/locations?locale=en");
+      await page.locator(".ps-menus-locations-table").waitFor();
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `${language} locations at 390`);
+      assert.deepEqual(errors, []);
+      await context.close();
     }
-    await branch("Contact").locator(":scope > fieldset").getByRole("button",{name:"Close item",exact:true}).click();
-    assert.equal(await heading("Contact").evaluate(element => element === document.activeElement),true);
-    // Keep every source and item panel open: this is the busiest supported layout.
-    await page.locator(".ps-menu-sources details,.ps-menu-item details").evaluateAll(elements => elements.forEach(element => {element.open = true;}));
-    for (const width of [360,768,1440,2400]) {
-      await page.setViewportSize({width,height:1000});
-      const source = await page.locator(".ps-menu-sources").boundingBox();
-      const tree = await page.locator(".ps-menu-structure").boundingBox();
-      assert.ok(source.width <= (width >= 992 ? 310 : width));
-      if (width >= 992) {
-        assert.ok(tree.x >= source.x + source.width);
-        assert.ok(Math.abs(tree.y - source.y) < 2);
-      } else assert.ok(tree.y >= source.y + source.height);
-      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true);
-      const item=branch("Contact").locator(":scope > fieldset");
-      const name=await item.getByLabel("Link label",{exact:true}).boundingBox();
-      const destination=await item.getByLabel("Link URL",{exact:true}).boundingBox();
-      const options=await item.getByRole("group",{name:"Link options (optional)",exact:true}).boundingBox();
-      assert.ok(destination.y>=name.y+name.height,"the item name is read before its destination");
-      assert.ok(options.y>=destination.y+destination.height,"optional settings follow the destination");
-      assert.ok(options.y-destination.y-destination.height<=32,`optional settings remain close to their destination at ${width}: ${options.y-destination.y-destination.height}`);
-      if (width>=1440) assert.ok(destination.width>=380,"long destinations have useful editing space");
-      if (width===360) assert.ok(Math.abs(name.width-destination.width)<3,"phone destination fields use their row width");
-      assert.equal(await item.locator(".ps-menu-move-actions").getByRole("button",{name:"Remove item",exact:true}).count(),0);
-      assert.equal(await item.locator(".ps-menu-end-actions").getByRole("button",{name:"Remove item",exact:true}).count(),1);
-      const save = page.getByRole("button",{name:"Save menu",exact:true});
-      assert.equal(await page.locator(".ps-menu-structure").getByRole("button",{name:"Save menu",exact:true}).count(),1);
-      await save.scrollIntoViewIfNeeded();
-      assert.equal(await save.isVisible(),true);
-    }
-    await page.locator(".ps-menu-sources").getByText("No categories or tags in this locale.",{exact:true}).waitFor();
-    assert.equal(await page.locator(".ps-menu-tree").getByText("No categories or tags in this locale.",{exact:true}).count(),0);
-    await auditExpandedLayout(page,"Navigation all panels open English");
-    // Switching to another menu still protects the unsaved four-level draft.
-    let guarded = false;
-    page.once("dialog",async dialog => {guarded = true; await dialog.dismiss();});
-    await page.getByRole("button",{name:"Create a new menu",exact:true}).click();
-    await page.getByLabel("Menu key",{exact:true}).fill("secondary");
-    await page.getByRole("button",{name:"Load menu",exact:true}).click();
-    assert.equal(guarded,true);
-    await page.getByRole("heading", {name:"primary · en",exact:true}).waitFor();
-    await page.evaluate(() => {
-      localStorage.setItem("pressprout.desk.language","uk");
-      dispatchEvent(new StorageEvent("storage",{key:"pressprout.desk.language",storageArea:localStorage}));
-    });
-    await page.getByRole("heading",{name:"Меню",exact:true}).waitFor();
-    await page.locator(".ps-menu-sources details,.ps-menu-item details").evaluateAll(elements => elements.forEach(element => {element.open = true;}));
-    await page.getByRole("heading",{name:"Збережені меню",exact:true}).waitFor();
-    assert.ok(await page.getByRole("button",{name:/^Відкрити меню /}).count()>0);
-    assert.equal(await page.locator(".ps-menu-kind").getByText("Custom link",{exact:true}).count(),0);
-    await auditExpandedLayout(page,"Navigation all panels open Ukrainian");
-    for (const width of [360,768,1440,2400]) {
-      await page.setViewportSize({width,height:1000});
-      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true);
-    }
-    await page.evaluate(() => localStorage.setItem("pressprout.desk.language","en"));
-    await page.reload();
-    await heading("Latest news").waitFor();
-    await page.getByRole("button",{name:"Create a new menu",exact:true}).click();
-    assert.equal(await page.getByLabel("Menu key",{exact:true}).inputValue(),"");
-    assert.equal(await page.getByLabel("Menu key",{exact:true}).evaluate(element => element === document.activeElement),true);
-    await page.getByLabel("Menu key",{exact:true}).fill("secondary");
-    await page.getByRole("button",{name:"Load menu",exact:true}).click();
-    await page.getByRole("status").filter({hasText:"New menu"}).waitFor();
-    await page.getByRole("button",{name:"Add menu item",exact:true}).click();
-    await page.getByLabel("Link label",{exact:true}).fill("Support");
-    await page.getByLabel("Link URL",{exact:true}).fill("/support");
-    await page.getByRole("button",{name:"Save menu changes",exact:true}).click();
-    await page.getByText("Navigation menu saved.",{exact:true}).waitFor();
-    assert.deepEqual(created.entries,[{label:"Support",url:"/support"}]);
-    await page.getByLabel("Menu key",{exact:true}).fill("primary");
-    await page.getByRole("button",{name:"Load menu",exact:true}).click();
-    await heading("Latest news").waitFor();
-    await page.getByLabel("Menu key",{exact:true}).fill("secondary");
-    await page.getByRole("button",{name:"Load menu",exact:true}).click();
-    await heading("Support").waitFor();
-    assert.deepEqual(errors,[]);
-  } finally {await browser.close();}
+  } finally {
+    await browser.close();
+  }
 });

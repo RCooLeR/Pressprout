@@ -30,7 +30,7 @@ export async function auditExpandedLayout(page, name) {
     await page.setViewportSize({width,height:1000});
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     const metrics = await page.evaluate(() => ({viewport:innerWidth,document:document.documentElement.scrollWidth,
-      regions:[...document.querySelectorAll(".ps-menu-editor,.ps-menu-layout")].filter(element=>element.checkVisibility()).map(element=>({element:element.className,width:element.clientWidth,content:element.scrollWidth})),
+      regions:[...document.querySelectorAll(".ps-menus-editor,.ps-menus-columns")].filter(element=>element.checkVisibility()).map(element=>({element:element.className,width:element.clientWidth,content:element.scrollWidth})),
       clipped:[...document.querySelectorAll("main label,main legend,main summary")].filter(element => element.checkVisibility() && element.clientWidth && element.scrollWidth > element.clientWidth + 2).map(element=>element.tagName+"."+element.className)}));
     checks.push({width,...metrics});
     await page.screenshot({path:join(directory,`${label}-${width}.png`),fullPage:true});

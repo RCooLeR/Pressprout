@@ -222,6 +222,7 @@ func TestNavigationContract(t *testing.T) {
 		t.Fatalf("two linked publications should increment the menu once apiece, generation = %d", got)
 	}
 	t.Log("two concurrent publications incremented the linked menu once apiece")
+	testNavigationNamesLocationsAndDeletion(t, ctx, store, second, engine, dsn, draft("en"))
 }
 
 func testNavigationConcurrentWritersAndRollback(t *testing.T, ctx context.Context, store, second *Store) {

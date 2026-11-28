@@ -26,7 +26,8 @@ const (
 	// in both offline imports and versioned menu writes.
 	MaxNavigationEntries = 100
 	MaxNavigationDepth   = 4
-	// MaxNavigationLabelRunes counts Unicode code points in a visible label.
+	// MaxNavigationLabelRunes counts Unicode code points in a visible label,
+	// a title attribute or a menu name.
 	MaxNavigationLabelRunes = 160
 	maxNavigationBytes      = 2 << 20
 )
@@ -47,10 +48,12 @@ type NavigationEntry struct {
 }
 
 // NavigationMenu is one locale's editable tree. Version is the optimistic
-// write token and changes only when an operator saves the menu itself.
+// write token and changes only when an operator saves the menu itself. Name
+// is the editor's label for the menu; the key stays its permanent identity.
 type NavigationMenu struct {
 	Key     string            `json:"key"`
 	Locale  string            `json:"locale"`
+	Name    string            `json:"name"`
 	Version int64             `json:"version"`
 	Entries []NavigationEntry `json:"entries"`
 }
@@ -59,6 +62,7 @@ type NavigationMenu struct {
 // decoding its entry tree.
 type NavigationMenuSummary struct {
 	Key     string `json:"key"`
+	Name    string `json:"name"`
 	Version int64  `json:"version"`
 }
 
@@ -72,7 +76,7 @@ func (s *Store) ListNavigationMenus(ctx context.Context, site uuid.UUID, locale,
 	if err != nil {
 		return nil, err
 	}
-	query := "SELECT menu_key,version FROM navigation_menus WHERE site_id=? AND locale=?"
+	query := "SELECT menu_key,name,version FROM navigation_menus WHERE site_id=? AND locale=?"
 	args := []any{s.id(site), locale}
 	if after != "" {
 		query += " AND menu_key>?"
@@ -86,7 +90,7 @@ func (s *Store) ListNavigationMenus(ctx context.Context, site uuid.UUID, locale,
 	items := make([]NavigationMenuSummary, 0, limit)
 	for rows.Next() {
 		var menu NavigationMenuSummary
-		if err := rows.Scan(&menu.Key, &menu.Version); err != nil {
+		if err := rows.Scan(&menu.Key, &menu.Name, &menu.Version); err != nil {
 			return nil, err
 		}
 		items = append(items, menu)
@@ -110,12 +114,12 @@ func navigationIdentity(site uuid.UUID, locale, key string) (string, error) {
 	return normalizeLocale(locale)
 }
 
-const readNavigationMenuSQL = "SELECT version,definition FROM navigation_menus WHERE site_id=? AND locale=? AND menu_key=?"
+const readNavigationMenuSQL = "SELECT version,name,definition FROM navigation_menus WHERE site_id=? AND locale=? AND menu_key=?"
 
 func (s *Store) readNavigationMenu(ctx context.Context, reader rowQueryer, site uuid.UUID, locale, key string) (NavigationMenu, error) {
 	menu := NavigationMenu{Locale: locale, Key: key, Entries: []NavigationEntry{}}
 	var raw []byte
-	err := reader.QueryRowContext(ctx, s.bind(readNavigationMenuSQL), s.id(site), locale, key).Scan(&menu.Version, &raw)
+	err := reader.QueryRowContext(ctx, s.bind(readNavigationMenuSQL), s.id(site), locale, key).Scan(&menu.Version, &menu.Name, &raw)
 	if errors.Is(err, sql.ErrNoRows) {
 		return menu, nil
 	}
@@ -133,9 +137,24 @@ func (s *Store) readNavigationMenu(ctx context.Context, reader rowQueryer, site 
 
 // SaveNavigationMenu atomically replaces one editorial menu, its reverse
 // references and its public dependency generation. Expected zero creates.
+// The menu keeps its name.
 func (s *Store) SaveNavigationMenu(ctx context.Context, site, actor uuid.UUID, locale, key string, expected int64, entries []NavigationEntry) (NavigationMenu, error) {
+	return s.saveNavigationMenu(ctx, site, actor, locale, key, expected, entries, nil)
+}
+
+// SaveNamedNavigationMenu is SaveNavigationMenu that also sets the menu's
+// name. An empty name leaves the menu unnamed.
+func (s *Store) SaveNamedNavigationMenu(ctx context.Context, site, actor uuid.UUID, locale, key string, expected int64, name string, entries []NavigationEntry) (NavigationMenu, error) {
+	return s.saveNavigationMenu(ctx, site, actor, locale, key, expected, entries, &name)
+}
+
+// ValidNavigationMenuName accepts an empty name or one plain-text line of at
+// most MaxNavigationLabelRunes code points.
+func ValidNavigationMenuName(name string) bool { return name == "" || validNavigationText(name) }
+
+func (s *Store) saveNavigationMenu(ctx context.Context, site, actor uuid.UUID, locale, key string, expected int64, entries []NavigationEntry, name *string) (NavigationMenu, error) {
 	locale, err := navigationIdentity(site, locale, key)
-	if err != nil || actor == uuid.Nil || expected < 0 || expected == math.MaxInt64 {
+	if err != nil || actor == uuid.Nil || expected < 0 || expected == math.MaxInt64 || (name != nil && !ValidNavigationMenuName(*name)) {
 		return NavigationMenu{}, ErrInvalid
 	}
 	if entries == nil {
@@ -149,8 +168,9 @@ func (s *Store) SaveNavigationMenu(ctx context.Context, site, actor uuid.UUID, l
 	if err != nil || len(raw) > maxNavigationBytes {
 		return NavigationMenu{}, ErrInvalid
 	}
-	result := NavigationMenu{Locale: locale, Key: key, Version: expected + 1, Entries: entries}
+	var result NavigationMenu
 	err = s.runWrite(ctx, func(tx *sql.Tx) error {
+		result = NavigationMenu{Locale: locale, Key: key, Entries: entries}
 		// Publication holds its content lock while checking reverse links.
 		// Claim incoming targets first so a concurrent first link sees either
 		// the completed publication or a subsequent dependency invalidation.
@@ -165,7 +185,7 @@ func (s *Store) SaveNavigationMenu(ctx context.Context, site, actor uuid.UUID, l
 				WHERE l.site_id=t.site_id AND l.term_id=t.term_id AND l.locale=?)`); err != nil {
 			return err
 		}
-		return s.replaceNavigationMenu(ctx, tx, site, actor, expected, result, raw, targets)
+		return s.replaceNavigationMenu(ctx, tx, site, actor, expected, name, &result, raw, targets)
 	})
 	if err != nil {
 		return NavigationMenu{}, err
@@ -202,25 +222,40 @@ func (s *Store) lockNavigationTargets(ctx context.Context, tx *sql.Tx, site uuid
 	return nil
 }
 
-func (s *Store) replaceNavigationMenu(ctx context.Context, tx *sql.Tx, site, actor uuid.UUID, expected int64, menu NavigationMenu, definition []byte, targets navigationTargetIDs) error {
+func (s *Store) replaceNavigationMenu(ctx context.Context, tx *sql.Tx, site, actor uuid.UUID, expected int64, name *string, menu *NavigationMenu, definition []byte, targets navigationTargetIDs) error {
 	key := []any{s.id(site), menu.Locale, menu.Key}
 	var current int64
-	err := tx.QueryRowContext(ctx, s.bind("SELECT version FROM navigation_menus WHERE site_id=? AND locale=? AND menu_key=? FOR UPDATE"), key...).Scan(&current)
+	err := tx.QueryRowContext(ctx, s.bind("SELECT version,name FROM navigation_menus WHERE site_id=? AND locale=? AND menu_key=? FOR UPDATE"), key...).Scan(&current, &menu.Name)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return err
 	}
 	if current != expected {
 		return ErrConflict
 	}
+	if name != nil {
+		menu.Name = *name
+	}
 	if current == 0 {
-		_, err = tx.ExecContext(ctx, s.bind("INSERT INTO navigation_menus(site_id,locale,menu_key,version,definition) VALUES (?,?,?,?,?)"),
-			append(key, menu.Version, string(definition))...)
+		// A deleted menu's key keeps its audit history: continue its versions so a
+		// new menu under the same key never reuses an audited version.
+		var audited int64
+		if err := tx.QueryRowContext(ctx, s.bind("SELECT COALESCE(MAX(version),0) FROM navigation_menu_audit WHERE site_id=? AND locale=? AND menu_key=?"),
+			key...).Scan(&audited); err != nil {
+			return err
+		}
+		if audited == math.MaxInt64 {
+			return ErrInvalid
+		}
+		menu.Version = audited + 1
+		_, err = tx.ExecContext(ctx, s.bind("INSERT INTO navigation_menus(site_id,locale,menu_key,version,definition,name) VALUES (?,?,?,?,?,?)"),
+			append(key, menu.Version, string(definition), menu.Name)...)
 		if uniqueViolation(err) {
 			return ErrConflict
 		}
 	} else {
-		_, err = tx.ExecContext(ctx, s.bind("UPDATE navigation_menus SET version=?,definition=? WHERE site_id=? AND locale=? AND menu_key=?"),
-			append([]any{menu.Version, string(definition)}, key...)...)
+		menu.Version = current + 1
+		_, err = tx.ExecContext(ctx, s.bind("UPDATE navigation_menus SET version=?,definition=?,name=? WHERE site_id=? AND locale=? AND menu_key=?"),
+			append([]any{menu.Version, string(definition), menu.Name}, key...)...)
 	}
 	if err != nil {
 		return err
@@ -231,17 +266,15 @@ func (s *Store) replaceNavigationMenu(ctx context.Context, tx *sql.Tx, site, act
 	if err := s.replaceNavigationTargets(ctx, tx, key, targets.terms, "navigation_menu_term_targets", "term_id"); err != nil {
 		return err
 	}
-	if _, err = tx.ExecContext(ctx, s.bind(`INSERT INTO navigation_menu_audit(site_id,locale,menu_key,version,actor_id,definition,created_at)
-		VALUES (?,?,?,?,?,?,?)`), append(key, menu.Version, s.id(actor), string(definition), s.now().UTC().Truncate(time.Microsecond))...); err != nil {
+	if err := s.auditNavigationMenu(ctx, tx, key, menu.Version, actor, string(definition)); err != nil {
 		return err
 	}
-	bump := "INSERT INTO dependency_generations(site_id,scope,scope_key,generation) VALUES (?,'navigation',?,1)"
-	if s.engine == PostgreSQL {
-		bump += " ON CONFLICT(site_id,scope,scope_key) DO UPDATE SET generation=dependency_generations.generation+1"
-	} else {
-		bump += " ON DUPLICATE KEY UPDATE generation=generation+1"
-	}
-	_, err = tx.ExecContext(ctx, s.bind(bump), s.id(site), navigationScopeKey(menu.Locale, menu.Key))
+	return s.bumpNavigationMenu(ctx, tx, site, menu.Locale, menu.Key)
+}
+
+func (s *Store) auditNavigationMenu(ctx context.Context, tx *sql.Tx, key []any, version int64, actor uuid.UUID, definition string) error {
+	_, err := tx.ExecContext(ctx, s.bind(`INSERT INTO navigation_menu_audit(site_id,locale,menu_key,version,actor_id,definition,created_at)
+		VALUES (?,?,?,?,?,?,?)`), append(key, version, s.id(actor), definition, s.now().UTC().Truncate(time.Microsecond))...)
 	return err
 }
 

@@ -1,0 +1,174 @@
+import {api} from "../../api";
+import type {JSONInteger} from "../../api";
+
+// The navigation API as the menus screen uses it: menus per language, theme locations, and
+// the article, term and language lookups behind the add-items column.
+
+export interface MenuEntry {
+  label: string;
+  content_id?: string;
+  term_id?: string;
+  url?: string;
+  group?: boolean;
+  new_tab?: boolean;
+  rel?: string;
+  title?: string;
+  children?: MenuEntry[];
+}
+
+export interface Menu {
+  locale: string;
+  key: string;
+  name: string;
+  version: number;
+  entries: MenuEntry[];
+}
+
+export interface MenuSummary {
+  key: string;
+  name: string;
+  version: number;
+}
+
+export interface MenuLocation {
+  location: string;
+  /** The assigned menu; "" shows the menu whose key is the location. */
+  menu_key: string;
+  /** The active theme's templates that show the location. */
+  templates: string[];
+  /** False for an assignment the active theme does not show. */
+  declared: boolean;
+}
+
+export interface MenuLocations {
+  locale: string;
+  theme: {id: string; version: string; digest: string} | null;
+  theme_unavailable?: boolean;
+  locations: MenuLocation[];
+}
+
+export interface SiteLanguages {
+  defaultLocale: string;
+  /** The languages readers can choose, default first. */
+  locales: string[];
+}
+
+export interface ArticleChoice {
+  content_id: string;
+  title: string;
+  type_id: string;
+  /** Published in this language; false for drafts. */
+  published: boolean;
+}
+
+export interface TermChoice {
+  term_id: string;
+  kind: "category" | "tag";
+  label: string;
+  slug: string;
+  parent_id?: string;
+  count?: number;
+}
+
+export interface ArticleSummary {
+  content_id: string;
+  title: string;
+  type_id: string;
+}
+
+interface Page<T> {items: T[]; next?: string}
+
+const menuPath = (locale: string, key: string) => `/navigation/${encodeURIComponent(locale)}/${encodeURIComponent(key)}`;
+
+/** Every saved menu of a language, in key order. */
+export async function loadMenus(locale: string, signal?: AbortSignal): Promise<MenuSummary[]> {
+  const items: MenuSummary[] = [];
+  let after = "";
+  do {
+    const query = new URLSearchParams({limit: "100"});
+    if (after) query.set("after", after);
+    const page = await api<Page<MenuSummary>>(`/navigation/${encodeURIComponent(locale)}?${query}`, "GET", undefined, undefined, signal);
+    items.push(...page.items);
+    after = page.next ?? "";
+  } while (after);
+  return items;
+}
+
+export function loadMenu(locale: string, key: string, signal?: AbortSignal) {
+  return api<Menu>(menuPath(locale, key), "GET", undefined, undefined, signal);
+}
+
+/** Replaces the menu's entries and, when given, its name; version 0 creates it. */
+export function saveMenu(locale: string, key: string, version: JSONInteger, entries: MenuEntry[], name?: string) {
+  return api<Menu>(menuPath(locale, key), "PUT", name === undefined ? {entries} : {entries, name}, version);
+}
+
+export function deleteMenu(locale: string, key: string, version: JSONInteger) {
+  return api<null>(menuPath(locale, key), "DELETE", undefined, version);
+}
+
+export function loadLocations(locale: string, signal?: AbortSignal) {
+  return api<MenuLocations>(`/navigation-locations/${encodeURIComponent(locale)}`, "GET", undefined, undefined, signal);
+}
+
+/** Sets or clears ("" menu key) the named locations; the others keep their menus. */
+export function assignLocations(locale: string, assignments: {location: string; menu_key: string}[]) {
+  return api<MenuLocations>(`/navigation-locations/${encodeURIComponent(locale)}`, "PUT", {assignments});
+}
+
+export async function loadSiteLanguages(signal?: AbortSignal): Promise<SiteLanguages> {
+  const reading = await api<{default_locale: string; locales: {locale: string}[]}>("/site/reading", "GET", undefined, undefined, signal);
+  const locales = reading.locales.map(entry => entry.locale);
+  return {defaultLocale: reading.default_locale, locales: [reading.default_locale, ...locales.filter(locale => locale !== reading.default_locale)]};
+}
+
+export type ArticleOrder = "recent" | "all" | "search";
+
+export interface ArticlePage {
+  items: ArticleChoice[];
+  total: number;
+  page: number;
+  perPage: number;
+}
+
+interface LibraryItem {content_id: string; title: string; type_id: string; published_revision?: number; published_at?: string}
+
+/** One page of a type's articles in a language: newest first, by title, or matching a search. */
+export async function loadArticles(typeKey: string, locale: string, order: ArticleOrder, page: number, search: string, signal?: AbortSignal): Promise<ArticlePage> {
+  const perPage = order === "recent" ? 10 : 20;
+  const query = new URLSearchParams({type_key: typeKey, locale, page: String(page), per_page: String(perPage)});
+  if (order === "all") query.set("orderby", "title"), query.set("order", "asc");
+  else query.set("orderby", "date"), query.set("order", "desc");
+  if (order === "search") query.set("q", search);
+  const result = await api<{items: LibraryItem[]; total: number; page: number; per_page: number}>(`/content?${query}`, "GET", undefined, undefined, signal);
+  return {
+    items: (result.items ?? []).map(item => ({content_id: item.content_id, title: item.title, type_id: item.type_id,
+      published: item.published_revision !== undefined || item.published_at !== undefined})),
+    total: result.total, page: result.page, perPage: result.per_page,
+  };
+}
+
+/** Every term of a taxonomy in a language, with published-article counts. */
+export async function loadTerms(kind: "category" | "tag", locale: string, signal?: AbortSignal): Promise<TermChoice[]> {
+  const items: TermChoice[] = [];
+  let after = "";
+  do {
+    const query = new URLSearchParams({locale, kind, limit: "100", counts: "1"});
+    if (after) query.set("after", after);
+    const page = await api<Page<TermChoice>>(`/taxonomy/terms?${query}`, "GET", undefined, undefined, signal);
+    items.push(...page.items);
+    after = page.next ?? "";
+  } while (after);
+  return items;
+}
+
+/** Titles and types of the articles a menu links, a hundred at a time; missing ones are left out. */
+export async function loadArticleSummaries(ids: readonly string[], signal?: AbortSignal): Promise<ArticleSummary[]> {
+  const items: ArticleSummary[] = [];
+  for (let start = 0; start < ids.length; start += 100) {
+    const query = new URLSearchParams({ids: ids.slice(start, start + 100).join(",")});
+    const page = await api<{items: ArticleSummary[]}>(`/content/summaries?${query}`, "GET", undefined, undefined, signal);
+    items.push(...page.items);
+  }
+  return items;
+}
