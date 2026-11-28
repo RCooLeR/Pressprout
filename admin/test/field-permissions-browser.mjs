@@ -85,7 +85,8 @@ test("field edit roles preserve protected nested values while allowing edits to 
     const openArticle = page => page.locator(".ps-article-library").getByText(article.title, {exact:true}).click();
 
     const operator = await open("admin");
-    await openMenuEntry(operator, "Content types");
+    await openMenuEntry(operator, "Field groups");
+    await operator.getByRole("table", {name:"Field groups list", exact:true}).getByRole("link", {name:type.label, exact:true}).click();
     const notes = operator.getByRole("group", {name:"Editor notes", exact:true});
     const roleList = field(notes, "Field edit roles");
     assert.equal(await roleList.inputValue(), "editor, custom:copy-editor");

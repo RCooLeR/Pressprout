@@ -56,7 +56,7 @@ const operatorLabels = {
 type Operator = FieldPredicate["operator"];
 const takesValue = (op:Operator) => op === "==" || op === "!=";
 
-function scopeControllers(field:Field, definitions:ReadonlyMap<string,Field>) {
+export function scopeControllers(field:Field, definitions:ReadonlyMap<string,Field>) {
   const ancestors = new Set<string>();
   let parent = field.parent_id ?? fieldRoot;
   while (!ancestors.has(parent)) {
@@ -116,11 +116,11 @@ export function conditionalDefaultProblem(field:Field, definitions:ReadonlyMap<s
   return "";
 }
 
-function defaultPredicate(controller?:Field): FieldPredicate {
+export function defaultPredicate(controller?:Field): FieldPredicate {
   return {field_id:controller?.id ?? "",operator:"==",value:controller?.kind === "boolean" ? "1" : undefined};
 }
 
-function ConditionGroupsEditor({groups, controllers, disabled, update}:{
+export function ConditionGroupsEditor({groups, controllers, disabled, update}:{
   groups:FieldConditions; controllers:Field[]; disabled:boolean; update:(groups:FieldConditions)=>void;
 }) {
   const t = useMessages(messages);

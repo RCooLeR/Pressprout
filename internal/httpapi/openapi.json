@@ -4112,6 +4112,69 @@
         }
       }
     },
+    "/types/{id}/settings": {
+      "parameters": [
+        {"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}
+      ],
+      "get": {
+        "operationId": "getTypeSettings",
+        "summary": "Read a content type's desk settings",
+        "description": "Requires a site-wide operator grant. A type whose settings were never saved returns version 0 with defaults.",
+        "responses": {
+          "200": {"description": "Type settings", "headers": {"ETag": {"schema": {"type": "string"}}},
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/TypeSettingsStatus"}}}},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      },
+      "put": {
+        "operationId": "setTypeSettings",
+        "summary": "Replace a content type's desk settings",
+        "description": "Requires a site-wide operator grant and the configured admin Origin. Saving identical settings keeps the version. A stale If-Match returns 412 with the current ETag.",
+        "parameters": [
+          {"$ref": "#/components/parameters/origin"},
+          {"name": "If-Match", "in": "header", "required": true, "schema": {"type": "string"}, "description": "Strong quoted settings version, quoted zero before the first save."}
+        ],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/TypeSettings"}}}},
+        "responses": {
+          "200": {"description": "Saved type settings", "headers": {"ETag": {"schema": {"type": "string"}}},
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/TypeSettingsStatus"}}}},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/field-groups/{location}/{key}": {
+      "parameters": [
+        {"name": "location", "in": "path", "required": true, "schema": {"enum": ["options", "category", "tag", "users"]},
+          "description": "Where the group's fields appear: an options page, the terms of a taxonomy, or user profiles. Content type fields are the type schema at /types/{id}."},
+        {"name": "key", "in": "path", "required": true, "schema": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,63}$"}}
+      ],
+      "get": {
+        "operationId": "getFieldGroup",
+        "summary": "Read a field group definition",
+        "description": "Requires a site-wide operator grant. List the groups of a location with /options, /taxonomy/field-groups/{kind} or /user-field-groups.",
+        "responses": {
+          "200": {"description": "Field group definition", "headers": {"ETag": {"schema": {"type": "string"}}},
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/FieldGroupDocument"}}}},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      },
+      "put": {
+        "operationId": "defineFieldGroup",
+        "summary": "Create or revise a field group definition",
+        "description": "Requires a site-wide operator grant and the configured admin Origin. Send If-Match with quoted zero to create. These private definitions take no reference fields, edit roles, public or filterable fields, or translation policies other than translated. A revision that saved values no longer fit returns 409 incompatible-values; a stale If-Match returns 412 with the current ETag.",
+        "parameters": [
+          {"$ref": "#/components/parameters/origin"},
+          {"name": "If-Match", "in": "header", "required": true, "schema": {"type": "string"}, "description": "Strong quoted definition version, quoted zero to create."}
+        ],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "additionalProperties": false, "required": ["title", "fields"],
+          "properties": {"title": {"type": "string", "minLength": 1, "maxLength": 160}, "fields": {"type": "array", "maxItems": 1024, "items": {"$ref": "#/components/schemas/Field"}}}}}}},
+        "responses": {
+          "200": {"description": "Defined field group", "headers": {"ETag": {"schema": {"type": "string"}}},
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/FieldGroupDocument"}}}},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
     "/types": {
       "post": {
         "operationId": "createType",
@@ -5540,11 +5603,18 @@
             "type": "string",
             "format": "uuid"
           },
+          "namespace": {
+            "type": "string"
+          },
           "key": {
             "type": "string"
           },
           "label": {
             "type": "string"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/TypeSettings",
+            "description": "Present once an operator saved the type's desk settings."
           }
         },
         "required": [
@@ -5552,6 +5622,47 @@
           "key",
           "label"
         ]
+      },
+      "TypeSettings": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Desk presentation of a content type. These settings never change public output; the registered label, namespace and key stay the type's identity and archive address.",
+        "properties": {
+          "plural_label": {"type": "string", "maxLength": 160},
+          "menu_label": {"type": "string", "maxLength": 64, "description": "Admin menu section label; the plural label when empty."},
+          "all_items_label": {"type": "string", "maxLength": 160},
+          "add_new_label": {"type": "string", "maxLength": 160},
+          "description": {"type": "string", "maxLength": 1000, "description": "Trimmed text; line feeds are allowed."},
+          "hide_from_menu": {"type": "boolean", "default": false, "description": "Keeps the type out of the admin menu; its articles stay in All articles."},
+          "menu_position": {"type": "integer", "minimum": 0, "maximum": 99, "description": "Zero keeps the default place below Media."},
+          "menu_icon": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,31}$"},
+          "supports": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {"enum": ["editor", "featured_image", "categories", "tags", "seo", "discussion"]},
+            "description": "Editor boxes the type offers. Absent means every box; an empty list leaves the title and the type's fields."
+          }
+        }
+      },
+      "TypeSettingsStatus": {
+        "type": "object",
+        "required": ["type_id", "version", "settings"],
+        "properties": {
+          "type_id": {"type": "string", "format": "uuid"},
+          "version": {"type": "integer", "format": "int64", "minimum": 0, "description": "Zero until the settings are first saved."},
+          "settings": {"$ref": "#/components/schemas/TypeSettings"}
+        }
+      },
+      "FieldGroupDocument": {
+        "type": "object",
+        "required": ["location", "key", "title", "version", "fields"],
+        "properties": {
+          "location": {"enum": ["options", "category", "tag", "users"]},
+          "key": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,63}$"},
+          "title": {"type": "string", "maxLength": 160},
+          "version": {"type": "integer", "format": "int64", "minimum": 1},
+          "fields": {"type": "array", "items": {"$ref": "#/components/schemas/Field"}}
+        }
       },
       "TypeDefinition": {
         "type": "object",

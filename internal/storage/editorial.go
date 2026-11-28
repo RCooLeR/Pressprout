@@ -32,9 +32,12 @@ type EditorialItem struct {
 }
 
 type TypeSummary struct {
-	TypeID uuid.UUID `json:"type_id"`
-	Key    string    `json:"key"`
-	Label  string    `json:"label"`
+	TypeID    uuid.UUID `json:"type_id"`
+	Namespace string    `json:"namespace"`
+	Key       string    `json:"key"`
+	Label     string    `json:"label"`
+	// Settings are the desk presentation (menu, labels, editor boxes) once an operator saved them.
+	Settings *TypeSettings `json:"settings,omitempty"`
 }
 
 // ActiveTypeKey resolves a type within one site. Desk operations that need
@@ -181,7 +184,9 @@ func (s *Store) EditorialTypes(ctx context.Context, scope EditorialScope, after 
 	if scope.SiteID == uuid.Nil || limit < 1 || limit > 101 {
 		return nil, ErrInvalid
 	}
-	q := `SELECT t.type_id,t.api_key,t.label FROM content_types t WHERE t.site_id=? AND t.provisioning_state='active'`
+	q := `SELECT t.type_id,t.namespace,t.api_key,t.label,s.settings FROM content_types t
+		LEFT JOIN content_type_settings s ON s.site_id=t.site_id AND s.type_id=t.type_id
+		WHERE t.site_id=? AND t.provisioning_state='active'`
 	args := []any{s.id(scope.SiteID)}
 	if scope.ContentID != uuid.Nil {
 		q += " AND EXISTS (SELECT 1 FROM content_items i WHERE i.site_id=t.site_id AND i.type_id=t.type_id AND i.content_id=? AND i.trashed=FALSE"
@@ -204,8 +209,16 @@ func (s *Store) EditorialTypes(ctx context.Context, scope EditorialScope, after 
 	items := make([]TypeSummary, 0, limit)
 	for rows.Next() {
 		var item TypeSummary
-		if err := rows.Scan(&item.TypeID, &item.Key, &item.Label); err != nil {
+		var settings []byte
+		if err := rows.Scan(&item.TypeID, &item.Namespace, &item.Key, &item.Label, &settings); err != nil {
 			return nil, err
+		}
+		if settings != nil {
+			decoded, err := decodeTypeSettings(settings)
+			if err != nil {
+				return nil, err
+			}
+			item.Settings = &decoded
 		}
 		items = append(items, item)
 	}
