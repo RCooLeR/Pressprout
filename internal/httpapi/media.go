@@ -111,12 +111,17 @@ func (a *API) mediaFiles(w http.ResponseWriter, r *http.Request, p access.Princi
 		failure(w, storage.ErrInvalid)
 		return
 	}
-	limit, before, err := mediaPage(query)
+	library, err := mediaLibraryQuery(query)
+	if err == nil && library.Files && fileID != uuid.Nil {
+		err = storage.ErrInvalid
+	}
 	if err != nil {
 		failure(w, err)
 		return
 	}
-	items, err := a.store.MediaVersions(r.Context(), a.siteID, fileID, before, limit+1)
+	library.SiteID, library.FileID = a.siteID, fileID
+	limit := library.Limit - 1
+	items, err := a.store.MediaLibrary(r.Context(), library)
 	if err != nil {
 		failure(w, err)
 		return

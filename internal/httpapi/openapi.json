@@ -2355,6 +2355,32 @@
         }
       }
     },
+    "/media/versions/{id}/texts": {
+      "parameters":[
+        {"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},
+        {"name":"locale","in":"query","required":true,"schema":{"type":"string","maxLength":35},"description":"BCP 47 content language, returned in canonical form."}
+      ],
+      "get":{
+        "operationId":"getMediaTexts","summary":"Read a version's library alt text and caption for one language",
+        "description":"Operators read any version; accounts that may read drafts read versions shared with editors. A version without texts for the language returns empty strings and revision 0. Editors copy these defaults when they insert the image; each placement keeps its own alt text and caption.",
+        "responses":{
+          "200":{"description":"Current texts and revision","headers":{"ETag":{"schema":{"type":"string"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/MediaTexts"}}}},
+          "default":{"$ref":"#/components/responses/Problem"}
+        }
+      },
+      "put":{
+        "operationId":"setMediaTexts","summary":"Save a version's library alt text and caption for one language",
+        "description":"Operator only. Empty strings clear a text; the revision counter is kept for concurrent editors.",
+        "parameters":[{"$ref":"#/components/parameters/origin"},{"name":"If-Match","in":"header","required":true,"schema":{"type":"string"},"description":"Quoted current revision, initially 0."}],
+        "requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","required":["alt","caption"],"additionalProperties":false,"properties":{"alt":{"type":"string","description":"Up to 2048 UTF-8 bytes."},"caption":{"type":"string","description":"Up to 8192 UTF-8 bytes."}}}}}},
+        "responses":{
+          "200":{"description":"Saved texts and revision","headers":{"ETag":{"schema":{"type":"string"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/MediaTexts"}}}},
+          "412":{"$ref":"#/components/responses/Problem"},
+          "428":{"$ref":"#/components/responses/Problem"},
+          "default":{"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
     "/media/versions/{id}/rights": {
       "parameters": [
         {"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},
@@ -2463,6 +2489,7 @@
       "get": {
         "operationId": "listMedia",
         "summary": "List site media versions",
+        "description": "Operator only. Versions page by version ID, newest ID first. With view=files each logical file appears once, as its newest version; the type, month and attachment filters then apply to that file. A file is attached when an article revision (cover, inline image, gallery or reference field) or a download package references one of its versions.",
         "parameters": [
           {
             "name": "before",
@@ -2474,7 +2501,12 @@
           },
           {
             "$ref": "#/components/parameters/limit"
-          }
+          },
+          {"name":"view","in":"query","schema":{"type":"string","enum":["files"]},"description":"One row per logical file, its newest version, with version_count."},
+          {"name":"type","in":"query","schema":{"type":"string","enum":["image","audio","video","document","archive","other"]},"description":"Groups of detected types; other is every type outside the named groups."},
+          {"name":"month","in":"query","schema":{"type":"string","pattern":"^[0-9]{4}-[0-9]{2}$"},"description":"Created in this UTC month."},
+          {"name":"unattached","in":"query","schema":{"type":"string","enum":["1","true"]},"description":"Only versions (or files) that no revision or download package references."},
+          {"name":"prefix","in":"query","schema":{"type":"string","maxLength":255},"description":"Literal filename prefix without directory separators."}
         ],
         "responses": {
           "200": {
@@ -2482,7 +2514,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MediaPage"
+                  "$ref": "#/components/schemas/MediaLibraryPage"
                 }
               }
             }
@@ -2537,6 +2569,30 @@
         }
       }
     },
+    "/media/files/months": {
+      "get": {
+        "operationId":"listMediaMonths","summary":"List the months of the media library date filter",
+        "description":"Operator only. Counts logical files by the UTC month of their newest version, newest month first.",
+        "responses":{
+          "200":{"description":"Months with files","content":{"application/json":{"schema":{"$ref":"#/components/schemas/MediaMonths"}}}},
+          "default":{"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/media/files/{id}": {
+      "parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],
+      "delete": {
+        "operationId":"deleteMediaFile","summary":"Permanently delete a logical file and all its versions",
+        "description":"Operator only. Deletes every version of the file with its rights history, description, library alt text and captions, prepared public renditions and image generation receipts. A file that any article revision or download package references returns 409 media-in-use; while the site reference index rebuilds the request fails like other reference checks. The stored bytes stay in the private file store.",
+        "parameters":[{"$ref":"#/components/parameters/origin"}],
+        "responses":{
+          "204":{"description":"Deleted"},
+          "404":{"$ref":"#/components/responses/Problem"},
+          "409":{"$ref":"#/components/responses/Problem"},
+          "default":{"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
     "/media/files/{id}/versions": {
       "parameters": [
         {
@@ -2571,7 +2627,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MediaPage"
+                  "$ref": "#/components/schemas/MediaLibraryPage"
                 }
               }
             }
@@ -6711,6 +6767,37 @@
         "required": [
           "items"
         ]
+      },
+      "MediaLibraryVersion": {
+        "allOf": [
+          {"$ref": "#/components/schemas/MediaVersion"},
+          {"type":"object","required":["attached"],"properties":{
+            "attached":{"type":"boolean","description":"An article revision or download package references this version, or with view=files any version of the file."},
+            "version_count":{"type":"integer","description":"Versions of the logical file; only with view=files."}
+          }}
+        ]
+      },
+      "MediaLibraryPage": {
+        "type":"object","required":["items"],
+        "properties":{
+          "items":{"type":"array","items":{"$ref":"#/components/schemas/MediaLibraryVersion"}},
+          "next":{"type":"string","format":"uuid"}
+        }
+      },
+      "MediaMonths": {
+        "type":"object","required":["items"],
+        "properties":{"items":{"type":"array","items":{"type":"object","required":["month","files"],"properties":{
+          "month":{"type":"string","pattern":"^[0-9]{4}-[0-9]{2}$"},"files":{"type":"integer"}}}}}
+      },
+      "MediaTexts": {
+        "type":"object","required":["version_id","locale","alt","caption","revision"],
+        "properties":{
+          "version_id":{"type":"string","format":"uuid"},
+          "locale":{"type":"string"},
+          "alt":{"type":"string"},
+          "caption":{"type":"string"},
+          "revision":{"type":"integer","format":"int64"}
+        }
       },
       "AuthenticatorStatus": {
         "type":"object","required":["available","enabled"],
