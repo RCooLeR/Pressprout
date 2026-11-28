@@ -4,6 +4,7 @@ import {fileURLToPath} from "node:url";
 import {build} from "esbuild";
 import {deskSassPlugin} from "../styles.mjs";
 import {chromium} from "playwright";
+import {menuEntry, openMenuEntry, reloadDesk} from "./desk-menu.mjs";
 
 test("the publishing desk switches interface language without changing the current draft or grants", {timeout:60_000}, async () => {
   const {outputFiles} = await build({
@@ -48,7 +49,7 @@ test("the publishing desk switches interface language without changing the curre
         const {pathname:path, searchParams} = new URL(request.url());
         const method = request.method();
         const limited = role === "translator";
-        if (path === "/admin/") return route.fulfill({contentType:"text/html",
+        if (/^\/admin\/[^.]*$/.test(path)) return route.fulfill({contentType:"text/html",
           body:'<!doctype html><html lang="en"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/admin.css"><body class="ps-admin"><div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script></body></html>'});
         if (path === "/admin.css") return route.fulfill({contentType:"text/css", body:css});
         if (path === "/bundle.js") return route.fulfill({contentType:"application/javascript", body:outputFiles[0].text});
@@ -105,8 +106,8 @@ test("the publishing desk switches interface language without changing the curre
     await status(translator, "Показано 1 статтю").waitFor();
     assert.equal(await language(translator), "uk");
     assert.equal(await button(translator, "Нова стаття").count(), 0);
-    assert.equal(await button(translator, "Кошик").count(), 0);
-    assert.equal(await button(translator, "Діагностика").count(), 0);
+    assert.equal(await menuEntry(translator, "Кошик").count(), 0);
+    assert.equal(await menuEntry(translator, "Діагностика").count(), 0);
     assert.equal(await translator.locator(".ps-article-library tbody tr").count(), 1);
     assert.equal(await translator.locator(".ps-article-library strong").getAttribute("lang"), "uk");
     assert.equal(await translator.locator(".ps-topbar").evaluate(header => header.scrollWidth <= header.clientWidth + 1), true);
@@ -157,7 +158,7 @@ test("the publishing desk switches interface language without changing the curre
     assert.deepEqual(writes[0].changes.body.seo, {description:"Окремий опис."});
     assert.deepEqual(writes[0].changes.body.extension, {details:["opaque", {preserved:true}]});
     assert.equal("locale" in writes[0].changes, false);
-    await translator.reload();
+    await reloadDesk(translator);
     await status(translator, "Showing 1 article").waitFor();
     assert.equal(await language(translator), "en");
     await translator.locator(".ps-article-library").getByText("Оновлені новини", {exact:true}).click();
@@ -242,9 +243,9 @@ test("the publishing desk switches interface language without changing the curre
 
     await field(publisher, "Шлях").fill("");
     // On a narrow screen the destinations fold behind the menu button.
-    assert.equal(await button(publisher, "Календар").isVisible(), false);
+    assert.equal(await menuEntry(publisher, "Календар").isVisible(), false);
     await button(publisher, "Меню").click();
-    await button(publisher, "Календар").click();
+    await menuEntry(publisher, "Календар").click();
     await publisher.getByRole("heading", {name:"Редакційний календар", exact:true}).waitFor();
     assert.equal(await button(publisher, "Меню").getAttribute("aria-expanded"), "false");
     await field(publisher, "Від").fill("2026-11-01");
@@ -276,7 +277,7 @@ test("the publishing desk switches interface language without changing the curre
     assert.equal(reads(calendarPath).length, 2);
 
     await button(publisher, "Меню").click();
-    await button(publisher, "Рецензування").click();
+    await openMenuEntry(publisher, "Рецензування");
     const pane = publisher.getByRole("heading", {name:"Editorial reviews", exact:true});
     await pane.waitFor();
     assert.equal(await pane.evaluate(heading => heading.closest("[lang]").lang), "en");

@@ -3,6 +3,7 @@ import {fileURLToPath} from "node:url";
 import test from "node:test";
 import {build} from "esbuild";
 import {chromium} from "playwright";
+import {reloadDesk} from "./desk-menu.mjs";
 
 const id = number => `30000000-0000-4000-8000-${String(number).padStart(12,"0")}`;
 
@@ -40,7 +41,7 @@ test("the Post pin follows the ordinary draft workflow and keeps other body data
       const request = route.request();
       const path = new URL(request.url()).pathname;
       const json = payload => route.fulfill({json:payload});
-      if (path==="/admin/") return route.fulfill({contentType:"text/html",
+      if (/^\/admin\/[^.]*$/.test(path)) return route.fulfill({contentType:"text/html",
         body:'<div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script>'});
       if (path==="/bundle.js") return route.fulfill({contentType:"application/javascript",body:outputFiles[0].text});
       if (path==="/api/v1/session") return json({username:"operator",role:canEdit?"editor":"publisher",
@@ -97,7 +98,7 @@ test("the Post pin follows the ordinary draft workflow and keeps other body data
       blocks:[{...paragraph,attrs:{text:"Edited draft wording"}},source]});
     assert.equal(writes[0].tag,'"2"');
     assert.equal(articles.get(id(1)).published_revision,1);
-    await writer.reload();
+    await reloadDesk(writer);
     await select(writer,"Imported Post");
     assert.equal(await pin(writer).isChecked(),true);
 
@@ -136,7 +137,7 @@ test("the Post pin follows the ordinary draft workflow and keeps other body data
       {type:"core.heading",attrs:{level:2,document:{type:"doc",content:[{type:"paragraph",content:[{type:"text",text:legacy[0].text}]}]}}},
       {type:"core.paragraph",attrs:{text:legacy[1].text}},
     ]);
-    await writer.reload();
+    await reloadDesk(writer);
     await select(writer,"Legacy Post");
     assert.equal(await localized.isChecked(),true);
     await localized.uncheck();

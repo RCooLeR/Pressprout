@@ -1,0 +1,33 @@
+import type {DeskFeature} from "./registry";
+import {contentFeature} from "../features/content";
+import {downloadsFeature} from "../features/downloads";
+import {editorialFeature} from "../features/editorial";
+import {mailFeature} from "../features/mail";
+import {mediaFeature} from "../features/media";
+import {menusFeature} from "../features/menus";
+import {overviewFeature} from "../features/overview";
+import {securityFeature} from "../features/security";
+import {settingsFeature} from "../features/settings";
+import {taxonomiesFeature} from "../features/taxonomies";
+import {themesFeature} from "../features/themes";
+import {typesFeature} from "../features/types";
+import {usersFeature} from "../features/users";
+
+// The desk's features, one line each (and one import above), in alphabetical order. A feature
+// module in src/features/<feature>/index.tsx declares its screens and menu entries; see
+// "Add a desk screen" in the repository README.
+export const deskFeatures: readonly DeskFeature[] = [
+  contentFeature,
+  downloadsFeature,
+  editorialFeature,
+  mailFeature,
+  mediaFeature,
+  menusFeature,
+  overviewFeature,
+  securityFeature,
+  settingsFeature,
+  taxonomiesFeature,
+  themesFeature,
+  typesFeature,
+  usersFeature,
+];

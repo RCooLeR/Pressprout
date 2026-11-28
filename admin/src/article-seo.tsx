@@ -6,8 +6,9 @@ import {blockMessages} from "./block-messages";
 import {useMessages} from "./desk-language";
 import {SEOFocusPanel} from "./seo-focus";
 import {focusDocument} from "./seo-focus-values";
+import {defineMessages} from "./desk-language-packs";
 
-const messages = {
+const messages = defineMessages({
   ...blockMessages,
   "SEO": "SEO",
   "General": "Загальні",
@@ -16,7 +17,9 @@ const messages = {
   "Search preview": "Вигляд у пошуку",
   "Social preview": "Вигляд у соцмережах",
   "Untitled article": "Стаття без назви",
-} as const;
+} as const, {pl: {
+  "Untitled article": "Artykuł bez tytułu",
+}});
 const views = ["General", "Social", "Advanced"] as const;
 type View = typeof views[number];
 type Draft = {title: string; slug: string; body: string; locale: string};

@@ -92,3 +92,152 @@
     .ps-library-row-actions { gap: .4rem .75rem; }
   }
 }
+
+// Content packages: export and import of selected articles.
+
+.ps-admin {
+  .ps-content-packages {
+    max-width: 92rem;
+  }
+
+  .ps-package-workspace {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    align-items: flex-start;
+  }
+
+  .ps-package-export {
+    flex: 1 1 30rem;
+    min-width: 0;
+  }
+
+  .ps-package-import {
+    flex: 1.5 1 36rem;
+    min-width: 0;
+  }
+
+  .ps-package-workspace {
+    > .ps-panel {
+      margin-block: 0;
+    }
+    h2 {
+      margin-top: 0;
+    }
+    .ps-muted {
+      max-width: 65ch;
+    }
+  }
+
+  .ps-package-selection, .ps-package-target {
+    border: 1px solid var(--ps-border);
+    border-radius: .55rem;
+    padding: 1rem;
+    margin-block: 1rem;
+    min-width: 0;
+  }
+
+  .ps-package-selection legend, .ps-package-target legend {
+    float: none;
+    width: auto;
+    max-width: 100%;
+    padding-inline: .35rem;
+    font-size: .85rem;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+  }
+
+  .ps-package-fields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .85rem 1rem;
+    align-items: flex-end;
+    > label {
+      flex: 1 1 12rem;
+      min-width: 0;
+      margin: 0;
+    }
+    > .ps-package-id {
+      flex: 2 1 22rem;
+    }
+    > .ps-package-revision {
+      flex: 0 1 8rem;
+    }
+    > .ps-package-locale {
+      flex: 0 1 8rem;
+    }
+  }
+
+  .ps-package-fields :is(input, select) {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .ps-package-selection {
+    > button {
+      margin-top: .75rem;
+    }
+  }
+
+  .ps-package-file {
+    max-width: 34rem;
+    input {
+      width: 100%;
+      min-width: 0;
+    }
+  }
+
+  .ps-package-preview {
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--ps-border);
+    overflow-wrap: anywhere;
+  }
+
+  .ps-package-outcome {
+    font-weight: 650;
+    margin-bottom: .75rem;
+  }
+
+  .ps-package-change {
+    padding-block: .75rem;
+    border-top: 1px solid var(--ps-border);
+    p {
+      margin: 0 0 .5rem;
+    }
+    label {
+      max-width: 22rem;
+    }
+  }
+
+  .ps-package-receipt {
+    margin-top: 1rem;
+    button {
+      margin: .25rem .5rem .25rem 0;
+    }
+  }
+}
+
+@media(max-width:40rem) {
+  .ps-admin {
+    .ps-package-workspace {
+      gap: 1rem;
+    }
+
+    .ps-package-selection, .ps-package-target {
+      padding: .75rem;
+    }
+
+    .ps-package-fields {
+      > .ps-package-locale {
+        flex: 1 1 8rem;
+      }
+    }
+
+    .ps-package-workspace {
+      .ps-actions button {
+        flex: 1 1 auto;
+      }
+    }
+  }
+}

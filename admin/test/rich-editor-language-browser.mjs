@@ -33,7 +33,7 @@ test("the rich editors keep marks, selection and drafts when the desk language c
     await page.route("http://desk.localhost/**", route => {
       const request = route.request();
       const {pathname} = new URL(request.url());
-      if (pathname === "/admin/") return route.fulfill({contentType:"text/html",
+      if (/^\/admin\/[^.]*$/.test(pathname)) return route.fulfill({contentType:"text/html",
         body:'<!doctype html><div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script>'});
       if (pathname === "/bundle.js") return route.fulfill({contentType:"application/javascript", body:outputFiles[0].text});
       const method = request.method();

@@ -4,6 +4,7 @@ import {createServer} from "node:http";
 import {fileURLToPath} from "node:url";
 import {build} from "esbuild";
 import {chromium} from "playwright";
+import {menuEntry, openMenuEntry, reloadDesk} from "./desk-menu.mjs";
 
 const id = number => `10000000-0000-4000-8000-${String(number).padStart(12,"0")}`;
 let deskBundle;
@@ -57,7 +58,7 @@ test("external editorial review stages selected changes and protects the saved d
       const request = route.request();
       const path = new URL(request.url()).pathname;
       const method = request.method();
-      if (path === "/admin/") return route.fulfill({contentType:"text/html",
+      if (/^\/admin\/[^.]*$/.test(path)) return route.fulfill({contentType:"text/html",
         body:'<div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script>'});
       if (path === "/bundle.js") return route.fulfill({contentType:"application/javascript",body:outputFiles[0].text});
       if (method !== "GET") writes.push({path,method,tag:request.headers()["if-match"],body:request.postDataJSON()});
@@ -278,7 +279,7 @@ test("external editorial review stages selected changes and protects the saved d
     assert.equal(traffic.length,beforeStaleLanguage);
     await field("Мова інтерфейсу").selectOption("auto");
     saved = article;
-    await page.reload();
+    await reloadDesk(page);
     await page.getByRole("region",{name:"Articles",exact:true}).getByText(article.title,{exact:true}).click();
     await panel.click();
     await text(image.name).waitFor();
@@ -460,7 +461,7 @@ test("saved article stages AI paragraph, search description and library image in
       const request = route.request();
       const path = new URL(request.url()).pathname;
       const method = request.method();
-      if (path === "/admin/") return route.fulfill({contentType:"text/html",
+      if (/^\/admin\/[^.]*$/.test(path)) return route.fulfill({contentType:"text/html",
         body:'<div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script>'});
       if (path === "/bundle.js") return route.fulfill({contentType:"application/javascript",body:outputFiles[0].text});
       requests.push({path,method,tag:request.headers()["if-match"],body:request.postDataJSON()});
@@ -592,7 +593,7 @@ test("writing guide management compares stale edits and composition requires fre
     await page.route("http://desk.localhost/**",async route => {
       const request = route.request();
       const path = new URL(request.url()).pathname;
-      if (path === "/admin/") return route.fulfill({contentType:"text/html",
+      if (/^\/admin\/[^.]*$/.test(path)) return route.fulfill({contentType:"text/html",
         body:'<div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script>'});
       if (path === "/bundle.js") return route.fulfill({contentType:"application/javascript",body:outputFiles[0].text});
       if (path === "/api/v1/session") return route.fulfill({json:active});
@@ -631,7 +632,7 @@ test("writing guide management compares stale edits and composition requires fre
     const use = page.getByRole("checkbox",{name:"Use this writing guide",exact:true});
     const save = button("Save writing guide");
     await page.goto("http://desk.localhost/admin/");
-    await button("Writing guides").click();
+    await openMenuEntry(page, "Writing guides");
     await field("Guide locale").fill("en");
     await button("Load writing guide").click();
     await field("Writing guide instructions").fill("ї".repeat(2049));
@@ -668,9 +669,9 @@ test("writing guide management compares stale edits and composition requires fre
     assert.deepEqual(writes.at(-1),{locale:"en",tag:'"2"',body:{instructions:""}});
 
     active = {...session, can_manage_writing_guides:false, ai_composition:true};
-    await page.reload();
+    await reloadDesk(page);
     await button("New article").click();
-    assert.equal(await button("Writing guides").count(),0);
+    assert.equal(await menuEntry(page, "Writing guides").count(),0);
     await text("Compose with AI").click();
     await field("Locale").fill("uk");
     await button("Preview writing guide").click();

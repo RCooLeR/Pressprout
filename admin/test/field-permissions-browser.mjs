@@ -3,6 +3,7 @@ import test from "node:test";
 import {fileURLToPath} from "node:url";
 import {build} from "esbuild";
 import {chromium} from "playwright";
+import {openMenuEntry} from "./desk-menu.mjs";
 
 test("field edit roles preserve protected nested values while allowing edits to sibling fields", {timeout:60_000}, async () => {
   const {outputFiles} = await build({entryPoints:[fileURLToPath(new URL("../src/main.tsx", import.meta.url))],
@@ -47,7 +48,7 @@ test("field edit roles preserve protected nested values while allowing edits to 
         const admin = role === "admin";
         const definition = {...type, fields:admin ? fields : fields.filter(field => field.id !== id(13))};
         const projected = () => ({...article, values:admin ? article.values : article.values.filter(item => item.field_id !== id(13))});
-        if (path === "/admin/") return route.fulfill({contentType:"text/html",
+        if (/^\/admin\/[^.]*$/.test(path)) return route.fulfill({contentType:"text/html",
           body:'<!doctype html><div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script>'});
         if (path === "/bundle.js") return route.fulfill({contentType:"application/javascript", body:outputFiles[0].text});
         if (path === "/api/v1/session") return route.fulfill({json:{username:role, role, can_edit:true, can_operate:admin,
@@ -84,7 +85,7 @@ test("field edit roles preserve protected nested values while allowing edits to 
     const openArticle = page => page.locator(".ps-article-library").getByText(article.title, {exact:true}).click();
 
     const operator = await open("admin");
-    await button(operator, "Content types").click();
+    await openMenuEntry(operator, "Content types");
     const notes = operator.getByRole("group", {name:"Editor notes", exact:true});
     const roleList = field(notes, "Field edit roles");
     assert.equal(await roleList.inputValue(), "editor, custom:copy-editor");

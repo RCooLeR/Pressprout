@@ -1,0 +1,211 @@
+// The Pressprout look for @rcooler/react-admin: the palette's roles mapped onto its custom
+// properties, and the desk's element defaults (_base.scss) kept away from its controls.
+@use "pkg:@rcooler/react-admin/admin.css" as admin-patterns;
+
+.ps-admin {
+  --rc-admin-ink: var(--ps-ink);
+  --rc-admin-muted: var(--ps-muted);
+  --rc-admin-border: var(--ps-border);
+  --rc-admin-control: var(--ps-control);
+  --rc-admin-surface: var(--ps-paper);
+  --rc-admin-wash: var(--ps-wash);
+  --rc-admin-rail: var(--ps-rail);
+  --rc-admin-accent: var(--ps-green);
+  --rc-admin-on-accent: var(--ps-on-green);
+  --rc-admin-accent-soft: var(--ps-soft);
+  --rc-admin-danger: var(--ps-danger);
+  --rc-admin-focus: var(--ps-focus);
+  --rc-admin-radius: .45rem;
+  --rc-admin-success: var(--ps-green);
+  --rc-admin-success-bg: var(--ps-soft);
+  --rc-admin-success-border: var(--ps-success-border);
+  --rc-admin-warning: var(--ps-focus);
+  --rc-admin-warning-bg: var(--ps-notice-bg);
+  --rc-admin-warning-border: var(--ps-notice-border);
+  --rc-admin-warning-ink: var(--ps-notice-ink);
+  --rc-admin-error: var(--ps-danger);
+  --rc-admin-error-bg: var(--ps-danger-bg);
+  --rc-admin-error-border: var(--ps-danger-border);
+  --rc-admin-info: var(--ps-scheduled-ink);
+  --rc-admin-info-bg: var(--ps-scheduled-bg);
+  --rc-admin-info-border: var(--ps-border);
+  --rc-admin-menu-bg: var(--ps-menu-bg);
+  --rc-admin-menu-ink: var(--ps-menu-ink);
+  --rc-admin-menu-muted: var(--ps-menu-muted);
+  --rc-admin-menu-sub: var(--ps-menu-sub);
+  --rc-admin-menu-current: var(--ps-menu-current);
+  --rc-admin-menu-current-ink: var(--ps-menu-current-ink);
+  --rc-admin-menu-hover: var(--ps-menu-hover);
+  --rc-admin-menu-focus: var(--ps-menu-focus);
+  --rc-admin-badge-bg: var(--ps-badge-bg);
+  --rc-admin-badge-ink: var(--ps-badge-ink);
+  --rc-admin-bar-bg: var(--ps-bar-bg);
+  --rc-admin-bar-ink: var(--ps-bar-ink);
+  --rc-admin-menu-width: 220px;
+  --rc-admin-menu-folded-width: 56px;
+  --rc-admin-bar-height: 44px;
+  // Screens pad themselves (.ps-main), so the layout adds no padding of its own.
+  --rc-admin-content-padding: 0;
+  --rc-admin-content-padding-phone: 0;
+
+  // _base.scss styles every button, input, label, legend and form of the desk; the admin
+  // patterns draw their own.
+  :is(.rc-button, .rc-page-action, .rc-row-action, .rc-sort, .rc-postbox-handle, .rc-notice-dismiss,
+    .rc-screen-meta-toggle, .rc-toggle-row, .rc-admin-menu-fold, .rc-admin-bar-menu, .rc-admin-menu-close) {
+    font-weight: inherit;
+  }
+
+  .rc-button {
+    padding: 0 12px;
+    border: 1px solid var(--ps-control);
+    border-radius: 5px;
+    background: var(--ps-paper);
+    font-weight: 500;
+  }
+
+  .rc-button:hover:not(:disabled, [data-disabled]) {
+    border-color: var(--ps-green);
+    background: var(--ps-soft);
+    color: var(--ps-green);
+  }
+
+  .rc-button-primary, .rc-button-primary:hover:not(:disabled, [data-disabled]) {
+    border-color: var(--ps-green);
+    background: var(--ps-green);
+    color: var(--ps-on-green);
+  }
+
+  .rc-page-action {
+    padding: 0 12px;
+    border: 1px solid var(--ps-green);
+    border-radius: 5px;
+    background: var(--ps-paper);
+    color: var(--ps-green);
+    font-weight: 560;
+  }
+
+  .rc-page-action:hover:not(:disabled) {
+    border-color: var(--ps-green);
+    background: var(--ps-soft);
+  }
+
+  // One class per selector: :is() takes its most specific argument, which would outrank the
+  // padding the menu's fold button sets below.
+  :is(.rc-row-action, .rc-sort, .rc-postbox-handle, .rc-notice-dismiss, .rc-toggle-row,
+    .rc-admin-menu-fold, .rc-admin-bar-menu, .rc-admin-menu-close),
+  .rc-list-views button {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+
+  .rc-row-action + .rc-row-action {
+    padding-inline-start: 7px;
+    border-inline-start: 1px solid var(--ps-control);
+  }
+
+  .rc-admin-menu-fold {
+    padding: 0 14px;
+  }
+
+  .rc-screen-meta-toggle {
+    padding: 4px 10px 5px;
+    border: 1px solid var(--ps-border);
+    border-top: 0;
+    border-radius: 0 0 6px 6px;
+    background: var(--ps-paper);
+    font-weight: 400;
+  }
+
+  .rc-screen-meta-toggle[aria-expanded="true"] {
+    background: var(--ps-rail);
+  }
+
+  :is(.rc-row-action, .rc-sort, .rc-postbox-handle, .rc-notice-dismiss, .rc-toggle-row):hover:not(:disabled),
+  .rc-list-views button:hover:not(:disabled) {
+    background: none;
+  }
+
+  input.rc-input, select.rc-input {
+    display: inline-block;
+    width: auto;
+    min-height: 32px;
+    margin: 0;
+    padding: 0 10px;
+    border-radius: 5px;
+  }
+
+  select.rc-input {
+    padding-inline-end: 28px;
+  }
+
+  .rc-list-search input.rc-input {
+    width: 14rem;
+  }
+
+  :is(.rc-screen-options-choice, .rc-form-label label) {
+    display: inline-flex;
+  }
+
+  .rc-screen-options-choice {
+    font-weight: 400;
+  }
+
+  .rc-form-label label {
+    display: inline;
+  }
+
+  legend.rc-form-label {
+    float: left;
+    width: auto;
+  }
+
+  form.rc-list-search {
+    display: flex;
+    flex-direction: row;
+    gap: 6px;
+  }
+
+  form.rc-screen-options-panel {
+    display: grid;
+    gap: 16px 28px;
+  }
+
+  form.rc-screen-options-panel[hidden] {
+    display: none;
+  }
+
+  .rc-screen-title {
+    font-size: clamp(1.45rem, 1.8vw, 1.75rem);
+    font-weight: 700;
+  }
+
+  .rc-postbox-title {
+    font-size: .95rem;
+  }
+
+  .rc-list-table th, .rc-list-table td {
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (min-width: 761px) and (max-width: 960px) {
+  .ps-admin {
+    .ps-bar-brand {
+      width: var(--rc-admin-menu-folded-width);
+      justify-content: center;
+      padding: 0;
+    }
+
+    .ps-bar-brand .ps-wordmark {
+      display: none;
+    }
+  }
+}
+
+@media (max-width: 760px) {
+  .ps-admin .rc-list-search input.rc-input {
+    width: auto;
+  }
+}

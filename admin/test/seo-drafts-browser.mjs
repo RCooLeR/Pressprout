@@ -5,6 +5,7 @@ import {readFile} from "node:fs/promises";
 import {fileURLToPath} from "node:url";
 import {build} from "esbuild";
 import {chromium} from "playwright";
+import {menuEntry, openMenuEntry} from "./desk-menu.mjs";
 
 test("SEO drafts stage sparse edits, continue past conflicts and reconcile only on request", {timeout: 60_000}, async () => {
   const {outputFiles} = await build({
@@ -66,7 +67,7 @@ test("SEO drafts stage sparse edits, continue past conflicts and reconcile only 
     const page = await browser.newPage({locale: "en-US"});
     page.setDefaultTimeout(5000);
     await page.goto(`http://127.0.0.1:${server.address().port}`);
-    await page.getByRole("button", {name: "SEO drafts"}).click();
+    await openMenuEntry(page, "SEO drafts");
     const row = name => page.getByRole("article", {name});
     const title = name => row(name).getByRole("textbox", {name: "Search title"});
     const save = page.getByRole("button", {name: "Save changed drafts"});
@@ -121,7 +122,7 @@ test("SEO drafts stage sparse edits, continue past conflicts and reconcile only 
     await page.getByRole("button", {name: "Clear selected override"}).click();
     assert.equal(await row("Alpha").getByRole("textbox", {name: "Search description"}).inputValue(), "");
     page.once("dialog", dialog => dialog.dismiss());
-    await page.getByRole("button", {name: "Articles", exact: true}).click();
+    await openMenuEntry(page, "Articles");
     await page.getByRole("heading", {name: "SEO drafts", exact: true}).waitFor();
     identity = {...session, username: "other", user_id: "other-id"};
     await save.click();

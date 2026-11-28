@@ -5,6 +5,7 @@ import test from "node:test";
 import {fileURLToPath} from "node:url";
 import {build} from "esbuild";
 import {chromium} from "playwright";
+import {menuEntry, openMenuEntry} from "./desk-menu.mjs";
 
 const id = number => `10000000-0000-4000-8000-${String(number).padStart(12,"0")}`;
 const admin = {user_id:id(1), username:"admin", role:"admin", version:1};
@@ -76,10 +77,10 @@ test("operators can page users, review grant history, and resolve concurrent gra
     const article = page.getByLabel("Article ID (optional)",{exact:true});
     const save = button("Save grant");
     const writes = ()=>requests.filter(request=>request.method==="PUT");
-    const open = async()=>{await button("Users").click();await page.getByRole("heading",{name:"Users",exact:true}).waitFor();};
+    const open = async()=>{await openMenuEntry(page, "Users");await page.getByRole("heading",{name:"Users",exact:true}).waitFor();};
     await page.goto(origin);
-    await button("Articles").waitFor();
-    assert.equal(await button("Users").count(),0);
+    await menuEntry(page, "Articles").waitFor();
+    assert.equal(await menuEntry(page, "Users").count(),0);
     assert.equal(requests.some(request=>request.path.startsWith("/api/v1/users")),false);
 
     currentSession = session;
@@ -134,7 +135,7 @@ test("operators can page users, review grant history, and resolve concurrent gra
     await locale.fill("uk");
     await article.fill(id(4));
     const confirm = page.waitForEvent("dialog");
-    const navigate = button("Articles").click();
+    const navigate = openMenuEntry(page, "Articles");
     await (await confirm).dismiss();
     await navigate;
     assert.equal(await role.inputValue(),"custom:desk");
@@ -142,7 +143,7 @@ test("operators can page users, review grant history, and resolve concurrent gra
     const submitted = page.waitForRequest(request=>request.method()==="PUT");
     await save.click();
     await submitted;
-    await button("Articles").click();
+    await openMenuEntry(page, "Articles");
     await page.getByRole("heading",{name:`Grant for ${editor.username}`,exact:true}).waitFor();
     assert.equal(await save.isDisabled(),true);
     finishWrite();
@@ -164,7 +165,7 @@ test("operators can page users, review grant history, and resolve concurrent gra
     await page.getByRole("alert").filter({hasText:"Your grant was saved. Sign in again"}).waitFor();
     await page.getByRole("heading",{name:"Publishing desk",exact:true}).waitFor();
     await page.getByLabel("Username",{exact:true}).waitFor();
-    assert.equal(await button("Users").count(),0);
+    assert.equal(await menuEntry(page, "Users").count(),0);
 
     await page.reload();
     await open();

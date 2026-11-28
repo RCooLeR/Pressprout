@@ -1,4 +1,5 @@
-export const scheduleMessages = {
+import {defineMessages} from "./desk-language-packs";
+export const scheduleMessages = defineMessages({
   "Publish": "Опублікувати",
   "Replace live edition": "Замінити опубліковану версію",
   "Withdraw live edition": "Зняти версію з публікації",
@@ -65,7 +66,13 @@ export const scheduleMessages = {
   "Untitled article": "Стаття без назви",
   "Ends": "Завершення",
   "Load more schedules": "Завантажити ще заплановані дії",
-};
+}, {pl: {
+  "View publication event": "Wyświetl zdarzenie publikacji",
+  "Untitled article": "Artykuł bez tytułu",
+  "Locale": "Język treści",
+  "Publish": "Opublikuj",
+  "Withdraw": "Wycofaj publikację",
+}});
 
 export type ScheduleMessage = keyof typeof scheduleMessages;
 export function isScheduleMessage(key: string): key is ScheduleMessage {

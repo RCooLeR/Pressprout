@@ -46,7 +46,7 @@ test("the desk previews a saved public flexible row and revokes its session link
       await context.route(origin + "/**", async route => {
         const request = route.request();
         const {pathname:path} = new URL(request.url());
-        if (path === "/admin/") return route.fulfill({contentType:"text/html",
+        if (/^\/admin\/[^.]*$/.test(path)) return route.fulfill({contentType:"text/html",
           body:'<!doctype html><div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script>'});
         if (path === "/bundle.js") return route.fulfill({contentType:"application/javascript", body:outputFiles[0].text});
         if (path === "/api/v1/session") return route.fulfill({json:{username:role, role, can_edit:role === "editor",

@@ -1,4 +1,4 @@
-// Keep a lookup and its action together, then present the records they affect.
+// Shared screen helpers: a lookup beside its action, record lists, footers and facts.
 .ps-admin {
   .ps-context-heading {
     display: flex;
@@ -6,24 +6,6 @@
     align-items: center;
     gap: .5rem 1rem;
     margin-block-end: .65rem;
-  }
-  .ps-schema-workspace {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    gap: 1rem;
-  }
-  .ps-schema-active { flex: 3 1 36rem; min-width: 0; }
-  .ps-schema-active > label { max-width: 28rem; }
-  .ps-schema-management {
-    flex: 1 1 17rem;
-    min-width: 0;
-    > h2 { margin-block-end: .65rem; }
-    .ps-form-row > label { flex-basis: 100%; }
-  }
-  .ps-schema-jump { display: none; }
-  @media (max-width: 60rem) {
-    .ps-schema-jump { display: inline; }
   }
   form.ps-lookup-form {
     display: flex;
@@ -72,43 +54,6 @@
   .ps-form-footer { border-block-start: 1px solid var(--ps-border); }
   .ps-range-navigation { justify-content: flex-start; }
   .ps-list-controls { border-block-end: 1px solid var(--ps-border); }
-  .ps-calendar-campaigns { margin-block-start: 1.25rem; }
-  .ps-calendar-filters {
-    flex-flow: row wrap;
-    align-items: center;
-    gap: .75rem 1rem;
-    > .ps-form-row { flex: 1 0 100%; }
-  }
-  .ps-finding-filters {
-    margin-block-end: .85rem;
-    > label { flex: 0 1 auto; }
-    > label:has(input:not([type="checkbox"])) { max-inline-size: 15rem; }
-  }
-
-  .ps-user-workspace, .ps-media-workspace {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    gap: 1rem;
-    > * { min-inline-size: 0; }
-  }
-  .ps-user-directory { flex: 1 1 100%; }
-  .ps-user-workspace.has-selection > .ps-user-directory { flex: 1 1 20rem; }
-  .ps-user-workspace.has-selection .ps-user-directory .ps-lookup-form > label { flex: 1 1 10rem; }
-  .ps-user-detail {
-    flex: 2 1 34rem;
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-    > form { margin: 0; }
-  }
-  .ps-user-directory .ps-record-list li {
-    display: flex;
-    align-items: baseline;
-    flex-wrap: wrap;
-    gap: .35rem .8rem;
-    > span { color: var(--ps-muted); }
-  }
   .ps-grant-fields {
     display: flex;
     flex-flow: row wrap;
@@ -116,22 +61,6 @@
     gap: .75rem 1rem;
     label { min-width: 0; flex: 0 1 15rem; }
     > :is(.ps-actions, p) { flex-basis: 100%; }
-  }
-  .ps-media-workspace { margin-block: 1rem; }
-  .ps-media-records { flex: 1 1 34rem; }
-  .ps-media-inspector {
-    flex: 1 1 30rem;
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-  }
-  .ps-media-records .ps-record-list {
-    margin-block-start: 0;
-    > li:first-child { border: 0; padding-block-start: 0; }
-    > li > .ps-actions button {
-      padding: .28rem .6rem;
-      font-size: .875rem;
-    }
   }
 
   .ps-facts {

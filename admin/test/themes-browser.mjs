@@ -4,6 +4,7 @@ import test from "node:test";
 import {fileURLToPath} from "node:url";
 import {build} from "esbuild";
 import {chromium} from "playwright";
+import {openMenuEntry} from "./desk-menu.mjs";
 
 test("the theme desk confirms site-wide changes and article previews use installed or manual releases", {timeout:60_000}, async () => {
   const {outputFiles} = await build({entryPoints:[fileURLToPath(new URL("../src/main.tsx", import.meta.url))],
@@ -41,7 +42,7 @@ test("the theme desk confirms site-wide changes and article previews use install
         const request = route.request();
         const {pathname:path, searchParams} = new URL(request.url());
         const method = request.method();
-        if (path === "/admin/") return route.fulfill({contentType:"text/html",
+        if (/^\/admin\/[^.]*$/.test(path)) return route.fulfill({contentType:"text/html",
           body:'<!doctype html><div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script>'});
         if (path === "/bundle.js") return route.fulfill({contentType:"application/javascript", body:outputFiles[0].text});
         const body = request.postDataJSON();
@@ -113,10 +114,10 @@ test("the theme desk confirms site-wide changes and article previews use install
     };
 
     const administrator = await open("administrator");
-    await nav(administrator).getByRole("button", {name:"Themes", exact:true}).waitFor();
+    await nav(administrator).getByRole("link", {name:"Themes", exact:true}).waitFor();
     assert.equal(calls("administrator", releasesPath, "GET").length, 0);
     assert.equal(calls("administrator", selectionPath, "GET").length, 0);
-    await button(administrator, "Themes").click();
+    await openMenuEntry(administrator, "Themes");
     await heading(administrator, "Theme selection").waitFor();
     await button(administrator, "Review activation of pressprout.archive 1.10.0").waitFor();
     assert.deepEqual(await administrator.locator(".ps-theme-releases li button").allTextContents(),
@@ -229,7 +230,7 @@ test("the theme desk confirms site-wide changes and article previews use install
 
     const editor = await open("editor");
     await beginPreview(editor);
-    assert.equal(await nav(editor).getByRole("button", {name:"Themes", exact:true}).count(), 0);
+    assert.equal(await nav(editor).getByRole("link", {name:"Themes", exact:true}).count(), 0);
     await button(editor, "Choose pressprout.archive 1.10.0").click();
     await button(editor, "Create preview link").click();
     await editor.getByRole("link", {name:"Open preview ↗", exact:true}).waitFor();

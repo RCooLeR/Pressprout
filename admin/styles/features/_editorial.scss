@@ -1,0 +1,15 @@
+// Editorial calendar campaigns and quality finding filters.
+.ps-admin {
+  .ps-calendar-campaigns { margin-block-start: 1.25rem; }
+  .ps-calendar-filters {
+    flex-flow: row wrap;
+    align-items: center;
+    gap: .75rem 1rem;
+    > .ps-form-row { flex: 1 0 100%; }
+  }
+  .ps-finding-filters {
+    margin-block-end: .85rem;
+    > label { flex: 0 1 auto; }
+    > label:has(input:not([type="checkbox"])) { max-inline-size: 15rem; }
+  }
+}

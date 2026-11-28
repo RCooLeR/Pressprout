@@ -1,4 +1,5 @@
-export const overviewMessages = {
+import {defineMessages} from "./desk-language-packs";
+export const overviewMessages = defineMessages({
   "Overview": "Огляд",
   "Times in {zone}": "Час у поясі {zone}",
   "Needs attention": "Потребує уваги",
@@ -26,4 +27,32 @@ export const overviewMessages = {
   "Quick actions": "Швидкі дії",
   "New article": "Нова стаття",
   "Untitled article": "Стаття без назви",
-};
+}, {pl: {
+  "New article": "Nowy artykuł",
+  "Untitled article": "Artykuł bez tytułu",
+  "Published": "Opublikowany",
+  "Private": "Prywatny",
+  "Draft": "Szkic",
+  "No articles yet.": "Brak artykułów.",
+  "Publication": "Publikacja",
+  "Overview": "Przegląd",
+  "Times in {zone}": "Czas w strefie {zone}",
+  "Needs attention": "Wymaga uwagi",
+  "Waiting for review": "Czeka na recenzję",
+  "Scheduled in the next 7 days": "Zaplanowane na 7 dni",
+  "Mail with unknown outcome": "Wiadomości o nieznanym wyniku",
+  "Open reviews": "Otwórz recenzje",
+  "Open calendar": "Otwórz kalendarz",
+  "Check mail": "Sprawdź pocztę",
+  "Recent articles": "Ostatnie artykuły",
+  "All articles": "Wszystkie artykuły",
+  "Coming up": "Najbliższe publikacje",
+  "Nothing is scheduled for the next 7 days.": "Na najbliższe 7 dni nic nie zaplanowano.",
+  "Could not load this section.": "Nie udało się wczytać tej sekcji.",
+  "Loading…": "Wczytywanie…",
+  "Retry": "Spróbuj ponownie",
+  "Unpublished changes": "Nieopublikowane zmiany",
+  "Replacement": "Zastąpienie",
+  "Withdrawal": "Wycofanie",
+  "Quick actions": "Szybkie akcje",
+}});

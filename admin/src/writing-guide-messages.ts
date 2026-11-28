@@ -1,4 +1,5 @@
-export const writingGuideMessages = {
+import {defineMessages} from "./desk-language-packs";
+export const writingGuideMessages = defineMessages({
   "Writing guides": "Редакційні настанови",
   "Guide locale": "Мова настанов",
   "Enter an exact language tag such as uk or en-US.": "Введіть точний мовний тег, наприклад uk або en-US.",
@@ -27,4 +28,6 @@ export const writingGuideMessages = {
   "The writing guide changed. Refresh and review it before choosing it again.": "Настанови змінилися. Оновіть і перегляньте їх, перш ніж вибрати знову.",
   "Access changed. Refresh the writing guide to check whether you can still use it.": "Права доступу змінилися. Оновіть настанови, щоб перевірити, чи можете ними користуватися.",
   "The server returned an invalid writing guide.": "Сервер повернув некоректні редакційні настанови.",
-} as const;
+} as const, {pl: {
+  "Writing guides": "Wytyczne redakcyjne",
+}});

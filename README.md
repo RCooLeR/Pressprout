@@ -43,7 +43,7 @@ Run `pressprout version` to inspect a binary before installation. Its JSON repor
 
 To build from source, use Go 1.27.4 or newer. CI reads its Go version from [go.mod](go.mod). To install a site with a prebuilt or locally built executable, prepare a fresh database. Set `PRESSPROUT_DB_ENGINE` to `postgres`, `mysql` or `mariadb`. Set `PRESSPROUT_DB_DSN_FILE` to the path of a private file containing the pgx connection string or the go-sql-driver/mysql DSN for that database. The MySQL-family DSN must name the database. Keep this file outside the repository.
 
-The checked-in desk bundles are embedded in the Go executable. To rebuild them, keep a sibling checkout of `RCooLeR/web-kit` at commit `38200cbea1239f0b6b199f93a717c52e621b04ff` next to Pressprout: the admin dependencies use `file:../../web-kit/packages/...`. First select the Node.js version from `../web-kit/.nvmrc` and run:
+The checked-in desk bundles are embedded in the Go executable. To rebuild them, keep a sibling checkout of `RCooLeR/web-kit` at commit `041ba25e5988c6b094c203f5037218a2b414ff64` (it adds `@rcooler/react-admin`) next to Pressprout: the admin dependencies use `file:../../web-kit/packages/...`. First select the Node.js version from `../web-kit/.nvmrc` and run:
 
 ```sh
 npm ci --prefix ../web-kit
@@ -60,7 +60,7 @@ npm run build --prefix admin
 
 The admin's `.npmrc` installs the shared packages locally so their components use the desk's React instance. The lockfile records the sibling package paths. Build web-kit before installing the admin dependencies.
 
-The stylesheet entry is `admin/styles/desk.scss`. Configure Bootstrap in that entry, edit the light and dark colors in `_palette.scss`, and keep screen-specific rules in the matching partial. The admin build compiles Sass, includes web-kit’s tokens, and writes the CSS, JavaScript, and license notices to `admin/dist`. Rebuild the Go executable to serve the updated desk.
+The stylesheet entry is `admin/styles/desk.scss`. Configure Bootstrap in that entry, edit the light and dark colors in `_palette.scss`, and keep a feature's screen rules in its partial under `admin/styles/features/`. `_admin-patterns.scss` maps the palette onto web-kit's admin patterns. The admin build compiles Sass, includes web-kit’s tokens and admin pattern styles, and writes the CSS, JavaScript, and license notices to `admin/dist`. Rebuild the Go executable to serve the updated desk.
 
 For a standalone Linux executable, build with the bundled admin assets and the pure-Go database drivers. The same binary runs on glibc and musl systems of the selected architecture. The native backup and restore commands still use the corresponding database client tools.
 
@@ -68,6 +68,38 @@ For a standalone Linux executable, build with the bundled admin assets and the p
 CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o /tmp/pressprout-linux-amd64 ./cmd/pressprout
 /tmp/pressprout-linux-amd64 version --sha256
 ```
+
+### Add a desk screen
+
+Every desk screen has an address under `/admin/`, such as `/admin/media`, `/admin/articles/<id>` or `/admin/settings/reading`, so it can be reloaded, bookmarked and opened in a new tab. The server answers each such address with the desk page, and the desk shows the screen it names.
+
+Screens belong to features. A feature module, `admin/src/features/<feature>/index.tsx`, declares its screens and the menu entries that open them:
+
+```tsx
+export const glossaryFeature = defineDeskFeature({
+  key: "glossary",
+  screens: [{
+    id: "glossary", path: "tools/glossary", title: deskMessage(glossaryMessages, "Glossary"),
+    visible: session => session.can_operate,
+    render: ({setDirty, setBusy}) => <Glossary onDirty={setDirty} onBusy={setBusy}/>,
+  }],
+  menu: [{section: "tools", screen: "glossary", order: 30}],
+});
+```
+
+List the module in `admin/src/desk/features.ts`: one import and one line. `section` names a top-level menu entry from `admin/src/desk/menu-sections.ts`, and a section opens its first visible entry. `visible` is the capability check: a screen it hides is neither in the menu nor reachable by its address. `render` receives the session, the content types, the article desk (`articles.open(id)`), and `setDirty` and `setBusy`, which make the desk ask before the reader leaves unsaved work.
+
+Keep a feature's files together:
+
+| What | Where |
+|---|---|
+| Screens and components | `admin/src/features/<feature>/` |
+| Messages | A catalog in the feature folder: `defineMessages({"English": "Українська"}, {pl: {"English": "Polski"}})`, keyed by the English text |
+| Styles | `admin/styles/features/_<feature>.scss`, plus one `@use` line in `admin/styles/_features.scss` |
+| Unit tests | `admin/test/<feature>-*.test.mjs`, run by `npm test` |
+| Browser tests | `admin/test/<feature>-*.browser.mjs`, run by `npm run test:browser` |
+
+Build list, edit and settings screens from web-kit's `@rcooler/react-admin`: `ScreenHeader`, `Notice`, `ListTable` with views, search, bulk actions, filters and pagination, `PostBox`, `FormTable` and `ScreenOptions`. `useAdminPatternLabels()` in `admin/src/desk/admin-pattern-labels.ts` supplies their texts in the desk's languages. Trash (`admin/src/features/content/trash.tsx`) and Reading settings (`admin/src/reading.tsx`) use them.
 
 ### Install your first site
 

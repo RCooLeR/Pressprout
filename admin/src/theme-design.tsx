@@ -6,8 +6,9 @@ import {useMessages} from "./desk-language";
 import {ThemeReleaseIdentity} from "./theme-release-browser";
 import {VisualPartsEditor, visualPartsPayload, visualPartsValid} from "./theme-design-parts";
 import type {PartLocale, VisualParts} from "./theme-design-parts";
+import {defineMessages} from "./desk-language-packs";
 
-const messages = {
+const messages = defineMessages({
   "Visual theme editor":"Візуальний редактор теми",
   "Accent color":"Колір акценту",
   "Surface color":"Колір тла",
@@ -62,7 +63,13 @@ const messages = {
   "Saved design version":"Збережена версія оформлення",
   "Choose the saved release in an article’s theme preview to see it with real content.":"Виберіть збережений випуск у попередньому перегляді теми статті, щоб побачити його зі справжнім вмістом.",
   "Review activation of saved design":"Переглянути активацію збереженого оформлення",
-} as const;
+} as const, {pl: {
+  "Navigation": "Nawigacja",
+  "Search": "Szukaj",
+  "Title": "Tytuł",
+  "Featured image": "Obraz wyróżniający",
+  "Article body": "Treść artykułu",
+}});
 
 type Design = {
   accent:string;

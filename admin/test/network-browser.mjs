@@ -4,6 +4,7 @@ import test from "node:test";
 import {fileURLToPath} from "node:url";
 import {build} from "esbuild";
 import {chromium} from "playwright";
+import {menuEntry, openMenuEntry} from "./desk-menu.mjs";
 
 const firstID = "019b0000-0000-7000-8000-000000000001";
 const secondID = "019b0000-0000-7000-8000-000000000002";
@@ -77,11 +78,11 @@ test("Network is independent of site permissions and preserves stale edits", {ti
     const button = name => page.getByRole("button",{name,exact:true});
     const field = name => page.getByLabel(name,{exact:true});
     await page.goto(origin);
-    await button("Articles").waitFor();
-    assert.equal(await button("Network").count(),0);
+    await menuEntry(page, "Articles").waitFor();
+    assert.equal(await menuEntry(page, "Network").count(),0);
     assert.equal(reads.length,0);
     await page.goto(origin+"?network=yes");
-    await button("Network").click();
+    await openMenuEntry(page, "Network");
     await page.getByRole("heading",{name:"Network sites"}).waitFor();
     await page.getByText("No sites are registered in this directory.").waitFor();
     await button("Register site").click();
@@ -113,8 +114,8 @@ test("Network is independent of site permissions and preserves stale edits", {ti
     await auditExpandedLayout(page, "Network populated directory");
     await button("Cancel").click();
     // Refresh the view to consume the page cursor supplied by the directory.
-    await button("Articles").click();
-    await button("Network").click();
+    await openMenuEntry(page, "Articles");
+    await openMenuEntry(page, "Network");
     await button("Show more sites").click();
     const secondRow = page.getByRole("listitem").filter({hasText:"Second site"});
     await secondRow.waitFor();

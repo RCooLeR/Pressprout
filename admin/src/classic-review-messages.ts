@@ -1,7 +1,7 @@
-import {deskPlural} from "./desk-language-packs";
+import {defineMessages, deskPlural} from "./desk-language-packs";
 import type {DeskLocale, PluralCatalog} from "./desk-language-packs";
 
-export const classicReviewMessages = {
+export const classicReviewMessages = defineMessages({
   "Convert WordPress Classic text": "Перетворити текст WordPress Classic",
   "Native blocks added to the working draft. Use Save draft to keep them.": "Нативні блоки додано до робочої чернетки. Натисніть «Зберегти чернетку», щоб зберегти зміни.",
   "Save or undo changes to the body before previewing conversion.": "Збережіть або скасуйте зміни в тексті, перш ніж переглядати перетворення.",
@@ -38,7 +38,10 @@ export const classicReviewMessages = {
   "Proposed native blocks": "Запропоновані нативні блоки",
   "The original WordPress source stays in the draft.": "Початкове джерело WordPress залишається в чернетці.",
   "Use converted blocks": "Використати перетворені блоки"
-};
+}, {pl: {
+  "Alt text": "Tekst alternatywny",
+  "Caption": "Podpis",
+}});
 
 const blockCountMessages = {
   en: {one:"{count} editable block.", other:"{count} editable blocks."},

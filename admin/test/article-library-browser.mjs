@@ -38,7 +38,7 @@ test("article library sorts, combines server filters, paginates and retains read
     await page.route(origin+"/**",async route=>{
       const request=route.request(),url=new URL(request.url()),path=url.pathname;
       const reply=json=>route.fulfill({json});
-      if (path==="/admin/") return route.fulfill({contentType:"text/html",body:'<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/style.css"></head><body class="ps-admin"><div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script></body></html>'});
+      if (/^\/admin\/[^.]*$/.test(path)) return route.fulfill({contentType:"text/html",body:'<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/style.css"></head><body class="ps-admin"><div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script></body></html>'});
       if (path==="/bundle.js") return route.fulfill({contentType:"application/javascript",body:script.outputFiles[0].text});
       if (path==="/style.css") return route.fulfill({contentType:"text/css",body:styles.outputFiles[0].text});
       if (path==="/api/v1/session") return reply({username:"author",role:"editor",can_edit:!page.url().includes("readonly"),can_publish:!page.url().includes("readonly"),can_operate:false,public_origin:"https://public.example"});
@@ -125,6 +125,9 @@ test("article library sorts, combines server filters, paginates and retains read
     await button("Refresh articles").click();
     await library.getByRole("alert").filter({hasText:"Temporarily unavailable."}).waitFor();
     await page.setViewportSize({width:1440,height:1000});
+    // The pointer rests where the phone layout's button was, now over the menu; move it away so no
+    // flyout covers the library.
+    await page.mouse.move(1, 1);
     if (output) await page.screenshot({path:join(output,"en-load-error-1440.png"),fullPage:true});
     await button("Retry").click();await waitList(articles.map(item=>item.title));
     for (const width of [2400,1440,768,360]) {

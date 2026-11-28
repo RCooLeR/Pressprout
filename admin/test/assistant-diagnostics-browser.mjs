@@ -3,6 +3,7 @@ import test from "node:test";
 import {fileURLToPath} from "node:url";
 import {build} from "esbuild";
 import {chromium} from "playwright";
+import {menuEntry, openMenuEntry} from "./desk-menu.mjs";
 
 test("operators can read redacted provider and module timings in both Desk languages", {timeout:60_000}, async () => {
   const {outputFiles} = await build({entryPoints:[fileURLToPath(new URL("../src/main.tsx",import.meta.url))],
@@ -56,10 +57,10 @@ test("operators can read redacted provider and module timings in both Desk langu
   }
   try {
     const editor = await open(false);
-    await editor.getByRole("button",{name:"Articles",exact:true}).waitFor();
-    assert.equal(await editor.getByRole("button",{name:"Diagnostics",exact:true}).count(),0);
+    await menuEntry(editor, "Articles").waitFor();
+    assert.equal(await menuEntry(editor, "Diagnostics").count(),0);
     const operator = await open(true);
-    await operator.getByRole("button",{name:"Diagnostics",exact:true}).click();
+    await openMenuEntry(operator, "Diagnostics");
     const trace = operator.locator(`details[data-trace-id="${id}"] > summary`);
     await trace.waitFor();
     assert.equal(details,0);

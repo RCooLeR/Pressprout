@@ -8,6 +8,7 @@ import (
 	"io"
 	"io/fs"
 	"net/http"
+	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -15,6 +16,10 @@ import (
 
 //go:embed index.html dist social
 var Assets embed.FS
+
+// deskRoute matches the addresses of desk screens (media, articles/<id>, tools/404): plain
+// segments without a file extension. The desk resolves them in the browser.
+var deskRoute = regexp.MustCompile(`^[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*$`)
 
 // Validators are shared across handlers. Only existing embedded files can add
 // entries, and their bytes remain immutable for the lifetime of the process.
@@ -42,6 +47,9 @@ func Handler() http.Handler {
 			file == "social/google.png", file == "social/google-sans-medium.woff2", file == "social/google-sans-license.txt":
 		case file == "admin.js", file == "admin.js.LEGAL.txt", file == "third-party-licenses.txt", isChunk:
 			file = "dist/" + file
+		case deskRoute.MatchString(file) && !strings.HasPrefix(file, "chunks/") && !strings.HasPrefix(file, "social/"):
+			// Every screen has an address under /admin/ so it can be reloaded and shared.
+			file = "index.html"
 		default:
 			http.NotFound(w, r)
 			return

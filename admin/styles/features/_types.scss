@@ -1,0 +1,21 @@
+// Content types: the active schema beside its management tools.
+.ps-admin {
+  .ps-schema-workspace {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+  .ps-schema-active { flex: 3 1 36rem; min-width: 0; }
+  .ps-schema-active > label { max-width: 28rem; }
+  .ps-schema-management {
+    flex: 1 1 17rem;
+    min-width: 0;
+    > h2 { margin-block-end: .65rem; }
+    .ps-form-row > label { flex-basis: 100%; }
+  }
+  .ps-schema-jump { display: none; }
+  @media (max-width: 60rem) {
+    .ps-schema-jump { display: inline; }
+  }
+}

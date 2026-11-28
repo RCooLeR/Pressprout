@@ -4,6 +4,7 @@ import test from "node:test";
 import {fileURLToPath} from "node:url";
 import {build} from "esbuild";
 import {chromium} from "playwright";
+import {menuEntry, openMenuEntry} from "./desk-menu.mjs";
 
 test("site options preserve nested values across locale and version conflicts", {timeout:60_000}, async () => {
   const {outputFiles} = await build({entryPoints:[fileURLToPath(new URL("../src/main.tsx",import.meta.url))],
@@ -42,7 +43,7 @@ test("site options preserve nested values across locale and version conflicts", 
       const method = request.method();
       const reply = (value,status=200)=>route.fulfill({status,contentType:"application/json",body:JSON.stringify(value)
         .replaceAll('"EXACT_SCHEMA"',schemaVersion).replaceAll('"EXACT_SERIAL"',"9007199254740995")});
-      if (path === "/admin/") return route.fulfill({contentType:"text/html",
+      if (/^\/admin\/[^.]*$/.test(path)) return route.fulfill({contentType:"text/html",
         body:'<!doctype html><div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script>'});
       if (path === "/bundle.js") return route.fulfill({contentType:"application/javascript",body:outputFiles[0].text});
       if (path === "/api/v1/session") return reply({username:operate?"operator":"editor",role:operate?"admin":"editor",
@@ -74,12 +75,12 @@ test("site options preserve nested values across locale and version conflicts", 
   }
   try {
     const notOperator = await open(false);
-    await notOperator.getByRole("button",{name:"Articles",exact:true}).waitFor();
-    assert.equal(await notOperator.getByRole("button",{name:"Site options",exact:true}).count(),0);
+    await menuEntry(notOperator, "Articles").waitFor();
+    assert.equal(await menuEntry(notOperator, "Site options").count(),0);
     const page = await open(true);
     const button = name=>page.getByRole("button",{name,exact:true});
     const field = name=>page.getByLabel(name,{exact:true});
-    await button("Site options").click();
+    await openMenuEntry(page, "Site options");
     await button("More options pages").click();
     await button("Open options page Support details").waitFor();
     assert.equal(requests[1].query,"limit=25&after=journal");

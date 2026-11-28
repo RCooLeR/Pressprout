@@ -1,11 +1,38 @@
-export const deskShellMessages = {
+import {defineMessages} from "./desk-language-packs";
+
+// The desk frame: top bar, menu sections and the shared screen states.
+export const deskShellMessages = defineMessages({
   "Switch to dark theme": "Увімкнути темну тему",
   "Switch to light theme": "Увімкнути світлу тему",
   "Menu": "Меню",
+  "Close menu": "Закрити меню",
+  "Collapse menu": "Згорнути меню",
+  "Expand menu": "Розгорнути меню",
   "View site": "Переглянути сайт",
-  "Content": "Вміст",
   "Editorial": "Редакція",
-  "Site": "Сайт",
+  "Appearance": "Вигляд",
+  "Tools": "Інструменти",
+  "Settings": "Налаштування",
   "Security": "Безпека",
-  "System": "Система",
-};
+  "Library": "Бібліотека",
+  "This screen is not available": "Цей екран недоступний",
+  "The address may be out of date, or your role cannot open it.": "Можливо, адреса застаріла або ваша роль не має доступу до цього екрана.",
+  "Go to Articles": "Перейти до статей",
+}, {pl: {
+  "Switch to dark theme": "Włącz motyw ciemny",
+  "Switch to light theme": "Włącz motyw jasny",
+  "Menu": "Menu",
+  "Close menu": "Zamknij menu",
+  "Collapse menu": "Zwiń menu",
+  "Expand menu": "Rozwiń menu",
+  "View site": "Zobacz witrynę",
+  "Editorial": "Redakcja",
+  "Appearance": "Wygląd",
+  "Tools": "Narzędzia",
+  "Settings": "Ustawienia",
+  "Security": "Bezpieczeństwo",
+  "Library": "Biblioteka",
+  "This screen is not available": "Ten ekran jest niedostępny",
+  "The address may be out of date, or your role cannot open it.": "Adres może być nieaktualny albo Twoja rola nie ma dostępu do tego ekranu.",
+  "Go to Articles": "Przejdź do artykułów",
+}});

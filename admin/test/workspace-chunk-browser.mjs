@@ -3,6 +3,7 @@ import {readFile} from "node:fs/promises";
 import {createServer} from "node:http";
 import test from "node:test";
 import {chromium} from "playwright";
+import {menuEntry, openMenuEntry} from "./desk-menu.mjs";
 
 test("the built desk defers the workspace until authentication", {timeout:30_000}, async t => {
   const workspacePath = /^\/admin\/chunks\/workspace-[A-Z0-9]{8}\.js$/;
@@ -25,7 +26,9 @@ test("the built desk defers the workspace until authentication", {timeout:30_000
   const server = createServer(async (request, response) => {
     const {pathname} = new URL(request.url, "http://localhost");
     const module = /^\/admin\/(chunks\/[\w-]+\.js)$/.exec(pathname);
-    const file = staticFiles[pathname] ?? (module && [`../dist/${module[1]}`, "text/javascript"]);
+    const deskAddress = /^\/admin\/[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*$/.test(pathname) && !pathname.startsWith("/admin/chunks/");
+    const file = staticFiles[pathname] ?? (module && [`../dist/${module[1]}`, "text/javascript"]) ??
+      (deskAddress ? staticFiles["/admin/"] : undefined);
     if (file) {
       if (file[1] === "text/javascript") jsRequests.push(pathname);
       if ((failWorkspace && workspacePath.test(pathname)) || (failAssistant && assistantPath.test(pathname))) {
@@ -158,7 +161,7 @@ test("the built desk defers the workspace until authentication", {timeout:30_000
     await next.getByText("Створити текст за допомогою ШІ", {exact:true}).click();
     await next.getByLabel("Мова інтерфейсу").selectOption("en");
     await next.getByLabel("Composition brief", {exact:true}).waitFor();
-    await next.getByRole("button", {name:"Writing guides", exact:true}).click();
+    await openMenuEntry(next, "Writing guides");
     await next.getByRole("heading", {name:"Writing guides", exact:true}).waitFor();
     assert.equal(assistantRequests().length, 2);
     const module = (await readModules(next)).find(entry => assistantPath.test(entry.path));
