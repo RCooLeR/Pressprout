@@ -161,6 +161,10 @@ export function useArticleDesk({session, types, reloadTypes, location, screen, s
         setTranslationSource(opening?.id === wanted ? opening.source : null);
         setTranslationLocale(opening?.id === wanted ? opening.locale : undefined);
         setTarget(wanted);
+      } else if (same && opening?.id === wanted) {
+        // The open article chosen again (a 404 redirect destination kept across screens): it stays
+        // loaded, and the redirect path it was opened with still applies.
+        setRedirectPath(opening.redirectPath);
       }
     }
   }
