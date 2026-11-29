@@ -164,7 +164,7 @@ func (s *Store) enqueueMailTx(ctx context.Context, tx *sql.Tx, in MailIntent) (M
 	args := []any{s.id(in.SiteID), s.id(id), keyDigest, fingerprint,
 		in.From, in.To, in.Subject, in.Body, in.Locale, in.Template, in.Action, now, now.Add(mailRetention), now}
 	// The recipient digest is named only when the store has a search key, so
-	// a store without one also queues into a schema from before version 249.
+	// a store without one also queues into a schema from before version 251.
 	digestColumn, digestValue := "", ""
 	if digest := s.recipientDigest(in.SiteID, in.To); digest != nil {
 		digestColumn, digestValue = ",recipient_digest", ",?"
