@@ -8,12 +8,14 @@ import (
 // NavigationLink is one node in a prepared public menu. URLs and visibility
 // are resolved by the caller before the menu reaches a presentation template.
 type NavigationLink struct {
-	Label    string           `json:"label"`
-	URL      string           `json:"url,omitempty"`
-	Group    bool             `json:"group,omitempty"`
-	NewTab   bool             `json:"new_tab,omitempty"`
-	Rel      string           `json:"rel,omitempty"`
-	Title    string           `json:"title,omitempty"`
+	Label  string `json:"label"`
+	URL    string `json:"url,omitempty"`
+	Group  bool   `json:"group,omitempty"`
+	NewTab bool   `json:"new_tab,omitempty"`
+	Rel    string `json:"rel,omitempty"`
+	Title  string `json:"title,omitempty"`
+	// Class holds the editor's CSS class tokens for the item, separated by single spaces.
+	Class    string           `json:"class,omitempty"`
 	Children []NavigationLink `json:"children,omitempty"`
 }
 
@@ -21,6 +23,31 @@ type NavigationLink struct {
 func ValidNavigationKey(key string) bool { return len(key) <= 48 && ValidLayoutKey(key) }
 
 var portableLinkRelToken = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$`)
+
+// navigationClassToken is a CSS class a stylesheet can select without escaping.
+var navigationClassToken = regexp.MustCompile(`^-?[A-Za-z_][A-Za-z0-9_-]{0,63}$`)
+
+// MaxNavigationClassBytes bounds the class attribute of one menu item.
+const MaxNavigationClassBytes = 160
+
+// ValidNavigationClass accepts distinct CSS class tokens such as "menu-cta
+// is-highlighted", separated by single spaces, or the empty string.
+func ValidNavigationClass(class string) bool {
+	if class == "" {
+		return true
+	}
+	if len(class) > MaxNavigationClassBytes {
+		return false
+	}
+	seen := map[string]bool{}
+	for token := range strings.SplitSeq(class, " ") {
+		if !navigationClassToken.MatchString(token) || seen[token] {
+			return false
+		}
+		seen[token] = true
+	}
+	return true
+}
 
 // ValidNavigationRel accepts portable extension tokens and preserves opener
 // isolation for links that open a new browsing context.

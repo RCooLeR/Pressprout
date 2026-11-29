@@ -78,6 +78,8 @@ type Page struct {
 	ModuleFields                            map[string]int64
 	Navigation                              []article.NavigationLink
 	Breadcrumbs                             []seo.Breadcrumb
+	// Dates formats public dates with the site's General settings.
+	Dates article.SiteDates
 }
 
 // ModuleBlocks prepares theme-safe text and public links. A shared-cache
@@ -97,6 +99,7 @@ type presentation struct {
 	NotFound     *notFound
 	Navigation   []article.NavigationLink
 	Breadcrumbs  []seo.Breadcrumb
+	Dates        article.SiteDates
 }
 
 type content struct {
@@ -187,6 +190,7 @@ func (r *Renderer) Render(w io.Writer, page Page) error {
 		Head:         page.Head,
 		Navigation:   page.Navigation,
 		Breadcrumbs:  page.Breadcrumbs,
+		Dates:        page.Dates.ForLocale(page.Locale),
 		Content: content{
 			FeaturedImageURL:   page.FeaturedImageURL,
 			DiscussionURL:      page.DiscussionURL,

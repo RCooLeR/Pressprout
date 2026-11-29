@@ -16,6 +16,7 @@ import (
 	"github.com/google/uuid"
 	"golang.org/x/net/html"
 
+	"pressprout/internal/content"
 	"pressprout/internal/storage"
 )
 
@@ -163,12 +164,11 @@ func readWordPressMenuItem(id int64, source sourceItem) (wordpressMenuItem, erro
 				return item, errors.New("item has unsupported link attributes")
 			}
 		case "_menu_item_classes":
-			switch field.Value {
-			case "", "a:0:{}", `a:1:{i:0;s:0:"";}`:
-				// WordPress can serialize a single empty CSS class.
-			default:
-				return item, errors.New("item has unsupported CSS classes")
+			class, err := wordPressMenuClasses(field.Value)
+			if err != nil {
+				return item, err
 			}
+			item.entry.Class = class
 		default:
 			return item, errors.New("item has unrecognized link metadata")
 		}
@@ -424,4 +424,29 @@ func wordPressMenuTree(items []wordpressMenuItem) ([]storage.NavigationEntry, er
 		return nil, errors.New("selected menu has a parent cycle")
 	}
 	return entries, nil
+}
+
+// wordPressMenuClasses reads the CSS classes WordPress serializes as a dense
+// PHP array of strings, skipping the empty entries its menu screen saves.
+func wordPressMenuClasses(raw string) (string, error) {
+	if raw == "" {
+		return "", nil
+	}
+	values, err := readACFStringList(raw, 64)
+	if err != nil {
+		return "", errors.New("item has unsupported CSS classes")
+	}
+	tokens := make([]string, 0, len(values))
+	for _, value := range values {
+		for token := range strings.FieldsSeq(value) {
+			if !slices.Contains(tokens, token) {
+				tokens = append(tokens, token)
+			}
+		}
+	}
+	class := strings.Join(tokens, " ")
+	if !content.ValidNavigationClass(class) {
+		return "", errors.New("item has CSS classes that are not plain class names")
+	}
+	return class, nil
 }

@@ -1,0 +1,26 @@
+CREATE TABLE import_jobs (
+site_id UUID NOT NULL,
+job_id UUID NOT NULL,
+kind VARCHAR(16) NOT NULL CHECK (kind IN ('wordpress')),
+state VARCHAR(16) NOT NULL CHECK (state IN ('queued','running','stopping','stopped','completed','failed','discarded')),
+phase VARCHAR(16) NOT NULL CHECK (phase IN ('waiting','unpacking','importing')),
+actor_id UUID NOT NULL,
+host_id UUID NOT NULL,
+publish BOOLEAN NOT NULL,
+path_templates BOOLEAN NOT NULL,
+has_uploads BOOLEAN NOT NULL,
+source_name VARCHAR(255) NOT NULL,
+items_total BIGINT NOT NULL CHECK (items_total >= 0),
+items_done BIGINT NOT NULL CHECK (items_done >= 0),
+attempts INTEGER NOT NULL CHECK (attempts >= 0),
+problem VARCHAR(1024) NOT NULL,
+report TEXT,
+lease_owner UUID,
+lease_expires_at TIMESTAMP(6) WITH TIME ZONE,
+created_at TIMESTAMP(6) WITH TIME ZONE NOT NULL,
+started_at TIMESTAMP(6) WITH TIME ZONE,
+updated_at TIMESTAMP(6) WITH TIME ZONE NOT NULL,
+finished_at TIMESTAMP(6) WITH TIME ZONE,
+PRIMARY KEY (site_id,job_id)
+);
+CREATE INDEX import_jobs_recent_idx ON import_jobs (site_id,created_at);

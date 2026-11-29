@@ -9,12 +9,14 @@ import {GeneralSettings} from "./general";
 import {ImportScreen} from "./import";
 import {Network} from "./network";
 import {NotFoundReport} from "./not-found-report";
+import {permalinksMessages} from "./permalinks-messages";
+import {PermalinksScreen} from "./permalinks-screen";
 import {Reading} from "./reading";
 import {RedirectsScreen} from "./redirects";
 import {settingsMessages} from "./settings-messages";
 import {toolsMessages} from "./tools-messages";
 
-// Settings (General, Reading, Discussion, Site options, the network directory) and Tools (Import,
+// Settings (General, Reading, Discussion, Permalinks, Site options, the network directory) and Tools (Import,
 // Export, Redirects, 404 report, Backups, Diagnostics), in the WordPress settings and tools
 // layout. Every screen needs a site-wide operator grant; the server checks it again.
 export const settingsFeature = defineDeskFeature({
@@ -26,6 +28,8 @@ export const settingsFeature = defineDeskFeature({
       render: ({setDirty, setBusy}) => <Reading onDirty={setDirty} onBusy={setBusy}/>},
     {id: "discussion", path: "settings/discussion", title: deskMessage(settingsMessages, "Discussion settings"), visible: session => session.can_operate,
       render: ({setDirty, setBusy}) => <DiscussionSettings onDirty={setDirty} onBusy={setBusy}/>},
+    {id: "permalinks", path: "settings/permalinks", title: deskMessage(permalinksMessages, "Permalink settings"), visible: session => session.can_operate,
+      render: ({types, reloadTypes, setDirty, setBusy}) => <PermalinksScreen types={types} reloadTypes={reloadTypes} onDirty={setDirty} onBusy={setBusy}/>},
     {id: "options", path: "settings/options", title: deskMessage(workspaceMessages, "Site options"), visible: session => session.can_operate,
       render: ({setDirty, setBusy}) => <SiteOptions onDirty={setDirty} onBusy={setBusy}/>},
     {id: "network", path: "network", title: deskMessage(workspaceMessages, "Network"), visible: session => Boolean(session.can_manage_network),
@@ -53,6 +57,7 @@ export const settingsFeature = defineDeskFeature({
     {section: "settings", screen: "general", order: 5},
     {section: "settings", screen: "reading", order: 10},
     {section: "settings", screen: "discussion", order: 15},
+    {section: "settings", screen: "permalinks", order: 18},
     {section: "settings", screen: "options", order: 20},
     {section: "tools", screen: "import", order: 10},
     {section: "tools", screen: "export", order: 15},

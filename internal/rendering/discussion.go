@@ -24,6 +24,7 @@ type DiscussionPage struct {
 	Form, RetryForm                                                   *DiscussionForm
 	Items                                                             []DiscussionItem
 	Navigation                                                        []article.NavigationLink
+	Dates                                                             article.SiteDates
 }
 
 // DiscussionItem holds plain text and the immediate parent only if it is public.
@@ -64,7 +65,7 @@ func (r *Renderer) RenderDiscussion(w io.Writer, page DiscussionPage) error {
 
 func renderDiscussion(w io.Writer, entry *template.Template, page DiscussionPage) error {
 	view := presentation{Locale: page.Locale, CanonicalURL: page.CanonicalURL, Content: content{Title: page.Title},
-		Discussion: &page, Navigation: page.Navigation}
+		Discussion: &page, Navigation: page.Navigation, Dates: page.Dates.ForLocale(page.Locale)}
 	var head strings.Builder
 	if err := execute(&head, archiveHead, view); err != nil {
 		return err

@@ -39,7 +39,7 @@
       <li id="comment-{{.ID}}">
         <strong>{{if .AuthorName}}{{.AuthorName}}{{else}}{{t $.Locale "discussion.author"}}{{end}}</strong>
         {{if eq .Kind "pingback"}} · {{t $.Locale "discussion.pingback"}}{{else if eq .Kind "trackback"}} · {{t $.Locale "discussion.trackback"}}{{end}}
-        · <time datetime="{{.CreatedAt.Format "2006-01-02T15:04:05Z07:00"}}">{{.CreatedAt.Format "2006-01-02 15:04 MST"}}</time>
+        · <time datetime="{{.CreatedAt.Format "2006-01-02T15:04:05Z07:00"}}">{{$.Dates.DateTime .CreatedAt}} {{$.Dates.Zone .CreatedAt}}</time>
         {{with .URL}} · <a href="{{.}}">{{t $.Locale "discussion.permalink"}}</a>{{end}}
         {{if .ParentID}}
         <p>{{if .ParentAuthor}}{{t $.Locale "discussion.reply" .ParentAuthor}}{{else}}{{t $.Locale "discussion.reply" (t $.Locale "discussion.author")}}{{end}}</p>

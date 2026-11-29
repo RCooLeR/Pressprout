@@ -12,9 +12,14 @@ export interface ReadingReceipt {
   locales: LocaleSettings[];
 }
 export interface DiscussionPolicy {version: JSONInteger; client_limit: number; site_limit: number}
+/** The General settings: the site's time zone, date and time formats, week start and administration email. */
+export interface GeneralReceipt {
+  version: JSONInteger; time_zone: string; date_format: string; time_format: string; week_start: number; admin_email: string;
+}
 
 export const readingPath = "/site/reading";
 export const discussionPath = "/site/discussion";
+export const generalPath = "/site/general";
 
 /** A request function for useVersionedForm over one settings path. */
 export function settingsRequest<R>(path: string) {

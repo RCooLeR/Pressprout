@@ -3560,7 +3560,7 @@
       "post": {
         "operationId": "importWordPressExport",
         "summary": "Import a WordPress export as the signed-in operator, with progress",
-        "description": "Requires a site-wide operator grant. Imports like import wordpress apply with the operator as actor and this host for publication; attachments need the command line with --uploads-dir. After the upload checks the response is NDJSON: lines {\"type\":\"progress\",\"items\":n}, then one {\"type\":\"report\",\"report\":{...},\"unreconciled\":true?} or {\"type\":\"error\",\"title\":\"...\"} line. Running it again resumes from the importer's checkpoints. Closing the connection stops the import.",
+        "description": "Requires a site-wide operator grant. Imports like import wordpress apply with the operator as actor and this host for publication; attachments need the command line with --uploads-dir or a background job (POST /import/jobs). After the upload checks the response is NDJSON: lines {\"type\":\"progress\",\"items\":n}, then one {\"type\":\"report\",\"report\":{...},\"unreconciled\":true?} or {\"type\":\"error\",\"title\":\"...\"} line. Running it again resumes from the importer's checkpoints. Closing the connection stops the import.",
         "requestBody": {
           "required": true,
           "content": {"multipart/form-data": {"schema": {
@@ -3578,6 +3578,134 @@
           "409": {"$ref": "#/components/responses/Problem"},
           "413": {"$ref": "#/components/responses/Problem"},
           "422": {"$ref": "#/components/responses/Problem"},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/site/general": {
+      "get": {
+        "operationId": "getGeneralSettings",
+        "summary": "Read the site's General settings",
+        "description": "Requires a site-wide operator grant. The time zone, date and time formats and week start apply to public dates (theme .Dates helpers), the content list's months and the editorial calendar; feeds and sitemaps keep UTC. Version 0 is the default (UTC, Y-m-d, H:i, Monday) before the first save. The ETag carries the version.",
+        "responses": {
+          "200": {"description": "Current General settings", "headers": {"ETag": {"schema": {"type": "string"}}},
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/GeneralSettings"}}}},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      },
+      "put": {
+        "operationId": "setGeneralSettings",
+        "summary": "Change the site's General settings",
+        "description": "Requires a site-wide operator grant, the configured admin Origin and the current version in If-Match (\"0\" before the first save). A change advances the site's settings generation, so cached pages render dates again. A stale version returns 412 with the current ETag; an invalid value returns 422.",
+        "parameters": [
+          {"$ref": "#/components/parameters/origin"},
+          {"name": "If-Match", "in": "header", "required": true, "schema": {"type": "string"}}
+        ],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {
+          "type": "object", "additionalProperties": false, "required": ["time_zone", "date_format", "time_format", "week_start"],
+          "properties": {
+            "time_zone": {"type": "string", "maxLength": 64, "description": "IANA zone name such as Europe/Kyiv or UTC."},
+            "date_format": {"type": "string", "maxLength": 64, "description": "WordPress format letters, for example j F Y."},
+            "time_format": {"type": "string", "maxLength": 64, "description": "WordPress format letters, for example H:i."},
+            "week_start": {"type": "integer", "minimum": 0, "maximum": 6, "description": "0 Sunday to 6 Saturday."},
+            "admin_email": {"type": "string", "maxLength": 254, "description": "A bare mailbox, or empty."}
+          }
+        }}}},
+        "responses": {
+          "200": {"description": "Saved General settings", "headers": {"ETag": {"schema": {"type": "string"}}},
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/GeneralSettings"}}}},
+          "412": {"$ref": "#/components/responses/Problem"},
+          "422": {"$ref": "#/components/responses/Problem"},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/export/wordpress": {
+      "get": {
+        "operationId": "exportWordPress",
+        "summary": "Stream a WordPress WXR 1.2 export of the site's articles",
+        "description": "Requires a site-wide operator grant. Published articles use their published revision; drafts that were never published use their latest revision. Bodies are HTML in the built-in theme's block markup; approved featured and inline images of published revisions are exported by their public URLs as attachment items. Locales and translation groups travel as _pressprout_* post meta. The same export is pressprout export wordpress.",
+        "parameters": [
+          {"name": "types", "in": "query", "schema": {"type": "string"}, "description": "Comma-separated content type keys; every type when absent."},
+          {"name": "status", "in": "query", "schema": {"type": "string", "enum": ["all", "publish", "draft"], "default": "all"}}
+        ],
+        "responses": {
+          "200": {"description": "The WXR document as an attachment", "content": {"application/xml": {"schema": {"type": "string"}}}},
+          "400": {"$ref": "#/components/responses/Problem"},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/import/jobs": {
+      "get": {
+        "operationId": "listImportJobs",
+        "summary": "List the site's recent background WordPress imports",
+        "description": "Requires a site-wide operator grant. Returns up to 20 jobs, newest first, whether this server can import attachments from an uploads ZIP, and the ZIP's size limit. 503 when the server runs no import worker.",
+        "responses": {
+          "200": {"description": "Recent import jobs", "content": {"application/json": {"schema": {
+            "type": "object", "required": ["items", "attachments", "max_uploads_bytes"],
+            "properties": {
+              "items": {"type": "array", "items": {"$ref": "#/components/schemas/ImportJob"}},
+              "attachments": {"type": "boolean"},
+              "max_uploads_bytes": {"type": "integer", "format": "int64"}
+            }
+          }}}},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      },
+      "post": {
+        "operationId": "createImportJob",
+        "summary": "Upload a WordPress export as a background import job",
+        "description": "Requires a site-wide operator grant and the configured admin Origin. The server stores the files, queues the job and returns 202; its import worker runs the job apart from the request, so closing the desk does not stop it, and a restarted server resumes it from the importer's checkpoints. An optional ZIP of wp-content/uploads (a leading wp-content/uploads/ or uploads/ folder is removed) imports attachments, featured and inline images as import wordpress apply --uploads-dir does; it needs --private-files-dir on the server. path_templates publishes items without a publish_path at their type's permalink template.",
+        "parameters": [{"$ref": "#/components/parameters/origin"}],
+        "requestBody": {"required": true, "content": {"multipart/form-data": {"schema": {
+          "type": "object", "required": ["wxr", "mapping"],
+          "properties": {
+            "wxr": {"type": "string", "format": "binary", "description": "Up to 64 MiB."},
+            "acf": {"type": "string", "format": "binary", "description": "Up to 2 MiB."},
+            "mapping": {"type": "string", "format": "binary", "description": "Up to 16 MiB."},
+            "uploads": {"type": "string", "format": "binary", "description": "ZIP of the uploads folder, up to 4 GiB."},
+            "publish": {"type": "string", "enum": ["true", "false"], "default": "false"},
+            "path_templates": {"type": "string", "enum": ["true", "false"], "default": "false"}
+          }
+        }}}},
+        "responses": {
+          "202": {"description": "The queued job", "headers": {"Location": {"schema": {"type": "string"}}},
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ImportJob"}}}},
+          "413": {"$ref": "#/components/responses/Problem"},
+          "422": {"$ref": "#/components/responses/Problem"},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/import/jobs/{id}": {
+      "get": {
+        "operationId": "getImportJob",
+        "summary": "Read a background import's progress and, once it finished, its report",
+        "description": "Requires a site-wide operator grant.",
+        "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {
+          "200": {"description": "The job", "content": {"application/json": {"schema": {"allOf": [
+            {"$ref": "#/components/schemas/ImportJob"},
+            {"type": "object", "properties": {"report": {"type": "object", "description": "The importer's report, as import wordpress apply prints it."}}}
+          ]}}}},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/import/jobs/{id}/{action}": {
+      "post": {
+        "operationId": "changeImportJob",
+        "summary": "Stop, resume or discard a background import",
+        "description": "Requires a site-wide operator grant and the configured admin Origin. stop ends a queued job at once and a running one at its next checkpoint; resume queues a stopped or failed job again, continuing from its checkpoints; discard removes a stopped or failed job's files. Other states return 409.",
+        "parameters": [
+          {"$ref": "#/components/parameters/origin"},
+          {"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}},
+          {"name": "action", "in": "path", "required": true, "schema": {"type": "string", "enum": ["stop", "resume", "discard"]}}
+        ],
+        "responses": {
+          "200": {"description": "The changed job", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ImportJob"}}}},
+          "409": {"$ref": "#/components/responses/Problem"},
           "default": {"$ref": "#/components/responses/Problem"}
         }
       }
@@ -6219,6 +6347,7 @@
           "new_tab":{"type":"boolean","default":false,"description":"Open a link in a new tab with opener isolation."},
           "rel":{"type":"string","maxLength":160,"description":"Optional ASCII space-separated relationship tokens. Each token is 1–64 characters and starts with an ASCII letter or digit, followed by ASCII letters, digits, dots, underscores or hyphens. Tokens must be unique ignoring case. New-tab links cannot specify opener."},
           "title":{"type":"string","maxLength":160,"description":"Optional plain-text link title. If set, it must be nonblank and contain no control characters."},
+          "class":{"type":"string","maxLength":160,"description":"Optional CSS classes for the item, distinct names matching -?[A-Za-z_][A-Za-z0-9_-]* separated by single spaces. Themes read them as .Class on .Navigation items."},
           "children":{"type":"array","maxItems":100,"items":{"$ref":"#/components/schemas/NavigationEntry"}}
         }
       },
@@ -6523,7 +6652,7 @@
       "TypeSettings": {
         "type": "object",
         "additionalProperties": false,
-        "description": "Desk presentation of a content type. These settings never change public output; the registered label, namespace and key stay the type's identity and archive address.",
+        "description": "Desk presentation of a content type and its permalinks. Only archive_disabled and archive_slug change public output: a change moves the type's archive, keeps a 308 redirect from the former slug and advances the settings and content generations. The registered label, namespace and key stay the type's identity and its default archive address.",
         "properties": {
           "plural_label": {"type": "string", "maxLength": 160},
           "menu_label": {"type": "string", "maxLength": 64, "description": "Admin menu section label; the plural label when empty."},
@@ -6543,7 +6672,10 @@
             "type": "string",
             "enum": ["classic", "block"],
             "description": "The body editor articles of the type open in. Absent means classic. Authors can switch an article whose content converts without loss."
-          }
+          },
+          "path_template": {"type": "string", "maxLength": 200, "description": "Suggests new articles' paths: starts with /{locale}/, contains {slug} once and may use {base} (the archive slug or the type key), {type}, {year}, {month} and {day}. Absent means /{locale}/{slug}. It never moves a published article."},
+          "archive_disabled": {"type": "boolean", "default": false, "description": "The type has no public archive."},
+          "archive_slug": {"type": "string", "maxLength": 200, "description": "Moves the archive from /_pressprout/{locale}/archive/{namespace}/{key} to /{locale}/{slug}. A path such as books or library/books; it fails with 422 when an article or another type uses that address."}
         }
       },
       "TypeSettingsStatus": {
@@ -7144,6 +7276,41 @@
           "target": {"type": "string", "example": "/en/new/*"},
           "status": {"type": "integer", "enum": [301, 302, 307, 308]},
           "version": {"type": "integer"}
+        }
+      },
+      "GeneralSettings": {
+        "type": "object",
+        "required": ["version", "time_zone", "date_format", "time_format", "week_start", "admin_email"],
+        "properties": {
+          "version": {"type": "integer", "format": "int64", "minimum": 0},
+          "time_zone": {"type": "string"},
+          "date_format": {"type": "string"},
+          "time_format": {"type": "string"},
+          "week_start": {"type": "integer", "minimum": 0, "maximum": 6},
+          "admin_email": {"type": "string"}
+        }
+      },
+      "ImportJob": {
+        "type": "object",
+        "required": ["job_id", "state", "phase", "actor_id", "publish", "path_templates", "has_uploads", "source_name", "items_total", "items_done", "attempts", "created_at", "updated_at"],
+        "properties": {
+          "job_id": {"type": "string", "format": "uuid"},
+          "state": {"enum": ["queued", "running", "stopping", "stopped", "completed", "failed", "discarded"]},
+          "phase": {"enum": ["waiting", "unpacking", "importing"]},
+          "actor_id": {"type": "string", "format": "uuid"},
+          "actor": {"type": "string"},
+          "publish": {"type": "boolean"},
+          "path_templates": {"type": "boolean"},
+          "has_uploads": {"type": "boolean"},
+          "source_name": {"type": "string"},
+          "items_total": {"type": "integer", "format": "int64", "description": "Source items, or ZIP entries while unpacking."},
+          "items_done": {"type": "integer", "format": "int64"},
+          "attempts": {"type": "integer"},
+          "problem": {"type": "string"},
+          "created_at": {"type": "string", "format": "date-time"},
+          "started_at": {"type": "string", "format": "date-time"},
+          "updated_at": {"type": "string", "format": "date-time"},
+          "finished_at": {"type": "string", "format": "date-time"}
         }
       },
       "NotFoundReport": {
@@ -8100,6 +8267,11 @@
       "Session": {
         "type": "object",
         "properties": {
+          "site_dates": {
+            "type": "object",
+            "description": "The public part of the General settings: the site's time zone, date and time formats and week start.",
+            "properties": {"time_zone": {"type": "string"}, "date_format": {"type": "string"}, "time_format": {"type": "string"}, "week_start": {"type": "integer"}}
+          },
           "public_origin": {
             "type": "string",
             "format": "uri"

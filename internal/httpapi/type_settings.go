@@ -46,6 +46,11 @@ func (a *API) typeSettings(w http.ResponseWriter, r *http.Request, p access.Prin
 			problem(w, http.StatusPreconditionFailed, "stale", "These type settings have changed. Reload them before saving again.")
 			return
 		}
+		if errors.Is(err, storage.ErrInvalid) {
+			// A moved archive can collide with an article's address or another type's slug.
+			problem(w, http.StatusUnprocessableEntity, "invalid", strings.TrimPrefix(err.Error(), storage.ErrInvalid.Error()+": "))
+			return
+		}
 	} else {
 		status, err = a.store.TypeSettings(ctx, a.siteID, id)
 	}

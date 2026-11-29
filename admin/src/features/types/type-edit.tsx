@@ -10,7 +10,9 @@ import type {ContentType} from "../../api";
 import {useMessages} from "../../desk-language";
 import type {DeskScreenContext} from "../../desk/registry";
 import {deskHref, navigate} from "../../desk/router";
-import {archivePath, supportLabels} from "./type-list";
+import {cleanPermalinkSettings, permalinkProblem} from "../settings/permalinks";
+import {TypePermalinkRows} from "../settings/type-permalink-rows";
+import {supportLabels} from "./type-list";
 import {typeMenuIcons} from "./type-menu";
 import {groupPath, readTypeSchema, readTypeSettings, saveTypeSettings, typeSupports} from "./types-api";
 import type {TypeSettings, TypeSettingsStatus} from "./types-api";
@@ -44,7 +46,7 @@ export function cleanSettings(settings: TypeSettings): TypeSettings {
   if (settings.menu_position) clean.menu_position = settings.menu_position;
   if (settings.supports) clean.supports = typeSupports.filter(box => settings.supports!.includes(box));
   if (settings.editor === "block") clean.editor = "block";
-  return clean;
+  return {...clean, ...cleanPermalinkSettings(settings)};
 }
 
 export function TypeEdit({id, context}: {id: string; context: DeskScreenContext}) {
@@ -74,7 +76,7 @@ export function TypeEdit({id, context}: {id: string; context: DeskScreenContext}
     return () => request.abort();
   }, [id, attempt]);
 
-  const invalid = settingsProblem(settings);
+  const invalid = settingsProblem(settings) ?? (permalinkProblem(settings) ? {field: "path_template" as const, problem: {detail: permalinkProblem(settings)}} : undefined);
   const problemText = (problem: Problem) => "message" in problem ? t(problem.message, problem.values) : <span lang="en">{problem.detail}</span>;
   const fieldError = (field: keyof TypeSettings) => invalid?.field === field ? problemText(invalid.problem) : undefined;
   const set = (changes: Partial<TypeSettings>) => setDraft(previous => ({...previous, ...changes}));
@@ -180,9 +182,7 @@ export function TypeEdit({id, context}: {id: string; context: DeskScreenContext}
           <FormTable>
             <FormTableRow label={t("Namespace")}>{control => <input {...control} className="form-control ps-types-short" value={type?.namespace ?? ""} readOnly/>}</FormTableRow>
             <FormTableRow label={t("Key")}>{control => <input {...control} className="form-control ps-types-short" value={type?.key ?? ""} readOnly/>}</FormTableRow>
-            <FormTableRow label={t("Archive")} description={t("The archive lists published articles of this type in each language. The namespace and key name it and stay fixed.")}>
-              {() => type ? <code>{archivePath(type)}</code> : null}
-            </FormTableRow>
+            {type && <TypePermalinkRows type={type} draft={draft} onChange={set} disabled={saving}/>}
           </FormTable>
         </section>
       </div>

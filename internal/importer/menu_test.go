@@ -129,3 +129,22 @@ func TestCompileWordPressMenuRejectsUnsupportedAndIncompleteGraphs(t *testing.T)
 		t.Fatalf("oversized menu: %v", err)
 	}
 }
+
+func TestWordPressMenuClasses(t *testing.T) {
+	for raw, want := range map[string]string{
+		"":                                       "",
+		"a:0:{}":                                 "",
+		`a:1:{i:0;s:0:"";}`:                      "",
+		`a:2:{i:0;s:8:"menu-cta";i:1;s:0:"";}`:   "menu-cta",
+		`a:2:{i:0;s:9:"a b  menu";i:1;s:1:"a";}`: "a b menu",
+	} {
+		if got, err := wordPressMenuClasses(raw); err != nil || got != want {
+			t.Errorf("%q: got %q, %v", raw, got, err)
+		}
+	}
+	for _, raw := range []string{`a:1:{i:0;s:6:"a:b{c}";}`, `O:8:"stdClass":0:{}`, `a:1:{i:0;s:3:"1st";}`} {
+		if _, err := wordPressMenuClasses(raw); err == nil {
+			t.Errorf("%q accepted", raw)
+		}
+	}
+}

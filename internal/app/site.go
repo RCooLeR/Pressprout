@@ -7,6 +7,8 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -22,6 +24,7 @@ import (
 	"pressprout/internal/httpapi"
 	"pressprout/internal/httpserver"
 	"pressprout/internal/imagegen"
+	"pressprout/internal/importjob"
 	"pressprout/internal/mail"
 	"pressprout/internal/modules"
 	"pressprout/internal/preview"
@@ -47,6 +50,7 @@ type siteConfig struct {
 	traceRetention                                                        time.Duration
 	notFoundRecorder                                                      *httpserver.NotFoundRecorder
 	backupDir                                                             string
+	importDir                                                             string
 	wordpressCommentFeeds                                                 bool
 	patternRedirects                                                      bool
 	wordpressFeedSource, wordpressFeedBase                                string
@@ -276,11 +280,26 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 	if c.themeDir != "" {
 		managedThemes = nil
 	}
+	// Desk imports run as background jobs in this process; their uploads wait in the import
+	// directory, which survives restarts when --import-dir names a lasting folder.
+	importDir := c.importDir
+	if importDir == "" {
+		importDir = filepath.Join(os.TempDir(), "pressprout-imports")
+	}
+	imports, err := importjob.New(importjob.Config{Store: store, SiteID: siteID, Dir: importDir, PrivateFilesDir: c.privateFiles})
+	if err != nil {
+		return nil, err
+	}
+	go func() {
+		imports.Run(ctx)
+		imports.Close()
+	}()
 	api, err := httpapi.New(httpapi.Config{SiteID: siteID, HostID: hostID, Store: store, AdminOrigin: adminOrigin, PublicOrigin: publicOrigin, Previews: previews, Traces: traces, TraceEvery: c.traceEvery, Themes: managedThemes,
 		Modules: modules.NewService(registry, store), PrivateFilesDir: c.privateFiles, CurrentTheme: currentTheme,
 		NotFoundMonitor: c.notFoundRecorder != nil, BackupDir: c.backupDir, PatternRedirects: c.patternRedirects, PublicHandler: qualityPublic,
 		TextAssistant: assistant, AssistantRoles: c.aiRoles, ImageGeneration: c.imageGeneration, ExternalEditorial: c.externalEditorial,
-		AuthenticatorKey: key, RecoveryKey: c.recoveryKey, RecoveryFrom: c.recoveryFrom, MailFrom: c.mailFrom, Federation: sharedLogin, SecurityAdmin: gateAdmin(c.gate, siteID.String())})
+		AuthenticatorKey: key, RecoveryKey: c.recoveryKey, RecoveryFrom: c.recoveryFrom, MailFrom: c.mailFrom, Federation: sharedLogin, SecurityAdmin: gateAdmin(c.gate, siteID.String()),
+		ImportJobs: imports})
 	if err != nil {
 		return nil, err
 	}

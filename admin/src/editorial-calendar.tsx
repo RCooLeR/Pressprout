@@ -41,15 +41,22 @@ function offsetDate(date: string, days: number) {
   return new Date(Date.parse(date + "T00:00:00Z") + days * dayInMs).toISOString().slice(0, 10);
 }
 
-export function defaultFilters(): CalendarFilters {
-  const today = civilDate(new Date(), civilDateFormatter(browserZone));
-  return {from:today, through:offsetDate(today, 6), timezone:browserZone, state:"pending", locale:"", mine:false};
+/** timeZone when this browser can format it, so a site zone it does not know falls back. */
+function knownZone(timeZone?: string) {
+  if (!timeZone) return undefined;
+  try { civilDateFormatter(timeZone); return timeZone; } catch { return undefined; }
 }
 
-export function EditorialCalendar({onOpen, canEdit, canPublish}: {onOpen: (id: string) => void; canEdit: boolean; canPublish: boolean}) {
+/** The next seven days in timeZone: the site's zone from General settings, else the browser's. */
+export function defaultFilters(timeZone = browserZone): CalendarFilters {
+  const today = civilDate(new Date(), civilDateFormatter(timeZone));
+  return {from:today, through:offsetDate(today, 6), timezone:timeZone, state:"pending", locale:"", mine:false};
+}
+
+export function EditorialCalendar({onOpen, canEdit, canPublish, timeZone}: {onOpen: (id: string) => void; canEdit: boolean; canPublish: boolean; timeZone?: string}) {
   const t = useMessages(scheduleMessages);
   const {locale} = useDeskLanguage();
-  const [filters, setFilters] = useState(defaultFilters);
+  const [filters, setFilters] = useState(() => defaultFilters(knownZone(timeZone) ?? browserZone));
   const [request, setRequest] = useState<{filters: CalendarFilters; after?: string}>(() => ({filters}));
   const [result, setResult] = useState<CalendarPage & {filters?: CalendarFilters}>({items:[]});
   const [pending, setPending] = useState(true);

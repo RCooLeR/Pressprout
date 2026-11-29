@@ -16,7 +16,7 @@
     </li>{{end}}</ul></nav>{{end}}
     {{if .SearchURL}}<p><a href="{{.SearchURL}}">{{.SearchLabel}}</a></p>{{end}}
     {{if .Items}}<ul>{{range .Items}}<li{{if .Sticky}} class="sticky"{{end}}><a href="{{.URL}}">{{.Title}}</a>{{if .Sticky}} <span>{{$.Archive.StickyLabel}}</span>{{end}}{{if $.Archive.RecentComments}}
-      <time datetime="{{.PublishedAt.Format "2006-01-02T15:04:05Z07:00"}}">{{.PublishedAt.Format "2006-01-02"}}</time>
+      <time datetime="{{.PublishedAt.Format "2006-01-02T15:04:05Z07:00"}}">{{$.Dates.Date .PublishedAt}}</time>
       {{end}}{{with .Excerpt}}<p>{{.}}</p>{{end}}</li>{{end}}</ul>
     {{else if .EmptyLabel}}<p>{{.EmptyLabel}}</p>{{end}}
     {{if .Next}}<a rel="next" href="{{.Next}}">{{.NextLabel}}</a>{{end}}

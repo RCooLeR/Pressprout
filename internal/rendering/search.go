@@ -35,11 +35,12 @@ type SearchPage struct {
 	MaxQueryBytes                                 int
 	Items                                         []ArchiveItem
 	Navigation                                    []article.NavigationLink
+	Dates                                         article.SiteDates
 }
 
 func (p SearchPage) presentation() presentation {
 	return presentation{Locale: p.Locale, SiteTitle: p.SiteTitle, Tagline: p.Tagline,
-		Content: content{Title: p.Title}, Search: &p, Navigation: p.Navigation}
+		Content: content{Title: p.Title}, Search: &p, Navigation: p.Navigation, Dates: p.Dates.ForLocale(p.Locale)}
 }
 
 func (r *Renderer) searchEntry(consulted *[]string) *template.Template {

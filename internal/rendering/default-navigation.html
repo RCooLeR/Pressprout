@@ -7,6 +7,6 @@
 {{end}}
 {{define "navigation-list"}}
   <ul>{{range .}}
-    <li>{{if .Group}}<span>{{.Label}}</span>{{else}}<a href="{{.URL}}"{{if .NewTab}} target="_blank"{{end}}{{with .LinkRel}} rel="{{.}}"{{end}}{{with .Title}} title="{{.}}"{{end}}>{{.Label}}</a>{{end}}{{with .Children}}{{template "navigation-list" .}}{{end}}</li>
+    <li{{with .Class}} class="{{.}}"{{end}}>{{if .Group}}<span>{{.Label}}</span>{{else}}<a href="{{.URL}}"{{if .NewTab}} target="_blank"{{end}}{{with .LinkRel}} rel="{{.}}"{{end}}{{with .Title}} title="{{.}}"{{end}}>{{.Label}}</a>{{end}}{{with .Children}}{{template "navigation-list" .}}{{end}}</li>
   {{end}}</ul>
 {{end}}

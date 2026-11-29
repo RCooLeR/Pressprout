@@ -14,7 +14,8 @@ const bundle = build({entryPoints:[root + "src/main.tsx"], bundle:true, platform
 const stylesheet = build({absWorkingDir:root, entryPoints:["styles/desk.scss"], plugins:[deskSassPlugin()], bundle:true, write:false, external:["/admin/*"]});
 const origin = "http://settings.localhost";
 const toolsEntries = ["Import", "Export", "Redirects", "404 report", "Backups", "Diagnostics"];
-const settingsEntries = ["General settings", "Reading settings", "Discussion settings", "Site options"];
+const settingsEntries = ["General settings", "Reading settings", "Discussion settings", "Permalink settings", "Site options"];
+const typeID = number => `70000000-0000-4000-8000-0000000000${number}`;
 
 async function openDesk(browser, {operator = true, language, viewport = {width:1280, height:900}} = {}) {
   const [{outputFiles}, {outputFiles:css}] = await Promise.all([bundle, stylesheet]);
@@ -22,6 +23,11 @@ async function openDesk(browser, {operator = true, language, viewport = {width:1
     reading: {version:3, default_locale:"en", posts_per_page:20, feed_items:20, feed_content:"links",
       locales:[{locale:"en", site_title:"Garden Commons"}, {locale:"uk", content_id:"70000000-0000-4000-8000-000000000001"}]},
     discussion: {version:0, client_limit:5, site_limit:120},
+    general: {version:0, time_zone:"UTC", date_format:"Y-m-d", time_format:"H:i", week_start:1, admin_email:""},
+    types: {
+      [typeID(90)]: {version:2, settings:{plural_label:"Posts", menu_position:5}},
+      [typeID(91)]: {version:0, settings:{}},
+    },
   };
   const writes = [];
   const context = await browser.newContext({locale:"en-US", viewport});
@@ -38,14 +44,26 @@ async function openDesk(browser, {operator = true, language, viewport = {width:1
     if (path === "/bundle.js") return route.fulfill({contentType:"text/javascript", body:outputFiles[0].text});
     if (path === "/api/v1/session") return reply({username:operator ? "operator" : "editor", role:operator ? "admin" : "editor", can_edit:true,
       can_publish:operator, can_operate:operator, can_moderate_discussion:true, public_origin:"https://public.example"});
-    if (path === "/api/v1/types") return reply({items:[{type_id:"70000000-0000-4000-8000-000000000090", key:"post", label:"Post"}]});
-    for (const [name, resource] of [["reading", "/api/v1/site/reading"], ["discussion", "/api/v1/site/discussion"]]) {
+    if (path === "/api/v1/types") return reply({items:[{type_id:typeID(90), namespace:"core", key:"post", label:"Post", settings:state.types[typeID(90)].settings},
+      {type_id:typeID(91), namespace:"library", key:"book", label:"Book"}]});
+    const typeSettings = path.match(/^\/api\/v1\/types\/([^/]+)\/settings$/);
+    if (typeSettings && state.types[typeSettings[1]]) {
+      const current = state.types[typeSettings[1]];
+      if (method === "GET") return reply({type_id:typeSettings[1], ...current}, 200, {ETag:`"${current.version}"`});
+      const body = request.postDataJSON();
+      writes.push({path, tag:request.headers()["if-match"], body});
+      if (body.archive_slug === "news") return reply({title:"An article already uses /en/news."}, 422);
+      state.types[typeSettings[1]] = {version:current.version + 1, settings:body};
+      return reply({type_id:typeSettings[1], ...state.types[typeSettings[1]]}, 200, {ETag:`"${current.version + 1}"`});
+    }
+    for (const [name, resource] of [["reading", "/api/v1/site/reading"], ["discussion", "/api/v1/site/discussion"], ["general", "/api/v1/site/general"]]) {
       if (path !== resource) continue;
       if (method === "GET") return reply(state[name], 200, {ETag:`"${state[name].version}"`});
       const body = request.postDataJSON();
       writes.push({path, tag:request.headers()["if-match"], body});
       if (request.headers()["if-match"] !== `"${state[name].version}"`) return reply({title:"Changed."}, 409);
       if (name === "discussion") state.discussion = {version:state.discussion.version + 1, ...body};
+      else if (name === "general") state.general = {version:state.general.version + 1, ...body};
       else {
         const prior = new Map(state.reading.locales.map(entry => [entry.locale, entry]));
         state.reading = {...state.reading, version:state.reading.version + 1, default_locale:body.default_locale,
@@ -184,5 +202,79 @@ test("Settings and tools stay out of an editor's desk and speak Polish", {timeou
     for (const name of ["Ustawienia ogólne", "Ustawienia dyskusji", "Import", "Eksport", "Przekierowania", "Raport błędów 404", "Kopie zapasowe"]) {
       assert.equal(await menuEntry(polish.page, name).count(), 1, name);
     }
+  } finally { await browser.close(); }
+});
+
+test("General settings save the time zone, date and time formats, week start and administration email", {timeout:90_000}, async () => {
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    const {page, state, writes} = await openDesk(browser);
+    await page.goto(origin + "/admin/settings/general");
+    await page.getByRole("heading", {name:"General settings", exact:true}).waitFor();
+    const save = page.getByRole("button", {name:"Save changes", exact:true});
+    const zone = page.getByLabel("Timezone", {exact:true});
+    assert.equal(await zone.inputValue(), "UTC");
+    await zone.selectOption("Europe/Kyiv");
+    await page.getByText(/^Local time is \d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.$/).waitFor();
+    const dates = page.getByRole("group", {name:"Date format", exact:true});
+    await dates.getByRole("radio", {name:/j F Y/}).check();
+    const times = page.getByRole("group", {name:"Time format", exact:true});
+    await times.getByLabel("Custom time format", {exact:true}).fill("G \\h");
+    await times.getByText(/^Preview: \d{1,2} h$/).waitFor();
+    await times.getByLabel("Custom time format", {exact:true}).fill("--");
+    await times.getByRole("status").filter({hasText:"Use at least one format letter"}).waitFor();
+    assert.equal(await save.isDisabled(), true);
+    await times.getByLabel("Custom time format", {exact:true}).fill("G:i");
+    await page.getByLabel("Week starts on", {exact:true}).selectOption({label:"Sunday"});
+    await page.getByLabel("Administration email address", {exact:true}).fill("owner at example");
+    await page.getByRole("status").filter({hasText:"Enter one address such as owner@example.com"}).waitFor();
+    assert.equal(await save.isDisabled(), true);
+    await page.getByLabel("Administration email address", {exact:true}).fill(" owner@example.com ");
+    await save.click();
+    await page.getByRole("status").filter({hasText:"Settings saved."}).waitFor();
+    assert.deepEqual(writes.at(-1), {path:"/api/v1/site/general", tag:'"0"', body:{time_zone:"Europe/Kyiv", date_format:"j F Y", time_format:"G:i", week_start:0, admin_email:"owner@example.com"}});
+    assert.equal(writes.filter(write => write.path === "/api/v1/site/reading").length, 0, "an unchanged profile is not sent");
+    assert.equal(state.general.version, 1);
+    assert.equal(await save.isDisabled(), true);
+    await page.setViewportSize({width:390, height:844});
+    assert.equal(await overflows(page), false, "General settings fit a phone");
+  } finally { await browser.close(); }
+});
+
+test("Permalinks edit each type's template, archive and slug and keep the other type settings", {timeout:90_000}, async () => {
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    const {page, state, writes} = await openDesk(browser);
+    await page.goto(origin + "/admin/settings/permalinks");
+    await page.getByRole("heading", {name:"Permalink settings", exact:true}).waitFor();
+    assert.equal(await menuEntry(page, "Permalink settings").count(), 1);
+    const posts = page.locator(".ps-permalinks-type").filter({has:page.getByRole("heading", {name:"Posts"})});
+    const books = page.locator(".ps-permalinks-type").filter({has:page.getByRole("heading", {name:"Book"})});
+    await posts.getByText("Readers find it at /_pressprout/{locale}/archive/core/post.", {exact:true}).waitFor();
+    const save = page.getByRole("button", {name:"Save changes", exact:true});
+    assert.equal(await save.isDisabled(), true);
+    await posts.getByLabel("Archive slug", {exact:true}).fill("/news");
+    await posts.getByRole("status").filter({hasText:"Use a path such as books or library/books"}).waitFor();
+    assert.equal(await save.isDisabled(), true);
+    await posts.getByLabel("Archive slug", {exact:true}).fill("journal");
+    await posts.getByText("Readers find it at /{locale}/journal.", {exact:true}).waitFor();
+    await posts.getByLabel("Permalink template", {exact:true}).fill("/{locale}/{base}/{year}/{slug}");
+    await posts.getByText("Example: /uk/journal/2026/sample", {exact:true}).waitFor();
+    await books.getByLabel("List this type's published articles on an archive page", {exact:true}).uncheck();
+    assert.equal(await books.getByLabel("Archive slug", {exact:true}).isDisabled(), true);
+    await save.click();
+    await page.getByRole("status").filter({hasText:"Settings saved."}).waitFor();
+    const postWrite = writes.find(write => write.path === `/api/v1/types/${typeID(90)}/settings`);
+    assert.deepEqual(postWrite, {path:`/api/v1/types/${typeID(90)}/settings`, tag:'"2"', body:{plural_label:"Posts", menu_position:5,
+      path_template:"/{locale}/{base}/{year}/{slug}", archive_slug:"journal"}});
+    assert.deepEqual(writes.find(write => write.path === `/api/v1/types/${typeID(91)}/settings`).body, {archive_disabled:true});
+    assert.equal(state.types[typeID(90)].version, 3);
+
+    await posts.getByLabel("Archive slug", {exact:true}).fill("news");
+    await save.click();
+    await page.getByRole("alert").filter({hasText:"Could not save Posts."}).waitFor();
+    await page.getByText("An article already uses /en/news.", {exact:false}).waitFor();
+    await page.setViewportSize({width:390, height:844});
+    assert.equal(await overflows(page), false, "Permalinks fit a phone");
   } finally { await browser.close(); }
 });

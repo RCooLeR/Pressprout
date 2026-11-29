@@ -108,11 +108,11 @@ A **dependency generation** is a counter for an input that many pages share. The
 
 | Scope | Advanced by | Read by |
 | --- | --- | --- |
-| `content`, per site and locale | A publish, withdrawal, visibility change or route change in that locale. Type-schema activation advances all existing content counters for the site. | Archives, feeds, sitemaps, search pages, query blocks, related-content blocks and revisions with selected public article links |
+| `content`, per site and locale | A publish, withdrawal, visibility change or route change in that locale. Type-schema activation and a moved or disabled type archive advance all existing content counters for the site. | Archives, feeds, sitemaps, search pages, query blocks, related-content blocks and revisions with selected public article links |
 | `alternates`, per translation group | A public-state or route change of any member | Language alternates on a detail page |
 | `navigation`, per site, locale and menu key or theme location | A menu edit or deletion, a publication transition of an article or term referenced by that menu, or a change of the menu a location shows; a menu's change also moves the counter of every location that shows it | The article or archive template that declares that key. The article cache reads its generation alongside settings and alternates. |
 | `taxonomy`, per site and locale | A change to a term's label, slug or hierarchy | Term archives and term lists |
-| `settings`, per site | Site settings, SEO defaults and host configuration | Every page |
+| `settings`, per site | Site settings (General settings included), SEO defaults, host configuration and a moved or disabled type archive | Every page |
 | `access`, per site | A role, grant or membership change | Cached capability sets |
 
 A page keys on its own publication generation and on the scopes its blocks, helpers and module contributions declared. A revision with a theme-visible ordered article selection also reads `content` so changes to a target update the links in cached HTML. Other ordinary article revisions keep their own cache keys. Output that depends on an input nobody declared is not cacheable, and a block whose dependencies cannot be enumerated safely is served uncached. The scopes are deliberately coarse. One publication re-renders every listing in its locale, which is easy to prove correct. Track individual targets only when a measured hit ratio shows that a coarse scope costs too much.

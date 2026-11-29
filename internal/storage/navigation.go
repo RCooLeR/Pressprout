@@ -36,15 +36,17 @@ const (
 // article UUID follows the current route on each host. A term UUID follows
 // its localized archive. URL is a literal link.
 type NavigationEntry struct {
-	Label     string            `json:"label"`
-	ContentID *uuid.UUID        `json:"content_id,omitempty"`
-	TermID    *uuid.UUID        `json:"term_id,omitempty"`
-	URL       string            `json:"url,omitempty"`
-	Group     bool              `json:"group,omitempty"`
-	NewTab    bool              `json:"new_tab,omitempty"`
-	Rel       string            `json:"rel,omitempty"`
-	Title     string            `json:"title,omitempty"`
-	Children  []NavigationEntry `json:"children,omitempty"`
+	Label     string     `json:"label"`
+	ContentID *uuid.UUID `json:"content_id,omitempty"`
+	TermID    *uuid.UUID `json:"term_id,omitempty"`
+	URL       string     `json:"url,omitempty"`
+	Group     bool       `json:"group,omitempty"`
+	NewTab    bool       `json:"new_tab,omitempty"`
+	Rel       string     `json:"rel,omitempty"`
+	Title     string     `json:"title,omitempty"`
+	// Class is the item's CSS class tokens, as content.ValidNavigationClass accepts.
+	Class    string            `json:"class,omitempty"`
+	Children []NavigationEntry `json:"children,omitempty"`
 }
 
 // NavigationMenu is one locale's editable tree. Version is the optimistic
@@ -321,7 +323,7 @@ func navigationTargets(entries []NavigationEntry) (navigationTargetIDs, error) {
 		count += len(entries)
 		for _, entry := range entries {
 			if !validNavigationText(entry.Label) || (entry.Title != "" && !validNavigationText(entry.Title)) ||
-				!content.ValidNavigationRel(entry.Rel, entry.NewTab) {
+				!content.ValidNavigationRel(entry.Rel, entry.NewTab) || !content.ValidNavigationClass(entry.Class) {
 				return ErrInvalid
 			}
 			switch {
