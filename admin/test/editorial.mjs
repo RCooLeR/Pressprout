@@ -28,6 +28,28 @@ async function pickMedia(page, title, names, confirm, prefix) {
   await dialog.waitFor({state:"detached"});
 }
 
+// Versions of one file share its name in the picker; its details panel shows the focused version's ID.
+// Toggle the same-named tiles until the panel names each wanted version, then confirm.
+async function pickVersions(page, title, versions, confirm) {
+  const dialog = page.getByRole("dialog", {name:title});
+  const focused = dialog.getByRole("complementary", {name:"Attachment details", exact:true}).locator("code");
+  for (const version of versions) {
+    const tiles = dialog.getByRole("button", {name:version.name, exact:true, disabled:false});
+    await tiles.first().waitFor();
+    let picked = false;
+    for (let index = 0, count = await tiles.count(); !picked && index < count; index++) {
+      const tile = tiles.nth(index);
+      if (await tile.getAttribute("aria-pressed") === "true") continue;
+      await tile.click();
+      picked = await focused.textContent() === version.version_id;
+      if (!picked) await tile.click();
+    }
+    assert.ok(picked, `The picker did not offer version ${version.version_id}.`);
+  }
+  await dialog.getByRole("button", {name:confirm, exact:true}).click();
+  await dialog.waitFor({state:"detached"});
+}
+
 function origin(name, required = true) {
   const value = process.env[name];
   if (!value && !required) return;
@@ -583,7 +605,9 @@ async function authorMediaReferences(page, browser, admin, password, slug) {
   try {
     const editor = await editorContext.newPage();
     await signIn(editor, admin, "browser-editor", password);
-    assert.equal(await menuEntry(editor, "Media").count(), 0);
+    // Editors review media rights, so the Media section offers them only that screen, never the library.
+    assert.equal(await menuEntry(editor, "Library").count(), 0);
+    assert.equal(await menuEntry(editor, "Add new media file").count(), 0);
     await button(editor, "New article").click();
     await field(editor, "Content type").selectOption({label});
     await field(editor, "Title").fill(title);
@@ -603,10 +627,11 @@ async function authorMediaReferences(page, browser, admin, password, slug) {
       await button(row(n), "Add Photo version").click();
       await button(image(n), "Choose image").click();
       await searchMedia("Photo version", slug);
-      await visible(tile("Photo version", replacement));
+      // The original and its replacement share the file name: both versions are offered.
+      await visible(tile("Photo version", replacement).first());
+      assert.equal(await tile("Photo version", original).count(), 2);
       assert.equal(await tile("Photo version", misleading).count(), 0);
-      await visible(tile("Photo version", original));
-      await pickMedia(editor, "Photo version", [original.name], "Use this image");
+      await pickVersions(editor, "Photo version", [original], "Use this image");
     }
     await button(row(1), "Add Evidence file").click();
     await button(file, "Choose file").click();
@@ -651,9 +676,10 @@ async function authorMediaReferences(page, browser, admin, password, slug) {
     assert.deepEqual(byRow(pinned.values).map(v => v.reference_value), [original.version_id, original.version_id]);
     await button(image(1), "Replace image").click();
     await searchMedia("Photo version", slug);
+    // The retracted original is gone; the one tile left with the file name is the replacement.
     await visible(tile("Photo version", replacement));
-    assert.equal(await tile("Photo version", original).count(), 0);
-    await pickMedia(editor, "Photo version", [replacement.name], "Use this image");
+    assert.equal(await tile("Photo version", original).count(), 1);
+    await pickVersions(editor, "Photo version", [replacement], "Use this image");
     await button(image(2), "Remove image").click();
     await visible(image(2).getByText("No image selected", {exact:true}));
     const updated = await save();
@@ -866,7 +892,8 @@ async function authorArticleLayout(page, workspace, publicSite, previewSite, slu
     await trash.click();
     await visible(page.getByText("Article moved to Trash.", {exact:true}));
     assert.equal((await reader.reload())?.status(), 404);
-    await button(page.getByRole("navigation", {name:"Article views"}), "Trash").click();
+    // The list's status views (All · Published · … · Trash) are links.
+    await (await articleLibrary(page)).locator(".rc-list-views").getByRole("link", {name:/^Trash\b/}).click();
     const retained = page.getByRole("row").filter({has: page.getByText(title, {exact:true})});
     await visible(retained);
     await retained.getByRole("button", {name:`Restore ${title} as draft`, exact:true}).click();
@@ -941,7 +968,8 @@ function putMenu(page, locale, key = "primary") {
     response.request().method() === "PUT" && new URL(response.url()).pathname === `/api/v1/navigation/${locale}/${key}`);
 }
 
-const saveMenuButton = page => button(page, "Save menu").first();
+// The footer's button: after an item moves, the header's one can sit under the sticky admin bar.
+const saveMenuButton = page => button(page, "Save menu").last();
 const menuSaved = page => visible(page.locator(".rc-notice-success").filter({hasText: /^Menu “.+” saved\.$/}).first());
 
 async function authorNavigation(page, second, title) {
@@ -1285,7 +1313,7 @@ test("desk pages fit phone, tablet and desktop viewports", {timeout:120_000}, as
     const library = page.getByRole("region", {name:"Articles", exact:true});
     await field(library, "Search articles").fill(articleTitle);
     await button(library, "Search").click();
-    await library.getByRole("button", {name:articleTitle, exact:true}).click();
+    await library.getByRole("link", {name:articleTitle, exact:true}).click();
     await visible(field(page, "Title"));
     await inspect("Edit article");
     await button(page, "New article").click();
@@ -2742,8 +2770,9 @@ test("article recovery preserves offline edits and independent tabs without repl
     await field(page, "Title").fill("Unsubmitted article in recovery");
     await waitForCopies(page, 1, "new");
     page.once("dialog", dialog => void dialog.accept());
+    // The new draft has its own address, so a reload reopens the empty article form.
     await page.reload();
-    await button(page, "New article").click();
+    await visible(page.getByRole("heading", {name:"New article", exact:true}));
     await visible(recovery);
     assert.equal(await button(recovery, "Recover edits").count(), 1);
     await button(recovery, "Recover edits").click();
@@ -2801,7 +2830,7 @@ test("concurrent editors keep independent blocks and repeater rows and choose ov
     const list = await articleLibrary(colleague);
     await field(list, "Search articles").fill(title);
     await button(list, "Search").click();
-    await list.getByRole("button", {name:new RegExp(title)}).click();
+    await list.getByRole("link", {name:title, exact:true}).click();
 
     await structuredBody(local);
     await paragraphText(local).fill("Local opening");
@@ -3450,7 +3479,8 @@ test("publication outcomes and sampled traces link to durable worker deliveries"
     const publisher = await browser.newPage({locale: "en-US"});
     await openEditorialSession(publisher, admin, "browser-publisher", password);
     await publisher.goto(publishedURL.href);
-    await visible(publisher.getByRole("heading", {name:"Articles", exact:true}));
+    // Diagnostics is an operator screen: its address tells a publisher it is not available.
+    await visible(publisher.getByRole("heading", {name:"This screen is not available", exact:true}));
     assert.equal(await menuEntry(publisher, "Diagnostics").count(), 0);
     assert.equal((await publisher.request.get(event.url())).status(), 403);
   } finally { await browser.close(); }
@@ -3496,7 +3526,8 @@ test("rich text and native lists retain IDs and publish semantic HTML", {timeout
     await field(page, "Slug").fill(slug);
     await insertBodyBlock(page, "Add numbered list");
     await field(controls(list), "First number").fill("4");
-    await field(controls(list), "Numbering style").selectOption("I");
+    // The label wraps the select, so its name ends with the chosen style.
+    await controls(list).getByLabel(/^Numbering style/).selectOption("I");
     await field(controls(list), "Count down").check();
     const first = item(list, 1);
     const kitEditor = await editText(first, "Field kit");
@@ -4296,16 +4327,20 @@ test("ordered image galleries preserve draft versions and require public opt-in"
       await visible(list(number).getByText("Section photos needs at least 1 image.", {exact:true}));
       await button(list(number), add("Section photos")).click();
       await search(add("Section photos"));
-      await visible(option(add("Section photos"), original));
+      // The original and its replacement share the file name: both versions are offered.
+      await visible(option(add("Section photos"), original).first());
+      assert.equal(await option(add("Section photos"), original).count(), 2);
       assert.equal(await option(add("Section photos"), misleading).count(), 0);
       assert.equal(await option(add("Section photos"), privateOnly).count(), 0);
-      await pickMedia(editor, add("Section photos"), [(number === 1 ? original : replacement).name], "Add to gallery");
+      await pickVersions(editor, add("Section photos"), [number === 1 ? original : replacement], "Add to gallery");
       assert.equal(await button(list(number), "Remove Section photos image 1").isDisabled(), true);
     }
     await button(list(1), add("Section photos")).click();
     await search(add("Section photos"));
-    assert.equal(await option(add("Section photos"), original).isDisabled(), true);
-    await pickMedia(editor, add("Section photos"), [replacement.name], "Add to gallery");
+    // The gallery already holds the original, so exactly one same-named tile is unavailable.
+    await visible(option(add("Section photos"), original).first());
+    assert.equal(await dialog(add("Section photos")).getByRole("button", {name:original.name, exact:true, disabled:true}).count(), 1);
+    await pickVersions(editor, add("Section photos"), [replacement], "Add to gallery");
     assert.equal(await button(list(1), add("Section photos")).count(), 0);
     await button(editor, add("private_photos")).click();
     await search(add("private_photos"));
@@ -4365,7 +4400,9 @@ test("ordered image galleries preserve draft versions and require public opt-in"
     const replace = group(list(1), "Section photos image 1");
     await button(replace, "Replace image").click();
     await search("Section photos image 1");
-    assert.equal(await option("Section photos image 1", original).count(), 0);
+    // The retracted original is gone; the one tile left with the file name is the replacement.
+    await visible(option("Section photos image 1", replacement));
+    assert.equal(await option("Section photos image 1", original).count(), 1);
     await pickMedia(editor, "Section photos image 1", [extra.name], "Use this image");
     const updated = ordered((await saveDraft()).values);
     assert.deepEqual(ids(updated[0]), [[reordered[0][0].value_id, reordered[0][0].parent_value_id, extra.version_id], ids(before[0])[0]]);
@@ -4525,7 +4562,9 @@ test("featured images follow revision and public rendition approval", {timeout: 
     assert.equal(preserved.saved.featured_image_version_id, version.version_id);
 
     const openPublishedArticle = async () => {
-      // Other sessions can create revisions while this workspace is on Media.
+      // Other sessions can create revisions while this workspace is on Media, where the
+      // attachment details dialog is modal.
+      await closeMediaDetails(page);
       await openMenuEntry(page, "Articles");
       await chooseArticle(page, revisedTitle);
     };
@@ -4558,7 +4597,7 @@ test("featured images follow revision and public rendition approval", {timeout: 
 
     await editor.reload();
     await chooseArticle(editor, revisedTitle);
-    await button(picker, "Clear image version").click();
+    await button(picker, "Remove featured image").click();
     const cleared = await saveEditor();
     assert.equal(cleared.sent.featured_image_version_id, null);
     assert.equal(cleared.saved.featured_image_version_id ?? null, null);
@@ -4759,7 +4798,9 @@ test("visual edits preserve an image block with extension data until it is remov
     await structuredBody(editor);
     await paragraphText(editor).fill("Updated in the visual editor");
     await moveBlock(editor, 1, "down");
-    assert.equal(await blocks.last().getByText("core.image", {exact:true}).count(), 1);
+    // The moved block stays selected, so its toolbar repeats the type name: check the block itself.
+    assert.equal(await blocks.count(), 2);
+    assert.equal(await blocks.last().getAttribute("data-block-type"), "core.image");
 
     const save = async () => {
       const saved = editor.waitForResponse(response => response.request().method() === "PUT" && new URL(response.url()).pathname === path);
@@ -5585,7 +5626,8 @@ test("article redirects use the current canonical path and preserve draft edits"
     const canonical = `/en/${slug}`, renamed = `${canonical}-renamed`, alias = `/legacy-${slug}`;
     const select = (page, name) => chooseArticle(page, name);
     const statusMessage = (page, message) => visible(page.getByText(message, {exact:true}));
-    const redirects = page => page.getByText("Redirects", {exact:true});
+    // The article's own redirects; the admin menu also links to Tools › Redirects.
+    const redirects = page => page.locator("main#main").getByText("Redirects", {exact:true});
     const row = (page, path) => button(page, `Edit redirect ${path}`);
     const publish = async (path) => {
       await field(operator, "Path").fill(path);
@@ -5931,7 +5973,7 @@ test("publishing desk through a real browser", {timeout: 300000}, async () => {
 
     const articles = await articleLibrary(page);
     const searchDrafts = field(articles, "Search articles");
-    const draftResult = articles.getByRole("button", {name:new RegExp(title)});
+    const draftResult = articles.getByRole("link", {name:title, exact:true});
     await searchDrafts.fill("FIELD JOURNAL");
     const matched = page.waitForResponse(response => {
       const address = new URL(response.url());
@@ -5947,7 +5989,8 @@ test("publishing desk through a real browser", {timeout: 300000}, async () => {
     await articleLibrary(page);
     await searchDrafts.fill("notasearchmatchtoken");
     await button(articles, "Search").click();
-    await visible(articles.getByText("No matching articles.", {exact:true}));
+    // The empty table row and the result summary both say so.
+    await visible(articles.getByText("No articles found.", {exact:true}).first());
     await button(articles, "Return to editor").click();
     assert.equal(await field(page, "Title").inputValue(), `${title} unsaved`);
     await articleLibrary(page);
@@ -5955,7 +5998,7 @@ test("publishing desk through a real browser", {timeout: 300000}, async () => {
       const address = new URL(response.url());
       return address.pathname === "/api/v1/content" && !address.searchParams.has("q");
     });
-    await button(articles, "Clear search").click();
+    await articles.getByRole("link", {name:"Clear search", exact:true}).click();
     assert.equal((await cleared).status(), 200);
     assert.equal(await searchDrafts.inputValue(), "");
     await button(articles, "Return to editor").click();
@@ -6074,7 +6117,7 @@ test("publishing desk through a real browser", {timeout: 300000}, async () => {
           const search = field(restricted, "Search articles");
           await search.fill("FIELD JOURNAL");
           await button(restricted, "Search").click();
-          await visible(restricted.getByText("No matching articles.", {exact:true}));
+          await visible(restricted.getByText("No articles found.", {exact:true}).first());
         }
       } finally { await context.close(); }
     }
@@ -6315,7 +6358,11 @@ test("taxonomy aliases follow renames and can be released for reuse", {timeout: 
       await visible(page.getByText("Category added.", {exact:true}));
     };
     const save = async () => {
+      // The notice of an earlier update can still be on screen: wait for this update's response.
+      const updated = page.waitForResponse(response => response.request().method() === "POST" &&
+        new URL(response.url()).pathname === "/api/v1/taxonomy/terms");
       await button(editor, "Update").click();
+      assert.equal((await updated).status(), 200);
       await visible(page.getByText("Category updated.", {exact:true}));
     };
     const setSlug = slug => field(editor, "Slug").fill(slug);
@@ -6609,7 +6656,7 @@ test("WordPress attribution is visible and read-only across revisions", {timeout
       const list = await articleLibrary(page);
       await field(list, "Search articles").fill(fixture.title);
       await button(list, "Search").click();
-      await list.getByRole("button", {name:new RegExp(fixture.title)}).click();
+      await list.getByRole("link", {name:fixture.title, exact:true}).click();
       const panel = page.getByRole("region", {name:"WordPress attribution", exact:true});
       await openDisclosure(page, "WordPress attribution");
       await visible(panel.getByText(fixture.corrected.author_id, {exact:true}));
@@ -6693,7 +6740,7 @@ test("WordPress discussion moderation preserves text, scope, and versions", {tim
     const articles = await articleLibrary(page);
     await field(articles, "Search articles").fill(title);
     await button(articles, "Search").click();
-    await articles.getByRole("button", {name:new RegExp(title)}).click();
+    await articles.getByRole("link", {name:title, exact:true}).click();
     await visible(field(page, "Title"));
   };
   try {
@@ -6872,7 +6919,7 @@ test("Native visitor discussion uses the no-JavaScript form and scoped moderatio
       const articles = await articleLibrary(page);
       await field(articles, "Search articles").fill(title);
       await button(articles, "Search").click();
-      await articles.getByRole("button", {name:new RegExp(title)}).click();
+      await articles.getByRole("link", {name:title, exact:true}).click();
       await visible(field(page, "Title"));
     };
     await openArticle(publisher);

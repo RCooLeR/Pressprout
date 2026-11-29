@@ -674,7 +674,7 @@ try {
     }
 } finally {
     foreach ($key in $envKeys) { [Environment]::SetEnvironmentVariable($key, $savedEnv[$key], 'Process') }
-    foreach ($testBinary in @($storageBin,$appBin,$httpBin,$importBin,$moduleBin,$mailBin,$workerBin,$priorLoader,$priorLibc)) {
+    foreach ($testBinary in @($storageBin,$appBin,$httpBin,$importBin,$moduleBin,$mailBin,$downloadsBin,$workerBin,$priorLoader,$priorLibc)) {
         if ([IO.File]::Exists($testBinary)) { [IO.File]::Delete($testBinary) }
     }
     if ([IO.Directory]::Exists($buildDir)) { [IO.Directory]::Delete($buildDir) }

@@ -103,7 +103,8 @@
     font-weight: 650;
   }
 
-  input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, textarea {
+  // A visually hidden input (the uploader's file input) keeps its 1px box, or it widens the page.
+  input:not([type="checkbox"], [type="radio"], [type="hidden"], .rc-visually-hidden), select, textarea {
     display: block;
     width: 100%;
     border: 1px solid var(--ps-control);
