@@ -1,0 +1,12 @@
+{
+  "desk-language": {
+    "Pressprout Admin": "Панель керування Pressprout",
+    "Interface language": "Мова інтерфейсу",
+    "Browser default": "Як у браузері"
+  },
+  "rich-editor-messages#richHTMLLimitMessages": {
+    "The HTML would exceed {size} KiB.": "Розмір HTML перевищить {size} КіБ.",
+    "The field would exceed {count} content nodes.": "Кількість вузлів вмісту перевищить {count}.",
+    "The formatting would exceed {depth} levels of HTML nesting.": "Глибина вкладеності HTML перевищить {depth} рівні."
+  }
+}

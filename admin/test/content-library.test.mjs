@@ -7,7 +7,8 @@ import {build} from "esbuild";
 async function load() {
   const {outputFiles} = await build({bundle:true, format:"esm", platform:"browser", write:false, jsx:"automatic",
     define:{"process.env.NODE_ENV":'"production"'}, stdin:{
-      contents:`export * from './features/content/library/library-query';
+      contents:`export {deskLocales, loadDeskLocale} from './desk-language-packs';
+      export * from './features/content/library/library-query';
         export {libraryState, hasUnpublishedChanges, publicArticleURL, defaultArticlePath} from './features/content/library/library-api';
         export {failureReason, conflictMessage} from './features/content/library/library-actions';
         export {deskHref} from './desk/router';
@@ -17,7 +18,9 @@ async function load() {
         export {catalogTranslation} from './desk-language-packs';`,
       resolveDir:fileURLToPath(new URL("../src/", import.meta.url)), loader:"ts",
     }});
-  return import("data:text/javascript;base64," + Buffer.from(outputFiles[0].text).toString("base64"));
+  const module = await import("data:text/javascript;base64," + Buffer.from(outputFiles[0].text).toString("base64"));
+  await Promise.all(module.deskLocales.map(module.loadDeskLocale));
+  return module;
 }
 
 const id = "0193a5f0-0000-7000-8000-00000000000a";

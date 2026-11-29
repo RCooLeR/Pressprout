@@ -7,7 +7,8 @@ import {build} from "esbuild";
 // message, locale input, template problems, connection rows and worker agreement.
 async function load() {
   const {outputFiles} = await build({bundle:true, format:"esm", platform:"browser", write:false, stdin:{
-    contents:`export {mailView} from './features/mail/mail-screen';
+    contents:`export {deskLocales, loadDeskLocale} from './desk-language-packs';
+      export {mailView} from './features/mail/mail-screen';
       export {templateSource, templateProblems, problemCode} from './features/mail/mail-api';
       export {canonicalLocale, problemMessage, placeholder, actionLabel} from './features/mail/labels';
       export {connectionRows, workersDisagree} from './features/mail/mail-transport';
@@ -17,7 +18,9 @@ async function load() {
       export {APIError} from './api';`,
     resolveDir:fileURLToPath(new URL("../src/", import.meta.url)), loader:"tsx",
   }, jsx:"automatic"});
-  return import("data:text/javascript;base64," + Buffer.from(outputFiles[0].text).toString("base64"));
+  const module = await import("data:text/javascript;base64," + Buffer.from(outputFiles[0].text).toString("base64"));
+  await Promise.all(module.deskLocales.map(module.loadDeskLocale));
+  return module;
 }
 
 test("addresses below tools/mail open the log, a message, templates, the editor or transport", async () => {

@@ -105,7 +105,11 @@ test("the built desk defers the workspace until authentication", {timeout:30_000
     assert.equal(loaded.some(entry => editorPath.test(entry.path)), false);
     await page.getByRole("combobox", {name:"Interface language", exact:true}).selectOption("uk");
     await page.getByRole("button", {name:"Вийти", exact:true}).waitFor();
-    assert.deepEqual(await readModules(page), loaded);
+    // Switching languages loads only that language's catalog chunk.
+    const catalogPath = /^\/admin\/chunks\/uk-[A-Z0-9]{8}\.js$/;
+    const translated = await readModules(page);
+    assert.deepEqual(translated.filter(entry => !catalogPath.test(entry.path)), loaded);
+    assert.equal(translated.filter(entry => catalogPath.test(entry.path)).length, 1);
     assert.equal(workspaceRequests().length, 1);
     const assistantRequests = () => jsRequests.filter(path => assistantPath.test(path));
     await page.getByRole("button", {name:"Нова стаття", exact:true}).click();
@@ -113,7 +117,7 @@ test("the built desk defers the workspace until authentication", {timeout:30_000
     await page.locator(".rich-editor-input[contenteditable=true]").waitFor();
     const writingModules = await readModules(page);
     assert.equal(writingModules.filter(entry => editorPath.test(entry.path)).length, 1);
-    assert.deepEqual(writingModules.filter(entry => !editorPath.test(entry.path)), loaded);
+    assert.deepEqual(writingModules.filter(entry => !editorPath.test(entry.path)), translated);
     assert.deepEqual(assistantRequests(), []);
     await page.evaluate(fragment => { location.hash = fragment; }, "reset-password=" + "A".repeat(43));
     await page.getByRole("button", {name:"Повернутися до редакційної панелі", exact:true}).click();
