@@ -1,0 +1,115 @@
+import type {RoutesConnection, RoutesDocument} from "./mail-api";
+
+// The site's mail routes document as an editable draft, and back. The document has the settings
+// of a worker's routes file; credentials are only references to files on each worker host, so
+// the desk never holds a password or token. Pure functions, unit tested.
+
+export type Transport = "smtp" | "postmark";
+export type SMTPMode = "starttls" | "implicit" | "plain";
+
+export interface ConnectionDraft {
+  key: string; transport: Transport;
+  address: string; mode: SMTPMode; username: string; passwordFile: string; allowLocalPlaintext: boolean;
+  tokenFile: string; messageStream: string;
+  fromAddress: string; matchReturnPath: boolean; useFallback: boolean;
+}
+export interface SenderDraft {sender: string; connection: string;}
+export interface RoutesDraft {connections: ConnectionDraft[]; defaultKey: string; fallback: string; senders: SenderDraft[];}
+
+export type RoutesProblem =
+  | {code: "no-connection"} | {code: "key"; key: string} | {code: "duplicate-key"; key: string} | {code: "default"}
+  | {code: "fallback"} | {code: "address"; key: string} | {code: "credentials"; key: string} | {code: "absolute"; key: string}
+  | {code: "token"; key: string} | {code: "plain"; key: string} | {code: "use-fallback"; key: string}
+  | {code: "sender"; sender: string} | {code: "sender-connection"; sender: string};
+
+export const connectionKey = /^[a-z][a-z0-9_-]{0,31}$/;
+
+export function emptyConnection(key = ""): ConnectionDraft {
+  return {key, transport: "smtp", address: "", mode: "starttls", username: "", passwordFile: "", allowLocalPlaintext: false,
+    tokenFile: "", messageStream: "", fromAddress: "", matchReturnPath: false, useFallback: false};
+}
+
+export function draftFromDocument(document?: RoutesDocument): RoutesDraft {
+  if (!document) return {connections: [], defaultKey: "", fallback: "", senders: []};
+  const connections = Object.entries(document.connections ?? {}).map(([key, c]): ConnectionDraft => ({
+    key, transport: c.transport === "postmark" ? "postmark" : "smtp", address: c.address ?? "", mode: c.mode ?? "starttls",
+    username: c.username ?? "", passwordFile: c.password_file ?? "", allowLocalPlaintext: Boolean(c.allow_local_plaintext),
+    tokenFile: c.token_file ?? "", messageStream: c.message_stream ?? "", fromAddress: c.from_address ?? "",
+    matchReturnPath: Boolean(c.match_return_path), useFallback: Boolean(c.use_fallback),
+  })).sort((a, b) => a.key.localeCompare(b.key));
+  const senders = Object.entries(document.senders ?? {}).map(([sender, connection]) => ({sender, connection}))
+    .sort((a, b) => a.sender.localeCompare(b.sender));
+  return {connections, defaultKey: document.default ?? "", fallback: document.fallback ?? "", senders};
+}
+
+/** The stored document. Optional settings are left out rather than empty: the server refuses nulls. */
+export function documentFromDraft(draft: RoutesDraft): RoutesDocument {
+  const connections: Record<string, RoutesConnection> = {};
+  for (const c of draft.connections) {
+    const out: RoutesConnection = {};
+    if (c.transport === "postmark") {
+      out.transport = "postmark";
+      if (c.tokenFile.trim()) out.token_file = c.tokenFile.trim();
+      if (c.messageStream.trim()) out.message_stream = c.messageStream.trim();
+    } else {
+      out.address = c.address.trim();
+      if (c.mode !== "starttls") out.mode = c.mode;
+      if (c.username.trim()) out.username = c.username.trim();
+      if (c.passwordFile.trim()) out.password_file = c.passwordFile.trim();
+      if (c.mode === "plain" && c.allowLocalPlaintext) out.allow_local_plaintext = true;
+      if (c.matchReturnPath && c.fromAddress.trim()) out.match_return_path = true;
+    }
+    if (c.fromAddress.trim()) out.from_address = c.fromAddress.trim();
+    if (c.useFallback) out.use_fallback = true;
+    connections[c.key.trim()] = out;
+  }
+  const document: RoutesDocument = {version: 1, default: draft.defaultKey, connections};
+  if (draft.fallback) document.fallback = draft.fallback;
+  const senders = draft.senders.filter(s => s.sender.trim());
+  if (senders.length) document.senders = Object.fromEntries(senders.map(s => [s.sender.trim(), s.connection]));
+  return document;
+}
+
+/** Absolute paths of any worker host: /run/secrets/smtp, C:\secrets\smtp or \\host\share\smtp. */
+export function absoluteReference(path: string): boolean {
+  return path.startsWith("/") || path.startsWith("\\\\") || /^[A-Za-z]:[\\/]/.test(path);
+}
+
+const hostAndPort = /^(\[[0-9A-Fa-f:.]+\]|[A-Za-z0-9.-]+):([1-9][0-9]{0,4})$/;
+const mailbox = /^[^\s@<>()",;:]+@[^\s@<>()",;:]+$/;
+
+/** What the server would refuse, found before saving; the server checks everything again. */
+export function draftProblems(draft: RoutesDraft): RoutesProblem[] {
+  const problems: RoutesProblem[] = [];
+  if (draft.connections.length === 0) return [{code: "no-connection"}];
+  const keys = new Set<string>();
+  for (const c of draft.connections) {
+    const key = c.key.trim();
+    if (!connectionKey.test(key)) problems.push({code: "key", key});
+    else if (keys.has(key)) problems.push({code: "duplicate-key", key});
+    keys.add(key);
+    if (c.transport === "postmark") {
+      if (!c.tokenFile.trim()) problems.push({code: "token", key});
+      else if (!absoluteReference(c.tokenFile.trim())) problems.push({code: "absolute", key});
+    } else {
+      if (!hostAndPort.test(c.address.trim())) problems.push({code: "address", key});
+      if (Boolean(c.username.trim()) !== Boolean(c.passwordFile.trim())) problems.push({code: "credentials", key});
+      else if (c.passwordFile.trim() && !absoluteReference(c.passwordFile.trim())) problems.push({code: "absolute", key});
+      if (c.mode === "plain" && (!c.allowLocalPlaintext || c.username.trim())) problems.push({code: "plain", key});
+    }
+    if (c.useFallback && (!draft.fallback || draft.fallback === key)) problems.push({code: "use-fallback", key});
+  }
+  if (!keys.has(draft.defaultKey)) problems.push({code: "default"});
+  if (draft.fallback && (draft.fallback === draft.defaultKey || !keys.has(draft.fallback))) problems.push({code: "fallback"});
+  for (const s of draft.senders) {
+    if (!s.sender.trim()) continue;
+    if (!mailbox.test(s.sender.trim())) problems.push({code: "sender", sender: s.sender});
+    if (!keys.has(s.connection)) problems.push({code: "sender-connection", sender: s.sender});
+  }
+  return problems;
+}
+
+/** Whether the document references a credential file for the connection: "set" or "not set". */
+export function credentialSet(c: ConnectionDraft): boolean {
+  return c.transport === "postmark" ? Boolean(c.tokenFile.trim()) : Boolean(c.passwordFile.trim());
+}

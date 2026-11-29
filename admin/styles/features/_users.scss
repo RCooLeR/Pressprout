@@ -293,4 +293,13 @@
   }
 
   .ps-users-activity li > div div { color: var(--ps-muted); font-size: .8125rem; }
+
+  // Profile › Notifications: one checkbox per optional notification with its explanation.
+  .ps-users-check {
+    font-weight: 400;
+    display: flex;
+    align-items: flex-start;
+    gap: .5rem;
+    input { flex: none; margin-top: .3rem; }
+  }
 }

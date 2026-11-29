@@ -5,7 +5,7 @@ import {useDeskLanguage, useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import {deskHref} from "../../desk/router";
 import {actionLabel, attemptLabels, languageName, notificationTexts, stateLabels, stateTones} from "./labels";
-import {mailDetail, reconcileMail, templateSource} from "./mail-api";
+import {mailDetail, reconcileMail, resendMail, templateSource} from "./mail-api";
 import type {MailAttempt, MailDecision, MailDetail, Resolution} from "./mail-api";
 import {mailMessages} from "./mail-messages";
 import {DateTime, StatusPill} from "./ui/parts";
@@ -50,6 +50,24 @@ export function MailDetails({id, onBusy}: {id: string; onBusy: (busy: boolean) =
       setFeedback(error instanceof APIError && error.status === 409
         ? {tone: "warning", message: "Mail status changed. Review the latest status before taking another action."}
         : {tone: "error", message: "Could not record the decision.", detail: errorText(error)});
+    } finally {
+      setPending(false);
+      setAcceptDuplicate(false);
+      setRevision(value => value + 1);
+    }
+  };
+
+  const resend = async () => {
+    if (!detail || detail.state !== "failed" || !detail.resendable || pending || !acceptDuplicate) return;
+    setPending(true);
+    setFeedback(undefined);
+    try {
+      await resendMail(detail.mail_id, detail.attempts);
+      setFeedback({tone: "success", message: "Queued for resend."});
+    } catch (error) {
+      setFeedback(error instanceof APIError && error.status === 409
+        ? {tone: "warning", message: "Mail status changed. Review the latest status before taking another action."}
+        : {tone: "error", message: "Could not queue the message again.", detail: errorText(error)});
     } finally {
       setPending(false);
       setAcceptDuplicate(false);
@@ -122,9 +140,18 @@ export function MailDetails({id, onBusy}: {id: string; onBusy: (busy: boolean) =
               {t("I accept that resending may deliver a duplicate.")}</label>
             <button type="button" className="rc-button" disabled={!acceptDuplicate} onClick={() => void reconcile("resend")}>{t("Queue resend")}</button>
           </fieldset>
+        </PostBox> : detail.state === "failed" && detail.resendable ? <PostBox title={t("Send again")}>
+          <fieldset className="ps-mail-resolve" disabled={pending} aria-describedby={`${ids}-resend`}>
+            <legend className="visually-hidden">{t("Send again")}</legend>
+            <p id={`${ids}-resend`}>{t("The relay refused this message. Its content is kept until {time} so you can send it again once the cause is fixed. A copy may still have reached the recipient another way.",
+              {time: new Intl.DateTimeFormat(locale, {dateStyle: "medium", timeStyle: "short"}).format(new Date(detail.retain_until))})}</p>
+            <label className="ps-mail-check"><input type="checkbox" checked={acceptDuplicate} onChange={event => setAcceptDuplicate(event.target.checked)}/>
+              {t("I accept that the recipient may receive this message twice.")}</label>
+            <button type="button" className="rc-button" disabled={!acceptDuplicate} onClick={() => void resend()}>{t("Send again")}</button>
+          </fieldset>
         </PostBox> : <PostBox title={t("Retry")}>
           <p className="ps-mail-note">{detail.state === "failed"
-            ? t("A failed message cannot be sent again: its addresses and text were removed when it failed. Trigger the notification again instead.")
+            ? t("This message can no longer be sent again: its content was removed when its retention window ended. Trigger the notification again instead.")
             : detail.state === "accepted" ? t("The relay accepted this message. Its addresses and text were removed.")
             : t("The worker retries this message by itself; up to 5 attempts with growing pauses.")}</p>
         </PostBox>}

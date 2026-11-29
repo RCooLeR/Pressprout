@@ -8,8 +8,9 @@ import {GateNotices, LoadProblem, SecurityScreen} from "./common";
 import type {SecurityMessage} from "./common";
 import {useGate} from "./gate";
 import type {Gate} from "./gate";
-import {addIPRule, ipLists, problemCode, removeIPRule} from "./security-api";
-import type {IPAction, IPRule} from "./security-api";
+import {eventsMessages} from "./events-messages";
+import {addIPRule, blockDurations, ipLists, problemCode, removeIPRule} from "./security-api";
+import type {BlockDuration, IPAction, IPRule} from "./security-api";
 import {securityMessages} from "./security-messages";
 import {lines, withProtection} from "./security-model";
 import {ConfirmButton, RelativeTime, useNow, useResource} from "./ui/parts";
@@ -34,6 +35,9 @@ export function SecurityIPLists({session, onDirty, onBusy}: {session: Session; o
   const [network, setNetwork] = useState("");
   const [action, setAction] = useState<IPAction>("block");
   const [note, setNote] = useState("");
+  const [duration, setDuration] = useState<BlockDuration>("");
+  const te = useMessages(eventsMessages);
+  const durationLabels = {"": te("Permanent"), "1h": te("1 hour"), "24h": te("24 hours"), "7d": te("7 days")} as const;
   const [pending, setPending] = useState(false);
   const [problem, setProblem] = useState<{code: string; message: string}>();
   const [ownNetwork, setOwnNetwork] = useState(false);
@@ -48,9 +52,11 @@ export function SecurityIPLists({session, onDirty, onBusy}: {session: Session; o
     setProblem(undefined);
     setSaved(undefined);
     try {
-      const rule = await addIPRule({network: network.trim(), action, note: note.trim(), confirm_own_network: confirmOwnNetwork || undefined});
+      const rule = await addIPRule({network: network.trim(), action, note: note.trim(), confirm_own_network: confirmOwnNetwork || undefined,
+        duration: action === "block" && duration ? duration : undefined});
       setNetwork("");
       setNote("");
+      setDuration("");
       setOwnNetwork(false);
       setSaved(rule.network);
       lists.reload();
@@ -81,6 +87,8 @@ export function SecurityIPLists({session, onDirty, onBusy}: {session: Session; o
     {key: "note", header: t("Note"), render: (rule: IPRule) => rule.note || "—"},
     ...(block ? [{key: "refusals", header: t("Refusals"), render: (rule: IPRule) => rule.hits
       ? <>{number(rule.hits.count)} · <RelativeTime value={rule.hits.last} now={now} locale={locale}/></> : "0"}] : []),
+    ...(block ? [{key: "expires", header: te("Expires"), render: (rule: IPRule) => rule.expires_at
+      ? <RelativeTime value={rule.expires_at} now={now} locale={locale}/> : te("Never")}] : []),
     {key: "added", header: t("Added"), render: (rule: IPRule) => <>
       <RelativeTime value={rule.created_at} now={now} locale={locale}/>{rule.created_by_name && <> · {rule.created_by_name}</>}
     </>},
@@ -123,6 +131,12 @@ export function SecurityIPLists({session, onDirty, onBusy}: {session: Session; o
                   {value === "block" ? t("Block: refuse the public site, sign-in and password recovery") : t("Allow: exempt from blocks and the per-address sign-in limit")}
                 </label>)}</>}
               </FormTableRow>
+              {action === "block" && <FormTableRow label={te("Duration")} description={te("A temporary block ends by itself; the worker removes the entry.")}>
+                {control => <select {...control} className="form-select" value={duration} disabled={pending}
+                  onChange={event => setDuration(event.target.value as BlockDuration)}>
+                  {blockDurations.map(value => <option key={value} value={value}>{durationLabels[value]}</option>)}
+                </select>}
+              </FormTableRow>}
               <FormTableRow label={t("Note")} description={t("Why the entry exists, for other operators. Optional.")}>
                 {control => <input {...control} className="form-control" value={note} maxLength={200} disabled={pending} onChange={event => setNote(event.target.value)}/>}
               </FormTableRow>

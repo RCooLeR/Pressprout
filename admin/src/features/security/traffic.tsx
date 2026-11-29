@@ -6,6 +6,7 @@ import type {Session} from "../../api";
 import {GateUnavailable, gatePanelHref, LoadProblem, SecurityScreen} from "./common";
 import {useGate} from "./gate";
 import {LiveTraffic} from "./live-traffic";
+import {SecurityEvents} from "./security-events";
 import {ipLists} from "./security-api";
 import type {GateEvent, IPRule} from "./security-api";
 import {securityMessages} from "./security-messages";
@@ -55,6 +56,7 @@ export function SecurityTraffic({session, query}: {session: Session; query: URLS
         ]}/>
       <p className="ps-security-note">{t("Gate keeps up to 256 events for 24 hours in this server process; a restart clears them.")}</p>
     </> : <PostBox title={t("Firewall rule events")}><GateUnavailable/></PostBox>}
+    <SecurityEvents query={query}/>
     <div className="ps-security-columns">
       <div className="ps-security-main">
         {lists.error !== undefined && <LoadProblem message={t("Could not load the IP lists.")} error={lists.error} retry={lists.reload}/>}

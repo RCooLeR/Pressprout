@@ -5,7 +5,7 @@ import {useDeskLanguage, useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import {deskHref, navigate} from "../../desk/router";
 import {actionLabel, logActions, stateLabels, stateTones} from "./labels";
-import {listMail, mailHealth, mailStates} from "./mail-api";
+import {listMail, mailHealth, mailStates, searchMail} from "./mail-api";
 import type {MailHealth, MailLogItem, MailLogPage, MailState} from "./mail-api";
 import {mailMessages} from "./mail-messages";
 import {DateTime, StatusPill} from "./ui/parts";
@@ -28,11 +28,33 @@ export function MailLog({query}: {query: URLSearchParams}) {
     mailHealth(controller.signal).then(value => { if (!controller.signal.aborted) setHealth(value); }, () => undefined);
     return () => controller.abort();
   }, [query]); // counts follow every navigation
+  // The address of a search stays in the page, never in the URL or the browser history.
+  const [recipient, setRecipient] = useState("");
   // A new filter starts at the first page.
-  return <MailLogTable key={JSON.stringify(filter)} filter={filter} health={health}/>;
+  return <>
+    <AddressSearch available={health?.address_search} recipient={recipient} onSearch={setRecipient}/>
+    <MailLogTable key={JSON.stringify([filter, recipient])} filter={filter} recipient={recipient} health={health}/>
+  </>;
 }
 
-function MailLogTable({filter, health}: {filter: Filter; health?: MailHealth}) {
+// Search by recipient address: the server compares a keyed digest of the address it keeps for the
+// queue's retention window. The address itself is never stored after delivery, nor shown.
+function AddressSearch({available, recipient, onSearch}: {available?: boolean; recipient: string; onSearch: (address: string) => void}) {
+  const t = useMessages(mailMessages);
+  const id = useId();
+  const [address, setAddress] = useState(recipient);
+  if (available === false) return <p className="ps-mail-note ps-mail-address-search">{t("Search by recipient address needs a mail search key on the server (--mail-search-key-file).")}</p>;
+  return <form className="ps-mail-address-search" role="search" aria-labelledby={`${id}-address-label`}
+    onSubmit={event => { event.preventDefault(); onSearch(address.trim()); }}>
+    <label id={`${id}-address-label`} htmlFor={`${id}-address`}>{t("Find mail sent to an address")}</label>
+    <input id={`${id}-address`} className="form-control" type="email" lang="en" autoComplete="off" maxLength={254} value={address}
+      disabled={available === undefined} onChange={event => setAddress(event.target.value)}/>
+    <button type="submit" className="rc-button" disabled={!address.trim()}>{t("Find mail")}</button>
+    {recipient && <button type="button" className="rc-button" onClick={() => { setAddress(""); onSearch(""); }}>{t("Show all mail")}</button>}
+  </form>;
+}
+
+function MailLogTable({filter, recipient, health}: {filter: Filter; recipient: string; health?: MailHealth}) {
   const t = useMessages(mailMessages);
   const {locale} = useDeskLanguage();
   const labels = useAdminPatternLabels();
@@ -50,11 +72,12 @@ function MailLogTable({filter, health}: {filter: Filter; health?: MailHealth}) {
   useEffect(() => {
     const controller = new AbortController();
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]);
-    listMail({state: filter.state, action: filter.action, q: filter.q, after}, signal).then(
+    (recipient ? searchMail(recipient, {state: filter.state, action: filter.action, after}, signal)
+      : listMail({state: filter.state, action: filter.action, q: filter.q, after}, signal)).then(
       value => { if (!controller.signal.aborted) setLoaded({key, page: value}); },
       error => { if (!controller.signal.aborted) setLoaded({key, failed: errorText(error)}); });
     return () => controller.abort();
-  }, [key, after, filter.state, filter.action, filter.q]);
+  }, [key, after, filter.state, filter.action, filter.q, recipient]);
 
   const counts = health?.counts;
   const total = counts ? mailStates.reduce((sum, state) => sum + (counts[state] ?? 0), 0) : undefined;
@@ -70,7 +93,7 @@ function MailLogTable({filter, health}: {filter: Filter; health?: MailHealth}) {
         {t("Could not load the mail log.")} <span lang="en">{current.failed}</span>{" "}
         <button type="button" className="rc-button" onClick={() => setAttempt(value => value + 1)}>{t("Retry")}</button>
       </Notice>}
-      empty={filter.q ? t("No mail matches “{search}”.", {search: filter.q}) : t("No mail in this view.")}
+      empty={recipient ? t("No mail to this address in the last 7 days.") : filter.q ? t("No mail matches “{search}”.", {search: filter.q}) : t("No mail in this view.")}
       views={{label: t("Filter by delivery state"), formatCount: count => `(${new Intl.NumberFormat(locale).format(count)})`, views: [
         {key: "all", label: t("All"), count: total, current: filter.state === "", href: logHref({action: filter.action, q: filter.q})},
         ...mailStates.map(state => ({key: state, label: t(stateLabels[state]), count: counts?.[state], current: filter.state === state,
