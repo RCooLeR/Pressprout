@@ -3,6 +3,9 @@ package httpapi
 import (
 	"errors"
 	"net/http"
+	"net/netip"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -26,6 +29,7 @@ func (a *API) registerSecurity() {
 	a.mux.HandleFunc("GET /api/v1/security/ip-rules", a.auth(a.ipRules))
 	a.mux.HandleFunc("POST /api/v1/security/ip-rules", a.auth(a.addIPRule))
 	a.mux.HandleFunc("DELETE /api/v1/security/ip-rules/{id}", a.auth(a.deleteIPRule))
+	a.mux.HandleFunc("GET /api/v1/security/events", a.auth(a.listSecurityEvents))
 }
 
 func securityOperator(w http.ResponseWriter, p access.Principal) bool {
@@ -203,10 +207,11 @@ type ipRuleView struct {
 	CreatedBy   uuid.UUID     `json:"created_by,omitzero"`
 	CreatorName string        `json:"created_by_name,omitempty"`
 	Hits        *ipaccess.Hit `json:"hits,omitempty"`
+	ExpiresAt   *time.Time    `json:"expires_at,omitempty"`
 }
 
 func ipRuleBody(rule storage.IPRule, hits map[uuid.UUID]ipaccess.Hit) ipRuleView {
-	view := ipRuleView{rule.ID, rule.Network.String(), rule.Action, rule.Note, rule.CreatedAt, rule.CreatedBy, rule.CreatorName, nil}
+	view := ipRuleView{rule.ID, rule.Network.String(), rule.Action, rule.Note, rule.CreatedAt, rule.CreatedBy, rule.CreatorName, nil, rule.ExpiresAt}
 	if hit, ok := hits[rule.ID]; ok {
 		view.Hits = &hit
 	}
@@ -259,8 +264,15 @@ func (a *API) addIPRule(w http.ResponseWriter, r *http.Request, p access.Princip
 		Action            string `json:"action"`
 		Note              string `json:"note"`
 		ConfirmOwnNetwork bool   `json:"confirm_own_network"`
+		// Duration makes a block temporary: "1h", "24h" or "7d"; empty is permanent.
+		Duration string `json:"duration"`
 	}
 	if !decode(w, r, &input, 2<<10) {
+		return
+	}
+	duration, known := storage.TemporaryBlockDurations[input.Duration]
+	if input.Duration != "" && (!known || input.Action != "block") {
+		problem(w, http.StatusUnprocessableEntity, "duration", "A temporary block lasts 1h, 24h or 7d; allow entries are permanent.")
 		return
 	}
 	network, ok := storage.CanonicalIPNetwork(input.Network)
@@ -280,7 +292,7 @@ func (a *API) addIPRule(w http.ResponseWriter, r *http.Request, p access.Princip
 		problem(w, http.StatusConflict, "own-network", "This network includes your own address. Confirm to block it anyway.")
 		return
 	}
-	rule, err := a.store.AddIPRule(r.Context(), a.siteID, p.UserID, network, input.Action, input.Note)
+	rule, err := a.store.AddIPRule(r.Context(), a.siteID, p.UserID, network, input.Action, input.Note, duration)
 	switch {
 	case errors.Is(err, storage.ErrConflict):
 		problem(w, http.StatusConflict, "duplicate-network", "This network is already in a list. Remove it there first.")
@@ -325,3 +337,88 @@ func (a *API) refreshIPAccess(r *http.Request) {
 	}
 }
 
+// SecurityEventSink records refused requests as security events. The
+// ipaccess.Recorder coalesces them and writes them in batches.
+type SecurityEventSink interface {
+	Record(kind string, addr netip.Addr, scope string)
+}
+
+// observeSecurityEvents records the attempts sign-in and recovery limits refuse.
+func (a *API) observeSecurityEvents(sink SecurityEventSink) {
+	if sink == nil {
+		return
+	}
+	a.securityEvents = sink
+	a.identity.ObserveLimits(func(_ uuid.UUID, scope, address string) {
+		if addr, err := netip.ParseAddr(address); err == nil {
+			sink.Record(limitEventKind(scope), addr, scope)
+		}
+	})
+}
+
+// recordLimit records an attempt a limit outside the identity service refused.
+func (a *API) recordLimit(scope string, addr netip.Addr) {
+	if a.securityEvents != nil && addr.IsValid() {
+		a.securityEvents.Record(limitEventKind(scope), addr, scope)
+	}
+}
+
+// limitEventKind tells a per-account limit (a lockout) from a per-address one.
+func limitEventKind(scope string) string {
+	if strings.Contains(scope, "account") {
+		return storage.SecurityEventLockedOut
+	}
+	return storage.SecurityEventRateLimited
+}
+
+// listSecurityEvents lists persisted refusals (block list, rate limits, lockouts)
+// with full client addresses, newest first, within the short retention.
+func (a *API) listSecurityEvents(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	if !securityOperator(w, p) {
+		return
+	}
+	query := r.URL.Query()
+	limit := 50
+	if raw := query.Get("limit"); raw != "" {
+		n, err := strconv.Atoi(raw)
+		if err != nil || n < 1 || n > 200 {
+			problem(w, http.StatusBadRequest, "limit", "The limit is a number from 1 to 200.")
+			return
+		}
+		limit = n
+	}
+	filter := storage.SecurityEventQuery{Kind: query.Get("kind"), Address: query.Get("address"), Limit: limit + 1}
+	if raw := query.Get("before"); raw != "" {
+		at, id, ok := strings.Cut(raw, "_")
+		instant, timeErr := time.Parse(time.RFC3339Nano, at)
+		eventID, idErr := uuid.Parse(id)
+		if !ok || timeErr != nil || idErr != nil {
+			problem(w, http.StatusBadRequest, "invalid", "The cursor is invalid.")
+			return
+		}
+		filter.Before = &storage.SecurityEventCursor{LastAt: instant, ID: eventID}
+	}
+	events, err := a.store.SecurityEvents(r.Context(), a.siteID, filter)
+	if errors.Is(err, storage.ErrInvalid) {
+		problem(w, http.StatusUnprocessableEntity, "filter", "Filter by kind (ip_blocked, rate_limited, locked_out) or one IP address.")
+		return
+	}
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	body := map[string]any{"retention_days": int(storage.SecurityEventRetention / (24 * time.Hour)), "recording": a.securityEvents != nil}
+	if len(events) > limit {
+		last := events[limit-1]
+		body["next"] = last.LastAt.Format(time.RFC3339Nano) + "_" + last.ID.String()
+		events = events[:limit]
+	}
+	body["events"] = events
+	if totals, err := a.store.SecurityEventTotals(r.Context(), a.siteID, time.Now().Add(-24*time.Hour)); err == nil {
+		body["last_24h"] = totals
+	} else {
+		failure(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, body)
+}

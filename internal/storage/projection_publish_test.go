@@ -97,6 +97,10 @@ func TestPublishReadsRevisionOnceAndFieldDocumentOnlyForIndexedPublicSelection(t
 						return rows(1, int64(0)), nil
 					case strings.Contains(query, "FROM content_search_documents"):
 						return &publicationFixtureRows{columns: 3}, nil
+					case strings.HasPrefix(query, "SELECT owner_id FROM content_items"):
+						// The publication notice reads the owner; the publisher owns
+						// this article, so no notice and no further read follow.
+						return rows(1, actor.String()), nil
 					default:
 						return nil, fmt.Errorf("unexpected publication read: %s", query)
 					}

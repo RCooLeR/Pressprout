@@ -72,11 +72,21 @@ func TestSiteUsersHTTPContract(t *testing.T) {
 	}
 	sessionToken := func(res *httptest.ResponseRecorder) string {
 		t.Helper()
-		cookies := res.Result().Cookies()
-		if len(cookies) != 1 || cookies[0].Name != "__Host-pressprout" || cookies[0].Value == "" {
+		// Sign-in sets the session cookie and the browser's device cookie, nothing else.
+		session := ""
+		for _, cookie := range res.Result().Cookies() {
+			switch cookie.Name {
+			case "__Host-pressprout":
+				session = cookie.Value
+			case "__Host-pressprout-device":
+			default:
+				t.Fatalf("sign-in set an unexpected cookie %s", cookie.Name)
+			}
+		}
+		if session == "" {
 			t.Fatal("sign-in did not set the expected session cookie")
 		}
-		return cookies[0].Value
+		return session
 	}
 	allowedKeys := func(res *httptest.ResponseRecorder, keys ...string) {
 		t.Helper()

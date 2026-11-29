@@ -8,8 +8,9 @@ import (
 // It never carries a password, token, username or file path: credentials are
 // reported only as present or absent.
 type TransportReport struct {
-	// Configuration is "routes" for a routes file, "smtp" for the individual
-	// SMTP settings, or "none" when the worker has no mail transport.
+	// Configuration is "routes" for a routes file, "site" for the site's routes
+	// document, "smtp" for the individual SMTP settings, or "none" when the
+	// worker has no mail transport.
 	Configuration string             `json:"configuration"`
 	Default       string             `json:"default,omitempty"`
 	Fallback      string             `json:"fallback,omitempty"`
@@ -17,6 +18,12 @@ type TransportReport struct {
 	Connections   []ConnectionReport `json:"connections"`
 	RecoveryKey   bool               `json:"recovery_key"`
 	FailureAlerts bool               `json:"failure_alerts"`
+	// Generation is the version of the site's routes document a worker that
+	// reads the site's routes loaded (configuration "site"); zero for none.
+	Generation int64 `json:"generation,omitempty"`
+	// Problem says why such a worker could not load the current document,
+	// naming at most a connection key; it then delivers nothing.
+	Problem string `json:"problem,omitempty"`
 }
 
 // ConnectionReport describes one relay without its credentials.
@@ -44,8 +51,20 @@ func Describe(delivery Delivery, failureAlerts bool) TransportReport {
 		connection, recovery := describeTransport(d)
 		report.Connections = append(report.Connections, connection)
 		report.RecoveryKey = recovery
+	case *SiteRoutes:
+		routes, generation, problem := d.state()
+		if routes != nil {
+			report = Describe(routes, failureAlerts)
+		}
+		report.Configuration, report.Generation, report.Problem = "site", generation, problem
+		if d.recoveryKey != nil {
+			report.RecoveryKey = true
+		}
 	case *Routes:
 		report.Configuration, report.Default, report.SenderRoutes = "routes", d.defaultKey, len(d.senders)
+		if d.site {
+			report.Configuration = "site"
+		}
 		report.Fallback = d.connections[d.defaultKey].fallback
 		keys := make([]string, 0, len(d.connections))
 		for key := range d.connections {

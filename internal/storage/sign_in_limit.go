@@ -43,19 +43,29 @@ func NewSignInBucket(siteID uuid.UUID, scope, value string, limit int) SignInBuc
 // wait means a bucket has exhausted its quota. Callers supply source before
 // account so repeated requests lock buckets in the same order.
 func (s *Store) ReserveSignIn(ctx context.Context, siteID uuid.UUID, now time.Time, window time.Duration, buckets ...SignInBucket) (time.Duration, error) {
+	wait, _, err := s.ReserveSignInScope(ctx, siteID, now, window, buckets...)
+	return wait, err
+}
+
+// ReserveSignInScope is ReserveSignIn that also names the scope of the bucket
+// that refused the attempt, so the caller can record a security event.
+func (s *Store) ReserveSignInScope(ctx context.Context, siteID uuid.UUID, now time.Time, window time.Duration, buckets ...SignInBucket) (time.Duration, string, error) {
 	var wait time.Duration
+	var refused string
 	err := s.runWrite(ctx, func(tx *sql.Tx) error {
 		now := now.UTC().Truncate(time.Microsecond)
+		wait, refused = 0, ""
 		for _, bucket := range buckets {
 			var err error
 			wait, err = s.reserveSignInBucket(ctx, tx, siteID, now, window, bucket)
 			if err != nil || wait > 0 {
+				refused = bucket.Scope
 				return err
 			}
 		}
 		return nil
 	})
-	return wait, err
+	return wait, refused, err
 }
 
 func (s *Store) reserveSignInBucket(ctx context.Context, tx *sql.Tx, siteID uuid.UUID, now time.Time, window time.Duration, bucket SignInBucket) (time.Duration, error) {

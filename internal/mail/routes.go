@@ -33,6 +33,8 @@ type Routes struct {
 	defaultKey  string
 	connections map[string]namedConnection
 	senders     map[string]string
+	// site is true for routes built from the site's stored document.
+	site bool
 }
 
 type namedConnection struct {
@@ -77,6 +79,41 @@ func LoadRoutesWithRecoveryKey(path string, recoveryKey *RecoveryKey) (*Routes, 
 	if err != nil {
 		return nil, errors.New("read mail routes file")
 	}
+	return buildRoutes(data, routeSource{dir: filepath.Dir(path), readFiles: true}, recoveryKey)
+}
+
+// LoadSiteRoutes builds a worker's transport from the site's routes document
+// (storage.MailRoutes). Its credential references are absolute paths of files
+// on the worker host; the document never holds a secret.
+func LoadSiteRoutes(document []byte, recoveryKey *RecoveryKey) (*Routes, error) {
+	routes, err := buildRoutes(document, routeSource{readFiles: true}, recoveryKey)
+	if err == nil {
+		routes.site = true
+	}
+	return routes, err
+}
+
+// ValidateRoutesDocument checks a routes document before the site stores it:
+// the same settings and limits as a routes file, with credential references as
+// absolute paths. It reads no file, so a reference is checked by each worker
+// host when it loads the document.
+func ValidateRoutesDocument(document []byte) error {
+	if len(document) > maxRoutesBytes {
+		return errors.New("mail routes are limited to 256 KiB")
+	}
+	_, err := buildRoutes(document, routeSource{}, nil)
+	return err
+}
+
+// routeSource says where credential references resolve. A routes file may
+// name files relative to itself; a site document has no directory, so its
+// references must be absolute. Without readFiles nothing is read.
+type routeSource struct {
+	dir       string
+	readFiles bool
+}
+
+func buildRoutes(data []byte, src routeSource, recoveryKey *RecoveryKey) (*Routes, error) {
 	var settings routeSettings
 	if !validRouteDocument(data) || jsonv2.Unmarshal(data, &settings, jsonv2.RejectUnknownMembers(true)) != nil {
 		return nil, errors.New("mail routes require a JSON object with recognized, unique, non-null settings")
@@ -113,7 +150,7 @@ func LoadRoutesWithRecoveryKey(path string, recoveryKey *RecoveryKey) (*Routes, 
 		if !storage.ValidMailConnectionKey(key) {
 			return nil, errors.New("invalid mail connection key")
 		}
-		transport, err := config.transport(filepath.Dir(path), recoveryKey)
+		transport, err := config.transport(src, recoveryKey)
 		if err != nil {
 			// This key is also recorded in redacted delivery history. Keep hostnames,
 			// usernames, credential paths and passwords out of configuration errors.
@@ -131,9 +168,9 @@ func LoadRoutesWithRecoveryKey(path string, recoveryKey *RecoveryKey) (*Routes, 
 	return routes, nil
 }
 
-func (c connectionSettings) transport(dir string, recoveryKey *RecoveryKey) (claimTransport, error) {
+func (c connectionSettings) transport(src routeSource, recoveryKey *RecoveryKey) (claimTransport, error) {
 	if c.Transport != nil && *c.Transport == "postmark" {
-		return c.postmark(dir, recoveryKey)
+		return c.postmark(src, recoveryKey)
 	}
 	if c.Transport != nil && *c.Transport != "smtp" || c.TokenFile != nil || c.MessageStream != nil {
 		return nil, errInvalidRoutes
@@ -150,18 +187,11 @@ func (c connectionSettings) transport(dir string, recoveryKey *RecoveryKey) (cla
 	}
 	var password string
 	if c.PasswordFile != "" {
-		path := c.PasswordFile
-		if !oneLine(path, 4096) {
-			return nil, errInvalidRoutes
-		}
-		if !filepath.IsAbs(path) {
-			path = filepath.Join(dir, path)
-		}
-		data, err := readRouteFile(path, maxPasswordFileBytes)
+		secret, err := src.secret(c.PasswordFile, "SMTP password file")
 		if err != nil {
-			return nil, errors.New("read SMTP password file")
+			return nil, err
 		}
-		password = strings.TrimSuffix(strings.TrimSuffix(string(data), "\n"), "\r")
+		password = secret
 	}
 	var from string
 	if c.FromAddress != nil {
@@ -177,23 +207,15 @@ func (c connectionSettings) transport(dir string, recoveryKey *RecoveryKey) (cla
 	})
 }
 
-func (c connectionSettings) postmark(dir string, recoveryKey *RecoveryKey) (*postmarkTransport, error) {
+func (c connectionSettings) postmark(src routeSource, recoveryKey *RecoveryKey) (*postmarkTransport, error) {
 	if c.TokenFile == nil || c.Address != "" || c.Mode != nil || c.Username != "" ||
 		c.PasswordFile != "" || c.AllowLocalPlaintext || c.MatchReturnPath {
 		return nil, errInvalidRoutes
 	}
-	path := *c.TokenFile
-	if !oneLine(path, 4096) {
-		return nil, errInvalidRoutes
-	}
-	if !filepath.IsAbs(path) {
-		path = filepath.Join(dir, path)
-	}
-	data, err := readRouteFile(path, maxPasswordFileBytes)
+	token, err := src.secret(*c.TokenFile, "Postmark token file")
 	if err != nil {
-		return nil, errors.New("read Postmark token file")
+		return nil, err
 	}
-	token := strings.TrimSuffix(strings.TrimSuffix(string(data), "\n"), "\r")
 	stream := "outbound"
 	if c.MessageStream != nil {
 		stream = *c.MessageStream
@@ -206,6 +228,44 @@ func (c connectionSettings) postmark(dir string, recoveryKey *RecoveryKey) (*pos
 		}
 	}
 	return newPostmarkTransport(token, stream, from, recoveryKey)
+}
+
+// validationSecret stands in for a credential while a document is only
+// validated; it passes the transports' own credential syntax checks.
+const validationSecret = "file-reference"
+
+// secret reads a credential file the routes reference. While validating, it
+// only checks the reference.
+func (src routeSource) secret(path, what string) (string, error) {
+	if !oneLine(path, 4096) {
+		return "", errInvalidRoutes
+	}
+	if !absoluteReference(path) {
+		if src.dir == "" {
+			return "", fmt.Errorf("the %s must be an absolute path on the worker host", what)
+		}
+		path = filepath.Join(src.dir, path)
+	}
+	if !src.readFiles {
+		return validationSecret, nil
+	}
+	data, err := readRouteFile(path, maxPasswordFileBytes)
+	if err != nil {
+		return "", fmt.Errorf("read %s", what)
+	}
+	secret := strings.TrimSuffix(strings.TrimSuffix(string(data), "\n"), "\r")
+	clear(data)
+	return secret, nil
+}
+
+// absoluteReference accepts absolute paths of any worker host, whatever the
+// server's own system: /run/secrets/smtp, C:\secrets\smtp or \\host\share\smtp.
+func absoluteReference(path string) bool {
+	if strings.HasPrefix(path, "/") || strings.HasPrefix(path, `\\`) {
+		return true
+	}
+	return len(path) >= 3 && ((path[0] >= 'A' && path[0] <= 'Z') || (path[0] >= 'a' && path[0] <= 'z')) &&
+		path[1] == ':' && (path[2] == '\\' || path[2] == '/')
 }
 
 func readRouteFile(path string, limit int64) ([]byte, error) {

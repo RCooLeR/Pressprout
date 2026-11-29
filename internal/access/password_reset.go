@@ -27,7 +27,7 @@ func (s *Service) RequestPasswordReset(ctx context.Context, site uuid.UUID, user
 	if ValidUsername(username) {
 		buckets = append(buckets, storage.NewSignInBucket(site, "password-reset-account", username, policy.ResetAccountAttempts))
 	}
-	if err := s.reserveRecoveryAttempts(ctx, site, policy, buckets...); err != nil {
+	if err := s.reserveRecoveryAttempts(ctx, site, policy, client, buckets...); err != nil {
 		return err
 	}
 	if !ValidUsername(username) {
@@ -48,7 +48,7 @@ func (s *Service) ResetPassword(ctx context.Context, site uuid.UUID, token, pass
 		return err
 	}
 	source := storage.NewSignInBucket(site, "password-reset-confirm", clientAddress(client), policy.ResetConfirmAttempts)
-	if err := s.reserveRecoveryAttempts(ctx, site, policy, source); err != nil {
+	if err := s.reserveRecoveryAttempts(ctx, site, policy, client, source); err != nil {
 		return err
 	}
 	digest, ok := tokenDigest(token)
@@ -79,8 +79,8 @@ func (s *Service) ResetPassword(ctx context.Context, site uuid.UUID, token, pass
 	return err
 }
 
-func (s *Service) reserveRecoveryAttempts(ctx context.Context, site uuid.UUID, policy storage.SignInPolicy, buckets ...storage.SignInBucket) error {
-	wait, err := s.store.ReserveSignIn(ctx, site, s.now().UTC(), policy.Window(), buckets...)
+func (s *Service) reserveRecoveryAttempts(ctx context.Context, site uuid.UUID, policy storage.SignInPolicy, client string, buckets ...storage.SignInBucket) error {
+	wait, err := s.reserve(ctx, site, policy.Window(), client, buckets...)
 	if err == nil && wait > 0 {
 		return &RateLimitError{RetryAfter: wait}
 	}

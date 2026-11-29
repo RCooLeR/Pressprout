@@ -36,6 +36,27 @@ func accountRecoveryKeyFlag() cli.Flag {
 		Sources: cli.EnvVars("PRESSPROUT_ACCOUNT_RECOVERY_KEY_FILE")}
 }
 
+// mailSearchKeyFlag names the key of recipient digests. Every process that
+// queues mail (serve, worker, the mail and account commands) should use the
+// same key so the desk can find any message by address.
+func mailSearchKeyFlag() cli.Flag {
+	return &cli.StringFlag{Name: "mail-search-key-file", Usage: "File with the key (64 hexadecimal characters) that makes mail searchable by recipient address",
+		Sources: cli.EnvVars("PRESSPROUT_MAIL_SEARCH_KEY_FILE")}
+}
+
+func useMailSearchKey(c *cli.Command, store *storage.Store) error {
+	path := c.String("mail-search-key-file")
+	if path == "" {
+		return nil
+	}
+	key, err := mail.LoadMailSearchKey(path)
+	if err != nil {
+		return err
+	}
+	store.UseMailSearchKey(key)
+	return nil
+}
+
 func accountRecoveryKey(c *cli.Command) (*mail.RecoveryKey, error) {
 	if !c.IsSet("account-recovery-key-file") {
 		return nil, nil

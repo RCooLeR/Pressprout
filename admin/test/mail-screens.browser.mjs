@@ -252,7 +252,7 @@ test("Mail log filters by state, notification and search, opens details and reso
     await page.goto(origin + `/admin/tools/mail/${id(5)}`);
     await page.getByRole("button", {name:"Mark failed", exact:true}).click();
     await page.getByText("Mail status changed. Review the latest status before taking another action.", {exact:true}).waitFor();
-    await page.getByText("A failed message cannot be sent again", {exact:false}).waitFor();
+    await page.getByText("This message can no longer be sent again", {exact:false}).waitFor();
     await page.goto(origin + "/admin/tools/mail/" + id(99));
     await page.getByText("This message is not in the log.", {exact:false}).waitFor();
     assert.deepEqual(errors, []);

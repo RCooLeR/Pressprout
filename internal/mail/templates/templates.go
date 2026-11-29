@@ -24,9 +24,39 @@ const (
 	AuthenticatorReset = "account.authenticator_reset"
 	// RecoveryEmailConfirm asks a new recovery address to confirm itself.
 	RecoveryEmailConfirm = "account.recovery_email_confirm"
-	FormSubmission       = "form.submit"
+	// RecoveryEmailChanged tells the previous recovery address that it no longer recovers the account.
+	RecoveryEmailChanged = "account.recovery_email_changed"
+	// NewDeviceSignIn tells an account that it signed in from a browser it had not used before.
+	NewDeviceSignIn = "account.new_device_sign_in"
+	// ReviewRequested asks a reviewer to look at a draft.
+	ReviewRequested = "review.requested"
+	// ContentPublished tells an article's owner that someone else published it.
+	ContentPublished = "content.published"
+	// SiteUserCreated, SiteRoleChanged and SiteAuthenticatorReset go to the
+	// site's administration address.
+	SiteUserCreated        = "site.user_created"
+	SiteRoleChanged        = "site.role_changed"
+	SiteAuthenticatorReset = "site.authenticator_reset"
+	FormSubmission         = "form.submit"
 	// TestAction marks a test message an operator sent to their own address.
 	TestAction = "mail.test"
+)
+
+// Audiences name who receives a notification.
+const (
+	// AudienceRecovery is the account's confirmed recovery address.
+	AudienceRecovery = "recovery"
+	// AudiencePendingAddress is a recovery address that still has to confirm itself.
+	AudiencePendingAddress = "pending-address"
+	// AudiencePreviousAddress is the recovery address an account just replaced or removed.
+	AudiencePreviousAddress = "previous-address"
+	// AudienceAccount is the account's notification address, or its recovery
+	// address when it has none. The account can turn these notifications off.
+	AudienceAccount = "account"
+	// AudienceSite is the site's administration address (General settings).
+	AudienceSite = "site"
+	// AudienceForm is the address a form's notification action names.
+	AudienceForm = "form"
 )
 
 // Limits for operator-edited texts. A rendered body stays far below the
@@ -61,6 +91,11 @@ type Text struct {
 type Notification struct {
 	Key       string     `json:"key"`
 	Variables []Variable `json:"variables"`
+	// Audience names who receives it (one of the Audience constants).
+	Audience string `json:"audience"`
+	// Optional notifications can be turned off per account on the profile.
+	// They are on until the account turns them off.
+	Optional bool `json:"optional,omitempty"`
 	// legacy is the template version recorded for the built-in text.
 	legacy string
 	// english is the built-in text; translations come from locales/<tag>.json.
@@ -69,7 +104,7 @@ type Notification struct {
 
 var catalog = []Notification{
 	{
-		Key: PasswordReset, legacy: PasswordReset + ".v1",
+		Key: PasswordReset, legacy: PasswordReset + ".v1", Audience: AudienceRecovery,
 		Variables: []Variable{
 			{Name: "reset_link", Required: true, BodyOnly: true, Sample: "https://desk.example.org/admin/#reset-password=sample-link-for-preview"},
 			{Name: "expires_minutes", Sample: "30"},
@@ -77,16 +112,20 @@ var catalog = []Notification{
 		english: Text{"Reset your Pressprout password", "Someone requested a password reset for your Pressprout account. Open this link within 30 minutes to choose a new password.\n\n{{reset_link}}\n\nIf you did not request a reset, you can ignore this email."},
 	},
 	{
-		Key: PasswordChanged, legacy: PasswordChanged + ".v1", Variables: []Variable{},
-		english: Text{"Your Pressprout password was changed", "Your Pressprout password was reset and your previous sessions were signed out. If you did not make this change, contact your site operator."},
+		Key: PasswordChanged, legacy: PasswordChanged + ".v1", Audience: AudienceRecovery, Variables: []Variable{},
+		builtIn: map[string]Text{
+			"en": {"Your Pressprout password was changed", "Your Pressprout password was reset and your previous sessions were signed out. If you did not make this change, contact your site operator."},
+			"uk": {"Пароль Pressprout змінено", "Ваш пароль Pressprout змінено, а попередні сеанси завершено. Якщо ви не змінювали пароль, зверніться до оператора сайту."},
+			"pl": {"Hasło do Pressprout zostało zmienione", "Hasło do Twojego konta w Pressprout zostało zmienione. Wszystkie wcześniejsze sesje zostały zakończone. Jeśli ta zmiana nie pochodzi od Ciebie, skontaktuj się z administratorem witryny."},
+		},
 	},
 	{
-		Key: AuthenticatorReset, legacy: AuthenticatorReset + ".v1",
+		Key: AuthenticatorReset, legacy: AuthenticatorReset + ".v1", Audience: AudienceRecovery,
 		Variables: []Variable{{Name: "username", Sample: "journal-editor"}},
 		english:   Text{"Your Pressprout authenticator was turned off", "A site administrator turned off the authenticator app for your Pressprout account {{username}} and signed out all of its sessions. Sign in with your password, then set up an authenticator again on your profile.\n\nIf you did not ask for this, contact your site operator."},
 	},
 	{
-		Key: RecoveryEmailConfirm, legacy: RecoveryEmailConfirm + ".v1",
+		Key: RecoveryEmailConfirm, legacy: RecoveryEmailConfirm + ".v1", Audience: AudiencePendingAddress,
 		Variables: []Variable{
 			{Name: "confirm_link", Required: true, BodyOnly: true, Sample: "https://desk.example.org/admin/#confirm-recovery-email=sample-link-for-preview"},
 			{Name: "expires_hours", Sample: "24"},
@@ -94,7 +133,98 @@ var catalog = []Notification{
 		english: Text{"Confirm your Pressprout recovery address", "Someone asked to use this address to recover a Pressprout account. Open this link within {{expires_hours}} hours to confirm it.\n\n{{confirm_link}}\n\nIf you did not ask for this, you can ignore this email. The address will not be used."},
 	},
 	{
-		Key: FormSubmission, legacy: "public-form.v1",
+		Key: RecoveryEmailChanged, legacy: RecoveryEmailChanged + ".v1", Audience: AudiencePreviousAddress,
+		Variables: []Variable{{Name: "username", Sample: "journal-editor"}},
+		builtIn: map[string]Text{
+			"en": {"Your Pressprout recovery address changed", "This address no longer recovers the Pressprout account {{username}}: the account's recovery address was changed or removed. Password reset links will not be sent here any more.\n\nIf you did not make this change, contact your site operator."},
+			"uk": {"Адресу відновлення Pressprout змінено", "Ця адреса більше не відновлює обліковий запис Pressprout {{username}}: адресу відновлення облікового запису змінено або вилучено. Посилання для відновлення пароля сюди більше не надходитимуть.\n\nЯкщо ви не робили цієї зміни, зверніться до оператора сайту."},
+			"pl": {"Adres odzyskiwania konta w Pressprout został zmieniony", "Ten adres nie służy już do odzyskiwania konta {{username}} w Pressprout: adres odzyskiwania został zmieniony lub usunięty. Linki do zmiany hasła nie będą tu już wysyłane.\n\nJeśli ta zmiana nie pochodzi od Ciebie, skontaktuj się z administratorem witryny."},
+		},
+	},
+	{
+		Key: NewDeviceSignIn, legacy: NewDeviceSignIn + ".v1", Audience: AudienceAccount, Optional: true,
+		Variables: []Variable{
+			{Name: "username", Sample: "journal-editor"},
+			{Name: "signed_in_at", Sample: "2026-11-29 09:41 UTC"},
+			{Name: "ip_address", Sample: "203.0.113.24"},
+			{Name: "browser", Sample: "Firefox on Linux"},
+		},
+		builtIn: map[string]Text{
+			"en": {"New sign-in to your Pressprout account", "Your Pressprout account {{username}} signed in from a browser it had not used before.\n\nTime: {{signed_in_at}}\nAddress: {{ip_address}}\nBrowser: {{browser}}\n\nIf this was you, there is nothing to do. If not, change your password now, sign out your other sessions on your profile and tell your site operator."},
+			"uk": {"Новий вхід до облікового запису Pressprout", "У ваш обліковий запис Pressprout {{username}} увійшли з браузера, який раніше не використовувався.\n\nЧас: {{signed_in_at}}\nАдреса: {{ip_address}}\nБраузер: {{browser}}\n\nЯкщо це були ви, нічого робити не потрібно. Якщо ні, негайно змініть пароль, завершіть інші сеанси у своєму профілі та повідомте оператора сайту."},
+			"pl": {"Nowe logowanie do konta w Pressprout", "Na Twoje konto {{username}} w Pressprout zalogowano się z przeglądarki, która nie była wcześniej używana.\n\nCzas: {{signed_in_at}}\nAdres: {{ip_address}}\nPrzeglądarka: {{browser}}\n\nJeśli to Ty, nic nie musisz robić. Jeśli nie, od razu zmień hasło, zakończ pozostałe sesje w swoim profilu i powiadom administratora witryny."},
+		},
+	},
+	{
+		Key: ReviewRequested, legacy: ReviewRequested + ".v1", Audience: AudienceAccount, Optional: true,
+		Variables: []Variable{
+			{Name: "requester", Sample: "staff-writer"},
+			{Name: "title", Sample: "Seed library opens on Saturday"},
+			{Name: "locale", Sample: "en"},
+			{Name: "review_link", Sample: "https://desk.example.org/admin/articles/019ac000-0000-7000-8000-00000000a0a0"},
+		},
+		builtIn: map[string]Text{
+			"en": {"Review requested: {{title}}", "{{requester}} asked for a review of \"{{title}}\" ({{locale}}).\n\nOpen the draft in the desk:\n{{review_link}}"},
+			"uk": {"Запит на рецензію: {{title}}", "{{requester}} просить переглянути «{{title}}» ({{locale}}).\n\nВідкрийте чернетку на робочому столі:\n{{review_link}}"},
+			"pl": {"Prośba o recenzję: {{title}}", "{{requester}} prosi o recenzję „{{title}}” ({{locale}}).\n\nOtwórz szkic w panelu:\n{{review_link}}"},
+		},
+	},
+	{
+		Key: ContentPublished, legacy: ContentPublished + ".v1", Audience: AudienceAccount, Optional: true,
+		Variables: []Variable{
+			{Name: "publisher", Sample: "managing-editor"},
+			{Name: "title", Sample: "Seed library opens on Saturday"},
+			{Name: "locale", Sample: "en"},
+			{Name: "path", Sample: "/en/news/seed-library"},
+			{Name: "article_link", Sample: "https://desk.example.org/admin/articles/019ac000-0000-7000-8000-00000000a0a0"},
+		},
+		builtIn: map[string]Text{
+			"en": {"Published: {{title}}", "{{publisher}} published your article \"{{title}}\" ({{locale}}) at {{path}}.\n\nOpen it in the desk:\n{{article_link}}"},
+			"uk": {"Опубліковано: {{title}}", "{{publisher}} опублікував(-ла) вашу статтю «{{title}}» ({{locale}}) за адресою {{path}}.\n\nВідкрийте її на робочому столі:\n{{article_link}}"},
+			"pl": {"Opublikowano: {{title}}", "{{publisher}} opublikował(a) Twój artykuł „{{title}}” ({{locale}}) pod adresem {{path}}.\n\nOtwórz go w panelu:\n{{article_link}}"},
+		},
+	},
+	{
+		Key: SiteUserCreated, legacy: SiteUserCreated + ".v1", Audience: AudienceSite,
+		Variables: []Variable{
+			{Name: "username", Sample: "staff-writer"},
+			{Name: "role", Sample: "editor"},
+			{Name: "actor", Sample: "site-owner"},
+		},
+		builtIn: map[string]Text{
+			"en": {"New Pressprout account: {{username}}", "{{actor}} added the account {{username}} with the role {{role}}."},
+			"uk": {"Новий обліковий запис Pressprout: {{username}}", "{{actor}} додав(-ла) обліковий запис {{username}} з роллю {{role}}."},
+			"pl": {"Nowe konto w Pressprout: {{username}}", "{{actor}} dodał(a) konto {{username}} z rolą {{role}}."},
+		},
+	},
+	{
+		Key: SiteRoleChanged, legacy: SiteRoleChanged + ".v1", Audience: AudienceSite,
+		Variables: []Variable{
+			{Name: "username", Sample: "staff-writer"},
+			{Name: "previous_role", Sample: "editor"},
+			{Name: "role", Sample: "publisher"},
+			{Name: "actor", Sample: "site-owner"},
+		},
+		builtIn: map[string]Text{
+			"en": {"Role changed for {{username}}", "{{actor}} changed the role of {{username}} from {{previous_role}} to {{role}}. The account's sessions were signed out."},
+			"uk": {"Роль {{username}} змінено", "{{actor}} змінив(-ла) роль {{username}} з {{previous_role}} на {{role}}. Сеанси облікового запису завершено."},
+			"pl": {"Zmieniono rolę konta {{username}}", "{{actor}} zmienił(a) rolę konta {{username}} z {{previous_role}} na {{role}}. Sesje konta zostały zakończone."},
+		},
+	},
+	{
+		Key: SiteAuthenticatorReset, legacy: SiteAuthenticatorReset + ".v1", Audience: AudienceSite,
+		Variables: []Variable{
+			{Name: "username", Sample: "staff-writer"},
+			{Name: "actor", Sample: "site-owner"},
+		},
+		builtIn: map[string]Text{
+			"en": {"Authenticator turned off for {{username}}", "{{actor}} turned off the authenticator app of {{username}} and signed out all of its sessions."},
+			"uk": {"Автентифікатор {{username}} вимкнено", "{{actor}} вимкнув(-ла) застосунок-автентифікатор {{username}} і завершив(-ла) усі його сеанси."},
+			"pl": {"Wyłączono aplikację uwierzytelniającą konta {{username}}", "{{actor}} wyłączył(a) aplikację uwierzytelniającą konta {{username}} i zakończył(a) wszystkie jego sesje."},
+		},
+	},
+	{
+		Key: FormSubmission, legacy: "public-form.v1", Audience: AudienceForm,
 		Variables: []Variable{
 			{Name: "form_title", Sample: "Seed library request"},
 			{Name: "receipt_id", Sample: "019ac000-0000-7000-8000-00000000f0f0"},
@@ -119,6 +249,22 @@ func Lookup(key string) (Notification, bool) {
 	}
 	return Notification{}, false
 }
+
+// Optional lists the notifications an account can turn off, in catalog order.
+func Optional() []Notification {
+	var optional []Notification
+	for _, n := range catalog {
+		if n.Optional {
+			optional = append(optional, n)
+		}
+	}
+	return optional
+}
+
+// CommandLineActor names the actor of a change made with the pressprout
+// command, which has no account. It is a product name, so it reads the same in
+// every language.
+const CommandLineActor = "pressprout CLI"
 
 // BuiltIn returns the built-in text for exactly this locale.
 func (n Notification) BuiltIn(locale string) (Text, bool) {

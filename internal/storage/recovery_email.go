@@ -179,6 +179,9 @@ func (s *Store) ConfirmRecoveryEmail(ctx context.Context, siteID uuid.UUID, dige
 		if err != nil {
 			return err
 		}
+		if err = s.notifyRecoveryEmailChangedTx(ctx, tx, siteID, userID, current, email); err != nil {
+			return err
+		}
 		return s.writeAccountAudit(ctx, tx, siteID, userID, AuditRecoveryEmailConfirmed, userID, "", nil)
 	})
 }
@@ -199,6 +202,11 @@ func (s *Store) RemoveRecoveryEmail(ctx context.Context, siteID, userID uuid.UUI
 			return ErrNotFound
 		}
 		site, user := s.id(siteID), s.id(userID)
+		var previous string
+		err = tx.QueryRowContext(ctx, s.bind(`SELECT email FROM site_user_recovery WHERE site_id=? AND user_id=? FOR UPDATE`), site, user).Scan(&previous)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return err
+		}
 		var removed int64
 		for _, table := range []string{"site_user_recovery", "site_user_recovery_confirmations"} {
 			result, err := tx.ExecContext(ctx, s.bind(`DELETE FROM `+table+` WHERE site_id=? AND user_id=?`), site, user)
@@ -213,6 +221,9 @@ func (s *Store) RemoveRecoveryEmail(ctx context.Context, siteID, userID uuid.UUI
 		}
 		if removed == 0 {
 			return ErrConflict
+		}
+		if err = s.notifyRecoveryEmailChangedTx(ctx, tx, siteID, userID, previous, ""); err != nil {
+			return err
 		}
 		return s.writeAccountAudit(ctx, tx, siteID, userID, AuditRecoveryEmailRemoved, userID, "", nil)
 	})

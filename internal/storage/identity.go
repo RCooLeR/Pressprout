@@ -110,7 +110,11 @@ func (s *Store) CreateSiteUser(ctx context.Context, siteID uuid.UUID, username, 
 		return uuid.Nil, err
 	}
 	err = s.runWrite(ctx, func(tx *sql.Tx) error {
-		return s.createSiteUser(ctx, tx, siteID, userID, username, verifier, grant, bootstrap)
+		if err := s.createSiteUser(ctx, tx, siteID, userID, username, verifier, grant, bootstrap); err != nil || bootstrap {
+			return err
+		}
+		// A trusted local operator command has no account: a nil actor.
+		return s.notifyUserCreatedTx(ctx, tx, siteID, uuid.Nil, userID, username, grant.Role)
 	})
 	if err != nil {
 		return uuid.Nil, err
@@ -164,8 +168,9 @@ func (s *Store) ChangeSiteUserGrant(ctx context.Context, siteID uuid.UUID, usern
 	if err != nil {
 		return err
 	}
-	return s.updateSiteUser(ctx, siteID, username, custom, "role=?,custom_role=?,locale=?,object_id=?",
-		builtIn, custom, grant.Locale, s.nullableID(grant.ObjectID))
+	return s.updateSiteUser(ctx, siteID, username, custom, func(tx *sql.Tx, userID uuid.UUID, previous string, version int64) error {
+		return s.notifyRoleChangedTx(ctx, tx, siteID, uuid.Nil, userID, username, previous, grant.Role, version)
+	}, "role=?,custom_role=?,locale=?,object_id=?", builtIn, custom, grant.Locale, s.nullableID(grant.ObjectID))
 }
 
 // RecoverSiteUser replaces the verifier and revokes issued sessions.
@@ -173,10 +178,14 @@ func (s *Store) RecoverSiteUser(ctx context.Context, siteID uuid.UUID, username,
 	if verifier == "" {
 		return ErrInvalid
 	}
-	return s.updateSiteUser(ctx, siteID, username, nil, "password_verifier=?", verifier)
+	return s.updateSiteUser(ctx, siteID, username, nil, nil, "password_verifier=?", verifier)
 }
 
-func (s *Store) updateSiteUser(ctx context.Context, siteID uuid.UUID, username string, custom any, fields string, args ...any) error {
+// updateSiteUser changes one account and ends its sessions. After, if set,
+// runs in the same transaction with the account's previous effective role and
+// its new credential version.
+func (s *Store) updateSiteUser(ctx context.Context, siteID uuid.UUID, username string, custom any,
+	after func(tx *sql.Tx, userID uuid.UUID, previousRole string, version int64) error, fields string, args ...any) error {
 	return s.runWrite(ctx, func(tx *sql.Tx) error {
 		// Acquire the site's access-generation row before its user row.
 		if err := s.advanceAccess(ctx, tx, siteID, false); err != nil {
@@ -186,8 +195,10 @@ func (s *Store) updateSiteUser(ctx context.Context, siteID uuid.UUID, username s
 			return err
 		}
 		var userID uuid.UUID
-		err := tx.QueryRowContext(ctx, s.bind(`SELECT user_id FROM site_users
-			WHERE site_id=? AND username=? FOR UPDATE`), s.id(siteID), username).Scan(&userID)
+		var previous string
+		var version int64
+		err := tx.QueryRowContext(ctx, s.bind(`SELECT user_id,COALESCE(custom_role,role),credential_version FROM site_users
+			WHERE site_id=? AND username=? FOR UPDATE`), s.id(siteID), username).Scan(&userID, &previous, &version)
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrNotFound
 		}
@@ -202,8 +213,13 @@ func (s *Store) updateSiteUser(ctx context.Context, siteID uuid.UUID, username s
 		if err = s.clearAccountPasswordReset(ctx, tx, siteID, userID); err != nil {
 			return err
 		}
-		_, err = tx.ExecContext(ctx, s.bind("DELETE FROM user_sessions WHERE site_id=? AND user_id=?"), s.id(siteID), s.id(userID))
-		return err
+		if _, err = tx.ExecContext(ctx, s.bind("DELETE FROM user_sessions WHERE site_id=? AND user_id=?"), s.id(siteID), s.id(userID)); err != nil {
+			return err
+		}
+		if after != nil {
+			return after(tx, userID, previous, version+1)
+		}
+		return nil
 	})
 }
 
@@ -258,10 +274,12 @@ func (s *Store) insertUserSession(ctx context.Context, tx *sql.Tx, siteID, userI
 	if _, err := tx.ExecContext(ctx, s.bind(`DELETE FROM user_sessions WHERE site_id=? AND user_id=? AND expires_at<=?`), site, user, s.now().UTC()); err != nil {
 		return err
 	}
-	_, err := tx.ExecContext(ctx, s.bind(`INSERT INTO user_sessions
+	if _, err := tx.ExecContext(ctx, s.bind(`INSERT INTO user_sessions
 		(site_id,user_id,token_digest,credential_version,expires_at) VALUES (?,?,?,?,?)`),
-		site, user, digest[:], version, expiresAt.UTC())
-	return err
+		site, user, digest[:], version, expiresAt.UTC()); err != nil {
+		return err
+	}
+	return s.recordSignInDeviceTx(ctx, tx, siteID, userID)
 }
 
 // UserForSession resolves the grant through the live user and session rows.

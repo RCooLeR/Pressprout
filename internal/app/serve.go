@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net"
 	"net/http"
 	"net/url"
@@ -173,8 +174,12 @@ func serveCommand(output io.Writer) *cli.Command {
 			if err := ipAccess.Refresh(ctx); err != nil {
 				return fmt.Errorf("load the site's IP lists: %w", err)
 			}
+			securityEvents := securityEventRecorder(store, siteID, ipAccess)
+			go securityEvents.Run(ctx, func(err error) {
+				slog.WarnContext(ctx, "could not record security events", "error", err)
+			})
 			public, err := newSiteHandler(ctx, siteID, hostID, store, registry, siteConfig{gate: securityGate, gatePeer: func(r *http.Request) string { return proxies.ResolveClientIP(r).String() },
-				ipAccess: ipAccess, clientAddr: proxies.ResolveClientIP, public: c.String("public-origin"), admin: c.String("admin-origin"), hybridSearch: search,
+				ipAccess: ipAccess, securityEvents: securityEvents, clientAddr: proxies.ResolveClientIP, public: c.String("public-origin"), admin: c.String("admin-origin"), hybridSearch: search,
 				searchFallbackLocale:  c.String("search-fallback-locale"),
 				contentFallbackLocale: c.String("content-fallback-locale"),
 				newsPublicationName:   c.String("news-publication-name"), patternRedirects: c.Bool("pattern-redirects"),

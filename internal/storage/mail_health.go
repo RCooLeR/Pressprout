@@ -16,8 +16,12 @@ import (
 // subjects or message text.
 type MailLogFilter struct {
 	State, Action, Query string
-	After                uuid.UUID
-	Limit                int
+	// Recipient finds messages to one address through its keyed digest, for
+	// messages queued within the retention window by a process with the
+	// server's mail search key. The address is never stored or returned.
+	Recipient string
+	After     uuid.UUID
+	Limit     int
 }
 
 // MailLogItem is a redacted status with the notification that queued it.
@@ -41,7 +45,7 @@ type MailLogPage struct {
 
 // ListMailLog returns redacted statuses with their notification, newest ID first.
 func (s *Store) ListMailLog(ctx context.Context, siteID uuid.UUID, filter MailLogFilter) (MailLogPage, error) {
-	if siteID == uuid.Nil || filter.Limit < 1 || filter.Limit > 100 || len(filter.Action) > 64 || len(filter.Query) > 64 {
+	if siteID == uuid.Nil || filter.Limit < 1 || filter.Limit > 100 || len(filter.Action) > 64 || len(filter.Query) > 64 || len(filter.Recipient) > 254 {
 		return MailLogPage{}, ErrInvalid
 	}
 	switch filter.State {
@@ -70,12 +74,23 @@ func (s *Store) ListMailLog(ctx context.Context, siteID uuid.UUID, filter MailLo
 			return page, nil
 		}
 	}
+	if filter.Recipient != "" {
+		key := s.mailSearchKey.Load()
+		if key == nil {
+			return MailLogPage{}, ErrMailSearchUnavailable
+		}
+		if !ValidMailAddress(strings.TrimSpace(filter.Recipient)) && !ValidMailAddress(NormalizeMailRecipient(filter.Recipient)) {
+			return MailLogPage{}, ErrInvalid
+		}
+		query += " AND recipient_digest=? AND retain_until>?"
+		args = append(args, key.Digest(siteID, filter.Recipient), s.now().UTC())
+	}
 	if filter.After != uuid.Nil {
 		query += " AND mail_id<?"
 		args = append(args, s.id(filter.After))
 	}
 	table := "mail_intents"
-	if filter.State != "" && filter.Action == "" && filter.Query == "" && (s.engine == MySQL || s.engine == MariaDB) {
+	if filter.State != "" && filter.Action == "" && filter.Query == "" && filter.Recipient == "" && (s.engine == MySQL || s.engine == MariaDB) {
 		// As in ListMail: keep filtered pages bounded when matches are far apart.
 		table += " FORCE INDEX (mail_intents_state_listing)"
 	}
@@ -111,6 +126,8 @@ type MailHealth struct {
 	Since       time.Time              `json:"since"`
 	Connections []MailConnectionHealth `json:"connections"`
 	Workers     []MailWorkerReport     `json:"workers"`
+	// AddressSearch says this server records and searches recipient digests.
+	AddressSearch bool `json:"address_search"`
 }
 
 // MailConnectionHealth counts one connection's attempts since MailHealth.Since.
@@ -154,6 +171,7 @@ func (s *Store) MailHealth(ctx context.Context, siteID uuid.UUID) (MailHealth, e
 	health.CheckedAt = health.CheckedAt.UTC().Truncate(time.Microsecond)
 	health.Since = health.CheckedAt.Add(-mailRetention)
 	health.Counts = map[string]int{"queued": 0, "leased": 0, "accepted": 0, "failed": 0, "unknown": 0}
+	health.AddressSearch = s.MailSearchAvailable()
 	site := s.id(siteID)
 	rows, err := tx.QueryContext(ctx, s.bind(`SELECT state,COUNT(*) FROM mail_intents WHERE site_id=? GROUP BY state`), site)
 	if err != nil {
