@@ -17,6 +17,7 @@ import (
 	"github.com/google/uuid"
 
 	"pressprout/internal/diagnostics"
+	"pressprout/internal/i18n"
 	"pressprout/internal/rendering"
 	"pressprout/internal/seo"
 	"pressprout/internal/storage"
@@ -49,30 +50,21 @@ func siteURL(origin url.URL) string {
 	return root.String()
 }
 
-func articleArchiveTitle(locale string) string {
-	if ukrainianLocale(locale) {
-		return "Опубліковані статті"
-	}
-	return "Published articles"
+// publicText translates a text the host writes into public pages (internal/i18n/locales).
+func publicText(locale, english string) string {
+	return i18n.Public.Get(locale, "public", english)
 }
 
-func ukrainianLocale(locale string) bool {
-	return locale == "uk" || strings.HasPrefix(locale, "uk-")
+func articleArchiveTitle(locale string) string {
+	return publicText(locale, "Published articles")
 }
 
 func publicTypeLabel(locale, namespace, key, label string) string {
-	if namespace != "core" || !ukrainianLocale(locale) {
-		return label
+	// The core types' installation labels are English defaults; any other label is authored text.
+	if namespace == "core" && (key == "post" && label == "Post" || key == "page" && label == "Page") {
+		return publicText(locale, label)
 	}
-	// A label that differs from the installation default is authored text.
-	switch {
-	case key == "post" && label == "Post":
-		return "Допис"
-	case key == "page" && label == "Page":
-		return "Сторінка"
-	default:
-		return label
-	}
+	return label
 }
 
 // Archives and feeds read the live publication selection before evaluating a
@@ -171,17 +163,12 @@ func (h *publicHandler) serveArchive(ctx context.Context, w http.ResponseWriter,
 		return true
 	}
 	page := rendering.ArchivePage{
-		Locale: locale, Title: articleArchiveTitle(locale), NextLabel: "Older articles",
+		Locale: locale, Title: articleArchiveTitle(locale), NextLabel: publicText(locale, "Older articles"),
 		SiteTitle: profile.SiteTitle, Tagline: profile.Tagline, SiteURL: siteURL(h.origin),
-		EmptyLabel:   "No published articles yet.",
+		EmptyLabel:   publicText(locale, "No published articles yet."),
 		CanonicalURL: canonicalURL,
 		RSS:          collectionURL(h.origin, locale, "feed.rss"),
 		Atom:         collectionURL(h.origin, locale, "feed.atom"),
-	}
-	ukrainian := ukrainianLocale(locale)
-	if ukrainian {
-		page.NextLabel = "Попередні статті"
-		page.EmptyLabel = "Опублікованих статей поки немає."
 	}
 	if typed {
 		page.CanonicalURL = canonicalURL
@@ -202,10 +189,8 @@ func (h *publicHandler) serveArchive(ctx context.Context, w http.ResponseWriter,
 	page.Items = archiveItems(h.origin, rows)
 	if !typed {
 		// Both comment subscriptions belong to the general archive.
-		localLabel, allLabel := "Recent comments ("+locale+")", "Recent comments (all languages)"
-		if ukrainian {
-			localLabel, allLabel = "Останні коментарі ("+locale+")", "Останні коментарі (усі мови)"
-		}
+		localLabel := i18n.Public.Format(locale, "public", "Recent comments ({language})", map[string]string{"language": locale})
+		allLabel := publicText(locale, "Recent comments (all languages)")
 		page.CommentFeeds = []rendering.ArchiveFeedLink{
 			{URL: discussionCollectionFeedURL(h.origin, locale), Label: localLabel},
 			{URL: discussionCollectionFeedURL(h.origin, ""), Label: allLabel},

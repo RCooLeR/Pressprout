@@ -3,6 +3,7 @@ import type {FormEvent} from "react";
 import {NavTabs, Notice, PostBox} from "@rcooler/react-admin";
 import {APIError, errorText} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
+import {deskLocales} from "../../desk-language-packs";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import {deskHref, navigate} from "../../desk/router";
 import {DeliveryStatus} from "./delivery-status";
@@ -16,8 +17,6 @@ import {ConfirmButton, DateTime, HtmlPreview} from "./ui/parts";
 type Message = Extract<keyof typeof mailMessages, string>;
 type Feedback = {tone: "success" | "warning" | "error" | "info"; message: Message; detail?: string};
 type Field = "subject" | "body";
-
-const deskLocales = ["en", "uk", "pl"];
 
 /** The problem code of a refused test message, as a message. */
 function testProblem(error: unknown): Message {

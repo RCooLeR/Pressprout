@@ -1,7 +1,7 @@
 package themes
 
 import (
-	_ "embed"
+	"embed"
 	"encoding/binary"
 	"encoding/hex"
 	json "encoding/json/v2"
@@ -50,11 +50,31 @@ var visualNavigation string
 //go:embed visual/reading.css
 var visualCSS string
 
-//go:embed visual/en.json
-var visualEnglish []byte
+// The design's message catalogs, one visual/<tag>.json per BCP 47 tag; adding a language
+// means adding its file. visual/parts/<tag>.json adds the texts only shared parts use.
+//
+//go:embed visual/*.json visual/parts/*.json
+var visualCatalogs embed.FS
 
-//go:embed visual/uk.json
-var visualUkrainian []byte
+// visualCatalogFiles returns the catalogs in a directory of the design as release files.
+func visualCatalogFiles(dir string) map[string][]byte {
+	entries, err := visualCatalogs.ReadDir(dir)
+	if err != nil {
+		panic(err)
+	}
+	files := make(map[string][]byte, len(entries))
+	for _, entry := range entries {
+		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".json") {
+			continue
+		}
+		raw, err := visualCatalogs.ReadFile(dir + "/" + entry.Name())
+		if err != nil {
+			panic(err)
+		}
+		files["locales/"+entry.Name()] = raw
+	}
+	return files
+}
 
 // DefaultVisualDesign is a complete design suitable for a fresh editor session.
 func DefaultVisualDesign() VisualDesign {
@@ -123,8 +143,9 @@ func (r *Repository) InstallVisual(site uuid.UUID, design VisualDesign) (Release
 		"templates/archive.html":      []byte(archive + visualNavigation),
 		"partials/visual-header.html": []byte(strings.ReplaceAll(visualHeader, "@HEADER@", design.Header)),
 		"assets/reading.css":          []byte(css),
-		"locales/en.json":             visualEnglish,
-		"locales/uk.json":             visualUkrainian,
+	}
+	for name, catalog := range visualCatalogFiles("visual") {
+		files[name] = catalog
 	}
 	m := manifest{identity: identity{ID: VisualThemeID(site)}, ThemeAPI: "^" + HostVersion, DefaultLocale: "en",
 		Entrypoints: []string{"single", "archive"}, Assets: map[string]string{"visual-css": "assets/reading.css"},

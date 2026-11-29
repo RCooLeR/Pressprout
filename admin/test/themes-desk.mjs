@@ -133,7 +133,8 @@ export async function openDesk(browser, api, role, session = {}, {css} = {}) {
     api.state.requests.push({role, path, method, tag, body, query: searchParams.toString()});
     if (path === "/api/v1/session") return route.fulfill({json: {
       username: role, role, can_edit: true, can_preview: true, public_origin: "https://public.example", site_id: siteID,
-      can_list_theme_releases: role !== "legacy", can_manage_themes: role === "administrator", ...session,
+      can_list_theme_releases: role !== "legacy", can_manage_themes: role === "administrator",
+      site_languages: {default: "en", locales: ["en", "uk"]}, ...session,
     }});
     return api.handle(route, role, path, searchParams, method, body, tag);
   });

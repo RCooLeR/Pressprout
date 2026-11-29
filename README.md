@@ -230,6 +230,8 @@ To add a language, add its catalog file and run `npm run build` in `admin/`: the
 
 Branches written before this layout kept Ukrainian values and a `pl` object inside each catalog. After merging one, run `node scripts/convert-catalogs.mjs` in `admin/`: it converts those catalogs and merges their texts into the locale files.
 
+The server follows the same rule: its texts are English in code, and each language adds catalog files named by its tag. Public pages, forms and download pages read `internal/i18n/locales/<tag>.json` (namespaces `public`, `forms`, `downloads`, and the month and weekday names under `dates`, which `node scripts/date-names.mjs <tag>` writes from CLDR); built-in mail texts read `internal/mail/templates/locales/<tag>.json` (`{"<notification>": {"subject": …, "body": …}}`; `node scripts/convert-mail-builtins.mjs` moves texts a branch added inline); the built-in theme reads `internal/rendering/locales/<tag>.json` and the visual design `internal/themes/visual/<tag>.json` in the theme catalog format. A missing text falls back from a regional catalog to its language and then to English.
+
 For example, a Ukrainian-speaking editor can edit an English article, enter English alt text and publish the English URL. Its content language, permissions and translations follow the article. Choosing a different interface language leaves the calendar in its selected time zone. [Language behavior](docs/publishing.md#localized-and-shared-values)
 
 After migrating and seeding the demo, put a password of at least 15 characters in a private file outside the project. Create the first account with the path to that file. The password stays out of the command line.

@@ -132,12 +132,8 @@ func (h *taxonomyHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	page := rendering.ArchivePage{Locale: term.Locale, Title: term.Label, CanonicalURL: canonical.String(),
 		SiteTitle: profile.SiteTitle, Tagline: profile.Tagline, SiteURL: siteURL(*h.base),
-		Taxonomy: term.Kind, TermSlug: term.Slug, NextLabel: "Older articles", EmptyLabel: "No published articles yet.", TranslationsLabel: "Languages"}
-	if locale == "uk" || strings.HasPrefix(locale, "uk-") {
-		page.NextLabel = "Попередні статті"
-		page.EmptyLabel = "Опублікованих статей поки немає."
-		page.TranslationsLabel = "Мови"
-	}
+		Taxonomy: term.Kind, TermSlug: term.Slug, NextLabel: publicText(locale, "Older articles"),
+		EmptyLabel: publicText(locale, "No published articles yet."), TranslationsLabel: publicText(locale, "Languages")}
 	// A publication cursor belongs to its own language's chronology. Only
 	// first pages form reciprocal translation sets across localized archives.
 	if after == nil && len(archive.Translations) > 1 {

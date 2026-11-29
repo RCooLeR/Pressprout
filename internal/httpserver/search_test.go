@@ -204,9 +204,9 @@ func TestPublicSearchAlternateEdition(t *testing.T) {
 	for _, scenario := range []struct {
 		from, to, label string
 	}{
-		{"uk", "en", "Шукати англійською"},
+		{"uk", "en", "Шукати мовою: англійська"},
 		{"en", "uk", "Search in Ukrainian"},
-		{"en", "fr-CA", "Search in fr-CA"},
+		{"en", "fr-CA", "Search in Canadian French"},
 	} {
 		t.Run(scenario.from+"-"+scenario.to, func(t *testing.T) {
 			site, host := uuid.New(), uuid.New()

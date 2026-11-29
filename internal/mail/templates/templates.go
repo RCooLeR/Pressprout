@@ -1,6 +1,7 @@
 // Package templates holds the notifications Pressprout sends by mail, their
-// built-in texts in each desk language and the renderer for texts a site
-// operator edits. A template has no logic: a placeholder such as
+// built-in texts and the renderer for texts a site operator edits. A built-in
+// text is written in English in the code; locales/<tag>.json translates it
+// for one BCP 47 tag, so adding a language means adding its file. A template has no logic: a placeholder such as
 // {{reset_link}} names one variable of its notification, and the renderer
 // inserts the value as text. Nothing from a template is ever executed.
 package templates
@@ -61,8 +62,9 @@ type Notification struct {
 	Key       string     `json:"key"`
 	Variables []Variable `json:"variables"`
 	// legacy is the template version recorded for the built-in text.
-	legacy  string
-	builtIn map[string]Text
+	legacy string
+	// english is the built-in text; translations come from locales/<tag>.json.
+	english Text
 }
 
 var catalog = []Notification{
@@ -72,28 +74,16 @@ var catalog = []Notification{
 			{Name: "reset_link", Required: true, BodyOnly: true, Sample: "https://desk.example.org/admin/#reset-password=sample-link-for-preview"},
 			{Name: "expires_minutes", Sample: "30"},
 		},
-		builtIn: map[string]Text{
-			"en": {"Reset your Pressprout password", "Someone requested a password reset for your Pressprout account. Open this link within 30 minutes to choose a new password.\n\n{{reset_link}}\n\nIf you did not request a reset, you can ignore this email."},
-			"uk": {"Відновлення пароля Pressprout", "Хтось надіслав запит на відновлення пароля для вашого облікового запису Pressprout. Відкрийте посилання протягом 30 хвилин, щоб установити новий пароль.\n\n{{reset_link}}\n\nЯкщо ви не надсилали запиту на відновлення, проігноруйте цей лист."},
-			"pl": {"Ustaw nowe hasło do Pressprout", "Otrzymaliśmy prośbę o zmianę hasła do Twojego konta w Pressprout. Otwórz ten link w ciągu 30 minut, aby ustawić nowe hasło.\n\n{{reset_link}}\n\nJeśli ta prośba nie pochodzi od Ciebie, możesz zignorować tę wiadomość."},
-		},
+		english: Text{"Reset your Pressprout password", "Someone requested a password reset for your Pressprout account. Open this link within 30 minutes to choose a new password.\n\n{{reset_link}}\n\nIf you did not request a reset, you can ignore this email."},
 	},
 	{
 		Key: PasswordChanged, legacy: PasswordChanged + ".v1", Variables: []Variable{},
-		builtIn: map[string]Text{
-			"en": {"Your Pressprout password was changed", "Your Pressprout password was reset and your previous sessions were signed out. If you did not make this change, contact your site operator."},
-			"uk": {"Пароль Pressprout змінено", "Ваш пароль Pressprout змінено, а попередні сеанси завершено. Якщо ви не змінювали пароль, зверніться до оператора сайту."},
-			"pl": {"Hasło do Pressprout zostało zmienione", "Hasło do Twojego konta w Pressprout zostało zmienione. Wszystkie wcześniejsze sesje zostały zakończone. Jeśli ta zmiana nie pochodzi od Ciebie, skontaktuj się z administratorem witryny."},
-		},
+		english: Text{"Your Pressprout password was changed", "Your Pressprout password was reset and your previous sessions were signed out. If you did not make this change, contact your site operator."},
 	},
 	{
 		Key: AuthenticatorReset, legacy: AuthenticatorReset + ".v1",
 		Variables: []Variable{{Name: "username", Sample: "journal-editor"}},
-		builtIn: map[string]Text{
-			"en": {"Your Pressprout authenticator was turned off", "A site administrator turned off the authenticator app for your Pressprout account {{username}} and signed out all of its sessions. Sign in with your password, then set up an authenticator again on your profile.\n\nIf you did not ask for this, contact your site operator."},
-			"uk": {"Автентифікатор Pressprout вимкнено", "Адміністратор сайту вимкнув застосунок-автентифікатор для вашого облікового запису Pressprout {{username}} і завершив усі його сеанси. Увійдіть із паролем і знову налаштуйте автентифікатор у своєму профілі.\n\nЯкщо ви про це не просили, зверніться до оператора сайту."},
-			"pl": {"Aplikacja uwierzytelniająca w Pressprout została wyłączona", "Administrator witryny wyłączył aplikację uwierzytelniającą dla Twojego konta {{username}} w Pressprout i zakończył wszystkie jego sesje. Zaloguj się hasłem, a następnie ponownie skonfiguruj aplikację w swoim profilu.\n\nJeśli ta zmiana nie pochodzi od Ciebie, skontaktuj się z administratorem witryny."},
-		},
+		english:   Text{"Your Pressprout authenticator was turned off", "A site administrator turned off the authenticator app for your Pressprout account {{username}} and signed out all of its sessions. Sign in with your password, then set up an authenticator again on your profile.\n\nIf you did not ask for this, contact your site operator."},
 	},
 	{
 		Key: RecoveryEmailConfirm, legacy: RecoveryEmailConfirm + ".v1",
@@ -101,11 +91,7 @@ var catalog = []Notification{
 			{Name: "confirm_link", Required: true, BodyOnly: true, Sample: "https://desk.example.org/admin/#confirm-recovery-email=sample-link-for-preview"},
 			{Name: "expires_hours", Sample: "24"},
 		},
-		builtIn: map[string]Text{
-			"en": {"Confirm your Pressprout recovery address", "Someone asked to use this address to recover a Pressprout account. Open this link within {{expires_hours}} hours to confirm it.\n\n{{confirm_link}}\n\nIf you did not ask for this, you can ignore this email. The address will not be used."},
-			"uk": {"Підтвердьте адресу відновлення Pressprout", "Хтось хоче використовувати цю адресу для відновлення облікового запису Pressprout. Відкрийте посилання протягом {{expires_hours}} год, щоб підтвердити її.\n\n{{confirm_link}}\n\nЯкщо ви про це не просили, проігноруйте цей лист. Адресу не буде використано."},
-			"pl": {"Potwierdź adres odzyskiwania konta w Pressprout", "Ktoś chce używać tego adresu do odzyskiwania konta w Pressprout. Otwórz ten link w ciągu {{expires_hours}} godz., aby go potwierdzić.\n\n{{confirm_link}}\n\nJeśli ta prośba nie pochodzi od Ciebie, możesz zignorować tę wiadomość. Adres nie zostanie użyty."},
-		},
+		english: Text{"Confirm your Pressprout recovery address", "Someone asked to use this address to recover a Pressprout account. Open this link within {{expires_hours}} hours to confirm it.\n\n{{confirm_link}}\n\nIf you did not ask for this, you can ignore this email. The address will not be used."},
 	},
 	{
 		Key: FormSubmission, legacy: "public-form.v1",
@@ -115,9 +101,7 @@ var catalog = []Notification{
 		},
 		// Form notifications were English for every form language until sites
 		// could store their own text; other languages fall back to it.
-		builtIn: map[string]Text{
-			"en": {"New form submission", "A new submission was received for {{form_title}}. Receipt {{receipt_id}}"},
-		},
+		english: Text{"New form submission", "A new submission was received for {{form_title}}. Receipt {{receipt_id}}"},
 	},
 }
 
@@ -138,18 +122,33 @@ func Lookup(key string) (Notification, bool) {
 
 // BuiltIn returns the built-in text for exactly this locale.
 func (n Notification) BuiltIn(locale string) (Text, bool) {
-	text, ok := n.builtIn[locale]
-	return text, ok
+	if locale == "en" {
+		return n.english, true
+	}
+	text, ok := builtInTranslations[locale][n.Key]
+	return Text{Subject: text.Subject, Body: text.Body}, ok && text.Subject != ""
 }
 
 // BuiltInLocales lists the locales with a built-in text, sorted.
 func (n Notification) BuiltInLocales() []string {
-	locales := make([]string, 0, len(n.builtIn))
-	for locale := range n.builtIn {
-		locales = append(locales, locale)
+	locales := []string{"en"}
+	for locale, texts := range builtInTranslations {
+		if texts[n.Key].Subject != "" {
+			locales = append(locales, locale)
+		}
 	}
 	slices.Sort(locales)
 	return locales
+}
+
+// Locales lists English and every language with a built-in catalog, English first.
+func Locales() []string {
+	locales := make([]string, 0, len(builtInTranslations))
+	for locale := range builtInTranslations {
+		locales = append(locales, locale)
+	}
+	slices.Sort(locales)
+	return append([]string{"en"}, locales...)
 }
 
 // Variable finds one of the notification's variables.
@@ -219,12 +218,12 @@ func (n Notification) Resolve(locale string, stored map[string]Stored) Resolved 
 		if text, ok := stored[candidate]; ok {
 			return Resolved{Text: text.Text, Locale: candidate, TemplateVersion: SiteVersion(n.Key, text.Version), Site: true}
 		}
-		if text, ok := n.builtIn[candidate]; ok {
+		if text, ok := n.BuiltIn(candidate); ok {
 			return Resolved{Text: text, Locale: candidate, TemplateVersion: n.legacy}
 		}
 	}
 	// Every notification has an English built-in text.
-	return Resolved{Text: n.builtIn["en"], Locale: "en", TemplateVersion: n.legacy}
+	return Resolved{Text: n.english, Locale: "en", TemplateVersion: n.legacy}
 }
 
 // SiteVersion names a site's stored template version in the mail queue.

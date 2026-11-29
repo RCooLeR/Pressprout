@@ -3,9 +3,11 @@
 import {useEffect, useId, useState} from "react";
 import {api} from "../../api";
 import {useMessages} from "../../desk-language";
+import {languageName} from "../../desk-language-packs";
 import {themesMessages} from "./themes-messages";
 
-export type PartLocale = "en" | "uk";
+/** A BCP 47 tag of one of the site's languages. */
+export type PartLocale = string;
 type PartCopy = Partial<Record<PartLocale, string>>;
 export type VisualParts = {
   header_copy?: PartCopy;
@@ -15,18 +17,22 @@ export type VisualParts = {
 
 const copyFields = [["header_copy", "Header message"], ["footer_copy", "Footer note"]] as const;
 const defaultMenu = {key: "primary", placement: "header"} as const;
-const partLocales: PartLocale[] = ["en", "uk"];
+/** The languages copy can be written in: English (the default copy), the site's languages and any already used. */
+export function partLocales(siteLanguages: readonly string[] = [], parts?: VisualParts): PartLocale[] {
+  const used = copyFields.flatMap(([field]) => Object.keys(parts?.[field] ?? {}));
+  return [...new Set(["en", ...siteLanguages, ...used])];
+}
 const validCopy = (copy: string) => Array.from(copy).length <= 200 && !/[\p{Cc}\p{Cs}\u{2028}\u{2029}]/u.test(copy);
 
 export function visualPartsValid(parts?: VisualParts) {
-  return copyFields.every(([field]) => partLocales.every(locale => validCopy(parts?.[field]?.[locale] ?? "")));
+  return copyFields.every(([field]) => Object.values(parts?.[field] ?? {}).every(copy => validCopy(copy ?? "")));
 }
 
 export function visualPartsPayload(parts?: VisualParts): VisualParts | undefined {
   const result: VisualParts = {};
   for (const [field] of copyFields) {
     const copy: PartCopy = {};
-    for (const locale of partLocales) {
+    for (const locale of Object.keys(parts?.[field] ?? {})) {
       const text = parts?.[field]?.[locale]?.trim();
       if (text) copy[locale] = text;
     }
@@ -36,11 +42,13 @@ export function visualPartsPayload(parts?: VisualParts): VisualParts | undefined
   return Object.keys(result).length ? result : undefined;
 }
 
-export function VisualPartsEditor({parts, locale, setLocale, change}: {
+export function VisualPartsEditor({parts, locale, setLocale, change, languages}: {
   parts?: VisualParts;
   locale: PartLocale;
   setLocale: (locale: PartLocale) => void;
   change: (parts: VisualParts) => void;
+  /** The site's languages (Reading settings). */
+  languages?: readonly string[];
 }) {
   const t = useMessages(themesMessages);
   const id = useId();
@@ -78,9 +86,8 @@ export function VisualPartsEditor({parts, locale, setLocale, change}: {
     <summary>{t("Shared site parts")}</summary>
     <div className="ps-site-design-fields">
       <label className="ps-site-design-field">{t("Part language")}
-        <select aria-label={t("Part language")} value={locale} onChange={event => { setRequest({after: ""}); setLocale(event.target.value === "uk" ? "uk" : "en"); }}>
-          <option value="en">{t("English")}</option>
-          <option value="uk">{t("Ukrainian")}</option>
+        <select aria-label={t("Part language")} value={locale} onChange={event => { setRequest({after: ""}); setLocale(event.target.value); }}>
+          {partLocales(languages, parts).map(tag => <option key={tag} value={tag} lang={tag}>{languageName(tag)}</option>)}
         </select>
       </label>
       {copyFields.map(([key, label]) => {

@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"net/http"
-	"strings"
 
 	"github.com/google/uuid"
 
@@ -82,10 +81,7 @@ func (h *publicHandler) servePostsPage(w http.ResponseWriter, r *http.Request, p
 		SEOTitle: result.SEO.Title, Description: result.SEO.Description,
 		SiteTitle: result.SiteTitle, Tagline: result.Tagline, SiteURL: siteURL(h.origin),
 		Namespace: "core", TypeKey: "post", NoIndex: result.NoIndex,
-		NextLabel: "Older posts", EmptyLabel: "No published posts yet.",
-	}
-	if page.Locale == "uk" || strings.HasPrefix(page.Locale, "uk-") {
-		page.NextLabel, page.EmptyLabel = "Попередні дописи", "Опублікованих дописів поки немає."
+		NextLabel: publicText(result.Page.Locale, "Older posts"), EmptyLabel: publicText(result.Page.Locale, "No published posts yet."),
 	}
 	rows := result.Items
 	if len(rows) > result.PostsPerPage {
