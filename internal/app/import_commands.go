@@ -210,8 +210,11 @@ func applyWordPressImport(ctx context.Context, c *cli.Command, output io.Writer)
 		return err
 	}
 	defer store.Close()
-	if opts.Languages, err = store.LanguageLayout(ctx, opts.SiteID, opts.HostID); err != nil {
-		return err
+	// An import publishes only with a host; its routes must then fit that host's languages.
+	if opts.HostID != uuid.Nil {
+		if opts.Languages, err = store.LanguageLayout(ctx, opts.SiteID, opts.HostID); err != nil {
+			return err
+		}
 	}
 	if c.Bool("path-templates") {
 		if !opts.Publish {
