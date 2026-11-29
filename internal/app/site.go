@@ -15,6 +15,7 @@ import (
 
 	"pressprout/admin"
 	"pressprout/internal/access"
+	"pressprout/internal/analytics"
 	"pressprout/internal/content"
 	"pressprout/internal/diagnostics"
 	"pressprout/internal/downloads"
@@ -51,7 +52,8 @@ type siteConfig struct {
 	traceCapacity                                                         int
 	traceRetention                                                        time.Duration
 	notFoundRecorder                                                      *httpserver.NotFoundRecorder
-	backupDir                                                             string
+	analytics                                                             *analytics.Recorder
+	backupDir                                                            string
 	wordpressCommentFeeds                                                 bool
 	patternRedirects                                                      bool
 	wordpressFeedSource, wordpressFeedBase                                string
@@ -115,7 +117,7 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		NewsPublicationName:   c.newsPublicationName, PatternRedirects: c.patternRedirects,
 		WordPressFeedSource: c.wordpressFeedSource, WordPressFeedBase: c.wordpressFeedBase,
 		WordPressEventFeedSource: c.wordpressEventFeedSource, WordPressEventFeedBase: c.wordpressEventFeedBase,
-		OmitArticleImages: c.privateFiles == "", NotFoundRecorder: c.notFoundRecorder, ModuleBlocks: blocks}
+		OmitArticleImages: c.privateFiles == "", NotFoundRecorder: c.notFoundRecorder, Analytics: c.analytics, ModuleBlocks: blocks}
 	if c.hybridSearch != nil {
 		pageOptions.HybridSearch = c.hybridSearch
 	}

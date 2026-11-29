@@ -1,4 +1,5 @@
 import type {DeskFeature} from "./registry";
+import {analyticsFeature} from "../features/analytics";
 import {contentFeature} from "../features/content";
 import {downloadsFeature} from "../features/downloads";
 import {editorialFeature} from "../features/editorial";
@@ -18,6 +19,7 @@ import {usersFeature} from "../features/users";
 // module in src/features/<feature>/index.tsx declares its screens and menu entries; see
 // "Add a desk screen" in the repository README.
 export const deskFeatures: readonly DeskFeature[] = [
+  analyticsFeature,
   contentFeature,
   downloadsFeature,
   editorialFeature,

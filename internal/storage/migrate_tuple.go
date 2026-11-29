@@ -349,6 +349,16 @@ func (d mysqlMigrationDriver) Run(reader io.Reader) error {
 		return d.dropEmptyManagedTable("sign_in_policies", "retained sign-in limits require a verified pre-update backup")
 	case "-- require_empty_content_purges":
 		return d.dropEmptyManagedTable("content_purges", "retained purge records require a verified pre-update backup")
+	case "-- require_empty_analytics_settings":
+		return d.dropEmptyManagedTable("analytics_settings", "retained analytics settings require a verified pre-update backup")
+	case "-- require_empty_analytics_days":
+		return d.dropEmptyManagedTable("analytics_days", "retained analytics daily statistics require a verified pre-update backup")
+	case "-- require_empty_analytics_article_days":
+		return d.dropEmptyManagedTable("analytics_article_days", "retained analytics article statistics require a verified pre-update backup")
+	case "-- require_empty_analytics_referrer_days":
+		return d.dropEmptyManagedTable("analytics_referrer_days", "retained analytics referrer statistics require a verified pre-update backup")
+	case "-- require_empty_analytics_search_days":
+		return d.dropEmptyManagedTable("analytics_search_days", "retained analytics search statistics require a verified pre-update backup")
 	case "-- require_no_theme_activation_times":
 		return d.runGuardedDDL("theme_activations WRITE", "SELECT EXISTS (SELECT 1 FROM theme_activations WHERE activated_at IS NOT NULL)",
 			strings.TrimSpace(strings.TrimPrefix(script, marker)), "retained theme activation times require a verified pre-update backup")

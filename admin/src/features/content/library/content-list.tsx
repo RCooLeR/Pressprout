@@ -9,6 +9,7 @@ import {useAdminPatternLabels} from "../../../desk/admin-pattern-labels";
 import {deskHref, navigate} from "../../../desk/router";
 import type {DeskLocation} from "../../../desk/router";
 import {displayedArticleCount} from "../../../workspace-messages";
+import {useAnalyticsRowAction} from "../../analytics/row-action";
 import {EditableListTable} from "../ui/editable-list-table";
 import type {TableRowAction} from "../ui/editable-list-table";
 import {useStoredPreference} from "../ui/use-stored-preference";
@@ -81,6 +82,7 @@ export function ContentList(props: ContentListProps) {
   const tt = useMessages(trashMessages);
   const {locale} = useDeskLanguage();
   const labels = useAdminPatternLabels();
+  const statsAction = useAnalyticsRowAction(session);
   const addressQuery = useMemo(() => readLibraryQuery(location.query, trash), [location.href, trash]);
   const [shown, setShown] = useState(addressQuery);
   // While the editor covers the list, the address is the editor's: keep the list's own query.
@@ -224,6 +226,8 @@ export function ContentList(props: ContentListProps) {
       tone: "danger", disabled: busy, onSelect: () => trashSome([item])});
     const live = publicArticleURL(item, session.public_origin);
     if (live) actions.push({key: "view", label: t("View"), href: live, external: true, ariaLabel: t("View “{title}” on the site", {title})});
+    const stats = statsAction(item.content_id, title);
+    if (stats) actions.push(stats);
     return actions;
   };
 

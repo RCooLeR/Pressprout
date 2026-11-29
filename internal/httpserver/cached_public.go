@@ -170,7 +170,7 @@ func (p *cachedPublic) serve(h *publicHandler, w http.ResponseWriter, r *http.Re
 		}
 		traceDecision(capture, "canonical", decision, gate)
 		w.Header().Set("Cache-Status", publicCacheStatus(decision))
-		writePage(w, r, value, true)
+		h.writeArticle(w, r, value, true)
 		return
 	}
 	p.uncached(ctx, h, w, r, path, "bypass_changed", true, capture)
@@ -237,7 +237,7 @@ func (p *cachedPublic) uncached(ctx context.Context, h *publicHandler, w http.Re
 	if anonymous {
 		w.Header().Set("Cache-Status", "Pressprout; fwd=bypass")
 	}
-	writePage(w, r, value, anonymous)
+	h.writeArticle(w, r, value, anonymous)
 }
 
 func (p *cachedPublic) articleReadError(ctx context.Context, h *publicHandler, w http.ResponseWriter, r *http.Request, path string, err error) {
