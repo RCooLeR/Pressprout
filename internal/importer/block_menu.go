@@ -14,6 +14,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"pressprout/internal/content"
 	"pressprout/internal/storage"
 )
 
@@ -81,6 +82,7 @@ type blockMenuAttributes struct {
 	IsTopLevelLink  bool    `json:"isTopLevelLink"`
 	IsTopLevelItem  bool    `json:"isTopLevelItem"`
 	IsParentSubmenu bool    `json:"isParentSubmenu"`
+	ClassName       string  `json:"className"`
 }
 
 func parseWordPressBlockMenu(body string) ([]wordpressMenuItem, error) {
@@ -175,6 +177,13 @@ func readBlockMenuEntry(attrs blockMenuAttributes, submenu bool) (wordpressMenuI
 		return item, err
 	}
 	item.entry = storage.NavigationEntry{Label: label, NewTab: attrs.OpensInNewTab, Title: attrs.Title}
+	if attrs.ClassName != "" {
+		// The block editor's Additional CSS classes field: space-separated class names.
+		item.entry.Class = strings.Join(strings.Fields(attrs.ClassName), " ")
+		if !content.ValidNavigationClass(item.entry.Class) {
+			return item, errors.New("navigation CSS classes must be plain class names")
+		}
+	}
 	if attrs.Rel != nil {
 		item.entry.Rel = *attrs.Rel
 	} else if attrs.Nofollow {

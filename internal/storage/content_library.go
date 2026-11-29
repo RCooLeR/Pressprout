@@ -3,6 +3,7 @@ package storage
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"slices"
 	"strings"
 	"time"
@@ -48,7 +49,8 @@ type ContentLibraryQuery struct {
 	ActorID uuid.UUID
 	// OwnerID and TermID filter by author and by category.
 	OwnerID, TermID uuid.UUID
-	// Month filters by the list date, "YYYY-MM" in UTC.
+	// Month filters by the list date, "YYYY-MM" in the site's time zone
+	// (General settings).
 	Month string
 	// Search matches the current draft like SearchEditorial; not for Trash.
 	Search string
@@ -133,9 +135,12 @@ type ContentLibraryFilters struct {
 }
 
 const (
-	maxLibraryAuthors    = 200
-	maxLibraryMonths     = 240
-	maxLibraryCategories = 500
+	maxLibraryAuthors = 200
+	maxLibraryMonths  = 240
+	// maxLibraryEdgeInstants bounds the items near month boundaries read to
+	// place them in the site's time zone.
+	maxLibraryEdgeInstants = 50_000
+	maxLibraryCategories   = 500
 )
 
 // The list date: the publication instant, the due instant of a pending
@@ -155,11 +160,25 @@ func ValidLibraryStatus(status string) bool {
 
 // LibraryMonthRange returns the UTC bounds of a "YYYY-MM" month.
 func LibraryMonthRange(month string) (time.Time, time.Time, error) {
-	start, err := time.Parse("2006-01", month)
+	return libraryMonthBounds(month, time.UTC)
+}
+
+// libraryMonthBounds returns the instants a civil month of location starts and ends at.
+func libraryMonthBounds(month string, location *time.Location) (time.Time, time.Time, error) {
+	start, err := time.ParseInLocation("2006-01", month, location)
 	if err != nil || len(month) != 7 || start.Year() < 1 || start.Year() > 9998 {
 		return time.Time{}, time.Time{}, ErrInvalid
 	}
-	return start, start.AddDate(0, 1, 0), nil
+	return start.UTC(), start.AddDate(0, 1, 0).UTC(), nil
+}
+
+// siteLocation is the time zone of the site's General settings.
+func (s *Store) siteLocation(ctx context.Context, site uuid.UUID) (*time.Location, error) {
+	settings, err := s.SiteGeneral(ctx, site)
+	if err != nil {
+		return nil, err
+	}
+	return settings.Dates().Location(), nil
 }
 
 // libraryScope appends the site, lifecycle and grant restrictions shared by
@@ -182,7 +201,7 @@ func (s *Store) libraryScope(scope EditorialScope, trashed bool) (string, []any)
 	return where, args
 }
 
-func (s *Store) libraryWhere(q ContentLibraryQuery, words []string) (string, []any, error) {
+func (s *Store) libraryWhere(q ContentLibraryQuery, words []string, location *time.Location) (string, []any, error) {
 	where, args := s.libraryScope(q.Scope, q.Status == LibraryTrash)
 	switch q.Status {
 	case LibraryMine:
@@ -206,7 +225,7 @@ func (s *Store) libraryWhere(q ContentLibraryQuery, words []string) (string, []a
 		args = append(args, s.id(q.TermID))
 	}
 	if q.Month != "" {
-		from, until, err := LibraryMonthRange(q.Month)
+		from, until, err := libraryMonthBounds(q.Month, location)
 		if err != nil {
 			return "", nil, err
 		}
@@ -257,7 +276,13 @@ func (s *Store) ContentLibrary(ctx context.Context, q ContentLibraryQuery) (Cont
 	if err != nil {
 		return page, err
 	}
-	where, args, err := s.libraryWhere(q, words)
+	location := time.UTC
+	if q.Month != "" {
+		if location, err = s.siteLocation(ctx, q.Scope.SiteID); err != nil {
+			return page, err
+		}
+	}
+	where, args, err := s.libraryWhere(q, words, location)
 	if err != nil {
 		return page, err
 	}
@@ -435,7 +460,11 @@ func (s *Store) ContentLibraryFilters(ctx context.Context, scope EditorialScope,
 	if err := s.libraryAuthors(ctx, where, args, &result); err != nil {
 		return result, err
 	}
-	if err := s.libraryMonths(ctx, where, args, &result); err != nil {
+	location, err := s.siteLocation(ctx, scope.SiteID)
+	if err != nil {
+		return result, err
+	}
+	if err := s.libraryMonths(ctx, where, args, location, &result); err != nil {
 		return result, err
 	}
 	rows, err := s.db.QueryContext(ctx, s.bind("SELECT DISTINCT i.locale"+libraryFromSQL+where+" ORDER BY i.locale"), args...)
@@ -475,22 +504,64 @@ func (s *Store) libraryAuthors(ctx context.Context, where string, args []any, re
 	return rows.Err()
 }
 
-func (s *Store) libraryMonths(ctx context.Context, where string, args []any, result *ContentLibraryFilters) error {
+// libraryMonths lists the civil months of the site's time zone that have
+// items, newest first. Engines cannot all convert to an IANA zone in SQL, so
+// items more than 14 hours from a UTC month boundary keep their UTC month (no
+// zone is further from UTC) and only the items near a boundary are converted here.
+func (s *Store) libraryMonths(ctx context.Context, where string, args []any, location *time.Location, result *ContentLibraryFilters) error {
+	months := map[string]bool{}
+	edge := ""
+	if location != time.UTC {
+		edge = `EXTRACT(MONTH FROM ` + libraryDateSQL + ` + INTERVAL '14' HOUR)<>EXTRACT(MONTH FROM ` + libraryDateSQL + `)
+			OR EXTRACT(MONTH FROM ` + libraryDateSQL + ` - INTERVAL '14' HOUR)<>EXTRACT(MONTH FROM ` + libraryDateSQL + `)`
+	}
+	inner := where
+	if edge != "" {
+		inner += " AND NOT (" + edge + ")"
+	}
 	query := `SELECT y,m FROM (SELECT EXTRACT(YEAR FROM ` + libraryDateSQL + `) AS y,EXTRACT(MONTH FROM ` + libraryDateSQL + `) AS m` +
-		libraryFromSQL + where + `) dated GROUP BY y,m ORDER BY y DESC,m DESC LIMIT ?`
+		libraryFromSQL + inner + `) dated GROUP BY y,m ORDER BY y DESC,m DESC LIMIT ?`
 	rows, err := s.db.QueryContext(ctx, s.bind(query), append(slices.Clone(args), maxLibraryMonths)...)
 	if err != nil {
 		return err
 	}
-	defer rows.Close()
 	for rows.Next() {
 		var year, month float64
 		if err = rows.Scan(&year, &month); err != nil {
+			rows.Close()
 			return err
 		}
-		result.Months = append(result.Months, time.Date(int(year), time.Month(int(month)), 1, 0, 0, 0, 0, time.UTC).Format("2006-01"))
+		months[time.Date(int(year), time.Month(int(month)), 1, 0, 0, 0, 0, time.UTC).Format("2006-01")] = true
 	}
-	return rows.Err()
+	if err = errors.Join(rows.Err(), rows.Close()); err != nil {
+		return err
+	}
+	if edge != "" {
+		query = `SELECT DISTINCT ` + libraryDateSQL + libraryFromSQL + where + " AND (" + edge + ") LIMIT ?"
+		rows, err = s.db.QueryContext(ctx, s.bind(query), append(slices.Clone(args), maxLibraryEdgeInstants)...)
+		if err != nil {
+			return err
+		}
+		for rows.Next() {
+			var instant time.Time
+			if err = rows.Scan(&instant); err != nil {
+				rows.Close()
+				return err
+			}
+			months[instant.In(location).Format("2006-01")] = true
+		}
+		if err = errors.Join(rows.Err(), rows.Close()); err != nil {
+			return err
+		}
+	}
+	for month := range months {
+		result.Months = append(result.Months, month)
+	}
+	slices.SortFunc(result.Months, func(a, b string) int { return strings.Compare(b, a) })
+	if len(result.Months) > maxLibraryMonths {
+		result.Months = result.Months[:maxLibraryMonths]
+	}
+	return nil
 }
 
 func (s *Store) libraryCategoryChoices(ctx context.Context, where string, args []any, result *ContentLibraryFilters) error {

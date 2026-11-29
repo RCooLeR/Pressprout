@@ -49,6 +49,21 @@ func (n hostNavigation) links(ctx context.Context, locale, key string) ([]conten
 	return n.reader.PublicNavigation(ctx, n.site, n.host, locale, key)
 }
 
+// siteDatesReader supplies the site's General settings to date helpers.
+type siteDatesReader interface {
+	SiteDates(context.Context, uuid.UUID) (content.SiteDates, error)
+}
+
+// dates reads the time zone and formats public dates use. A reader without
+// General settings (a test double) formats in UTC with the default formats.
+func (n hostNavigation) dates(ctx context.Context) (content.SiteDates, error) {
+	reader, ok := n.reader.(siteDatesReader)
+	if !ok {
+		return content.SiteDates{}, nil
+	}
+	return reader.SiteDates(ctx, n.site)
+}
+
 type publicHandler struct {
 	siteID                uuid.UUID
 	hostID                uuid.UUID
@@ -462,6 +477,16 @@ func (h *publicHandler) renderPage(ctx context.Context, page storage.PublicPage,
 		breadcrumbs = []seo.Breadcrumb{{Name: archiveTitle, URL: metadata.Collection.Archive}}
 		if _, typed := h.collections.(typedCollectionReader); typed && page.TypeLabel != "" && page.TypeNamespace != "" && page.TypeKey != "" {
 			typeURL := collectionURL(h.origin, page.Locale, "archive/"+page.TypeNamespace+"/"+page.TypeKey)
+			// A moved archive links to its slug; a type without an archive has no step.
+			if resolver, ok := h.collections.(typeArchiveResolver); ok {
+				archive, err := resolver.TypeArchive(ctx, h.siteID, page.TypeID)
+				if err != nil && !errors.Is(err, storage.ErrNotFound) {
+					return representation{}, err
+				}
+				if err == nil {
+					typeURL = typeArchiveURL(h.origin, page.Locale, archive)
+				}
+			}
 			if typeURL != "" {
 				label := publicTypeLabel(page.Locale, page.TypeNamespace, page.TypeKey, page.TypeLabel)
 				breadcrumbs = append(breadcrumbs, seo.Breadcrumb{Name: label, URL: typeURL})
@@ -491,7 +516,12 @@ func (h *publicHandler) renderPage(ctx context.Context, page storage.PublicPage,
 	if h.articleLanguages != nil && !override.NoIndex {
 		languagesURL = canonical + "?" + articleLanguageParam
 	}
+	dates, err := h.navigation.dates(ctx)
+	if err != nil {
+		return representation{}, err
+	}
 	err = theme.Render(&body, rendering.Page{
+		Dates:              dates,
 		Breadcrumbs:        breadcrumbs,
 		InlineImages:       images,
 		FeaturedImageURL:   featuredPath,

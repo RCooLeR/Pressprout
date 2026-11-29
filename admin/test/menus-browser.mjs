@@ -175,6 +175,8 @@ test("menus: select, add from every source, drag with depth, keyboard moves, set
     assert.deepEqual(await structure(page), ["Home", "About", "Contact", "Volunteer workdays", "Seed library rules"]);
     // View all sorts by title; Search finds by words in the title.
     await sources.getByRole("tab", {name:"View all", exact:true}).click();
+    // The tab loads its list after the click; read it once the last title is there.
+    await pages.locator(".ps-menus-checklist label").filter({hasText:"Volunteer workdays"}).waitFor();
     assert.deepEqual(await pages.locator(".ps-menus-checklist label").allInnerTexts(), ["About the garden", "Seed library rules", "Volunteer workdays"]);
     await sources.getByRole("tab", {name:"Search", exact:true}).click();
     await pages.getByRole("searchbox", {name:"Search Page", exact:true}).fill("seed");
@@ -250,11 +252,14 @@ test("menus: select, add from every source, drag with depth, keyboard moves, set
     await helpSettings.getByLabel("Navigation label", {exact:true}).fill("Get help");
     await helpSettings.getByLabel("Title attribute", {exact:true}).fill("Ask the volunteers");
     await helpSettings.getByLabel("Open link in a new tab", {exact:true}).check();
+    await helpSettings.getByLabel("CSS classes (optional)", {exact:true}).fill("menu-cta a:hover");
     await helpSettings.getByLabel("URL", {exact:true}).fill("ftp://help");
     await page.getByRole("button", {name:"Save menu", exact:true}).first().click();
     await page.getByText("Fix the marked fields before saving.", {exact:true}).waitFor();
+    await helpSettings.getByText("Use CSS class names such as menu-cta, separated by spaces, up to 160 characters.", {exact:true}).waitFor();
     assert.equal(await helpSettings.getByLabel("URL", {exact:true}).evaluate(element => element === document.activeElement), true);
     await helpSettings.getByLabel("URL", {exact:true}).fill("/help");
+    await helpSettings.getByLabel("CSS classes (optional)", {exact:true}).fill("  menu-cta   is-new ");
     // Remove a parent: its sub item moves up into its place.
     await settings(page, "Volunteer workdays").click();
     await page.locator(".ps-menus-item").filter({has:settings(page, "Volunteer workdays")}).getByRole("button", {name:"Remove", exact:true}).click();
@@ -270,7 +275,7 @@ test("menus: select, add from every source, drag with depth, keyboard moves, set
     assert.equal(put.body.name, "Main navigation");
     assert.deepEqual(put.body.entries.map(entry => entry.label), ["About", "Get help", "Contact", "Home", "Spring sowing", "Growing"]);
     assert.deepEqual(put.body.entries[0], {label:"About", content_id:id(1), children:[{label:"Seed library rules", content_id:id(3)}]});
-    assert.deepEqual(put.body.entries[1], {label:"Get help", url:"/help", new_tab:true, title:"Ask the volunteers"});
+    assert.deepEqual(put.body.entries[1], {label:"Get help", url:"/help", new_tab:true, title:"Ask the volunteers", class:"menu-cta is-new"});
     assert.deepEqual(put.body.entries[5], {label:"Growing", term_id:id(11)});
     assert.equal(store.menus.get("en/main").version, 4);
     assert.equal(await page.getByRole("button", {name:"Save menu", exact:true}).first().isDisabled(), true);

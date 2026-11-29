@@ -155,6 +155,16 @@ func (s *Service) servePage(ctx context.Context, w http.ResponseWriter, r *http.
 		}
 		navigation = previewNavigation(s.publicOrigin, menu)
 	}
+	var dates content.SiteDates
+	if reader, ok := s.store.(interface {
+		SiteDates(context.Context, uuid.UUID) (content.SiteDates, error)
+	}); ok {
+		var err error
+		if dates, err = reader.SiteDates(ctx, s.siteID); err != nil {
+			http.Error(w, http.StatusText(http.StatusServiceUnavailable), http.StatusServiceUnavailable)
+			return
+		}
+	}
 	var body bytes.Buffer
 	head, err := seo.PreviewHead(seo.Page{Title: page.Title, Override: content.ReadSEO(page.Body), Settings: page.SEOSettings})
 	if err != nil {
@@ -195,7 +205,7 @@ func (s *Service) servePage(ctx context.Context, w http.ResponseWriter, r *http.
 		renderBody = nil
 	}
 	if err := renderer.Render(&body, rendering.Page{
-		ContentID: page.ContentID, LayoutKey: page.LayoutKey,
+		ContentID: page.ContentID, LayoutKey: page.LayoutKey, Dates: dates,
 		Title: page.Title, Locale: page.Locale, TypeKey: page.TypeKey, Revision: page.Revision, Body: renderBody, PreparedBlocks: blocks, Fields: page.Fields, ModuleFields: page.ModuleFields, Head: head,
 		Navigation: navigation, FeaturedImageURL: featuredURL, InlineImages: images,
 		FeaturedImageWidth: width, FeaturedImageHeight: height,

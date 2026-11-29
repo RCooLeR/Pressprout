@@ -358,6 +358,7 @@ func compile(name, source string, funcs template.FuncMap, partials sharedPartial
 	sample := presentation{
 		Locale:       "en",
 		CanonicalURL: "https://example.com/en/sample",
+		Dates:        article.SiteDates{},
 		Content: content{
 			Title:    "Sample title",
 			TypeKey:  "sample",

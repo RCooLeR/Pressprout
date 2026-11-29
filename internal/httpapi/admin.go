@@ -24,6 +24,7 @@ import (
 	"pressprout/internal/diagnostics"
 	"pressprout/internal/httpserver"
 	"pressprout/internal/imagegen"
+	"pressprout/internal/importjob"
 	"pressprout/internal/mail"
 	"pressprout/internal/modules"
 	"pressprout/internal/preview"
@@ -63,6 +64,7 @@ type API struct {
 	importRunning        atomic.Bool
 	backupDir            string
 	prefixRedirects      bool
+	importJobs           *importjob.Runner
 	modules              *modules.Service
 	privateFilesDir      string
 	imageGeneration      *imagegen.Service
@@ -112,6 +114,8 @@ type Config struct {
 	PatternRedirects bool
 	// MailFrom is the sender of desk test messages; empty disables them.
 	MailFrom string
+	// ImportJobs is the background WordPress import worker; nil disables desk import jobs.
+	ImportJobs *importjob.Runner
 }
 
 func New(c Config) (*API, error) {
@@ -139,6 +143,7 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 		textAssistant: c.TextAssistant, draftComposer: composer, blockProposer: inserter, mediaRecommender: media, assistantRoles: roles, assistantSlots: make(chan struct{}, 2), imageGeneration: c.ImageGeneration,
 		cookie: "__Host-pressprout", preview: c.Previews, traces: c.Traces, traceEvery: c.TraceEvery, notFoundMonitor: c.NotFoundMonitor, backupDir: c.BackupDir, prefixRedirects: c.PatternRedirects, modules: c.Modules, privateFilesDir: c.PrivateFilesDir, currentTheme: c.CurrentTheme, publicHandler: c.PublicHandler, mux: mux}
 	api.securityAdmin = c.SecurityAdmin
+	api.importJobs = c.ImportJobs
 	if c.SecurityAdmin != nil {
 		api.mux.HandleFunc("GET /api/v1/security/aegrail-gate", api.auth(api.aegrailGate))
 		api.mux.HandleFunc("POST /api/v1/security/aegrail-gate", api.auth(api.aegrailGate))
@@ -348,6 +353,8 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.mux.HandleFunc("GET /api/v1/site/reading/targets", api.auth(api.readingTargets))
 	api.mux.HandleFunc("GET /api/v1/site/discussion", api.auth(api.discussionSettings))
 	api.mux.HandleFunc("PUT /api/v1/site/discussion", api.auth(api.discussionSettings))
+	api.mux.HandleFunc("GET /api/v1/site/general", api.auth(api.siteGeneral))
+	api.mux.HandleFunc("PUT /api/v1/site/general", api.auth(api.siteGeneral))
 	api.mux.HandleFunc("GET /api/v1/navigation/{locale}/{key}", api.auth(api.navigation))
 	api.mux.HandleFunc("PUT /api/v1/navigation/{locale}/{key}", api.auth(api.navigation))
 	api.mux.HandleFunc("DELETE /api/v1/navigation/{locale}/{key}", api.auth(api.deleteNavigation))
@@ -384,6 +391,11 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.mux.HandleFunc("GET /api/v1/backups", api.auth(api.backups))
 	api.mux.HandleFunc(wordpressInventoryRoute, api.auth(api.wordpressInventory))
 	api.mux.HandleFunc(wordpressApplyRoute, api.auth(api.wordpressApply))
+	api.mux.HandleFunc(wordpressExportRoute, api.auth(api.wordpressExport))
+	api.mux.HandleFunc("GET /api/v1/import/jobs", api.auth(api.listImportJobs))
+	api.mux.HandleFunc(importJobsRoute, api.auth(api.createImportJob))
+	api.mux.HandleFunc("GET /api/v1/import/jobs/{id}", api.auth(api.importJob))
+	api.mux.HandleFunc("POST /api/v1/import/jobs/{id}/{action}", api.auth(api.changeImportJob))
 	api.mux.HandleFunc("POST /api/v1/modules/actions/{id}", api.auth(api.moduleAction))
 	api.mux.HandleFunc("GET /api/v1/content/{id}/module-actions", api.auth(api.articleModuleActions))
 	api.mux.HandleFunc("GET /api/v1/types/{id}", api.auth(api.schema))
@@ -428,10 +440,11 @@ func (a *API) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			timeout = assistantRequestTimeout
 		}
 	}
-	if r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, "/api/v1/import/") {
-		// An import uploads and parses up to 64 MiB and then writes every item.
+	if strings.HasPrefix(r.URL.Path, "/api/v1/import/") || strings.HasPrefix(r.URL.Path, "/api/v1/export/") {
+		// An import uploads and parses up to 64 MiB and then writes every item; an export
+		// streams every article.
 		switch _, pattern := a.mux.Handler(r); pattern {
-		case wordpressInventoryRoute, wordpressApplyRoute:
+		case wordpressInventoryRoute, wordpressApplyRoute, wordpressExportRoute, importJobsRoute:
 			timeout = importRequestTimeout
 		}
 	}
@@ -603,6 +616,7 @@ func (a *API) writeSession(w http.ResponseWriter, r *http.Request, p access.Prin
 		"can_preview":             a.preview != nil && p.Allows(access.Preview, p.Locale, p.ContentID),
 		"can_moderate_discussion": p.Allows(access.ModerateDiscussion, p.Locale, p.ContentID), "can_review_forms": canReviewForms(p),
 		"aegrail_gate": operator && a.securityAdmin != nil, "can_operate": operator, "can_manage_writing_guides": operator, "ai_writing_guides": operator || a.canUseAssistant(p)}
+	info["site_dates"] = a.siteDatesInfo(r)
 	if p.ContentID != uuid.Nil {
 		info["content_id"] = p.ContentID
 	}

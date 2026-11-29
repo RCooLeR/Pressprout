@@ -57,6 +57,7 @@ import {LocaleTabs} from "./features/editor/locale-tabs";
 import {PublishBox} from "./features/editor/publish-box";
 import {PostBoxColumn} from "./features/editor/ui/postbox-column";
 import type {ColumnBox} from "./features/editor/ui/postbox-column";
+import {suggestedArticlePath} from "./features/settings/permalinks";
 
 interface PreviewLink {id: string; url: string; expires_at: string;}
 interface PreviewTheme {id: string; version: string;}
@@ -629,6 +630,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
           disabled={locked} canList={!!session.can_list_theme_releases}/>}
       </>}
       path={path} setPath={setPath} visibility={visibility} setVisibility={setVisibility} onPublish={publish} onWithdraw={withdraw}
+      suggestedPath={suggestedArticlePath(types.find(type => type.type_id === selectedTypeID), draft.locale, draft.slug, session.site_dates?.time_zone)}
       onTrash={() => void moveToTrash()} onBrowseRevisions={() => revealInBox(boxes, "revisions", "article-revisions-box", true)}
       password={article && article.visibility === "private" && !!article.published_revision ? <EnglishPanel>
         <ArticlePassword key={`${article.content_id}:${article.generation}`} article={article} publicOrigin={session.public_origin}

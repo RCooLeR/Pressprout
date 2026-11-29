@@ -119,7 +119,7 @@ func publicNavigationEntries(entries []NavigationEntry, articlePaths, termPaths 
 			continue
 		}
 		links = append(links, content.NavigationLink{Label: entry.Label, URL: link, Group: entry.Group,
-			NewTab: entry.NewTab, Rel: entry.Rel, Title: entry.Title, Children: children})
+			NewTab: entry.NewTab, Rel: entry.Rel, Title: entry.Title, Class: entry.Class, Children: children})
 	}
 	return links
 }

@@ -2,6 +2,7 @@ import type {FormEvent, ReactNode} from "react";
 import type {Article} from "../../api";
 import {articleMessages} from "../../article-messages";
 import {useDeskLanguage, useMessages} from "../../desk-language";
+import {PathSuggestion} from "../settings/path-suggestion";
 import {editorMessages} from "./editor-messages";
 
 // The Publish box of the classic edit screen: save and preview on top, then one row each for
@@ -38,6 +39,8 @@ export interface PublishBoxProps {
   onPreview: () => void;
   path: string;
   setPath: (path: string) => void;
+  /** The path the type's permalink template suggests (Settings › Permalinks). */
+  suggestedPath?: string;
   visibility: string;
   setVisibility: (visibility: string) => void;
   onPublish: (event: FormEvent) => void;
@@ -101,8 +104,9 @@ export function PublishBox(props: PublishBoxProps) {
           <label className="ps-publish-row ps-publish-path">
             <span className="ps-publish-label">{t("Path")}</span>
             <input lang={article.locale} value={props.path} onChange={event => props.setPath(event.target.value)} disabled={locked}
-              placeholder={`/${article.locale}/${article.slug || "article"}`} required/>
+              placeholder={props.suggestedPath || `/${article.locale}/${article.slug || "article"}`} required/>
           </label>
+          <PathSuggestion suggested={props.suggestedPath ?? ""} path={props.path} published={!!article.path} disabled={locked} onUse={props.setPath}/>
           {dirty && <p className="ps-muted">{t("Save your changes before publishing the draft.")}</p>}
         </form>}
         {publishing && props.password}

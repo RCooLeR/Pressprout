@@ -92,6 +92,8 @@ export interface Session {
   aegrail_gate?: boolean; can_edit: boolean; can_publish: boolean; can_operate: boolean; can_moderate_discussion: boolean;
   can_review_media_rights?: boolean;
   can_review_forms?: boolean;
+  /** The site's General settings for dates (time zone, formats, first weekday), for the calendar and list filters. */
+  site_dates?: {time_zone: string; date_format: string; time_format: string; week_start: number};
 }
 /** A registered type; settings appear once an operator saved them (desk menu, labels, editor boxes). */
 export interface ContentType {type_id: string; key: string; label: string; namespace?: string; settings?: TypeSettings;}
@@ -100,6 +102,12 @@ export interface TypeSettings {
   hide_from_menu?: boolean; menu_position?: number; menu_icon?: string; supports?: string[];
   /** The editor new and switchable articles of this type start in; absent means "classic". */
   editor?: "classic" | "block";
+  /** Suggests new articles' paths, such as "/{locale}/{base}/{slug}" (Settings › Permalinks). */
+  path_template?: string;
+  /** The type has no public archive. */
+  archive_disabled?: boolean;
+  /** The archive lives at /{locale}/{slug} instead of /_pressprout/{locale}/archive/{namespace}/{key}. */
+  archive_slug?: string;
 }
 export interface ArticleLinkSummary {content_id: string; type_id: string; locale: string; title: string;}
 export interface MediaVersion {

@@ -22,11 +22,13 @@ export interface MenuItem {
   newTab: boolean;
   rel: string;
   title: string;
+  /** CSS class names for the theme, as typed; saved with single spaces. */
+  className: string;
   children: MenuItem[];
 }
 
 export function newMenuItem(values: Partial<Omit<MenuItem, "id" | "children">> = {}): MenuItem {
-  return {id: newID(), label: "", kind: "url", contentID: "", termID: "", url: "", newTab: false, rel: "", title: "", children: [], ...values};
+  return {id: newID(), label: "", kind: "url", contentID: "", termID: "", url: "", newTab: false, rel: "", title: "", className: "", children: [], ...values};
 }
 
 export function editableItems(entries: readonly MenuEntry[]): MenuItem[] {
@@ -34,9 +36,12 @@ export function editableItems(entries: readonly MenuEntry[]): MenuItem[] {
     label: entry.label,
     kind: entry.group ? "group" : entry.content_id ? "article" : entry.term_id ? "term" : "url",
     contentID: entry.content_id ?? "", termID: entry.term_id ?? "", url: entry.url ?? "",
-    newTab: entry.new_tab ?? false, rel: entry.rel ?? "", title: entry.title ?? "",
+    newTab: entry.new_tab ?? false, rel: entry.rel ?? "", title: entry.title ?? "", className: entry.class ?? "",
   })).map((item, index) => ({...item, children: editableItems(entries[index].children ?? [])}));
 }
+
+/** The class tokens of an item, as the server stores them: single spaces, no padding. */
+export const classTokens = (className: string) => className.trim().split(/\s+/).filter(Boolean);
 
 export function savedEntries(items: readonly MenuItem[]): MenuEntry[] {
   return items.map(item => {
@@ -50,6 +55,8 @@ export function savedEntries(items: readonly MenuItem[]): MenuEntry[] {
       if (item.rel) entry.rel = item.rel;
       if (item.title) entry.title = item.title;
     }
+    const className = classTokens(item.className).join(" ");
+    if (className) entry.class = className;
     if (item.children.length) entry.children = savedEntries(item.children);
     return entry;
   });
@@ -67,6 +74,7 @@ export type ItemProblem =
   | "Enter a plain-text title or leave it blank."
   | "Use relationship words such as nofollow, separated by spaces."
   | "Remove opener to open this link in a new tab."
+  | "Use CSS class names such as menu-cta, separated by spaces, up to 160 characters."
   | "Add a sub item to this group before saving.";
 
 const characters = (value: string) => Array.from(value).length;
@@ -108,11 +116,21 @@ export function relProblem(rel: string, newTab: boolean): ItemProblem | "" {
   return "";
 }
 
+/** Distinct CSS class names a stylesheet can select without escaping (content.ValidNavigationClass). */
+export function classProblem(className: string): ItemProblem | "" {
+  const tokens = classTokens(className);
+  if (!tokens.length) return "";
+  if (tokens.join(" ").length > 160 || new Set(tokens).size !== tokens.length ||
+    tokens.some(token => !/^-?[A-Za-z_][A-Za-z0-9_-]{0,63}$/.test(token))) return "Use CSS class names such as menu-cta, separated by spaces, up to 160 characters.";
+  return "";
+}
+
 export interface ItemProblems {
   label: ItemProblem | "";
   url: ItemProblem | "";
   title: ItemProblem | "";
   rel: ItemProblem | "";
+  className: ItemProblem | "";
   group: ItemProblem | "";
 }
 
@@ -122,6 +140,7 @@ export function itemProblems(item: MenuItem): ItemProblems {
     url: item.kind === "url" ? urlProblem(item.url) : "",
     title: item.kind === "group" ? "" : titleProblem(item.title),
     rel: item.kind === "group" ? "" : relProblem(item.rel, item.newTab),
+    className: classProblem(item.className),
     group: item.kind === "group" && item.children.length === 0 ? "Add a sub item to this group before saving." : "",
   };
 }

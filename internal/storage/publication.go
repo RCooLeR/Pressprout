@@ -342,6 +342,15 @@ func (s *Store) claimRoute(ctx context.Context, tx *sql.Tx, item PublishedItem) 
 	err = tx.QueryRowContext(ctx, s.bind("SELECT content_id FROM routes WHERE site_id=? AND host_id=? AND normalized_path=? FOR UPDATE"), args...).Scan(&owner)
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
+		// A content type's archive at /{locale}/{slug} keeps its address.
+		var claimed bool
+		claimed, err = s.archiveClaimsPath(ctx, tx, item.SiteID, item.Path)
+		if err != nil {
+			return err
+		}
+		if claimed {
+			return ErrConflict
+		}
 		_, err = tx.ExecContext(ctx, s.bind("INSERT INTO routes(site_id,host_id,normalized_path,content_id,kind) VALUES (?,?,?,?,'canonical')"), append(args, s.id(item.ContentID))...)
 		if uniqueViolation(err) {
 			return ErrConflict

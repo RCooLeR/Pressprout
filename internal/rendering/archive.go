@@ -38,6 +38,8 @@ type ArchivePage struct {
 	ShowTagline                                                                             bool
 	Items                                                                                   []ArchiveItem
 	Navigation                                                                              []article.NavigationLink
+	// Dates formats item dates with the site's General settings.
+	Dates article.SiteDates
 }
 
 // ArchiveFeedLink pairs a subscription URL with a label in the archive's language.
@@ -81,7 +83,7 @@ func (p ArchivePage) StickyLabel() string {
 func (p ArchivePage) presentation() presentation {
 	return presentation{
 		Locale: p.Locale, CanonicalURL: p.CanonicalURL, SiteTitle: p.SiteTitle, Tagline: p.Tagline,
-		Content: content{Title: p.Title}, Archive: &p, Navigation: p.Navigation,
+		Content: content{Title: p.Title}, Archive: &p, Navigation: p.Navigation, Dates: p.Dates.ForLocale(p.Locale),
 	}
 }
 

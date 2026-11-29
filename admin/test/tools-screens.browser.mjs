@@ -7,8 +7,8 @@ import {deskSassPlugin} from "../styles.mjs";
 import {openMenuEntry} from "./desk-menu.mjs";
 import {auditExpandedLayout} from "./expanded-layout.mjs";
 
-// The Tools screens against a mocked API: the WordPress import (check, busy server, streamed
-// import, review), Export links, Backups (configured and not), Redirects (list, search, pages,
+// The Tools screens against a mocked API: the WordPress import (check, a refused upload, a background job with progress and history,
+// review), Export links, Backups (configured and not), Redirects (list, search, pages,
 // add through the destination search, status change, removal, prefix rules) and the 404 report's
 // Create redirect, in English and Ukrainian and at phone width.
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -31,6 +31,9 @@ async function openDesk(browser, {viewport = {width:1280, height:900}, language}
       {name:"library-2026-11-27", state:"complete", created_at:"2026-11-27T02:00:00Z", modified_at:"2026-11-27T02:10:00Z", engine:"postgres", this_site:true, modules:3, inventory_bytes:1_200_000},
     ]},
     busyOnce: true,
+    jobPolls: 0,
+    jobs: [{job_id:id(80), state:"failed", phase:"importing", actor:"operator", publish:false, path_templates:false, has_uploads:false,
+      source_name:"old.xml", items_total:4, items_done:2, attempts:1, problem:"WXR item 3 is malformed", created_at:"2026-11-27T08:00:00Z", updated_at:"2026-11-27T08:01:00Z"}],
   };
   const calls = [];
   const context = await browser.newContext({locale:"en-US", viewport});
@@ -52,11 +55,33 @@ async function openDesk(browser, {viewport = {width:1280, height:900}, language}
       return reply({inventory:{items:3, types:{post:2, page:1}, statuses:{publish:2, draft:1}, locales:{en:2, uk:1}, shortcodes:{gallery:2},
         unsupported:{source_password_protection:1, comments:0}, discussion:{comments:4, items_with_comments:1}}});
     }
-    if (path === "/api/v1/import/wordpress/apply") {
+    if (path === "/api/v1/import/jobs" && method === "GET") return reply({items:state.jobs, attachments:true, max_uploads_bytes:4 * 1024 ** 3});
+    if (path === "/api/v1/import/jobs" && method === "POST") {
       if (state.busyOnce) {
         state.busyOnce = false;
-        return reply({type:"urn:pressprout:problem:import-busy", status:409, title:"Another import is running on this server."}, 409);
+        return reply({type:"urn:pressprout:problem:mapping", status:422, title:"The mapping file is not valid."}, 422);
       }
+      const job = {job_id:id(81), state:"queued", phase:"waiting", actor:"operator", publish:true, path_templates:true, has_uploads:true,
+        source_name:"commons.xml", items_total:0, items_done:0, attempts:0, created_at:"2026-11-28T09:00:00Z", updated_at:"2026-11-28T09:00:00Z"};
+      state.jobs = [job, ...state.jobs];
+      return reply(job, 202);
+    }
+    const jobPath = path.match(/^\/api\/v1\/import\/jobs\/([^/]+)(?:\/(stop|resume|discard))?$/);
+    if (jobPath) {
+      const job = state.jobs.find(candidate => candidate.job_id === jobPath[1]);
+      if (jobPath[2] === "discard") { job.state = "discarded"; return reply(job); }
+      if (jobPath[2]) return reply(job);
+      if (job.job_id === id(81)) {
+        state.jobPolls++;
+        if (state.jobPolls === 1) Object.assign(job, {state:"running", phase:"importing", items_total:3, items_done:1});
+        else Object.assign(job, {state:"completed", items_done:3, problem:"The import finished, and some items need you to reconcile them; the report lists them."});
+        if (job.state === "completed") return reply({...job, report:{source_key:"commons", outcomes:{created:2, conflict:1}, published:0, omitted_details:0, complete:true,
+          details:[{external_id:9, outcome:"conflict", reason:"target was edited or the identity mapping changed since the previous import", result:{content_id:id(9)}},
+            {external_id:7, outcome:"created", result:{content_id:id(7), action:"created"}}]}});
+      }
+      return reply(job);
+    }
+    if (path === "/api/v1/import/wordpress/apply") {
       const lines = [{type:"progress", items:0}, {type:"progress", items:2},
         {type:"report", items:3, unreconciled:true, report:{source_key:"commons", outcomes:{created:2, conflict:1}, published:0, omitted_details:0, complete:true,
           details:[{external_id:9, outcome:"conflict", reason:"target was edited or the identity mapping changed since the previous import", result:{content_id:id(9)}},
@@ -106,7 +131,7 @@ async function openDesk(browser, {viewport = {width:1280, height:900}, language}
 const overflows = page => page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
 const file = (name, content) => ({name, mimeType:name.endsWith(".xml") ? "text/xml" : "application/json", buffer:Buffer.from(content)});
 
-test("Import checks a WordPress export, imports it with progress and lists what needs review", {timeout:90_000}, async () => {
+test("Import checks a WordPress export, runs it as a background job with attachments and lists what needs review", {timeout:90_000}, async () => {
   const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
   try {
     const {page, calls} = await openDesk(browser);
@@ -130,16 +155,26 @@ test("Import checks a WordPress export, imports it with progress and lists what 
     assert.doesNotMatch(inventory.body, /name="publish"/);
     assert.equal(await page.getByRole("list", {name:"Import steps"}).locator('[aria-current="step"]').textContent(), "2Map and import");
     assert.equal(await run.isDisabled(), true, "importing needs the mapping");
+    const history = page.getByRole("table", {name:"Recent imports"});
+    await history.getByText("old.xml", {exact:true}).waitFor();
+    await history.getByText("Failed", {exact:true}).waitFor();
     await page.getByLabel("Mapping file", {exact:true}).setInputFiles(file("mapping.json", '{"source_key":"commons","types":{}}'));
+    await page.getByLabel("Uploads folder (ZIP, optional)", {exact:true}).setInputFiles({name:"uploads.zip", mimeType:"application/zip", buffer:Buffer.from("PK\u0005\u0006" + "\u0000".repeat(18))});
     await page.getByLabel("Publish eligible articles on this site", {exact:false}).check();
+    await page.getByLabel("Publish articles without an approved path at their type's permalink", {exact:false}).check();
     await run.click();
-    await page.getByRole("alert").filter({hasText:"Another import is running on this server. Try again when it finishes."}).waitFor();
+    await page.getByRole("alert").filter({hasText:"The import could not start."}).waitFor();
     await run.click();
+    await page.getByText("Importing… 1 of 3 items", {exact:true}).waitFor();
+    await page.getByText("The import runs on the server. You can leave this screen", {exact:false}).waitFor();
     const result = page.getByRole("region", {name:"3. Review the result"});
     await result.getByRole("alert").filter({hasText:"Import finished. 1 items need review."}).waitFor();
-    const applied = calls.filter(call => call.path === "/api/v1/import/wordpress/apply").at(-1);
-    assert.match(applied.body, /name="mapping"; filename="mapping.json"/);
-    assert.match(applied.body, /name="publish"\r\n\r\ntrue/);
+    const started = calls.filter(call => call.path === "/api/v1/import/jobs" && call.method === "POST").at(-1);
+    assert.match(started.body, /name="mapping"; filename="mapping.json"/);
+    assert.match(started.body, /name="uploads"; filename="uploads.zip"/);
+    assert.match(started.body, /name="publish"\r\n\r\ntrue/);
+    assert.match(started.body, /name="path_templates"\r\n\r\ntrue/);
+    assert.equal(calls.filter(call => call.path === "/api/v1/import/wordpress/apply").length, 0);
     const review = result.getByRole("table", {name:"Items to review"});
     await review.getByText("target was edited", {exact:false}).waitFor();
     assert.equal(await review.getByRole("link", {name:"Open draft"}).getAttribute("href"), `/admin/articles/${id(9)}`);
@@ -148,6 +183,10 @@ test("Import checks a WordPress export, imports it with progress and lists what 
     const download = page.waitForEvent("download");
     await result.getByRole("button", {name:"Download the report (JSON)", exact:true}).click();
     assert.equal((await download).suggestedFilename(), "pressprout-import-commons.json");
+    await history.getByText("commons.xml", {exact:true}).waitFor();
+    await history.getByRole("button", {name:"Discard", exact:true}).click();
+    await page.waitForFunction(() => !document.querySelector('[aria-label="Recent imports"]')?.textContent?.includes("Failed"));
+    assert.ok(calls.some(call => call.method === "POST" && call.path === `/api/v1/import/jobs/${id(80)}/discard`));
     await auditExpandedLayout(page, "Import inventory and result");
     await page.setViewportSize({width:390, height:844});
     assert.equal(await overflows(page), false, "the import fits a phone");
@@ -163,11 +202,16 @@ test("Export, Backups and the 404 report link to what the site already offers", 
     const {page, state, calls} = await openDesk(browser);
     await page.goto(origin + "/admin/tools/export");
     await page.getByRole("heading", {name:"Export", exact:true}).waitFor();
-    await page.getByRole("combobox", {name:"Content type"}).selectOption({label:"Post"});
+    await page.getByRole("combobox", {name:"Content type", exact:true}).selectOption({label:"Post"});
     assert.equal(await page.getByRole("link", {name:"Download type"}).getAttribute("href"), `/api/v1/types/${id(90)}/export`);
     assert.equal(await page.getByRole("link", {name:"Download CSV"}).getAttribute("href"), "/api/v1/reports/not-found.csv");
     assert.equal(await page.getByRole("link", {name:"Download account data"}).getAttribute("href"), "/api/v1/session/export");
     assert.equal(await page.getByRole("link", {name:"Open content packages"}).getAttribute("href"), "/admin/packages");
+    const wxr = page.getByRole("link", {name:"Download WXR"});
+    assert.equal(await wxr.getAttribute("href"), "/api/v1/export/wordpress?status=all");
+    await page.getByRole("combobox", {name:"Which articles"}).selectOption({label:"Published only"});
+    await page.getByRole("combobox", {name:"Content types to export"}).selectOption({label:"Book"});
+    assert.equal(await wxr.getAttribute("href"), "/api/v1/export/wordpress?status=publish&types=book");
 
     await openMenuEntry(page, "Backups");
     await page.getByRole("heading", {name:"Backups", exact:true}).waitFor();

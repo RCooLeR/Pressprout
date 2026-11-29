@@ -13,6 +13,8 @@ export interface MenuEntry {
   new_tab?: boolean;
   rel?: string;
   title?: string;
+  /** CSS class names separated by single spaces; the theme's .Navigation items expose them as .Class. */
+  class?: string;
   children?: MenuEntry[];
 }
 
