@@ -3,6 +3,10 @@
     "subject": "Aplikacja uwierzytelniająca w Pressprout została wyłączona",
     "body": "Administrator witryny wyłączył aplikację uwierzytelniającą dla Twojego konta {{username}} w Pressprout i zakończył wszystkie jego sesje. Zaloguj się hasłem, a następnie ponownie skonfiguruj aplikację w swoim profilu.\n\nJeśli ta zmiana nie pochodzi od Ciebie, skontaktuj się z administratorem witryny."
   },
+  "account.new_device_sign_in": {
+    "subject": "Nowe logowanie do konta w Pressprout",
+    "body": "Na Twoje konto {{username}} w Pressprout zalogowano się z przeglądarki, która nie była wcześniej używana.\n\nCzas: {{signed_in_at}}\nAdres: {{ip_address}}\nPrzeglądarka: {{browser}}\n\nJeśli to Ty, nic nie musisz robić. Jeśli nie, od razu zmień hasło, zakończ pozostałe sesje w swoim profilu i powiadom administratora witryny."
+  },
   "account.password_changed": {
     "subject": "Hasło do Pressprout zostało zmienione",
     "body": "Hasło do Twojego konta w Pressprout zostało zmienione. Wszystkie wcześniejsze sesje zostały zakończone. Jeśli ta zmiana nie pochodzi od Ciebie, skontaktuj się z administratorem witryny."
@@ -11,13 +15,37 @@
     "subject": "Ustaw nowe hasło do Pressprout",
     "body": "Otrzymaliśmy prośbę o zmianę hasła do Twojego konta w Pressprout. Otwórz ten link w ciągu 30 minut, aby ustawić nowe hasło.\n\n{{reset_link}}\n\nJeśli ta prośba nie pochodzi od Ciebie, możesz zignorować tę wiadomość."
   },
+  "account.recovery_email_changed": {
+    "subject": "Adres odzyskiwania konta w Pressprout został zmieniony",
+    "body": "Ten adres nie służy już do odzyskiwania konta {{username}} w Pressprout: adres odzyskiwania został zmieniony lub usunięty. Linki do zmiany hasła nie będą tu już wysyłane.\n\nJeśli ta zmiana nie pochodzi od Ciebie, skontaktuj się z administratorem witryny."
+  },
   "account.recovery_email_confirm": {
     "subject": "Potwierdź adres odzyskiwania konta w Pressprout",
     "body": "Ktoś chce używać tego adresu do odzyskiwania konta w Pressprout. Otwórz ten link w ciągu {{expires_hours}} godz., aby go potwierdzić.\n\n{{confirm_link}}\n\nJeśli ta prośba nie pochodzi od Ciebie, możesz zignorować tę wiadomość. Adres nie zostanie użyty."
+  },
+  "content.published": {
+    "subject": "Opublikowano: {{title}}",
+    "body": "{{publisher}} opublikował(a) Twój artykuł „{{title}}” ({{locale}}) pod adresem {{path}}.\n\nOtwórz go w panelu:\n{{article_link}}"
   },
   "mail.test": {
     "prefix": "[Test]",
     "subject": "Wiadomość testowa Pressprout",
     "body": "Ta wiadomość testowa została wysłana z panelu redakcyjnego, aby sprawdzić dostarczanie poczty. Nie musisz nic robić."
+  },
+  "review.requested": {
+    "subject": "Prośba o recenzję: {{title}}",
+    "body": "{{requester}} prosi o recenzję „{{title}}” ({{locale}}).\n\nOtwórz szkic w panelu:\n{{review_link}}"
+  },
+  "site.authenticator_reset": {
+    "subject": "Wyłączono aplikację uwierzytelniającą konta {{username}}",
+    "body": "{{actor}} wyłączył(a) aplikację uwierzytelniającą konta {{username}} i zakończył(a) wszystkie jego sesje."
+  },
+  "site.role_changed": {
+    "subject": "Zmieniono rolę konta {{username}}",
+    "body": "{{actor}} zmienił(a) rolę konta {{username}} z {{previous_role}} na {{role}}. Sesje konta zostały zakończone."
+  },
+  "site.user_created": {
+    "subject": "Nowe konto w Pressprout: {{username}}",
+    "body": "{{actor}} dodał(a) konto {{username}} z rolą {{role}}."
   }
 }
