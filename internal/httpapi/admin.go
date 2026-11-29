@@ -59,6 +59,7 @@ type API struct {
 	moduleActionRequests atomic.Uint64
 	notFoundMonitor      bool
 	notFoundExport       atomic.Bool
+	analyticsExport      atomic.Bool
 	downloadLogExport    atomic.Bool
 	importRunning        atomic.Bool
 	backupDir            string
@@ -377,6 +378,7 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.mux.HandleFunc("PUT /api/v1/downloads/packages/{id}/terms", api.auth(api.downloadTerms))
 	api.mux.HandleFunc("GET /api/v1/reports/not-found", api.auth(api.notFoundReport))
 	api.mux.HandleFunc("GET /api/v1/reports/not-found.csv", api.auth(api.notFoundReportCSV))
+	api.registerAnalytics()
 	api.mux.HandleFunc("GET /api/v1/redirects", api.auth(api.siteRedirects))
 	api.mux.HandleFunc("GET /api/v1/redirects/patterns", api.auth(api.patternRedirects))
 	api.mux.HandleFunc("PUT /api/v1/redirects/patterns", api.auth(api.patternRedirects))
@@ -602,7 +604,7 @@ func (a *API) writeSession(w http.ResponseWriter, r *http.Request, p access.Prin
 		"can_edit": p.Allows(access.Edit, p.Locale, p.ContentID), "can_publish": p.Allows(access.Publish, p.Locale, p.ContentID),
 		"can_preview":             a.preview != nil && p.Allows(access.Preview, p.Locale, p.ContentID),
 		"can_moderate_discussion": p.Allows(access.ModerateDiscussion, p.Locale, p.ContentID), "can_review_forms": canReviewForms(p),
-		"aegrail_gate": operator && a.securityAdmin != nil, "can_operate": operator, "can_manage_writing_guides": operator, "ai_writing_guides": operator || a.canUseAssistant(p)}
+		"aegrail_gate": operator && a.securityAdmin != nil, "can_operate": operator, "can_view_analytics": canViewAnalytics(p), "can_manage_writing_guides": operator, "ai_writing_guides": operator || a.canUseAssistant(p)}
 	if p.ContentID != uuid.Nil {
 		info["content_id"] = p.ContentID
 	}

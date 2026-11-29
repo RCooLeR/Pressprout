@@ -1,0 +1,25 @@
+package httpserver
+
+import (
+	"net/http"
+
+	"pressprout/internal/diagnostics"
+	"pressprout/internal/quality"
+)
+
+// writeArticle writes an article page (200 or 304) and counts the view for the
+// site's statistics. Desk diagnostics and the link checker are not counted;
+// the recorder drops bots, prefetches and Do Not Track or GPC requests.
+func (h *publicHandler) writeArticle(w http.ResponseWriter, r *http.Request, value representation, anonymous bool) {
+	writePage(w, r, value, anonymous)
+	if h.analytics != nil && !diagnostics.IsDebug(r.Context()) && !quality.IsLinkProbe(r.Context()) {
+		h.analytics.View(r, h.siteID, h.hostID, h.origin.Hostname(), value.contentID, value.language)
+	}
+}
+
+// countSearch counts a first-page site search for the site's statistics.
+func (h *publicHandler) countSearch(r *http.Request, locale, text string, empty bool) {
+	if h.analytics != nil && !diagnostics.IsDebug(r.Context()) && !quality.IsLinkProbe(r.Context()) {
+		h.analytics.Search(r, h.siteID, h.hostID, locale, text, empty)
+	}
+}

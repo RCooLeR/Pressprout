@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/urfave/cli/v3"
 
+	"pressprout/internal/analytics"
 	"pressprout/internal/diagnostics"
 	"pressprout/internal/httpserver"
 	"pressprout/internal/storage"
@@ -142,6 +143,8 @@ func serveCommand(output io.Writer) *cli.Command {
 			if c.Bool("not-found-monitor") {
 				recorder = httpserver.NewNotFoundRecorder(store)
 			}
+			// Site statistics follow the desk setting (Analytics › Analytics settings), on by default.
+			statistics := analytics.NewRecorder(store)
 			images, err := configuredImageGeneration(c, store, siteID)
 			if err != nil {
 				return err
@@ -170,7 +173,7 @@ func serveCommand(output io.Writer) *cli.Command {
 				contentFallbackLocale: c.String("content-fallback-locale"),
 				newsPublicationName:   c.String("news-publication-name"), patternRedirects: c.Bool("pattern-redirects"),
 				preview: c.String("preview-origin"), themeDir: c.String("theme-dir"), themesDir: c.String("themes-dir"), privateFiles: c.String("private-files-dir"),
-				downloadMirror: mirror, cacheEpoch: cacheTag, traceEvery: c.Uint64("trace-every"), traceCapacity: capacity, traceRetention: retention, notFoundRecorder: recorder, backupDir: c.String("backup-dir"),
+				downloadMirror: mirror, cacheEpoch: cacheTag, traceEvery: c.Uint64("trace-every"), traceCapacity: capacity, traceRetention: retention, notFoundRecorder: recorder, analytics: statistics, backupDir: c.String("backup-dir"),
 				wordpressCommentFeeds: c.Bool("wordpress-comment-feeds"), aiModel: c.String("ai-text-model"),
 				wordpressFeedSource: c.String("wordpress-feed-source"), wordpressFeedBase: c.String("wordpress-feed-base"),
 				wordpressEventFeedSource: c.String("wordpress-event-feed-source"), wordpressEventFeedBase: c.String("wordpress-event-feed-base"),
@@ -202,18 +205,23 @@ func serveCommand(output io.Writer) *cli.Command {
 				go func() { defer close(done); images.Run(work) }()
 				defer func() { stop(); <-done }()
 			}
-			if recorder == nil {
-				return runServers(ctx, pub, public, ops, operationsHandler(ready))
-			}
-			// Requests draining after a shutdown signal can still return a 404.
-			// Keep the recorder alive until the HTTP servers finish, and the store
-			// open until the final batch has reached the database.
+			// Requests draining after a shutdown signal can still return a page or
+			// a 404. Keep the recorders alive until the HTTP servers finish, and the
+			// store open until their final batches have reached the database.
 			recording, stopRecording := context.WithCancel(context.WithoutCancel(ctx))
-			flushed := make(chan error, 1)
-			go func() { flushed <- recorder.Run(recording) }()
+			flushed := make(chan error, 2)
+			running := 1
+			go func() { flushed <- statistics.Run(recording) }()
+			if recorder != nil {
+				running++
+				go func() { flushed <- recorder.Run(recording) }()
+			}
 			serveErr := runServers(ctx, pub, public, ops, operationsHandler(ready))
 			stopRecording()
-			return errors.Join(serveErr, <-flushed)
+			for range running {
+				serveErr = errors.Join(serveErr, <-flushed)
+			}
+			return serveErr
 		},
 	}
 }

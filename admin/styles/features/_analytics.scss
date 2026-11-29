@@ -1,0 +1,207 @@
+// Analytics: the overview, the article, referrer, search and 404 reports, one article's
+// statistics and the collection setting. Colours come from the palette, so light and dark follow
+// the desk theme.
+
+.ps-admin {
+  .ps-analytics {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-width: 0;
+  }
+
+  .ps-an-lead,
+  .ps-an-period,
+  .ps-an-note,
+  .ps-an-range-note,
+  .ps-an-empty {
+    margin: 0;
+    color: var(--ps-muted);
+    font-size: .875rem;
+  }
+  .ps-an-lead { max-width: 60rem; }
+  .ps-an-period { color: var(--ps-ink); }
+  .ps-an-error { flex-basis: 100%; margin: 0; color: var(--ps-danger); font-size: .875rem; }
+  .ps-an-crumbs { margin: .75rem 0 -.5rem; font-size: .875rem; }
+  .ps-an-number { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ps-an-more { margin: .5rem 0 0; font-size: .875rem; }
+  .ps-an-notes { margin: 0; padding-inline-start: 1.25rem; color: var(--ps-muted); font-size: .875rem; }
+  .ps-an-lang {
+    display: inline-block;
+    margin-inline-start: .35rem;
+    padding: 0 .4rem;
+    border-radius: 999px;
+    background: var(--ps-soft);
+    color: var(--ps-green-strong);
+    font-size: .75rem;
+    font-weight: 650;
+    vertical-align: .05em;
+  }
+  td > .ps-an-lang:first-child { margin-inline-start: 0; }
+  .ps-an-chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 1.25rem;
+    padding: 0 .5rem;
+    border: 1px dashed var(--ps-control);
+    border-radius: 999px;
+    color: var(--ps-muted);
+    font-size: .75rem;
+    font-weight: 600;
+    white-space: nowrap;
+    &.is-deleted { border-style: solid; border-color: var(--ps-danger-border); color: var(--ps-danger); }
+  }
+  .ps-an-path { overflow-wrap: anywhere; }
+  .ps-an-host, .ps-an-term { overflow-wrap: anywhere; }
+  .ps-an-row-note { display: block; color: var(--ps-muted); font-size: .8125rem; }
+
+  // The date range: a toolbar that wraps on narrow screens.
+  .ps-an-range {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: .5rem .75rem;
+    padding: .75rem .9rem;
+    border: 1px solid var(--ps-border);
+    border-radius: .4rem;
+    background: var(--ps-paper);
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: .2rem;
+      color: var(--ps-muted);
+      font-size: .8125rem;
+      font-weight: 560;
+    }
+    select, input { min-width: 9.5rem; }
+    > button { align-self: flex-end; }
+    .ps-an-range-note { align-self: center; margin-inline-start: auto; font-size: .8125rem; }
+  }
+
+  // Totals with the change against the period before.
+  .ps-an-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr)); gap: .75rem; }
+  .ps-an-tile {
+    padding: .75rem .9rem;
+    border: 1px solid var(--ps-border);
+    border-radius: .4rem;
+    background: var(--ps-paper);
+  }
+  .ps-an-tile-label { margin: 0; color: var(--ps-muted); font-size: .8125rem; font-weight: 560; }
+  .ps-an-tile-value { margin: .1rem 0 0; font-size: 1.6rem; font-weight: 650; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+  .ps-an-tile-detail { margin: 0; color: var(--ps-muted); font-size: .8125rem; }
+
+  .ps-an-box { margin: 0; min-width: 0; }
+  .ps-an-columns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+    gap: 1rem;
+    align-items: start;
+    &.is-wide-first { grid-template-columns: minmax(0, 2fr) minmax(min(100%, 16rem), 1fr); }
+  }
+  @media (max-width: 880px) {
+    .ps-an-columns.is-wide-first { grid-template-columns: minmax(0, 1fr); }
+  }
+
+  // Compact report tables inside postboxes.
+  .ps-an-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .875rem;
+    th {
+      padding: .4rem .5rem;
+      border-bottom: 1px solid var(--ps-border);
+      color: var(--ps-muted);
+      font-size: .8125rem;
+      font-weight: 600;
+      text-align: start;
+    }
+    td { padding: .45rem .5rem; border-top: 1px solid var(--ps-border); vertical-align: top; overflow-wrap: anywhere; }
+    tbody tr:first-child td { border-top: 0; }
+    th.ps-an-number { text-align: end; }
+  }
+
+  // Daily bars: stacked series in palette colours that keep 3:1 against the box in both themes.
+  .ps-an-chart { margin: 0; }
+  .ps-an-chart-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .5rem 1rem; margin-bottom: .5rem; }
+  .ps-an-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem .9rem;
+    margin: 0 auto 0 0;
+    padding: 0;
+    list-style: none;
+    color: var(--ps-muted);
+    font-size: .8125rem;
+    li { display: inline-flex; align-items: center; gap: .35rem; }
+  }
+  .ps-an-swatch { display: inline-block; width: .7rem; height: .7rem; border-radius: 2px; }
+  .ps-an-plot {
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    block-size: 11rem;
+    padding: 0 1px;
+    border-bottom: 1px solid var(--ps-border);
+  }
+  .ps-an-column {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column-reverse;
+    min-inline-size: 1px;
+    block-size: 100%;
+    justify-content: flex-start;
+  }
+  .ps-an-bar { display: block; flex: none; min-block-size: 1px; }
+  .ps-an-column > .ps-an-bar:last-child { border-radius: 2px 2px 0 0; }
+  :is(.ps-an-bar, .ps-an-swatch) {
+    &.is-primary { background: var(--ps-green); }
+    &.is-secondary { background: var(--ps-focus); }
+    &.is-tertiary { background: var(--ps-scheduled-ink); }
+    &.is-quaternary { background: var(--ps-draft-ink); }
+  }
+  .ps-an-axis { display: flex; justify-content: space-between; gap: .5rem; margin-top: .25rem; color: var(--ps-muted); font-size: .75rem; }
+  .ps-an-chart-table {
+    margin-top: .75rem;
+    max-block-size: 22rem;
+    overflow: auto;
+    table { width: 100%; font-size: .875rem; }
+    caption { caption-side: top; color: var(--ps-muted); font-size: .8125rem; text-align: start; }
+    th, td { padding: .3rem .5rem; border-top: 1px solid var(--ps-border); }
+    thead th { position: sticky; top: 0; background: var(--ps-rail); }
+  }
+
+  // Referrer shares: a thin bar behind the percentage.
+  .ps-an-share-cell { min-width: 9rem; }
+  .ps-an-share {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .ps-an-share-track {
+    display: block;
+    flex: 0 0 6rem;
+    block-size: .5rem;
+    border-radius: 999px;
+    background: var(--ps-soft);
+    overflow: hidden;
+  }
+  .ps-an-share-bar { display: block; block-size: 100%; min-inline-size: 2px; background: var(--ps-green); }
+
+  .ps-an-facts {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: .35rem 1rem;
+    margin: 0;
+    font-size: .9rem;
+    dt { color: var(--ps-muted); }
+    dd { margin: 0; font-variant-numeric: tabular-nums; }
+  }
+
+  .ps-analytics-settings {
+    .ps-an-switch { display: inline-flex; align-items: center; gap: .5rem; font-weight: 560; }
+    .ps-an-facts-list { margin: 0; padding-inline-start: 1.1rem; color: var(--ps-ink); }
+    .ps-an-facts-list li + li { margin-top: .2rem; }
+  }
+}
