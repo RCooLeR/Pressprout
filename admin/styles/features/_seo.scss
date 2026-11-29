@@ -157,6 +157,73 @@
     input { inline-size: 100%; }
   }
   .ps-seo-key { display: block; color: var(--ps-muted); font-size: .75rem; font-weight: 400; overflow-wrap: anywhere; }
+
+  // Robots directives and schema type of a content type (Titles & Meta).
+  .ps-seo-robots {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem .85rem;
+    margin: 0 0 .45rem;
+    padding: 0;
+    border: 0;
+    min-inline-size: 0;
+  }
+  .ps-seo-check {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    margin: 0;
+    font-weight: 400;
+    white-space: nowrap;
+    input { flex: 0 0 auto; inline-size: 1em; block-size: 1em; margin: 0; }
+  }
+  .ps-seo-schema-label { display: block; margin: .35rem 0 .2rem; color: var(--ps-muted); font-size: .8125rem; font-weight: 600; }
+  .ps-seo-table .ps-seo-schema { inline-size: 100%; max-inline-size: 18rem; }
+
+  // The {sep} choices: common separators as radio buttons, then a custom one.
+  .ps-seo-separators {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .4rem;
+  }
+  .ps-seo-separator {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    min-block-size: 2.25rem;
+    margin: 0;
+    padding: .2rem .6rem;
+    border: 1px solid var(--ps-border);
+    border-radius: 6px;
+    background: var(--ps-paper);
+    font-weight: 600;
+    cursor: pointer;
+    input[type="radio"] { margin: 0; }
+    &:has(input:checked) { border-color: var(--ps-green); background: var(--ps-soft); }
+    &.is-custom { font-weight: 400; input { inline-size: 5rem; min-block-size: 0; } }
+  }
+
+  // robots.txt: the rules and the file crawlers receive.
+  .ps-seo-robots-text { font-family: var(--bs-font-monospace, ui-monospace, monospace); font-size: .875rem; }
+  .ps-seo-robots-preview {
+    max-inline-size: 48rem;
+    margin-top: 1rem;
+    h2 { margin: 0 0 .4rem; font-size: .95rem; }
+    pre {
+      margin: 0;
+      padding: .75rem .9rem;
+      overflow-x: auto;
+      border: 1px solid var(--ps-border);
+      border-radius: 6px;
+      background: var(--ps-rail);
+      color: var(--ps-ink);
+      font-size: .8125rem;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    p { margin: .5rem 0 0; }
+  }
   // The column headers name the inputs on wide screens; the labels show when the rows stack.
   .ps-seo-cell-label {
     position: absolute;

@@ -59,6 +59,7 @@ export function useCapabilityLabel() {
       case "content.publish": return t("Publish");
       case "discussion.moderate": return t("Moderate discussion");
       case "forms.review": return t("Review form entries");
+      case "site.design_themes": return t("Design themes");
       case "site.manage_themes": return t("Manage themes");
       case "site.operate": return t("Manage users and settings");
       default: return capability;

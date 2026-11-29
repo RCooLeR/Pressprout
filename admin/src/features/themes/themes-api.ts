@@ -13,6 +13,11 @@ export interface TemplateSource {name: string; package: string}
 
 export interface ThemeLocation {location: string; label?: string; templates: string[]}
 
+export type ThemeTokenType = "color" | "length" | "font" | "choice";
+
+/** A design token: a typed value the theme reads as the CSS custom property --theme-<key>. */
+export interface ThemeToken {key: string; type: ThemeTokenType; label: string; value: string; options?: string[]}
+
 export interface ThemeDetails extends ThemeRelease {
   name?: string;
   description?: string;
@@ -21,6 +26,10 @@ export interface ThemeDetails extends ThemeRelease {
   theme_api: string;
   default_locale: string;
   visual: boolean;
+  /** A site's generated child that only changes token values of parents[0]. */
+  customized: boolean;
+  /** The merged design tokens, in key order. */
+  tokens: ThemeToken[];
   /** Inherited releases, nearest first. */
   parents: (ThemeRelease & {name?: string})[];
   templates: TemplateSource[];
@@ -74,6 +83,12 @@ export function loadSelection(signal: AbortSignal) {
 
 export function activateRelease(release: ThemeRelease, generation: JSONInteger, signal: AbortSignal) {
   return api<ThemeSelection>(selectionPath, "PUT", {id: release.id, version: release.version, digest: release.digest}, generation, signal);
+}
+
+/** Saves token values as a generated child of base; the same values give the same release. */
+export function saveCustomization(base: ThemeRelease, values: Record<string, string>, signal: AbortSignal) {
+  return api<{release: ThemeRelease}>("/themes/customizations", "POST",
+    {base: {id: base.id, version: base.version, digest: base.digest}, values}, undefined, signal);
 }
 
 export function rollBack(generation: JSONInteger, signal: AbortSignal) {

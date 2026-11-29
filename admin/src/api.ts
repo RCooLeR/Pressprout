@@ -87,6 +87,8 @@ export interface Session {
   can_list_theme_releases?: boolean;
   can_preview?: boolean;
   can_manage_themes?: boolean;
+  /** May save design token customizations and visual designs for preview, without activating them. */
+  can_design_themes?: boolean;
   can_manage_network?: boolean;
   site_id?: string; user_id?: string;
   aegrail_gate?: boolean; can_edit: boolean; can_publish: boolean; can_operate: boolean; can_moderate_discussion: boolean;

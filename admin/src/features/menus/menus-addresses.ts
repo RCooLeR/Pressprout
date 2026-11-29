@@ -2,6 +2,12 @@ import type {MenuSummary} from "./menus-api";
 
 // Addresses and labels the menus screens share.
 
+/** The name operators see for a theme location: the theme's label, the desk's own name for the
+ * built-in primary location, or undefined to show the key alone. */
+export function locationLabel(location: {location: string; label?: string}, primary: string): string | undefined {
+  return location.label || (location.location === "primary" ? primary : undefined);
+}
+
 /** /admin/menus edits one menu of the language in ?locale=. */
 export const menusPath = "menus";
 /** /admin/menus/locations chooses the menu each theme location shows. */

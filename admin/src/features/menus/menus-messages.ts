@@ -149,6 +149,7 @@ export const menusMessages = defineMessages({
   "No menu in this language has the key “{key}”, so this location shows no menu.": "Жодне меню цією мовою не має ключа «{key}», тому тут меню не показано.",
   "Kept from an earlier theme. Clear it, or keep it for a theme that shows this location.": "Збережено з попередньої теми. Очистьте або залиште для теми, що показує це розташування.",
   "Save changes": "Зберегти зміни",
+  "Primary menu": "Головне меню",
 } as const, {pl: {
   "Menus": "Menu",
   "Menu screens": "Sekcje menu",
@@ -297,4 +298,5 @@ export const menusMessages = defineMessages({
   "No menu in this language has the key “{key}”, so this location shows no menu.": "Żadne menu w tym języku nie ma klucza „{key}”, więc to położenie nie pokazuje menu.",
   "Kept from an earlier theme. Clear it, or keep it for a theme that shows this location.": "Zachowane z poprzedniego motywu. Wyczyść je albo zostaw dla motywu, który pokazuje to położenie.",
   "Save changes": "Zapisz zmiany",
+  "Primary menu": "Menu główne",
 }});

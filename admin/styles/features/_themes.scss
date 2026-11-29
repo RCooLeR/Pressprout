@@ -586,6 +586,103 @@ $themes-phone: 760px;
     .ps-theme-live-preview { flex: 1 1 100%; margin-top: .25rem; }
   }
 
+  // Customize: one field per design token and an in-desk sample styled with the values.
+  .ps-token-field {
+    display: flex;
+    flex-direction: column;
+    gap: .3rem;
+    padding-inline-start: .55rem;
+    border-inline-start: .2rem solid transparent;
+    font-size: .875rem;
+    > label, > .ps-token-label { margin: 0; font-weight: 560; }
+    &.is-changed { border-inline-start-color: var(--ps-green); }
+    code { font-size: .8rem; }
+  }
+
+  .ps-token-control {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+    input, select { margin: 0; }
+    input[type="text"] { flex: 1 1 10rem; min-width: 0; }
+    input[aria-invalid="true"] { border-color: var(--ps-danger); }
+    input[type="color"] {
+      width: 2.75rem;
+      height: 2.75rem;
+      min-height: 0;
+      padding: .2rem;
+      border: 1px solid var(--ps-control);
+      border-radius: .3rem;
+      background: var(--ps-paper);
+    }
+  }
+
+  .ps-token-reset {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ps-green-strong);
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: .15em;
+    cursor: pointer;
+    &:hover, &:focus-visible { color: var(--ps-ink); }
+  }
+
+  .ps-customize-sample {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: clamp(.85rem, 3vw, 1.6rem);
+    border-radius: .3rem;
+    background: var(--ps-paper);
+    color: var(--ps-ink);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 14%);
+    overflow-wrap: anywhere;
+  }
+
+  .ps-customize-sample-page {
+    width: 100%;
+    max-width: 40rem;
+    margin-inline: auto;
+    h4 {
+      margin: .6rem 0 .3rem;
+      padding-top: .45rem;
+      border-top: .2rem solid;
+      font-size: 1.35rem;
+    }
+    p { margin: .4rem 0; }
+    blockquote { margin: .6rem 0 0; padding-inline-start: .8rem; border-inline-start: .2rem solid; }
+  }
+
+  .ps-customize-sample-nav { font-size: .9rem; }
+  .ps-customize-sample-meta { font-size: .85rem; opacity: .9; }
+  .ps-customize-sample-link { text-decoration: underline; text-underline-offset: .15em; }
+
+  .ps-customize-swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .4rem .9rem;
+    margin: 0;
+    padding: .6rem 0 0;
+    border-top: 1px solid color-mix(in srgb, currentcolor 25%, transparent);
+    list-style: none;
+    font-size: .8rem;
+    li { display: inline-flex; align-items: center; gap: .35rem; }
+  }
+
+  .ps-customize-swatch {
+    display: inline-block;
+    width: 1rem;
+    height: 1rem;
+    border: 1px solid rgb(0 0 0 / 25%);
+    border-radius: 50%;
+    vertical-align: middle;
+  }
+
+  .ps-theme-tokens td:last-child { white-space: nowrap; .ps-customize-swatch { margin-inline-end: .35rem; } }
+
   @media (max-width: $themes-phone) {
     .ps-theme-search { margin: .25rem 0 0; flex: 1 1 100%; input { width: 100%; } }
     .ps-theme-grid { grid-template-columns: minmax(0, 1fr); }
