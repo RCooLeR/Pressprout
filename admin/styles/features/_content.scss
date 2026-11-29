@@ -20,7 +20,9 @@
   .ps-row-title-text { font-size: .95rem; font-weight: 620; overflow-wrap: anywhere; }
   .ps-row-title { color: var(--ps-green); text-decoration: none; }
   .ps-row-title:hover { text-decoration: underline; }
-  .ps-row-title[aria-current="true"]::before { content: "▸ "; color: var(--ps-muted); }
+  // A visual marker only: aria-current already names the open article, so the marker's
+  // alternative text is empty and it stays out of the link's accessible name.
+  .ps-row-title[aria-current="true"]::before { content: "▸ " / ""; color: var(--ps-muted); }
   .ps-row-state { color: var(--ps-muted); font-weight: 500; }
   .ps-row-note { display: block; color: var(--ps-muted); font-size: .78rem; }
   .ps-locale-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }

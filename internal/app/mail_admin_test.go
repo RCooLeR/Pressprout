@@ -12,6 +12,7 @@ import (
 
 	"pressprout/internal/access"
 	"pressprout/internal/httpapi"
+	"pressprout/internal/mail/templates"
 	"pressprout/internal/storage"
 )
 
@@ -27,10 +28,13 @@ func TestMailOperatorContract(t *testing.T) {
 	const sender, recipient = "private-sender@example.test", "private-recipient@example.test"
 	const subject, body = "Private subject", "Private retained mail body"
 	const key = "private-fixture-key"
+	// The notification key, template version and locale come from the
+	// notification catalog, not from the message, so the log shows them.
+	notice := storage.MailNotice{Action: templates.PasswordReset, Template: templates.PasswordReset + ".v1", Locale: "en"}
 	enqueue := func(siteID uuid.UUID, key string) uuid.UUID {
 		t.Helper()
 		out, err := store.EnqueueMail(ctx, storage.MailIntent{SiteID: siteID, Key: key, From: sender, To: recipient,
-			Subject: subject, Body: body, Locale: "en", Template: "private-template", Action: "private-action"})
+			Subject: subject, Body: body, Locale: notice.Locale, Template: notice.Template, Action: notice.Action})
 		check(err)
 		return out.ID
 	}
@@ -89,7 +93,7 @@ func TestMailOperatorContract(t *testing.T) {
 		if recorder.Code != want {
 			t.Fatalf("%s %s returned %d, want %d: %s", method, path, recorder.Code, want, recorder.Body)
 		}
-		for _, private := range []string{sender, recipient, subject, "Private retained mail body", key, "private-template", "private-action", foreign.String(),
+		for _, private := range []string{sender, recipient, subject, "Private retained mail body", key, foreign.String(),
 			`"sender"`, `"recipient"`, `"from"`, `"to"`, `"subject"`, `"body"`, `"message_body"`, `"key_digest"`, `"fingerprint"`, `"lease_token"`, `"idempotency_key"`} {
 			if strings.Contains(recorder.Body.String(), private) {
 				t.Fatal("mail response exposed private or cross-site data")
@@ -123,9 +127,9 @@ func TestMailOperatorContract(t *testing.T) {
 	post(foreignDetail, resend, operator, http.StatusNotFound)
 	request(http.MethodPost, detail+"/reconcile", resend, operator, publicOrigin.String(), http.StatusForbidden)
 
-	page := func(query string) storage.MailPage {
+	page := func(query string) storage.MailLogPage {
 		t.Helper()
-		var got storage.MailPage
+		var got storage.MailLogPage
 		check(json.Unmarshal(get(base+query, operator, http.StatusOK), &got))
 		return got
 	}
@@ -137,9 +141,12 @@ func TestMailOperatorContract(t *testing.T) {
 	if len(second.Items) != 1 || second.Next != "" || second.Items[0].ID == first.Items[0].ID {
 		t.Fatalf("expected a distinct last page: %+v", second)
 	}
-	for _, item := range []storage.MailStatus{first.Items[0], second.Items[0]} {
+	for _, item := range []storage.MailLogItem{first.Items[0], second.Items[0]} {
 		if item.ID != unknown && item.ID != queued {
 			t.Fatalf("unexpected mail on site page: %s", item.ID)
+		}
+		if item.MailNotice != notice {
+			t.Fatalf("mail log item does not name its notification: %+v", item.MailNotice)
 		}
 	}
 	filtered := page("?state=unknown")
@@ -151,6 +158,7 @@ func TestMailOperatorContract(t *testing.T) {
 	post(detail, `{"outcome":"resend","accept_duplicate":true}`, operator, http.StatusUnprocessableEntity)
 	var status struct {
 		storage.MailStatus
+		storage.MailNotice
 		History   []storage.MailAttempt `json:"history"`
 		Decisions []struct {
 			ID         uuid.UUID `json:"decision_id"`
@@ -161,7 +169,7 @@ func TestMailOperatorContract(t *testing.T) {
 		} `json:"decisions"`
 	}
 	check(json.Unmarshal(get(detail, operator, http.StatusOK), &status))
-	if status.ID != unknown || status.State != "unknown" || status.Attempts != 1 || len(status.History) != 1 ||
+	if status.ID != unknown || status.State != "unknown" || status.Attempts != 1 || status.MailNotice != notice || len(status.History) != 1 ||
 		status.History[0].ConnectionKey != "primary" || status.History[0].Outcome != "unknown" || status.History[0].Code != "smtp_ack_lost" ||
 		status.Decisions == nil || len(status.Decisions) != 0 {
 		t.Fatalf("unexpected mail detail: %+v", status)
