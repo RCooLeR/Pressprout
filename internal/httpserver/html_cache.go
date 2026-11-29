@@ -6,6 +6,8 @@ import (
 	"errors"
 	"sync"
 
+	"github.com/google/uuid"
+
 	"pressprout/internal/storage"
 )
 
@@ -18,6 +20,7 @@ type representation struct {
 	etag           string
 	template       string
 	templateSource string
+	contentID      uuid.UUID // the article, for the site's statistics
 }
 
 type cacheEntry struct {

@@ -1,0 +1,277 @@
+package httpapi
+
+import (
+	"encoding/csv"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+
+	"pressprout/internal/access"
+	"pressprout/internal/analytics"
+	"pressprout/internal/storage"
+)
+
+// TestAnalyticsHTTPContract covers the desk's Analytics endpoints end to end:
+// views and searches counted by the recorder, the reports, the CSV exports,
+// the collection setting and who may read them.
+func TestAnalyticsHTTPContract(t *testing.T) {
+	ctx, store := t.Context(), editorialAITestStore(t)
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	site, host, kind := uuid.New(), uuid.New(), uuid.New()
+	must(store.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: kind, Namespace: "desk", Key: "post", Label: "Posts"}))
+	identity := access.New(store)
+	login := func(name string, role access.Role, locale string) (uuid.UUID, string) {
+		t.Helper()
+		password := uuid.NewString()
+		id, err := identity.CreateUser(ctx, site, name, password, role, locale, uuid.Nil, role == access.Admin)
+		must(err)
+		session, err := identity.SignIn(ctx, site, name, password)
+		must(err)
+		return id, session.Token
+	}
+	actor, operator := login("stats-admin", access.Admin, "")
+	_, editor := login("stats-editor", access.Editor, "")
+	_, publisher := login("stats-publisher", access.Publisher, "")
+	_, scoped := login("stats-scoped", access.Editor, "en")
+	_, translator := login("stats-translator", access.Translator, "uk")
+	origin, _ := url.Parse("https://desk.example")
+	api, err := New(Config{SiteID: site, HostID: host, Store: store, AdminOrigin: origin, PublicOrigin: origin})
+	must(err)
+	request := editorialAIRequest(t, &api, origin)
+	decodeBody := func(reply *httptest.ResponseRecorder, value any) {
+		t.Helper()
+		must(json.Unmarshal(reply.Body.Bytes(), value))
+	}
+
+	published, err := store.CreateDraft(ctx, storage.CreateDraftInput{SiteID: site, TypeID: kind, OwnerID: actor, EditorID: actor,
+		Locale: "en", Slug: "seed-guide", Title: "Seed guide", Body: json.RawMessage(`[]`)})
+	must(err)
+	_, err = store.Publish(ctx, storage.PublishInput{PublicationChange: storage.PublicationChange{SiteID: site, ContentID: published.ContentID,
+		ActorID: actor, ExpectedVersion: published.Version}, HostID: host, Revision: published.Revision, Path: "/en/seed-guide", Visibility: "public"})
+	must(err)
+	draft, err := store.CreateDraft(ctx, storage.CreateDraftInput{SiteID: site, TypeID: kind, OwnerID: actor, EditorID: actor,
+		Locale: "uk", Slug: "chernetka", Title: "Чернетка", Body: json.RawMessage(`[]`)})
+	must(err)
+
+	recorder := analytics.NewRecorder(store)
+	visit := func(content uuid.UUID, locale, referer string, headers ...string) {
+		r := httptest.NewRequest(http.MethodGet, "https://www.example.test/page", nil)
+		r.Header.Set("User-Agent", "Mozilla/5.0 (X11; Linux x86_64) Gecko/20100101 Firefox/140.0")
+		r.Header.Set("Accept", "text/html")
+		if referer != "" {
+			r.Header.Set("Referer", referer)
+		}
+		for i := 0; i+1 < len(headers); i += 2 {
+			r.Header.Set(headers[i], headers[i+1])
+		}
+		recorder.View(r, site, host, "example.test", content, locale)
+	}
+	search := func(query string, empty bool) {
+		r := httptest.NewRequest(http.MethodGet, "https://example.test/_/en/search", nil)
+		r.Header.Set("User-Agent", "Mozilla/5.0 Firefox/140.0")
+		r.Header.Set("Accept", "text/html")
+		recorder.Search(r, site, host, "en", query, empty)
+	}
+
+	t.Run("access", func(t *testing.T) {
+		request("GET", "/api/v1/analytics/summary", "", "", nil, 401)
+		for _, token := range []string{scoped, translator} {
+			request("GET", "/api/v1/analytics/summary", token, "", nil, 403)
+			request("GET", "/api/v1/analytics/overview", token, "", nil, 403)
+			request("GET", "/api/v1/analytics/export.csv?report=days", token, "", nil, 403)
+		}
+		for _, token := range []string{operator, editor, publisher} {
+			request("GET", "/api/v1/analytics/summary", token, "", nil, 200)
+		}
+		var session map[string]any
+		decodeBody(request("GET", "/api/v1/session", editor, "", nil, 200), &session)
+		if session["can_view_analytics"] != true {
+			t.Fatalf("editor session = %v", session)
+		}
+		decodeBody(request("GET", "/api/v1/session", scoped, "", nil, 200), &session)
+		if session["can_view_analytics"] != false {
+			t.Fatalf("scoped editor session = %v", session)
+		}
+	})
+
+	t.Run("setting", func(t *testing.T) {
+		const path = "/api/v1/analytics/settings"
+		request("GET", path, editor, "", nil, 403)
+		var setting storage.AnalyticsSetting
+		initial := request("GET", path, operator, "", nil, 200)
+		decodeBody(initial, &setting)
+		if initial.Header().Get("ETag") != versionTag(0) || setting != (storage.AnalyticsSetting{Enabled: true}) {
+			t.Fatalf("default setting %+v", setting)
+		}
+		request("PUT", path, editor, versionTag(0), map[string]bool{"enabled": false}, 403)
+		request("PUT", path, operator, "", map[string]bool{"enabled": false}, 428)
+		request("PUT", path, operator, versionTag(0), map[string]any{}, 422)
+		saved := request("PUT", path, operator, versionTag(0), map[string]bool{"enabled": false}, 200)
+		decodeBody(saved, &setting)
+		if saved.Header().Get("ETag") != versionTag(1) || setting.Enabled {
+			t.Fatalf("disabled setting %+v", setting)
+		}
+		if stale := request("PUT", path, operator, versionTag(0), map[string]bool{"enabled": true}, 409); stale.Header().Get("ETag") != versionTag(1) {
+			t.Fatal("a stale save must report the current version")
+		}
+		// Collection is off: nothing reaches the database.
+		visit(published.ContentID, "en", "")
+		must(recorder.Flush())
+		visit(published.ContentID, "en", "")
+		must(recorder.Flush())
+		var overview struct {
+			Enabled bool `json:"enabled"`
+			Totals  struct {
+				Views int64 `json:"views"`
+			} `json:"totals"`
+		}
+		decodeBody(request("GET", "/api/v1/analytics/overview", editor, "", nil, 200), &overview)
+		if overview.Enabled || overview.Totals.Views != 0 {
+			t.Fatalf("disabled collection counted %+v", overview)
+		}
+		request("PUT", path, operator, versionTag(1), map[string]bool{"enabled": true}, 200)
+		must(recorder.Flush())
+	})
+
+	t.Run("reports", func(t *testing.T) {
+		visit(published.ContentID, "en", "https://www.google.com/")
+		visit(published.ContentID, "en", "https://google.com/search?q=seeds")
+		visit(published.ContentID, "en", "https://example.test/")
+		visit(draft.ContentID, "uk", "")
+		visit(draft.ContentID, "uk", "", "DNT", "1")
+		visit(draft.ContentID, "uk", "", "User-Agent", "Googlebot/2.1")
+		for range 3 {
+			search("Seeds", false)
+		}
+		search("rare term", true)
+		search("call 0671234567", true)
+		must(recorder.Flush())
+
+		today := time.Now().UTC().Format(time.DateOnly)
+		var overview struct {
+			Enabled bool   `json:"enabled"`
+			From    string `json:"from"`
+			To      string `json:"to"`
+			Totals  struct {
+				storage.AnalyticsTotals
+				NotFound int64 `json:"not_found"`
+			} `json:"totals"`
+			Days           []map[string]any                `json:"days"`
+			TopArticles    []storage.AnalyticsArticleTotal `json:"top_articles"`
+			TopReferrers   []storage.AnalyticsReferrerCount `json:"top_referrers"`
+			TopSearches    []storage.AnalyticsSearchCount  `json:"top_searches"`
+			HiddenSearches int64                           `json:"hidden_searches"`
+		}
+		decodeBody(request("GET", "/api/v1/analytics/overview", publisher, "", nil, 200), &overview)
+		want := storage.AnalyticsTotals{Views: 4, ReferredViews: 2, DirectViews: 1, InternalViews: 1, Searches: 5, EmptySearches: 2, OtherSearches: 1, BotRequests: 1}
+		if !overview.Enabled || overview.To != today || len(overview.Days) != 30 || overview.Totals.AnalyticsTotals != want {
+			t.Fatalf("overview %+v", overview)
+		}
+		if len(overview.TopArticles) != 2 || overview.TopArticles[0].Title != "Seed guide" || overview.TopArticles[0].Status != "published" ||
+			overview.TopArticles[0].Path != "/en/seed-guide" || overview.TopArticles[0].Views != 3 || overview.TopArticles[1].Status != "unpublished" ||
+			overview.TopArticles[1].Title != "Чернетка" || overview.TopArticles[1].TypeLabel != "Posts" {
+			t.Fatalf("top articles %+v", overview.TopArticles)
+		}
+		if len(overview.TopReferrers) != 1 || overview.TopReferrers[0] != (storage.AnalyticsReferrerCount{Host: "google.com", Views: 2}) {
+			t.Fatalf("top referrers %+v", overview.TopReferrers)
+		}
+		if len(overview.TopSearches) != 1 || overview.TopSearches[0].Term != "seeds" || overview.HiddenSearches != 1 {
+			t.Fatalf("top searches %+v (hidden %d)", overview.TopSearches, overview.HiddenSearches)
+		}
+
+		var article struct {
+			Items []storage.AnalyticsArticleTotal `json:"items"`
+			Days  []struct {
+				Date   string  `json:"date"`
+				Views  int64   `json:"views"`
+				ByItem []int64 `json:"by_item"`
+			} `json:"days"`
+		}
+		decodeBody(request("GET", "/api/v1/analytics/articles/"+published.ContentID.String()+"?from="+today+"&to="+today, editor, "", nil, 200), &article)
+		if len(article.Items) != 1 || article.Items[0].Views != 3 || len(article.Days) != 1 || article.Days[0].ByItem[0] != 3 {
+			t.Fatalf("article stats %+v", article)
+		}
+		request("GET", "/api/v1/analytics/articles/"+uuid.NewString(), editor, "", nil, 404)
+		request("GET", "/api/v1/analytics/articles/not-an-id", editor, "", nil, 404)
+
+		var list struct {
+			Total int                             `json:"total"`
+			Items []storage.AnalyticsArticleTotal `json:"items"`
+		}
+		decodeBody(request("GET", "/api/v1/analytics/articles?locale=uk&per_page=5", editor, "", nil, 200), &list)
+		if list.Total != 1 || list.Items[0].ContentID != draft.ContentID {
+			t.Fatalf("uk articles %+v", list)
+		}
+		request("GET", "/api/v1/analytics/articles?locale=UK", editor, "", nil, 422)
+		var searches struct {
+			Total          int   `json:"total"`
+			HiddenTerms    int   `json:"hidden_terms"`
+			OtherSearches  int64 `json:"other_searches"`
+			EmptySearches  int64 `json:"empty_searches"`
+			HiddenSearches int64 `json:"hidden_searches"`
+		}
+		decodeBody(request("GET", "/api/v1/analytics/searches?sort=empty", editor, "", nil, 200), &searches)
+		if searches.Total != 1 || searches.HiddenTerms != 1 || searches.OtherSearches != 1 || searches.EmptySearches != 2 {
+			t.Fatalf("searches %+v", searches)
+		}
+		var missing struct {
+			Enabled     bool  `json:"enabled"`
+			Total       int64 `json:"total"`
+			CanRedirect bool  `json:"can_redirect"`
+		}
+		decodeBody(request("GET", "/api/v1/analytics/not-found", editor, "", nil, 200), &missing)
+		if missing.Enabled || missing.Total != 0 || missing.CanRedirect {
+			t.Fatalf("not found %+v", missing)
+		}
+		var summary struct {
+			Views       int64                           `json:"views"`
+			Days        []map[string]any                `json:"days"`
+			TopArticles []storage.AnalyticsArticleTotal `json:"top_articles"`
+		}
+		decodeBody(request("GET", "/api/v1/analytics/summary", editor, "", nil, 200), &summary)
+		if summary.Views != 4 || len(summary.Days) != 7 || len(summary.TopArticles) != 2 {
+			t.Fatalf("summary %+v", summary)
+		}
+		for _, bad := range []string{"from=2026-13-01", "to=yesterday", "from=" + today + "&to=2000-01-01", "to=2000-01-01"} {
+			request("GET", "/api/v1/analytics/overview?"+bad, editor, "", nil, 422)
+		}
+	})
+
+	t.Run("exports", func(t *testing.T) {
+		request("GET", "/api/v1/analytics/export.csv?report=everything", editor, "", nil, 422)
+		read := func(report string) [][]string {
+			t.Helper()
+			reply := request("GET", "/api/v1/analytics/export.csv?report="+report, editor, "", nil, 200)
+			if !strings.HasPrefix(reply.Header().Get("Content-Disposition"), `attachment; filename="pressprout-analytics-`+report+"-") {
+				t.Fatalf("%s disposition %q", report, reply.Header().Get("Content-Disposition"))
+			}
+			rows, err := csv.NewReader(reply.Body).ReadAll()
+			must(err)
+			return rows
+		}
+		if days := read("days"); len(days) != 31 || days[0][0] != "date" || days[30][1] != "4" {
+			t.Fatalf("days csv %v", days[:2])
+		}
+		articles := read("articles")
+		if len(articles) != 3 || articles[0][3] != "title" || articles[1][5] == "" {
+			t.Fatalf("articles csv %v", articles)
+		}
+		if referrers := read("referrers"); len(referrers) != 2 || referrers[1][1] != "google.com" || referrers[1][2] != "2" {
+			t.Fatalf("referrers csv %v", referrers)
+		}
+		if searches := read("searches"); len(searches) != 2 || searches[1][1] != "seeds" || searches[1][2] != "3" {
+			t.Fatalf("searches csv %v", searches)
+		}
+	})
+}

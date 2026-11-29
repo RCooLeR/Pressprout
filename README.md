@@ -659,6 +659,12 @@ Use the CSV download to export every retained path for this host, including thos
 
 Counts are best effort. An instance flushes pending hits every 15 seconds and during graceful shutdown. It holds up to 4,096 distinct pending keys. The database admits up to 2,048 distinct paths per host and UTC day and continues counting those paths at capacity. A crash, failed batch or full buffer can leave some visits uncounted.
 
+### Read site statistics
+
+The desk's **Analytics** section shows first-party statistics: views of published articles per day and language (pages from the public HTML cache and `304` revalidations included), the host names of referring sites, site search terms and the 404 report's last 30 days, with a date range and CSV downloads. Site operators, editors and publishers with a site-wide grant can read it; operators turn collection on or off in **Analytics › Analytics settings** (on by default, applied by every serving instance within 15 seconds). The public server counts on its own, without a script or cookie. It never stores IP addresses, user agents, cookies, full URLs or visitor identifiers, so the reports show views, not unique visitors. Requests with `DNT: 1` or `Sec-GPC: 1`, prefetches and bots are not counted. A search term appears only after 3 searches in the selected range, and terms with an `@` or six or more digits are never kept. Daily totals, article views and referrers are kept for 730 days and search terms for 90; the site's `worker` removes older rows. Days are UTC days.
+
+The same reports are available at `/api/v1/analytics/overview`, `articles`, `articles/{id}`, `referrers`, `searches`, `not-found` and `export.csv?report=days|articles|referrers|searches` on the admin origin; `/api/v1/analytics/summary` returns the last seven days for a dashboard widget.
+
 ### Verify public addresses after a change
 
 `verify-urls` checks an operator-supplied baseline through the installation's public HTTP handlers. A receipt identifies each check by its operator-defined ID and reports the observed status, redirect and final language. The command exits unsuccessfully if any expectations differ. Use the same host, theme and file configuration as the serving process. An authorized private download check uses a normal audited HEAD request.

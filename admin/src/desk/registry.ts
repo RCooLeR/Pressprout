@@ -71,7 +71,7 @@ export interface DeskScreen {
 }
 
 /** The fixed top-level sections, and the runtime ones a feature builds per content type ("type:<key>"). */
-export type DeskSectionId = "overview" | "articles" | "media" | "editorial" | "downloads" | "seo" | "appearance" | "users" | "tools" | "settings" | "types" | "security" | "network" | `type:${string}`;
+export type DeskSectionId = "overview" | "analytics" | "articles" | "media" | "editorial" | "downloads" | "seo" | "appearance" | "users" | "tools" | "settings" | "types" | "security" | "network";
 
 export interface DeskMenuSectionDefinition {
   id: DeskSectionId;

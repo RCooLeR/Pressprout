@@ -236,6 +236,9 @@ func (h *publicHandler) serveSearch(ctx context.Context, w http.ResponseWriter, 
 			}
 		}
 		page.Items = archiveItems(h.origin, items)
+		if query.after == nil {
+			h.countSearch(r, locale, query.text, len(items) == 0)
+		}
 		if fallback := h.searchFallbackLocale; r.Method == http.MethodGet && query.after == nil && len(items) == 0 &&
 			fallback != "" && fallback != locale {
 			page.AlternateLocale = fallback

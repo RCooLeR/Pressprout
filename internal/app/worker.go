@@ -158,8 +158,9 @@ func runWorker(ctx context.Context, store *storage.Store, registry *extension.Re
 			more, reportErr := store.PruneNotFound(work, siteID)
 			expired, grantErr := store.CleanupEditorialMCP(work, siteID, grantBatch)
 			moreLimits, limitErr := store.PruneSignInLimits(work, siteID)
+			moreStatistics, statisticsErr := store.PruneAnalytics(work, siteID)
 			cancel()
-			pruneErr := errors.Join(reportErr, grantErr, limitErr)
+			pruneErr := errors.Join(reportErr, grantErr, limitErr, statisticsErr)
 			switch {
 			case ctx.Err() != nil:
 				return nil
@@ -169,7 +170,7 @@ func runWorker(ctx context.Context, store *storage.Store, registry *extension.Re
 				}
 				slog.WarnContext(ctx, "could not expire site data", "error", pruneErr)
 				nextPrune = time.Now().Add(time.Minute)
-			case more || expired == grantBatch || moreLimits:
+			case more || expired == grantBatch || moreLimits || moreStatistics:
 				progress = true
 			default:
 				nextPrune = time.Now().Add(10 * time.Minute)
