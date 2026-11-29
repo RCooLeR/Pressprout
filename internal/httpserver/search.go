@@ -271,6 +271,9 @@ func (h *publicHandler) writeSearch(ctx context.Context, w http.ResponseWriter, 
 		return
 	}
 	page.Navigation, err = h.navigation.links(ctx, page.Locale, theme.NavigationMenu(theme.SearchTemplateName()))
+	if err == nil {
+		page.Dates, err = h.navigation.dates(ctx)
+	}
 	if err != nil {
 		publicReadError(w, r, err)
 		return

@@ -570,6 +570,76 @@
   .ps-network-latest { margin-top: 1rem; }
 }
 
+// General settings: date and time rows. Permalinks: one postbox per content type. The Publish
+// box's path suggestion. Import: the background job history.
+.ps-admin {
+  .ps-settings-screen :is(select.ps-settings-zone, select.ps-settings-week) { inline-size: auto; min-inline-size: 14rem; max-inline-size: 100%; }
+  .ps-settings-screen input.ps-settings-email { max-inline-size: 28rem; }
+  .ps-settings-clock { white-space: nowrap; }
+  .ps-settings-formats {
+    display: flex;
+    flex-direction: column;
+    gap: .4rem;
+    min-width: 0;
+  }
+  .ps-settings-format {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .25rem .6rem;
+    min-width: 0;
+    font-weight: 400;
+    .form-check-input { margin: 0; flex: none; }
+    .ps-settings-format-sample { min-inline-size: 11rem; }
+    code { color: var(--ps-muted); }
+  }
+  .ps-settings-screen input.ps-settings-format-input { inline-size: 12rem; max-inline-size: 100%; }
+  .ps-settings-format-preview { margin: .25rem 0 0; }
+  .ps-settings-check {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    font-weight: 400;
+    .form-check-input { margin: 0; flex: none; }
+  }
+  .ps-settings-prefixed {
+    display: flex;
+    align-items: center;
+    gap: .35rem;
+    min-width: 0;
+    .ps-settings-prefix { color: var(--ps-muted); font-family: var(--bs-font-monospace, monospace); white-space: nowrap; }
+    input { min-inline-size: 0; max-inline-size: 22rem; }
+  }
+  input.ps-settings-template { max-inline-size: 28rem; font-family: var(--bs-font-monospace, monospace); }
+  .ps-settings-lead { max-width: 52rem; margin: 0 0 1rem; color: var(--ps-muted); }
+  .ps-settings-heading { margin: 1.5rem 0 .75rem; font-size: 1.0625rem; font-weight: 650; }
+  .ps-permalinks-type { margin-bottom: 1rem; }
+  .ps-permalinks-key { margin: 0 0 .5rem; font-size: .8125rem; }
+  .ps-permalinks-edit { margin: .5rem 0 0; }
+  .ps-path-suggestion {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: .25rem .5rem;
+    min-width: 0;
+    font-size: .8125rem;
+    .ps-link-button { overflow-wrap: anywhere; text-align: start; }
+    p { flex-basis: 100%; margin: 0; }
+  }
+  .ps-import-history { margin-top: 1.5rem; }
+  .ps-import-nowrap { white-space: nowrap; }
+  .ps-import-actions {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: .25rem .75rem;
+  }
+  .ps-badge.is-error {
+    border-color: var(--ps-danger-border);
+    background: var(--ps-danger-bg);
+    color: var(--ps-danger);
+  }
+}
+
 @media (max-width: 991px) {
   .ps-admin .ps-redirect-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .ps-admin .ps-redirect-destination { grid-column: 1 / -1; grid-row: 2; }

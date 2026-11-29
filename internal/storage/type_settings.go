@@ -18,9 +18,11 @@ import (
 
 // TypeSettings describe how the desk presents a content type: its plural and menu labels,
 // a description for other operators, its own admin menu section, the editor boxes the
-// type supports and the editor its articles open in. They never change public output, so saving them advances no publication
-// generation. The registered label, namespace and key stay the type's identity and public
-// archive address.
+// type supports and the editor its articles open in, and the permalink template that
+// suggests article paths. Those never change public output, so saving them advances no
+// publication generation. ArchiveDisabled and ArchiveSlug are the exception: they move the
+// type's public archive (see SaveTypeSettings). The registered label, namespace and key stay
+// the type's identity and its default archive address.
 type TypeSettings struct {
 	PluralLabel   string `json:"plural_label,omitempty"`
 	MenuLabel     string `json:"menu_label,omitempty"`
@@ -39,6 +41,15 @@ type TypeSettings struct {
 	// Editor is the body editor articles of the type open in: "classic" (the default when
 	// empty) or "block". Authors can still switch an article whose content allows it.
 	Editor string `json:"editor,omitempty"`
+	// PathTemplate suggests the path of a new article in the Publish box and in imports,
+	// for example "/{locale}/{base}/{slug}" (see ExpandPathTemplate). Empty means
+	// "/{locale}/{slug}". A suggestion never moves a published article.
+	PathTemplate string `json:"path_template,omitempty"`
+	// ArchiveDisabled turns the type's public archive off.
+	ArchiveDisabled bool `json:"archive_disabled,omitempty"`
+	// ArchiveSlug moves the archive from /_pressprout/{locale}/archive/{namespace}/{key} to
+	// /{locale}/{slug}; it is also the {base} of path templates.
+	ArchiveSlug string `json:"archive_slug,omitempty"`
 }
 
 // TypeSettingsStatus is the versioned settings of one type. Version zero means the settings
@@ -101,6 +112,15 @@ func ValidateTypeSettings(settings TypeSettings) error {
 	if settings.Editor != "" && !slices.Contains(TypeEditors, settings.Editor) {
 		return fmt.Errorf("%w: the editor is classic or block", ErrInvalid)
 	}
+	if err := ValidatePathTemplate(settings.PathTemplate); err != nil {
+		return err
+	}
+	if err := validateArchiveSlug(settings.ArchiveSlug); err != nil {
+		return err
+	}
+	if settings.ArchiveDisabled && settings.ArchiveSlug != "" {
+		return fmt.Errorf("%w: a type without an archive has no archive slug", ErrInvalid)
+	}
 	return nil
 }
 
@@ -144,7 +164,9 @@ func (s *Store) TypeSettings(ctx context.Context, site, typeID uuid.UUID) (TypeS
 }
 
 // SaveTypeSettings replaces the settings of an active type when expected names the current
-// version (zero before the first save). Saving the same settings keeps the version.
+// version (zero before the first save). Saving the same settings keeps the version. A changed
+// archive state moves the public archive in the same transaction (moveTypeArchive): the old
+// slug redirects, and cached pages and listings stop matching.
 func (s *Store) SaveTypeSettings(ctx context.Context, site, typeID uuid.UUID, expected int64, settings TypeSettings) (TypeSettingsStatus, error) {
 	if site == uuid.Nil || typeID == uuid.Nil || expected < 0 || expected == math.MaxInt64 {
 		return TypeSettingsStatus{}, ErrInvalid
@@ -185,7 +207,10 @@ func (s *Store) SaveTypeSettings(ctx context.Context, site, typeID uuid.UUID, ex
 			if uniqueViolation(err) {
 				return ErrConflict
 			}
-			return err
+			if err != nil {
+				return err
+			}
+			return s.moveTypeArchive(ctx, tx, site, typeID, TypeSettings{}, settings)
 		}
 		current, err := decodeTypeSettings(stored)
 		if err != nil {
@@ -198,6 +223,9 @@ func (s *Store) SaveTypeSettings(ctx context.Context, site, typeID uuid.UUID, ex
 		if string(old) == string(raw) {
 			saved.Version = expected
 			return nil
+		}
+		if err := s.moveTypeArchive(ctx, tx, site, typeID, current, settings); err != nil {
+			return err
 		}
 		_, err = tx.ExecContext(ctx, s.bind(`UPDATE content_type_settings SET version=?,settings=? WHERE site_id=? AND type_id=? AND version=?`),
 			saved.Version, string(raw), s.id(site), s.id(typeID), expected)

@@ -1,0 +1,307 @@
+package storage
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+)
+
+// A content type's public archive lists its published articles per locale. By default it lives at
+// /_pressprout/{locale}/archive/{namespace}/{key}; an operator can turn it off or move it to
+// /{locale}/{slug} in the type settings. content_type_archives holds the types that differ from
+// the default, and content_type_archive_redirects the slugs a type used before, which redirect
+// (308) to its current archive.
+
+// maxArchiveSlugBytes bounds a type's archive slug, a path below the locale.
+const maxArchiveSlugBytes = 200
+
+// TypeArchive is the public archive of one active type.
+type TypeArchive struct {
+	TypeID    uuid.UUID
+	Namespace string
+	Key       string
+	Enabled   bool
+	// Slug is the current archive path below the locale; empty is the default address.
+	Slug string
+	// Redirect is true when the slug looked up is one the type used before.
+	Redirect bool
+}
+
+func validateArchiveSlug(slug string) error {
+	if slug == "" {
+		return nil
+	}
+	path, err := normalizePath("/" + slug)
+	if err != nil || path != "/"+slug || len(slug) > maxArchiveSlugBytes || strings.HasPrefix(slug, "_") {
+		return fmt.Errorf("%w: the archive slug is a path such as books or library/books, without slashes at either end, up to %d bytes", ErrInvalid, maxArchiveSlugBytes)
+	}
+	return nil
+}
+
+var pathTemplateToken = regexp.MustCompile(`\{[^{}]*\}`)
+
+// PathTemplateTokens are the placeholders a path template accepts.
+var PathTemplateTokens = []string{"{locale}", "{base}", "{type}", "{slug}", "{year}", "{month}", "{day}"}
+
+// DefaultPathTemplate is the suggestion for a type without its own template.
+const DefaultPathTemplate = "/{locale}/{slug}"
+
+// PathTemplateValues fill a path template for one article.
+type PathTemplateValues struct {
+	Locale string
+	// Base is the type's archive slug, or its key when the archive has none.
+	Base, TypeKey, Slug string
+	// Time supplies {year}, {month} and {day}: the publication or source date, in the
+	// site's time zone (its location is used as given).
+	Time time.Time
+}
+
+// ValidatePathTemplate accepts "" or a path that starts with /{locale}/, contains {slug} once
+// and uses only the PathTemplateTokens.
+func ValidatePathTemplate(template string) error {
+	if template == "" {
+		return nil
+	}
+	invalid := fmt.Errorf("%w: the path template starts with /{locale}/, contains {slug} once and uses only %s", ErrInvalid,
+		strings.Join(PathTemplateTokens, " "))
+	if len(template) > 200 || !strings.HasPrefix(template, "/{locale}/") || strings.Count(template, "{slug}") != 1 ||
+		strings.HasSuffix(template, "/") {
+		return invalid
+	}
+	for _, token := range pathTemplateToken.FindAllString(template, -1) {
+		if !slices.Contains(PathTemplateTokens, token) {
+			return invalid
+		}
+	}
+	if strings.ContainsAny(pathTemplateToken.ReplaceAllString(template, ""), "{}") {
+		return invalid
+	}
+	sample, err := ExpandPathTemplate(template, PathTemplateValues{Locale: "uk", Base: "library/books", TypeKey: "book",
+		Slug: "sample", Time: time.Date(2026, time.November, 28, 0, 0, 0, 0, time.UTC)})
+	if err != nil || !localeRoute(sample, "uk") {
+		return invalid
+	}
+	return nil
+}
+
+// ExpandPathTemplate fills a path template and returns the normalized path. An empty template
+// is DefaultPathTemplate; an empty slug or base fails, so a caller never publishes "/en/".
+func ExpandPathTemplate(template string, v PathTemplateValues) (string, error) {
+	if template == "" {
+		template = DefaultPathTemplate
+	}
+	if v.Locale == "" || v.Slug == "" || strings.Contains(v.Slug, "/") {
+		return "", fmt.Errorf("%w: a suggested path needs a locale and a one-segment slug", ErrInvalid)
+	}
+	base := v.Base
+	if base == "" {
+		base = v.TypeKey
+	}
+	if strings.Contains(template, "{base}") && base == "" {
+		return "", fmt.Errorf("%w: the path template needs the type's archive slug or key", ErrInvalid)
+	}
+	if strings.Contains(template, "{type}") && v.TypeKey == "" {
+		return "", fmt.Errorf("%w: the path template needs the type's key", ErrInvalid)
+	}
+	at := v.Time
+	if at.IsZero() {
+		at = time.Now().UTC()
+	}
+	path := strings.NewReplacer(
+		"{locale}", v.Locale, "{base}", base, "{type}", v.TypeKey, "{slug}", v.Slug,
+		"{year}", strconv.Itoa(at.Year()), "{month}", fmt.Sprintf("%02d", int(at.Month())), "{day}", fmt.Sprintf("%02d", at.Day()),
+	).Replace(template)
+	return normalizePath(path)
+}
+
+const typeArchiveColumns = `SELECT t.type_id,t.namespace,t.api_key,COALESCE(a.enabled,TRUE),COALESCE(a.slug,'') FROM content_types t
+	LEFT JOIN content_type_archives a ON a.site_id=t.site_id AND a.type_id=t.type_id`
+
+func scanTypeArchive(row *sql.Row) (TypeArchive, error) {
+	var archive TypeArchive
+	err := row.Scan(&archive.TypeID, &archive.Namespace, &archive.Key, &archive.Enabled, &archive.Slug)
+	if errors.Is(err, sql.ErrNoRows) {
+		return TypeArchive{}, ErrNotFound
+	}
+	return archive, err
+}
+
+// TypeArchive reads the archive of an active type.
+func (s *Store) TypeArchive(ctx context.Context, site, typeID uuid.UUID) (TypeArchive, error) {
+	if site == uuid.Nil || typeID == uuid.Nil {
+		return TypeArchive{}, ErrInvalid
+	}
+	return scanTypeArchive(s.db.QueryRowContext(ctx, s.bind(typeArchiveColumns+
+		` WHERE t.site_id=? AND t.type_id=? AND t.provisioning_state='active'`), s.id(site), s.id(typeID)))
+}
+
+// TypeArchiveByKey reads the archive of the active type with this namespace and key.
+func (s *Store) TypeArchiveByKey(ctx context.Context, site uuid.UUID, namespace, key string) (TypeArchive, error) {
+	if site == uuid.Nil || namespace == "" || key == "" || len(namespace) > 64 || len(key) > 64 {
+		return TypeArchive{}, ErrInvalid
+	}
+	archive, err := scanTypeArchive(s.db.QueryRowContext(ctx, s.bind(typeArchiveColumns+
+		` WHERE t.site_id=? AND t.namespace=? AND t.api_key=? AND t.provisioning_state='active'`), s.id(site), namespace, key))
+	// Some registry collations ignore trailing spaces. Route identities are exact.
+	if err == nil && (archive.Namespace != namespace || archive.Key != key) {
+		return TypeArchive{}, ErrNotFound
+	}
+	return archive, err
+}
+
+// TypeArchiveBySlug finds the active type whose archive uses slug now, or used it before
+// (Redirect). ErrNotFound means no type claims the slug.
+func (s *Store) TypeArchiveBySlug(ctx context.Context, site uuid.UUID, slug string) (TypeArchive, error) {
+	if site == uuid.Nil || validateArchiveSlug(slug) != nil || slug == "" {
+		return TypeArchive{}, ErrNotFound
+	}
+	archive, err := scanTypeArchive(s.db.QueryRowContext(ctx, s.bind(typeArchiveColumns+
+		` WHERE t.site_id=? AND a.slug=? AND t.provisioning_state='active'`), s.id(site), slug))
+	if err == nil && archive.Slug == slug {
+		return archive, nil
+	}
+	if err != nil && !errors.Is(err, ErrNotFound) {
+		return TypeArchive{}, err
+	}
+	archive, err = scanTypeArchive(s.db.QueryRowContext(ctx, s.bind(typeArchiveColumns+
+		` JOIN content_type_archive_redirects r ON r.site_id=t.site_id AND r.type_id=t.type_id
+		WHERE t.site_id=? AND r.slug=? AND t.provisioning_state='active'`), s.id(site), slug))
+	archive.Redirect = err == nil
+	return archive, err
+}
+
+// moveTypeArchive applies a changed archive state inside the settings save: it checks that
+// no article owns /{locale}/{slug}, records the old slug as a redirect and advances the
+// settings generation (detail pages link to the archive in their breadcrumbs) and every
+// locale's content generation (archives and listings).
+func (s *Store) moveTypeArchive(ctx context.Context, tx *sql.Tx, site, typeID uuid.UUID, before, after TypeSettings) error {
+	if before.ArchiveDisabled == after.ArchiveDisabled && before.ArchiveSlug == after.ArchiveSlug {
+		return nil
+	}
+	if slug := after.ArchiveSlug; slug != "" {
+		if owner, err := s.articleAtArchivePath(ctx, tx, site, slug); err != nil {
+			return err
+		} else if owner != "" {
+			return fmt.Errorf("%w: the article published at %s already uses that address; move it or choose another slug", ErrInvalid, owner)
+		}
+	}
+	keys := []any{s.id(site), s.id(typeID)}
+	if _, err := tx.ExecContext(ctx, s.bind(`DELETE FROM content_type_archives WHERE site_id=? AND type_id=?`), keys...); err != nil {
+		return err
+	}
+	if after.ArchiveDisabled || after.ArchiveSlug != "" {
+		var slug any
+		if after.ArchiveSlug != "" {
+			slug = after.ArchiveSlug
+		}
+		_, err := tx.ExecContext(ctx, s.bind(`INSERT INTO content_type_archives(site_id,type_id,enabled,slug) VALUES (?,?,?,?)`),
+			append(keys, !after.ArchiveDisabled, slug)...)
+		if uniqueViolation(err) {
+			return fmt.Errorf("%w: another content type's archive already uses the slug %s", ErrInvalid, after.ArchiveSlug)
+		}
+		if err != nil {
+			return err
+		}
+	}
+	if after.ArchiveSlug != "" {
+		// Claiming a slug ends the redirect any type kept for it.
+		if _, err := tx.ExecContext(ctx, s.bind(`DELETE FROM content_type_archive_redirects WHERE site_id=? AND slug=?`),
+			s.id(site), after.ArchiveSlug); err != nil {
+			return err
+		}
+	}
+	if old := before.ArchiveSlug; old != "" && old != after.ArchiveSlug {
+		if _, err := tx.ExecContext(ctx, s.bind(`DELETE FROM content_type_archive_redirects WHERE site_id=? AND slug=?`), s.id(site), old); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, s.bind(`INSERT INTO content_type_archive_redirects(site_id,slug,type_id) VALUES (?,?,?)`),
+			s.id(site), old, s.id(typeID)); err != nil {
+			return err
+		}
+	}
+	if err := s.advanceSettingsGeneration(ctx, tx, site); err != nil {
+		return err
+	}
+	_, err := tx.ExecContext(ctx, s.bind(`UPDATE dependency_generations SET generation=generation+1 WHERE site_id=? AND scope='content'`), s.id(site))
+	return err
+}
+
+// articleAtArchivePath returns the path of an article route (canonical or redirect) at
+// /{locale}/{slug} for any locale, or "".
+func (s *Store) articleAtArchivePath(ctx context.Context, tx *sql.Tx, site uuid.UUID, slug string) (string, error) {
+	pattern := "/%/" + strings.NewReplacer("!", "!!", "%", "!%", "_", "!_").Replace(slug)
+	rows, err := tx.QueryContext(ctx, s.bind(`SELECT normalized_path FROM routes WHERE site_id=? AND normalized_path LIKE ? ESCAPE '!'`),
+		s.id(site), pattern)
+	if err != nil {
+		return "", err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var path string
+		if err := rows.Scan(&path); err != nil {
+			return "", err
+		}
+		locale, rest, found := strings.Cut(strings.TrimPrefix(path, "/"), "/")
+		if found && rest == slug && locale != "" {
+			return path, nil
+		}
+	}
+	return "", rows.Err()
+}
+
+// archiveClaimsPath reports whether a type archive uses path, /{locale}/{slug}, so a
+// publication cannot hide it behind an article.
+func (s *Store) archiveClaimsPath(ctx context.Context, tx *sql.Tx, site uuid.UUID, path string) (bool, error) {
+	_, slug, found := strings.Cut(strings.TrimPrefix(path, "/"), "/")
+	if !found || slug == "" {
+		return false, nil
+	}
+	var claimed int
+	err := tx.QueryRowContext(ctx, s.bind(`SELECT COUNT(*) FROM content_type_archives WHERE site_id=? AND slug=? AND enabled=TRUE`),
+		s.id(site), slug).Scan(&claimed)
+	return claimed > 0, err
+}
+
+// PathSuggester returns a function that expands each type's permalink template for imported
+// articles, reading a type's settings and the site's time zone once per run.
+func (s *Store) PathSuggester(ctx context.Context, site uuid.UUID) func(typeID uuid.UUID, locale, slug string, published time.Time) (string, error) {
+	type typePaths struct {
+		template, base, key string
+		err                 error
+	}
+	known := map[uuid.UUID]typePaths{}
+	var location *time.Location
+	return func(typeID uuid.UUID, locale, slug string, published time.Time) (string, error) {
+		if location == nil {
+			var err error
+			if location, err = s.siteLocation(ctx, site); err != nil {
+				location = nil
+				return "", err
+			}
+		}
+		paths, ok := known[typeID]
+		if !ok {
+			status, err := s.TypeSettings(ctx, site, typeID)
+			if err == nil {
+				var archive TypeArchive
+				archive, err = s.TypeArchive(ctx, site, typeID)
+				paths = typePaths{template: status.Settings.PathTemplate, base: status.Settings.ArchiveSlug, key: archive.Key, err: err}
+			} else {
+				paths.err = err
+			}
+			known[typeID] = paths
+		}
+		if paths.err != nil {
+			return "", paths.err
+		}
+		return ExpandPathTemplate(paths.template, PathTemplateValues{Locale: locale, Base: paths.base, TypeKey: paths.key, Slug: slug, Time: published.In(location)})
+	}
+}

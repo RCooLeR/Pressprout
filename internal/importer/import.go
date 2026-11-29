@@ -12,6 +12,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"golang.org/x/text/language"
@@ -73,6 +74,11 @@ type Options struct {
 	// Progress, when set, receives the number of source items Apply has just
 	// finished materializing, so a caller can report a running count.
 	Progress func(items int)
+	// SuggestPath, when set, gives a published item the mapping names no publish_path for
+	// the path its destination type's permalink template suggests, from the WordPress slug
+	// and publication date. Without it such items stay drafts. A suggestion never moves an
+	// article that is already published elsewhere: publishing there keeps a redirect.
+	SuggestPath func(typeID uuid.UUID, locale, slug string, published time.Time) (string, error)
 }
 
 func (run *wordpressRun) advance(items int) {
@@ -89,21 +95,23 @@ type ItemResult struct {
 }
 
 type Report struct {
-	Inventory               Inventory                   `json:"inventory"`
-	SourceKey               string                      `json:"source_key"`
-	FileSHA256              string                      `json:"file_sha256,omitempty"`
-	Outcomes                map[string]int              `json:"outcomes"`
-	Published               int                         `json:"published"`
-	SEOFocusUpdated         int                         `json:"seo_focus_updated,omitempty"`
-	PublicationHeld         int                         `json:"seo_publication_held,omitempty"`
-	ListsPublicationHeld    int                         `json:"lists_publication_held,omitempty"`
-	ListsPublicationHeldIDs []int64                     `json:"lists_publication_held_ids,omitempty"`
-	Details                 []ItemResult                `json:"details"`
-	OmittedDetails          int                         `json:"omitted_details"`
-	Complete                bool                        `json:"complete"`
-	Attachments             *AttachmentReport           `json:"attachments,omitempty"`
-	MappedTermAssignments   int                         `json:"mapped_term_assignments,omitempty"`
-	Attribution             *WordPressAttributionReport `json:"attribution,omitempty"`
+	Inventory               Inventory         `json:"inventory"`
+	SourceKey               string            `json:"source_key"`
+	FileSHA256              string            `json:"file_sha256,omitempty"`
+	Outcomes                map[string]int    `json:"outcomes"`
+	Published               int               `json:"published"`
+	SEOFocusUpdated         int               `json:"seo_focus_updated,omitempty"`
+	PublicationHeld         int               `json:"seo_publication_held,omitempty"`
+	ListsPublicationHeld    int               `json:"lists_publication_held,omitempty"`
+	ListsPublicationHeldIDs []int64           `json:"lists_publication_held_ids,omitempty"`
+	Details                 []ItemResult      `json:"details"`
+	OmittedDetails          int               `json:"omitted_details"`
+	Complete                bool              `json:"complete"`
+	Attachments             *AttachmentReport `json:"attachments,omitempty"`
+	// SuggestedPaths counts items published at their type's permalink template (Options.SuggestPath).
+	SuggestedPaths        int                         `json:"suggested_paths,omitempty"`
+	MappedTermAssignments int                         `json:"mapped_term_assignments,omitempty"`
+	Attribution           *WordPressAttributionReport `json:"attribution,omitempty"`
 
 	lastOrdinaryDetail int
 }
@@ -620,6 +628,18 @@ func (run *wordpressRun) prepare(id int64, item sourceItem) (*storage.WordPressI
 	}
 	var path string
 	holdHistorical := false
+	if opts.Publish && item.Status == "publish" && item.Password == "" && override.PublishPath == "" && opts.SuggestPath != nil {
+		published := attribution.PublishedAt
+		if published.IsZero() {
+			published = time.Now()
+		}
+		if suggested, err := opts.SuggestPath(destination.TypeID, locale, item.Slug, published); err == nil {
+			if normalized, err := storage.NormalizeWordPressRoute(locale, suggested); err == nil {
+				override.PublishPath = normalized
+				report.SuggestedPaths++
+			}
+		}
+	}
 	if opts.Publish && item.Status == "publish" && item.Password == "" && override.PublishPath != "" {
 		holdHistorical = badDate
 		if unconvertedLists > 0 {

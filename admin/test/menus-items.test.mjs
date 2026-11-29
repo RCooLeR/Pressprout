@@ -12,9 +12,9 @@ test("round-trips saved entries through editable items", () => {
   const entries = [
     {label:"Home", url:"/"},
     {label:"About", content_id:"0190a0b0-0000-7000-8000-000000000001", title:"Who we are", children:[
-      {label:"Team", term_id:"0190a0b0-0000-7000-8000-000000000002", new_tab:true, rel:"nofollow"},
+      {label:"Team", term_id:"0190a0b0-0000-7000-8000-000000000002", new_tab:true, rel:"nofollow", class:"menu-cta"},
     ]},
-    {label:"Visit", group:true, children:[{label:"Map", url:"#map"}]},
+    {label:"Visit", group:true, class:"menu-group is-wide", children:[{label:"Map", url:"#map"}]},
   ];
   const editable = items.editableItems(entries);
   assert.deepEqual(editable.map(item => item.kind), ["url", "article", "group"]);
@@ -39,6 +39,12 @@ test("checks items as the server does", () => {
   assert.equal(items.relProblem("nofollow noreferrer", true), "");
   assert.equal(items.relProblem("opener", true), "Remove opener to open this link in a new tab.");
   assert.equal(items.relProblem("nofollow nofollow", false), "Use relationship words such as nofollow, separated by spaces.");
+  assert.equal(items.classProblem(""), "");
+  assert.equal(items.classProblem(" menu-cta  is-new "), "");
+  for (const bad of ["1st", "a:hover", "dup dup", "a".repeat(65), Array.from({length:15}, () => "abcdefghij").map((word, i) => word + i).join(" ")]) {
+    assert.equal(items.classProblem(bad), "Use CSS class names such as menu-cta, separated by spaces, up to 160 characters.", bad);
+  }
+  assert.deepEqual(items.savedEntries([items.newMenuItem({label:"Home", url:"/", className:"  menu-cta   is-new "})]), [{label:"Home", url:"/", class:"menu-cta is-new"}]);
   const group = items.newMenuItem({kind:"group", label:"Visit"});
   assert.equal(items.itemProblems(group).group, "Add a sub item to this group before saving.");
   const broken = items.newMenuItem({kind:"url", label:"", url:"ftp://x"});

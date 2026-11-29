@@ -185,6 +185,9 @@ func (h *discussionHandler) writeDiscussion(ctx context.Context, w http.Response
 		return
 	}
 	page.Navigation, err = h.navigation.links(ctx, page.Locale, theme.NavigationMenu(theme.DiscussionTemplateName()))
+	if err == nil {
+		page.Dates, err = h.navigation.dates(ctx)
+	}
 	if err != nil {
 		publicReadError(w, r, err)
 		return

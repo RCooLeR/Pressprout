@@ -5,6 +5,7 @@ import (
 	"html/template"
 	"io"
 
+	article "pressprout/internal/content"
 	"pressprout/internal/i18n"
 )
 
@@ -32,7 +33,7 @@ func notFoundPresentation(locale string) presentation {
 		}
 	}
 	return presentation{
-		Locale: locale, Content: content{Title: title},
+		Locale: locale, Content: content{Title: title}, Dates: article.SiteDates{}.ForLocale(locale),
 		NotFound: &notFound{Locale: locale, Title: title},
 	}
 }

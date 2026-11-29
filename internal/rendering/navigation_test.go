@@ -17,8 +17,8 @@ func TestBuiltinNavigationEscapesNestedLinks(t *testing.T) {
 		Label: "North & South", URL: "https://example.com/uk/guide?x=1&y=2",
 		Children: []articlecontent.NavigationLink{{Label: "<script>", URL: "javascript:alert(1)"}},
 	}, {
-		Label: "Routes & More", Group: true,
-		Children: []articlecontent.NavigationLink{{Label: "Map", URL: "#", NewTab: true, Rel: "nofollow friend", Title: `Visit "the map"`}},
+		Label: "Routes & More", Group: true, Class: "menu-group",
+		Children: []articlecontent.NavigationLink{{Label: "Map", URL: "#", NewTab: true, Rel: "nofollow friend", Title: `Visit "the map"`, Class: "menu-cta is-new"}},
 	}}
 	for _, entry := range []string{r.TemplateName(""), r.ArchiveTemplateName(ArchivePage{})} {
 		if got := r.NavigationMenu(entry); got != "primary" {
@@ -37,7 +37,7 @@ func TestBuiltinNavigationEscapesNestedLinks(t *testing.T) {
 	}
 	for _, html := range []string{article.String(), archive.String()} {
 		for _, part := range []string{`aria-label="Основна навігація"`, `?x=1&amp;y=2">North &amp; South</a>`, `<ul>`, `href="#ZgotmplZ">&lt;script&gt;</a>`,
-			`<span>Routes &amp; More</span>`, `href="#" target="_blank" rel="nofollow friend noopener" title="Visit &#34;the map&#34;"`} {
+			`<li class="menu-group"><span>Routes &amp; More</span>`, `<li class="menu-cta is-new"><a href="#" target="_blank" rel="nofollow friend noopener" title="Visit &#34;the map&#34;"`} {
 			if !strings.Contains(html, part) {
 				t.Errorf("built-in navigation omitted %q", part)
 			}

@@ -94,6 +94,9 @@ func (h *discussionHandler) serveRecentDiscussion(w http.ResponseWriter, r *http
 		return
 	}
 	page.Navigation, err = h.navigation.links(ctx, page.Locale, theme.NavigationMenu(theme.ArchiveTemplateName(page)))
+	if err == nil {
+		page.Dates, err = h.navigation.dates(ctx)
+	}
 	if err != nil {
 		publicReadError(w, r, err)
 		return
