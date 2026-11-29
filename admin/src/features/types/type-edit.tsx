@@ -182,7 +182,7 @@ export function TypeEdit({id, context}: {id: string; context: DeskScreenContext}
           <FormTable>
             <FormTableRow label={t("Namespace")}>{control => <input {...control} className="form-control ps-types-short" value={type?.namespace ?? ""} readOnly/>}</FormTableRow>
             <FormTableRow label={t("Key")}>{control => <input {...control} className="form-control ps-types-short" value={type?.key ?? ""} readOnly/>}</FormTableRow>
-            {type && <TypePermalinkRows type={type} draft={draft} onChange={set} disabled={saving}/>}
+            {type && <TypePermalinkRows type={type} draft={draft} onChange={set} disabled={saving} languages={context.session.site_languages}/>}
           </FormTable>
         </section>
       </div>

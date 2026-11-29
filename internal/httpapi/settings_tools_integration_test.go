@@ -128,6 +128,11 @@ func TestSettingsToolsHTTPContract(t *testing.T) {
 		}
 		rule := map[string]any{"source": "/en/old/*", "target": "/en/new/*", "status": 301, "expected_version": 0}
 		request("PUT", patterns, editor, "", rule, 403)
+		// A pattern stays within one language of the host: /uk/ belongs to Ukrainian once it is a site language.
+		if _, err := store.SetReadingSettings(ctx, site, host, 0, storage.ReadingSettings{DefaultLocale: "en",
+			Locales: []storage.HomepageLocale{{Locale: "en"}, {Locale: "uk"}}}); err != nil {
+			t.Fatal(err)
+		}
 		request("PUT", patterns, operator, "", map[string]any{"source": "/en/old/*", "target": "/uk/new/*", "status": 301, "expected_version": 0}, 422)
 		request("PUT", patterns, operator, "", map[string]any{"source": "/en/old/*", "target": "/en/new/*", "status": 303, "expected_version": 0}, 422)
 		var saved storage.PatternRedirect

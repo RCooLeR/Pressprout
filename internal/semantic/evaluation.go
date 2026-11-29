@@ -88,10 +88,11 @@ func ReadSearchJudgments(reader io.Reader) ([]SearchJudgment, error) {
 		seen[key] = caseNumber
 		paths := make(map[string]int, len(judgment.RelevantPaths))
 		for j, rawPath := range judgment.RelevantPaths {
-			path, err := storage.NormalizeWordPressRoute(locale, rawPath)
+			// Judgments name no host, so any canonical path is a route of the case's language.
+			path, err := storage.NormalizeWordPressRoute(storage.LanguageLayout{Default: locale}, locale, rawPath)
 			escaped := (&url.URL{Path: path}).EscapedPath()
 			if err != nil || (rawPath != path && rawPath != escaped) {
-				return nil, fmt.Errorf("%w: case %d path %d must be a canonical root-relative route in the case locale",
+				return nil, fmt.Errorf("%w: case %d path %d must be a canonical root-relative route",
 					storage.ErrInvalid, caseNumber, j+1)
 			}
 			if prior := paths[path]; prior > 0 {

@@ -91,6 +91,15 @@ func TestArticleRedirectContract(t *testing.T) {
 	if current, err := peer.PublicGate(ctx, contractSite, contractHost, canonical); err != nil || current != initial {
 		t.Fatalf("alias edit changed the canonical render gate: %+v, %v", current, err)
 	}
+	// English is the host's default language: it has no prefix, so every alias belongs to it.
+	if page := redirects("en", "", 100); len(page.Items) != 4 || page.Items[0].Path != "/en-alt/legacy" {
+		t.Fatalf("a default-language article must list every alias: %+v", page)
+	}
+	// With Ukrainian as the default, English lives below /en/ and lists only those aliases.
+	if _, err := store.SetReadingSettings(ctx, contractSite, contractHost, 0, ReadingSettings{DefaultLocale: "uk",
+		Locales: []HomepageLocale{{Locale: "uk"}, {Locale: "en"}}}); err != nil {
+		t.Fatal(err)
+	}
 	first := redirects("en", "", 1)
 	last := redirects("en", first.Next, 1)
 	if len(first.Items) != 1 || first.Items[0].Path != "/en/old" || first.Next != "/en/old" ||

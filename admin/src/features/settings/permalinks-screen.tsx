@@ -1,7 +1,7 @@
 import {useEffect, useState} from "react";
 import {FormActions, FormTable, FormTableRow, Notice, PostBox, ScreenHeader} from "@rcooler/react-admin";
 import {APIError, errorText, writeJSON} from "../../api";
-import type {ContentType, TypeSettings} from "../../api";
+import type {ContentType, SiteLanguages, TypeSettings} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import {deskHref} from "../../desk/router";
@@ -27,8 +27,9 @@ export function withPermalinks(saved: TypeSettings, draft: TypeSettings): TypeSe
   return {...next, ...cleanPermalinkSettings(draft)};
 }
 
-export function PermalinksScreen({types, reloadTypes, onDirty, onBusy}: {
+export function PermalinksScreen({types, reloadTypes, onDirty, onBusy, languages}: {
   types: readonly ContentType[]; reloadTypes: () => void; onDirty: (dirty: boolean) => void; onBusy: (busy: boolean) => void;
+  languages?: SiteLanguages;
 }) {
   const t = useMessages(permalinksMessages);
   const {locale} = useDeskLanguage();
@@ -106,7 +107,7 @@ export function PermalinksScreen({types, reloadTypes, onDirty, onBusy}: {
         title={typeName(type)}>
         <p className="ps-muted ps-permalinks-key"><bdi>{type.namespace}/{type.key}</bdi></p>
         <FormTable>
-          <TypePermalinkRows type={type} draft={drafts[type.type_id] ?? {}} disabled={saving}
+          <TypePermalinkRows type={type} draft={drafts[type.type_id] ?? {}} disabled={saving} languages={languages}
             onChange={changes => setDrafts(previous => ({...previous, [type.type_id]: {...previous[type.type_id], ...changes}}))}/>
         </FormTable>
         <p className="ps-permalinks-edit"><a href={deskHref(`types/${type.type_id}`)}>{t("Edit type")}</a></p>

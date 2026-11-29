@@ -11,10 +11,14 @@ import (
 func TestPatternRedirectSyntax(t *testing.T) {
 	for _, input := range []string{"/en/news", "//*", "/en/news//*", "/en/*/2026/*", "/en/%2A/*", "/en/%2F/*",
 		"/en/../news/*", "/_pressprout/en/*", "/admin/*", "//external.example/*", "https://external.example/en/*",
-		"/en-us/news/*", "/en" + strings.Repeat("/p", maxPatternPrefixSegments) + "/*"} {
+		"/en" + strings.Repeat("/p", maxPatternPrefixSegments) + "/*"} {
 		if _, err := NormalizePatternRedirectSource(input); !errors.Is(err, ErrInvalid) {
 			t.Fatalf("invalid pattern %q: %v", input, err)
 		}
+	}
+	// A prefix in the host's default language has no language code.
+	if got, err := NormalizePatternRedirectSource("/old-news/*"); err != nil || got != "/old-news/*" {
+		t.Fatalf("default-language pattern normalized to %q, %v", got, err)
 	}
 	if got, err := NormalizePatternRedirectSource("/uk/%D0%B0/*"); err != nil || got != "/uk/а/*" {
 		t.Fatalf("localized pattern normalized to %q, %v", got, err)

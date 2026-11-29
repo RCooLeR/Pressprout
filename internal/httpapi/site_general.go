@@ -72,6 +72,16 @@ func (a *API) siteGeneral(w http.ResponseWriter, r *http.Request, p access.Princ
 
 // siteDatesInfo is the public part of the General settings in the session:
 // editors need the site's zone and formats for the calendar and list filters.
+// siteLanguagesInfo tells the desk where the public host serves each language: the default
+// at /, the others below /<tag>/ (path suggestions and previews follow it).
+func (a *API) siteLanguagesInfo(r *http.Request) map[string]any {
+	layout, err := a.store.LanguageLayout(r.Context(), a.siteID, a.hostID)
+	if err != nil {
+		layout = storage.LanguageLayout{Default: "en", Locales: []string{"en"}}
+	}
+	return map[string]any{"default": layout.Default, "locales": layout.Locales}
+}
+
 func (a *API) siteDatesInfo(r *http.Request) map[string]any {
 	settings, err := a.store.SiteGeneral(r.Context(), a.siteID)
 	if err != nil {

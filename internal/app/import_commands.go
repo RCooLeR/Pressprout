@@ -210,11 +210,14 @@ func applyWordPressImport(ctx context.Context, c *cli.Command, output io.Writer)
 		return err
 	}
 	defer store.Close()
+	if opts.Languages, err = store.LanguageLayout(ctx, opts.SiteID, opts.HostID); err != nil {
+		return err
+	}
 	if c.Bool("path-templates") {
 		if !opts.Publish {
 			return errors.New("--path-templates requires --publish")
 		}
-		opts.SuggestPath = store.PathSuggester(ctx, opts.SiteID)
+		opts.SuggestPath = store.PathSuggester(ctx, opts.SiteID, opts.HostID)
 	}
 	if dir := c.String("uploads-dir"); dir != "" {
 		privateDir := c.String("private-files-dir")
