@@ -7,9 +7,10 @@ import {build} from "esbuild";
 import {chromium} from "playwright";
 import {menuEntry, openMenuEntry} from "./desk-menu.mjs";
 
-// The SEO section: the dashboard's counts and links, one SEO settings form across four tabs (the
-// draft survives tab and menu switches, checks mirror the server, the media picker sets the social
-// image, a stale save keeps the edits), the old /admin/seo address and the editor's view.
+// The SEO section: the dashboard's counts and links, one SEO settings form across six tabs (the
+// draft survives tab and menu switches, checks mirror the server, title placeholders and the
+// separator, robots and schema per type, verification codes, robots.txt, the media picker sets
+// the social image, a stale save keeps the edits), the old /admin/seo address and the editor's view.
 test("SEO section edits the site defaults across tabs and keeps old addresses", {timeout: 90_000}, async () => {
   const {outputFiles} = await build({
     entryPoints: [fileURLToPath(new URL("../src/main.tsx", import.meta.url))], bundle: true,
@@ -104,10 +105,16 @@ test("SEO section edits the site defaults across tabs and keeps old addresses", 
     assert.equal(await pattern.inputValue(), "{title} | Garden");
     assert.equal(await save.isDisabled(), true);
     await pattern.fill("Garden");
-    await page.getByText("Use {title} exactly once and no other braces.").waitFor();
+    await page.getByText("Use {title} exactly once; {site} and {sep} are the other placeholders.").waitFor();
     assert.equal(await save.isDisabled(), true);
-    await pattern.fill("{title} · Garden Commons");
-    await page.getByText("Example: Planting a rain garden · Garden Commons", {exact: false}).waitFor();
+    await pattern.fill("{title} {sep} {site}");
+    await page.getByText("Example: Planting a rain garden – Garden Commons", {exact: false}).waitFor();
+    await page.getByRole("radio", {name: "|", exact: true}).check();
+    await page.getByText("Example: Planting a rain garden | Garden Commons", {exact: false}).waitFor();
+    await page.getByRole("textbox", {name: "Custom separator", exact: true}).fill(" / ");
+    await page.getByText("Use up to 8 characters without spaces at either end or braces.").waitFor();
+    assert.equal(await save.isDisabled(), true);
+    await page.getByRole("radio", {name: "|", exact: true}).check();
     await page.getByRole("textbox", {name: "Default search description", exact: true}).fill("Seeds, tools and know-how.");
     assert.equal(await save.isEnabled(), true);
 
@@ -115,6 +122,9 @@ test("SEO section edits the site defaults across tabs and keeps old addresses", 
     await page.getByRole("textbox", {name: "Title pattern for Seeds"}).fill("{title} seeds");
     await page.getByText("Example: Planting a rain garden seeds").waitFor();
     assert.equal(await page.getByRole("textbox", {name: "Default search description for Posts"}).inputValue(), "Posts from the garden");
+    await page.getByRole("group", {name: "Robots for Seeds"}).getByRole("checkbox", {name: "No index", exact: true}).check();
+    await page.getByText("Kept out of sitemaps, feeds and language alternates.").waitFor();
+    await page.getByRole("combobox", {name: "Schema type for Posts"}).selectOption("BlogPosting");
     assert.match(page.url(), /\/admin\/seo\/settings\?tab=titles$/);
 
     // Social through the menu: the picker sets an image with a public rendition; X without "@".
@@ -147,6 +157,21 @@ test("SEO section edits the site defaults across tabs and keeps old addresses", 
     assert.equal(await save.isDisabled(), true);
     await page.locator(".ps-seo-image").getByRole("button", {name: "Remove: Logo"}).click();
     assert.equal(await save.isEnabled(), true);
+
+    // Webmaster tools: a pasted meta tag keeps its code; robots.txt shows the file crawlers get.
+    await openMenuEntry(page, "Webmaster tools");
+    await page.getByRole("textbox", {name: "Google Search Console"}).fill('<meta name="google-site-verification" content="g-123_abc" />');
+    await page.getByRole("textbox", {name: "Bing Webmaster Tools"}).fill("not a code!");
+    await page.getByText("Paste the verification code or its meta tag.").waitFor();
+    assert.equal(await save.isDisabled(), true);
+    await page.getByRole("textbox", {name: "Bing Webmaster Tools"}).fill("");
+    await openMenuEntry(page, "robots.txt");
+    await page.getByRole("textbox", {name: "Rules"}).fill("User-agent: *\nDisallow: /drafts/\n");
+    const served = page.locator(".ps-seo-robots-preview pre");
+    await served.getByText("Sitemap: https://garden.example/sitemap.xml", {exact: false}).waitFor();
+    assert.match(await served.textContent(), /^User-agent: \*\nDisallow: \/drafts\/\n\nSitemap: /);
+    assert.equal(await page.getByRole("link", {name: "Open the saved robots.txt"}).getAttribute("href"), "https://garden.example/robots.txt");
+    assert.equal(await save.isEnabled(), true);
     assert.deepEqual(dialogs, [], "switching tabs of one form must not ask to leave");
 
     // Someone saved meanwhile: the stale save keeps the edits and offers both copies.
@@ -159,10 +184,11 @@ test("SEO section edits the site defaults across tabs and keeps old addresses", 
     await page.getByText("SEO settings saved. Public pages use them at once.").waitFor();
     assert.deepEqual(puts.map(put => put.tag), ['"1"', '"2"']);
     assert.deepEqual(puts.at(-1).settings, {
-      title_pattern: "{title} · Garden Commons", description: "Seeds, tools and know-how.",
+      title_pattern: "{title} {sep} {site}", title_separator: "|", description: "Seeds, tools and know-how.",
       organization_name: "Garden Commons", organization_url: "https://garden.example/about", x_username: "garden_commons",
       social_image: banner.version_id, organization_same_as: ["https://social.example/garden"],
-      types: {post: {description: "Posts from the garden"}, seed: {title_pattern: "{title} seeds"}},
+      verification: {google: "g-123_abc"}, robots_txt: "User-agent: *\nDisallow: /drafts/",
+      types: {post: {description: "Posts from the garden", schema_type: "BlogPosting"}, seed: {title_pattern: "{title} seeds", robots: {noindex: true}}},
     });
     assert.equal(await save.isDisabled(), true);
 

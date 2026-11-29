@@ -6,19 +6,22 @@ import {useDeskLanguage, useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import {deskHref, navigate} from "../../desk/router";
 import {useVersionedForm} from "../settings/ui/use-versioned-form";
-import {draftIssues, fingerprint, hasIssues, isVersionConflict, loadImageSummaries, problemType, siteSEORequest, toDraft, toSettings} from "./seo-api";
-import type {DraftIssues, SEODraft, SiteSEOReceipt} from "./seo-api";
+import {draftIssues, emptyTypeDraft, fingerprint, hasIssues, isVersionConflict, loadImageSummaries, problemType, siteSEORequest, toDraft, toSettings} from "./seo-api";
+import type {DraftIssues, SEODraft, SiteSEOReceipt, TypeDraft, VerificationService} from "./seo-api";
 import {seoMessages} from "./seo-messages";
-import {GeneralTab, SchemaTab, SocialTab, TitlesTab} from "./settings-tabs";
+import {GeneralTab, RobotsTab, SchemaTab, SocialTab, TitlesTab, WebmasterTab} from "./settings-tabs";
+import type {TextKey} from "./settings-tabs";
 
-export const seoTabs = ["general", "titles", "social", "schema"] as const;
+export const seoTabs = ["general", "titles", "social", "schema", "webmaster", "robots"] as const;
 export type SEOTab = typeof seoTabs[number];
 export const seoTab = (value: string | null): SEOTab => seoTabs.find(tab => tab === value) ?? "general";
 
-const tabLabels = {general: "General", titles: "Titles & Meta", social: "Social", schema: "Schema"} as const;
+const tabLabels = {general: "General", titles: "Titles & Meta", social: "Social", schema: "Schema", webmaster: "Webmaster tools",
+  robots: "robots.txt"} as const;
 // The tab each member is edited on, to point at a problem on another tab.
 const issueTabs: Record<Exclude<keyof DraftIssues, "types">, SEOTab> = {
-  title_pattern: "general", description: "general", social_title: "social", social_description: "social", social_image: "social",
+  title_pattern: "general", title_separator: "general", verification: "webmaster", robots_txt: "robots",
+  description: "general", social_title: "social", social_description: "social", social_image: "social",
   x_username: "social", organization: "schema", organization_url: "schema", organization_logo: "schema", same_as: "schema",
 };
 
@@ -83,9 +86,12 @@ export function SEOSettings({session, types, tab, onDirty, onBusy}: {
     ...Object.keys(issues).filter((key): key is Exclude<keyof DraftIssues, "types"> => key !== "types").map(key => issueTabs[key]),
     ...(Object.keys(issues.types).length ? ["titles" as const] : []),
   ])].filter(other => other !== tab);
-  const update = (key: Exclude<keyof SEODraft, "types">, value: string) => form.setDraft(previous => previous && {...previous, [key]: value});
-  const setType = (key: string, member: "title_pattern" | "description", value: string) => form.setDraft(previous => previous && {
-    ...previous, types: {...previous.types, [key]: {...(previous.types[key] ?? {title_pattern: "", description: ""}), [member]: value}},
+  const update = (key: TextKey, value: string) => form.setDraft(previous => previous && {...previous, [key]: value});
+  const setType = (key: string, change: Partial<TypeDraft>) => form.setDraft(previous => previous && {
+    ...previous, types: {...previous.types, [key]: {...(previous.types[key] ?? emptyTypeDraft()), ...change}},
+  });
+  const setVerification = (service: VerificationService, value: string) => form.setDraft(previous => previous && {
+    ...previous, verification: {...previous.verification, [service]: value},
   });
   const chooseImage = (key: "social_image" | "organization_logo", id: string, version?: MediaVersion) => {
     if (version) setSummaries(previous => new Map(previous).set(version.version_id, version));
@@ -122,6 +128,8 @@ export function SEOSettings({session, types, tab, onDirty, onBusy}: {
       {tab === "titles" && <TitlesTab {...tabProps} types={types} setType={setType}/>}
       {tab === "social" && <SocialTab {...tabProps} {...imageProps}/>}
       {tab === "schema" && <SchemaTab {...tabProps} {...imageProps}/>}
+      {tab === "webmaster" && <WebmasterTab {...tabProps} setVerification={setVerification}/>}
+      {tab === "robots" && <RobotsTab {...tabProps} publicOrigin={session.public_origin}/>}
       {form.dirty && elsewhere.length > 0 && <p className="ps-seo-issue" role="status">
         {t("Fix the marked fields on: {tabs}", {tabs: elsewhere.map(other => t(tabLabels[other])).join(", ")})}</p>}
       <FormActions>

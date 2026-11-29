@@ -54,7 +54,7 @@ export function bulkGrant(current: Grant, role: string): Grant | undefined {
  * take away the ability to manage users.
  */
 export const customCapabilities = ["content.read_draft", "content.preview", "content.edit", "content.publish",
-  "discussion.moderate", "forms.review", "site.manage_themes"] as const;
+  "discussion.moderate", "forms.review", "site.design_themes", "site.manage_themes"] as const;
 export const isCustomCapability = (capability: string) => (customCapabilities as readonly string[]).includes(capability);
 export const readDrafts = "content.read_draft";
 

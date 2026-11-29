@@ -52,7 +52,10 @@ test("checks values as the server does", () => {
   };
   check({title_pattern: "Library"}, "title_pattern");
   check({title_pattern: "{title} {title}"}, "title_pattern");
-  check({title_pattern: "{title} {site}"}, "title_pattern");
+  check({title_pattern: "{title} {page}"}, "title_pattern");
+  check({title_separator: " | "}, "title_separator");
+  check({verification: {...blank.verification, google: "<script>"}}, "verification");
+  check({robots_txt: "a".repeat(8193)}, "robots_txt");
   check({description: "line\nbreak"}, "description");
   check({social_title: "é".repeat(129)}, "social_title");
   check({organization_name: "Library"}, "organization_url");
@@ -79,8 +82,44 @@ test("every reported problem has a catalog message", () => {
   const issues = seo.draftIssues(draft);
   const keys = [...Object.entries(issues).filter(([key]) => key !== "types").map(([, value]) => value),
     ...Object.values(issues.types).flatMap(entry => Object.values(entry)),
-    "Use {title} exactly once and no other braces.", "Use at most {limit} bytes.", "List at most 10 profiles.",
+    "Use {title} exactly once; {site} and {sep} are the other placeholders.", "Use at most {limit} bytes.", "List at most 10 profiles.",
+    "Use up to 8 characters without spaces at either end or braces.", "Paste the verification code or its meta tag.",
+    "Remove control characters other than line breaks and tabs.",
     "Enter the organization's name with its address.", "List distinct https:// addresses, one per line.",
     "Turn on the public rendition of this image in the media library, or choose another."];
   for (const key of keys) assert.ok(Object.hasOwn(seoMessages, key), `missing message ${key}`);
+});
+
+test("titles use {site} and {sep} like the server", () => {
+  assert.equal(seo.applyPattern("{title} {sep} {site}", "Water", "Library"), "Water – Library");
+  assert.equal(seo.applyPattern("{title} {sep} {site}", "Water", "Library", "|"), "Water | Library");
+  assert.equal(seo.applyPattern("{title} {sep} {site}", "Water"), "Water");
+  assert.equal(seo.applyPattern("{site} {sep} Guides {sep} {title}", "Maps"), "Guides – Maps");
+  assert.equal(seo.patternIssue("{site} {sep} {title}"), undefined);
+  assert.ok(seo.patternIssue("{site} {sep}"));
+  assert.equal(seo.separatorIssue("·"), undefined);
+  assert.ok(seo.separatorIssue("123456789"));
+});
+
+test("round-trips robots, schema, verification and robots.txt", () => {
+  const settings = {
+    title_pattern: "{title} {sep} {site}", title_separator: "|",
+    verification: {google: "abc_DEF-1", bing: "0123ABCD"},
+    robots_txt: "User-agent: *\nDisallow: /drafts/",
+    types: {landing: {robots: {noindex: true, noarchive: true}, schema_type: "WebPage"}, news: {schema_type: "NewsArticle"}},
+  };
+  const draft = seo.toDraft({version: 2, settings});
+  assert.equal(draft.types.landing.robots.noindex, true);
+  assert.equal(draft.types.landing.robots.nofollow, false);
+  assert.deepEqual(seo.toSettings(draft), settings);
+  draft.verification.yandex = '<meta name="yandex-verification" content="ya-123" />';
+  draft.robots_txt = "User-agent: *\r\nDisallow: /drafts/\r\n\r\n";
+  draft.types.news.robots.nosnippet = true;
+  const saved = seo.toSettings(draft);
+  assert.equal(saved.verification.yandex, "ya-123");
+  assert.equal(saved.robots_txt, "User-agent: *\nDisallow: /drafts/");
+  assert.deepEqual(saved.types.news, {robots: {nosnippet: true}, schema_type: "NewsArticle"});
+  draft.types.landing = seo.emptyTypeDraft();
+  assert.equal("landing" in seo.toSettings(draft).types, false);
+  assert.equal(seo.hasIssues(seo.draftIssues(draft)), false);
 });

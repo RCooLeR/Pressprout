@@ -3,7 +3,7 @@ import {Notice} from "@rcooler/react-admin";
 import type {ContentType} from "../../api";
 import {APIError, errorText} from "../../api";
 import {useMessages} from "../../desk-language";
-import {menuLabel} from "./menus-addresses";
+import {locationLabel, menuLabel} from "./menus-addresses";
 import {MenuSources} from "./menu-sources";
 import {nameProblem, suggestMenuKey, validMenuKey} from "./menu-items";
 import {assignLocations, saveMenu} from "./menus-api";
@@ -99,7 +99,9 @@ export function MenuCreate({locale, menus, locations, types, preselected, cancel
                 if (event.target.checked) next.add(row.location); else next.delete(row.location);
                 return next;
               })}/>
-              <span>{row.location}{current && <span className="ps-menus-muted"> {t("(currently set to: {menu})", {menu: menuLabel(current)})}</span>}</span>
+              <span>{locationLabel(row, t("Primary menu")) ?? row.location}
+                {locationLabel(row, t("Primary menu")) && <>{" "}<code className="ps-menus-location-code">{row.location}</code></>}
+                {current && <span className="ps-menus-muted"> {t("(currently set to: {menu})", {menu: menuLabel(current)})}</span>}</span>
             </label>;
           })}
         </fieldset>}
