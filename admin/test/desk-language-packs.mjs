@@ -6,12 +6,12 @@ import {build} from "esbuild";
 
 test("bundled Desk languages resolve region tags and use locale plural rules", async () => {
   const {outputFiles} = await build({bundle:true, format:"esm", write:false, stdin:{
-    contents:`export {pickDeskLocale, deskPlural, fillDeskMessage, loadDeskLocale} from './desk-language-packs';
+    contents:`export {pickDeskLocale, deskPlural, definePlural, fillDeskMessage, loadDeskLocale} from './desk-language-packs';
       export {displayedArticleCount} from './workspace-messages';
       export {fieldCount} from './custom-field-messages';`,
     resolveDir:fileURLToPath(new URL("../src/",import.meta.url)),
   }});
-  const {pickDeskLocale,deskPlural,fillDeskMessage,loadDeskLocale,displayedArticleCount,fieldCount} = await import(
+  const {pickDeskLocale,deskPlural,definePlural,fillDeskMessage,loadDeskLocale,displayedArticleCount,fieldCount} = await import(
     "data:text/javascript;base64,"+Buffer.from(outputFiles[0].text).toString("base64"));
   await Promise.all(["pl", "uk"].map(loadDeskLocale));
   assert.equal(pickDeskLocale(["invalid_tag","fr-CA","PL-pl"]),"pl");
@@ -24,7 +24,9 @@ test("bundled Desk languages resolve region tags and use locale plural rules", a
   assert.equal(displayedArticleCount("pl",22),"Wyświetlono 22 artykuły");
   assert.equal(displayedArticleCount("uk",21),"Показано 21 статтю");
   assert.equal(fieldCount("pl",5,"row"),"5 wierszy");
-  assert.equal(deskPlural("pl",{en:{one:"{count} draft",other:"{count} drafts"}},21),"21 drafts");
+  // A counted message no catalog translates uses English forms with the language's number format.
+  assert.equal(deskPlural("pl",definePlural("test/plural",{one:"{count} draft",other:"{count} drafts"}),21),"21 drafts");
+  assert.equal(deskPlural("uk",definePlural("test/plural",{one:"{count} draft",other:"{count} drafts"}),1200),"1\u00a0200 drafts");
   assert.equal(fillDeskMessage("{name} {count}",{name:"$& {count}",count:5}),"$& {count} 5");
 });
 
