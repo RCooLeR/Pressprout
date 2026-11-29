@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"database/sql"
 	"errors"
+	"strconv"
 	"time"
 
 	"github.com/google/uuid"
@@ -212,7 +213,8 @@ func (s *Store) ResetManagedUserTOTP(ctx context.Context, siteID, actorID uuid.U
 		} else if err != nil {
 			return err
 		}
-		if _, err = s.lockSessionAccount(ctx, tx, siteID, userID); err != nil {
+		version, err := s.lockSessionAccount(ctx, tx, siteID, userID)
+		if err != nil {
 			return err
 		}
 		site, user := s.id(siteID), s.id(userID)
@@ -243,6 +245,9 @@ func (s *Store) ResetManagedUserTOTP(ctx context.Context, siteID, actorID uuid.U
 				return err
 			}
 			notified = true
+		}
+		if err = s.notifyAuthenticatorResetTx(ctx, tx, siteID, actorID, userID, strconv.FormatInt(version, 10)); err != nil {
+			return err
 		}
 		return s.writeAccountAudit(ctx, tx, siteID, actorID, AuditAuthenticatorReset, userID, "", AuthenticatorResetDetails{Notified: notified})
 	})

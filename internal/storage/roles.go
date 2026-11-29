@@ -157,13 +157,22 @@ func (s *Store) SetSiteRole(ctx context.Context, siteID uuid.UUID, id, label str
 		return RoleDefinition{}, err
 	}
 	result := RoleDefinition{ID: id, Label: label, Capabilities: capabilityNames(bits), Version: expected + 1}
+	// This is the trusted local operator command (pressprout role set): its
+	// changes are audited with a nil actor in the same transaction.
 	if expected == 0 {
 		// A new definition has no grantees and can be prepared before bootstrap.
-		_, err = s.db.ExecContext(ctx, s.bind(`INSERT INTO site_roles(site_id,role_id,label,capabilities,version) VALUES (?,?,?,?,1)`),
-			s.id(siteID), id, label, bits)
-		if uniqueViolation(err) {
-			return RoleDefinition{}, ErrConflict
-		}
+		err = s.runWrite(ctx, func(tx *sql.Tx) error {
+			_, err := tx.ExecContext(ctx, s.bind(`INSERT INTO site_roles(site_id,role_id,label,capabilities,version) VALUES (?,?,?,?,1)`),
+				s.id(siteID), id, label, bits)
+			if uniqueViolation(err) {
+				return ErrConflict
+			}
+			if err != nil {
+				return err
+			}
+			return s.writeAccountAudit(ctx, tx, siteID, uuid.Nil, AuditRoleCreated, uuid.Nil, id,
+				RoleAuditDetails{Label: label, Capabilities: result.Capabilities})
+		})
 		if err != nil {
 			return RoleDefinition{}, err
 		}
@@ -178,8 +187,9 @@ func (s *Store) SetSiteRole(ctx context.Context, siteID uuid.UUID, id, label str
 		}
 		var current int64
 		var oldBits RoleCapabilities
-		err := tx.QueryRowContext(ctx, s.bind(`SELECT version,capabilities FROM site_roles
-			WHERE site_id=? AND role_id=? FOR UPDATE`), s.id(siteID), id).Scan(&current, &oldBits)
+		var oldLabel string
+		err := tx.QueryRowContext(ctx, s.bind(`SELECT version,capabilities,label FROM site_roles
+			WHERE site_id=? AND role_id=? FOR UPDATE`), s.id(siteID), id).Scan(&current, &oldBits, &oldLabel)
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrNotFound
 		}
@@ -193,11 +203,17 @@ func (s *Store) SetSiteRole(ctx context.Context, siteID uuid.UUID, id, label str
 			WHERE site_id=? AND role_id=?`), label, bits, result.Version, s.id(siteID), id); err != nil {
 			return err
 		}
+		details := RoleAuditDetails{Label: label, Capabilities: result.Capabilities, PreviousLabel: oldLabel,
+			PreviousCapabilities: capabilityNames(oldBits)}
 		if bits == oldBits {
-			return nil
+			return s.writeAccountAudit(ctx, tx, siteID, uuid.Nil, AuditRoleUpdated, uuid.Nil, id, details)
 		}
-		if _, err = tx.ExecContext(ctx, s.bind(`UPDATE site_users SET credential_version=credential_version+1
-			WHERE site_id=? AND custom_role=?`), s.id(siteID), id); err != nil {
+		signedOut, err := tx.ExecContext(ctx, s.bind(`UPDATE site_users SET credential_version=credential_version+1
+			WHERE site_id=? AND custom_role=?`), s.id(siteID), id)
+		if err != nil {
+			return err
+		}
+		if details.SignedOut, err = signedOut.RowsAffected(); err != nil {
 			return err
 		}
 		if _, err = tx.ExecContext(ctx, s.bind(`UPDATE site_user_recovery SET `+clearPasswordReset+
@@ -205,9 +221,11 @@ func (s *Store) SetSiteRole(ctx context.Context, siteID uuid.UUID, id, label str
 			(SELECT user_id FROM site_users WHERE site_id=? AND custom_role=?)`), s.id(siteID), s.id(siteID), id); err != nil {
 			return err
 		}
-		_, err = tx.ExecContext(ctx, s.bind(`DELETE FROM user_sessions WHERE site_id=? AND user_id IN
-			(SELECT user_id FROM site_users WHERE site_id=? AND custom_role=?)`), s.id(siteID), s.id(siteID), id)
-		return err
+		if _, err = tx.ExecContext(ctx, s.bind(`DELETE FROM user_sessions WHERE site_id=? AND user_id IN
+			(SELECT user_id FROM site_users WHERE site_id=? AND custom_role=?)`), s.id(siteID), s.id(siteID), id); err != nil {
+			return err
+		}
+		return s.writeAccountAudit(ctx, tx, siteID, uuid.Nil, AuditRoleUpdated, uuid.Nil, id, details)
 	})
 	if err != nil {
 		return RoleDefinition{}, err

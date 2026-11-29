@@ -43,6 +43,7 @@ type Store struct {
 	modulePackages   atomic.Pointer[modulePackageExpectations]
 	projectionFields atomic.Pointer[projectionCatalog]
 	referenceBlocks  atomic.Pointer[extension.Registry]
+	mailSearchKey    atomic.Pointer[MailSearchKey]
 }
 
 type Option func(*Store)

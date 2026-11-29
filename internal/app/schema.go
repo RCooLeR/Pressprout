@@ -99,5 +99,13 @@ func openCommandStore(ctx context.Context, c *cli.Command) (*storage.Store, erro
 	if err != nil {
 		return nil, err
 	}
-	return storage.Open(ctx, engine, dsn)
+	store, err := storage.Open(ctx, engine, dsn)
+	if err != nil {
+		return nil, err
+	}
+	if err = useMailSearchKey(c, store); err != nil {
+		_ = store.Close()
+		return nil, err
+	}
+	return store, nil
 }

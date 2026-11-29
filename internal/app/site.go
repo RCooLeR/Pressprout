@@ -42,7 +42,9 @@ type siteConfig struct {
 	gate     siteGate
 	gatePeer func(*http.Request) string
 	// ipAccess enforces the site's own IP lists; clientAddr resolves the client behind trusted proxies.
-	ipAccess                                                              *ipaccess.Guard
+	ipAccess *ipaccess.Guard
+	// securityEvents records refused requests; nil records none.
+	securityEvents                                                        *ipaccess.Recorder
 	clientAddr                                                            func(*http.Request) netip.Addr
 	hybridSearch                                                          *semantic.Search
 	searchFallbackLocale                                                  string
@@ -311,7 +313,7 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		NotFoundMonitor: c.notFoundRecorder != nil, BackupDir: c.backupDir, PatternRedirects: c.patternRedirects, PublicHandler: qualityPublic,
 		TextAssistant: assistant, AssistantRoles: c.aiRoles, ImageGeneration: c.imageGeneration, ExternalEditorial: c.externalEditorial,
 		AuthenticatorKey: key, RecoveryKey: c.recoveryKey, RecoveryFrom: c.recoveryFrom, MailFrom: c.mailFrom, Federation: sharedLogin, SecurityAdmin: gateAdmin(c.gate, siteID.String()),
-		IPAccess: c.ipAccess, ImportJobs: imports})
+		IPAccess: c.ipAccess, ImportJobs: imports, SecurityEvents: c.securityEventSink()})
 	if err != nil {
 		return nil, err
 	}

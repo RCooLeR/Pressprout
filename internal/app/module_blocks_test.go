@@ -187,7 +187,8 @@ func TestModuleBlocksCLIContract(t *testing.T) {
 	login := request(handlers[0], http.MethodPost, adminOrigin+"/api/v1/session",
 		map[string]string{"username": "blocks-operator", "password": password}, nil, http.StatusOK)
 	cookies := login.Result().Cookies()
-	if len(cookies) != 1 {
+	// The session cookie comes first; the browser's device cookie may follow.
+	if len(cookies) == 0 || !strings.Contains(cookies[0].Name, "pressprout") || strings.HasSuffix(cookies[0].Name, "device") {
 		t.Fatal("admin login did not issue a session cookie")
 	}
 	issuePreview := func() preview.Link {

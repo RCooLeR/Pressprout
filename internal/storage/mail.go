@@ -161,16 +161,24 @@ func (s *Store) enqueueMailTx(ctx context.Context, tx *sql.Tx, in MailIntent) (M
 	if err != nil {
 		return MailStatus{}, err
 	}
+	args := []any{s.id(in.SiteID), s.id(id), keyDigest, fingerprint,
+		in.From, in.To, in.Subject, in.Body, in.Locale, in.Template, in.Action, now, now.Add(mailRetention), now}
+	// The recipient digest is named only when the store has a search key, so
+	// a store without one also queues into a schema from before version 249.
+	digestColumn, digestValue := "", ""
+	if digest := s.recipientDigest(in.SiteID, in.To); digest != nil {
+		digestColumn, digestValue = ",recipient_digest", ",?"
+		args = append(args, digest)
+	}
 	insert := `INSERT INTO mail_intents(site_id,mail_id,key_digest,fingerprint,sender,recipient,subject,message_body,
 		locale,template_version,initiating_action,created_at,retain_until,available_at,state,attempts,
-		retry_base,submission_started,outcome_code) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,'queued',0,0,false,'')`
+		retry_base,submission_started,outcome_code` + digestColumn + `) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,'queued',0,0,false,''` + digestValue + `)`
 	if s.engine == PostgreSQL {
 		insert += " ON CONFLICT(site_id,key_digest) DO NOTHING"
 	} else {
 		insert += " ON DUPLICATE KEY UPDATE attempts=attempts"
 	}
-	if _, err = tx.ExecContext(ctx, s.bind(insert), s.id(in.SiteID), s.id(id), keyDigest, fingerprint,
-		in.From, in.To, in.Subject, in.Body, in.Locale, in.Template, in.Action, now, now.Add(mailRetention), now); err != nil {
+	if _, err = tx.ExecContext(ctx, s.bind(insert), args...); err != nil {
 		return MailStatus{}, err
 	}
 	m, err := readMail(tx.QueryRowContext(ctx, s.bind("SELECT "+mailColumns+" FROM mail_intents WHERE site_id=? AND key_digest=?"),
@@ -299,9 +307,11 @@ func (s *Store) ClaimMailWithRoute(ctx context.Context, siteID, mailID uuid.UUID
 			filter = " AND mail_id=?"
 			args = append(args, s.id(mailID))
 		}
+		// Unknown and failed messages keep their data for an operator resend
+		// until retain_until; a claim then drops it.
 		m, err := readMail(tx.QueryRowContext(ctx, s.bind("SELECT "+mailColumns+`
 			FROM mail_intents WHERE site_id=? AND ((state IN ('queued','leased') AND available_at<=?)
-				OR (state='unknown' AND retain_until<=? AND message_body<>''))`+filter+
+				OR (state IN ('unknown','failed') AND retain_until<=? AND message_body<>''))`+filter+
 			" ORDER BY available_at,mail_id LIMIT 1 FOR UPDATE SKIP LOCKED"), args...))
 		if err != nil {
 			return err
@@ -324,7 +334,7 @@ func (s *Store) ClaimMailWithRoute(ctx context.Context, siteID, mailID uuid.UUID
 
 func (s *Store) prepareMailClaim(ctx context.Context, tx *sql.Tx, m *mailRecord, now time.Time, selectRoute func(string, int) string) error {
 	switch {
-	case m.State == "unknown":
+	case m.State == "unknown" || m.State == "failed":
 		m.dropMessage()
 	case m.State == "leased":
 		outcome := "transient"
@@ -374,7 +384,10 @@ func (s *Store) resolveMail(m *mailRecord, outcome, code string, now time.Time) 
 			m.State, m.AvailableAt = "queued", now.Add(15*time.Second<<(count-1))
 		}
 	}
-	if m.State == "failed" || m.State == "accepted" || !m.RetainUntil.After(now) {
+	// A failed message keeps its data until retain_until so an operator can
+	// resend it; an accepted one settles at once. Only the recipient digest
+	// (when the server has a search key) stays for the retention window.
+	if m.State == "accepted" || !m.RetainUntil.After(now) {
 		m.dropMessage()
 	}
 }

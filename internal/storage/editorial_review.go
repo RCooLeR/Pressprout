@@ -148,7 +148,10 @@ func (s *Store) SubmitEditorialReview(ctx context.Context, in EditorialReviewReq
 		}
 		result, err = s.editorialReview(ctx, tx, in.SiteID, in.ContentID, in.Revision)
 		result.CanComment = err == nil
-		return err
+		if err != nil {
+			return err
+		}
+		return s.notifyReviewRequestedTx(ctx, tx, result, in.ReviewerID)
 	})
 	if err != nil {
 		return EditorialReview{}, err

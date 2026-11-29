@@ -108,6 +108,10 @@ func TestUserTOTPContract(t *testing.T) {
 	_, err = store.UserTOTP(ctx, site, user)
 	want(err, ErrNotFound)
 	want(store.VerifyUserTOTP(ctx), nil)
+	// The command-line reset above is audited, and a downgrade refuses to drop
+	// audit entries: remove the fixture's before migrating back to 218.
+	_, err = store.db.ExecContext(ctx, store.bind(`DELETE FROM site_account_audit WHERE site_id=?`), store.id(site))
+	want(err, nil)
 	migrateUpgradeFixture(t, ctx, engine, dsn, 218)
 	want(Migrate(ctx, engine, dsn), nil)
 }

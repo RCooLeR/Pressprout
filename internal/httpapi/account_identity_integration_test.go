@@ -252,8 +252,10 @@ func TestAccountIdentityHTTPContract(t *testing.T) {
 		if claim.Intent.To != "member@example.test" || !strings.Contains(claim.Intent.Body, "reset-member") {
 			t.Fatalf("authenticator reset notice: %+v", claim.Intent)
 		}
+		// Newest first: the reset, then the command-line enrollment of the recovery address.
 		items := activity(d, operator, "?user="+member.String())
-		if got := actions(items); got != "account.authenticator_reset" || items[0]["username"] != "reset-member" {
+		if got := actions(items); got != "account.authenticator_reset,account.recovery_email_confirmed" || items[0]["username"] != "reset-member" ||
+			items[1]["actor_id"] != nil {
 			t.Fatalf("reset activity: %s %v", got, items)
 		}
 	})

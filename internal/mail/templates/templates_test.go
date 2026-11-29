@@ -143,3 +143,20 @@ func TestTestMessagesAreMarked(t *testing.T) {
 		t.Fatal("test versions")
 	}
 }
+
+func TestEveryNotificationNamesItsAudience(t *testing.T) {
+	audiences := map[string]bool{AudienceRecovery: true, AudiencePendingAddress: true, AudiencePreviousAddress: true,
+		AudienceAccount: true, AudienceSite: true, AudienceForm: true}
+	for _, n := range Notifications() {
+		if !audiences[n.Audience] {
+			t.Fatalf("%s has no known audience: %q", n.Key, n.Audience)
+		}
+		if n.Optional != (n.Audience == AudienceAccount) {
+			t.Fatalf("%s: only account notifications can be turned off", n.Key)
+		}
+	}
+	optional := Optional()
+	if len(optional) != 3 || optional[0].Key != NewDeviceSignIn || optional[1].Key != ReviewRequested || optional[2].Key != ContentPublished {
+		t.Fatalf("optional notifications: %+v", optional)
+	}
+}

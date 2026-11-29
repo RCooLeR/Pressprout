@@ -32,14 +32,17 @@ func workerCommand(output io.Writer) *cli.Command {
 				return err
 			}
 			var transport mail.Delivery
-			if c.IsSet("account-recovery-key-file") && !c.IsSet("smtp-routes-file") && c.String("smtp-addr") == "" {
-				return errors.New("worker account recovery requires an SMTP transport")
-			}
 			if c.IsSet("smtp-routes-file") || c.String("smtp-addr") != "" {
 				transport, err = smtpTransport(c)
 				if err != nil {
 					return err
 				}
+			}
+			// Without a routes file or SMTP settings the worker delivers through
+			// the site's routes document, edited in the desk.
+			recoveryKey, err := accountRecoveryKey(c)
+			if err != nil {
+				return err
 			}
 			store, err := openCommandStore(ctx, c)
 			if err != nil {
@@ -60,6 +63,9 @@ func workerCommand(output io.Writer) *cli.Command {
 			if err != nil {
 				return err
 			}
+			if transport == nil {
+				transport = mail.NewSiteRoutes(store, siteID, recoveryKey)
+			}
 			return runWorker(ctx, store, commandRegistry(c), siteID, c.Bool("once"), output, transport, alerts)
 		},
 	}
@@ -70,6 +76,24 @@ func runWorker(ctx context.Context, store *storage.Store, registry *extension.Re
 	const workTimeout = 30 * time.Second
 	encoder := json.NewEncoder(output)
 	workerID, startedAt := uuid.New(), time.Now()
+	// A worker on the site's routes reloads them when their version changes.
+	siteRoutes, _ := transport.(*mail.SiteRoutes)
+	const routesCheck = 10 * time.Second
+	var nextRoutesCheck time.Time
+	refreshRoutes := func() bool {
+		if siteRoutes == nil || time.Now().Before(nextRoutesCheck) {
+			return false
+		}
+		nextRoutesCheck = time.Now().Add(routesCheck)
+		work, cancel := context.WithTimeout(context.WithoutCancel(ctx), workTimeout)
+		defer cancel()
+		changed, err := siteRoutes.Refresh(work)
+		if err != nil {
+			slog.WarnContext(ctx, "could not read the site's mail routes", "error", err)
+		}
+		return changed
+	}
+	refreshRoutes()
 	// The desk shows this redacted description of the mail transport; a
 	// failed report never delays publication or delivery.
 	transportReport, err := json.Marshal(mail.Describe(transport, alerts != nil))
@@ -86,6 +110,12 @@ func runWorker(ctx context.Context, store *storage.Store, registry *extension.Re
 	consumers := append([]jobs.Consumer{jobs.PublicationJournal(store)}, modules.JobConsumers(registry, store)...)
 	var nextPrune time.Time
 	for ctx.Err() == nil {
+		if refreshRoutes() {
+			if transportReport, err = json.Marshal(mail.Describe(transport, alerts != nil)); err != nil {
+				return err
+			}
+			nextReport = time.Time{}
+		}
 		if !time.Now().Before(nextReport) {
 			work, cancel := context.WithTimeout(context.WithoutCancel(ctx), workTimeout)
 			if err := store.ReportMailWorker(work, siteID, workerID, startedAt, transportReport); err != nil {
@@ -159,8 +189,13 @@ func runWorker(ctx context.Context, store *storage.Store, registry *extension.Re
 			expired, grantErr := store.CleanupEditorialMCP(work, siteID, grantBatch)
 			moreLimits, limitErr := store.PruneSignInLimits(work, siteID)
 			moreStatistics, statisticsErr := store.PruneAnalytics(work, siteID)
+			// Retained mail data, remembered browsers, security events and
+			// expired temporary IP blocks.
+			moreMail, mailErr := store.PruneMail(work, siteID)
+			moreDevices, deviceErr := store.PruneSignInDevices(work, siteID)
+			moreSecurity, securityErr := store.PruneSecurityEvents(work, siteID)
 			cancel()
-			pruneErr := errors.Join(reportErr, grantErr, limitErr, statisticsErr)
+			pruneErr := errors.Join(reportErr, grantErr, limitErr, statisticsErr, mailErr, deviceErr, securityErr)
 			switch {
 			case ctx.Err() != nil:
 				return nil
@@ -170,7 +205,7 @@ func runWorker(ctx context.Context, store *storage.Store, registry *extension.Re
 				}
 				slog.WarnContext(ctx, "could not expire site data", "error", pruneErr)
 				nextPrune = time.Now().Add(time.Minute)
-			case more || expired == grantBatch || moreLimits || moreStatistics:
+			case more || expired == grantBatch || moreLimits || moreStatistics || moreMail || moreDevices || moreSecurity:
 				progress = true
 			default:
 				nextPrune = time.Now().Add(10 * time.Minute)
@@ -317,6 +352,10 @@ func scheduleStore(ctx context.Context, c *cli.Command) (*storage.Store, error) 
 		return nil, err
 	}
 	if err = store.CheckSchema(ctx); err != nil {
+		_ = store.Close()
+		return nil, err
+	}
+	if err = useMailSearchKey(c, store); err != nil {
 		_ = store.Close()
 		return nil, err
 	}

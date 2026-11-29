@@ -12,8 +12,11 @@ import (
 type MailDetail struct {
 	MailStatus
 	MailNotice
-	History   []MailAttempt  `json:"history"`
-	Decisions []MailDecision `json:"decisions"`
+	// Resendable says an operator can queue the message again: it failed or
+	// its outcome is unknown, and its retention window still holds its data.
+	Resendable bool           `json:"resendable"`
+	History    []MailAttempt  `json:"history"`
+	Decisions  []MailDecision `json:"decisions"`
 }
 
 // MailDecision records an operator resolution of an uncertain delivery.
@@ -41,14 +44,20 @@ func (s *Store) MailDetail(ctx context.Context, siteID, mailID uuid.UUID) (MailD
 		return MailDetail{}, err
 	}
 	var notice MailNotice
-	if err = tx.QueryRowContext(ctx, s.bind(`SELECT initiating_action,template_version,locale FROM mail_intents WHERE site_id=? AND mail_id=?`),
-		s.id(siteID), s.id(mailID)).Scan(&notice.Action, &notice.Template, &notice.Locale); err != nil {
+	var retained bool
+	if err = tx.QueryRowContext(ctx, s.bind(`SELECT initiating_action,template_version,locale,message_body<>'' FROM mail_intents WHERE site_id=? AND mail_id=?`),
+		s.id(siteID), s.id(mailID)).Scan(&notice.Action, &notice.Template, &notice.Locale, &retained); err != nil {
 		return MailDetail{}, err
 	}
 	if err := tx.Commit(); err != nil {
 		return MailDetail{}, err
 	}
-	return MailDetail{MailStatus: status, MailNotice: notice, History: history, Decisions: decisions}, nil
+	body := ""
+	if retained {
+		body = "retained"
+	}
+	return MailDetail{MailStatus: status, MailNotice: notice, Resendable: mailResendable(status.State, body, status.RetainUntil, s.now()),
+		History: history, Decisions: decisions}, nil
 }
 
 func (s *Store) readMailDecisions(ctx context.Context, tx *sql.Tx, siteID, mailID uuid.UUID) ([]MailDecision, error) {

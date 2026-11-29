@@ -159,7 +159,10 @@ func (s *Store) PublishWithEvent(ctx context.Context, in PublishInput) (Publishe
 		if err != nil {
 			return err
 		}
-		return s.publishLocked(ctx, tx, in, path, t, &result, &eventID)
+		if err := s.publishLocked(ctx, tx, in, path, t, &result, &eventID); err != nil {
+			return err
+		}
+		return s.notifyPublishedTx(ctx, tx, result, in.ActorID, false)
 	})
 	if err != nil {
 		return PublishedItem{}, uuid.Nil, err
