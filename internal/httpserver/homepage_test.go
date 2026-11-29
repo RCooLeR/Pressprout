@@ -24,7 +24,7 @@ type homepageFixture struct {
 
 func TestHomepageTraceReportsSuccessfulNavigation(t *testing.T) {
 	site := uuid.New()
-	reader := &homepageFixture{fallback: "en", paths: map[string]string{"en": "/en/library"},
+	reader := &homepageFixture{fallback: "en", paths: map[string]string{"en": "/library"},
 		lookupPublicFunc: func(context.Context, uuid.UUID, uuid.UUID, string) (storage.PublicPage, error) {
 			return storage.PublicPage{}, storage.ErrNotFound
 		}}
@@ -48,7 +48,7 @@ func (f *homepageFixture) PublicHomepages(context.Context, uuid.UUID, uuid.UUID)
 }
 
 func TestPublicHomepage(t *testing.T) {
-	f := &homepageFixture{fallback: "en", paths: map[string]string{"en": "", "uk": "/uk/огляд"},
+	f := &homepageFixture{fallback: "en", paths: map[string]string{"en": "/library", "uk": "/uk/огляд"},
 		lookupPublicFunc: func(_ context.Context, _, _ uuid.UUID, path string) (storage.PublicPage, error) {
 			if path == "/uk/%D0%BE%D0%B3%D0%BB%D1%8F%D0%B4" {
 				return storage.PublicPage{
@@ -64,16 +64,18 @@ func TestPublicHomepage(t *testing.T) {
 	handler := newTestPublic(t, uuid.New(), uuid.New(), f)
 	const origin = "https://public.example:8443"
 	ukrainian := origin + "/uk/%D0%BE%D0%B3%D0%BB%D1%8F%D0%B4"
-	for _, tc := range []struct{ method, path, language, want, vary string }{
-		{"GET", "/", "fr", origin + "/_pressprout/en/archive", "Accept-Language"},
-		{"HEAD", "/", "en;q=0.3, uk-UA", ukrainian, "Accept-Language"},
-		{"GET", "/uk/", "en", ukrainian, ""},
-		{"GET", "/en", "uk", origin + "/_pressprout/en/archive", ""},
-		{"GET", "/?utm_source=site+news&gclid=abc", "en", origin + "/_pressprout/en/archive?gclid=abc&utm_source=site+news", "Accept-Language"},
-		{"HEAD", "/uk/?utm_medium=email", "", ukrainian + "?utm_medium=email", ""},
+	// The default language is served at / whatever the browser prefers; others at /<tag>.
+	library := origin + "/library"
+	for _, tc := range []struct{ method, path, language, want string }{
+		{"GET", "/", "fr", library},
+		{"HEAD", "/", "en;q=0.3, uk-UA", library},
+		{"GET", "/uk/", "en", ukrainian},
+		{"GET", "/uk", "en", ukrainian},
+		{"GET", "/?utm_source=site+news&gclid=abc", "uk", library + "?gclid=abc&utm_source=site+news"},
+		{"HEAD", "/uk/?utm_medium=email", "", ukrainian + "?utm_medium=email"},
 	} {
 		res := publicRequest(handler, tc.method, tc.path, http.Header{"Accept-Language": {tc.language}})
-		if res.Code != 302 || res.Header().Get("Location") != tc.want || res.Header().Get("Vary") != tc.vary ||
+		if res.Code != 302 || res.Header().Get("Location") != tc.want || res.Header().Get("Vary") != "" ||
 			res.Header().Get("Cache-Control") != "private, no-store" || res.Body.Len() != 0 {
 			t.Fatalf("%s %s (%s) returned %d, %v", tc.method, tc.path, tc.language, res.Code, res.Header())
 		}
@@ -85,12 +87,12 @@ func TestPublicHomepage(t *testing.T) {
 		!strings.Contains(body, `<meta property="og:site_name" content="Видання">`) || !strings.Contains(body, `"@type":"WebSite"`) {
 		t.Fatalf("static homepage lost its metadata or site identity: %d %s", static.Code, body)
 	}
-	f.paths["uk"] = ""
-	result := publicRequest(handler, "GET", "/", http.Header{"Accept-Language": {"uk"}, "If-None-Match": {"*"}})
-	if result.Code != 302 || result.Header().Get("Location") != origin+"/_pressprout/uk/archive" {
+	f.paths["en"] = "/news"
+	result := publicRequest(handler, "GET", "/", http.Header{"If-None-Match": {"*"}})
+	if result.Code != 302 || result.Header().Get("Location") != origin+"/news" {
 		t.Fatal("stale homepage target survived a new public lookup")
 	}
-	for _, path := range []string{"/fr", "/en/missing", "/?feed=rss2", "/?p=123", "/?utm_source=email&p=123"} {
+	for _, path := range []string{"/fr", "/en", "/en/missing", "/?feed=rss2", "/?p=123", "/?utm_source=email&p=123"} {
 		if got := publicRequest(handler, "GET", path, nil); got.Code != 404 || got.Header().Get("Location") != "" {
 			t.Fatalf("turned %s into a homepage redirect", path)
 		}

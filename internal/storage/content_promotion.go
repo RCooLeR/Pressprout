@@ -82,6 +82,10 @@ func (s *Store) prepareContentPromotion(ctx context.Context, tx *sql.Tx, in Cont
 	plan := ContentPromotionPlan{Entries: make([]ContentPromotionItem, 0, len(entries))}
 	used := make(map[uuid.UUID]int, len(entries))
 	routes := make(map[string]int, len(entries))
+	layout, err := s.languageLayout(ctx, tx, in.SiteID, in.HostID)
+	if err != nil {
+		return ContentPromotionPlan{}, nil, err
+	}
 	for _, entry := range entries {
 		prepared, err := s.prepareContentPromotionItem(ctx, tx, in, grant, entry, targets[entry.ContentID])
 		if err != nil {
@@ -93,7 +97,7 @@ func (s *Store) prepareContentPromotion(ctx context.Context, tx *sql.Tx, in Cont
 		}
 		used[prepared.item.ContentID] = len(work)
 		if target := prepared.target; target.Path != "" {
-			if path, err := normalizePath(target.Path); err == nil && localeRoute(path, target.Locale) {
+			if path, err := normalizePath(target.Path); err == nil && layout.Fits(path, target.Locale) {
 				if prior, exists := routes[path]; exists {
 					work[prior].item.Conflicts = append(work[prior].item.Conflicts, "duplicate_proposed_route")
 					prepared.item.Conflicts = append(prepared.item.Conflicts, "duplicate_proposed_route")
@@ -380,8 +384,12 @@ func (s *Store) checkContentPromotionRoute(ctx context.Context, tx *sql.Tx, in C
 	if target.Path == "" {
 		return nil
 	}
+	layout, err := s.languageLayout(ctx, tx, in.SiteID, in.HostID)
+	if err != nil {
+		return err
+	}
 	path, err := normalizePath(target.Path)
-	if err != nil || !localeRoute(path, target.Locale) {
+	if err != nil || !layout.Fits(path, target.Locale) {
 		item.Conflicts = append(item.Conflicts, "invalid_destination_route")
 		return nil
 	}

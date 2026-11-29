@@ -117,7 +117,12 @@ func (h *publicHandler) serveCollection(ctx context.Context, w http.ResponseWrit
 				writeNotFound(ctx, w, r, h.theme, locale)
 				return true
 			case current.Slug != "":
-				redirectToArchive(w, r, typeArchiveURL(h.origin, locale, current))
+				layout, err := h.languages(ctx)
+				if err != nil {
+					publicReadError(w, r, err)
+					return true
+				}
+				redirectToArchive(w, r, typeArchiveURL(h.origin, layout, locale, current))
 				return true
 			}
 		}
@@ -169,7 +174,7 @@ func (h *publicHandler) serveArchive(ctx context.Context, w http.ResponseWriter,
 		Locale: locale, Title: articleArchiveTitle(locale), NextLabel: "Older articles",
 		SiteTitle: profile.SiteTitle, Tagline: profile.Tagline, SiteURL: siteURL(h.origin),
 		EmptyLabel:   "No published articles yet.",
-		CanonicalURL: collectionURL(h.origin, locale, "archive"),
+		CanonicalURL: canonicalURL,
 		RSS:          collectionURL(h.origin, locale, "feed.rss"),
 		Atom:         collectionURL(h.origin, locale, "feed.atom"),
 	}

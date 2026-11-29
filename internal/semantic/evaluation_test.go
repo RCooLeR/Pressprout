@@ -34,7 +34,6 @@ func TestReadSearchJudgments(t *testing.T) {
 		"blank query":      `{"queries":[{"locale":"uk","query":"  ","relevant_paths":[]}]}`,
 		"invalid query":    `{"queries":[{"locale":"uk","query":"<&","relevant_paths":[]}]}`,
 		"noncanonical tag": `{"queries":[{"locale":"UK","query":"secret fixture","relevant_paths":[]}]}`,
-		"wrong locale":     `{"queries":[{"locale":"uk","query":"secret fixture","relevant_paths":["/en/other"]}]}`,
 		"query token":      `{"queries":[{"locale":"uk","query":"secret fixture","relevant_paths":["/uk/coffee?preview=secret"]}]}`,
 		"trailing slash":   `{"queries":[{"locale":"uk","query":"secret fixture","relevant_paths":["/uk/coffee/"]}]}`,
 		"unsafe path":      `{"queries":[{"locale":"uk","query":"secret fixture","relevant_paths":["/uk/%2e%2e/admin"]}]}`,
@@ -97,7 +96,7 @@ func TestSearchJudgmentErrorLocations(t *testing.T) {
 		{`{"locale":"uk","query":"!","relevant_paths":[]}`, "case 2 has an invalid query"},
 		{`{"locale":"uk","query":" secret   MARKER ","relevant_paths":[]}`, "case 2 duplicates case 1"},
 		{`{"locale":"uk","query":"Different secret","relevant_paths":["/uk/secret","/uk/secret"]}`, "case 2 path 2 duplicates path 1"},
-		{`{"locale":"uk","query":"Different secret","relevant_paths":["/uk/secret","/en/secret"]}`, "case 2 path 2 must be a canonical root-relative route in the case locale"},
+		{`{"locale":"uk","query":"Different secret","relevant_paths":["/uk/secret","/uk/../secret"]}`, "case 2 path 2 must be a canonical root-relative route"},
 		{`{"locale":"uk","query":"Different secret","relevant_paths":[],"secret_field":true}`, "case 2 must be an object"},
 		{`{"locale":"uk","locale":"en","query":"Different secret","relevant_paths":[]}`, "case 2 must be an object"},
 	} {

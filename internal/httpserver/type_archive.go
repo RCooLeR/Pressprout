@@ -22,19 +22,16 @@ type typeArchiveResolver interface {
 }
 
 // typeArchiveURL is the absolute address of a type's archive in locale, or "" when the type
-// has no public archive.
-func typeArchiveURL(origin url.URL, locale string, archive storage.TypeArchive) string {
+// has no public archive. A slug lives at /{slug} in the host's default language and at
+// /{locale}/{slug} in the others.
+func typeArchiveURL(origin url.URL, layout storage.LanguageLayout, locale string, archive storage.TypeArchive) string {
 	if !archive.Enabled {
 		return ""
 	}
 	if archive.Slug == "" {
 		return collectionURL(origin, locale, "archive/"+archive.Namespace+"/"+archive.Key)
 	}
-	link, ok := seo.AbsoluteURL(origin, (&url.URL{Path: "/" + locale + "/" + archive.Slug}).EscapedPath())
-	if !ok {
-		return ""
-	}
-	return link.String()
+	return languageURL(origin, layout, locale, "/"+archive.Slug)
 }
 
 // redirectToArchive answers a former archive address with 308, keeping the page cursor.
@@ -50,27 +47,27 @@ func redirectToArchive(w http.ResponseWriter, r *http.Request, target string) {
 	w.WriteHeader(http.StatusPermanentRedirect)
 }
 
-// serveSlugArchive answers /{locale}/{slug} when no article owns the path: the archive of
-// the type that uses the slug now, or a redirect from a slug it used before.
+// serveSlugArchive answers /{slug} in the host's default language and /{locale}/{slug} in
+// another when no article owns the path: the archive of the type that uses the slug now, or a
+// redirect from a slug it used before.
 func (h *publicHandler) serveSlugArchive(w http.ResponseWriter, r *http.Request, path string) bool {
 	resolver, ok := h.collections.(typeArchiveResolver)
 	typedReader, typed := h.collections.(typedCollectionReader)
 	if !ok || !typed {
 		return false
 	}
-	locale, rest, found := strings.Cut(strings.TrimPrefix(path, "/"), "/")
-	if !found || rest == "" {
-		return false
-	}
-	if canonical, err := storage.CanonicalLocale(locale); err != nil || canonical != locale {
-		return false
-	}
-	slug, err := url.PathUnescape(strings.TrimSuffix(rest, "/"))
-	if err != nil {
-		return false
-	}
 	ctx, cancel := context.WithTimeout(r.Context(), publicLookupTimeout)
 	defer cancel()
+	layout, err := h.languages(ctx)
+	if err != nil {
+		publicReadError(w, r, err)
+		return true
+	}
+	locale, rest := layout.LocaleOf(path)
+	slug, err := url.PathUnescape(strings.TrimSuffix(strings.TrimPrefix(rest, "/"), "/"))
+	if err != nil || slug == "" {
+		return false
+	}
 	archive, err := resolver.TypeArchiveBySlug(ctx, h.siteID, slug)
 	switch {
 	case errors.Is(err, storage.ErrNotFound):
@@ -81,7 +78,7 @@ func (h *publicHandler) serveSlugArchive(w http.ResponseWriter, r *http.Request,
 	case !archive.Enabled:
 		return false
 	}
-	target := typeArchiveURL(h.origin, locale, archive)
+	target := typeArchiveURL(h.origin, layout, locale, archive)
 	if current, ok := seo.AbsoluteURL(h.origin, path); archive.Redirect || !ok || current.String() != target {
 		redirectToArchive(w, r, target)
 		return true

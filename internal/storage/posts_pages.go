@@ -119,7 +119,7 @@ func (s *Store) ReadPostsPage(ctx context.Context, site, host uuid.UUID, escaped
 	if err != nil {
 		return PostsPage{}, err
 	}
-	if !localeRoute(p.Path, p.Locale) || p.Path != path || result.PostsPerPage < 1 || result.PostsPerPage > maxPostsPerPage {
+	if p.Path != path || result.PostsPerPage < 1 || result.PostsPerPage > maxPostsPerPage {
 		return PostsPage{}, ErrNotFound
 	}
 	if len(legacyBody) != 0 {

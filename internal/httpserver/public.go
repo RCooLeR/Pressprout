@@ -452,6 +452,20 @@ func (h *publicHandler) renderPage(ctx context.Context, page storage.PublicPage,
 			alternates = append(alternates, seo.Alternate{Locale: alternate.Locale, URL: link.String()})
 		}
 	}
+	if len(alternates) > 1 {
+		// The default language's edition, served at the unprefixed address, is the fallback for
+		// readers whose language has none.
+		layout, err := h.languages(ctx)
+		if err != nil {
+			return representation{}, err
+		}
+		for _, alternate := range alternates {
+			if alternate.Locale == layout.Default {
+				alternates = append(alternates, seo.Alternate{Locale: "x-default", URL: alternate.URL})
+				break
+			}
+		}
+	}
 	var featuredPath, featuredURL string
 	if page.FeaturedImageVersionID != nil {
 		featuredPath = content.FeaturedImagePath(page.ContentID, *page.FeaturedImageVersionID)
@@ -491,7 +505,11 @@ func (h *publicHandler) renderPage(ctx context.Context, page storage.PublicPage,
 					return representation{}, err
 				}
 				if err == nil {
-					typeURL = typeArchiveURL(h.origin, page.Locale, archive)
+					layout, err := h.languages(ctx)
+					if err != nil {
+						return representation{}, err
+					}
+					typeURL = typeArchiveURL(h.origin, layout, page.Locale, archive)
 				}
 			}
 			if typeURL != "" {

@@ -175,8 +175,10 @@ func (s *Store) campaignMember(ctx context.Context, tx *sql.Tx, site, host, acto
 	if input.ExpectedVersion != version {
 		return member, ErrConflict
 	}
-	if input.Action != "withdraw" && !localeRoute(input.Path, member.Locale) {
-		return member, ErrInvalid
+	if input.Action != "withdraw" {
+		if err := s.checkLanguagePath(ctx, tx, site, host, action.ContentID, member.Locale, input.Path); err != nil {
+			return member, err
+		}
 	}
 	member.DueAt, member.EndAt, member.Timezone = input.DueAt, input.EndAt, input.Timezone
 	member.Revision, member.Path, member.Action = input.Revision, input.Path, input.Action

@@ -111,11 +111,15 @@ On an initialized site, `pressprout worker`, `pressprout backup` and `pressprout
 
 ### Choose what readers see on the homepage
 
-Open the public site at `http://localhost:8080/`. A fresh installation opens the English archive, including when it is still empty. To change it, sign into the desk as a site operator and open **Reading settings**.
+Open the public site at `http://localhost:8080/`. A fresh installation lists the latest English articles there, including when there are none yet. To change it, sign into the desk as a site operator and open **Reading settings**.
 
-1. Add the languages readers can use on this host and select the default. For a bilingual site, keep `en` and add `uk`.
+1. Add the languages readers can use on this host, by any BCP 47 tag (`uk`, `pl`, `pt-BR`), and select the default. For a bilingual site, keep `en` and add `uk`. The desk names each language in its own language and shows where it is served.
 2. Under **Homepage content** for each language, choose **Latest articles** or **Published article or page**. Search by title and select the publication. You can use a static page in one language and the latest articles in another.
-3. Select **Save reading settings** and visit the public root. A browser that prefers Ukrainian opens the Ukrainian selection. A visitor with no matching language opens the default. Link directly to `/uk/` or `/en/` to choose a configured language.
+3. Select **Save reading settings** and visit the public root.
+
+The default language is served at `/` and every other language below `/<tag>/`: with English as the default, `/` is the English home and `/uk` the Ukrainian one. The root does not guess a language from the browser. A path below `/uk/` belongs to Ukrainian, every other path to the default language, so an English article can be published at `/about` and its Ukrainian translation at `/uk/pro-nas`. Publication, schedules, campaigns, redirects and imports refuse a path outside its language's place; the permalink templates and the Publish box suggest one inside it.
+
+Changing the default language or the languages changes where new paths go and what `/` shows, and refreshes cached pages. It never moves a published article: its route keeps working and it can republish there. To follow the new layout, publish it at the path the Publish box suggests; the old path redirects (308).
 
 **General settings** also hold the site's **Timezone**, **Date format**, **Time format** and **Week starts on**, and an **Administration email address** shown to operators (no mail is sent to it). Dates on public pages, the months of the content list and the editorial calendar use the time zone; feeds, sitemaps and machine-readable `datetime` attributes keep UTC. The formats use WordPress's letters, for example `j F Y` for *28 листопада 2026* on a Ukrainian page or `F j, Y` for *November 28, 2026*; a fresh installation shows `Y-m-d` and `H:i` in UTC with weeks starting on Monday. Themes format dates with the `.Dates` helpers ([Theme data](docs/themes-and-modules.md#presentation-data-and-helpers)). Saving refreshes cached pages. The API is `GET` and `PUT /api/v1/site/general` (operator, `If-Match`).
 
@@ -123,17 +127,17 @@ Each language has its own **Site title** and **Tagline** in **General settings**
 
 The language's main archive shows the site title as its heading and the tagline as its introduction. An article keeps its editorial headline and SEO description. Its public head supplies the site name for social sharing and structured data. Themes can display either field, and a private preview uses the values from when its link was issued. The localized article feeds use the title for the subscription, the tagline for the RSS channel description and the Atom subtitle. Renaming an edition preserves existing subscription and article IDs. [Theme data](docs/themes-and-modules.md#deterministic-selection-and-inheritance) · [WordPress General settings](https://wordpress.org/documentation/article/settings-general-screen/)
 
-The browser receives a temporary redirect to the publication's current canonical URL or the localized archive. Moving the publication changes the destination. Making it private, password-protecting it or withdrawing it sends the reader to that language's archive. The desk retains the selection for republication. Existing articles and redirects at a language shortcut, and existing redirects at the root, take precedence. Reading settings apply separately to each publication host.
+A home with **Latest articles** lists them in place, at `/` or `/<tag>`; the fixed address `/_pressprout/<tag>/archive` lists them too. A home with a selected publication sends the browser a temporary redirect to its current canonical URL; publish the page at `/` (or `/<tag>`) to serve it at the home itself. Moving the publication changes the destination. Making it private, password-protecting it or withdrawing it brings back that language's latest articles. The desk retains the selection for republication. Existing articles and redirects at a home address take precedence. Reading settings apply separately to each publication host.
 
 Campaign links such as `/?utm_source=newsletter` carry their attribution parameters to the destination. Published archives keep a clean canonical URL.
 
-To keep a static homepage and a separate blog, first publish two Pages, for example **Home** at `/en/home` and **Journal** at `/en/journal`. Select Home as the English homepage, select Journal as the English posts page, then save. Add Journal to your navigation menu so readers can reach it. Choose a separate Page for each additional language that needs a blog.
+To keep a static homepage and a separate blog, first publish two Pages, for example **Home** at `/home` and **Journal** at `/journal` in the default language. Select Home as the English homepage, select Journal as the English posts page, then save. Add Journal to your navigation menu so readers can reach it. Choose a separate Page for each additional language that needs a blog.
 
 Journal keeps its published title and permalink. At that address the active theme lists the host’s public Posts in that language, with pinned Posts first, newest first within each group. Clearing the posts page selection restores the original Page content at the same address. Withdrawing the Page closes the public listing until the Page is public again.
 
 Set **Posts per page** to a number from 1 to 100 (default 20). It controls the separate posts page, the latest-articles archive, content-type archives and category and tag archives on this host. Feeds and search results have their own limits. Each additional archive page has a shareable continuation URL.
 
-In **Diagnostics**, a sampled homepage visit reports `homepage_redirect`. The trace shows the reading settings lookup and, when the host has selected articles, one batched lookup for public targets.
+In **Diagnostics**, a sampled visit to a home with a selected publication reports `homepage_redirect`. The trace shows the reading settings lookup and, when the host has selected articles, one batched lookup for public targets.
 
 #### Pin a Post
 
@@ -195,7 +199,7 @@ The demo registers a resource type, creates linked English and Ukrainian items, 
 go run ./cmd/pressprout serve --site-id 019ac000-0000-7000-8000-000000000001 --host-id 019ac000-0000-7000-8000-000000000004
 ```
 
-Open `http://localhost:8080/en/resources/field-guide` or `http://localhost:8080/uk/resources/polovyi-dovidnyk`. The public listener binds to `127.0.0.1:8080` by default. Use `localhost:8080` in the browser because the server matches the request's host and port against the public origin. The operations listener binds separately to `127.0.0.1:8081` and serves `/healthz` for liveness and `/readyz` for database/schema readiness. Probe readiness from a second terminal.
+Open `http://localhost:8080/resources/field-guide` or `http://localhost:8080/uk/resources/polovyi-dovidnyk`: the demo serves English, its default language, at `/` and Ukrainian below `/uk/`. The public listener binds to `127.0.0.1:8080` by default. Use `localhost:8080` in the browser because the server matches the request's host and port against the public origin. The operations listener binds separately to `127.0.0.1:8081` and serves `/healthz` for liveness and `/readyz` for database/schema readiness. Probe readiness from a second terminal.
 
 ```sh
 go run ./cmd/pressprout healthcheck
@@ -1215,7 +1219,7 @@ For an archive link, supply `term_id` with the site's term UUID and a label. The
 
 ### Browse published collections
 
-The English archive lives at `/_pressprout/en/archive`, with RSS at `/_pressprout/en/feed.rss` and Atom at `/_pressprout/en/feed.atom`. Substitute `uk` for the Ukrainian edition. A content type with published articles gets a scoped listing at `/_pressprout/{locale}/archive/{namespace}/{key}`. For example, publishing an English book from the sample schema makes `/_pressprout/en/archive/library/book` available. The listing disappears when its last public member on that host and locale is withdrawn. Assign localized categories and tags in the publishing desk to include the published revision in a term archive such as `/_pressprout/terms/en/category/research`. Draft edits to a term assignment take effect on the next publication.
+The English latest articles are listed at `/_pressprout/en/archive` and, unless the home shows a selected publication, at the English home (`/` while English is the default), with RSS at `/_pressprout/en/feed.rss` and Atom at `/_pressprout/en/feed.atom`. Substitute `uk` for the Ukrainian edition. System addresses under `/_pressprout/` always name the language. A content type with published articles gets a scoped listing at `/_pressprout/{locale}/archive/{namespace}/{key}`. For example, publishing an English book from the sample schema makes `/_pressprout/en/archive/library/book` available. The listing disappears when its last public member on that host and locale is withdrawn. Assign localized categories and tags in the publishing desk to include the published revision in a term archive such as `/_pressprout/terms/en/category/research`. Draft edits to a term assignment take effect on the next publication.
 
 Articles in the built-in theme link back to their language's archive and their content type's archive. The final breadcrumb shows the published article title. To add the same trail and search-engine markup to a custom theme, place `{{renderBreadcrumbs .Breadcrumbs .Locale}}` in the article template. [Theme example](docs/themes-and-modules.md#presentation-data-and-helpers)
 
@@ -1676,9 +1680,9 @@ A content type's fields can be split into **field groups**, each its own box on 
 
 **Settings › Permalinks** lists each content type with three rows, which also appear in the type's own settings under **Content types**:
 
-- **Permalink template** suggests where new articles are published, for example `/{locale}/{base}/{slug}` or `/{locale}/{year}/{month}/{slug}`. `{base}` is the archive slug, or the type's key without one; `{year}`, `{month}` and `{day}` use the site's time zone. The editor's Publish box offers the suggestion beside the path, and an import can publish at it. A suggestion never moves a published article: choosing it and publishing is an ordinary move, which keeps a 308 redirect from the old path.
+- **Permalink template** suggests where new articles are published, for example `/{locale}/{base}/{slug}` or `/{locale}/{year}/{month}/{slug}`. `{locale}` is the language prefix: it is left out in the host's default language (`/books/moby-dick`) and is the language's tag in the others (`/uk/books/moby-dick`). `{base}` is the archive slug, or the type's key without one; `{year}`, `{month}` and `{day}` use the site's time zone. The editor's Publish box offers the suggestion beside the path, and an import can publish at it. A suggestion never moves a published article: choosing it and publishing is an ordinary move, which keeps a 308 redirect from the old path.
 - **Archive** turns the type's public archive page on or off. Without an archive its addresses answer "page not found", and articles keep their paths.
-- **Archive slug** moves the archive from `/_pressprout/{locale}/archive/{namespace}/{key}` to `/{locale}/{slug}`, for example `/uk/books`. The fixed address and every former slug redirect (308) to the current one. A slug cannot take an address an article uses in any language, and an article cannot be published at an archive's address.
+- **Archive slug** moves the archive from `/_pressprout/{locale}/archive/{namespace}/{key}` to `/{slug}` in the default language and `/{locale}/{slug}` in the others, for example `/books` and `/uk/books`. The fixed address and every former slug redirect (308) to the current one. A slug cannot take an address an article uses in any language, and an article cannot be published at an archive's address.
 
 Turning an archive off or changing its slug refreshes cached pages and listings at once. Category and tag archives, search and feeds keep their fixed addresses under `/_pressprout/`. The settings are part of `PUT /api/v1/types/{id}/settings` (`path_template`, `archive_disabled`, `archive_slug`).
 

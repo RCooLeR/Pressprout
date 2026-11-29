@@ -22,8 +22,17 @@ func (a *API) articleRedirects(w http.ResponseWriter, r *http.Request, p access.
 		return
 	}
 	locale := articleRedirectLocale(p, state.Locale)
+	// A translator limited to a language manages only the paths the host's layout gives it.
+	var layout storage.LanguageLayout
+	if locale != "" {
+		var err error
+		if layout, err = a.store.LanguageLayout(r.Context(), a.siteID, a.hostID); err != nil {
+			failure(w, err)
+			return
+		}
+	}
 	if r.Method == http.MethodGet || r.Method == http.MethodHead {
-		after, limit, ok := articleRedirectPageParams(w, r.URL.RawQuery, locale)
+		after, limit, ok := articleRedirectPageParams(w, r.URL.RawQuery, layout, locale)
 		if !ok {
 			return
 		}
@@ -36,7 +45,7 @@ func (a *API) articleRedirects(w http.ResponseWriter, r *http.Request, p access.
 		writeJSON(w, http.StatusOK, page)
 		return
 	}
-	change, ok := readArticleRedirectMutation(w, r, locale, state.Version)
+	change, ok := readArticleRedirectMutation(w, r, layout, locale, state.Version)
 	if !ok {
 		return
 	}
@@ -71,7 +80,7 @@ func articleRedirectLocale(p access.Principal, locale string) string {
 	return locale
 }
 
-func articleRedirectPageParams(w http.ResponseWriter, rawQuery, locale string) (after string, limit int, ok bool) {
+func articleRedirectPageParams(w http.ResponseWriter, rawQuery string, layout storage.LanguageLayout, locale string) (after string, limit int, ok bool) {
 	query, err := url.ParseQuery(rawQuery)
 	if err != nil || len(query["limit"]) > 1 || len(query["after"]) > 1 {
 		problem(w, http.StatusBadRequest, "query", "Invalid redirect pagination query.")
@@ -91,7 +100,7 @@ func articleRedirectPageParams(w http.ResponseWriter, rawQuery, locale string) (
 			problem(w, http.StatusBadRequest, "cursor", "Invalid redirect page cursor.")
 			return "", 0, false
 		}
-		if !articleRedirectPathInLocale(after, locale) {
+		if !articleRedirectPathInLocale(layout, after, locale) {
 			problem(w, http.StatusForbidden, "forbidden", "This account can manage redirect paths in the article's locale only.")
 			return "", 0, false
 		}
@@ -105,7 +114,7 @@ type articleRedirectMutation struct {
 	ExpectedVersion int64
 }
 
-func readArticleRedirectMutation(w http.ResponseWriter, r *http.Request, locale string, version int64) (articleRedirectMutation, bool) {
+func readArticleRedirectMutation(w http.ResponseWriter, r *http.Request, layout storage.LanguageLayout, locale string, version int64) (articleRedirectMutation, bool) {
 	var input struct {
 		Path            string `json:"path"`
 		ExpectedVersion int64  `json:"expected_version"`
@@ -136,7 +145,7 @@ func readArticleRedirectMutation(w http.ResponseWriter, r *http.Request, locale 
 		problem(w, http.StatusUnprocessableEntity, "redirect-path", "Enter a usable local route path.")
 		return articleRedirectMutation{}, false
 	}
-	if !articleRedirectPathInLocale(path, locale) {
+	if !articleRedirectPathInLocale(layout, path, locale) {
 		problem(w, http.StatusForbidden, "forbidden", "This account can manage redirect paths in the article's locale only.")
 		return articleRedirectMutation{}, false
 	}
@@ -151,11 +160,11 @@ func readArticleRedirectMutation(w http.ResponseWriter, r *http.Request, locale 
 	return articleRedirectMutation{Path: path, Status: status, ExpectedVersion: input.ExpectedVersion}, true
 }
 
-func articleRedirectPathInLocale(path, locale string) bool {
+func articleRedirectPathInLocale(layout storage.LanguageLayout, path, locale string) bool {
 	if locale == "" {
 		return true
 	}
-	_, err := storage.NormalizeWordPressRoute(locale, path)
+	_, err := storage.NormalizeWordPressRoute(layout, locale, path)
 	return err == nil
 }
 

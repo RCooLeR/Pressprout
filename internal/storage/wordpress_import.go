@@ -73,13 +73,14 @@ func (s *Store) WordPressImportItemTypes(ctx context.Context, site uuid.UUID, so
 	return found, rows.Err()
 }
 
-// NormalizeWordPressRoute supports checking planned route collisions before import.
-func NormalizeWordPressRoute(locale, rawPath string) (string, error) {
+// NormalizeWordPressRoute supports checking planned route collisions before import. The
+// path must belong to locale in the host's language layout.
+func NormalizeWordPressRoute(layout LanguageLayout, locale, rawPath string) (string, error) {
 	path, err := normalizePath(rawPath)
 	if err != nil {
 		return "", err
 	}
-	if !localeRoute(path, locale) {
+	if !layout.Fits(path, locale) {
 		return "", ErrInvalid
 	}
 	return path, nil

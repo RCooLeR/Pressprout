@@ -5,7 +5,7 @@ import {FormActions, FormTable, FormTableRow, Notice, PostBox, ScreenHeader} fro
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import {deskHref} from "../../desk/router";
-import {defineMessages} from "../../desk-language-packs";
+import {defineMessages, languageName} from "../../desk-language-packs";
 
 const messages = defineMessages("features/settings/reading", [
   "Reading settings",
@@ -62,6 +62,8 @@ const messages = defineMessages("features/settings/reading", [
   "Keep my changes",
   "Use saved settings",
   "Could not save reading settings. Check that each chosen page is still public.",
+  "The default language is served at /. Every other language is served at /<code>/.",
+  "Served at {path}",
 ]);
 
 // Site titles and taglines share this resource but belong to General settings: a PUT without
@@ -227,7 +229,8 @@ export function Reading({onDirty,onBusy}: {onDirty:(value:boolean)=>void; onBusy
             </label>
           </div>}
         </FormTableRow>
-        <FormTableRow group label={t("Select a default language")} disabled={pending} className="ps-reading-default">
+        <FormTableRow group label={t("Select a default language")} disabled={pending} className="ps-reading-default"
+          description={t("The default language is served at /. Every other language is served at /<code>/.")}>
           {() => draft.locales.map(row=><label className="ps-checkbox" key={row.locale}>
             <input type="radio" name={radio} value={row.locale} checked={draft.default_locale === row.locale}
               onChange={()=>setDraft({...draft,default_locale:row.locale})}/>
@@ -238,6 +241,8 @@ export function Reading({onDirty,onBusy}: {onDirty:(value:boolean)=>void; onBusy
           description={<a href={deskHref("settings/general")}>{t("Site titles and taglines are in General settings.")}</a>}>
           {() => <div className="ps-reading-locales">
             {draft.locales.map(row=><div className="ps-reading-locale card" key={row.locale}>
+              <p className="ps-reading-locale-name"><strong lang={row.locale}>{languageName(row.locale)}</strong> <code>{row.locale}</code>
+                <br/><span className="ps-muted">{t("Served at {path}",{path:row.locale === draft.default_locale ? "/" : `/${row.locale}/`})}</span></p>
               <fieldset disabled={pending}>
                 <legend>{t("Homepage for {language}",{language:row.locale})}</legend>
                 <label>{t("Homepage content")}

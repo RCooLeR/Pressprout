@@ -216,8 +216,11 @@ func (r *Runner) importJob(ctx context.Context, job storage.ImportJob, phase *at
 	}
 	opts := importer.Options{SiteID: r.cfg.SiteID, ActorID: job.ActorID, HostID: job.HostID, Publish: job.Publish,
 		Progress: func(items int) { done.Add(int64(items)) }}
+	if opts.Languages, err = r.cfg.Store.LanguageLayout(ctx, r.cfg.SiteID, opts.HostID); err != nil {
+		return nil, err
+	}
 	if job.PathTemplates && job.Publish {
-		opts.SuggestPath = r.cfg.Store.PathSuggester(ctx, r.cfg.SiteID)
+		opts.SuggestPath = r.cfg.Store.PathSuggester(ctx, r.cfg.SiteID, opts.HostID)
 	}
 	if job.HasUploads {
 		uploads, err := files.OpenRoot(uploadsDir)

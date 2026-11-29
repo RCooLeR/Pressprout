@@ -28,7 +28,8 @@ const redirectListingColumns = `SELECT normalized_path,redirect_status FROM rout
 const redirectListingOwner = ` WHERE content_id=? AND site_id=? AND host_id=? AND kind='redirect'`
 
 // ArticleRedirects reads one page and its editorial version in one snapshot.
-// Locale restricts the page to aliases inside the article's locale namespace.
+// Locale restricts the page to aliases below the article's language prefix; an article in the
+// host's default language has no prefix, so every alias is listed.
 func (s *Store) ArticleRedirects(ctx context.Context, site, host, contentID uuid.UUID, locale, after string, limit int) (ArticleRedirectPage, error) {
 	if site == uuid.Nil || host == uuid.Nil || contentID == uuid.Nil || limit < 1 || limit > 100 {
 		return ArticleRedirectPage{}, ErrInvalid
@@ -58,13 +59,20 @@ func (s *Store) ArticleRedirects(ctx context.Context, site, host, contentID uuid
 	base += redirectListingOwner
 	query := base + " AND normalized_path>? ORDER BY normalized_path LIMIT ?"
 	args := []any{s.id(contentID), s.id(site), s.id(host), after, limit + 1}
+	root := ""
 	if locale != "" {
 		if locale != current.locale {
 			return ArticleRedirectPage{}, ErrNotFound
 		}
+		layout, err := s.languageLayout(ctx, tx, site, host)
+		if err != nil {
+			return ArticleRedirectPage{}, err
+		}
+		root = layout.Prefix(locale)
+	}
+	if root != "" {
 		// Routes sort by bytes on all engines. The byte immediately after
 		// '/' bounds all paths below this locale without a wildcard scan.
-		root := "/" + locale
 		// The locale root is a point lookup. Bound the descendant range
 		// before sorting the union of both results.
 		query = `SELECT normalized_path,redirect_status FROM (` + base + ` AND normalized_path=? AND normalized_path>?
