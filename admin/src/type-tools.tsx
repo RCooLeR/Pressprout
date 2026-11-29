@@ -40,7 +40,7 @@ function ProblemNotice({problem}: {problem?: ToolsProblem}) {
   if (!problem) return null;
   return <p className="ps-notice" role="alert">
     {isTypeToolsMessage(problem.detail) ? t(problem.detail) : <>
-      {locale === "uk" && problem.status !== undefined && <>{t("API error ({status}).", {status: problem.status})} </>}
+      {locale !== "en" && problem.status !== undefined && <>{t("API error ({status}).", {status: problem.status})} </>}
       <span lang="en">{problem.detail}</span>
     </>}
   </p>;

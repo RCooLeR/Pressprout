@@ -8,7 +8,8 @@ import {build} from "esbuild";
 // without a browser.
 const {outputFiles} = await build({bundle:true, format:"esm", platform:"browser", write:false, jsx:"automatic",
   define:{"process.env.NODE_ENV":'"production"'}, stdin:{
-    contents:`export * from './features/types/builder/field-types';
+    contents:`export {deskLocales, loadDeskLocale} from './desk-language-packs';
+      export * from './features/types/builder/field-types';
       export * from './features/types/builder/schema-model';
       export {cloneSelection} from './features/types/builder/clone-fields';
       export {cleanSettings, settingsProblem} from './features/types/type-edit';
@@ -20,6 +21,7 @@ const {outputFiles} = await build({bundle:true, format:"esm", platform:"browser"
       export {translateMessage} from './desk-language';`,
     resolveDir:fileURLToPath(new URL("../src/", import.meta.url)), loader:"ts"}});
 const m = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
+await Promise.all(m.deskLocales.map(m.loadDeskLocale));
 
 const id = number => `00000000-0000-4000-8000-${String(number).padStart(12, "0")}`;
 let sequence = 500;
@@ -174,9 +176,9 @@ test("each visible type gets its own menu section with its list and Add new", ()
   assert.ok(!ids.includes(`type:${id(2)}`));
   const books = menu.find(section => section.id === `type:${id(3)}`);
   assert.equal(m.translateMessage("en", books.label.catalog, books.label.key), "Books");
-  assert.deepEqual(books.items.map(item => [m.translateMessage("en", item.label.catalog, item.label.key), item.href]),
+  assert.deepEqual(books.items.map(item => [m.translateMessage("en", item.label.catalog, item.label.key, item.label.values), item.href]),
     [["All Books", "/admin/articles?type=book"], ["Add new Book", "/admin/articles/new?type=book"]]);
-  assert.deepEqual(books.items.map(item => m.translateMessage("uk", item.label.catalog, item.label.key)), ["Усі: Books", "Додати: Book"]);
+  assert.deepEqual(books.items.map(item => m.translateMessage("uk", item.label.catalog, item.label.key, item.label.values)), ["Усі: Books", "Додати: Book"]);
   assert.equal(books.current, true, "a search inside Books keeps Books current");
   assert.equal(menu.find(section => section.id === "articles").current, false);
   const editing = m.buildDeskMenu(m.deskFeatures, m.deskMenuSections, operator, {screen:"articles", href:`/admin/articles/${id(9)}`}, {canCreate:true, types});

@@ -7,7 +7,8 @@ import {build} from "esbuild";
 // that change, and the notice says what changed. Also the permanent deletion's refusal reasons.
 const {outputFiles} = await build({bundle:true, format:"esm", platform:"browser", write:false, jsx:"automatic",
   define:{"process.env.NODE_ENV":'"production"'}, stdin:{
-    contents:`export * from './features/taxonomies/term-delete';
+    contents:`export {deskLocales, loadDeskLocale} from './desk-language-packs';
+      export * from './features/taxonomies/term-delete';
       export {taxonomiesMessages} from './features/taxonomies/taxonomies-messages';
       export {trashMessages} from './features/content/trash-messages';
       export {purgeFailureReason, conflictMessage} from './features/content/library/library-actions';
@@ -16,6 +17,7 @@ const {outputFiles} = await build({bundle:true, format:"esm", platform:"browser"
       export {catalogTranslation} from './desk-language-packs';`,
     resolveDir:fileURLToPath(new URL("../src/", import.meta.url)), loader:"ts"}});
 const lib = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
+await Promise.all(lib.deskLocales.map(lib.loadDeskLocale));
 const english = (key, values = {}) => key.replace(/\{(\w+)\}/g, (_, name) => String(values[name]));
 
 test("the confirmation counts what changes, or says it in words without counts", () => {

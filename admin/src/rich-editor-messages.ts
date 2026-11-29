@@ -1,5 +1,6 @@
 import {richHTMLLimits} from "./rich-html";
-import {defineMessages} from "./desk-language-packs";
+import {defineMessages, formatDeskNumber} from "./desk-language-packs";
+import type {DeskLocale} from "./desk-language-packs";
 
 const {maxSourceBytes, maxNodes, maxDepth} = richHTMLLimits;
 export const sizeProblem = `The HTML would exceed ${maxSourceBytes / 1024} KiB.` as const;
@@ -71,8 +72,17 @@ export const richEditorMessages = defineMessages({
   "Paragraph text": "Treść akapitu",
 }});
 
-export const richHTMLLimitMessages = {
-  [sizeProblem]: `Розмір HTML перевищить ${maxSourceBytes / 1024} КіБ.`,
-  [nodesProblem]: `Кількість вузлів вмісту перевищить ${maxNodes.toLocaleString("uk")}.`,
-  [depthProblem]: `Глибина вкладеності HTML перевищить ${maxDepth} рівні.`,
-};
+// The limits are values, so a translation follows a changed limit.
+export const richHTMLLimitMessages = defineMessages("rich-editor-messages#richHTMLLimitMessages", [
+  "The HTML would exceed {size} KiB.",
+  "The field would exceed {count} content nodes.",
+  "The formatting would exceed {depth} levels of HTML nesting.",
+]);
+
+/** A limit problem as a message key and its values in the desk language. */
+export function richHTMLLimitMessage(locale: DeskLocale, problem: RichHTMLLimitProblem):
+  {key: Extract<keyof typeof richHTMLLimitMessages, string>; values: Record<string, string>} {
+  if (problem === sizeProblem) return {key: "The HTML would exceed {size} KiB.", values: {size: formatDeskNumber(locale, maxSourceBytes / 1024)}};
+  if (problem === nodesProblem) return {key: "The field would exceed {count} content nodes.", values: {count: formatDeskNumber(locale, maxNodes)}};
+  return {key: "The formatting would exceed {depth} levels of HTML nesting.", values: {depth: formatDeskNumber(locale, maxDepth)}};
+}

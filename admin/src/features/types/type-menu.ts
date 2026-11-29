@@ -3,8 +3,7 @@
 // hid in their settings, and reusable sections, stay out of the menu.
 import type {ContentType, Session} from "../../api";
 import type {DeskIconName} from "../../desk-icons";
-import {translateMessage} from "../../desk-language";
-import {defineMessages} from "../../desk-language-packs";
+import {deskMessage} from "../../desk/registry";
 import type {DeskMenuContext, DeskMenuEntry, DeskMenuSectionDefinition, DeskMessage} from "../../desk/registry";
 import {reusableSectionType} from "../../sections";
 import {typesMessages} from "./types-messages";
@@ -31,15 +30,12 @@ function literal(text: string): DeskMessage {
   return message;
 }
 
-/** A translated template around an operator's label ("All {label}"), as its own small catalog. */
+/** A translated template around an operator's label ("All {label}"). */
 function templated(key: "All {label}" | "Add new {label}", label: string): DeskMessage {
   const id = `${key}\0${label}`;
   const cached = messageCache.get(id);
   if (cached) return cached;
-  const english = translateMessage("en", typesMessages, key, {label});
-  const catalog = defineMessages({[english]: translateMessage("uk", typesMessages, key, {label})},
-    {pl: {[english]: translateMessage("pl", typesMessages, key, {label})}});
-  const message = {catalog, key: english};
+  const message = deskMessage(typesMessages, key, {label});
   messageCache.set(id, message);
   return message;
 }

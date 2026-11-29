@@ -8,12 +8,15 @@ import {build} from "esbuild";
 async function load() {
   const {outputFiles} = await build({bundle: true, format: "esm", platform: "browser", write: false, jsx: "automatic",
     define: {"process.env.NODE_ENV": '"production"'}, stdin: {
-      contents: `export * from './features/users/roles-model';
+      contents: `export {deskLocales, loadDeskLocale} from './desk-language-packs';
+      export * from './features/users/roles-model';
         export {identityMessages, roleHolders, signedOutAccounts} from './features/users/identity-messages';
         export {catalogTranslation, deskPlural} from './desk-language-packs';`,
       resolveDir: fileURLToPath(new URL("../src/", import.meta.url)), loader: "ts",
     }});
-  return import("data:text/javascript;base64," + Buffer.from(outputFiles[0].text).toString("base64"));
+  const module = await import("data:text/javascript;base64," + Buffer.from(outputFiles[0].text).toString("base64"));
+  await Promise.all(module.deskLocales.map(module.loadDeskLocale));
+  return module;
 }
 
 test("custom role capability sets keep Read drafts and never carry site.operate", async () => {

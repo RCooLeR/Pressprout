@@ -5,7 +5,8 @@ import {api, APIError, errorText} from "./api";
 import type {Session} from "./api";
 import {ConfirmRecoveryEmail, RecoveryRequest, ResetPassword, takeRecoveryEmailLink, takeResetLink, useRecoveryEnabled} from "./account-recovery";
 import {accountMessages, isAccountMessage} from "./account-messages";
-import {DeskLanguageProvider, DeskLanguageSelect, useDeskLanguage, useMessages} from "./desk-language";
+import {DeskLanguageProvider, DeskLanguageSelect, initialDeskLocale, useDeskLanguage, useMessages} from "./desk-language";
+import {loadDeskLocale} from "./desk-language-packs";
 import {Brand} from "./desk-brand";
 import {DeskThemeProvider, DeskThemeToggle} from "./desk-theme";
 import {openAuthorizationURL, reservePassiveSignIn} from "./passive-sign-in";
@@ -125,7 +126,9 @@ function Login({start, initialError, notice, recoveryEnabled, allowPassive}: {
         <button key={provider} type="button" className="ps-social-button" data-provider={provider}
           aria-disabled={busy || passivePending} onClick={() => void startSharedLogin(provider)}>
           {provider === "google" && <img src="/admin/social/google.png" alt="" width={18} height={18} />}
-          {provider === "apple" && <img src={`/admin/social/apple-${locale}.png`} alt="" width={232} height={40} />}
+          {/* Apple supplies the button artwork per language; a language without its own uses English. */}
+          {provider === "apple" && <img src={`/admin/social/apple-${locale.split("-")[0]}.png`} alt="" width={232} height={40}
+            onError={event => { if (!event.currentTarget.src.endsWith("/apple-en.png")) event.currentTarget.src = "/admin/social/apple-en.png"; }} />}
           <span>{t(socialSignInLabels[provider])}</span>
         </button>
       )}
@@ -249,6 +252,8 @@ if (root) {
     url.searchParams.delete("signin");
     window.history.replaceState(window.history.state, "", url.pathname + url.search + window.location.hash);
   }
+  // Render once the catalogs of the opening language are in, so the first screen is already translated.
+  await loadDeskLocale(initialDeskLocale()).catch(() => undefined);
   createRoot(root).render(<DeskLanguageProvider><DeskThemeProvider><App initialResetLink={initialResetLink} initialConfirmLink={initialConfirmLink} localSignIn={localSignIn}
     initialNotice={linked ? "Linked sign-in added. Sign in again with your password or your organization." : ""}
     initialProblem={failed ? "Shared sign-in could not be completed. Try again or contact the site operator." : ""} /></DeskThemeProvider></DeskLanguageProvider>);
