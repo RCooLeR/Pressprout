@@ -201,7 +201,7 @@ func TestAnalyticsContract(t *testing.T) {
 		source, err := newCoreMigrationSource(engine)
 		must(err)
 		defer source.Close()
-		for version, message := range map[uint]string{234: "analytics search statistics", 231: "analytics daily statistics"} {
+		for version, message := range map[uint]string{244: "analytics search statistics", 241: "analytics daily statistics"} {
 			down, _, err := source.ReadDown(version)
 			must(err)
 			if engine == PostgreSQL {
