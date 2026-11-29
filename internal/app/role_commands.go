@@ -28,7 +28,7 @@ func roleCommand(output io.Writer) *cli.Command {
 			flags = append(flags,
 				&cli.StringFlag{Name: "label", Usage: "Display label", Required: true},
 				&cli.Int64Flag{Name: "expected-version", Usage: "Current version, or 0 to create", Required: true},
-				&cli.StringSliceFlag{Name: "capability", Usage: "Repeat for each capability: content.read_draft, content.edit, content.preview, content.publish, discussion.moderate, site.manage_themes or forms.review"})
+				&cli.StringSliceFlag{Name: "capability", Usage: "Repeat for each capability: content.read_draft, content.edit, content.preview, content.publish, discussion.moderate, site.design_themes, site.manage_themes or forms.review"})
 		}
 		command.Commands = append(command.Commands, &cli.Command{Name: sub.name, Usage: sub.usage, Flags: flags, Action: func(ctx context.Context, c *cli.Command) error {
 			return runRoleCommand(ctx, c, output)

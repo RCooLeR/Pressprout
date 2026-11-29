@@ -776,6 +776,17 @@ $menus-phone: 760px;
     font-weight: 650;
   }
 
+  .ps-menus-location-code {
+    margin-inline-start: .35rem;
+    color: var(--ps-muted);
+    font-size: .78rem;
+  }
+
+  .ps-menus-location-key + .ps-menus-location-code {
+    display: inline-block;
+    margin: .1rem 0 0;
+  }
+
   .ps-menus-location-use {
     display: block;
     margin-top: .1rem;

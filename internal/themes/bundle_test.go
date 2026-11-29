@@ -20,12 +20,12 @@ func TestInstallStarterMatchesSource(t *testing.T) {
 	}
 	// Existing installations and pinned previews refer to the exact release
 	// bytes. A template or asset edit must ship under a new theme version.
-	const starter110Digest = "920e617da9fc2889268272e53d657ad51bb8355ce941f1d2385ee84e52716e5b"
-	if bundled.ID != "pressprout.starter" || bundled.Version != "1.1.0" || bundled.Digest != starter110Digest {
+	const starter120Digest = "c7cc8eb8f461f28ad80623d01e5bbfdb53767e5d3e0da373bd2034261d131fd1"
+	if bundled.ID != "pressprout.starter" || bundled.Version != "1.2.0" || bundled.Digest != starter120Digest {
 		t.Fatalf("unexpected starter identity: %+v", bundled.Reference)
 	}
 
-	source := filepath.Join("..", "..", "themes", "starter-1.1.0")
+	source := filepath.Join("..", "..", "themes", "starter-1.2.0")
 	fromDisk, err := repo.Install(source)
 	if err != nil || fromDisk.Reference != bundled.Reference {
 		t.Fatalf("source install = %+v, %v; want %+v", fromDisk.Reference, err, bundled.Reference)

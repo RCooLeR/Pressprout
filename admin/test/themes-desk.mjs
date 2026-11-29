@@ -9,6 +9,7 @@ export const origin = "http://desk.localhost";
 export const adminCSP = "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 export const siteID = "10000000-0000-4000-8000-000000000010";
 export const visualID = "pressprout-visual.s1000000000004000.s8000000000000010";
+export const customID = "pressprout-custom.s1000000000004000.s8000000000000010";
 // A 1×1 PNG: the grid only needs bytes the browser decodes.
 export const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
 export const release = (id, version, digit) => ({id, version, digest:digit.repeat(64)});
@@ -83,8 +84,25 @@ export function themeAPI({releases, details, selection, actor = "10000000-0000-4
       if (!known || query.get("digest") !== known.digest || [...query.keys()].length !== 1) return json({detail: "Not installed."}, 404);
       const described = state.details[`${id}@${version}`] ?? {};
       if (screenshot) return described.screenshot ? route.fulfill({contentType: "image/png", body: png}) : json({detail: "No screenshot."}, 404);
-      return json({...known, screenshot: false, theme_api: "^1.0.0", default_locale: "en", visual: id === visualID, parents: [], templates: [],
-        partials: [], layouts: [], navigation: [{location: "primary", templates: []}], locales: ["en"], assets: [], ...described});
+      return json({...known, screenshot: false, theme_api: "^1.0.0", default_locale: "en", visual: id === visualID, customized: id === customID,
+        tokens: [], parents: [], templates: [], partials: [], layouts: [], navigation: [{location: "primary", templates: []}], locales: ["en"],
+        assets: [], ...described});
+    }
+    if (path === "/api/v1/themes/customizations" && method === "POST") {
+      // Like the server: the base's tokens with the changed values, one release per set of values.
+      const base = state.releases.find(item => item.id === body.base.id && item.version === body.base.version && item.digest === body.base.digest);
+      if (!base) return json({detail: "Not installed."}, 404);
+      const parent = state.details[`${base.id}@${base.version}`];
+      const values = Object.entries(body.values).sort(([a], [b]) => a < b ? -1 : 1).map(([key, value]) => key + "=" + value).join(";");
+      const serial = String(state.customizations = (state.customizations ?? 0) + 1);
+      const saved = state.releases.find(item => item.id === customID && state.details[`${item.id}@${item.version}`]?.values === values) ??
+        release(customID, `7${serial}.1.1`, serial.at(-1) === "1" ? "e" : "f");
+      if (!state.releases.includes(saved)) {
+        state.releases.push(saved);
+        state.details[`${saved.id}@${saved.version}`] = {values, customized: true, parents: [{...base, name: parent.name}],
+          tokens: parent.tokens.map(token => body.values[token.key] ? {...token, value: body.values[token.key]} : token)};
+      }
+      return json({release: saved});
     }
     if (path === "/api/v1/themes/design/menus/en" || path === "/api/v1/themes/design/menus/uk") {
       assert.equal(role, "administrator");

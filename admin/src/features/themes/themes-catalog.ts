@@ -15,12 +15,20 @@ export interface ThemeEntry {
   previous?: ThemeRelease;
   /** A release the site's visual design editor generated. */
   visual: boolean;
+  /** A release Customize generated: the token values of an installed theme. */
+  customized: boolean;
 }
 
 const visualPattern = /^pressprout-visual\.s[0-9a-f]{16}\.s[0-9a-f]{16}$/;
 
 export function isVisualTheme(id: string) {
   return visualPattern.test(id);
+}
+
+const customizedPattern = /^pressprout-custom\.s[0-9a-f]{16}\.s[0-9a-f]{16}$/;
+
+export function isCustomizedTheme(id: string) {
+  return customizedPattern.test(id);
 }
 
 /** The generated design namespace of a site, as the server derives it from the site UUID. */
@@ -61,7 +69,7 @@ export function groupThemes(releases: readonly ThemeRelease[], selection?: Theme
     const sorted = [...group].sort((left, right) => compareVersions(left.version, right.version));
     const active = sorted.find(release => sameRelease(release, selection?.active));
     const previous = sorted.find(release => sameRelease(release, selection?.previous));
-    return {id, releases: sorted, current: active ?? sorted[0], active, previous, visual: isVisualTheme(id)};
+    return {id, releases: sorted, current: active ?? sorted[0], active, previous, visual: isVisualTheme(id), customized: isCustomizedTheme(id)};
   });
   return entries.sort((left, right) => Number(!!right.active) - Number(!!left.active) || (left.id < right.id ? -1 : left.id > right.id ? 1 : 0));
 }

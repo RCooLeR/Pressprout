@@ -18,8 +18,8 @@ import (
 )
 
 func (a *API) themeReleases(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Preview, p.Locale, p.ContentID) && !p.Allows(access.ManageThemes, "", uuid.Nil) {
-		problem(w, http.StatusForbidden, "forbidden", "Listing theme releases requires preview access or a site-wide theme management grant.")
+	if !canBrowseThemes(p) {
+		problem(w, http.StatusForbidden, "forbidden", "Listing theme releases requires preview access or a site-wide theme design or management grant.")
 		return
 	}
 	if !a.themeRepositoryAvailable(w) {
@@ -72,12 +72,35 @@ func (a *API) canManageThemes(w http.ResponseWriter, p access.Principal) bool {
 	return a.themeRepositoryAvailable(w)
 }
 
+// canDesignThemes allows the design editors, which add preview candidates
+// without activating them, to designers and theme managers.
+func (a *API) canDesignThemes(w http.ResponseWriter, p access.Principal) bool {
+	if !p.Allows(access.DesignThemes, "", uuid.Nil) {
+		problem(w, http.StatusForbidden, "forbidden", "Designing a theme requires a site-wide theme design or management grant.")
+		return false
+	}
+	return a.themeRepositoryAvailable(w)
+}
+
+// canBrowseThemes allows the catalog and release details to editors who
+// preview articles and to site-wide designers and theme managers.
+func canBrowseThemes(p access.Principal) bool {
+	return p.Allows(access.Preview, p.Locale, p.ContentID) || p.Allows(access.DesignThemes, "", uuid.Nil) ||
+		p.Allows(access.ManageThemes, "", uuid.Nil)
+}
+
 func themeManagementForbidden(w http.ResponseWriter) {
 	problem(w, http.StatusForbidden, "forbidden", "Changing or viewing the theme selection requires a site-wide theme management grant.")
 }
 
 func (a *API) themeSelection(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !a.canManageThemes(w, p) {
+	// A designer reads the selection to customize the active theme; changing
+	// it stays with theme managers.
+	if !p.Allows(access.DesignThemes, "", uuid.Nil) {
+		themeManagementForbidden(w)
+		return
+	}
+	if !a.themeRepositoryAvailable(w) {
 		return
 	}
 	state, err := a.store.ThemeStatus(r.Context(), a.siteID)
@@ -190,8 +213,8 @@ func writeThemeSelection(w http.ResponseWriter, state storage.ThemeState) {
 // digest from the only query parameter. The desk reads release details with
 // the same grants that list releases.
 func (a *API) themeReleaseReference(w http.ResponseWriter, r *http.Request, p access.Principal) (themes.Reference, bool) {
-	if !p.Allows(access.Preview, p.Locale, p.ContentID) && !p.Allows(access.ManageThemes, "", uuid.Nil) {
-		problem(w, http.StatusForbidden, "forbidden", "Reading theme releases requires preview access or a site-wide theme management grant.")
+	if !canBrowseThemes(p) {
+		problem(w, http.StatusForbidden, "forbidden", "Reading theme releases requires preview access or a site-wide theme design or management grant.")
 		return themes.Reference{}, false
 	}
 	if !a.themeRepositoryAvailable(w) {
@@ -256,6 +279,9 @@ func (a *API) themeReleaseScreenshot(w http.ResponseWriter, r *http.Request, p a
 	w.Header().Set("Content-Security-Policy", "default-src 'none'; sandbox")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("ETag", `"`+hex.EncodeToString(sum[:])+`"`)
+	// The digest in the address pins these bytes, so the browser may keep
+	// them; private keeps shared caches out, as for every desk response.
+	w.Header().Set("Cache-Control", "private, max-age=31536000, immutable")
 	http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(data))
 }
 

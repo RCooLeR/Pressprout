@@ -63,7 +63,7 @@ const wordpressFeedIdentityColumnsSQL = `,
 const wordpressFeedSelectionSQL = " FROM (SELECT " + archiveMetadataColumnsSQL + ",p.updated_at"
 const wordpressFeedItemsSourceSQL = ` FROM published_items p
 	WHERE p.site_id=? AND p.visibility='public'` + archiveActiveTypeSQL + archiveHostSQL + ` AND p.type_id=?
-	AND p.wordpress_feed_member=TRUE` + archiveOrderSQL + `) p
+	AND p.wordpress_feed_member=TRUE` + searchableType + archiveOrderSQL + `) p
 	ORDER BY p.published_at DESC,p.content_id DESC`
 
 const wordpressFeedItemsSQL = archiveColumnsSQL + wordpressFeedIdentityColumnsSQL + wordpressFeedSelectionSQL + ",p.excerpt" + wordpressFeedItemsSourceSQL

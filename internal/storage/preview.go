@@ -49,6 +49,8 @@ type PreviewPage struct {
 	ModuleFields    map[string]int64
 	FeaturedImage   *PreviewFeaturedImage
 	InlineImages    map[uuid.UUID]FeaturedRendition
+	// PublishedAt is the edition's publication time, zero before the first.
+	PublishedAt time.Time
 }
 
 // PreviewFeaturedImage contains the approved rendition for a pinned preview revision.
@@ -202,6 +204,7 @@ func (s *Store) PreviewPage(ctx context.Context, siteID, hostID uuid.UUID, diges
 	var checksum sql.NullString
 	var size, width, height sql.NullInt64
 	var hasInline bool
+	var publishedAt sql.NullTime
 	var overrides sql.NullString
 	err = tx.QueryRowContext(ctx, s.bind(`SELECT i.content_id,i.locale,a.title,t.api_key,COALESCE(a.layout_key,''),
 		CASE WHEN p.flexible_row_id IS NULL THEN a.body END,a.revision,p.flexible_row_id,
@@ -209,6 +212,7 @@ func (s *Store) PreviewPage(ctx context.Context, siteID, hostID uuid.UUID, diges
 		p.site_title,p.tagline,
 		p.theme_generation,p.theme_id,p.theme_version,p.theme_digest,u.user_id,u.username,u.locale,u.object_id,seo.definition,
 		f.version_id,f.checksum,f.byte_length,f.width,f.height,
+		(SELECT pi.published_at FROM published_items pi WHERE pi.content_id=i.content_id AND pi.site_id=i.site_id),
 		EXISTS (SELECT 1 FROM revision_inline_images im WHERE im.content_id=p.content_id AND im.revision=p.revision AND im.site_id=p.site_id),
 		`+effectiveRole+" "+previewGrantFrom+previewFeaturedJoin+`
 		LEFT JOIN site_seo_settings seo ON seo.site_id=i.site_id `+previewGrantScope), s.id(siteID), digest[:], now.UTC(), now.UTC()).
@@ -217,7 +221,7 @@ func (s *Store) PreviewPage(ctx context.Context, siteID, hostID uuid.UUID, diges
 			&result.SiteTitle, &result.Tagline,
 			&result.ThemeGeneration, &theme.ID, &theme.Version, &theme.Digest,
 			&result.User.UserID, &result.User.Username, &result.User.Locale, &object, &defaults,
-			&featuredVersion, &checksum, &size, &width, &height, &hasInline, &result.User.Role, &result.User.Capabilities)
+			&featuredVersion, &checksum, &size, &width, &height, &publishedAt, &hasInline, &result.User.Role, &result.User.Capabilities)
 	if errors.Is(err, sql.ErrNoRows) {
 		return PreviewPage{}, ErrNotFound
 	}
@@ -229,6 +233,9 @@ func (s *Store) PreviewPage(ctx context.Context, siteID, hostID uuid.UUID, diges
 	}
 	if theme.ID != "" {
 		result.Theme = &theme
+	}
+	if publishedAt.Valid {
+		result.PublishedAt = publishedAt.Time.UTC()
 	}
 	result.User.ObjectID = object.UUID
 	item := PublishedItem{SiteID: siteID, HostID: hostID, Locale: result.Locale, ContentID: result.ContentID, TypeID: typeID, Revision: result.Revision}

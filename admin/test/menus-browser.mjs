@@ -36,7 +36,8 @@ function navigationStore() {
     ["uk/main", {locale:"uk", key:"main", name:"Головне меню", version:1, entries:[{label:"Головна", url:"/uk/"}]}],
   ]);
   const assigned = new Map([["en/aside", "links"]]);
-  const declared = [{location:"footer", templates:["page.html"]}, {location:"primary", templates:[]}];
+  // The active theme names footer (navigation_locations); primary keeps the desk's own name.
+  const declared = [{location:"footer", label:"Footer links", templates:["page.html"]}, {location:"primary", templates:[]}];
   const locations = locale => {
     const rows = declared.map(row => ({...row, menu_key:assigned.get(`${locale}/${row.location}`) ?? "", declared:true}));
     for (const [key, menu] of assigned) {
@@ -316,7 +317,7 @@ test("menus: create with a location, conflicts, display locations, delete and Ma
     await page.getByText("A menu with this key already exists in this language.", {exact:true}).waitFor();
     await page.getByLabel("Menu name", {exact:true}).fill("Footer links");
     assert.equal(await page.getByLabel("Menu key", {exact:true}).inputValue(), "footer-links");
-    await page.getByRole("checkbox", {name:"footer", exact:true}).check();
+    await page.getByRole("checkbox", {name:"Footer links footer", exact:true}).check();
     await page.getByRole("button", {name:"Create menu", exact:true}).click();
     await saved(page, "Menu “Footer links” created.");
     await page.waitForURL(/menu=footer-links/);
@@ -324,10 +325,10 @@ test("menus: create with a location, conflicts, display locations, delete and Ma
     assert.equal(writes.find(write => write.path === "/api/v1/navigation/en/footer-links").ifMatch, '"0"');
     assert.equal(store.assigned.get("en/footer"), "footer-links");
     await page.getByText("This menu has no items yet.", {exact:false}).waitFor();
-    assert.equal(await page.getByRole("checkbox", {name:"footer", exact:true}).isChecked(), true);
+    assert.equal(await page.getByRole("checkbox", {name:"Footer links footer", exact:true}).isChecked(), true);
 
     // Display locations from the menu settings: primary now shows this menu.
-    await page.getByRole("checkbox", {name:"primary", exact:true}).check();
+    await page.getByRole("checkbox", {name:"Primary menu primary", exact:true}).check();
     await page.getByRole("button", {name:"Save menu", exact:true}).first().click();
     await saved(page, "Menu “Footer links” saved.");
     assert.equal(store.assigned.get("en/primary"), "footer-links");
@@ -348,7 +349,10 @@ test("menus: create with a location, conflicts, display locations, delete and Ma
     await page.getByRole("columnheader", {name:"Theme location", exact:true}).waitFor();
     assert.equal(new URL(page.url()).pathname, "/admin/menus/locations");
     await page.locator("code").filter({hasText:"garden 1.0.0"}).waitFor();
-    const primary = page.getByLabel("primary", {exact:true});
+    // Rows name each location by the theme's label (or the desk's name for primary), the key beside it.
+    const primary = page.getByLabel("Primary menu", {exact:true});
+    await page.getByLabel("Footer links", {exact:true}).waitFor();
+    await page.getByRole("row").filter({hasText:"Footer links"}).locator("code").filter({hasText:"footer"}).waitFor();
     assert.equal(await primary.inputValue(), "");
     await page.getByText("Shown by page.html", {exact:true}).waitFor();
     await page.getByText("Not used by the active theme", {exact:true}).waitFor();
@@ -364,7 +368,7 @@ test("menus: create with a location, conflicts, display locations, delete and Ma
     // Use new menu preselects the location in the create form.
     await page.getByRole("row").filter({hasText:"footer"}).getByRole("link", {name:"Use new menu", exact:true}).click();
     await page.getByRole("heading", {name:"Create a new menu", exact:true}).waitFor();
-    assert.equal(await page.getByRole("checkbox", {name:"footer", exact:true}).isChecked(), true);
+    assert.equal(await page.getByRole("checkbox", {name:"Footer links footer", exact:true}).isChecked(), true);
 
     // Another language has its own menus.
     await page.getByRole("link", {name:/^Українська/}).click();

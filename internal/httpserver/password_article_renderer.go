@@ -106,7 +106,7 @@ func renderPasswordArticle(ctx context.Context, theme *rendering.Renderer, modul
 	path := (&url.URL{Path: page.Path}).EscapedPath()
 	model := rendering.Page{
 		ContentID: page.ContentID, LayoutKey: page.LayoutKey, Navigation: page.Navigation,
-		Title: page.Title, Locale: page.Locale, TypeKey: page.TypeKey, Revision: page.Revision,
+		Title: page.Title, Locale: page.Locale, TypeKey: page.TypeKey, Revision: page.Revision, PublishedAt: page.PublishedAt,
 		SiteTitle: page.SiteTitle, Tagline: page.Tagline,
 		Body: page.Body, Fields: page.Fields,
 		Head: template.HTML("<title>" + template.HTMLEscapeString(page.Title) + `</title><meta name="robots" content="noindex, nofollow, noarchive">`),

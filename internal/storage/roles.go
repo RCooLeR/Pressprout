@@ -22,6 +22,7 @@ const (
 	roleModerateDiscussion RoleCapabilities = 16
 	roleManageThemes       RoleCapabilities = 32
 	roleReviewForms        RoleCapabilities = 64
+	roleDesignThemes       RoleCapabilities = 128
 )
 
 var roleCapabilities = []struct {
@@ -33,6 +34,7 @@ var roleCapabilities = []struct {
 	{"discussion.moderate", roleModerateDiscussion},
 	{"site.manage_themes", roleManageThemes},
 	{"forms.review", roleReviewForms},
+	{"site.design_themes", roleDesignThemes},
 }
 
 var customRoleID = regexp.MustCompile(`^custom:[a-z][a-z0-9-]{0,39}$`)

@@ -56,6 +56,13 @@
     font-size: 1.15rem;
   }
 
+  // A flyout near the bottom of the window opens upward: desk/menu-flyouts.ts marks its section
+  // data-flyout="up" before it opens, and the submenu then ends at the section's bottom edge.
+  .rc-admin-menu .rc-admin-menu-section[data-flyout="up"]:is(:hover, :focus-within) > .rc-admin-menu-sub {
+    top: auto;
+    bottom: 0;
+  }
+
   .ps-topbar-tools, .ps-account {
     display: flex;
     align-items: center;

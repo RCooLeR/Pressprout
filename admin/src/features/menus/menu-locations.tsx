@@ -7,7 +7,7 @@ import {deskHref} from "../../desk/router";
 import {assignLocations, loadLocations, loadMenus} from "./menus-api";
 import type {MenuLocation, MenuLocations, MenuSummary} from "./menus-api";
 import {menusMessages} from "./menus-messages";
-import {menuLabel, menusPath} from "./menus-addresses";
+import {locationLabel, menuLabel, menusPath} from "./menus-addresses";
 
 // The Manage locations tab: the menu each theme location shows in one language. A location
 // without a choice shows the menu whose key is the location, as themes ask for menus by key.
@@ -83,7 +83,9 @@ export function MenuLocationsScreen({locale, onDirty, onBusy}: {locale: string; 
           const select = `${id}-${row.location}`;
           const hint = `${select}-hint`;
           return <tr key={row.location} className={row.declared ? undefined : "is-stale"}>
-            <td><label htmlFor={select} className="ps-menus-location-key">{row.location}</label><span className="ps-menus-location-use">{used(row)}</span></td>
+            <td><label htmlFor={select} className="ps-menus-location-key">{locationLabel(row, t("Primary menu")) ?? row.location}</label>
+              {locationLabel(row, t("Primary menu")) && <>{" "}<code className="ps-menus-location-code">{row.location}</code></>}
+              <span className="ps-menus-location-use">{used(row)}</span></td>
             <td><div className="ps-menus-location-pick">
               <select id={select} value={value} disabled={busy} aria-describedby={hint}
                 onChange={event => setChoices(previous => new Map(previous).set(row.location, event.target.value))}>

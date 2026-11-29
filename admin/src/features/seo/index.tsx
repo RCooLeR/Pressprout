@@ -6,9 +6,10 @@ import {seoMessages} from "./seo-messages";
 import {seoTab, SEOSettings} from "./settings-screen";
 
 // The SEO section in the Rank Math layout: a dashboard over the drafts the reader may edit, the
-// site's SEO defaults on four tabs (General · Titles & Meta · Social · Schema, one operator form
-// over GET/PUT /api/v1/site/seo) and the SEO drafts list, moved here from Editorial. The old
-// address /admin/seo keeps opening SEO drafts. Redirects and the 404 report stay under Tools.
+// site's SEO defaults on six tabs (General · Titles & Meta · Social · Schema · Webmaster tools ·
+// robots.txt, one operator form over GET/PUT /api/v1/site/seo) and the SEO drafts list, moved here
+// from Editorial. The old address /admin/seo keeps opening SEO drafts. Redirects and the 404 report
+// stay under Tools.
 export const seoFeature = defineDeskFeature({
   key: "seo",
   screens: [
@@ -28,6 +29,8 @@ export const seoFeature = defineDeskFeature({
     {section: "seo", screen: "seo-settings", label: deskMessage(seoMessages, "Titles & Meta"), query: {tab: "titles"}, order: 30},
     {section: "seo", screen: "seo-settings", label: deskMessage(seoMessages, "Social"), query: {tab: "social"}, order: 40},
     {section: "seo", screen: "seo-settings", label: deskMessage(seoMessages, "Schema"), query: {tab: "schema"}, order: 50},
+    {section: "seo", screen: "seo-settings", label: deskMessage(seoMessages, "Webmaster tools"), query: {tab: "webmaster"}, order: 52},
+    {section: "seo", screen: "seo-settings", label: deskMessage(seoMessages, "robots.txt"), query: {tab: "robots"}, order: 54},
     {section: "seo", screen: "seo-drafts", order: 60},
   ],
 });

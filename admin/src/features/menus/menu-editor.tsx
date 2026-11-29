@@ -5,7 +5,7 @@ import {APIError, errorText, writeJSON} from "../../api";
 import {useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import {deskHref} from "../../desk/router";
-import {menuLabel} from "./menus-addresses";
+import {locationLabel, menuLabel} from "./menus-addresses";
 import {articleHref, MenuItemRow} from "./menu-item-row";
 import type {ItemTarget} from "./menu-item-row";
 import {editableItems, invalidItems, itemCount, maxMenuDepth, maxMenuItems, nameProblem, savedEntries} from "./menu-items";
@@ -334,7 +334,8 @@ export function MenuEditor({locale, menuKey, locations, types, onDirty, onBusy, 
                       if (event.target.checked) next.add(row.location); else next.delete(row.location);
                       return next;
                     })}/>
-                  <span>{row.location}
+                  <span>{locationLabel(row, t("Primary menu")) ?? row.location}
+                    {locationLabel(row, t("Primary menu")) && <>{" "}<code className="ps-menus-location-code">{row.location}</code></>}
                     {byKey && <span className="ps-menus-muted"> {t("(shown here because the keys match)")}</span>}
                     {other && <span className="ps-menus-muted"> {t("(currently set to: {menu})", {menu: other})}</span>}
                     {!row.declared && <span className="ps-menus-muted"> {t("(not used by the active theme)")}</span>}

@@ -85,6 +85,16 @@ func (s *Store) SetSiteSEOSettings(ctx context.Context, siteID uuid.UUID, expect
 		if err != nil {
 			return err
 		}
+		// Sitemaps, feeds and alternates filter in SQL, so the noindex types
+		// are mirrored in a table that changes with the settings.
+		if _, err := tx.ExecContext(ctx, s.bind("DELETE FROM site_seo_noindex_types WHERE site_id=?"), s.id(siteID)); err != nil {
+			return err
+		}
+		for _, key := range settings.NoIndexTypes() {
+			if _, err := tx.ExecContext(ctx, s.bind("INSERT INTO site_seo_noindex_types(site_id,type_key) VALUES (?,?)"), s.id(siteID), key); err != nil {
+				return err
+			}
+		}
 		query := "INSERT INTO dependency_generations(site_id,scope,scope_key,generation) VALUES (?,'settings','',1)"
 		if s.engine == PostgreSQL {
 			query += " ON CONFLICT(site_id,scope,scope_key) DO UPDATE SET generation=dependency_generations.generation+1"
