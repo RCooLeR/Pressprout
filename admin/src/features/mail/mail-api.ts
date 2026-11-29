@@ -20,7 +20,11 @@ export interface MailAttempt {
   outcome: MailState | "transient" | "started"; outcome_code?: string; connection_key?: string;
 }
 export interface MailDecision {decision_id?: string; resolution: Resolution; attempt: number; decided_at: string; actor_id?: string;}
-export interface MailDetail extends MailStatus, MailNotice {history: MailAttempt[]; decisions?: MailDecision[];}
+export interface MailDetail extends MailStatus, MailNotice {
+  history: MailAttempt[]; decisions?: MailDecision[];
+  /** Failed or unknown, and the retention window still holds the message: it can be queued again. */
+  resendable?: boolean;
+}
 
 export interface MailLogFilter {state?: MailState | ""; action?: string; q?: string; after?: string;}
 
@@ -32,11 +36,42 @@ export function listMail(filter: MailLogFilter, signal?: AbortSignal) {
 export const mailDetail = (id: string, signal?: AbortSignal) => api<MailDetail>(`/mail/${encodeURIComponent(id)}`, "GET", undefined, undefined, signal);
 export const reconcileMail = (id: string, outcome: Resolution, expectedAttempt: number, acceptDuplicate: boolean) =>
   api<MailStatus>(`/mail/${encodeURIComponent(id)}/reconcile`, "POST", {outcome, expected_attempt: expectedAttempt, accept_duplicate: acceptDuplicate});
+/** Queues a failed message again; the operator accepts a possible duplicate. */
+export const resendMail = (id: string, expectedAttempt: number) =>
+  api<MailStatus>(`/mail/${encodeURIComponent(id)}/resend`, "POST", {expected_attempt: expectedAttempt, accept_duplicate: true});
+/** Messages to one address, found by its keyed digest. The address goes in the body, never the URL. */
+export const searchMail = (recipient: string, filter: Omit<MailLogFilter, "q">, signal?: AbortSignal) =>
+  api<MailLogPage>("/mail/search", "POST", {recipient, state: filter.state || undefined, action: filter.action || undefined,
+    after: filter.after || undefined, limit: 50}, undefined, signal);
+
+/** The site's notification settings (MailSettings in openapi.json). */
+export interface MailSettings {
+  version: number; notification_sender: string; desk_origin: string; locale: string;
+  admin_email: string; current_desk_origin: string; updated_at?: string; updated_by?: string;
+}
+export const mailSettings = (signal?: AbortSignal) => api<MailSettings>("/mail/settings", "GET", undefined, undefined, signal);
+export const saveMailSettings = (expectedVersion: number, sender: string, locale: string) =>
+  api<MailSettings>("/mail/settings", "PUT", {expected_version: expectedVersion, notification_sender: sender, locale});
+
+/** The site's routes document: version 0 without one. */
+export interface MailRoutes {version: number; document?: RoutesDocument; updated_at?: string; updated_by?: string;}
+export interface RoutesConnection {
+  transport?: "smtp" | "postmark"; address?: string; mode?: "starttls" | "implicit" | "plain"; username?: string; password_file?: string;
+  allow_local_plaintext?: boolean; from_address?: string; match_return_path?: boolean; use_fallback?: boolean;
+  token_file?: string; message_stream?: string;
+}
+export interface RoutesDocument {
+  version: 1; default: string; fallback?: string; connections: Record<string, RoutesConnection>; senders?: Record<string, string>;
+}
+export const mailRoutes = (signal?: AbortSignal) => api<MailRoutes>("/mail/routes", "GET", undefined, undefined, signal);
+export const saveMailRoutes = (expectedVersion: number, document: RoutesDocument | null) =>
+  api<MailRoutes | null>("/mail/routes", "PUT", {expected_version: expectedVersion, document});
 
 export interface TemplateVariable {name: string; required?: boolean; body_only?: boolean; sample: string;}
 export interface TemplateText {subject: string; body: string;}
 export interface SavedTemplate extends TemplateText {notification: string; locale: string; version: number; updated_at: string; updated_by?: string;}
-export interface NotificationSummary {key: string; variables: TemplateVariable[]; built_in_locales: string[]; saved: SavedTemplate[];}
+export type Audience = "recovery" | "pending-address" | "previous-address" | "account" | "site" | "form";
+export interface NotificationSummary {key: string; variables: TemplateVariable[]; audience: Audience; optional?: boolean; built_in_locales: string[]; saved: SavedTemplate[];}
 export interface TemplateCatalog {notifications: NotificationSummary[]; locales: string[];}
 export type TemplateSource = "site" | "built-in" | "fallback";
 export interface TemplateView extends TemplateText {
@@ -65,13 +100,14 @@ export interface ConnectionReport {
   from_address?: string; match_return_path?: boolean; message_stream?: string; fallback?: string;
 }
 export interface TransportReport {
-  configuration: "routes" | "smtp" | "none"; default?: string; fallback?: string; sender_routes: number;
+  configuration: "routes" | "site" | "smtp" | "none"; default?: string; fallback?: string; sender_routes: number;
+  generation?: number; problem?: string;
   connections: ConnectionReport[]; recovery_key: boolean; failure_alerts: boolean;
 }
 export interface WorkerReport {worker_id: string; started_at: string; reported_at: string; transport?: TransportReport;}
 export interface MailHealth {
   checked_at: string; since: string; counts: Partial<Record<MailState, number>>; oldest_due_at?: string;
-  connections: ConnectionHealth[]; workers: WorkerReport[]; test_sender: boolean;
+  connections: ConnectionHealth[]; workers: WorkerReport[]; test_sender: boolean; address_search?: boolean;
 }
 export const mailHealth = (signal?: AbortSignal) => api<MailHealth>("/mail/health", "GET", undefined, undefined, signal);
 export const sendTransportTest = (locale: string) => api<MailStatus>("/mail/test", "POST", {locale});
@@ -86,7 +122,7 @@ export function templateProblems(error: unknown): TemplateProblem[] {
   const problems = error instanceof APIError ? (error.payload as {problems?: unknown} | null)?.problems : undefined;
   return Array.isArray(problems) ? problems as TemplateProblem[] : [];
 }
-export const isStale = (error: unknown) => error instanceof APIError && error.status === 409 && problemCode(error) === "conflict";
+export const isStale = (error: unknown) => error instanceof APIError && error.status === 409 && (problemCode(error) === "conflict" || problemCode(error) === "stale");
 
 /** How a queued message's template version reads: a built-in text, a site version or a test. */
 export function templateSource(template: string): {kind: "built-in" | "site" | "test" | "other"; version?: number; notification?: string} {

@@ -23,6 +23,26 @@ export type IPAction = "allow" | "block";
 export interface IPRule {
   id: string; network: string; action: IPAction; note: string; created_at: string;
   created_by?: string; created_by_name?: string; hits?: {count: number; last: string};
+  /** When a temporary block ends; absent for permanent entries. */
+  expires_at?: string;
+}
+/** How long a temporary block lasts; "" is permanent. */
+export type BlockDuration = "" | "1h" | "24h" | "7d";
+export const blockDurations: readonly BlockDuration[] = ["", "1h", "24h", "7d"];
+
+/** A persisted run of refused requests from one full address (SecurityEvent in openapi.json). */
+export type SecurityEventKind = "ip_blocked" | "rate_limited" | "locked_out";
+export const securityEventKinds: readonly SecurityEventKind[] = ["ip_blocked", "rate_limited", "locked_out"];
+export interface SecurityEvent {id: string; kind: SecurityEventKind; address: string; scope: string; attempts: number; first_at: string; last_at: string;}
+export interface SecurityEventPage {
+  events: SecurityEvent[]; next?: string; retention_days: number; recording: boolean;
+  last_24h: Partial<Record<SecurityEventKind, number>>;
+}
+export interface SecurityEventFilter {kind?: SecurityEventKind | ""; address?: string; before?: string;}
+export function securityEvents(filter: SecurityEventFilter, signal?: AbortSignal) {
+  const params = new URLSearchParams({limit: "50"});
+  for (const [name, value] of Object.entries(filter)) if (value) params.set(name, value);
+  return api<SecurityEventPage>(`/security/events?${params}`, "GET", undefined, undefined, signal);
 }
 export interface IPLists {
   rules: IPRule[]; enforced: boolean; limit_per_list: number; refresh_seconds: number;
@@ -36,7 +56,8 @@ export const lockouts = (signal?: AbortSignal) => api<LockoutReport>("/security/
 export const clearLockout = (userID: string) => api<null>(`/security/lockouts/${encodeURIComponent(userID)}`, "DELETE");
 export const authenticatorAdoption = (signal?: AbortSignal) => api<AuthenticatorAdoption>("/security/authenticators", "GET", undefined, undefined, signal);
 export const ipLists = (signal?: AbortSignal) => api<IPLists>("/security/ip-rules", "GET", undefined, undefined, signal);
-export const addIPRule = (rule: {network: string; action: IPAction; note: string; confirm_own_network?: boolean}) => api<IPRule>("/security/ip-rules", "POST", rule);
+export const addIPRule = (rule: {network: string; action: IPAction; note: string; confirm_own_network?: boolean; duration?: BlockDuration}) =>
+  api<IPRule>("/security/ip-rules", "POST", rule);
 export const removeIPRule = (id: string) => api<null>(`/security/ip-rules/${encodeURIComponent(id)}`, "DELETE");
 
 /** The problem code of an API error, the part after urn:pressprout:problem:. */

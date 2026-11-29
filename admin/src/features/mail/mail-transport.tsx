@@ -9,6 +9,7 @@ import {attemptLabels} from "./labels";
 import {mailHealth, problemCode, sendTransportTest} from "./mail-api";
 import type {ConnectionHealth, ConnectionReport, MailHealth, TransportReport, WorkerReport} from "./mail-api";
 import {mailMessages} from "./mail-messages";
+import {RoutesEditor} from "./routes-editor";
 import {formatRelative, StatusPill, useNow} from "./ui/parts";
 import type {StatusTone} from "./ui/parts";
 
@@ -37,8 +38,8 @@ const transportLabels: Record<string, Message> = {smtp: "SMTP", postmark: "Postm
 
 // Tools › Mail › Transport: what the delivery workers report about their configuration, the
 // queue, each connection's recent outcomes, and a test message to the operator's own address.
-// The site stores no transport settings, so nothing here is editable.
-export function MailTransport() {
+// Workers without their own settings deliver through the site's mail routes, edited here.
+export function MailTransport({onDirty, onBusy}: {onDirty: (dirty: boolean) => void; onBusy: (busy: boolean) => void}) {
   const t = useMessages(mailMessages);
   const {locale} = useDeskLanguage();
   const labels = useAdminPatternLabels();
@@ -103,6 +104,8 @@ export function MailTransport() {
   };
   const configuration = !report ? t("Not reported") : report.configuration === "routes"
     ? t("Routes file with {count} connections and {routes} sender routes", {count: number(report.connections.length), routes: number(report.sender_routes)})
+    : report.configuration === "site" ? (report.problem ? t("The site's mail routes could not be loaded: {problem}", {problem: report.problem})
+      : report.generation ? t("The site's mail routes, version {version}", {version: number(report.generation)}) : t("The site's mail routes (none saved)"))
     : report.configuration === "smtp" ? t("Individual SMTP settings") : t("No mail transport");
   const set = (value: boolean) => value ? t("Set") : t("Not set");
 
@@ -113,6 +116,8 @@ export function MailTransport() {
     </Notice>}
     {!latest && <Notice tone="error">{t("No worker has reported in the last 7 days. Queued mail is not delivered until pressprout worker runs with a mail transport.")}</Notice>}
     {report?.configuration === "none" && age <= staleAfter && <Notice tone="warning">{t("The worker runs without a mail transport, so queued mail waits. Start it with --smtp-routes-file or the PRESSPROUT_SMTP_* settings.")}</Notice>}
+    {report?.configuration === "site" && report.problem && age <= staleAfter && <Notice tone="error">{t("The worker could not load the site's mail routes, so queued mail waits: {problem}", {problem: report.problem})}</Notice>}
+    {report?.configuration === "site" && report.problem && age <= staleAfter && <Notice tone="error">{t("The worker could not load the site's mail routes, so queued mail waits: {problem}", {problem: report.problem})}</Notice>}
     {workersDisagree(health.workers, activeSince) && <Notice tone="warning">{t("Running workers report different mail configurations. Give every mail worker the same settings.")}</Notice>}
     <div className="ps-mail-stats" role="list" aria-label={t("Queue in the last 7 days")}>
       <div role="listitem" className="ps-mail-stat"><strong>{number(counts.accepted ?? 0)}</strong><span>{t("Sent")}</span></div>
@@ -155,6 +160,7 @@ export function MailTransport() {
               {row.health.last_code && <> <code lang="en">{row.health.last_code}</code></>}
             </> : "—"},
           ]}/>
+        <RoutesEditor workers={health.workers} onDirty={onDirty} onBusy={onBusy} onSaved={() => window.setTimeout(() => setAttempt(value => value + 1), 15_000)}/>
       </div>
       <aside className="ps-mail-aside">
         <PostBox title={t("Send a test message")}>
@@ -164,9 +170,9 @@ export function MailTransport() {
           {testProblem && <Notice tone="error" inline>{t(testProblem)}</Notice>}
           {testID && <DeliveryStatus id={testID}/>}
         </PostBox>
-        <PostBox title={t("Change these settings")}>
-          <p className="ps-mail-note">{t("The site stores no transport settings. Edit the routes file or the PRESSPROUT_SMTP_* environment of each worker, then restart the workers.")}</p>
-          <pre className="ps-mail-command" lang="en">pressprout worker --smtp-routes-file /etc/pressprout/mail-routes.json</pre>
+        <PostBox title={t("Where workers take their settings")}>
+          <p className="ps-mail-note">{t("A worker started without a routes file or SMTP settings uses the site's mail routes below and reloads them when they change. A worker with its own routes file or PRESSPROUT_SMTP_* settings keeps them.")}</p>
+          <pre className="ps-mail-command" lang="en">pressprout worker</pre>
         </PostBox>
         <div className="ps-mail-actions">{refresh}</div>
       </aside>

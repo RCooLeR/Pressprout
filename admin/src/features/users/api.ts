@@ -61,6 +61,15 @@ export const requestRecoveryEmail = (password: string, email: string, acceptLang
   api<{pending: {email: string; expires_at: string}}>("/session/recovery-email", "PUT", {password, email}, undefined, undefined, {acceptLanguage});
 export const removeRecoveryEmail = (password: string) => api<null>("/session/recovery-email", "DELETE", {password});
 
+/** The account's notification choices (AccountNotifications in openapi.json). */
+export interface NotificationSwitch {key: string; enabled: boolean;}
+export interface AccountNotifications {
+  available: boolean; version: number; email?: string; locale?: string; recovery_address: boolean; notifications: NotificationSwitch[];
+}
+export const readNotifications = (signal?: AbortSignal) => api<AccountNotifications>("/session/notifications", "GET", undefined, undefined, signal);
+export const saveNotifications = (input: {expected_version: number; email: string; locale: string; notifications: NotificationSwitch[]; password?: string}) =>
+  api<AccountNotifications>("/session/notifications", "PUT", input);
+
 export interface RoleChange extends CustomRole {signed_out: number;}
 export const createRole = (input: {id: string; label: string; capabilities: string[]}) => api<CustomRole>("/users/roles", "POST", input);
 export const updateRole = (role: CustomRole, input: {label: string; capabilities: string[]}) =>

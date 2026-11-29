@@ -5,7 +5,8 @@ import {deskHref} from "../../desk/router";
 import type {Session} from "../../api";
 import {GateNotices, GateUnavailable, gatePanelHref, LoadProblem, SecurityScreen} from "./common";
 import {useGate} from "./gate";
-import {authenticatorAdoption, ipLists, lockouts} from "./security-api";
+import {eventsMessages} from "./events-messages";
+import {authenticatorAdoption, ipLists, lockouts, securityEvents} from "./security-api";
 import type {GateEvent} from "./security-api";
 import {securityMessages} from "./security-messages";
 import {addressLockouts, adoptionTotals, eventCounts, percent, withMode} from "./security-model";
@@ -23,6 +24,8 @@ export function SecurityStatus({session}: {session: Session}) {
   const lists = useResource(ipLists);
   const locks = useResource(lockouts);
   const adoption = useResource(authenticatorAdoption);
+  const refusals = useResource(recentRefusals);
+  const te = useMessages(eventsMessages);
   const number = (value: number) => new Intl.NumberFormat(locale).format(value);
   const site = gate.data;
   const mode = site?.active.policy.mode;
@@ -40,6 +43,8 @@ export function SecurityStatus({session}: {session: Session}) {
     ...(session.aegrail_gate ? [{key: "events", label: t("Blocked in 24 hours"), href: deskHref("security/traffic"),
       value: site ? number(counts.blocked ?? 0) : "…"}] : []),
     {key: "lists", label: t("Blocked networks"), href: deskHref("security/ip-lists"), value: lists.data ? number(blocked) : "…"},
+    {key: "refused", label: te("Refused requests in 24 hours"), href: deskHref("security/traffic"),
+      value: refusals.data ? number(Object.values(refusals.data.last_24h ?? {}).reduce((sum, value) => sum + (value ?? 0), 0)) : "…"},
     {key: "locks", label: t("Locked out now"), href: deskHref("security/login"), tone: lockedAccounts + lockedAddresses ? "warn" : undefined,
       value: locks.data ? number(lockedAccounts + lockedAddresses) : "…"},
     {key: "authenticators", label: t("Accounts with an authenticator"), href: deskHref("security/login"),
@@ -117,3 +122,6 @@ export function SecurityStatus({session}: {session: Session}) {
     </div>
   </SecurityScreen>;
 }
+
+// The tile needs only the 24-hour totals that come with the first page.
+const recentRefusals = (signal: AbortSignal) => securityEvents({}, signal);
