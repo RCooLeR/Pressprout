@@ -1,6 +1,7 @@
 package themes
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"maps"
@@ -203,6 +204,7 @@ func buildSnapshot(root *os.Root, m manifest, files map[string][]byte, chain map
 		files:         files,
 	}
 	var parentDigest string
+	var inheritedTokens map[string]Token
 	if m.Parent != nil {
 		parent, err := loadInstalled(root, *m.Parent, "", chain)
 		if err != nil {
@@ -219,6 +221,7 @@ func buildSnapshot(root *os.Root, m manifest, files map[string][]byte, chain map
 		maps.Copy(s.release.Layouts, parent.release.Layouts)
 		maps.Copy(s.release.Navigation, parent.release.Navigation)
 		maps.Copy(s.release.NavigationLocations, parent.release.NavigationLocations)
+		inheritedTokens = parent.release.Tokens
 		s.catalogs = parent.catalogs
 		if s.release.DefaultLocale == "" {
 			s.release.DefaultLocale = parent.release.DefaultLocale
@@ -238,6 +241,27 @@ func buildSnapshot(root *os.Root, m manifest, files map[string][]byte, chain map
 	maps.Copy(s.release.NavigationLocations, m.NavigationLocations)
 	if len(s.release.NavigationLocations) == 0 {
 		s.release.NavigationLocations = nil
+	}
+	tokens, err := mergeTokens(inheritedTokens, m.Tokens)
+	if err != nil {
+		return snapshot{}, err
+	}
+	s.release.Tokens = tokens
+	if len(m.Tokens) != 0 {
+		// A release that declares or overrides tokens owns a complete token
+		// stylesheet under the reserved name, so its templates and its
+		// children's inherited templates link one file with every value.
+		css := TokensCSS(tokens)
+		if existing, ok := files[TokensFile]; !ok {
+			files[TokensFile] = css
+		} else if !bytes.Equal(existing, css) {
+			return snapshot{}, fmt.Errorf("%w: %s must hold the stylesheet generated from the manifest tokens", ErrInvalidTokens, TokensFile)
+		}
+		s.release.Assets = maps.Clone(m.Assets)
+		if s.release.Assets == nil {
+			s.release.Assets = make(map[string]string, 1)
+		}
+		s.release.Assets[TokensAsset] = TokensFile
 	}
 	s.release.Digest = packageDigest(files, parentDigest)
 	for _, name := range slices.Sorted(maps.Keys(files)) {
@@ -260,7 +284,7 @@ func buildSnapshot(root *os.Root, m manifest, files map[string][]byte, chain map
 			return snapshot{}, fmt.Errorf("declared entrypoint %q has no template", entry)
 		}
 	}
-	for name := range m.Assets {
+	for name := range s.release.Assets {
 		s.urls[name] = assetURL(s.release.Reference, name)
 	}
 	return s, nil

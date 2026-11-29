@@ -28,7 +28,7 @@ const newsPublications = ` FROM news_publication_dates n
 	JOIN content_items i ON i.content_id=p.content_id AND i.site_id=p.site_id AND i.type_id=p.type_id AND i.locale=p.locale
 		AND i.publication_generation=p.publication_generation AND i.trashed=FALSE` + canonicalPublicationJoins + `
 	WHERE n.site_id=? AND p.host_id=? AND n.first_public_at>=? AND n.first_public_at<=?
-		AND p.visibility='public' AND p.noindex=FALSE AND ` + exactCorePostSQL
+		AND p.visibility='public' AND p.noindex=FALSE` + searchableType + ` AND ` + exactCorePostSQL
 
 func (s *Store) newsSitemapArgs(site, host uuid.UUID) []any {
 	now := s.now().UTC().Truncate(time.Microsecond)

@@ -39,6 +39,8 @@ type ArchiveQuery struct {
 	Filter         *FilterExpr
 	StickyFirst    bool
 	omitExcerpt    bool
+	// omitNoIndexTypes keeps out the types the SEO settings mark noindex.
+	omitNoIndexTypes bool
 }
 
 // PriceFilterValue compares an exact decimal amount in a single currency.
@@ -143,6 +145,9 @@ func (s *Store) listPublished(ctx context.Context, q ArchiveQuery, termID uuid.U
 	if q.TypeID != uuid.Nil {
 		query += " AND p.type_id=?"
 		args = append(args, s.id(q.TypeID))
+	}
+	if q.omitNoIndexTypes {
+		query += searchableType
 	}
 	if termID != uuid.Nil {
 		query += ` AND EXISTS (SELECT 1 FROM term_assignments term

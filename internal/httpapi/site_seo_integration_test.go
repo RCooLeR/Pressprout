@@ -76,7 +76,7 @@ func TestSiteSEOHTTPContract(t *testing.T) {
 		request("PUT", path, operator, versionTag(0), map[string]any{"title_pattern": "{title}", "robots": "noindex"}, 400)
 		for _, invalid := range []map[string]any{
 			{"title_pattern": "Library"}, {"x_username": "@library"}, {"social_image": "not-a-version"},
-			{"organization_logo": shareable}, {"types": map[string]any{"post": map[string]string{"title_pattern": "{title} {site}"}}},
+			{"organization_logo": shareable}, {"types": map[string]any{"post": map[string]string{"title_pattern": "{title} {page}"}}},
 		} {
 			reply := request("PUT", path, operator, versionTag(0), invalid, 422)
 			if !strings.Contains(reply.Body.String(), "invalid-seo-settings") {
@@ -118,6 +118,38 @@ func TestSiteSEOHTTPContract(t *testing.T) {
 			t.Fatalf("clearing did not restore built-in defaults: %s", cleared.Body)
 		}
 		request("PUT", path, operator, versionTag(3), map[string]any{"social_image": shareable}, 422)
+
+		// Title placeholders, verification codes, robots.txt rules and the
+		// robots and schema of a type.
+		full := map[string]any{
+			"title_pattern": "{title} {sep} {site}", "title_separator": "|",
+			"verification": map[string]string{"google": "abc_DEF-123", "bing": "0123ABCD"},
+			"robots_txt":   "User-agent: *\r\nDisallow: /drafts/\r\n\r\n",
+			"types": map[string]any{"post": map[string]any{
+				"robots": map[string]bool{"noindex": true, "nosnippet": true}, "schema_type": "NewsArticle"}},
+		}
+		for _, invalid := range []map[string]any{
+			{"title_separator": " | "}, {"title_pattern": "{site} {sep}"},
+			{"verification": map[string]string{"facebook": "abc"}},
+			{"verification": map[string]string{"google": `<meta name="google-site-verification" content="abc">`}},
+			{"robots_txt": strings.Repeat("a", 8193)},
+			{"types": map[string]any{"post": map[string]string{"schema_type": "Recipe"}}},
+		} {
+			request("PUT", path, operator, versionTag(3), invalid, 422)
+		}
+		request("PUT", path, operator, versionTag(3), map[string]any{"types": map[string]any{"post": map[string]any{"robots": map[string]bool{"index": true}}}}, 400)
+		var typed storage.SiteSEOSettings
+		must(json.Unmarshal(request("PUT", path, operator, versionTag(3), full, 200).Body.Bytes(), &typed))
+		if typed.Version != 4 || typed.Settings.RobotsTxt != "User-agent: *\nDisallow: /drafts/" || typed.Settings.TitleSeparator != "|" ||
+			!typed.Settings.Types["post"].Robots.NoIndex || !typed.Settings.Types["post"].Robots.NoSnippet ||
+			typed.Settings.SchemaTypeFor("post") != content.SchemaNewsArticle || typed.Settings.Verification["bing"] != "0123ABCD" {
+			t.Fatalf("unexpected typed settings: %+v", typed)
+		}
+		var reread storage.SiteSEOSettings
+		must(json.Unmarshal(request("GET", path, operator, "", nil, 200).Body.Bytes(), &reread))
+		if reread.Version != 4 || !reread.Settings.Equal(typed.Settings) {
+			t.Fatalf("the typed settings did not round-trip: %+v", reread)
+		}
 	})
 
 	t.Run("overview", func(t *testing.T) {

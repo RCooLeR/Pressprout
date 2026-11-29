@@ -119,9 +119,10 @@ func VisualThemeID(site uuid.UUID) string {
 }
 
 // VisibleToSite reports whether an installed theme identity can be selected by
-// a site. Ordinary themes are shared, while generated designs have one owner.
+// a site. Ordinary themes are shared, while generated designs and
+// customizations have one owner.
 func VisibleToSite(site uuid.UUID, id string) bool {
-	return !visualThemeIDPattern.MatchString(id) || id == VisualThemeID(site)
+	return !generatedThemeID(id) || id == VisualThemeID(site) || id == CustomThemeID(site)
 }
 
 // InstallVisual compiles a site's design into an immutable theme release.

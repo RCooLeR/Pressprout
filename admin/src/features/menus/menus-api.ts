@@ -34,6 +34,8 @@ export interface MenuSummary {
 
 export interface MenuLocation {
   location: string;
+  /** The active theme's name for the location (navigation_locations in theme.json). */
+  label?: string;
   /** The assigned menu; "" shows the menu whose key is the location. */
   menu_key: string;
   /** The active theme's templates that show the location. */

@@ -7,6 +7,7 @@ import {screenshotURL} from "./themes-api";
 import type {ThemeEntry} from "./themes-catalog";
 import {monogram} from "./themes-catalog";
 import {themesMessages} from "./themes-messages";
+import {customizeHref} from "./themes-paths";
 
 export interface ThemeGridProps {
   entries: readonly ThemeEntry[];
@@ -23,8 +24,8 @@ export interface ThemeGridProps {
 
 export function useThemeName() {
   const t = useMessages(themesMessages);
-  return (entry: Pick<ThemeEntry, "id" | "visual">, details?: Pick<ThemeDetails, "name">) =>
-    details?.name ?? (entry.visual ? t("Site design") : entry.id);
+  return (entry: Pick<ThemeEntry, "id" | "visual" | "customized">, details?: Pick<ThemeDetails, "name">) =>
+    details?.name ?? (entry.visual ? t("Site design") : entry.customized ? t("Customized theme") : entry.id);
 }
 
 export function ThemeGrid({entries, builtInActive, details, problem, disabled, onActivate, detailsHref, designHref, searching}: ThemeGridProps) {
@@ -87,7 +88,11 @@ function ThemeCard({entry, details, problem, disabled, onActivate, detailsHref, 
           aria-label={t("Activate {name}", {name})} onClick={() => onActivate(entry.current)}>{t("Activate")}</button>}
         {entry.visual
           ? <a className="rc-button" href={designHref}>{t("Edit design")}</a>
-          : <a className="rc-button" href={detailsHref} aria-label={t("Theme details: {name}", {name})}>{t("Theme details")}</a>}
+          : entry.customized
+            ? <a className="rc-button" href={customizeHref(entry.current)}>{t("Edit customization")}</a>
+            : <a className="rc-button" href={detailsHref} aria-label={t("Theme details: {name}", {name})}>{t("Theme details")}</a>}
+        {entry.active && !entry.visual && !entry.customized && !!details?.tokens?.length &&
+          <a className="rc-button" href={customizeHref()}>{t("Customize")}</a>}
       </div>
     </div>
   </article>;

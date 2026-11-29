@@ -4,9 +4,32 @@
 import {api, APIError} from "../../api";
 import type {JSONInteger, MediaVersion} from "../../api";
 
-export interface TypeSEO {title_pattern?: string; description?: string}
+export interface TypeRobots {noindex?: boolean; nofollow?: boolean; noarchive?: boolean; nosnippet?: boolean; noimageindex?: boolean}
+export const robotsDirectives = ["noindex", "nofollow", "noarchive", "nosnippet", "noimageindex"] as const;
+export type RobotsDirective = typeof robotsDirectives[number];
+export const schemaTypes = ["Article", "BlogPosting", "NewsArticle", "WebPage"] as const;
+export type SchemaType = typeof schemaTypes[number];
+export interface TypeSEO {title_pattern?: string; description?: string; robots?: TypeRobots; schema_type?: SchemaType}
+
+/** Webmaster tools that verify a site with a meta tag, in the order the form lists them. */
+export const verificationServices = [
+  {key: "google", label: "Google Search Console", meta: "google-site-verification"},
+  {key: "bing", label: "Bing Webmaster Tools", meta: "msvalidate.01"},
+  {key: "yandex", label: "Yandex Webmaster", meta: "yandex-verification"},
+  {key: "baidu", label: "Baidu Webmaster Tools", meta: "baidu-site-verification"},
+  {key: "pinterest", label: "Pinterest", meta: "p:domain_verify"},
+  {key: "naver", label: "Naver Search Advisor", meta: "naver-site-verification"},
+] as const;
+export type VerificationService = typeof verificationServices[number]["key"];
+
+/** Separators offered for {sep}; any short text can be typed instead. */
+export const titleSeparators = ["–", "—", "-", "|", "·", "•", "/", "»"] as const;
+export const defaultTitleSeparator = "–";
+
 export interface SiteSEO {
-  title_pattern?: string; description?: string;
+  title_pattern?: string; title_separator?: string; description?: string;
+  verification?: Partial<Record<VerificationService, string>>;
+  robots_txt?: string;
   social_title?: string; social_description?: string;
   organization_name?: string; organization_url?: string;
   x_username?: string; social_image?: string; organization_logo?: string;
@@ -44,25 +67,49 @@ export const problemType = (error: unknown) => {
   return typeof type === "string" ? type.replace("urn:pressprout:problem:", "") : "";
 };
 
+/** One content type's defaults in the form. */
+export interface TypeDraft {title_pattern: string; description: string; robots: Record<RobotsDirective, boolean>; schema_type: SchemaType | ""}
+
+export const emptyTypeDraft = (): TypeDraft => ({title_pattern: "", description: "",
+  robots: {noindex: false, nofollow: false, noarchive: false, nosnippet: false, noimageindex: false}, schema_type: ""});
+
 /** The form's editable copy: every text member as a string, profiles one per line, types by key. */
 export interface SEODraft {
-  title_pattern: string; description: string; social_title: string; social_description: string;
+  title_pattern: string; title_separator: string; description: string; social_title: string; social_description: string;
   organization_name: string; organization_url: string; x_username: string;
   social_image: string; organization_logo: string; same_as: string;
-  types: Record<string, {title_pattern: string; description: string}>;
+  verification: Record<VerificationService, string>;
+  robots_txt: string;
+  types: Record<string, TypeDraft>;
 }
 
 export function toDraft(saved: SiteSEOReceipt): SEODraft {
   const s = saved.settings;
   const types: SEODraft["types"] = {};
-  for (const [key, entry] of Object.entries(s.types ?? {})) types[key] = {title_pattern: entry.title_pattern ?? "", description: entry.description ?? ""};
+  for (const [key, entry] of Object.entries(s.types ?? {})) {
+    const draft = emptyTypeDraft();
+    for (const directive of robotsDirectives) draft.robots[directive] = !!entry.robots?.[directive];
+    types[key] = {...draft, title_pattern: entry.title_pattern ?? "", description: entry.description ?? "", schema_type: entry.schema_type ?? ""};
+  }
+  const verification = Object.fromEntries(verificationServices.map(service => [service.key, s.verification?.[service.key] ?? ""])) as Record<VerificationService, string>;
   return {
-    title_pattern: s.title_pattern ?? "", description: s.description ?? "", social_title: s.social_title ?? "",
+    title_pattern: s.title_pattern ?? "", title_separator: s.title_separator ?? "", description: s.description ?? "", social_title: s.social_title ?? "",
     social_description: s.social_description ?? "", organization_name: s.organization_name ?? "",
     organization_url: s.organization_url ?? "", x_username: s.x_username ?? "", social_image: s.social_image ?? "",
-    organization_logo: s.organization_logo ?? "", same_as: (s.organization_same_as ?? []).join("\n"), types,
+    organization_logo: s.organization_logo ?? "", same_as: (s.organization_same_as ?? []).join("\n"),
+    verification, robots_txt: s.robots_txt ?? "", types,
   };
 }
+
+/** The code alone: a pasted meta tag gives its content attribute. */
+export function verificationCode(value: string) {
+  const trimmed = value.trim();
+  const tag = /^<meta\b[^>]*\bcontent\s*=\s*["']([^"']*)["'][^>]*>$/i.exec(trimmed);
+  return tag ? tag[1].trim() : trimmed;
+}
+
+/** robots.txt as the server stores it: LF line breaks, no trailing blank lines or spaces. */
+export const normalizedRobots = (value: string) => value.replace(/\r\n/g, "\n").replace(/[ \t\n]+$/, "");
 
 const profiles = (value: string) => value.split("\n").map(line => line.trim()).filter(Boolean);
 
@@ -74,6 +121,7 @@ export function toSettings(draft: SEODraft): SiteSEO {
     if (trimmed) settings[key] = trimmed;
   };
   text("title_pattern", draft.title_pattern);
+  text("title_separator", draft.title_separator);
   text("description", draft.description);
   text("social_title", draft.social_title);
   text("social_description", draft.social_description);
@@ -84,11 +132,24 @@ export function toSettings(draft: SEODraft): SiteSEO {
   text("organization_logo", draft.organization_logo);
   const sameAs = profiles(draft.same_as);
   if (sameAs.length) settings.organization_same_as = sameAs;
+  const verification: Partial<Record<VerificationService, string>> = {};
+  for (const service of verificationServices) {
+    const code = verificationCode(draft.verification[service.key] ?? "");
+    if (code) verification[service.key] = code;
+  }
+  if (Object.keys(verification).length) settings.verification = verification;
+  const robots = normalizedRobots(draft.robots_txt);
+  if (robots) settings.robots_txt = robots;
   const types: Record<string, TypeSEO> = {};
   for (const [key, entry] of Object.entries(draft.types)) {
     const pattern = entry.title_pattern.trim(), description = entry.description.trim();
-    if (!pattern && !description) continue;
-    types[key] = {...(pattern ? {title_pattern: pattern} : {}), ...(description ? {description} : {})};
+    const directives = robotsDirectives.filter(directive => entry.robots?.[directive]);
+    if (!pattern && !description && !directives.length && !entry.schema_type) continue;
+    types[key] = {
+      ...(pattern ? {title_pattern: pattern} : {}), ...(description ? {description} : {}),
+      ...(directives.length ? {robots: Object.fromEntries(directives.map(directive => [directive, true]))} : {}),
+      ...(entry.schema_type ? {schema_type: entry.schema_type} : {}),
+    };
   }
   if (Object.keys(types).length) settings.types = types;
   return settings;
@@ -109,7 +170,7 @@ const encoder = new TextEncoder();
 export const byteLength = (value: string) => encoder.encode(value.trim()).length;
 const controls = /[\p{Cc}]/u;
 
-export const limits = {title: 256, description: 512, name: 256, url: 2048} as const;
+export const limits = {title: 256, description: 512, name: 256, url: 2048, robots: 8192} as const;
 
 /** The problem with a text value, as a message key, or undefined when it is valid. */
 export function textIssue(value: string, limit: number): "Use at most {limit} bytes." | "Remove line breaks and control characters." | undefined {
@@ -118,11 +179,29 @@ export function textIssue(value: string, limit: number): "Use at most {limit} by
   return undefined;
 }
 
-export function patternIssue(value: string): "Use {title} exactly once and no other braces." | undefined {
+export function patternIssue(value: string): "Use {title} exactly once; {site} and {sep} are the other placeholders." | undefined {
   const trimmed = value.trim();
   if (!trimmed) return undefined;
   const parts = trimmed.split("{title}");
-  return parts.length === 2 && !/[{}]/.test(parts.join("")) ? undefined : "Use {title} exactly once and no other braces.";
+  const rest = parts.join("").replaceAll("{site}", "").replaceAll("{sep}", "");
+  return parts.length === 2 && !/[{}]/.test(rest) ? undefined : "Use {title} exactly once; {site} and {sep} are the other placeholders.";
+}
+
+export function separatorIssue(value: string): "Use up to 8 characters without spaces at either end or braces." | undefined {
+  if (!value) return undefined;
+  return [...value].length <= 8 && value.trim() === value && !/[{}\p{Cc}]/u.test(value) ? undefined :
+    "Use up to 8 characters without spaces at either end or braces.";
+}
+
+export function verificationIssue(value: string): "Paste the verification code or its meta tag." | undefined {
+  const code = verificationCode(value);
+  return !code || /^[A-Za-z0-9_.:=+/-]{1,128}$/.test(code) ? undefined : "Paste the verification code or its meta tag.";
+}
+
+export function robotsIssue(value: string): "Use at most {limit} bytes." | "Remove control characters other than line breaks and tabs." | undefined {
+  const text = normalizedRobots(value);
+  if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u0080-\u009f]/.test(text)) return "Remove control characters other than line breaks and tabs.";
+  return encoder.encode(text).length > limits.robots ? "Use at most {limit} bytes." : undefined;
 }
 
 const hostLabel = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/;
@@ -140,7 +219,8 @@ export function httpsAddress(value: string): boolean {
 export const xUsernameValid = (value: string) => value.trim() === "" || /^@?[A-Za-z0-9_]{1,15}$/.test(value.trim());
 
 export interface DraftIssues {
-  title_pattern?: string; description?: string; social_title?: string; social_description?: string;
+  title_pattern?: string; title_separator?: string; verification?: string; robots_txt?: string;
+  description?: string; social_title?: string; social_description?: string;
   organization?: string; organization_url?: string; x_username?: string; same_as?: string; social_image?: string; organization_logo?: string;
   types: Record<string, {title_pattern?: string; description?: string}>;
 }
@@ -150,6 +230,9 @@ export function draftIssues(draft: SEODraft): DraftIssues {
   const issues: DraftIssues = {types: {}};
   const set = <K extends Exclude<keyof DraftIssues, "types">>(key: K, issue: string | undefined) => { if (issue) issues[key] = issue; };
   set("title_pattern", textIssue(draft.title_pattern, limits.title) ?? patternIssue(draft.title_pattern));
+  set("title_separator", separatorIssue(draft.title_separator));
+  set("verification", verificationServices.map(service => verificationIssue(draft.verification[service.key] ?? "")).find(Boolean));
+  set("robots_txt", robotsIssue(draft.robots_txt));
   set("description", textIssue(draft.description, limits.description));
   set("social_title", textIssue(draft.social_title, limits.title));
   set("social_description", textIssue(draft.social_description, limits.description));
@@ -176,5 +259,15 @@ export function draftIssues(draft: SEODraft): DraftIssues {
 
 export const hasIssues = (issues: DraftIssues) => Object.keys(issues).some(key => key !== "types") || Object.keys(issues.types).length > 0;
 
-/** The search title a pattern gives an example article title. */
-export const applyPattern = (pattern: string, title: string) => pattern.trim() ? pattern.trim().replace("{title}", title) : title;
+/** The search title a pattern gives an example article, as content.SiteSEO.Title composes it. */
+export function applyPattern(pattern: string, title: string, site = "", separator = "") {
+  let text = pattern.trim();
+  if (!text) return title;
+  if (!site) {
+    const words = text.replaceAll("{site}", " ").split(/\s+/).filter(Boolean);
+    while (words[0] === "{sep}") words.shift();
+    while (words.at(-1) === "{sep}") words.pop();
+    text = words.join(" ");
+  }
+  return text.replaceAll("{site}", site).replaceAll("{sep}", separator || defaultTitleSeparator).replace("{title}", title);
+}

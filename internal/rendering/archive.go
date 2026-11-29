@@ -41,6 +41,8 @@ type ArchivePage struct {
 	Navigation                                                                              []article.NavigationLink
 	// Dates formats item dates with the site's General settings.
 	Dates article.SiteDates
+	// SiteMeta holds the site-level meta tags of the head (seo.SiteMetaTags).
+	SiteMeta []seo.MetaTag
 }
 
 // ArchiveFeedLink pairs a subscription URL with a label in the archive's language.
@@ -58,7 +60,8 @@ type ArchiveTranslation struct {
 // shared template escapes editorial labels and URLs before insertion into HTML.
 var archiveHead = template.Must(template.New("archive-head").Parse(`<title>{{with .Archive}}{{if .SEOTitle}}{{.SEOTitle}}{{else}}{{.Title}}{{end}}{{else}}{{.Content.Title}}{{end}}</title>
 {{if .CanonicalURL}}<link rel="canonical" href="{{.CanonicalURL}}">{{end}}
-{{with .Archive}}{{if .Description}}<meta name="description" content="{{.Description}}">{{end}}{{if .NoIndex}}<meta name="robots" content="noindex, follow">{{end}}{{range .Translations}}<link rel="alternate" hreflang="{{.Locale}}" href="{{.URL}}">
+{{with .Archive}}{{if .Description}}<meta name="description" content="{{.Description}}">{{end}}{{if .NoIndex}}<meta name="robots" content="noindex, follow">{{end}}{{range .SiteMeta}}<meta name="{{.Name}}" content="{{.Content}}">
+{{end}}{{range .Translations}}<link rel="alternate" hreflang="{{.Locale}}" href="{{.URL}}">
 {{end}}{{if .RSS}}<link rel="alternate" type="application/rss+xml" href="{{.RSS}}" title="{{.Title}}">{{end}}
 {{if .Atom}}<link rel="alternate" type="application/atom+xml" href="{{.Atom}}" title="{{.Title}}">{{end}}{{range .CommentFeeds}}
 <link rel="alternate" type="application/rss+xml" href="{{.URL}}" title="{{.Label}}">{{end}}{{end}}{{with .Discussion}}{{if .FeedURL}}

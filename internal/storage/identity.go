@@ -39,6 +39,12 @@ func (g UserGrant) Allows(capability, locale string, objectID uuid.UUID) bool {
 		return g.Locale == "" && g.ObjectID == uuid.Nil && (g.Role == "admin" ||
 			IsCustomRole(g.Role) && g.Capabilities&(roleReadDraft|roleManageThemes) == roleReadDraft|roleManageThemes)
 	}
+	// Designing changes a site-wide release too. A theme manager may design;
+	// a designer saves customizations but cannot activate them.
+	if capability == "site.design_themes" {
+		return g.Locale == "" && g.ObjectID == uuid.Nil && (g.Role == "admin" ||
+			IsCustomRole(g.Role) && g.Capabilities&roleReadDraft != 0 && g.Capabilities&(roleDesignThemes|roleManageThemes) != 0)
+	}
 	if IsCustomRole(g.Role) {
 		for _, c := range roleCapabilities {
 			if c.name == capability {

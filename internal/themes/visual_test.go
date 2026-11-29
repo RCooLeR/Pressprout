@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -96,7 +97,7 @@ func TestVisualDesignDefaultReleaseCompatibility(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := Reference{ID: VisualThemeID(site), Version: "159627198.592058615.413069505", Digest: "6cedf41f23a01063bc259861f29b9ef7fe4c3a78a563e0dbbabbb68855283b72"}
+	want := Reference{ID: VisualThemeID(site), Version: "618664310.939727248.906890264", Digest: "6f047118e8f9b911e9a75a3ab07479d1723ce17676d2ff1f86fa6fe432c24099"}
 	if release.Reference != want {
 		t.Fatalf("default compiled release changed: %+v", release.Reference)
 	}
@@ -334,10 +335,12 @@ func TestVisualDesignRenderedHeaderModesAndArchive(t *testing.T) {
 			}
 			title := `& <script>alert(1)</script>`
 			tagline := `<b>News</b>`
-			navigation := []content.NavigationLink{{Label: "Contents", URL: "/en/contents"}}
+			navigation := []content.NavigationLink{{Label: "Contents", URL: "/en/contents", Class: "menu-contents current"}}
+			published := time.Date(2026, time.March, 4, 22, 30, 0, 0, time.UTC)
 			var out bytes.Buffer
 			err = renderer.Render(&out, rendering.Page{Title: "An article", Locale: "en", SiteTitle: title, Tagline: tagline,
-				Navigation: navigation, Body: []byte(`[{"type":"paragraph","text":"Article notes"}]`)})
+				Navigation: navigation, Body: []byte(`[{"type":"paragraph","text":"Article notes"}]`), PublishedAt: published,
+				Dates: content.SiteDates{TimeZone: "Europe/Kyiv", DateFormat: "j F Y"}})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -346,6 +349,17 @@ func TestVisualDesignRenderedHeaderModesAndArchive(t *testing.T) {
 				!strings.Contains(body, `href="/en/contents"`) || strings.Contains(body, title) || strings.Contains(body, tagline) ||
 				strings.Contains(body, "&lt;script&gt;") != (mode != "hidden") || strings.Contains(body, "&lt;b&gt;News") != (mode == "title-tagline") {
 				t.Fatalf("article rendered incorrect header or document: %s", body)
+			}
+			if !strings.Contains(body, `<li class="menu-contents current"><a href="/en/contents"`) ||
+				!strings.Contains(body, `<time datetime="2026-03-04T22:30:00Z">5 March 2026</time>`) {
+				t.Fatalf("article omitted the menu item class or the local publication date: %s", body)
+			}
+			out.Reset()
+			if err := renderer.Render(&out, rendering.Page{Title: "A draft", Locale: "en", Body: []byte(`[]`)}); err != nil {
+				t.Fatal(err)
+			}
+			if strings.Contains(out.String(), "<time") {
+				t.Fatalf("an unpublished preview showed a publication date: %s", &out)
 			}
 			out.Reset()
 			err = renderer.RenderArchive(&out, rendering.ArchivePage{

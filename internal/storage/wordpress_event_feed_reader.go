@@ -83,7 +83,7 @@ func (s *Store) eventFeedItems(ctx context.Context, tx *sql.Tx, site, host, kind
 		AND EXISTS (SELECT 1 FROM content_items item WHERE item.content_id=p.content_id AND item.site_id=p.site_id
 			AND item.publication_generation=p.publication_generation AND NOT item.trashed)
 		AND (fi.content_id IS NOT NULL OR NOT EXISTS (
-			SELECT 1 FROM wordpress_import_items w WHERE w.content_id=p.content_id AND w.site_id=p.site_id))` + archiveOrderSQL
+			SELECT 1 FROM wordpress_import_items w WHERE w.content_id=p.content_id AND w.site_id=p.site_id))` + searchableType + archiveOrderSQL
 	rows, err := tx.QueryContext(ctx, s.bind(query), s.id(site), s.id(host), s.id(kind), limit)
 	if err != nil {
 		return nil, nil, err

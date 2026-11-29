@@ -23,7 +23,13 @@ type LanguageAlternate struct {
 	Path   string
 }
 
-const indexablePublication = `p.site_id=? AND p.host_id=? AND p.visibility='public' AND p.noindex=FALSE`
+// searchableType keeps out the articles of content types the site's SEO
+// settings mark noindex; site_seo_noindex_types mirrors those type keys.
+const searchableType = ` AND NOT EXISTS (SELECT 1 FROM site_seo_noindex_types nx
+	JOIN content_types nt ON nt.site_id=nx.site_id AND nt.api_key=nx.type_key
+	WHERE nx.site_id=p.site_id AND nt.type_id=p.type_id)`
+
+const indexablePublication = `p.site_id=? AND p.host_id=? AND p.visibility='public' AND p.noindex=FALSE` + searchableType
 
 const canonicalRouteMembership = `r.site_id=p.site_id AND r.host_id=p.host_id AND r.content_id=p.content_id
 	AND r.normalized_path=p.canonical_path AND r.kind='canonical'`

@@ -31,6 +31,11 @@ type SitemapReader interface {
 	SitemapEntries(context.Context, uuid.UUID, uuid.UUID, uuid.UUID, uuid.UUID) ([]storage.SitemapEntry, error)
 }
 
+// SiteSEOReader reads the site's SEO settings, which own robots.txt.
+type SiteSEOReader interface {
+	SiteSEOSettings(context.Context, uuid.UUID) (storage.SiteSEOSettings, error)
+}
+
 type Discovery struct {
 	SiteID, HostID uuid.UUID
 	Origin         url.URL
@@ -38,6 +43,40 @@ type Discovery struct {
 	ImageReader    ImageSitemapReader
 	NewsReader     NewsSitemapReader
 	NewsName       string
+	// Settings supplies the site's own robots.txt rules; without it, or
+	// without rules, robots.txt allows every crawler.
+	Settings SiteSEOReader
+}
+
+// defaultRobots allows every crawler everything.
+const defaultRobots = "User-agent: *\nDisallow:\n"
+
+// robots composes robots.txt: the site's own rules, then one Sitemap line
+// for each sitemap index this host serves.
+func (d Discovery) robots(ctx context.Context) ([]byte, error) {
+	body := defaultRobots
+	if d.Settings != nil {
+		current, err := d.Settings.SiteSEOSettings(ctx, d.SiteID)
+		if err != nil {
+			return nil, err
+		}
+		if rules := current.Settings.RobotsTxt; rules != "" {
+			body = rules + "\n"
+		}
+	}
+	var sitemaps []string
+	for _, index := range []struct {
+		enabled bool
+		path    string
+	}{{d.Reader != nil, indexPath}, {d.ImageReader != nil, imageIndexPath}, {d.NewsReader != nil, newsIndexPath}} {
+		if link, ok := AbsoluteURL(d.Origin, index.path); index.enabled && ok {
+			sitemaps = append(sitemaps, "Sitemap: "+link.String()+"\n")
+		}
+	}
+	if len(sitemaps) != 0 {
+		body += "\n" + strings.Join(sitemaps, "")
+	}
+	return []byte(body), nil
 }
 
 type sitemapLoc struct {
@@ -63,20 +102,12 @@ func (d Discovery) Route(ctx context.Context, w http.ResponseWriter, r *http.Req
 	p := r.URL.EscapedPath()
 	switch p {
 	case robotsPath:
-		body := "User-agent: *\nDisallow:\n"
-		if d.Reader != nil {
-			link, _ := AbsoluteURL(d.Origin, indexPath)
-			body += "Sitemap: " + link.String() + "\n"
+		body, err := d.robots(ctx)
+		if err != nil {
+			sitemapUnavailable(w, r)
+			return true
 		}
-		if d.ImageReader != nil {
-			imageLink, _ := AbsoluteURL(d.Origin, imageIndexPath)
-			body += "Sitemap: " + imageLink.String() + "\n"
-		}
-		if d.NewsReader != nil {
-			newsLink, _ := AbsoluteURL(d.Origin, newsIndexPath)
-			body += "Sitemap: " + newsLink.String() + "\n"
-		}
-		writeDiscovery(w, r, "text/plain; charset=utf-8", []byte(body))
+		writeDiscovery(w, r, "text/plain; charset=utf-8", body)
 	case indexPath:
 		if d.Reader == nil {
 			return false

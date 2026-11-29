@@ -15,6 +15,7 @@ import {DeskIcon} from "./desk-icons";
 import {deskShellMessages} from "./desk-shell-messages";
 import {DeskThemeToggle} from "./desk-theme";
 import {deskFeatures} from "./desk/features";
+import {useMenuFlyouts} from "./desk/menu-flyouts";
 import {deskMenuSections} from "./desk/menu-sections";
 import {buildDeskMenu, resolveDeskScreen} from "./desk/registry";
 import type {DeskMessage, DeskScreenContext} from "./desk/registry";
@@ -127,6 +128,7 @@ export function Workspace({session, close}: {session: Session; close: (message?:
     catch { close("Signed out. This browser could not clear its local recovery copies."); }
   };
 
+  useMenuFlyouts();
   const menu = buildDeskMenu(deskFeatures, deskMenuSections, session, {screen: screen?.id, href: location.href},
     {canCreate: !!articles.create, types});
   const sections: AdminMenuSection[] = menu.map(section => {

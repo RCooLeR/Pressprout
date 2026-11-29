@@ -1060,7 +1060,7 @@
       "get":{
         "operationId":"listVisualThemeMenuChoices",
         "summary":"List saved managed menus for the visual theme editor",
-        "description":"Requires site-wide theme management access. Returns menu keys and versions from the requested locale.",
+        "description":"Requires site-wide theme design or management access. Returns menu keys and versions from the requested locale.",
         "parameters":[
           {"in":"path","name":"locale","required":true,"schema":{"type":"string","maxLength":35}},
           {"in":"query","name":"limit","schema":{"type":"integer","minimum":1,"maximum":100,"default":20}},
@@ -1073,7 +1073,7 @@
       "get": {
         "operationId": "listThemeReleases",
         "summary": "List installed managed theme releases",
-        "description": "Requires draft preview access within the account's grant or site-wide theme management access. Installed identities are ordered by ID then version in byte order. Preview and activation verify the package separately.",
+        "description": "Requires draft preview access within the account's grant or site-wide theme design or management access. Installed identities are ordered by ID then version in byte order. Preview and activation verify the package separately.",
         "parameters": [
           {"in":"query","name":"limit","schema":{"type":"integer","minimum":1,"maximum":100,"default":20}},
           {"in":"query","name":"after","description":"Cursor returned in next by the preceding page.","schema":{"type":"string"}}
@@ -1096,7 +1096,7 @@
       "get": {
         "operationId": "getThemeReleaseDetails",
         "summary": "Describe an exact installed theme release",
-        "description": "Requires draft preview access within the account's grant or site-wide theme management access. Verifies the package and its parents against their digests without compiling templates. Lists the inherited releases nearest first, each resolved template and partial with the package that supplies it, the layouts, the menu locations it shows with their labels, its message locales and asset names. Another site's generated designs and releases with a different digest are reported as not found.",
+        "description": "Requires draft preview access within the account's grant or site-wide theme design or management access. Verifies the package and its parents against their digests without compiling templates. Lists the inherited releases nearest first, each resolved template and partial with the package that supplies it, the layouts, the menu locations it shows with their labels, its message locales and asset names. Another site's generated designs and releases with a different digest are reported as not found.",
         "responses": {
           "200": {"description":"The release","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ThemeReleaseDetails"}}}},
           "400": {"$ref":"#/components/responses/Problem"},
@@ -1116,13 +1116,30 @@
       "get": {
         "operationId": "getThemeReleaseScreenshot",
         "summary": "Read the screenshot a theme release declares",
-        "description": "Same access as the release details. Serves the raster image asset the manifest's screenshot names from the desk origin, with a content-hash ETag and a sandboxing content security policy. Like every API response it is private and not stored.",
+        "description": "Same access as the release details. Serves the raster image asset the manifest's screenshot names from the desk origin, with a content-hash ETag and a sandboxing content security policy. The digest in the address pins the bytes, so only the browser may cache it: private, max-age=31536000, immutable.",
         "responses": {
           "200": {"description":"The screenshot","content":{"image/png":{"schema":{"type":"string","format":"binary"}},"image/jpeg":{"schema":{"type":"string","format":"binary"}},"image/webp":{"schema":{"type":"string","format":"binary"}},"image/avif":{"schema":{"type":"string","format":"binary"}},"image/gif":{"schema":{"type":"string","format":"binary"}}}},
           "304": {"description":"The cached screenshot is current"},
           "400": {"$ref":"#/components/responses/Problem"},
           "403": {"$ref":"#/components/responses/Problem"},
           "404": {"description":"A theme-release or theme-screenshot problem: the release is not installed with this digest, or it declares no screenshot"},
+          "default": {"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/themes/customizations": {
+      "post": {
+        "operationId": "customizeTheme",
+        "summary": "Save design token values as a generated child of an installed release",
+        "description": "Requires site-wide theme design or management access (site.design_themes). Installs a release owned by this site, with the ID pressprout-custom.s<16 hex>.s<16 hex>, whose parent is the base release and whose package holds only theme.json, with the values that differ from the base, and the generated assets/tokens.css. The version comes from the package digest, so the same values give the same release. The live site keeps its selection: activation is a separate change for theme managers.",
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ThemeCustomization"}}}},
+        "responses": {
+          "200": {"description":"The saved release","content":{"application/json":{"schema":{"type":"object","required":["release"],"properties":{"release":{"$ref":"#/components/schemas/InstalledThemeReference"}}}}}},
+          "400": {"$ref":"#/components/responses/Problem"},
+          "403": {"$ref":"#/components/responses/Problem"},
+          "404": {"description":"A theme-release problem: the base release is not installed with this digest or belongs to another site"},
+          "422": {"description":"A theme-customization problem: the base is generated or declares no tokens, a key is unknown, a value is invalid for its type, or every value equals the base release's"},
+          "503": {"$ref":"#/components/responses/Problem"},
           "default": {"$ref":"#/components/responses/Problem"}
         }
       }
@@ -1148,7 +1165,7 @@
       "get": {
         "operationId":"getThemeSelection",
         "summary":"Read the site's active and previous theme releases",
-        "description":"Requires site-wide theme management access. The initial generation is zero.",
+        "description":"Requires site-wide theme design or management access (site.design_themes, which theme managers also hold). The initial generation is zero.",
         "responses":{"200":{"$ref":"#/components/responses/ThemeSelection"},"default":{"$ref":"#/components/responses/Problem"}}
       },
       "put": {
@@ -6217,7 +6234,7 @@
       "CustomRoleCapabilities":{
         "type":"array","uniqueItems":true,
         "description":"Read drafts (content.read_draft) is required when any other capability is present. site.operate is never a custom capability.",
-        "items":{"type":"string","enum":["content.read_draft","content.edit","content.preview","content.publish","discussion.moderate","site.manage_themes","forms.review"]}
+        "items":{"type":"string","enum":["content.read_draft","content.edit","content.preview","content.publish","discussion.moderate","site.design_themes","site.manage_themes","forms.review"]}
       },
       "CustomRole":{
         "type":"object","required":["id","label","capabilities","version"],"properties":{
@@ -7998,9 +8015,10 @@
       "SiteSEO": {
         "type": "object",
         "additionalProperties": false,
-        "description": "Text values are plain text without control characters, limited in UTF-8 bytes. A title pattern contains {title} exactly once and no other braces. Empty or omitted members use the built-in behaviour.",
+        "description": "Text values are plain text without control characters, limited in UTF-8 bytes. A title pattern contains {title} exactly once and may use {site} and {sep}; no other braces. Empty or omitted members use the built-in behaviour.",
         "properties": {
-          "title_pattern": {"type": "string", "maxLength": 256, "description": "Search title for articles without their own, such as \"{title} | Library\"."},
+          "title_pattern": {"type": "string", "maxLength": 256, "description": "Search title for articles without their own, such as \"{title} {sep} {site}\". {site} is the site title in the page's language; without one, {site} and the separators beside it drop out."},
+          "title_separator": {"type": "string", "maxLength": 32, "description": "Replaces {sep}: up to 8 characters without surrounding spaces or braces. Empty means an en dash."},
           "description": {"type": "string", "maxLength": 512, "description": "Search description for articles without their own."},
           "social_title": {"type": "string", "maxLength": 256},
           "social_description": {"type": "string", "maxLength": 512},
@@ -8010,11 +8028,27 @@
           "social_image": {"type": "string", "format": "uuid", "description": "Media version for og:image and twitter:image when an article has no featured image, served at /_media/site/{version}.jpg."},
           "organization_logo": {"type": "string", "format": "uuid", "description": "Media version for the Organization logo; needs organization_url."},
           "organization_same_as": {"type": "array", "maxItems": 10, "uniqueItems": true, "items": {"type": "string", "maxLength": 2048}, "description": "HTTPS profile addresses for Organization sameAs; needs organization_url."},
+          "verification": {
+            "type": "object", "additionalProperties": false, "description": "Webmaster verification codes, written as site-level meta tags into every public article and archive head.",
+            "properties": {
+              "google": {"type": "string", "pattern": "^[A-Za-z0-9_.:=+/-]{1,128}$", "description": "google-site-verification"},
+              "bing": {"type": "string", "pattern": "^[A-Za-z0-9_.:=+/-]{1,128}$", "description": "msvalidate.01"},
+              "yandex": {"type": "string", "pattern": "^[A-Za-z0-9_.:=+/-]{1,128}$", "description": "yandex-verification"},
+              "baidu": {"type": "string", "pattern": "^[A-Za-z0-9_.:=+/-]{1,128}$", "description": "baidu-site-verification"},
+              "pinterest": {"type": "string", "pattern": "^[A-Za-z0-9_.:=+/-]{1,128}$", "description": "p:domain_verify"},
+              "naver": {"type": "string", "pattern": "^[A-Za-z0-9_.:=+/-]{1,128}$", "description": "naver-site-verification"}
+            }
+          },
+          "robots_txt": {"type": "string", "maxLength": 8192, "description": "The site's robots.txt rules (up to 8 KiB, stored with LF line breaks). The public /robots.txt adds a Sitemap line for each sitemap index after them; empty serves rules that allow every crawler."},
           "types": {
             "type": "object", "maxProperties": 256, "description": "Defaults per content type key; empty members fall back to the site-wide values.",
             "additionalProperties": {"type": "object", "additionalProperties": false, "properties": {
               "title_pattern": {"type": "string", "maxLength": 256},
-              "description": {"type": "string", "maxLength": 512}
+              "description": {"type": "string", "maxLength": 512},
+              "robots": {"type": "object", "additionalProperties": false, "description": "Directives added to every article of the type. noindex also leaves the type out of sitemaps, feeds and language alternates and is sent as X-Robots-Tag.", "properties": {
+                "noindex": {"type": "boolean"}, "nofollow": {"type": "boolean"}, "noarchive": {"type": "boolean"}, "nosnippet": {"type": "boolean"}, "noimageindex": {"type": "boolean"}
+              }},
+              "schema_type": {"type": "string", "enum": ["Article", "BlogPosting", "NewsArticle", "WebPage"], "description": "Structured data type of the type's articles; Article when omitted. WebPage describes the page without an article entity."}
             }}
           }
         }
@@ -9142,6 +9176,23 @@
         "description":"Optional single-line plain text. Empty text omits the copy for that edition.",
         "properties":{"en":{"type":"string","maxLength":200},"uk":{"type":"string","maxLength":200}}
       },
+      "ThemeCustomization": {
+        "type":"object","required":["base","values"],"additionalProperties":false,
+        "properties":{
+          "base":{"$ref":"#/components/schemas/InstalledThemeReference"},
+          "values":{"type":"object","maxProperties":64,"description":"Token key to value. Colors are #rrggbb (any case), lengths a number with px, rem, em, ch, ex, vw, vh or %, fonts a comma-separated family list, choices one of the token's options.","additionalProperties":{"type":"string","maxLength":200}}
+        }
+      },
+      "ThemeToken": {
+        "type":"object","required":["key","type","label","value"],
+        "properties":{
+          "key":{"type":"string","pattern":"^[a-z][a-z0-9]*(-[a-z0-9]+)*$","maxLength":64,"description":"Written as the CSS custom property --theme-<key>."},
+          "type":{"type":"string","enum":["color","length","font","choice"]},
+          "label":{"type":"string","maxLength":120},
+          "value":{"type":"string","maxLength":200},
+          "options":{"type":"array","items":{"type":"string"},"description":"The allowed values of a choice token."}
+        }
+      },
       "InstalledThemeReference": {
         "type":"object",
         "properties":{"id":{"type":"string"},"version":{"type":"string"},"digest":{"type":"string","pattern":"^[a-f0-9]{64}$"}},
@@ -9149,7 +9200,7 @@
       },
       "ThemeReleaseDetails": {
         "type":"object",
-        "required":["id","version","digest","screenshot","theme_api","default_locale","visual","parents","templates","partials","layouts","navigation","locales","assets"],
+        "required":["id","version","digest","screenshot","theme_api","default_locale","visual","customized","tokens","parents","templates","partials","layouts","navigation","locales","assets"],
         "properties":{
           "id":{"type":"string"},"version":{"type":"string"},"digest":{"type":"string","pattern":"^[a-f0-9]{64}$"},
           "name":{"type":"string","maxLength":120,"description":"The manifest's name; absent when it gives none."},
@@ -9159,6 +9210,8 @@
           "theme_api":{"type":"string"},
           "default_locale":{"type":"string"},
           "visual":{"type":"boolean","description":"A release generated by this site's visual design editor."},
+          "customized":{"type":"boolean","description":"A generated child of the first parent that only changes design token values."},
+          "tokens":{"type":"array","items":{"$ref":"#/components/schemas/ThemeToken"},"description":"The merged design tokens of the release and its parents, in key order."},
           "parents":{"type":"array","maxItems":3,"description":"Inherited releases, nearest first.","items":{
             "type":"object","required":["id","version","digest"],
             "properties":{"id":{"type":"string"},"version":{"type":"string"},"digest":{"type":"string"},"name":{"type":"string"}}
@@ -9276,6 +9329,7 @@
           "can_review_forms": {"type":"boolean","description":"May review form submissions within the session's locale scope."},
           "can_preview": {"type":"boolean","description":"Private previews are configured and permitted for this grant."},
           "can_manage_themes": {"type":"boolean","description":"May activate or roll back an installed theme for this entire site."},
+          "can_design_themes": {"type":"boolean","description":"May save design token customizations and visual designs for preview (site.design_themes), without activating them."},
           "can_manage_network": {"type":"boolean","description":"Current session belongs to the designated network directory operator."},
           "can_list_theme_releases": {"type":"boolean","description":"May browse the installed release catalog."},
           "can_operate": {

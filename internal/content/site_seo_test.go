@@ -71,7 +71,7 @@ func TestSiteSEOSectionSettings(t *testing.T) {
 			s.OrganizationSameAs = []string{"https://social.example/a", "https://social.example/a"}
 		}),
 		organization(func(s *SiteSEO) { s.OrganizationSameAs = slices.Repeat([]string{"https://social.example/"}, 11) }),
-		{Types: map[string]TypeSEO{"guide": {TitlePattern: "Guide"}}}, {Types: map[string]TypeSEO{"guide": {TitlePattern: "{title} {site}"}}},
+		{Types: map[string]TypeSEO{"guide": {TitlePattern: "Guide"}}}, {Types: map[string]TypeSEO{"guide": {TitlePattern: "{title} {site} {query}"}}},
 		{Types: map[string]TypeSEO{"guide": {Description: "line\nbreak"}}}, {Types: map[string]TypeSEO{"two words": {}}},
 		{Types: map[string]TypeSEO{"": {}}}, {Types: many},
 	} {
