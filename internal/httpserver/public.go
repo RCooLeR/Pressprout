@@ -16,6 +16,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"pressprout/internal/analytics"
 	"pressprout/internal/content"
 	"pressprout/internal/diagnostics"
 	"pressprout/internal/origin"
@@ -68,6 +69,7 @@ type publicHandler struct {
 	cached                *cachedPublic
 	navigation            hostNavigation
 	notFound              *NotFoundRecorder
+	analytics             *analytics.Recorder
 	patternRedirects      patternRedirectReader
 	passwords             *ArticlePasswordAccess
 	moduleBlocks          rendering.ModuleBlocks
@@ -86,6 +88,7 @@ type PublicPageOptions struct {
 	PasswordAccess    *ArticlePasswordAccess
 	OmitArticleImages bool
 	NotFoundRecorder  *NotFoundRecorder
+	Analytics         *analytics.Recorder // counts article views and site searches
 	PatternRedirects  bool
 	ModuleBlocks      rendering.ModuleBlocks
 	TraceStore        *diagnostics.Store
@@ -147,7 +150,7 @@ func newPublicHandler(siteID, hostID uuid.UUID, origin string, lookup PublicRead
 	}
 	h := &publicHandler{
 		siteID: siteID, hostID: hostID, origin: parsed, lookup: lookup, omitArticleImages: options.OmitArticleImages,
-		notFound: options.NotFoundRecorder, passwords: options.PasswordAccess, moduleBlocks: options.ModuleBlocks, traceStore: options.TraceStore, traceEvery: options.TraceEvery,
+		notFound: options.NotFoundRecorder, analytics: options.Analytics, passwords: options.PasswordAccess, moduleBlocks: options.ModuleBlocks, traceStore: options.TraceStore, traceEvery: options.TraceEvery,
 		hybridSearch: options.HybridSearch, searchFallbackLocale: options.SearchFallbackLocale,
 	}
 	if options.PatternRedirects {
@@ -380,7 +383,7 @@ func (h *publicHandler) servePage(w http.ResponseWriter, r *http.Request, page s
 		return
 	}
 	outcome = "canonical"
-	writePage(w, r, value, cacheBypass(r) == "")
+	h.writeArticle(w, r, value, cacheBypass(r) == "")
 }
 
 // Resolve the current canonical on the configured origin before rendering or
@@ -518,7 +521,7 @@ func (h *publicHandler) renderPage(ctx context.Context, page storage.PublicPage,
 	name := theme.ArticleTemplateName(page.ContentID, page.TypeKey, page.LayoutKey)
 	return representation{
 		body: body.Bytes(), language: page.Locale, robots: robots, etag: fmt.Sprintf(`"%x"`, digest.Sum(nil)),
-		template: name, templateSource: theme.TemplateSource(name),
+		template: name, templateSource: theme.TemplateSource(name), contentID: page.ContentID,
 	}, nil
 }
 

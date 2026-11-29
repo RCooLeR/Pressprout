@@ -1,4 +1,5 @@
 import {deskShellMessages} from "../desk-shell-messages";
+import {analyticsMessages} from "../features/analytics/analytics-messages";
 import {workspaceMessages} from "../workspace-messages";
 import {deskMessage} from "./registry";
 import type {DeskMenuSectionDefinition} from "./registry";
@@ -19,4 +20,5 @@ export const deskMenuSections: readonly DeskMenuSectionDefinition[] = [
   {id: "types", label: deskMessage(workspaceMessages, "Content types"), icon: "types", order: 85},
   {id: "security", label: deskMessage(deskShellMessages, "Security"), icon: "security", order: 90},
   {id: "network", label: deskMessage(workspaceMessages, "Network"), icon: "network", order: 95},
+  {id: "analytics", label: deskMessage(analyticsMessages, "Analytics"), icon: "analytics", order: 96},
 ];

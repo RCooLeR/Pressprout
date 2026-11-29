@@ -3,6 +3,7 @@
 const paths = {
   plus: "M12 5v14M5 12h14",
   overview: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
+  analytics: "M4 20V11M10 20V5M16 20v-6M21 20H3",
   articles: "M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6",
   media: "M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM21 15l-5-5L6 20M8.5 8a1.5 1.5 0 1 0 0 3a1.5 1.5 0 1 0 0-3z",
   downloads: "M12 4v11M7 10l5 5 5-5M5 20h14",
