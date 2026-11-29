@@ -6,8 +6,8 @@ import {allowedRichTextLink, normalizeRichTextRel, readRichTextLink, type RichTe
 import {inlineTextExtensions, richHTMLFieldExtensions, richTextExtensions} from "./rich-extensions";
 import {RichEditorStructure} from "./rich-editor-structure";
 import {RichHTMLLimit} from "./rich-html-limit";
-import {useMessages} from "./desk-language";
-import {richEditorMessages, richHTMLLimitMessages, type RichHTMLLimitProblem} from "./rich-editor-messages";
+import {useDeskLanguage, useMessages} from "./desk-language";
+import {richEditorMessages, richHTMLLimitMessage, richHTMLLimitMessages, type RichHTMLLimitProblem} from "./rich-editor-messages";
 
 export interface RichEditorSurfaceProps {
   document: JSONContent;
@@ -86,6 +86,7 @@ export function RichEditorSurface(props: RichEditorSurfaceProps) {
   const {document, label, locale, mode, close} = props;
   const t = useMessages(richEditorMessages);
   const translateLimit = useMessages(richHTMLLimitMessages);
+  const {locale: deskLocale} = useDeskLanguage();
   const host = useRef<HTMLDivElement>(null);
   const instance = useRef<Editor>(null);
   const latest = useRef(props);
@@ -236,7 +237,7 @@ export function RichEditorSurface(props: RichEditorSurfaceProps) {
   }}>
     <div ref={host} />
     {mode === "html" && <div id={limitStatusID} className="ps-muted" role="status">
-      {limitProblem && <>{translateLimit(limitProblem)} {t("Try a smaller edit or switch to HTML source.")}</>}
+      {limitProblem && <>{(limit => translateLimit(limit.key, limit.values))(richHTMLLimitMessage(deskLocale, limitProblem))} {t("Try a smaller edit or switch to HTML source.")}</>}
     </div>}
     <div className="rich-editor-toolbar btn-toolbar" role="group" aria-label={t("{label} formatting").replace("{label}", () => label)}>
       {formatting.map(([mark, name]) => <button

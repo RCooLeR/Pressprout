@@ -14,8 +14,6 @@ import {applySuggestion, matchingSuggestionField, readSuggestionChanges, suggest
 import {rebaseRichReview} from "./ai-rich-values";
 import type {SuggestionChange, SuggestionDraft, SuggestionField} from "./ai-suggestion-values";
 
-const ukrainianWriting: AIWritingTranslator = (key, values) => translateMessage("uk", aiWritingMessages, key, values);
-
 interface SuggestionProps {
   article: Article; session: Session; draft: SuggestionDraft; disabled: boolean; apply: (draft: SuggestionDraft) => void;
 }
@@ -54,8 +52,11 @@ function SuggestionReview({article, session, draft, disabled, apply}: Suggestion
       setBusy(false); setReview(undefined); setMessage(undefined);
     }
   }, [disabled]);
-  const fields = useMemo(() => suggestionFields({title:article.title, body:writeJSON(article.body, true)}, ukrainianWriting), [article.title, article.body]);
-  const label = (field: SuggestionField) => deskLocale === "uk" ? field.localizedLabel ?? field.label : field.label;
+  const fields = useMemo(() => {
+    const writing: AIWritingTranslator = (key, values) => translateMessage(deskLocale, aiWritingMessages, key, values);
+    return suggestionFields({title:article.title, body:writeJSON(article.body, true)}, writing);
+  }, [article.title, article.body, deskLocale]);
+  const label = (field: SuggestionField) => deskLocale === "en" ? field.label : field.localizedLabel ?? field.label;
   const currentFields = useMemo(() => new Map(suggestionFields({title:"", body:draft.body}).map(field => [field.field, field])), [draft.body]);
   const filteredFields=useMemo(()=> {
     const query=fieldQuery.trim().toLowerCase();

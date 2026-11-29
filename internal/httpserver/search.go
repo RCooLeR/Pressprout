@@ -10,7 +10,10 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
+	"golang.org/x/text/language"
+	"golang.org/x/text/language/display"
 
+	"pressprout/internal/i18n"
 	"pressprout/internal/rendering"
 	"pressprout/internal/storage"
 )
@@ -99,51 +102,32 @@ func parseSearchQuery(raw string) (searchRequest, bool) {
 }
 
 func searchLabels(locale string) rendering.SearchPage {
-	page := rendering.SearchPage{Locale: locale, Title: "Search articles", QueryLabel: "Search terms",
-		SubmitLabel: "Search", ArchiveLabel: "Browse published articles", EmptyLabel: "No articles match your search.",
-		NextLabel: "More results", MaxQueryBytes: storage.MaxSearchQueryBytes,
-		HybridLabel: "Rank results by relevance", KeywordLabel: "Browse keyword results"}
-	if locale == "uk" || strings.HasPrefix(locale, "uk-") {
-		page.Title, page.QueryLabel, page.SubmitLabel = "Пошук статей", "Пошуковий запит", "Шукати"
-		page.ArchiveLabel, page.EmptyLabel, page.NextLabel = "Переглянути опубліковані статті", "За вашим запитом статей не знайдено.", "Більше результатів"
-		page.HybridLabel, page.KeywordLabel = "Упорядкувати результати за релевантністю", "Переглянути результати за ключовими словами"
-	}
-	return page
+	return rendering.SearchPage{Locale: locale, Title: publicText(locale, "Search articles"), QueryLabel: publicText(locale, "Search terms"),
+		SubmitLabel: publicText(locale, "Search"), ArchiveLabel: publicText(locale, "Browse published articles"),
+		EmptyLabel: publicText(locale, "No articles match your search."), NextLabel: publicText(locale, "More results"),
+		MaxQueryBytes: storage.MaxSearchQueryBytes, HybridLabel: publicText(locale, "Rank results by relevance"),
+		KeywordLabel: publicText(locale, "Browse keyword results")}
 }
 
 func searchInputError(locale string) string {
-	if locale == "uk" || strings.HasPrefix(locale, "uk-") {
-		return "Уведіть до восьми пошукових слів і перевірте адресу сторінки."
-	}
-	return "Enter up to eight search words and check the page address."
+	return publicText(locale, "Enter up to eight search words and check the page address.")
 }
 
 func searchFallbackLabel(locale string) string {
-	if locale == "uk" || strings.HasPrefix(locale, "uk-") {
-		return "Поки пошук за релевантністю недоступний, показано результати за ключовими словами."
-	}
-	return "Keyword results are shown while ranked search is unavailable."
+	return publicText(locale, "Keyword results are shown while ranked search is unavailable.")
 }
 
+// alternateSearchLabel names the other language's search in the page's language.
 func alternateSearchLabel(locale, target string) string {
-	if locale == "uk" || strings.HasPrefix(locale, "uk-") {
-		switch target {
-		case "en":
-			return "Шукати англійською"
-		case "uk":
-			return "Шукати українською"
-		default:
-			return "Шукати в розділі " + target
+	name := target
+	if page, err := language.Parse(locale); err == nil {
+		if other, err := language.Parse(target); err == nil {
+			if named := display.Tags(page).Name(other); named != "" {
+				name = named
+			}
 		}
 	}
-	switch target {
-	case "en":
-		return "Search in English"
-	case "uk":
-		return "Search in Ukrainian"
-	default:
-		return "Search in " + target
-	}
+	return i18n.Public.Format(locale, "public", "Search in {language}", map[string]string{"language": name})
 }
 
 func (h *publicHandler) serveSearch(ctx context.Context, w http.ResponseWriter, r *http.Request, path string) bool {
@@ -215,12 +199,9 @@ func (h *publicHandler) serveSearch(ctx context.Context, w http.ResponseWriter, 
 			return true
 		}
 		if page.Hybrid {
-			ukrainian := locale == "uk" || strings.HasPrefix(locale, "uk-")
 			if ranked {
-				page.HybridSummary = "This search shows up to " + strconv.Itoa(query.limit) + " results."
-				if ukrainian {
-					page.HybridSummary = "Цей пошук показує до " + strconv.Itoa(query.limit) + " результатів."
-				}
+				page.HybridSummary = i18n.Public.Format(locale, "public", "This search shows up to {count} results.",
+					map[string]string{"count": strconv.Itoa(query.limit)})
 			} else {
 				page.HybridFallback = searchFallbackLabel(locale)
 			}

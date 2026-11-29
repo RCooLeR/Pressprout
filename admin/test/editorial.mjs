@@ -1441,6 +1441,14 @@ test("Reading settings routes readers by language and falls back from an unavail
       assert.equal(response.status(),302);
       assert.equal(new URL(response.headers().location,publicSite).pathname,destination);
     };
+    // A home without a chosen page lists that language's latest articles at its own address.
+    const latestAt = async (path,heading,title) => {
+      const loaded = await reader.goto(new URL(path,publicSite).href);
+      assert.equal(loaded.status(),200);
+      await visible(reader.getByRole("heading",{name:heading,exact:true}));
+      await visible(reader.getByRole("link",{name:title,exact:true}));
+      assert.equal(await reader.locator('link[rel="canonical"]').getAttribute("href"),new URL(path,publicSite).href);
+    };
     const diagnostics = async () => {
       const received = await desk.request.get(diagnosticsURL);
       assert.equal(received.status(),200);
@@ -1486,7 +1494,8 @@ test("Reading settings routes readers by language and falls back from an unavail
       for (const raw of [...Object.keys(campaign),...Object.values(campaign),"community+calendar",publicSite.host,destination,
         "SELECT version,default_locale", "WHERE site_id="]) assert.equal(captured.raw.includes(raw),false);
     };
-    await redirect("uk",archive("en"));
+    // A fresh host serves its English latest articles at /, whatever the browser prefers.
+    await latestAt("/","Published articles",english.title);
     await openMenuEntry(desk, "Reading settings");
     await field(desk,"Language tag").fill("uk");
     await button(desk,"Add language").click();
@@ -1516,30 +1525,28 @@ test("Reading settings routes readers by language and falls back from an unavail
     await field(desk,"Interface language").selectOption("uk");
     assert.equal(await field(desk,"uk як типова мова").isChecked(),true);
     await save("Зберегти налаштування читання","Налаштування читання збережено.");
+    // Ukrainian, now the default, is served at /; English at /en. The root does not negotiate.
     await redirect("en;q=0.4,uk-UA;q=0.9",ukrainian.path);
-    await redirect("uk;q=0.2,en-US;q=1",english.path);
+    await redirect("en-US",ukrainian.path);
     await redirect("fr",ukrainian.path);
     await redirect("",ukrainian.path,"/","HEAD");
-    await redirect("en",ukrainian.path,"/uk/");
-    assert.equal((await reader.goto(new URL("/",publicSite).href)).status(),200);
-    await visible(reader.getByRole("heading",{name:english.title,exact:true}));
-    await tracked("/",english.path,english.title,reader.locator("main p").filter({hasText:english.title}),true);
+    await redirect("uk",english.path,"/en/");
+    assert.equal((await reader.request.fetch(new URL("/uk",publicSite).href,{maxRedirects:0})).status(),404);
+    await tracked("/en",english.path,english.title,reader.locator("main p").filter({hasText:english.title}),true);
 
     const withdraw = await desk.request.delete(ukrainian.url,{headers:{...headers,"If-Match":ukrainian.tag}});
     assert.equal(withdraw.status(),200);
-    await redirect("uk",archive("uk"));
-    await redirect("en",english.path);
-    await tracked("/uk/",archive("uk"),"Опубліковані статті",reader.getByRole("link",{name:alternate.title,exact:true}),true);
+    await latestAt("/","Опубліковані статті",alternate.title);
+    await redirect("",english.path,"/en");
 
     await field(desk,"Мова інтерфейсу").selectOption("en");
     await pick("uk",alternate);
     await save("Save reading settings","Reading settings saved.");
-    await redirect("uk",alternate.path);
+    await redirect("",alternate.path);
     await button(desk,"Reset to defaults").click();
     await save("Save reading settings","Reading settings saved.");
-    await redirect("uk",archive("en"));
-    await redirect("en",archive("en"));
-    await tracked("/",archive("en"),"Published articles",reader.getByRole("link",{name:english.title,exact:true}),false);
+    await latestAt("/","Published articles",english.title);
+    assert.equal((await reader.goto(new URL(archive("en"),publicSite).href)).status(),200);
   } finally {await browser.close();}
 });
 

@@ -34,6 +34,9 @@ func TestPathTemplates(t *testing.T) {
 		}
 	}
 	if path, err := ExpandPathTemplate("/{locale}/{base}/{slug}", PathTemplateValues{Locale: "en", TypeKey: "book", Slug: "x", Time: at}); err != nil || path != "/en/book/x" {
+		t.Fatalf("expanded a non-default locale: %q %v", path, err)
+	}
+	if path, err := ExpandPathTemplate("/{locale}/{base}/{slug}", PathTemplateValues{Locale: "en", Default: "en", TypeKey: "book", Slug: "x", Time: at}); err != nil || path != "/book/x" {
 		t.Errorf("base falls back to the key: %q %v", path, err)
 	}
 	for _, values := range []PathTemplateValues{{Locale: "en"}, {Slug: "x"}, {Locale: "en", Slug: "a/b"}} {
@@ -144,8 +147,9 @@ func TestTypeArchiveContract(t *testing.T) {
 	if _, err := store.SaveTypeSettings(ctx, contractSite, event.TypeID, 0, TypeSettings{ArchiveSlug: "books", PathTemplate: "/{locale}/{base}/{year}/{slug}"}); err != nil {
 		t.Fatalf("claim a former slug: %v", err)
 	}
-	suggest := store.PathSuggester(ctx, contractSite)
-	if path, err := suggest(event.TypeID, "en", "fair", time.Date(2026, time.December, 31, 23, 30, 0, 0, time.UTC)); err != nil || path != "/en/books/2026/fair" {
+	// English is the host's default language, so its suggestion has no language prefix.
+	suggest := store.PathSuggester(ctx, contractSite, contractHost)
+	if path, err := suggest(event.TypeID, "en", "fair", time.Date(2026, time.December, 31, 23, 30, 0, 0, time.UTC)); err != nil || path != "/books/2026/fair" {
 		t.Fatalf("suggested path: %q %v", path, err)
 	}
 	if path, err := suggest(book.TypeID, "uk", "дюна", time.Now()); err != nil || path != "/uk/дюна" {

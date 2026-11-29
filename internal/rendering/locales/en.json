@@ -1,0 +1,32 @@
+{
+  "navigation.primary": "Primary navigation",
+  "navigation.breadcrumbs": "Breadcrumbs",
+  "article.languages": "Choose a language",
+  "discussion.title": "Discussion",
+  "discussion.back": "Back to article",
+  "discussion.empty": "No published comments yet.",
+  "discussion.feed": "Discussion RSS feed",
+  "discussion.permalink": "Comment permalink",
+  "discussion.thread": "All comments",
+  "discussion.closed": "Discussion is closed.",
+  "discussion.more": "Older comments",
+  "discussion.reply": "Reply to {0}",
+  "discussion.author": "Unknown author",
+  "discussion.pingback": "Pingback",
+  "discussion.trackback": "Trackback",
+  "discussion.leave-comment": "Leave a comment",
+  "discussion.respond": "Reply to {0}",
+  "discussion.display-name": "Display name",
+  "discussion.comment": "Comment",
+  "discussion.submit": "Submit for moderation",
+  "discussion.pending": "Thank you. Your comment is awaiting moderation.",
+  "discussion.restart": "Return to discussion",
+  "discussion.conflict": "This submission conflicts with an earlier one. Return to the discussion to start again.",
+  "discussion.invalid": "Check your display name and comment, or return to the discussion to choose an available comment to reply to.",
+  "discussion.rate-limit": "Too many comments have been submitted. Try again later.",
+  "discussion.retry": "The discussion is temporarily unavailable. Try submitting again.",
+  "library.reading-time": {
+    "one": "{0} minute to read",
+    "other": "{0} minutes to read"
+  }
+}

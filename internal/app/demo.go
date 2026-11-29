@@ -36,10 +36,19 @@ func runDemo(ctx context.Context, s *storage.Store, locale string, w io.Writer) 
 	}
 	actor := uuid.MustParse("019ac000-0000-7000-8000-000000000003")
 	host := uuid.MustParse("019ac000-0000-7000-8000-000000000004")
+	// The demo host serves English at / and Ukrainian below /uk/.
+	if settings, err := s.ReadingSettings(ctx, demoType.SiteID, host); err != nil {
+		return err
+	} else if settings.Version == 0 {
+		settings.DefaultLocale, settings.Locales = "en", []storage.HomepageLocale{{Locale: "en"}, {Locale: "uk"}}
+		if _, err := s.SetReadingSettings(ctx, demoType.SiteID, host, 0, settings); err != nil && !errors.Is(err, storage.ErrConflict) {
+			return err
+		}
+	}
 	var group uuid.UUID
 	var selected storage.PublishedItem
 	for _, item := range []struct{ locale, id, title, path, body string }{
-		{"en", "019ac000-0000-7000-8000-000000000005", "Field guide", "/en/resources/field-guide",
+		{"en", "019ac000-0000-7000-8000-000000000005", "Field guide", "/resources/field-guide",
 			`{"format":"pressprout.blocks","version":1,"blocks":[
 				{"id":"019ac000-0000-7000-8000-000000000011","type":"core.paragraph","version":1,"attrs":{"text":"Record the location and date of each observation."}}]}`},
 		{"uk", "019ac000-0000-7000-8000-000000000006", "Польовий довідник", "/uk/resources/polovyi-dovidnyk",

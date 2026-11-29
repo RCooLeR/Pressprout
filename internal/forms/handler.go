@@ -23,6 +23,7 @@ import (
 
 	"github.com/google/uuid"
 	"pressprout/internal/httpserver"
+	"pressprout/internal/i18n"
 	"pressprout/internal/storage"
 )
 
@@ -294,39 +295,11 @@ type page struct {
 
 func (p page) ScriptPath() string { return scriptPath }
 
-// Text translates form controls and server messages. Field labels and options
-// belong to the operator's localized schema and pass through unchanged.
+// Text translates form controls and server messages from the public text catalogs
+// (internal/i18n/locales). Field labels and options belong to the operator's localized schema
+// and pass through unchanged.
 func (p page) Text(english string) string {
-	if p.Locale == "uk" || strings.HasPrefix(p.Locale, "uk-") {
-		if translated, ok := ukrainianFormText[english]; ok {
-			return translated
-		}
-	}
-	return english
-}
-
-var ukrainianFormText = map[string]string{
-	"Your response was received.": "Вашу відповідь отримано.",
-	"Receipt":                     "Номер заявки",
-	"Submit another response":     "Надіслати ще одну відповідь",
-	"Start a new response":        "Почати нову відповідь",
-	"required":                    "обов’язково",
-	"required for some answers":   "обов’язково для деяких відповідей",
-	"Select an answer":            "Оберіть відповідь",
-	"Yes":                         "Так",
-	"No":                          "Ні",
-	"Submit response":             "Надіслати відповідь",
-	"Sending response…":           "Надсилаємо відповідь…",
-	"Retry response":              "Повторити надсилання",
-	"Use standard submission":     "Надіслати звичайним способом",
-	"Delivery could not be confirmed. Retry this response or use standard submission.": "Не вдалося підтвердити отримання. Повторіть надсилання цієї відповіді або надішліть її звичайним способом.",
-	"The form is no longer available.":                                                 "Форма більше недоступна.",
-	"The response could not be sent. Check the values and try again.":                  "Не вдалося надіслати відповідь. Перевірте значення та спробуйте ще раз.",
-	"The form or this submission changed. Start a new response.":                       "Форму або цю заявку змінено. Почніть нову відповідь.",
-	"This form contains an unexpected field.":                                          "У формі є невідоме поле.",
-	"Check the values and complete the required fields.":                               "Перевірте значення та заповніть обов’язкові поля.",
-	"Too many responses. Try again in a minute.":                                       "Забагато відповідей. Спробуйте ще раз за хвилину.",
-	"The form is temporarily unavailable. Try submitting again.":                       "Форма тимчасово недоступна. Спробуйте надіслати відповідь ще раз.",
+	return i18n.Public.Get(p.Locale, "forms", english)
 }
 
 func formPage(key string, form storage.PublicForm, id uuid.UUID, values map[uuid.UUID]string, problem string) page {

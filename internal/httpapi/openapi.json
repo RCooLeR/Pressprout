@@ -9212,6 +9212,12 @@
             "description": "The public part of the General settings: the site's time zone, date and time formats and week start.",
             "properties": {"time_zone": {"type": "string"}, "date_format": {"type": "string"}, "time_format": {"type": "string"}, "week_start": {"type": "integer"}}
           },
+          "site_languages": {
+            "type": "object",
+            "description": "The public host's languages from the Reading settings: the default language is served at /, every other language below /<tag>/.",
+            "properties": {"default": {"type": "string"}, "locales": {"type": "array", "items": {"type": "string"}}},
+            "required": ["default", "locales"]
+          },
           "public_origin": {
             "type": "string",
             "format": "uri"

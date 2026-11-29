@@ -10,6 +10,7 @@ import (
 	"time"
 
 	article "pressprout/internal/content"
+	"pressprout/internal/i18n"
 	"pressprout/internal/seo"
 )
 
@@ -74,10 +75,7 @@ type ArchiveItem struct {
 
 // StickyLabel gives archive templates the public label for a promoted item.
 func (p ArchivePage) StickyLabel() string {
-	if p.Locale == "uk" || strings.HasPrefix(p.Locale, "uk-") {
-		return "Закріплено"
-	}
-	return "Pinned"
+	return i18n.Public.Get(p.Locale, "public", "Pinned")
 }
 
 func (p ArchivePage) presentation() presentation {

@@ -9,7 +9,9 @@ import {build} from "esbuild";
 async function load() {
   const {outputFiles} = await build({bundle:true, format:"esm", platform:"browser", write:false, jsx:"automatic",
     define:{"process.env.NODE_ENV":'"production"'}, stdin:{
-      contents:`export {deskHref, isDeskAddress} from './desk/router';
+      contents:`export {deskLocales, loadDeskLocale} from './desk-language-packs';
+      export {deskHref, isDeskAddress} from './desk/router';
+        export {trashMessages} from './features/content/trash-messages';
         export {buildDeskMenu, deskMessage, defineDeskFeature, resolveDeskScreen} from './desk/registry';
         export {deskFeatures} from './desk/features';
         export {deskMenuSections} from './desk/menu-sections';
@@ -17,7 +19,9 @@ async function load() {
         export {translateMessage} from './desk-language';`,
       resolveDir:fileURLToPath(new URL("../src/", import.meta.url)), loader:"ts",
     }});
-  return import("data:text/javascript;base64," + Buffer.from(outputFiles[0].text).toString("base64"));
+  const module = await import("data:text/javascript;base64," + Buffer.from(outputFiles[0].text).toString("base64"));
+  await Promise.all(module.deskLocales.map(module.loadDeskLocale));
+  return module;
 }
 
 const operator = {username:"operator", role:"admin", can_edit:true, can_publish:true, can_operate:true, public_origin:""};
@@ -82,14 +86,18 @@ test("the menu shows visible entries in order and marks the exact address as cur
 });
 
 test("catalog translations stay with their catalog and fall back to English", async () => {
-  const {defineMessages, translateMessage} = await load();
-  const catalog = defineMessages({"Save": "Зберегти", "Saved {count}": "Збережено {count}"}, {pl:{"Save": "Zapisz"}});
-  const other = defineMessages({"Save": "Зберегти зміни"});
-  assert.equal(translateMessage("uk", catalog, "Save"), "Зберегти");
-  assert.equal(translateMessage("pl", catalog, "Save"), "Zapisz");
+  const {defineMessages, translateMessage, trashMessages} = await load();
+  assert.equal(translateMessage("uk", trashMessages, "Delete permanently"), "Видалити назавжди");
+  assert.equal(translateMessage("pl", trashMessages, "Delete permanently"), "Usuń trwale");
+  assert.equal(translateMessage("uk-UA", trashMessages, "Delete permanently"), "Видалити назавжди");
+  assert.equal(translateMessage("en", trashMessages, "Delete permanently"), "Delete permanently");
+  // A catalog that includes another uses its translations; its own keys need their own.
+  const catalog = defineMessages("test/catalog", ["Saved {count}"], [trashMessages]);
+  assert.equal(translateMessage("uk", catalog, "Delete permanently"), "Видалити назавжди");
   assert.equal(translateMessage("pl", catalog, "Saved {count}", {count:3}), "Saved 3");
-  assert.equal(translateMessage("pl", other, "Save"), "Save");
-  assert.equal(translateMessage("en", catalog, "Save"), "Save");
+  assert.deepEqual(Object.keys(catalog).slice(-1), ["Saved {count}"]);
+  // An object defineMessages did not create is shown as written.
+  assert.equal(translateMessage("uk", {"Books": "Books"}, "Books"), "Books");
 });
 
 test("every desk feature declares unique screens and menu entries that resolve", async () => {

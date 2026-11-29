@@ -1,15 +1,17 @@
 import {FormTableRow} from "@rcooler/react-admin";
-import type {ContentType, TypeSettings} from "../../api";
+import type {ContentType, SiteLanguages, TypeSettings} from "../../api";
 import {useMessages} from "../../desk-language";
-import {defaultPathTemplate, expandPathTemplate, pathTemplatePresets, pathTemplateTokens, typeArchivePath, validArchiveSlug, validPathTemplate} from "./permalinks";
+import {defaultPathTemplate, exampleLanguages, expandPathTemplate, pathTemplatePresets, pathTemplateTokens, typeArchivePath, validArchiveSlug, validPathTemplate} from "./permalinks";
 import {permalinksMessages} from "./permalinks-messages";
 
 // The archive and permalink rows of a content type's settings (Content types › Edit type and
 // Settings › Permalinks). Turning the archive off or changing its slug moves public addresses:
 // the server keeps a 308 redirect from the old slug and refreshes cached pages.
 
-export function TypePermalinkRows({type, draft, onChange, disabled}: {
+export function TypePermalinkRows({type, draft, onChange, disabled, languages}: {
   type: ContentType; draft: TypeSettings; onChange: (changes: Partial<TypeSettings>) => void; disabled?: boolean;
+  /** The host's languages: addresses are shown in the default language and in one other. */
+  languages?: SiteLanguages;
 }) {
   const t = useMessages(permalinksMessages);
   const enabled = !draft.archive_disabled;
@@ -17,9 +19,12 @@ export function TypePermalinkRows({type, draft, onChange, disabled}: {
   const template = draft.path_template ?? "";
   const slugValid = validArchiveSlug(slug);
   const templateValid = validPathTemplate(template);
-  const current = typeArchivePath({...type, settings: draft});
-  const example = templateValid ? expandPathTemplate(template, {locale: "uk", slug: "sample", typeKey: type.key, base: slug,
-    date: new Date(Date.UTC(2026, 10, 28))}) : "";
+  // The default language has no prefix; each other language adds its code.
+  const {main, other} = exampleLanguages(languages);
+  const both = (address: (locale: string) => string) => [main, ...(other ? [other] : [])].map(address).filter(Boolean).join(" · ");
+  const current = both(locale => typeArchivePath({...type, settings: draft}, locale, main));
+  const example = templateValid ? both(locale => expandPathTemplate(template, {locale, defaultLocale: main, slug: "sample", typeKey: type.key,
+    base: slug, date: new Date(Date.UTC(2026, 10, 28))})) : "";
   const listID = `type-path-templates-${type.type_id}`;
   return <>
     <FormTableRow label={t("Archive")} group disabled={disabled}
@@ -34,7 +39,7 @@ export function TypePermalinkRows({type, draft, onChange, disabled}: {
       description={t("Leave empty for the fixed address under /_pressprout/. A changed slug redirects the old address (308).")}
       error={slugValid ? undefined : <span role="status">{t("Use a path such as books or library/books, without slashes at either end.")}</span>}>
       {control => <div className="ps-settings-prefixed">
-        <span className="ps-settings-prefix" aria-hidden="true">/{"{locale}"}/</span>
+        <span className="ps-settings-prefix" aria-hidden="true">/</span>
         <input {...control} className="form-control ps-settings-slug" value={slug} disabled={disabled || !enabled} spellCheck={false}
           placeholder={type.key} onChange={event => onChange({archive_slug: event.target.value.trim() || undefined})}/>
       </div>}

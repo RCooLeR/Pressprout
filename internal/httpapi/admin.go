@@ -644,6 +644,7 @@ func (a *API) writeSession(w http.ResponseWriter, r *http.Request, p access.Prin
 		"can_moderate_discussion": p.Allows(access.ModerateDiscussion, p.Locale, p.ContentID), "can_review_forms": canReviewForms(p),
 		"aegrail_gate": operator && a.securityAdmin != nil, "can_operate": operator, "can_view_analytics": canViewAnalytics(p), "can_manage_writing_guides": operator, "ai_writing_guides": operator || a.canUseAssistant(p)}
 	info["site_dates"] = a.siteDatesInfo(r)
+	info["site_languages"] = a.siteLanguagesInfo(r)
 	if p.ContentID != uuid.Nil {
 		info["content_id"] = p.ContentID
 	}

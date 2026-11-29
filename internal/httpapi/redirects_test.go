@@ -35,7 +35,7 @@ func TestArticleRedirectPaginationValidation(t *testing.T) {
 	} {
 		t.Run(tc.query, func(t *testing.T) {
 			w := httptest.NewRecorder()
-			after, limit, ok := articleRedirectPageParams(w, tc.query, tc.locale)
+			after, limit, ok := articleRedirectPageParams(w, tc.query, storage.LanguageLayout{}, tc.locale)
 			if ok != (tc.code == http.StatusOK) || after != tc.after || limit != tc.limit || w.Code != tc.code {
 				t.Fatalf("pagination = %q, %d, %t, HTTP %d", after, limit, ok, w.Code)
 			}
@@ -69,7 +69,7 @@ func TestArticleRedirectMutationValidation(t *testing.T) {
 			r := httptest.NewRequest(tc.method, "/", strings.NewReader(tc.body))
 			r.Header.Set("Content-Type", "application/json")
 			w := httptest.NewRecorder()
-			change, ok := readArticleRedirectMutation(w, r, tc.locale, 7)
+			change, ok := readArticleRedirectMutation(w, r, storage.LanguageLayout{}, tc.locale, 7)
 			if ok != (tc.code == http.StatusOK) || w.Code != tc.code ||
 				change.Path != tc.wantPath || change.Status != tc.wantStatus || (ok && change.ExpectedVersion != 7) {
 				t.Fatalf("mutation = %+v, %t, HTTP %d", change, ok, w.Code)

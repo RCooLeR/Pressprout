@@ -92,14 +92,12 @@ func (h *publicHandler) serveArticleLanguage(ctx context.Context, w http.Respons
 		Locale, Name, URL, Fallback, FallbackName string
 		Current                                   bool
 	}
-	ui := i18n.NegotiateLocale(r.Header.Values("Accept-Language"), []string{"en", "uk"}, "en")
+	ui := i18n.NegotiateLocale(r.Header.Values("Accept-Language"), i18n.Public.Locales(), "en")
 	data := struct {
 		Locale, Title, FallbackLabel, MissingLabel string
 		Choices                                    []choice
-	}{Locale: ui, Title: "Choose a language", FallbackLabel: "Opens in", MissingLabel: "Translation unavailable"}
-	if ui == "uk" {
-		data.Title, data.FallbackLabel, data.MissingLabel = "Обрати мову", "Відкриється мовою", "Переклад недоступний"
-	}
+	}{Locale: ui, Title: publicText(ui, "Choose a language"), FallbackLabel: publicText(ui, "Opens in"),
+		MissingLabel: publicText(ui, "Translation unavailable")}
 	for _, locale := range result.Locales {
 		item := choice{Locale: locale, Name: display.Self.Name(language.Make(locale)), Current: locale == result.Current}
 		if paths[locale] != "" || paths[fallback] != "" {

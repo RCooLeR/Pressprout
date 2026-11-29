@@ -76,6 +76,15 @@
     color: var(--ps-ink);
   }
 
+  .ps-reading-locale-name {
+    margin: 0;
+    line-height: 1.4;
+
+    code {
+      margin-inline-start: .25rem;
+    }
+  }
+
   .ps-reading-profile {
     display: flex;
     flex-direction: column;

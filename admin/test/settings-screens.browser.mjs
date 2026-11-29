@@ -43,7 +43,8 @@ async function openDesk(browser, {operator = true, language, viewport = {width:1
     if (path === "/admin.css") return route.fulfill({contentType:"text/css", body:css[0].text});
     if (path === "/bundle.js") return route.fulfill({contentType:"text/javascript", body:outputFiles[0].text});
     if (path === "/api/v1/session") return reply({username:operator ? "operator" : "editor", role:operator ? "admin" : "editor", can_edit:true,
-      can_publish:operator, can_operate:operator, can_moderate_discussion:true, public_origin:"https://public.example"});
+      can_publish:operator, can_operate:operator, can_moderate_discussion:true, public_origin:"https://public.example",
+      site_languages:{default:"en", locales:["en", "uk"]}});
     if (path === "/api/v1/types") return reply({items:[{type_id:typeID(90), namespace:"core", key:"post", label:"Post", settings:state.types[typeID(90)].settings},
       {type_id:typeID(91), namespace:"library", key:"book", label:"Book"}]});
     const typeSettings = path.match(/^\/api\/v1\/types\/([^/]+)\/settings$/);
@@ -250,16 +251,17 @@ test("Permalinks edit each type's template, archive and slug and keep the other 
     assert.equal(await menuEntry(page, "Permalink settings").count(), 1);
     const posts = page.locator(".ps-permalinks-type").filter({has:page.getByRole("heading", {name:"Posts"})});
     const books = page.locator(".ps-permalinks-type").filter({has:page.getByRole("heading", {name:"Book"})});
-    await posts.getByText("Readers find it at /_pressprout/{locale}/archive/core/post.", {exact:true}).waitFor();
+    await posts.getByText("Readers find it at /_pressprout/en/archive/core/post · /_pressprout/uk/archive/core/post.", {exact:true}).waitFor();
     const save = page.getByRole("button", {name:"Save changes", exact:true});
     assert.equal(await save.isDisabled(), true);
     await posts.getByLabel("Archive slug", {exact:true}).fill("/news");
     await posts.getByRole("status").filter({hasText:"Use a path such as books or library/books"}).waitFor();
     assert.equal(await save.isDisabled(), true);
     await posts.getByLabel("Archive slug", {exact:true}).fill("journal");
-    await posts.getByText("Readers find it at /{locale}/journal.", {exact:true}).waitFor();
+    // The default language has no prefix; Ukrainian adds its code.
+    await posts.getByText("Readers find it at /journal · /uk/journal.", {exact:true}).waitFor();
     await posts.getByLabel("Permalink template", {exact:true}).fill("/{locale}/{base}/{year}/{slug}");
-    await posts.getByText("Example: /uk/journal/2026/sample", {exact:true}).waitFor();
+    await posts.getByText("Example: /journal/2026/sample · /uk/journal/2026/sample", {exact:true}).waitFor();
     await books.getByLabel("List this type's published articles on an archive page", {exact:true}).uncheck();
     assert.equal(await books.getByLabel("Archive slug", {exact:true}).isDisabled(), true);
     await save.click();

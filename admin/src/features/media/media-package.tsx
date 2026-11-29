@@ -9,8 +9,11 @@ import {downloadTermsMessages, termsWithinLimit} from "../../download-terms";
 import {packageLimitKeys, packageLimitMessages, packageLimits, parsePackageLimit} from "../../download-limits";
 import type {PackageLimit} from "../../download-limits";
 import {mediaMessages} from "./media-messages";
+import {defineMessages} from "../../desk-language-packs";
 
-const packageMessages = {...downloadTermsMessages, ...packageLimitMessages};
+const packageMessages = defineMessages("features/media/media-package", [
+
+], [downloadTermsMessages, packageLimitMessages]);
 
 export function MediaPackageForm({version, onDirty}: {version: Pick<MediaVersion, "version_id" | "name">; onDirty: (dirty: boolean) => void}) {
   const t = useMessages(mediaMessages);

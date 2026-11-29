@@ -15,8 +15,9 @@ import (
 )
 
 // A content type's public archive lists its published articles per locale. By default it lives at
-// /_pressprout/{locale}/archive/{namespace}/{key}; an operator can turn it off or move it to
-// /{locale}/{slug} in the type settings. content_type_archives holds the types that differ from
+// /_pressprout/{locale}/archive/{namespace}/{key}; an operator can turn it off or give it a slug
+// in the type settings, which serves it at /{slug} in the host's default language and at
+// /{locale}/{slug} in the others (LanguageLayout). content_type_archives holds the types that differ from
 // the default, and content_type_archive_redirects the slugs a type used before, which redirect
 // (308) to its current archive.
 
@@ -57,6 +58,8 @@ const DefaultPathTemplate = "/{locale}/{slug}"
 // PathTemplateValues fill a path template for one article.
 type PathTemplateValues struct {
 	Locale string
+	// Default is the host's default language: its paths drop the /{locale} segment.
+	Default string
 	// Base is the type's archive slug, or its key when the archive has none.
 	Base, TypeKey, Slug string
 	// Time supplies {year}, {month} and {day}: the publication or source date, in the
@@ -65,7 +68,8 @@ type PathTemplateValues struct {
 }
 
 // ValidatePathTemplate accepts "" or a path that starts with /{locale}/, contains {slug} once
-// and uses only the PathTemplateTokens.
+// and uses only the PathTemplateTokens. {locale} is the language prefix: empty in the host's
+// default language, the language's tag in the others.
 func ValidatePathTemplate(template string) error {
 	if template == "" {
 		return nil
@@ -84,16 +88,20 @@ func ValidatePathTemplate(template string) error {
 	if strings.ContainsAny(pathTemplateToken.ReplaceAllString(template, ""), "{}") {
 		return invalid
 	}
-	sample, err := ExpandPathTemplate(template, PathTemplateValues{Locale: "uk", Base: "library/books", TypeKey: "book",
-		Slug: "sample", Time: time.Date(2026, time.November, 28, 0, 0, 0, 0, time.UTC)})
-	if err != nil || !localeRoute(sample, "uk") {
-		return invalid
+	for _, locale := range []string{"en", "uk"} {
+		layout := LanguageLayout{Default: "en", Locales: []string{"en", "uk"}}
+		sample, err := ExpandPathTemplate(template, PathTemplateValues{Locale: locale, Default: layout.Default, Base: "library/books", TypeKey: "book",
+			Slug: "sample", Time: time.Date(2026, time.November, 28, 0, 0, 0, 0, time.UTC)})
+		if err != nil || !layout.Fits(sample, locale) {
+			return invalid
+		}
 	}
 	return nil
 }
 
 // ExpandPathTemplate fills a path template and returns the normalized path. An empty template
-// is DefaultPathTemplate; an empty slug or base fails, so a caller never publishes "/en/".
+// is DefaultPathTemplate; an empty slug or base fails, so a caller never publishes "/uk/". In
+// the default language the /{locale} segment is left out.
 func ExpandPathTemplate(template string, v PathTemplateValues) (string, error) {
 	if template == "" {
 		template = DefaultPathTemplate
@@ -114,6 +122,9 @@ func ExpandPathTemplate(template string, v PathTemplateValues) (string, error) {
 	at := v.Time
 	if at.IsZero() {
 		at = time.Now().UTC()
+	}
+	if v.Locale == v.Default {
+		template = strings.Replace(template, "/{locale}", "", 1)
 	}
 	path := strings.NewReplacer(
 		"{locale}", v.Locale, "{base}", base, "{type}", v.TypeKey, "{slug}", v.Slug,
@@ -235,8 +246,17 @@ func (s *Store) moveTypeArchive(ctx context.Context, tx *sql.Tx, site, typeID uu
 }
 
 // articleAtArchivePath returns the path of an article route (canonical or redirect) at
-// /{locale}/{slug} for any locale, or "".
+// /{slug} or /{locale}/{slug} for any locale, or "": the archive's address in a host's default
+// language or in another language.
 func (s *Store) articleAtArchivePath(ctx context.Context, tx *sql.Tx, site uuid.UUID, slug string) (string, error) {
+	var owner string
+	err := tx.QueryRowContext(ctx, s.bind(`SELECT normalized_path FROM routes WHERE site_id=? AND normalized_path=?`), s.id(site), "/"+slug).Scan(&owner)
+	if err == nil {
+		return owner, nil
+	}
+	if !errors.Is(err, sql.ErrNoRows) {
+		return "", err
+	}
 	pattern := "/%/" + strings.NewReplacer("!", "!!", "%", "!%", "_", "!_").Replace(slug)
 	rows, err := tx.QueryContext(ctx, s.bind(`SELECT normalized_path FROM routes WHERE site_id=? AND normalized_path LIKE ? ESCAPE '!'`),
 		s.id(site), pattern)
@@ -257,22 +277,24 @@ func (s *Store) articleAtArchivePath(ctx context.Context, tx *sql.Tx, site uuid.
 	return "", rows.Err()
 }
 
-// archiveClaimsPath reports whether a type archive uses path, /{locale}/{slug}, so a
-// publication cannot hide it behind an article.
+// archiveClaimsPath reports whether a type archive uses path, /{slug} in a host's default
+// language or /{locale}/{slug} in another, so a publication cannot hide it behind an article.
 func (s *Store) archiveClaimsPath(ctx context.Context, tx *sql.Tx, site uuid.UUID, path string) (bool, error) {
-	_, slug, found := strings.Cut(strings.TrimPrefix(path, "/"), "/")
-	if !found || slug == "" {
-		return false, nil
+	slugs := []any{strings.TrimPrefix(path, "/")}
+	if _, slug, found := strings.Cut(strings.TrimPrefix(path, "/"), "/"); found && slug != "" {
+		slugs = append(slugs, slug)
 	}
 	var claimed int
-	err := tx.QueryRowContext(ctx, s.bind(`SELECT COUNT(*) FROM content_type_archives WHERE site_id=? AND slug=? AND enabled=TRUE`),
-		s.id(site), slug).Scan(&claimed)
+	err := tx.QueryRowContext(ctx, s.bind(`SELECT COUNT(*) FROM content_type_archives WHERE site_id=? AND enabled=TRUE AND slug IN (?`+
+		strings.Repeat(",?", len(slugs)-1)+")"), append([]any{s.id(site)}, slugs...)...).Scan(&claimed)
 	return claimed > 0, err
 }
 
 // PathSuggester returns a function that expands each type's permalink template for imported
-// articles, reading a type's settings and the site's time zone once per run.
-func (s *Store) PathSuggester(ctx context.Context, site uuid.UUID) func(typeID uuid.UUID, locale, slug string, published time.Time) (string, error) {
+// articles on a host, reading a type's settings, the host's languages and the site's time zone
+// once per run.
+func (s *Store) PathSuggester(ctx context.Context, site, host uuid.UUID) func(typeID uuid.UUID, locale, slug string, published time.Time) (string, error) {
+	var layout *LanguageLayout
 	type typePaths struct {
 		template, base, key string
 		err                 error
@@ -302,6 +324,14 @@ func (s *Store) PathSuggester(ctx context.Context, site uuid.UUID) func(typeID u
 		if paths.err != nil {
 			return "", paths.err
 		}
-		return ExpandPathTemplate(paths.template, PathTemplateValues{Locale: locale, Base: paths.base, TypeKey: paths.key, Slug: slug, Time: published.In(location)})
+		if layout == nil {
+			read, err := s.LanguageLayout(ctx, site, host)
+			if err != nil {
+				return "", err
+			}
+			layout = &read
+		}
+		return ExpandPathTemplate(paths.template, PathTemplateValues{Locale: locale, Default: layout.Default, Base: paths.base, TypeKey: paths.key,
+			Slug: slug, Time: published.In(location)})
 	}
 }

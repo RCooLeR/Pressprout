@@ -3,41 +3,38 @@ package httpserver
 import (
 	"context"
 	"net/http"
-	"slices"
 	"strings"
 
 	"github.com/google/uuid"
 
 	"pressprout/internal/diagnostics"
-	"pressprout/internal/i18n"
 	"pressprout/internal/seo"
-	"pressprout/internal/storage"
 )
 
 type homepageReader interface {
 	PublicHomepages(context.Context, uuid.UUID, uuid.UUID) (string, map[string]string, error)
 }
 
-// Run after the ordinary route and password checks. An existing root redirect
-// or article published at /uk must keep its canonical, status and permissions.
+// homeLocale returns the language whose home a path is: / for the host's default language,
+// /<tag> (or /<tag>/) for another of its languages.
+func homeLocale(path, fallback string, homes map[string]string) (string, bool) {
+	if path == "/" {
+		return fallback, true
+	}
+	locale := strings.TrimSuffix(strings.TrimPrefix(path, "/"), "/")
+	if _, configured := homes[locale]; !configured || locale == fallback || strings.Contains(locale, "/") {
+		return "", false
+	}
+	return locale, true
+}
+
+// Run after the ordinary route and password checks. An existing root redirect or article
+// published at / or /uk keeps its canonical, status and permissions. The default language's
+// home is /, every other language's home is /<tag>: it lists the latest articles in place, or
+// sends the reader to the article chosen as that language's homepage.
 func (h *publicHandler) serveHomepage(w http.ResponseWriter, r *http.Request, path string) bool {
 	reader, ok := h.lookup.(homepageReader)
-	if !ok || path == "" {
-		return false
-	}
-	locale := ""
-	if path != "/" {
-		locale = strings.TrimSuffix(strings.TrimPrefix(path, "/"), "/")
-		if strings.Contains(locale, "/") {
-			return false
-		}
-		canonical, err := storage.CanonicalLocale(locale)
-		if err != nil || canonical != locale {
-			return false
-		}
-	}
-	routeQuery, campaign := campaignQuery(r.URL.RawQuery)
-	if routeQuery != "" {
+	if !ok || path == "" || strings.Count(path, "/") > 2 {
 		return false
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), publicLookupTimeout)
@@ -51,28 +48,25 @@ func (h *publicHandler) serveHomepage(w http.ResponseWriter, r *http.Request, pa
 		publicError(w, r, http.StatusServiceUnavailable)
 		return true
 	}
-	if locale == "" {
-		// Put the configured default first when a wildcard or broad language
-		// range equally matches several editions.
-		locales := []string{fallback}
-		for tag := range paths {
-			if tag != fallback {
-				locales = append(locales, tag)
-			}
-		}
-		slices.Sort(locales[1:])
-		locale = i18n.NegotiateLocale(r.Header.Values("Accept-Language"), locales, fallback)
-		w.Header().Add("Vary", "Accept-Language")
-	}
-	target, enabled := paths[locale]
-	if !enabled {
+	locale, home := homeLocale(path, fallback, paths)
+	if !home {
 		return false
 	}
+	target := paths[locale]
 	if target == "" {
-		target = collectionPrefix + locale + "/archive"
-	} else if target != "/"+locale && !strings.HasPrefix(target, "/"+locale+"/") {
-		publicError(w, r, http.StatusServiceUnavailable)
-		return true
+		if h.collections == nil {
+			return false
+		}
+		layout, err := h.languages(ctx)
+		if err != nil {
+			publicReadError(w, r, err)
+			return true
+		}
+		return h.serveArchive(ctx, w, r, locale, "archive", true, false, "", "", nil, languageURL(h.origin, layout, locale, "/"))
+	}
+	routeQuery, campaign := campaignQuery(r.URL.RawQuery)
+	if routeQuery != "" {
+		return false
 	}
 	destination, valid := seo.AbsoluteURL(h.origin, target)
 	if !valid {
@@ -106,5 +100,11 @@ func (h *publicHandler) missingArticle(w http.ResponseWriter, r *http.Request, p
 		return
 	}
 	h.captureNotFound(r, path)
-	articleNotFound(r.Context(), w, r, h.theme)
+	// A missing page speaks the language whose address space the path is in.
+	layout, err := h.languages(r.Context())
+	if err != nil {
+		layout = englishOnly
+	}
+	locale, _ := layout.LocaleOf(r.URL.Path)
+	articleNotFound(r.Context(), w, r, h.theme, locale)
 }

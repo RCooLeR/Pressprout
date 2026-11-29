@@ -5,8 +5,7 @@ import {api, APIError, errorText} from "./api";
 import type {ContentType, Session} from "./api";
 import {clearAccountRecovery} from "./draft-recovery-store";
 import {workspaceMessages} from "./workspace-messages";
-import {DeskLanguageSelect, translateMessage, useDeskLanguage, useMessages} from "./desk-language";
-import {deskLanguagePacks} from "./desk-language-packs";
+import {DeskLanguageSelect, deskTitle, translateMessage, useDeskLanguage, useMessages} from "./desk-language";
 import {replacePublicationEventInURL} from "./publication-events";
 import {AccountFieldExports} from "./account-field-exports";
 import {AccountMenu} from "./account-menu";
@@ -109,9 +108,9 @@ export function Workspace({session, close}: {session: Session; close: (message?:
     main.focus({preventScroll: true});
   }, [location.key]);
 
-  const translate = (message: DeskMessage) => translateMessage(locale, message.catalog, message.key);
+  const translate = (message: DeskMessage) => translateMessage(locale, message.catalog, message.key, message.values);
   useEffect(() => {
-    const desk = deskLanguagePacks[locale].title;
+    const desk = deskTitle(locale);
     document.title = screen ? `${translate(screen.title)} ‹ ${desk}` : desk;
   }, [screen?.id, locale]);
 

@@ -1,7 +1,7 @@
 import {useMemo} from "react";
 import type {Session} from "../../../api";
 import {useDeskLanguage, useMessages} from "../../../desk-language";
-import {deskPlural} from "../../../desk-language-packs";
+import {definePlural, deskPlural} from "../../../desk-language-packs";
 import type {PluralCatalog} from "../../../desk-language-packs";
 import {deskHref} from "../../../desk/router";
 import {failedWindowDays} from "../overview-api";
@@ -14,11 +14,7 @@ import {LoadProblem} from "../ui/load-problem";
 import {backupsCheck, databaseCheck, mailCheck, publicationsCheck, schemaCheck, themeCheck, tracesCheck} from "./health-checks";
 import type {HealthLevel, HealthResult} from "./health-checks";
 
-const issues: PluralCatalog = {
-  en: {one: "{count} item needs attention", other: "{count} items need attention"},
-  uk: {one: "{count} пункт потребує уваги", few: "{count} пункти потребують уваги", many: "{count} пунктів потребують уваги", other: "{count} пункту потребують уваги"},
-  pl: {one: "{count} element wymaga uwagi", few: "{count} elementy wymagają uwagi", many: "{count} elementów wymaga uwagi", other: "{count} elementu wymaga uwagi"},
-};
+const issues: PluralCatalog = definePlural("features/overview/widgets/site-health", {one: "{count} item needs attention", other: "{count} items need attention"});
 const levelLabels: Record<HealthLevel, OverviewMessage> = {good: "Good", recommended: "Recommended", critical: "Critical"};
 const levelMarks: Record<HealthLevel, string> = {good: "✓", recommended: "!", critical: "×"};
 

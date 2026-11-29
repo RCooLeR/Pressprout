@@ -21,17 +21,13 @@ const (
 type notFound struct{ Locale, Title string }
 
 func notFoundPresentation(locale string) presentation {
-	title := "Page not found"
 	tag, err := i18n.ParseLocale(locale)
 	if err != nil {
 		locale = "en"
 	} else {
 		locale = tag.String()
-		base, _ := tag.Base()
-		if base.String() == "uk" {
-			title = "Сторінку не знайдено"
-		}
 	}
+	title := i18n.Public.Get(locale, "public", "Page not found")
 	return presentation{
 		Locale: locale, Content: content{Title: title}, Dates: article.SiteDates{}.ForLocale(locale),
 		NotFound: &notFound{Locale: locale, Title: title},
