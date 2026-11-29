@@ -54,6 +54,8 @@ func mailTemplatePath(w http.ResponseWriter, r *http.Request) (templates.Notific
 type mailTemplateSummary struct {
 	Key            string                 `json:"key"`
 	Variables      []templates.Variable   `json:"variables"`
+	Audience       string                 `json:"audience"`
+	Optional       bool                   `json:"optional,omitempty"`
 	BuiltInLocales []string               `json:"built_in_locales"`
 	Saved          []storage.MailTemplate `json:"saved"`
 }
@@ -70,7 +72,8 @@ func (a *API) mailTemplates(w http.ResponseWriter, r *http.Request, p access.Pri
 	locales := []string{}
 	summaries := []mailTemplateSummary{}
 	for _, n := range templates.Notifications() {
-		summary := mailTemplateSummary{Key: n.Key, Variables: n.Variables, BuiltInLocales: n.BuiltInLocales(), Saved: []storage.MailTemplate{}}
+		summary := mailTemplateSummary{Key: n.Key, Variables: n.Variables, Audience: n.Audience, Optional: n.Optional,
+			BuiltInLocales: n.BuiltInLocales(), Saved: []storage.MailTemplate{}}
 		for _, t := range saved {
 			if t.Notification == n.Key {
 				t.Body = ""
@@ -237,6 +240,12 @@ func (a *API) sampleValues(n templates.Notification) map[string]string {
 	if _, ok := values["expires_hours"]; ok {
 		values["expires_hours"] = strconv.Itoa(storage.RecoveryEmailConfirmationHours)
 	}
+	for _, name := range []string{"review_link", "article_link"} {
+		if _, ok := values[name]; ok && a.origin != nil && a.origin.Host != "" {
+			link := url.URL{Scheme: a.origin.Scheme, Host: a.origin.Host, Path: "/admin/articles/019ac000-0000-7000-8000-00000000a0a0"}
+			values[name] = link.String()
+		}
+	}
 	return values
 }
 
@@ -359,6 +368,6 @@ func (a *API) mailHealth(w http.ResponseWriter, r *http.Request, p access.Princi
 		workers = append(workers, view)
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"checked_at": health.CheckedAt, "since": health.Since, "counts": health.Counts,
-		"oldest_due_at": health.OldestDueAt, "connections": health.Connections, "workers": workers,
+		"oldest_due_at": health.OldestDueAt, "connections": health.Connections, "workers": workers, "address_search": health.AddressSearch,
 		"test_sender": a.mailFrom != ""})
 }

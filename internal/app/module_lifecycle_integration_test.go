@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -146,7 +147,8 @@ func TestModuleLifecycleCLI(t *testing.T) {
 	login := func(user string) *http.Cookie {
 		t.Helper()
 		_, cookies := request(http.MethodPost, adminHost, "/api/v1/session", map[string]string{"username": user, "password": password}, nil, 200)
-		if len(cookies) != 1 {
+		// The session cookie comes first; the browser's device cookie may follow.
+		if len(cookies) == 0 || !strings.Contains(cookies[0].Name, "pressprout") || strings.HasSuffix(cookies[0].Name, "device") {
 			t.Fatal("login returned no session cookie")
 		}
 		return cookies[0]

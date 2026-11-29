@@ -117,6 +117,9 @@ func runUserCommand(ctx context.Context, c *cli.Command, output io.Writer, withP
 		return err
 	}
 	defer store.Close()
+	if err = useMailSearchKey(c, store); err != nil {
+		return err
+	}
 	if err = store.CheckSchema(ctx); err != nil {
 		return err
 	}

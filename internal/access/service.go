@@ -94,6 +94,27 @@ type Service struct {
 	now           func() time.Time
 	hashSlots     chan struct{}
 	authenticator *AuthenticatorKey
+	limits        LimitObserver
+}
+
+// LimitObserver hears about each attempt a sign-in or recovery limit
+// refused: the refusing limit's scope ("source", "account",
+// "password-reset-source", ...) and the client's address.
+type LimitObserver func(site uuid.UUID, scope, address string)
+
+// ObserveLimits sets the observer of refused attempts. Call it before serving.
+func (s *Service) ObserveLimits(observer LimitObserver) { s.limits = observer }
+
+// reserve records an attempt in each bucket and reports a refusal to the
+// observer when the client's address is known.
+func (s *Service) reserve(ctx context.Context, site uuid.UUID, window time.Duration, client string, buckets ...storage.SignInBucket) (time.Duration, error) {
+	wait, scope, err := s.store.ReserveSignInScope(ctx, site, s.now().UTC(), window, buckets...)
+	if err == nil && wait > 0 && s.limits != nil {
+		if address := clientAddress(client); address != "" {
+			s.limits(site, scope, address)
+		}
+	}
+	return wait, err
 }
 
 // New constructs the identity service for a schema-ready store.
@@ -119,7 +140,6 @@ func (s *Service) verifyLocalPassword(ctx context.Context, siteID uuid.UUID, use
 		return storage.UserCredential{}, ErrCredentials
 	}
 	username = strings.ToLower(username)
-	now := s.now().UTC()
 	policy, err := s.store.SignInPolicy(ctx, siteID)
 	if err != nil {
 		return storage.UserCredential{}, err
@@ -132,7 +152,11 @@ func (s *Service) verifyLocalPassword(ctx context.Context, siteID uuid.UUID, use
 		buckets = append(buckets, storage.NewSignInBucket(siteID, "source", source, policy.SourceAttempts))
 	}
 	buckets = append(buckets, storage.NewSignInBucket(siteID, "account", username, policy.AccountAttempts))
-	wait, err := s.store.ReserveSignIn(ctx, siteID, now, policy.Window(), buckets...)
+	client := ""
+	if len(clientKey) == 1 {
+		client = clientKey[0]
+	}
+	wait, err := s.reserve(ctx, siteID, policy.Window(), client, buckets...)
 	if err != nil {
 		return storage.UserCredential{}, err
 	}

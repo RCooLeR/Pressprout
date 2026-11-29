@@ -85,6 +85,7 @@ type API struct {
 	recoveryFrom         string
 	mailFrom             string
 	federation           FederatedProvider
+	securityEvents       SecurityEventSink
 	mux                  editorialMux
 }
 
@@ -120,6 +121,8 @@ type Config struct {
 	IPAccess *ipaccess.Guard
 	// MailFrom is the sender of desk test messages; empty disables them.
 	MailFrom string
+	// SecurityEvents records refused sign-in and recovery attempts; nil records none.
+	SecurityEvents SecurityEventSink
 	// ImportJobs is the background WordPress import worker; nil disables desk import jobs.
 	ImportJobs *importjob.Runner
 }
@@ -149,6 +152,7 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 		textAssistant: c.TextAssistant, draftComposer: composer, blockProposer: inserter, mediaRecommender: media, assistantRoles: roles, assistantSlots: make(chan struct{}, 2), imageGeneration: c.ImageGeneration,
 		cookie: "__Host-pressprout", preview: c.Previews, traces: c.Traces, traceEvery: c.TraceEvery, notFoundMonitor: c.NotFoundMonitor, backupDir: c.BackupDir, prefixRedirects: c.PatternRedirects, modules: c.Modules, privateFilesDir: c.PrivateFilesDir, currentTheme: c.CurrentTheme, publicHandler: c.PublicHandler, mux: mux}
 	api.securityAdmin, api.ipAccess = c.SecurityAdmin, c.IPAccess
+	api.observeSecurityEvents(c.SecurityEvents)
 	api.registerSecurity()
 	api.importJobs = c.ImportJobs
 	if c.SecurityAdmin != nil {
@@ -245,6 +249,7 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.mux.HandleFunc("GET /api/v1/mail/{id}", api.auth(api.mailLog))
 	api.mux.HandleFunc("POST /api/v1/mail/{id}/reconcile", api.auth(api.mailLog))
 	api.registerMailTemplates()
+	api.registerNotifications()
 	api.mux.HandleFunc("GET /api/v1/media/files", api.auth(api.mediaFiles))
 	api.mux.HandleFunc("GET /api/v1/media/image-generations", api.auth(api.listImageGenerations))
 	api.mux.HandleFunc("POST /api/v1/media/image-generations", api.auth(api.createImageGeneration))
@@ -698,7 +703,8 @@ func (a *API) signIn(w http.ResponseWriter, r *http.Request) {
 	if client := httpserver.ClientIP(r); a.ipAccess == nil || !a.ipAccess.Allowed(client) {
 		source = append(source, client.String())
 	}
-	session, err := a.identity.SignInWithAuthenticator(r.Context(), a.siteID, in.Username, in.Password, in.Code, source...)
+	ctx, device := a.signInDevice(r)
+	session, err := a.identity.SignInWithAuthenticator(ctx, a.siteID, in.Username, in.Password, in.Code, source...)
 	if limited, ok := errors.AsType[*access.RateLimitError](err); ok {
 		w.Header().Set("Retry-After", strconv.Itoa(max(1, int(math.Ceil(limited.RetryAfter.Seconds())))))
 		problem(w, 429, "rate-limit", "Too many sign-in attempts. Try again later.")
@@ -720,6 +726,10 @@ func (a *API) signIn(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	a.setSession(w, session.Token, session.ExpiresAt, 0)
+	// The session cookie comes first; the device cookie follows.
+	if device != nil {
+		http.SetCookie(w, device)
+	}
 	a.writeSession(w, r, p, session.Token)
 }
 

@@ -3232,6 +3232,103 @@
         }
       }
     },
+    "/mail/{id}/resend": {
+      "parameters": [{"$ref":"#/components/parameters/mailID"}],
+      "post": {
+        "operationId": "resendMail",
+        "summary": "Queue a failed message again while its retention window holds its content",
+        "description": "Requires a site-wide operator. A failed message keeps its content until retain_until (MailDetail.resendable). The relay refused it, but a copy may still have reached the recipient another way, so accept_duplicate must be true. expected_attempt is the attempt count the operator reviewed. The decision is recorded with the operator.",
+        "parameters": [{"$ref":"#/components/parameters/origin"}],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{
+          "type":"object","additionalProperties":false,"required":["expected_attempt","accept_duplicate"],
+          "properties":{"expected_attempt":{"type":"integer","minimum":0},"accept_duplicate":{"type":"boolean","const":true}}
+        }}}},
+        "responses": {
+          "200": {"description":"Queued again","content":{"application/json":{"schema":{"$ref":"#/components/schemas/MailStatus"}}}},
+          "409": {"description":"The message changed, is not failed or no longer holds its content (not-resendable)","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
+          "422": {"description":"expected-attempt or accept-duplicate missing","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
+          "default": {"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/mail/search": {
+      "post": {
+        "operationId": "searchMailByRecipient",
+        "summary": "Find a site's messages to one address",
+        "description": "Requires a site-wide operator. The server keeps only a keyed digest (HMAC-SHA256 with the server's mail search key) of each message's normalized recipient, for the queue's retention window; the address itself is dropped when the message settles. The address goes in the body so it stays out of URLs and logs, and no response repeats it. Messages queued by a process without the key cannot be found.",
+        "parameters": [{"$ref":"#/components/parameters/origin"}],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{
+          "type":"object","additionalProperties":false,"required":["recipient"],
+          "properties":{
+            "recipient":{"type":"string","maxLength":254},"state":{"$ref":"#/components/schemas/MailState"},
+            "action":{"type":"string","maxLength":64},"after":{"type":"string","format":"uuid"},"limit":{"type":"integer","minimum":1,"maximum":100}
+          }
+        }}}},
+        "responses": {
+          "200": {"description":"A page of mail outcomes","content":{"application/json":{"schema":{
+            "type":"object","required":["items"],"properties":{"items":{"type":"array","items":{"$ref":"#/components/schemas/MailLogItem"}},"next":{"type":"string","format":"uuid"}}
+          }}}},
+          "409": {"description":"The server has no mail search key (search-unavailable)","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
+          "422": {"description":"Not one address (recipient)","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
+          "default": {"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/mail/settings": {
+      "get": {
+        "operationId": "getMailSettings",
+        "summary": "Read the site's notification sender, desk origin and site notification language",
+        "description": "Requires a site-wide operator. admin_email comes from General settings and receives site notifications (new account, role change, authenticator reset).",
+        "responses": {
+          "200": {"description":"Notification settings","content":{"application/json":{"schema":{"$ref":"#/components/schemas/MailSettings"}}}},
+          "default": {"$ref":"#/components/responses/Problem"}
+        }
+      },
+      "put": {
+        "operationId": "saveMailSettings",
+        "summary": "Replace the site's notification settings",
+        "description": "Requires a site-wide operator. An empty sender turns notifications off. Saving records this server's desk origin, so links in notifications open it.",
+        "parameters": [{"$ref":"#/components/parameters/origin"}],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{
+          "type":"object","additionalProperties":false,"required":["expected_version","notification_sender","locale"],
+          "properties":{"expected_version":{"type":"integer","format":"int64","minimum":0},"notification_sender":{"type":"string","maxLength":254},"locale":{"type":"string","maxLength":35}}
+        }}}},
+        "responses": {
+          "200": {"description":"Saved settings","content":{"application/json":{"schema":{"$ref":"#/components/schemas/MailSettings"}}}},
+          "409": {"description":"Stale version (stale)","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
+          "422": {"description":"notification-sender, locale or expected-version","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
+          "default": {"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/mail/routes": {
+      "get": {
+        "operationId": "getMailRoutes",
+        "summary": "Read the site's mail routes document",
+        "description": "Requires a site-wide operator. Workers without a routes file or SMTP settings deliver through this document and reload it when its version changes. Version 0 means none.",
+        "responses": {
+          "200": {"description":"The routes document","content":{"application/json":{"schema":{"$ref":"#/components/schemas/MailRoutes"}}}},
+          "default": {"$ref":"#/components/responses/Problem"}
+        }
+      },
+      "put": {
+        "operationId": "saveMailRoutes",
+        "summary": "Replace or remove the site's mail routes document",
+        "description": "Requires a site-wide operator. The document has the settings of a worker's routes file (version 1, connections, default, fallback, senders). Credentials are only references to files on each worker host (password_file, token_file, absolute paths); the database never holds a password or token, and no file is read when saving. A null document removes the routes (204).",
+        "parameters": [{"$ref":"#/components/parameters/origin"}],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{
+          "type":"object","additionalProperties":false,"required":["expected_version","document"],
+          "properties":{"expected_version":{"type":"integer","format":"int64","minimum":0},"document":{"type":["object","null"],"description":"A routes document, or null to remove the routes."}}
+        }}}},
+        "responses": {
+          "200": {"description":"Saved routes","content":{"application/json":{"schema":{"$ref":"#/components/schemas/MailRoutes"}}}},
+          "204": {"description":"Routes removed"},
+          "409": {"description":"Stale version (stale)","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
+          "422": {"description":"Invalid settings (routes)","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
+          "default": {"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
     "/mail/health": {
       "get": {
         "operationId": "getMailHealth",
@@ -3264,8 +3361,10 @@
         "responses": {
           "200": {"description":"Notifications and saved template versions (bodies omitted)","content":{"application/json":{"schema":{
             "type":"object","required":["notifications","locales"],"properties":{
-              "notifications":{"type":"array","items":{"type":"object","required":["key","variables","built_in_locales","saved"],"properties":{
+              "notifications":{"type":"array","items":{"type":"object","required":["key","variables","audience","built_in_locales","saved"],"properties":{
                 "key":{"type":"string"},"variables":{"type":"array","items":{"$ref":"#/components/schemas/MailTemplateVariable"}},
+                "audience":{"type":"string","enum":["recovery","pending-address","previous-address","account","site","form"],"description":"Who receives it: the recovery address, a recovery address waiting for confirmation, the replaced recovery address, the account (notification address or recovery address), the administration address, or a form's notification address."},
+                "optional":{"type":"boolean","description":"Accounts can turn it off on their profile."},
                 "built_in_locales":{"type":"array","items":{"type":"string"}},"saved":{"type":"array","items":{"$ref":"#/components/schemas/MailTemplate"}}
               }}},
               "locales":{"type":"array","items":{"type":"string"},"description":"Languages with a built-in or saved text."}
@@ -3648,7 +3747,8 @@
               "network": {"type": "string", "maxLength": 64},
               "action": {"type": "string", "enum": ["allow", "block"]},
               "note": {"type": "string", "maxLength": 200},
-              "confirm_own_network": {"type": "boolean"}
+              "confirm_own_network": {"type": "boolean"},
+              "duration": {"type": "string", "enum": ["", "1h", "24h", "7d"], "description": "Makes a block temporary; the worker removes it after it expires. Allow entries are permanent (422 duration)."}
             }
           }}}
         },
@@ -3670,6 +3770,32 @@
           "204": {"description": "Removed"},
           "404": {"$ref": "#/components/responses/Problem"},
           "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/security/events": {
+      "get": {
+        "operationId": "listSecurityEvents",
+        "summary": "List refused requests with full client addresses",
+        "description": "Requires a site-wide operator grant. Each event is a run of refusals of one kind from one address: ip_blocked (the site's block list; scope is the entry's network), rate_limited (a per-address sign-in or recovery limit) or locked_out (a per-account limit; scope names it). Each serving process coalesces a run for ten minutes and writes it every few seconds. Events are kept for retention_days, then the worker removes them. last_24h sums refused attempts per kind. Pass next as before to continue.",
+        "parameters": [
+          {"name":"kind","in":"query","schema":{"type":"string","enum":["ip_blocked","rate_limited","locked_out"]}},
+          {"name":"address","in":"query","description":"One IP address.","schema":{"type":"string","maxLength":64}},
+          {"name":"before","in":"query","description":"Cursor from next.","schema":{"type":"string"}},
+          {"name":"limit","in":"query","schema":{"type":"integer","minimum":1,"maximum":200,"default":50}}
+        ],
+        "responses": {
+          "200": {"description":"Events, newest first","content":{"application/json":{"schema":{
+            "type":"object","required":["events","retention_days","recording","last_24h"],
+            "properties":{
+              "events":{"type":"array","items":{"$ref":"#/components/schemas/SecurityEvent"}},
+              "next":{"type":"string"},"retention_days":{"type":"integer"},
+              "recording":{"type":"boolean","description":"Whether this server records events."},
+              "last_24h":{"type":"object","additionalProperties":{"type":"integer","minimum":0}}
+            }
+          }}}},
+          "422": {"$ref":"#/components/responses/Problem"},
+          "default": {"$ref":"#/components/responses/Problem"}
         }
       }
     },
@@ -4675,6 +4801,41 @@
           "409":{"description":"The account already has a provider link (urn:pressprout:problem:already-linked).","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
           "429":{"$ref":"#/components/responses/Problem"},
           "default":{"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/session/notifications": {
+      "get": {
+        "operationId": "getAccountNotifications",
+        "summary": "Read the signed-in account's notification address, language and switches",
+        "description": "notifications lists the notifications an account can turn off (sign-in from a new browser, review requests, publications of the account's articles) with their current state; they are on until turned off. Without a notification address they go to the confirmed recovery address. available is false while the site has no notification sender.",
+        "responses": {
+          "200": {"description":"Notification choices","content":{"application/json":{"schema":{"$ref":"#/components/schemas/AccountNotifications"}}}},
+          "default": {"$ref":"#/components/responses/Problem"}
+        }
+      },
+      "put": {
+        "operationId": "saveAccountNotifications",
+        "summary": "Replace the signed-in account's notification choices",
+        "description": "A new notification address takes the current password (403 password-check); clearing it does not. locale is the language of the account's notifications, usually the desk language.",
+        "parameters": [{"$ref":"#/components/parameters/origin"}],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{
+          "type":"object","additionalProperties":false,"required":["expected_version","notifications"],
+          "properties":{
+            "expected_version":{"type":"integer","format":"int64","minimum":0},
+            "email":{"type":"string","maxLength":254,"description":"Empty to use the recovery address."},
+            "locale":{"type":"string","maxLength":35},
+            "notifications":{"type":"array","items":{"type":"object","required":["key","enabled"],"properties":{"key":{"type":"string"},"enabled":{"type":"boolean"}}}},
+            "password":{"type":"string","description":"Required when the address changes."}
+          }
+        }}}},
+        "responses": {
+          "200": {"description":"Saved choices","content":{"application/json":{"schema":{"$ref":"#/components/schemas/AccountNotifications"}}}},
+          "403": {"description":"The password is not correct (password-check)","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
+          "409": {"description":"Stale version (stale)","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
+          "422": {"description":"email, notification, invalid or expected-version","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
+          "429": {"$ref":"#/components/responses/Problem"},
+          "default": {"$ref":"#/components/responses/Problem"}
         }
       }
     },
@@ -6740,7 +6901,8 @@
         }
       },
       "MailDetail": {
-        "allOf":[{"$ref":"#/components/schemas/MailStatus"},{"$ref":"#/components/schemas/MailNotice"},{"type":"object","required":["history","decisions"],"properties":{
+        "allOf":[{"$ref":"#/components/schemas/MailStatus"},{"$ref":"#/components/schemas/MailNotice"},{"type":"object","required":["resendable","history","decisions"],"properties":{
+          "resendable":{"type":"boolean","description":"Failed or unknown, and the retention window still holds the content: resendMail (failed) or reconcileMail with resend (unknown) can queue it again."},
           "history":{"type":"array","maxItems":20,"items":{"type":"object","required":["number","started_at","outcome"],"properties":{
             "number":{"type":"integer","minimum":1},"started_at":{"type":"string","format":"date-time"},"finished_at":{"type":"string","format":"date-time"},
             "outcome":{"type":"string"},"outcome_code":{"type":"string"},"connection_key":{"type":"string","pattern":"^[a-z][a-z0-9_-]{0,31}$"}
@@ -6761,6 +6923,43 @@
         }
       },
       "MailLogItem": {"allOf":[{"$ref":"#/components/schemas/MailStatus"},{"$ref":"#/components/schemas/MailNotice"}]},
+      "MailSettings": {
+        "type":"object","required":["version","notification_sender","desk_origin","locale","admin_email","current_desk_origin"],
+        "properties":{
+          "version":{"type":"integer","format":"int64","minimum":0,"description":"0 before the first save."},
+          "notification_sender":{"type":"string","description":"Mailbox notifications are sent from; empty sends none."},
+          "desk_origin":{"type":"string","description":"Origin notification links open, recorded when saved."},
+          "locale":{"type":"string","description":"Language of notifications to the administration address."},
+          "admin_email":{"type":"string","description":"The administration address from General settings."},
+          "current_desk_origin":{"type":"string","description":"Origin of the desk this server serves."},
+          "updated_at":{"type":"string","format":"date-time"},"updated_by":{"type":"string","format":"uuid"}
+        }
+      },
+      "MailRoutes": {
+        "type":"object","required":["version"],
+        "properties":{
+          "version":{"type":"integer","format":"int64","minimum":0,"description":"The generation workers load; 0 without a document."},
+          "document":{"type":"object","description":"Routes settings: version 1, connections (smtp: address, mode, username, password_file, allow_local_plaintext, from_address, match_return_path, use_fallback; postmark: transport, token_file, message_stream, from_address, use_fallback), default, fallback, senders."},
+          "updated_at":{"type":"string","format":"date-time"},"updated_by":{"type":"string","format":"uuid"}
+        }
+      },
+      "AccountNotifications": {
+        "type":"object","required":["available","version","recovery_address","notifications"],
+        "properties":{
+          "available":{"type":"boolean"},"version":{"type":"integer","format":"int64","minimum":0},
+          "email":{"type":"string"},"locale":{"type":"string"},
+          "recovery_address":{"type":"boolean","description":"The account has a confirmed recovery address."},
+          "notifications":{"type":"array","items":{"type":"object","required":["key","enabled"],"properties":{"key":{"type":"string"},"enabled":{"type":"boolean"}}}}
+        }
+      },
+      "SecurityEvent": {
+        "type":"object","required":["id","kind","address","scope","attempts","first_at","last_at"],
+        "properties":{
+          "id":{"type":"string","format":"uuid"},"kind":{"type":"string","enum":["ip_blocked","rate_limited","locked_out"]},
+          "address":{"type":"string","description":"The full client address."},"scope":{"type":"string"},
+          "attempts":{"type":"integer","minimum":1},"first_at":{"type":"string","format":"date-time"},"last_at":{"type":"string","format":"date-time"}
+        }
+      },
       "MailTemplateVariable": {
         "type":"object","required":["name","sample"],
         "properties":{
@@ -6820,13 +7019,16 @@
             "worker_id":{"type":"string","format":"uuid"},"started_at":{"type":"string","format":"date-time"},"reported_at":{"type":"string","format":"date-time"},
             "transport":{"$ref":"#/components/schemas/MailTransportReport"}
           }}},
-          "test_sender":{"type":"boolean","description":"Whether the desk can send test messages."}
+          "test_sender":{"type":"boolean","description":"Whether the desk can send test messages."},
+          "address_search":{"type":"boolean","description":"Whether this server records recipient digests and searches mail by address."}
         }
       },
       "MailTransportReport": {
         "type":"object","required":["configuration","sender_routes","connections","recovery_key","failure_alerts"],
         "properties":{
-          "configuration":{"type":"string","enum":["routes","smtp","none"]},"default":{"type":"string"},"fallback":{"type":"string"},
+          "configuration":{"type":"string","enum":["routes","site","smtp","none"],"description":"site: the site's routes document (getMailRoutes)."},"default":{"type":"string"},"fallback":{"type":"string"},
+          "generation":{"type":"integer","format":"int64","description":"Version of the site's routes document the worker loaded."},
+          "problem":{"type":"string","description":"Why the worker could not load the current document; it delivers nothing until it can."},
           "sender_routes":{"type":"integer","minimum":0},"recovery_key":{"type":"boolean"},"failure_alerts":{"type":"boolean"},
           "connections":{"type":"array","items":{"type":"object","required":["transport","security","authentication"],"properties":{
             "key":{"type":"string"},"transport":{"type":"string","enum":["smtp","postmark","other"]},"address":{"type":"string","description":"SMTP host and port."},
@@ -8106,6 +8308,7 @@
           "created_at": {"type": "string", "format": "date-time"},
           "created_by": {"type": "string", "format": "uuid"},
           "created_by_name": {"type": "string", "description": "The creator's current username; absent after account erasure."},
+          "expires_at": {"type": "string", "format": "date-time", "description": "When a temporary block ends; absent for permanent entries."},
           "hits": {
             "type": "object", "required": ["count", "last"], "description": "Requests this block entry refused in the serving process.",
             "properties": {"count": {"type": "integer", "minimum": 1}, "last": {"type": "string", "format": "date-time"}}

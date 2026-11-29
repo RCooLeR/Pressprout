@@ -205,9 +205,11 @@ func TestAccountIdentityContract(t *testing.T) {
 		if notified || mailCount("account.authenticator_reset") != 1 {
 			t.Fatalf("reset without a recovery address: notified %v", notified)
 		}
+		// Newest first: the reset, then the command-line enrollment of the
+		// recovery address, audited with a nil actor.
 		entries := audit(AccountAuditQuery{UserID: member})
-		if len(entries) != 1 || entries[0].Action != AuditAuthenticatorReset || entries[0].ActorID != admin || entries[0].Username != "member" ||
-			string(entries[0].Details) == "" {
+		if len(entries) != 2 || entries[0].Action != AuditAuthenticatorReset || entries[0].ActorID != admin || entries[0].Username != "member" ||
+			string(entries[0].Details) == "" || entries[1].Action != AuditRecoveryEmailConfirmed || entries[1].ActorID != uuid.Nil {
 			t.Fatalf("reset audit: %+v", entries)
 		}
 		var details AuthenticatorResetDetails

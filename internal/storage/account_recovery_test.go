@@ -269,7 +269,7 @@ func cleanupPasswordRecoveryFixture(t *testing.T, ctx context.Context, store *St
 	cleanupMailFixture(t, ctx, store, sites...)
 	t.Cleanup(func() {
 		for _, site := range sites {
-			for _, table := range []string{"site_user_recovery", "user_sessions", "site_users", "dependency_generations"} {
+			for _, table := range []string{"site_account_audit", "site_user_recovery", "user_sessions", "site_users", "dependency_generations"} {
 				if _, err := store.db.ExecContext(ctx, store.bind("DELETE FROM "+table+" WHERE site_id=?"), store.id(site)); err != nil {
 					t.Errorf("delete disposable recovery fixture from %s: %v", table, err)
 				}

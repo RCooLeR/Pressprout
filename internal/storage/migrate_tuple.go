@@ -399,6 +399,20 @@ func (d mysqlMigrationDriver) Run(reader io.Reader) error {
 	case "-- require_no_first_grant_history":
 		return d.guardedDDL("site_user_grant_changes WRITE", "site_user_grant_changes WHERE version=1",
 			strings.TrimSpace(strings.TrimPrefix(script, marker)), "retained first grant history requires a verified pre-update backup")
+	case "-- require_no_mail_recipient_digests":
+		return d.guardedDDL("mail_intents WRITE", "mail_intents WHERE recipient_digest IS NOT NULL OR (state='failed' AND message_body<>'')",
+			strings.TrimSpace(strings.TrimPrefix(script, marker)), "retained mail recipient digests and failed messages require a verified pre-update backup")
+	case "-- require_empty_mail_routes":
+		return d.dropEmptyManagedTable("mail_routes", "retained mail routes require a verified pre-update backup")
+	case "-- require_empty_site_mail_settings":
+		return d.dropEmptyManagedTable("site_mail_settings", "retained mail settings require a verified pre-update backup")
+	case "-- require_empty_site_user_devices":
+		return d.dropEmptyManagedTable("site_user_devices", "retained sign-in devices require a verified pre-update backup")
+	case "-- require_empty_security_events":
+		return d.dropEmptyManagedTable("security_events", "retained security events require a verified pre-update backup")
+	case "-- require_no_temporary_ip_rules":
+		return d.guardedDDL("security_ip_rules WRITE", "security_ip_rules WHERE expires_at IS NOT NULL",
+			strings.TrimSpace(strings.TrimPrefix(script, marker)), "temporary IP blocks would become permanent: remove them or let them expire first")
 	}
 	if strings.TrimSpace(marker) == "-- require_no_publication_windows" {
 		var used bool
