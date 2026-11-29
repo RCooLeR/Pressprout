@@ -357,6 +357,8 @@ func (d mysqlMigrationDriver) Run(reader io.Reader) error {
 		return d.dropEmptyManagedTable("sign_in_policies", "retained sign-in limits require a verified pre-update backup")
 	case "-- require_empty_content_purges":
 		return d.dropEmptyManagedTable("content_purges", "retained purge records require a verified pre-update backup")
+	case "-- require_empty_site_seo_noindex_types":
+		return d.dropEmptyManagedTable("site_seo_noindex_types", "content types kept out of search require a verified pre-update backup")
 	case "-- require_empty_analytics_settings":
 		return d.dropEmptyManagedTable("analytics_settings", "retained analytics settings require a verified pre-update backup")
 	case "-- require_empty_analytics_days":
@@ -385,6 +387,9 @@ func (d mysqlMigrationDriver) Run(reader io.Reader) error {
 		// values. Hold the role table through the preflight and the ALTER.
 		return d.guardedDDL("site_roles WRITE", "site_roles WHERE capabilities>=64",
 			strings.TrimSpace(strings.TrimPrefix(script, marker)), "configured submission-review grants require a verified pre-update backup")
+	case "-- require_no_theme_design_roles":
+		return d.guardedDDL("site_roles WRITE", "site_roles WHERE capabilities>=128",
+			strings.TrimSpace(strings.TrimPrefix(script, marker)), "configured theme design grants require a verified pre-update backup")
 	case "-- require_no_flexible_previews":
 		return d.guardedDDL("preview_grants WRITE", "preview_grants WHERE flexible_row_id IS NOT NULL",
 			strings.TrimSpace(strings.TrimPrefix(script, marker)), "revoke flexible row preview grants before downgrading")

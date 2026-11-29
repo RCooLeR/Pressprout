@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="{{.Locale}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {{if .Head}}
+    {{.Head}}
+  {{else}}
+    <title>{{.Content.Title}}</title>
+    {{if .CanonicalURL}}<link rel="canonical" href="{{.CanonicalURL}}">{{end}}
+  {{end}}
+  <link rel="stylesheet" href="{{asset "tokens"}}">
+  <link rel="stylesheet" href="{{asset "reading-css"}}">
+</head>
+<body>
+  {{with .Navigation}}<nav class="site-navigation" aria-label="Site">
+    <ul>{{range .}}<li{{with .Class}} class="{{.}}"{{end}}>{{if .Group}}<span>{{.Label}}</span>{{else}}<a href="{{.URL}}"{{if .NewTab}} target="_blank"{{end}}{{with .LinkRel}} rel="{{.}}"{{end}}>{{.Label}}</a>{{end}}</li>{{end}}</ul>
+  </nav>{{end}}
+  <main>
+    {{renderBreadcrumbs .Breadcrumbs .Locale}}
+    <article>
+      <h1>{{.Content.Title}}</h1>
+      {{if not .Content.PublishedAt.IsZero}}
+        <p class="published"><time datetime="{{.Content.PublishedAt.Format "2006-01-02T15:04:05Z07:00"}}">{{.Dates.Date .Content.PublishedAt}}</time></p>
+      {{end}}
+      {{if .Content.FeaturedImageURL}}
+        <img class="cover" src="{{.Content.FeaturedImageURL}}" alt=""{{if and .Content.FeaturedImageWidth .Content.FeaturedImageHeight}} width="{{.Content.FeaturedImageWidth}}" height="{{.Content.FeaturedImageHeight}}"{{end}}>
+      {{end}}
+      {{renderBlocks .Content.Blocks}}
+    </article>
+  </main>
+</body>
+</html>

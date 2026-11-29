@@ -4,6 +4,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -99,5 +100,40 @@ func TestStarterReleaseRendersArticles(t *testing.T) {
 	}
 	if strings.Contains(out.String(), `class="cover"`) || strings.Contains(out.String(), `class="breadcrumbs"`) {
 		t.Fatalf("preview included absent article data: %s", &out)
+	}
+}
+
+func TestBundledStarterDeclaresTokens(t *testing.T) {
+	repo := newTestRepository(t)
+	release, err := repo.InstallStarter()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if release.Version != "1.2.0" || release.Name != "Pressprout Starter" || len(release.Tokens) != 14 ||
+		release.Tokens["title-align"].Type != TokenChoice || release.Assets[TokensAsset] != TokensFile {
+		t.Fatalf("bundled starter: %+v", release)
+	}
+	renderer, err := repo.Load(release.Reference)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out strings.Builder
+	published := time.Date(2026, time.May, 1, 9, 0, 0, 0, time.UTC)
+	if err := renderer.Render(&out, rendering.Page{Locale: "en", Title: "Notes", PublishedAt: published,
+		Navigation: []content.NavigationLink{{Label: "Home", URL: "/en", Class: "home"}}}); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{assetURL(release.Reference, TokensAsset), `<li class="home"><a href="/en">Home</a></li>`,
+		`<time datetime="2026-05-01T09:00:00Z">`} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("starter page omitted %q: %s", want, &out)
+		}
+	}
+	custom, err := repo.InstallCustom(uuid.New(), release.Reference, map[string]string{"accent": "#004488", "title-align": "center"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if custom.Tokens["accent"].Value != "#004488" || custom.Tokens["link"].Value != release.Tokens["link"].Value {
+		t.Fatalf("customized starter tokens: %+v", custom.Tokens)
 	}
 }

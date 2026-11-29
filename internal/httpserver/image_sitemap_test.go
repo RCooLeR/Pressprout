@@ -54,7 +54,7 @@ func TestPublicImageSitemapDiscovery(t *testing.T) {
 	}
 	handler := newTestPublic(t, one, two, reader)
 	robots := publicRequest(handler, http.MethodGet, "/robots.txt", nil)
-	wantRobots := "User-agent: *\nDisallow:\nSitemap: " + origin + "/sitemap.xml\nSitemap: " + origin + indexPath + "\n"
+	wantRobots := "User-agent: *\nDisallow:\n\nSitemap: " + origin + "/sitemap.xml\nSitemap: " + origin + indexPath + "\n"
 	if robots.Code != 200 || robots.Body.String() != wantRobots {
 		t.Fatalf("bad robots response: HTTP %d %q", robots.Code, robots.Body.String())
 	}

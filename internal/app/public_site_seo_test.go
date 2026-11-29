@@ -147,4 +147,42 @@ func TestPublicSiteSEOContract(t *testing.T) {
 	if _, water = get("/en/guides/water", http.StatusOK); strings.Contains(water, "og:image") || !strings.Contains(water, `name="twitter:card" content="summary"`) {
 		t.Fatal("the page kept the removed social image")
 	}
+
+	// Per-type robots and schema, title placeholders, verification tags and
+	// the site's robots.txt rules.
+	typed := cleared
+	typed.TitlePattern, typed.TitleSeparator = "{title} {sep} {site}", "|"
+	typed.Types = map[string]content.TypeSEO{
+		"guide": {Description: "Guide default", SchemaType: content.SchemaBlogPosting},
+		"note":  {Robots: content.TypeRobots{NoIndex: true, NoArchive: true}},
+	}
+	typed.Verification = map[string]string{"google": "google-code_1", "bing": "BING0123"}
+	typed.RobotsTxt = "User-agent: *\nDisallow: /drafts/"
+	_, err = store.SetSiteSEOSettings(ctx, site, saved.Version+1, typed)
+	check(err)
+	header, stone = get("/en/notes/stone", http.StatusOK)
+	if header.Get("X-Robots-Tag") != "noindex, follow, noarchive" || !strings.Contains(stone, `<meta name="robots" content="noindex, follow, noarchive">`) {
+		t.Errorf("a noindex type lacks its directives: %q %s", header.Get("X-Robots-Tag"), stone)
+	}
+	header, water = get("/en/guides/water", http.StatusOK)
+	for _, want := range []string{`<title>Water</title>`, `"@type":"BlogPosting"`,
+		`<meta name="google-site-verification" content="google-code_1">`, `<meta name="msvalidate.01" content="BING0123">`} {
+		if !strings.Contains(water, want) {
+			t.Errorf("guide head lacks %s: %s", want, water)
+		}
+	}
+	if header.Get("X-Robots-Tag") != "" {
+		t.Errorf("an indexable type sent X-Robots-Tag %q", header.Get("X-Robots-Tag"))
+	}
+	if _, archive := get("/_pressprout/en/archive", http.StatusOK); !strings.Contains(archive, `<meta name="google-site-verification" content="google-code_1">`) {
+		t.Errorf("the archive head lacks the verification tags: %s", archive)
+	}
+	_, robots := get("/robots.txt", http.StatusOK)
+	if !strings.HasPrefix(robots, "User-agent: *\nDisallow: /drafts/\n\nSitemap: "+public+"/sitemap.xml\n") {
+		t.Errorf("robots.txt does not start with the site's rules and the sitemap: %q", robots)
+	}
+	_, shard := get("/sitemap.xml", http.StatusOK)
+	if strings.Contains(shard, "/en/notes/stone") {
+		t.Errorf("the sitemap lists a noindex type: %s", shard)
+	}
 }

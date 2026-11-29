@@ -1,0 +1,30 @@
+{
+  "id": "pressprout.starter",
+  "version": "1.2.0",
+  "theme_api": "^1.0.0",
+  "name": "Pressprout Starter",
+  "author": "Pressprout",
+  "description": "A calm single-column reading theme.\nCustomize its colours, reading width and fonts under Appearance, Customize.",
+  "entrypoints": ["single"],
+  "navigation": {"single.html": "primary"},
+  "navigation_locations": {"primary": "Main menu"},
+  "assets": {
+    "reading-css": "assets/reading.css"
+  },
+  "tokens": {
+    "surface": {"type": "color", "label": "Background", "value": "#fbfaf4"},
+    "text": {"type": "color", "label": "Text", "value": "#283027"},
+    "accent": {"type": "color", "label": "Accent", "value": "#556744"},
+    "link": {"type": "color", "label": "Links", "value": "#275738"},
+    "muted": {"type": "color", "label": "Secondary text", "value": "#4d5748"},
+    "surface-dark": {"type": "color", "label": "Background in dark mode", "value": "#293225"},
+    "text-dark": {"type": "color", "label": "Text in dark mode", "value": "#f1f3e8"},
+    "accent-dark": {"type": "color", "label": "Accent in dark mode", "value": "#afc49a"},
+    "link-dark": {"type": "color", "label": "Links in dark mode", "value": "#b4dcb5"},
+    "muted-dark": {"type": "color", "label": "Secondary text in dark mode", "value": "#c9d2bf"},
+    "measure": {"type": "length", "label": "Reading width", "value": "42rem"},
+    "body-font": {"type": "font", "label": "Body font", "value": "Georgia, serif"},
+    "heading-font": {"type": "font", "label": "Heading font", "value": "Georgia, serif"},
+    "title-align": {"type": "choice", "label": "Title alignment", "value": "start", "options": ["start", "center"]}
+  }
+}

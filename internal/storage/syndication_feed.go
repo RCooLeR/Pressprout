@@ -70,7 +70,9 @@ func (s *Store) WalkPublicFeedWithProfile(ctx context.Context, site, host uuid.U
 			return err
 		}
 	}
-	items, err := s.listPublished(ctx, ArchiveQuery{SiteID: site, HostID: host, Locale: locale, Limit: limit, omitExcerpt: mode == FeedContentLinks}, uuid.Nil, tx, nil)
+	// Like sitemaps, feeds leave out the types kept out of search.
+	items, err := s.listPublished(ctx, ArchiveQuery{SiteID: site, HostID: host, Locale: locale, Limit: limit,
+		omitExcerpt: mode == FeedContentLinks, omitNoIndexTypes: true}, uuid.Nil, tx, nil)
 	if err != nil {
 		return err
 	}

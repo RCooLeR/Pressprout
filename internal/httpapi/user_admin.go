@@ -367,7 +367,7 @@ func (a *API) createSiteUser(w http.ResponseWriter, r *http.Request, p access.Pr
 
 // The capabilities a grant can carry, in the order the desk lists them.
 var grantCapabilities = []access.Capability{access.ReadDraft, access.Preview, access.Edit, access.Publish,
-	access.ModerateDiscussion, access.ReviewForms, access.ManageThemes, access.Operate}
+	access.ModerateDiscussion, access.ReviewForms, access.DesignThemes, access.ManageThemes, access.Operate}
 
 type builtInRoleResponse struct {
 	ID           string   `json:"id"`

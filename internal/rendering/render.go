@@ -10,6 +10,7 @@ import (
 	"io"
 	"iter"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	article "pressprout/internal/content"
@@ -76,8 +77,11 @@ type Page struct {
 	Body                                    json.RawMessage
 	Fields                                  article.ThemeFields
 	ModuleFields                            map[string]int64
-	Navigation                              []article.NavigationLink
-	Breadcrumbs                             []seo.Breadcrumb
+	// PublishedAt is the first publication time of the article's edition;
+	// it is zero in a preview of an edition that was never published.
+	PublishedAt time.Time
+	Navigation  []article.NavigationLink
+	Breadcrumbs []seo.Breadcrumb
 	// Dates formats public dates with the site's General settings.
 	Dates article.SiteDates
 }
@@ -110,6 +114,7 @@ type content struct {
 	Title                                   string
 	TypeKey                                 string
 	Excerpt                                 string
+	PublishedAt                             time.Time
 	Revision                                int64
 	Blocks                                  []block
 	Fields                                  article.ThemeFields
@@ -197,6 +202,7 @@ func (r *Renderer) Render(w io.Writer, page Page) error {
 			LanguagePickerURL:  page.LanguagePickerURL,
 			FeaturedImageWidth: page.FeaturedImageWidth, FeaturedImageHeight: page.FeaturedImageHeight,
 			Title:        page.Title,
+			PublishedAt:  page.PublishedAt.UTC(),
 			Excerpt:      article.ReadExcerpt(page.Body),
 			TypeKey:      page.TypeKey,
 			Revision:     page.Revision,

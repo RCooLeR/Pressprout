@@ -205,7 +205,7 @@ func (s *Service) servePage(ctx context.Context, w http.ResponseWriter, r *http.
 		renderBody = nil
 	}
 	if err := renderer.Render(&body, rendering.Page{
-		ContentID: page.ContentID, LayoutKey: page.LayoutKey, Dates: dates,
+		ContentID: page.ContentID, LayoutKey: page.LayoutKey, Dates: dates, PublishedAt: page.PublishedAt,
 		Title: page.Title, Locale: page.Locale, TypeKey: page.TypeKey, Revision: page.Revision, Body: renderBody, PreparedBlocks: blocks, Fields: page.Fields, ModuleFields: page.ModuleFields, Head: head,
 		Navigation: navigation, FeaturedImageURL: featuredURL, InlineImages: images,
 		FeaturedImageWidth: width, FeaturedImageHeight: height,

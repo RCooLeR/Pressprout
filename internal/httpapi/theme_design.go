@@ -15,13 +15,13 @@ type visualDesignResponse struct {
 }
 
 func (a *API) listVisualMenus(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if a.canManageThemes(w, p) {
+	if a.canDesignThemes(w, p) {
 		a.navigationMenuPage(w, r)
 	}
 }
 
 func (a *API) readVisualDesign(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !a.canManageThemes(w, p) {
+	if !a.canDesignThemes(w, p) {
 		return
 	}
 	var ref *themes.Reference
@@ -60,7 +60,7 @@ func (a *API) readVisualDesign(w http.ResponseWriter, r *http.Request, p access.
 }
 
 func (a *API) saveVisualDesign(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !a.canManageThemes(w, p) {
+	if !a.canDesignThemes(w, p) {
 		return
 	}
 	var input struct {
