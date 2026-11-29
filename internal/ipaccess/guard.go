@@ -22,7 +22,11 @@ type Rule struct {
 	ID     uuid.UUID
 	Prefix netip.Prefix
 	Allow  bool
+	// Expires ends a temporary entry; zero for a permanent one.
+	Expires time.Time
 }
+
+func (r Rule) live(now time.Time) bool { return r.Expires.IsZero() || now.Before(r.Expires) }
 
 // Hit is the tally of requests one block entry refused in this process since
 // it started. Nothing about the refused requests themselves is kept.
@@ -49,7 +53,13 @@ type Guard struct {
 	mu         sync.Mutex
 	refreshing bool
 	hits       map[uuid.UUID]*Hit
+	onBlock    func(addr netip.Addr, rule Rule)
 }
+
+// OnBlock sets a function told about every request a block entry refuses,
+// with the client's address and the entry. Call it before serving; it runs on
+// the request's goroutine and must not block.
+func (g *Guard) OnBlock(observe func(addr netip.Addr, rule Rule)) { g.onBlock = observe }
 
 // RefreshInterval is how long a process keeps a snapshot before it reloads
 // the lists in the background. Changes saved by another process take effect
@@ -126,11 +136,11 @@ func (g *Guard) refreshInBackground() {
 	}()
 }
 
-func covers(rules []Rule, addr netip.Addr) (Rule, bool) {
+func covers(rules []Rule, addr netip.Addr, now time.Time) (Rule, bool) {
 	var best Rule
 	found := false
 	for _, rule := range rules {
-		if rule.Prefix.Contains(addr) && (!found || rule.Prefix.Bits() > best.Prefix.Bits()) {
+		if rule.live(now) && rule.Prefix.Contains(addr) && (!found || rule.Prefix.Bits() > best.Prefix.Bits()) {
 			best, found = rule, true
 		}
 	}
@@ -142,26 +152,32 @@ func (g *Guard) Allowed(addr netip.Addr) bool {
 	if !addr.IsValid() {
 		return false
 	}
-	_, ok := covers(g.lists().allow, addr.Unmap())
+	_, ok := covers(g.lists().allow, addr.Unmap(), g.now())
 	return ok
 }
 
 // Blocked reports the most specific block entry that refuses addr. An address
-// that an allow entry covers is never blocked.
+// that an allow entry covers is never blocked; an expired temporary block no
+// longer applies, even before the next reload drops it.
 func (g *Guard) Blocked(addr netip.Addr) (uuid.UUID, bool) {
+	rule, ok := g.blockedBy(addr)
+	return rule.ID, ok
+}
+
+func (g *Guard) blockedBy(addr netip.Addr) (Rule, bool) {
 	if !addr.IsValid() {
-		return uuid.Nil, false
+		return Rule{}, false
 	}
 	addr = addr.Unmap()
 	lists := g.lists()
 	if len(lists.block) == 0 {
-		return uuid.Nil, false
+		return Rule{}, false
 	}
-	if _, ok := covers(lists.allow, addr); ok {
-		return uuid.Nil, false
+	now := g.now()
+	if _, ok := covers(lists.allow, addr, now); ok {
+		return Rule{}, false
 	}
-	rule, ok := covers(lists.block, addr)
-	return rule.ID, ok
+	return covers(lists.block, addr, now)
 }
 
 func (g *Guard) record(id uuid.UUID) {
@@ -197,12 +213,16 @@ func (g *Guard) Middleware(next http.Handler, client func(*http.Request) netip.A
 		return next
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		id, blocked := g.Blocked(client(r))
+		addr := client(r)
+		rule, blocked := g.blockedBy(addr)
 		if !blocked {
 			next.ServeHTTP(w, r)
 			return
 		}
-		g.record(id)
+		g.record(rule.ID)
+		if g.onBlock != nil {
+			g.onBlock(addr.Unmap(), rule)
+		}
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		if problem {

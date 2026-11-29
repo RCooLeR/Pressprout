@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"strconv"
 	"time"
 
 	"github.com/google/uuid"
@@ -61,7 +62,9 @@ func (s *Store) EnableUserTOTP(ctx context.Context, siteID, userID uuid.UUID, ve
 	})
 }
 
-// DisableUserTOTP removes a factor for an authorized caller.
+// DisableUserTOTP removes a factor for a trusted local operator command
+// (pressprout user authenticator-reset). The change is audited with a nil
+// actor and reported to the site's administration address.
 func (s *Store) DisableUserTOTP(ctx context.Context, siteID, userID uuid.UUID, version int64) error {
 	return s.runWrite(ctx, func(tx *sql.Tx) error {
 		if err := s.lockUserTOTPVersion(ctx, tx, siteID, userID, version); err != nil {
@@ -72,7 +75,13 @@ func (s *Store) DisableUserTOTP(ctx context.Context, siteID, userID uuid.UUID, v
 		if err := requireTOTPWrite(result, err); err != nil {
 			return err
 		}
-		return s.revokeAfterFactorChange(ctx, tx, siteID, userID)
+		if err = s.revokeAfterFactorChange(ctx, tx, siteID, userID); err != nil {
+			return err
+		}
+		if err = s.writeAccountAudit(ctx, tx, siteID, uuid.Nil, AuditAuthenticatorReset, userID, "", AuthenticatorResetDetails{}); err != nil {
+			return err
+		}
+		return s.notifyAuthenticatorResetTx(ctx, tx, siteID, uuid.Nil, userID, strconv.FormatInt(version, 10))
 	})
 }
 

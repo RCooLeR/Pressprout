@@ -19,8 +19,10 @@ func (s *Store) clearAccountPasswordReset(ctx context.Context, tx *sql.Tx, siteI
 	return err
 }
 
-// SetRecoveryEmail enrolls an operator-verified mailbox. Removing or replacing
-// the address invalidates any outstanding token in the same transaction.
+// SetRecoveryEmail enrolls an operator-verified mailbox for a trusted local
+// operator command (pressprout user recovery-email). Removing or replacing the
+// address invalidates any outstanding token in the same transaction; the
+// change is audited with a nil actor and the previous address is told.
 func (s *Store) SetRecoveryEmail(ctx context.Context, siteID uuid.UUID, username, email string) error {
 	if siteID == uuid.Nil || username == "" || len(username) > 64 || (email != "" && !ValidMailAddress(email)) {
 		return ErrInvalid
@@ -34,6 +36,7 @@ func (s *Store) SetRecoveryEmail(ctx context.Context, siteID uuid.UUID, username
 		var current string
 		err = tx.QueryRowContext(ctx, s.bind(`SELECT email FROM site_user_recovery
 			WHERE site_id=? AND user_id=? FOR UPDATE`), site, user).Scan(&current)
+		action := AuditRecoveryEmailConfirmed
 		switch {
 		case errors.Is(err, sql.ErrNoRows):
 			if email == "" {
@@ -43,12 +46,19 @@ func (s *Store) SetRecoveryEmail(ctx context.Context, siteID uuid.UUID, username
 		case err != nil || current == email:
 			return err
 		case email == "":
+			action = AuditRecoveryEmailRemoved
 			_, err = tx.ExecContext(ctx, s.bind(`DELETE FROM site_user_recovery WHERE site_id=? AND user_id=?`), site, user)
 		default:
 			_, err = tx.ExecContext(ctx, s.bind(`UPDATE site_user_recovery SET email=?,`+clearPasswordReset+
 				` WHERE site_id=? AND user_id=?`), email, site, user)
 		}
-		return err
+		if err != nil {
+			return err
+		}
+		if err = s.notifyRecoveryEmailChangedTx(ctx, tx, siteID, userID, current, email); err != nil {
+			return err
+		}
+		return s.writeAccountAudit(ctx, tx, siteID, uuid.Nil, action, userID, "", nil)
 	})
 }
 

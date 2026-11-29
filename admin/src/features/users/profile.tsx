@@ -6,6 +6,7 @@ import {useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import {ProfileAuthenticator} from "./profile-authenticator";
 import {ProfileLinkedSignIn} from "./profile-linked-sign-in";
+import {ProfileNotifications} from "./profile-notifications";
 import type {LinkOutcome} from "./profile-linked-sign-in";
 import {ProfilePassword} from "./profile-password";
 import {ProfileRecoveryEmail} from "./profile-recovery-email";
@@ -13,8 +14,8 @@ import {ProfileSessions} from "./profile-sessions";
 import {useRoleLabel} from "./use-roles";
 import {usersMessages} from "./users-messages";
 
-type Section = "password" | "authenticator" | "linked" | "sessions" | "recovery";
-const sections = ["password", "authenticator", "linked", "sessions", "recovery"] as const;
+type Section = "password" | "authenticator" | "linked" | "sessions" | "recovery" | "notifications";
+const sections = ["password", "authenticator", "linked", "sessions", "recovery", "notifications"] as const;
 const noCustomRoles: never[] = [];
 
 // Profile: the signed-in account's own settings, for every role. Each part saves on its own; a
@@ -67,5 +68,6 @@ export function Profile({session, linkOutcome, onDirty, onBusy, close}: {
     <ProfileSessions onBusy={busyFor.sessions} onNotice={setNotice} close={close}/>
     <ProfileLinkedSignIn outcome={linkOutcome} onDirty={dirtyFor.linked} onBusy={busyFor.linked} close={close}/>
     <ProfileRecoveryEmail onDirty={dirtyFor.recovery} onBusy={busyFor.recovery} close={close}/>
+    <ProfileNotifications onDirty={dirtyFor.notifications} onBusy={busyFor.notifications} close={close}/>
   </main>;
 }

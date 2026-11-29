@@ -142,6 +142,7 @@ func (a *API) startFederation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if wait > 0 {
+		a.recordLimit(bucket.Scope, httpserver.ClientIP(r))
 		w.Header().Set("Retry-After", strconv.Itoa(int(wait.Round(time.Second)/time.Second)+1))
 		problem(w, http.StatusTooManyRequests, "rate-limit", "Too many sign-in attempts. Try again later.")
 		return
@@ -286,7 +287,8 @@ func (a *API) finishFederation(w http.ResponseWriter, r *http.Request) {
 		a.finishFederationLink(w, r, *attempt.Link, attempt.Previous, identity)
 		return
 	}
-	session, err := a.identity.SignInWithFederatedAssurance(r.Context(), a.siteID, identity.Issuer, identity.Subject, identity.MFAConfirmed)
+	ctx, device := a.signInDevice(r)
+	session, err := a.identity.SignInWithFederatedAssurance(ctx, a.siteID, identity.Issuer, identity.Subject, identity.MFAConfirmed)
 	if err != nil {
 		denied()
 		return
@@ -299,5 +301,8 @@ func (a *API) finishFederation(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	a.setSession(w, session.Token, session.ExpiresAt, 0)
+	if device != nil {
+		http.SetCookie(w, device)
+	}
 	http.Redirect(w, r, "/admin/", http.StatusSeeOther)
 }

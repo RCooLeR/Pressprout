@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"pressprout/internal/httpapi"
 	"pressprout/internal/httpserver"
 	"pressprout/internal/ipaccess"
 	"pressprout/internal/storage"
@@ -22,10 +23,34 @@ func siteIPAccess(store *storage.Store, siteID uuid.UUID) *ipaccess.Guard {
 		}
 		result := make([]ipaccess.Rule, 0, len(rules))
 		for _, rule := range rules {
-			result = append(result, ipaccess.Rule{ID: rule.ID, Prefix: rule.Network, Allow: rule.Action == "allow"})
+			entry := ipaccess.Rule{ID: rule.ID, Prefix: rule.Network, Allow: rule.Action == "allow"}
+			if rule.ExpiresAt != nil {
+				entry.Expires = *rule.ExpiresAt
+			}
+			result = append(result, entry)
 		}
 		return result, nil
 	})
+}
+
+// securityEventRecorder persists the refusals of the site's block list and of
+// its sign-in and recovery limits, coalesced per address, with full addresses.
+// The worker forgets them after storage.SecurityEventRetention.
+func securityEventRecorder(store *storage.Store, siteID uuid.UUID, guard *ipaccess.Guard) *ipaccess.Recorder {
+	recorder := ipaccess.NewRecorder(func(ctx context.Context, events []ipaccess.Event) error {
+		batch := make([]storage.SecurityEvent, 0, len(events))
+		for _, e := range events {
+			batch = append(batch, storage.SecurityEvent{ID: e.ID, Kind: e.Kind, Address: e.Address.String(), Scope: e.Scope,
+				Attempts: e.Attempts, FirstAt: e.First, LastAt: e.Last})
+		}
+		return store.RecordSecurityEvents(ctx, siteID, batch)
+	})
+	if guard != nil {
+		guard.OnBlock(func(addr netip.Addr, rule ipaccess.Rule) {
+			recorder.Record(storage.SecurityEventBlocked, addr, rule.Prefix.String())
+		})
+	}
+	return recorder
 }
 
 // clientAddress resolves the client behind the configured trusted proxies,
@@ -72,4 +97,13 @@ func protectAuthenticationAddresses(g *ipaccess.Guard, next http.Handler, client
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+// securityEventSink hands the recorder to the API, or no sink at all: a nil
+// recorder must not become a non-nil interface.
+func (c siteConfig) securityEventSink() httpapi.SecurityEventSink {
+	if c.securityEvents == nil {
+		return nil
+	}
+	return c.securityEvents
 }

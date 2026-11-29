@@ -24,7 +24,13 @@ type IPRule struct {
 	CreatedBy uuid.UUID
 	// CreatorName is the creator's current username, empty after erasure.
 	CreatorName string
+	// ExpiresAt ends a temporary block; nil for a permanent entry.
+	ExpiresAt *time.Time
 }
+
+// TemporaryBlockDurations are the lengths an operator can choose for a
+// temporary block. Allow entries are always permanent.
+var TemporaryBlockDurations = map[string]time.Duration{"1h": time.Hour, "24h": 24 * time.Hour, "7d": 7 * 24 * time.Hour}
 
 // MaxIPRulesPerList bounds the work of matching one request against a list.
 const MaxIPRulesPerList = 256
@@ -76,9 +82,11 @@ func (s *Store) IPRules(ctx context.Context, siteID uuid.UUID) ([]IPRule, error)
 	if siteID == uuid.Nil {
 		return nil, ErrInvalid
 	}
-	rows, err := s.db.QueryContext(ctx, s.bind(`SELECT r.rule_id,r.network,r.action,r.note,r.created_at,r.created_by,u.username
+	// An expired temporary block no longer applies, even before the worker removes it.
+	rows, err := s.db.QueryContext(ctx, s.bind(`SELECT r.rule_id,r.network,r.action,r.note,r.created_at,r.created_by,u.username,r.expires_at
 		FROM security_ip_rules r LEFT JOIN site_users u ON u.site_id=r.site_id AND u.user_id=r.created_by AND u.erased_at IS NULL
-		WHERE r.site_id=? ORDER BY r.action,r.network LIMIT ?`), s.id(siteID), 2*MaxIPRulesPerList+2)
+		WHERE r.site_id=? AND (r.expires_at IS NULL OR r.expires_at>?) ORDER BY r.action,r.network LIMIT ?`),
+		s.id(siteID), s.now().UTC(), 2*MaxIPRulesPerList+2)
 	if err != nil {
 		return nil, err
 	}
@@ -89,8 +97,13 @@ func (s *Store) IPRules(ctx context.Context, siteID uuid.UUID) ([]IPRule, error)
 		var network string
 		var creator uuid.NullUUID
 		var name sql.NullString
-		if err := rows.Scan(&rule.ID, &network, &rule.Action, &rule.Note, &rule.CreatedAt, &creator, &name); err != nil {
+		var expires sql.NullTime
+		if err := rows.Scan(&rule.ID, &network, &rule.Action, &rule.Note, &rule.CreatedAt, &creator, &name, &expires); err != nil {
 			return nil, err
+		}
+		if expires.Valid {
+			at := expires.Time.UTC()
+			rule.ExpiresAt = &at
 		}
 		prefix, err := netip.ParsePrefix(network)
 		if err != nil {
@@ -103,13 +116,23 @@ func (s *Store) IPRules(ctx context.Context, siteID uuid.UUID) ([]IPRule, error)
 }
 
 // AddIPRule adds a network to the allow or block list. A network can be in one
-// list only; adding it again is a conflict.
-func (s *Store) AddIPRule(ctx context.Context, siteID, actorID uuid.UUID, network netip.Prefix, action, note string) (IPRule, error) {
-	if siteID == uuid.Nil || actorID == uuid.Nil || !validIPRule(network, action, note) {
+// list only; adding it again is a conflict, unless the entry already there is
+// a temporary block that expired. A nonzero duration (one of
+// TemporaryBlockDurations) makes a block temporary.
+func (s *Store) AddIPRule(ctx context.Context, siteID, actorID uuid.UUID, network netip.Prefix, action, note string, duration time.Duration) (IPRule, error) {
+	if siteID == uuid.Nil || actorID == uuid.Nil || !validIPRule(network, action, note) || duration < 0 || (duration > 0 && action != "block") {
 		return IPRule{}, ErrInvalid
 	}
 	rule := IPRule{ID: uuid.New(), Network: network, Action: action, Note: note, CreatedAt: s.now().UTC().Truncate(time.Microsecond), CreatedBy: actorID}
+	if duration > 0 {
+		expires := rule.CreatedAt.Add(duration)
+		rule.ExpiresAt = &expires
+	}
 	err := s.runWrite(ctx, func(tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, s.bind(`DELETE FROM security_ip_rules WHERE site_id=? AND network=? AND expires_at<=?`),
+			s.id(siteID), network.String(), rule.CreatedAt); err != nil {
+			return err
+		}
 		var count int
 		if err := tx.QueryRowContext(ctx, s.bind(`SELECT COUNT(*) FROM security_ip_rules WHERE site_id=? AND action=?`),
 			s.id(siteID), action).Scan(&count); err != nil {
@@ -118,8 +141,12 @@ func (s *Store) AddIPRule(ctx context.Context, siteID, actorID uuid.UUID, networ
 		if count >= MaxIPRulesPerList {
 			return ErrIPRuleLimit
 		}
-		_, err := tx.ExecContext(ctx, s.bind(`INSERT INTO security_ip_rules(site_id,rule_id,network,action,note,created_at,created_by)
-			VALUES (?,?,?,?,?,?,?)`), s.id(siteID), s.id(rule.ID), network.String(), action, note, rule.CreatedAt, s.id(actorID))
+		var expires any
+		if rule.ExpiresAt != nil {
+			expires = *rule.ExpiresAt
+		}
+		_, err := tx.ExecContext(ctx, s.bind(`INSERT INTO security_ip_rules(site_id,rule_id,network,action,note,created_at,created_by,expires_at)
+			VALUES (?,?,?,?,?,?,?,?)`), s.id(siteID), s.id(rule.ID), network.String(), action, note, rule.CreatedAt, s.id(actorID), expires)
 		if uniqueViolation(err) {
 			return ErrConflict
 		}

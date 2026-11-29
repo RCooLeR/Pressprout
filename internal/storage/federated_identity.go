@@ -61,7 +61,11 @@ func (s *Store) LinkFederatedIdentity(ctx context.Context, siteID, userID uuid.U
 		if uniqueViolation(err) {
 			return ErrConflict
 		}
-		return err
+		if err != nil {
+			return err
+		}
+		// The trusted local operator command (pressprout federation link): a nil actor.
+		return s.writeAccountAudit(ctx, tx, siteID, uuid.Nil, AuditFederationLinked, userID, "", nil)
 	})
 }
 
@@ -107,8 +111,11 @@ func (s *Store) UnlinkFederatedIdentity(ctx context.Context, siteID, userID uuid
 		if err = s.clearAccountPasswordReset(ctx, tx, siteID, userID); err != nil {
 			return err
 		}
-		_, err = tx.ExecContext(ctx, s.bind(`DELETE FROM user_sessions WHERE site_id=? AND user_id=?`), site, user)
-		return err
+		if _, err = tx.ExecContext(ctx, s.bind(`DELETE FROM user_sessions WHERE site_id=? AND user_id=?`), site, user); err != nil {
+			return err
+		}
+		// The trusted local operator command (pressprout federation unlink): a nil actor.
+		return s.writeAccountAudit(ctx, tx, siteID, uuid.Nil, AuditFederationUnlinked, userID, "", nil)
 	})
 }
 

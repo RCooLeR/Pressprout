@@ -444,6 +444,11 @@ func (s *Store) executeSchedule(ctx context.Context, tx *sql.Tx, p *PublicationS
 	}
 	switch {
 	case err == nil:
+		// The owner learns that the scheduled edition went live, even when
+		// the owner scheduled it.
+		if err = s.notifyPublishedTx(ctx, tx, result, change.ActorID, true); err != nil {
+			return err
+		}
 		if p.EndAt != nil {
 			// Arm the exact newly published edition only in the transaction
 			// that made it live. Retried or failed launches cannot arm an end.

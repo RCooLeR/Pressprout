@@ -247,9 +247,10 @@ func (s *Store) SetManagedSiteUserGrant(ctx context.Context, siteID, actorID, us
 			result.Role, result.Locale, s.nullableID(result.ObjectID), grant.Role, grant.Locale, s.nullableID(grant.ObjectID)); err != nil {
 			return err
 		}
+		previous := result.Role
 		result.Role, result.Locale, result.ObjectID = grant.Role, grant.Locale, grant.ObjectID
 		result.Version++
-		return nil
+		return s.notifyRoleChangedTx(ctx, tx, siteID, actorID, userID, result.Username, previous, result.Role, result.Version)
 	})
 	if err != nil {
 		return ManagedSiteUser{}, err
@@ -417,7 +418,10 @@ func (s *Store) CreateManagedSiteUser(ctx context.Context, siteID, actorID uuid.
 			(site_id,user_id,version,actor_id,changed_at,before_role,before_locale,before_object_id,after_role,after_locale,after_object_id)
 			VALUES (?,?,?,?,?,'','',NULL,?,?,?)`), s.id(siteID), s.id(userID), result.Version, s.id(actorID),
 			s.now().UTC().Truncate(time.Microsecond), result.Role, result.Locale, s.nullableID(result.ObjectID))
-		return err
+		if err != nil {
+			return err
+		}
+		return s.notifyUserCreatedTx(ctx, tx, siteID, actorID, userID, username, result.Role)
 	})
 	if err != nil {
 		return ManagedSiteUser{}, err

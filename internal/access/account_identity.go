@@ -125,7 +125,7 @@ func (s *Service) RequestRecoveryEmail(ctx context.Context, p Principal, passwor
 		return time.Time{}, err
 	}
 	bucket := storage.NewSignInBucket(p.SiteID, "recovery-address-account", p.UserID.String(), recoveryAddressAttempts)
-	if err := s.reserveRecoveryAttempts(ctx, p.SiteID, policy, bucket); err != nil {
+	if err := s.reserveRecoveryAttempts(ctx, p.SiteID, policy, client, bucket); err != nil {
 		return time.Time{}, err
 	}
 	account, err := s.verifyHolder(ctx, p, password, client)
@@ -157,7 +157,7 @@ func (s *Service) ConfirmRecoveryEmail(ctx context.Context, site uuid.UUID, toke
 		return err
 	}
 	source := storage.NewSignInBucket(site, "recovery-address-confirm", clientAddress(client), recoveryConfirmAttempts)
-	if err := s.reserveRecoveryAttempts(ctx, site, policy, source); err != nil {
+	if err := s.reserveRecoveryAttempts(ctx, site, policy, client, source); err != nil {
 		return err
 	}
 	digest, ok := tokenDigest(token)
