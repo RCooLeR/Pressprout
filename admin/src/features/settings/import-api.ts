@@ -1,7 +1,7 @@
 // The desk's WordPress import requests. Both upload a multipart form with XMLHttpRequest, which
 // reports upload progress; apply then answers with NDJSON (progress lines, then a report or an
 // error line) that is read while it arrives.
-import {APIError} from "../../api";
+import {api, APIError} from "../../api";
 
 // The server limits, in binary units as the server counts them; the desk names them 64, 2 and 16 MB.
 export const maxExportBytes = 64 * 1024 * 1024;
@@ -126,4 +126,45 @@ export async function applyImport(files: ImportFiles & {mapping: File}, onUpload
   await send("/api/v1/import/wordpress/apply", form({publish: false, ...files}), {onUpload, onText: read, signal});
   if (!last || last.type === "progress") throw new Error("The import ended without a report. Run it again to resume.");
   return last;
+}
+
+// Background import jobs: the upload creates a job that the server's import worker runs apart
+// from the request, so the desk can leave and come back; GET /import/jobs lists recent jobs.
+
+export type ImportJobState = "queued" | "running" | "stopping" | "stopped" | "completed" | "failed" | "discarded";
+export interface ImportJob {
+  job_id: string; state: ImportJobState; phase: "waiting" | "unpacking" | "importing"; actor?: string;
+  publish: boolean; path_templates: boolean; has_uploads: boolean; source_name: string;
+  items_total: number; items_done: number; attempts: number; problem?: string;
+  created_at: string; started_at?: string; updated_at: string; finished_at?: string;
+  /** The importer's report once the job finished (GET /import/jobs/{id} only). */
+  report?: ImportReport & {suggested_paths?: number};
+}
+export interface ImportJobsList {items: ImportJob[]; attachments: boolean; max_uploads_bytes: number}
+export type ImportJobAction = "stop" | "resume" | "discard";
+
+export const activeJob = (job: ImportJob) => job.state === "queued" || job.state === "running" || job.state === "stopping";
+
+export function listImportJobs(signal?: AbortSignal) {
+  return api<ImportJobsList>("/import/jobs", "GET", undefined, undefined, signal);
+}
+
+export function readImportJob(id: string, signal?: AbortSignal) {
+  return api<ImportJob>(`/import/jobs/${encodeURIComponent(id)}`, "GET", undefined, undefined, signal);
+}
+
+export function changeImportJob(id: string, action: ImportJobAction) {
+  return api<ImportJob>(`/import/jobs/${encodeURIComponent(id)}/${action}`, "POST");
+}
+
+/** Uploads the export, its mapping and the optional ACF JSON and uploads ZIP as a new job. */
+export async function startImportJob(files: ImportFiles & {mapping: File; uploads?: File; pathTemplates?: boolean},
+  onUpload: (fraction: number) => void, signal: AbortSignal): Promise<ImportJob> {
+  const data = form({publish: false, ...files});
+  if (files.uploads) data.append("uploads", files.uploads, files.uploads.name);
+  if (files.pathTemplates) data.append("path_templates", "true");
+  const request = await send("/api/v1/import/jobs", data, {onUpload, signal});
+  const job = JSON.parse(request.responseText) as ImportJob;
+  if (!job?.job_id) throw new Error("The server returned an invalid import job.");
+  return job;
 }

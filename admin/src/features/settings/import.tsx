@@ -1,11 +1,12 @@
-import {useEffect, useId, useRef, useState} from "react";
+import {useCallback, useEffect, useId, useRef, useState} from "react";
 import {ListTable, Notice, ScreenHeader} from "@rcooler/react-admin";
 import {APIError, errorText} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import {deskHref} from "../../desk/router";
-import {applyImport, checkExport, maxACFBytes, maxExportBytes, maxMappingBytes} from "./import-api";
-import type {ImportDetail, ImportLine, ImportReport, InventoryResult} from "./import-api";
+import {activeJob, changeImportJob, checkExport, maxACFBytes, maxExportBytes, maxMappingBytes, readImportJob, startImportJob} from "./import-api";
+import type {ImportDetail, ImportJob, ImportJobAction, ImportLine, ImportReport, InventoryResult} from "./import-api";
+import {ImportHistory, JobProgress, jobLine, useFollowedJob, useImportJobs} from "./import-jobs";
 import {toolsMessages} from "./tools-messages";
 import {FileDrop, ProgressBar, StatGrid, StepList, formatBytes} from "./ui/parts";
 import type {FileDropLabels} from "./ui/parts";
@@ -20,8 +21,10 @@ const detailLimit = 50;
 const tooLarge = (file: File | undefined, limit: number) => !!file && file.size > limit;
 
 // Tools › Import: a WordPress export (WXR) in three steps. Checking uploads the export and shows
-// its inventory without writing anything; importing uploads it with its mapping and follows the
-// server's progress; the result lists the outcome counts and the items that need review.
+// its inventory without writing anything; importing uploads it with its mapping (and a ZIP of the
+// uploads folder for attachments) as a background job the server runs and this screen follows;
+// the result lists the outcome counts and the items that need review. Recent imports can be
+// stopped, resumed from their checkpoints or discarded.
 export function ImportScreen({onBusy}: {onBusy: (busy: boolean) => void}) {
   const t = useMessages(toolsMessages);
   const {locale} = useDeskLanguage();
@@ -30,21 +33,41 @@ export function ImportScreen({onBusy}: {onBusy: (busy: boolean) => void}) {
   const [wxr, setWxr] = useState<File>();
   const [acf, setAcf] = useState<File>();
   const [mapping, setMapping] = useState<File>();
+  const [uploads, setUploads] = useState<File>();
   const [publish, setPublish] = useState(false);
+  const [pathTemplates, setPathTemplates] = useState(false);
   const [inventory, setInventory] = useState<InventoryResult>();
   const [checking, setChecking] = useState<number>();
-  const [importing, setImporting] = useState<{upload: number; items: number}>();
+  const [uploading, setUploading] = useState<number>();
+  const [followed, setFollowed] = useState<string>();
+  const [viewed, setViewed] = useState<ImportJob>();
   const [result, setResult] = useState<ImportLine>();
   const [problem, setProblem] = useState<Problem>();
+  const [acting, setActing] = useState(false);
   const active = useRef<AbortController | null>(null);
-  const busy = checking !== undefined || importing !== undefined;
-  const filesTooLarge = tooLarge(wxr, maxExportBytes) || tooLarge(acf, maxACFBytes) || tooLarge(mapping, maxMappingBytes);
+  const jobs = useImportJobs();
+  const settled = useCallback(() => jobs.refresh(), [jobs.refresh]);
+  const job = useFollowedJob(followed, settled);
+  const running = !!job && activeJob(job);
+  const busy = checking !== undefined || uploading !== undefined;
+  const maxUploads = jobs.list?.max_uploads_bytes ?? 0;
+  // The server counts binary units and names the limit in GB, as the other limits here.
+  const uploadsLimit = `${new Intl.NumberFormat(locale).format(Math.round(maxUploads / 1024 ** 3))} GB`;
+  const filesTooLarge = tooLarge(wxr, maxExportBytes) || tooLarge(acf, maxACFBytes) || tooLarge(mapping, maxMappingBytes) ||
+    (!!maxUploads && tooLarge(uploads, maxUploads));
+  const shown = viewed ? jobLine(viewed) : job ? jobLine(job) : result;
 
   const busyListener = useRef(onBusy);
   busyListener.current = onBusy;
+  // Only an upload in progress holds the screen: a started job keeps running on the server.
   useEffect(() => { onBusy(busy); }, [busy, onBusy]);
-  // Leaving the screen stops a check or import; the server resumes it from its checkpoints next time.
   useEffect(() => () => { active.current?.abort(); busyListener.current(false); }, []);
+  // Coming back to the screen follows the import that is still running.
+  useEffect(() => {
+    if (followed || !jobs.list) return;
+    const current = jobs.list.items.find(activeJob);
+    if (current) setFollowed(current.job_id);
+  }, [jobs.list, followed]);
 
   const fileLabels = (limit: string, bytes: number): FileDropLabels => ({
     choose: t("Choose file"), replace: t("Choose another file"), drop: t("Drop a file here or choose one."),
@@ -86,29 +109,48 @@ export function ImportScreen({onBusy}: {onBusy: (busy: boolean) => void}) {
   }
 
   async function run() {
-    if (!wxr || !mapping || !inventory || busy || filesTooLarge) return;
+    if (!wxr || !mapping || !inventory || busy || running || filesTooLarge) return;
     const controller = new AbortController();
     active.current = controller;
     setProblem(undefined);
     setResult(undefined);
-    setImporting({upload: 0, items: 0});
+    setViewed(undefined);
+    setUploading(0);
     try {
-      const last = await applyImport({wxr, acf, mapping, publish},
-        fraction => setImporting(previous => previous && {...previous, upload: fraction}),
-        line => setImporting(previous => previous && {upload: 1, items: Math.max(previous.items, line.items)}), controller.signal);
-      setResult(last);
+      const started = await startImportJob({wxr, acf, mapping, publish, uploads: jobs.list?.attachments ? uploads : undefined,
+        pathTemplates: publish && pathTemplates}, fraction => setUploading(fraction), controller.signal);
+      setFollowed(started.job_id);
+      jobs.refresh();
     } catch (error) {
-      failure(error, "The import could not finish.");
+      failure(error, "The import could not start.");
     } finally {
       if (active.current === controller) active.current = null;
-      setImporting(undefined);
+      setUploading(undefined);
     }
   }
 
+  async function act(target: ImportJob, action: ImportJobAction) {
+    setActing(true);
+    setProblem(undefined);
+    try {
+      const changed = await changeImportJob(target.job_id, action);
+      if (action === "resume") { setViewed(undefined); setFollowed(changed.job_id); }
+      if (action === "discard" && viewed?.job_id === target.job_id) setViewed(undefined);
+      jobs.refresh();
+    } catch (error) {
+      failure(error, "The import could not be changed.");
+    } finally { setActing(false); }
+  }
+
+  async function view(target: ImportJob) {
+    try { setViewed(await readImportJob(target.job_id)); }
+    catch (error) { failure(error, "The import could not be loaded."); }
+  }
+
   const steps = [
-    {key: "check", label: t("Check the export"), state: inventory ? "done" : "current"},
-    {key: "import", label: t("Map and import"), state: result ? "done" : inventory ? "current" : "todo"},
-    {key: "review", label: t("Review the result"), state: result ? "current" : "todo"},
+    {key: "check", label: t("Check the export"), state: inventory || shown ? "done" : "current"},
+    {key: "import", label: t("Map and import"), state: shown ? "done" : inventory || running ? "current" : "todo"},
+    {key: "review", label: t("Review the result"), state: shown ? "current" : "todo"},
   ] as const;
   const total = inventory?.inventory.items ?? 0;
   return <main id="main" className="ps-main ps-tools-screen ps-import" lang={locale}>
@@ -143,26 +185,40 @@ export function ImportScreen({onBusy}: {onBusy: (busy: boolean) => void}) {
           <FileDrop label={t("Mapping file")} description={t("JSON that pairs WordPress types and fields with this site's content types, as for pressprout import wordpress apply --mapping.")}
             accept=".json,application/json" file={mapping} disabled={busy} labels={fileLabels("16 MB", maxMappingBytes)}
             onFile={file => { setMapping(file); setResult(undefined); }}/>
+          {jobs.list?.attachments
+            ? <FileDrop label={t("Uploads folder (ZIP, optional)")}
+              description={t("A ZIP of wp-content/uploads, up to {size}, to import images, featured images and other attachments.", {size: uploadsLimit})}
+              accept=".zip,application/zip" file={uploads} disabled={busy} labels={fileLabels(uploadsLimit, maxUploads)}
+              onFile={file => setUploads(file)}/>
+            : <p className="ps-settings-note">{t("This server has no private files directory, so images and featured images need pressprout import wordpress apply --uploads-dir.")}</p>}
           <div className="ps-checkbox-row">
             <input id={publishID} type="checkbox" checked={publish} disabled={busy} onChange={event => setPublish(event.target.checked)}/>
             <label htmlFor={publishID}>{t("Publish eligible articles on this site")}
               <span className="rc-form-description">{t("Otherwise every article arrives as a draft. Records held for review stay drafts.")}</span></label>
           </div>
-          <p className="ps-settings-note">{t("Images and featured images need the WordPress upload folder: import them with pressprout import wordpress apply --uploads-dir.")}</p>
-          {importing && <ProgressBar
-            label={importing.upload < 1 ? t("Uploading {percent}%", {percent: Math.round(importing.upload * 100)}) :
-              total > 0 ? t("Importing… {done} of {total} items", {done: new Intl.NumberFormat(locale).format(Math.min(importing.items, total)), total: new Intl.NumberFormat(locale).format(total)}) : t("Importing…")}
-            value={importing.upload < 1 ? importing.upload : total > 0 ? Math.min(importing.items, total) / total : undefined}
-            detail={t("Keep this screen open. If the import stops, start it again: it resumes where it left off.")}/>}
+          {publish && <div className="ps-checkbox-row">
+            <input id={`${publishID}-paths`} type="checkbox" checked={pathTemplates} disabled={busy} onChange={event => setPathTemplates(event.target.checked)}/>
+            <label htmlFor={`${publishID}-paths`}>{t("Publish articles without an approved path at their type's permalink")}
+              <span className="rc-form-description">{t("Uses each type's permalink template from Settings › Permalinks. Paths in the mapping always win.")}</span></label>
+          </div>}
+          {uploading !== undefined && <ProgressBar label={t("Uploading {percent}%", {percent: Math.round(uploading * 100)})} value={uploading}
+            detail={t("Keep this screen open until the upload finishes.")}/>}
+          {job && running && <JobProgress job={job}/>}
           <div className="ps-actions">
-            <button type="button" className="ps-primary btn btn-primary" disabled={!inventory || !mapping || busy || filesTooLarge || inventory.problem === "duplicate_post_ids"}
-              onClick={() => void run()}>{importing ? t("Importing…") : t("Import articles")}</button>
-            {importing && <button type="button" className="rc-button" onClick={() => active.current?.abort()}>{t("Stop")}</button>}
+            <button type="button" className="ps-primary btn btn-primary" disabled={!inventory || !mapping || busy || running || filesTooLarge || inventory.problem === "duplicate_post_ids"}
+              onClick={() => void run()}>{uploading !== undefined || running ? t("Importing…") : t("Import articles")}</button>
+            {uploading !== undefined && <button type="button" className="rc-button" onClick={() => active.current?.abort()}>{t("Stop")}</button>}
+            {job && running && job.state !== "stopping" && <button type="button" className="rc-button" disabled={acting} onClick={() => void act(job, "stop")}>{t("Stop")}</button>}
           </div>
         </div>
       </section>
     </div>
-    {result && <ImportResult line={result} onRestart={() => { setResult(undefined); setInventory(undefined); setWxr(undefined); setAcf(undefined); setMapping(undefined); setPublish(false); }}/>}
+    {shown && <ImportResult line={shown} onRestart={() => {
+      setResult(undefined); setViewed(undefined); setFollowed(undefined); setInventory(undefined);
+      setWxr(undefined); setAcf(undefined); setMapping(undefined); setUploads(undefined); setPublish(false); setPathTemplates(false);
+    }}/>}
+    {jobs.list && <ImportHistory jobs={jobs.list.items} current={viewed?.job_id ?? followed} pending={acting} onView={job => void view(job)}
+      onAction={(job, action) => void act(job, action)}/>}
   </main>;
 }
 

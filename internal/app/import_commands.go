@@ -43,7 +43,8 @@ func importCommand(output io.Writer) *cli.Command {
 					&cli.StringFlag{Name: "site-id", Required: true, Usage: "Destination site UUID"},
 					&cli.StringFlag{Name: "actor-id", Required: true, Usage: "Import audit actor UUID"},
 					&cli.StringFlag{Name: "host-id", Usage: "Destination public host UUID, required with --publish"},
-					&cli.BoolFlag{Name: "publish", Usage: "Publish source-public posts with individually approved destination paths"}),
+					&cli.BoolFlag{Name: "publish", Usage: "Publish source-public posts with individually approved destination paths"},
+					&cli.BoolFlag{Name: "path-templates", Usage: "With --publish, publish posts the mapping gives no publish_path at their type's permalink template"}),
 				Action: func(ctx context.Context, c *cli.Command) error { return applyWordPressImport(ctx, c, output) }},
 		},
 	}}}
@@ -209,6 +210,12 @@ func applyWordPressImport(ctx context.Context, c *cli.Command, output io.Writer)
 		return err
 	}
 	defer store.Close()
+	if c.Bool("path-templates") {
+		if !opts.Publish {
+			return errors.New("--path-templates requires --publish")
+		}
+		opts.SuggestPath = store.PathSuggester(ctx, opts.SiteID)
+	}
 	if dir := c.String("uploads-dir"); dir != "" {
 		privateDir := c.String("private-files-dir")
 		if privateDir == "" {

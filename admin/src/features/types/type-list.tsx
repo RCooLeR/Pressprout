@@ -11,6 +11,7 @@ import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import type {DeskScreenContext} from "../../desk/registry";
 import {deskHref, navigate} from "../../desk/router";
 import {schemaMessages} from "../../schema-messages";
+import {typeArchivePath} from "../settings/permalinks";
 import {reusableSectionType} from "../../sections";
 import {defaultTypeMenuOrder} from "./type-menu";
 import {groupPath, readTypeSchema, typeSupports} from "./types-api";
@@ -24,8 +25,9 @@ export const supportLabels: Record<TypeSupport, keyof typeof typesMessages> = {
 };
 
 /** The archive address the public site serves for a type with published articles. */
+/** The type's archive address, or "" when it has none (Settings › Permalinks). */
 export function archivePath(type: ContentType, locale = "{locale}") {
-  return `/_pressprout/${locale}/archive/${type.namespace ?? ""}/${type.key}`;
+  return typeArchivePath(type, locale);
 }
 
 const sections = (type: ContentType) => type.key === reusableSectionType;
@@ -101,7 +103,7 @@ export function TypeList({context}: {context: DeskScreenContext}) {
       : <>{type.settings?.menu_label || type.settings?.plural_label || type.label}
         <span className="ps-muted"> · {t("Position {position}", {position: type.settings?.menu_position || defaultTypeMenuOrder})}</span></>},
     {key: "supports", header: t("Editor boxes"), render: supports},
-    {key: "archive", header: t("Archive"), render: type => sections(type) ? <span className="ps-muted">{t("None")}</span>
+    {key: "archive", header: t("Archive"), render: type => sections(type) || !archivePath(type) ? <span className="ps-muted">{t("None")}</span>
       : <code className="ps-types-archive">{archivePath(type)}</code>},
   ];
   const enableSections = async () => {

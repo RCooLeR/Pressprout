@@ -48,6 +48,7 @@ func Run(ctx context.Context, args []string, output io.Writer, register ...func(
 			optionsCommand(output),
 			seoCommand(output),
 			importCommand(output),
+			exportCommand(output),
 			usersCommand(output),
 			roleCommand(output),
 			themeCommand(output),

@@ -19,7 +19,7 @@ export const editorialFeature = defineDeskFeature({
         onOpen={id => { articles.open(id); articles.changed(); }}/>},
     {id: "calendar", path: "calendar", title: deskMessage(workspaceMessages, "Calendar"), visible: () => true, untranslated: true,
       render: ({session, articles}) => <EditorialCalendar onOpen={id => articles.open(id)} canEdit={session.can_edit && !session.content_id}
-        canPublish={session.can_publish}/>},
+        canPublish={session.can_publish} timeZone={session.site_dates?.time_zone}/>},
     {id: "quality", path: "quality", title: deskMessage(workspaceMessages, "Quality"), visible: () => true, untranslated: true,
       render: ({articles}) => <ContentQualityDesk open={id => articles.open(id)}/>},
     {id: "writing-guides", path: "writing-guides", title: deskMessage(workspaceMessages, "Writing guides"),

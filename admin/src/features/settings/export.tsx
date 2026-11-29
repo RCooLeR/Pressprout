@@ -3,21 +3,41 @@ import {FormTable, FormTableRow, ScreenHeader} from "@rcooler/react-admin";
 import type {ContentType} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {deskHref} from "../../desk/router";
+import {reusableSectionType} from "../../sections";
 import {toolsMessages} from "./tools-messages";
 
-// Tools › Export: the downloads the site already offers, in one place. A whole-site copy is a
-// backup on the server; a WordPress-format (WXR) export does not exist yet.
+// Tools › Export: the downloads the site already offers, in one place: the WordPress (WXR) export,
+// a type's schema, content packages, reports and account data. A whole-site copy is a backup on
+// the server.
 export function ExportScreen({types, canEdit}: {types: readonly ContentType[]; canEdit: boolean}) {
   const t = useMessages(toolsMessages);
   const {locale} = useDeskLanguage();
   const sorted = [...types].sort((a, b) => a.label.localeCompare(b.label, locale));
   const [typeID, setTypeID] = useState(sorted[0]?.type_id ?? "");
   const selected = sorted.find(type => type.type_id === typeID) ?? sorted[0];
+  const [wxrStatus, setWXRStatus] = useState("all");
+  const [wxrType, setWXRType] = useState("");
+  const wxrQuery = new URLSearchParams({status: wxrStatus, ...(wxrType ? {types: wxrType} : {})});
   return <main id="main" className="ps-main ps-tools-screen ps-export" lang={locale}>
     <ScreenHeader title={t("Export")}>
       <p className="ps-screen-lead">{t("Download parts of this site as files. A complete copy with media and themes is a backup taken on the server.")}</p>
     </ScreenHeader>
     <FormTable>
+      <FormTableRow label={t("WordPress (WXR)")} group
+        description={t("Articles as a WordPress eXtended RSS file with categories, tags and image URLs, for WordPress or another Pressprout site. Published articles use their published revision.")}>
+        {() => <div className="ps-inline-controls">
+          <select className="form-select" aria-label={t("Which articles")} value={wxrStatus} onChange={event => setWXRStatus(event.target.value)}>
+            <option value="all">{t("Published and drafts")}</option>
+            <option value="publish">{t("Published only")}</option>
+            <option value="draft">{t("Never published drafts")}</option>
+          </select>
+          <select className="form-select" aria-label={t("Content types to export")} value={wxrType} onChange={event => setWXRType(event.target.value)}>
+            <option value="">{t("All content types")}</option>
+            {[...new Set(sorted.filter(type => type.key !== reusableSectionType).map(type => type.key))].map(key => <option key={key} value={key}>{sorted.find(type => type.key === key)?.label ?? key}</option>)}
+          </select>
+          <a className="rc-button" href={`/api/v1/export/wordpress?${wxrQuery}`} download>{t("Download WXR")}</a>
+        </div>}
+      </FormTableRow>
       <FormTableRow label={t("Content type and its fields")} description={t("The type's fields and settings as JSON, to recreate it on another Pressprout site.")}>
         {control => sorted.length === 0 ? <p>{t("No content types")}</p> : <div className="ps-inline-controls">
           <select {...control} className="form-select" aria-label={t("Content type")} value={selected?.type_id ?? ""} onChange={event => setTypeID(event.target.value)}>

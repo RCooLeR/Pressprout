@@ -61,7 +61,7 @@ func TestCompileWordPressBlockMenuRejectsLossyConversion(t *testing.T) {
 	for _, tt := range []struct{ name, block, want string }{
 		{"dynamic", `<!-- wp:page-list /-->`, "unsupported navigation block"},
 		{"raw markup", `<a href="/">Raw</a>`, "raw markup"},
-		{"style", `<!-- wp:navigation-link {"label":"Styled","url":"/","className":"extra"} /-->`, "unsupported navigation attributes"},
+		{"style", `<!-- wp:navigation-link {"label":"Styled","url":"/","className":"extra a:hover"} /-->`, "plain class names"},
 		{"duplicate", `<!-- wp:navigation-link {"label":"First","label":"Second","url":"/"} /-->`, "malformed"},
 		{"null attribute", `<!-- wp:navigation-link {"label":"Home","id":null,"url":"/"} /-->`, "malformed"},
 		{"inline html", `<!-- wp:navigation-link {"label":"<i>Label</i>","url":"/"} /-->`, "unsupported HTML"},

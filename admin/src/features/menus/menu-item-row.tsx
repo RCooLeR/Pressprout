@@ -108,6 +108,12 @@ export function MenuItemRow({item, depth, open, target, moves, neighbours, dragH
           <span>{t("Open link in a new tab")}</span>
         </label>
       </>}
+      <div className="ps-menus-field ps-menus-wide">
+        <label htmlFor={`${id}-className`}>{t("CSS classes (optional)")}</label>
+        <input className="form-control" {...field("className")} value={item.className} spellCheck={false} autoComplete="off"
+          onChange={event => onChange({className: event.target.value})}/>
+        {error("className")}
+      </div>
       {showProblems && problems.group && <p className="ps-menus-error ps-menus-wide">{t(problems.group)}</p>}
       {moves.size > 0 && <div className="ps-menus-moves ps-menus-wide" role="group" aria-label={t("Move {label}", {label})}>
         <span className="ps-menus-muted" aria-hidden="true">{t("Move")}</span>

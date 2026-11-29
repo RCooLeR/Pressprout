@@ -341,6 +341,14 @@ func (d mysqlMigrationDriver) Run(reader io.Reader) error {
 			strings.TrimSpace(strings.TrimPrefix(script, marker)), "retained field groups or field instructions require a verified pre-update backup")
 	case "-- require_empty_site_user_preferences":
 		return d.dropEmptyManagedTable("site_user_preferences", "retained user editor preferences require a verified pre-update backup")
+	case "-- require_empty_site_general_settings":
+		return d.dropEmptyManagedTable("site_general_settings", "retained general settings require a verified pre-update backup")
+	case "-- require_empty_import_jobs":
+		return d.dropEmptyManagedTable("import_jobs", "retained import jobs require a verified pre-update backup")
+	case "-- require_empty_content_type_archives":
+		return d.dropEmptyManagedTable("content_type_archives", "retained content type archive addresses require a verified pre-update backup")
+	case "-- require_empty_content_type_archive_redirects":
+		return d.dropEmptyManagedTable("content_type_archive_redirects", "retained content type archive redirects require a verified pre-update backup")
 	case "-- require_empty_mail_templates":
 		return d.dropEmptyManagedTable("mail_templates", "retained mail templates require a verified pre-update backup")
 	case "-- require_empty_security_ip_rules":

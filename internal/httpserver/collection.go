@@ -104,7 +104,30 @@ func (h *publicHandler) serveCollection(ctx context.Context, w http.ResponseWrit
 			publicError(w, r, http.StatusNotFound)
 			return true
 		}
+		// A type whose archive moved to /{locale}/{slug} or was turned off answers here
+		// with a permanent redirect or a missing page.
+		if resolver, ok := h.collections.(typeArchiveResolver); ok {
+			current, err := resolver.TypeArchiveByKey(ctx, h.siteID, namespace, key)
+			switch {
+			case errors.Is(err, storage.ErrNotFound) || errors.Is(err, storage.ErrInvalid):
+			case err != nil:
+				publicReadError(w, r, err)
+				return true
+			case !current.Enabled:
+				writeNotFound(ctx, w, r, h.theme, locale)
+				return true
+			case current.Slug != "":
+				redirectToArchive(w, r, typeArchiveURL(h.origin, locale, current))
+				return true
+			}
+		}
 	}
+	return h.serveArchive(ctx, w, r, locale, kind, archive, typed, namespace, key, typedReader, collectionURL(h.origin, locale, kind))
+}
+
+// serveArchive lists the general archive, a feed, or a type's archive at canonicalURL.
+func (h *publicHandler) serveArchive(ctx context.Context, w http.ResponseWriter, r *http.Request, locale, kind string, archive, typed bool,
+	namespace, key string, typedReader typedCollectionReader, canonicalURL string) bool {
 	pageQuery := r.URL.RawQuery
 	if archive {
 		pageQuery, _ = campaignQuery(pageQuery)
@@ -156,7 +179,7 @@ func (h *publicHandler) serveCollection(ctx context.Context, w http.ResponseWrit
 		page.EmptyLabel = "Опублікованих статей поки немає."
 	}
 	if typed {
-		page.CanonicalURL = collectionURL(h.origin, locale, kind)
+		page.CanonicalURL = canonicalURL
 		page.Namespace, page.TypeKey = namespace, key
 		page.Title += ": " + publicTypeLabel(locale, namespace, key, label)
 		page.RSS, page.Atom = "", ""
@@ -227,6 +250,9 @@ func writeArchive(ctx context.Context, w http.ResponseWriter, r *http.Request, c
 	}
 	name := theme.ArchiveTemplateName(page)
 	page.Navigation, err = navigation.links(ctx, page.Locale, theme.NavigationMenu(name))
+	if err == nil {
+		page.Dates, err = navigation.dates(ctx)
+	}
 	if err != nil {
 		publicReadError(w, r, err)
 		return

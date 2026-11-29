@@ -89,6 +89,9 @@ func TestPublishReadsRevisionOnceAndFieldDocumentOnlyForIndexedPublicSelection(t
 						return rows(1, rawDefinition), nil
 					case strings.HasPrefix(query, "SELECT content_id FROM routes"):
 						return &publicationFixtureRows{columns: 1}, nil
+					case strings.Contains(query, "FROM content_type_archives"):
+						// A new canonical route checks that no type archive uses the address.
+						return rows(1, int64(0)), nil
 					case strings.Contains(query, "FROM content_search_documents"):
 						return &publicationFixtureRows{columns: 3}, nil
 					default:
