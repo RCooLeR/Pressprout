@@ -19,6 +19,7 @@ import (
 
 	"github.com/google/uuid"
 	"pressprout/internal/access"
+	"pressprout/internal/i18n"
 	"pressprout/internal/seo"
 	"pressprout/internal/storage"
 )
@@ -220,10 +221,11 @@ func writePasswordForm(w http.ResponseWriter, r *http.Request, locale, action st
 	data := struct {
 		Lang, Title, Label, Submit, Incorrect, Action string
 		Wrong                                         bool
-	}{"en", "Password-protected article", "Article password", "Read article", "The password did not match.", action, wrong}
-	if strings.EqualFold(strings.SplitN(locale, "-", 2)[0], "uk") {
-		data.Lang, data.Title, data.Label = "uk", "Стаття захищена паролем", "Пароль до статті"
-		data.Submit, data.Incorrect = "Прочитати статтю", "Пароль не підійшов."
+	}{"en", publicText(locale, "Password-protected article"), publicText(locale, "Article password"), publicText(locale, "Read article"),
+		publicText(locale, "The password did not match."), action, wrong}
+	// The form speaks the article's language when a catalog translates it.
+	if i18n.Public.Has(locale, "public", "Password-protected article") {
+		data.Lang = locale
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Content-Language", data.Lang)

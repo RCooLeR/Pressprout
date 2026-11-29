@@ -1,5 +1,5 @@
 // The WordPress date and time format letters the server's General settings accept
-// (internal/content/dates.go). The desk uses this copy for previews; the tables and rules match.
+// (internal/content/dates.go). The desk uses this copy for previews; the rules match.
 
 export const dateFormatPresets = ["F j, Y", "j F Y", "Y-m-d", "d.m.Y", "m/d/Y", "d/m/Y"] as const;
 export const timeFormatPresets = ["g:i a", "g:i A", "H:i"] as const;
@@ -29,24 +29,32 @@ const english: Names = {
   days: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
   shortDays: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], english: true,
 };
-const ukrainian: Names = {
-  months: ["січень", "лютий", "березень", "квітень", "травень", "червень", "липень", "серпень", "вересень", "жовтень", "листопад", "грудень"],
-  genitive: ["січня", "лютого", "березня", "квітня", "травня", "червня", "липня", "серпня", "вересня", "жовтня", "листопада", "грудня"],
-  shortMonths: ["січ.", "лют.", "бер.", "квіт.", "трав.", "черв.", "лип.", "серп.", "вер.", "жовт.", "лист.", "груд."],
-  days: ["неділя", "понеділок", "вівторок", "середа", "четвер", "пʼятниця", "субота"],
-  shortDays: ["нд", "пн", "вт", "ср", "чт", "пт", "сб"],
-};
-const polish: Names = {
-  months: ["styczeń", "luty", "marzec", "kwiecień", "maj", "czerwiec", "lipiec", "sierpień", "wrzesień", "październik", "listopad", "grudzień"],
-  genitive: ["stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca", "lipca", "sierpnia", "września", "października", "listopada", "grudnia"],
-  shortMonths: ["sty", "lut", "mar", "kwi", "maj", "cze", "lip", "sie", "wrz", "paź", "lis", "gru"],
-  days: ["niedziela", "poniedziałek", "wtorek", "środa", "czwartek", "piątek", "sobota"],
-  shortDays: ["niedz.", "pon.", "wt.", "śr.", "czw.", "pt.", "sob."],
-};
+const localized = new Map<string, Names>();
 
+/**
+ * Month and day names in a language from the browser's CLDR data. The server reads the same
+ * names from its catalogs (internal/i18n/locales, written from CLDR), so previews match.
+ */
 function namesFor(locale: string): Names {
-  const language = locale.toLowerCase().split("-")[0];
-  return language === "uk" ? ukrainian : language === "pl" ? polish : english;
+  if (locale.toLowerCase().split("-")[0] === "en") return english;
+  let names = localized.get(locale);
+  if (!names) {
+    try {
+      const months = Array.from({length: 12}, (_, index) => new Date(Date.UTC(2026, index, 15)));
+      // 1 November 2026 is a Sunday.
+      const days = Array.from({length: 7}, (_, index) => new Date(Date.UTC(2026, 10, 1 + index)));
+      const format = (dates: Date[], options: Intl.DateTimeFormatOptions) =>
+        dates.map(date => new Intl.DateTimeFormat(locale, {timeZone: "UTC", ...options}).format(date));
+      const genitive = months.map(date => new Intl.DateTimeFormat(locale, {timeZone: "UTC", day: "numeric", month: "long"})
+        .formatToParts(date).find(part => part.type === "month")?.value ?? "");
+      names = {months: format(months, {month: "long"}), genitive, shortMonths: format(months, {month: "short"}),
+        days: format(days, {weekday: "long"}), shortDays: format(days, {weekday: "short"})};
+    } catch {
+      names = english;
+    }
+    localized.set(locale, names);
+  }
+  return names;
 }
 
 /** The wall-clock fields of an instant in an IANA time zone. */

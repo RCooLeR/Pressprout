@@ -19,7 +19,8 @@ func TestRecoveryLanguage(t *testing.T) {
 		{"English preferred", []string{"uk-UA;q=0.2, en-GB;q=0.9"}, "en"},
 		{"equal weights preserve order", []string{"uk, en"}, "uk"},
 		{"explicit exclusion beats wildcard", []string{"uk;q=0, *;q=1"}, "en"},
-		{"English exclusion with wildcard", []string{"en;q=0, *;q=1"}, "uk"},
+		// The catalogs are offered in tag order after English, so a wildcard takes the first other one.
+		{"English exclusion with wildcard", []string{"en;q=0, *;q=1"}, "pl"},
 		{"exact match outranks regional exclusion", []string{"uk-UA;q=0, uk;q=1, en;q=0.5"}, "uk"},
 		{"exact exclusion outranks regional match", []string{"uk-UA, uk;q=0, en;q=0.5"}, "en"},
 		{"highest regional fallback", []string{"uk-UA;q=0, uk-Latn-UA;q=0.9, en;q=0.5"}, "uk"},

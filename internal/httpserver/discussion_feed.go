@@ -72,8 +72,8 @@ func (h *discussionHandler) serveDiscussionCollectionFeed(w http.ResponseWriter,
 	if locale != "" {
 		channel.Link = collectionURL(h.origin, locale, "archive")
 	}
-	if locale == "uk" || strings.HasPrefix(locale, "uk-") {
-		channel.Title = "Останні коментарі"
+	if locale != "" {
+		channel.Title = publicText(locale, recentDiscussionTitle)
 	}
 	channel.Description = channel.Title
 	for _, comment := range rows {

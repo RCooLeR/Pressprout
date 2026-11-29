@@ -1,0 +1,23 @@
+{
+  "account.authenticator_reset": {
+    "subject": "Aplikacja uwierzytelniająca w Pressprout została wyłączona",
+    "body": "Administrator witryny wyłączył aplikację uwierzytelniającą dla Twojego konta {{username}} w Pressprout i zakończył wszystkie jego sesje. Zaloguj się hasłem, a następnie ponownie skonfiguruj aplikację w swoim profilu.\n\nJeśli ta zmiana nie pochodzi od Ciebie, skontaktuj się z administratorem witryny."
+  },
+  "account.password_changed": {
+    "subject": "Hasło do Pressprout zostało zmienione",
+    "body": "Hasło do Twojego konta w Pressprout zostało zmienione. Wszystkie wcześniejsze sesje zostały zakończone. Jeśli ta zmiana nie pochodzi od Ciebie, skontaktuj się z administratorem witryny."
+  },
+  "account.password_reset": {
+    "subject": "Ustaw nowe hasło do Pressprout",
+    "body": "Otrzymaliśmy prośbę o zmianę hasła do Twojego konta w Pressprout. Otwórz ten link w ciągu 30 minut, aby ustawić nowe hasło.\n\n{{reset_link}}\n\nJeśli ta prośba nie pochodzi od Ciebie, możesz zignorować tę wiadomość."
+  },
+  "account.recovery_email_confirm": {
+    "subject": "Potwierdź adres odzyskiwania konta w Pressprout",
+    "body": "Ktoś chce używać tego adresu do odzyskiwania konta w Pressprout. Otwórz ten link w ciągu {{expires_hours}} godz., aby go potwierdzić.\n\n{{confirm_link}}\n\nJeśli ta prośba nie pochodzi od Ciebie, możesz zignorować tę wiadomość. Adres nie zostanie użyty."
+  },
+  "mail.test": {
+    "prefix": "[Test]",
+    "subject": "Wiadomość testowa Pressprout",
+    "body": "Ta wiadomość testowa została wysłana z panelu redakcyjnego, aby sprawdzić dostarczanie poczty. Nie musisz nic robić."
+  }
+}

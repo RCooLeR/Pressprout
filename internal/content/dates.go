@@ -3,9 +3,12 @@ package content
 import (
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 	"unicode"
 	"unicode/utf8"
+
+	"pressprout/internal/i18n"
 )
 
 // Default general settings. A site that never saved its General settings
@@ -262,16 +265,34 @@ type dateNames struct {
 	english                             bool
 }
 
+// dateNamesFor names months and days in a language from the public text catalogs
+// (internal/i18n/locales): "dates" holds the standalone month and day names, "dates.genitive"
+// the month after a day number where the language inflects it, "dates.short" the
+// abbreviations. A language without its own names uses English, with English ordinals.
 func dateNamesFor(locale string) dateNames {
-	language, _, _ := strings.Cut(strings.ToLower(locale), "-")
-	switch language {
-	case "uk":
-		return ukrainianDateNames
-	case "pl":
-		return polishDateNames
+	if cached, ok := localizedDateNames.Load(locale); ok {
+		return cached.(dateNames)
 	}
-	return englishDateNames
+	names := englishDateNames
+	if i18n.Public.Has(locale, "dates", "January") {
+		translate := func(namespace string, english []string) []string {
+			out := make([]string, len(english))
+			for index, name := range english {
+				out[index] = i18n.Public.Get(locale, namespace, name)
+			}
+			return out
+		}
+		names = dateNames{months: translate("dates", englishDateNames.months), shortMonths: translate("dates.short", englishDateNames.shortMonths),
+			days: translate("dates", englishDateNames.days), shortDays: translate("dates.short", englishDateNames.shortDays)}
+		if i18n.Public.Has(locale, "dates.genitive", "January") {
+			names.monthsGenitive = translate("dates.genitive", englishDateNames.months)
+		}
+	}
+	localizedDateNames.Store(locale, names)
+	return names
 }
+
+var localizedDateNames sync.Map
 
 var englishDateNames = dateNames{
 	months:      []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
@@ -279,20 +300,4 @@ var englishDateNames = dateNames{
 	days:        []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
 	shortDays:   []string{"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"},
 	english:     true,
-}
-
-var ukrainianDateNames = dateNames{
-	months:         []string{"січень", "лютий", "березень", "квітень", "травень", "червень", "липень", "серпень", "вересень", "жовтень", "листопад", "грудень"},
-	monthsGenitive: []string{"січня", "лютого", "березня", "квітня", "травня", "червня", "липня", "серпня", "вересня", "жовтня", "листопада", "грудня"},
-	shortMonths:    []string{"січ.", "лют.", "бер.", "квіт.", "трав.", "черв.", "лип.", "серп.", "вер.", "жовт.", "лист.", "груд."},
-	days:           []string{"неділя", "понеділок", "вівторок", "середа", "четвер", "пʼятниця", "субота"},
-	shortDays:      []string{"нд", "пн", "вт", "ср", "чт", "пт", "сб"},
-}
-
-var polishDateNames = dateNames{
-	months:         []string{"styczeń", "luty", "marzec", "kwiecień", "maj", "czerwiec", "lipiec", "sierpień", "wrzesień", "październik", "listopad", "grudzień"},
-	monthsGenitive: []string{"stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca", "lipca", "sierpnia", "września", "października", "listopada", "grudnia"},
-	shortMonths:    []string{"sty", "lut", "mar", "kwi", "maj", "cze", "lip", "sie", "wrz", "paź", "lis", "gru"},
-	days:           []string{"niedziela", "poniedziałek", "wtorek", "środa", "czwartek", "piątek", "sobota"},
-	shortDays:      []string{"niedz.", "pon.", "wt.", "śr.", "czw.", "pt.", "sob."},
 }

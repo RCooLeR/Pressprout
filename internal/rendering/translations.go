@@ -1,43 +1,35 @@
 package rendering
 
 import (
+	"embed"
 	"fmt"
+	"io/fs"
 	"text/template/parse"
 
 	"pressprout/internal/i18n"
 )
 
+// The built-in pages' catalogs, one per BCP 47 tag; adding a language means adding its file.
+//
+//go:embed locales/*.json
+var builtinCatalogs embed.FS
+
 // Built-in pages share this bundle. Installed themes resolve their messages
 // from their own versioned catalogs and declared parent chain.
 func builtinThemeBundle() (*i18n.Bundle, error) {
 	catalogs := make(i18n.Catalogs)
-	if err := catalogs.Overlay("en.json", []byte(`{"navigation.primary":"Primary navigation","navigation.breadcrumbs":"Breadcrumbs",
-		"article.languages":"Choose a language","discussion.title":"Discussion","discussion.back":"Back to article","discussion.empty":"No published comments yet.",
-		"discussion.feed":"Discussion RSS feed","discussion.permalink":"Comment permalink","discussion.thread":"All comments",
-		"discussion.closed":"Discussion is closed.","discussion.more":"Older comments","discussion.reply":"Reply to {0}",
-		"discussion.author":"Unknown author","discussion.pingback":"Pingback","discussion.trackback":"Trackback",
-		"discussion.leave-comment":"Leave a comment","discussion.respond":"Reply to {0}","discussion.display-name":"Display name",
-		"discussion.comment":"Comment","discussion.submit":"Submit for moderation","discussion.pending":"Thank you. Your comment is awaiting moderation.",
-		"discussion.restart":"Return to discussion","discussion.conflict":"This submission conflicts with an earlier one. Return to the discussion to start again.",
-		"discussion.invalid":"Check your display name and comment, or return to the discussion to choose an available comment to reply to.",
-		"discussion.rate-limit":"Too many comments have been submitted. Try again later.",
-		"discussion.retry":"The discussion is temporarily unavailable. Try submitting again.",
-		"library.reading-time":{"one":"{0} minute to read","other":"{0} minutes to read"}}`)); err != nil {
+	entries, err := fs.ReadDir(builtinCatalogs, "locales")
+	if err != nil {
 		return nil, err
 	}
-	if err := catalogs.Overlay("uk.json", []byte(`{"navigation.primary":"Основна навігація","navigation.breadcrumbs":"Навігаційний шлях",
-		"article.languages":"Обрати мову","discussion.title":"Обговорення","discussion.back":"До статті","discussion.empty":"Опублікованих коментарів ще немає.",
-		"discussion.feed":"RSS-стрічка обговорення","discussion.permalink":"Постійне посилання на коментар","discussion.thread":"Усі коментарі",
-		"discussion.closed":"Обговорення закрито.","discussion.more":"Попередні коментарі","discussion.reply":"У відповідь на коментар від {0}",
-		"discussion.author":"Невідомий автор","discussion.pingback":"Сповіщення про посилання","discussion.trackback":"Зворотне посилання",
-		"discussion.leave-comment":"Залишити коментар","discussion.respond":"Відповісти користувачу {0}","discussion.display-name":"Ім’я для відображення",
-		"discussion.comment":"Коментар","discussion.submit":"Надіслати на модерацію","discussion.pending":"Дякуємо. Ваш коментар очікує на модерацію.",
-		"discussion.restart":"Повернутися до обговорення","discussion.conflict":"Це надсилання конфліктує з попереднім. Поверніться до обговорення, щоб почати знову.",
-		"discussion.invalid":"Перевірте ім’я та коментар або поверніться до обговорення, щоб вибрати доступний коментар для відповіді.",
-		"discussion.rate-limit":"Надіслано забагато коментарів. Спробуйте пізніше.",
-		"discussion.retry":"Обговорення тимчасово недоступне. Спробуйте надіслати ще раз.",
-		"library.reading-time":{"one":"{0} хвилина читання","few":"{0} хвилини читання","many":"{0} хвилин читання","other":"{0} хвилини читання"}}`)); err != nil {
-		return nil, err
+	for _, entry := range entries {
+		raw, err := builtinCatalogs.ReadFile("locales/" + entry.Name())
+		if err != nil {
+			return nil, err
+		}
+		if err := catalogs.Overlay(entry.Name(), raw); err != nil {
+			return nil, err
+		}
 	}
 	return i18n.NewBundle("en", catalogs)
 }
