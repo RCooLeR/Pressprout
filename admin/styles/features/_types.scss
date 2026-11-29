@@ -275,6 +275,8 @@
 .ps-media-field-label { font-weight: 600; }
 .ps-media-field-item { display: inline-flex; align-items: center; gap: .6rem; min-width: 0; overflow-wrap: anywhere; }
 .ps-media-field-thumb {
+  // The thumbnail and its type label fill this box absolutely, as in the library's tiles.
+  position: relative;
   flex: none;
   display: inline-grid;
   place-items: center;
