@@ -1,13 +1,14 @@
 import {useEffect, useState} from "react";
 import type {ReactNode} from "react";
 import {useDeskLanguage, useMessages} from "./desk-language";
+import {defineMessages} from "./desk-language-packs";
 
 type Assistant = typeof import("./editorial-assistant");
 let loaded: Assistant | undefined;
-const messages = {
-  "Loading editorial tools…": "Завантаження редакційних інструментів…",
-  "The editorial tools could not load. Save any changes before reloading the page.": "Не вдалося завантажити редакційні інструменти. Збережіть свої зміни, перш ніж оновити сторінку.",
-};
+const messages = defineMessages("editorial-tools", [
+  "Loading editorial tools…",
+  "The editorial tools could not load. Save any changes before reloading the page.",
+]);
 
 export function EditorialTools({children}: {children: (assistant: Assistant) => ReactNode}) {
   const {locale} = useDeskLanguage();

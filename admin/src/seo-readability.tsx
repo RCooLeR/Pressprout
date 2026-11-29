@@ -2,21 +2,22 @@ import {useMemo} from "react";
 import {useDeskLanguage, useMessages} from "./desk-language";
 import type {FocusDocument} from "./seo-focus-values";
 import {readabilityAnalyzer, readabilityLimits} from "./seo-readability-values";
+import {defineMessages} from "./desk-language-packs";
 
-const messages = {
-  "SEO readability":"Читабельність тексту",
-  "No readability issues found by these checks.":"Ці перевірки не виявили проблем із читабельністю.",
-  "Analyze the current draft’s paragraphs and headings. These editorial suggestions are optional.":"Аналізуються абзаци й заголовки поточної чернетки. Це необов’язкові редакторські підказки.",
-  "Fix the draft JSON to analyze readability.":"Виправте JSON чернетки, щоб проаналізувати читабельність.",
-  "Add a paragraph or heading to see readability feedback.":"Додайте абзац або заголовок, щоб отримати підказки щодо читабельності.",
-  "Long sentences or headings (over {limit} words)":"Довгі речення або заголовки (понад {limit} слів)",
-  "Long paragraphs (over {limit} words)":"Довгі абзаци (понад {limit} слів)",
-  "Repeated openings ({limit} or more consecutive sentences in one paragraph)":"Повторювані початки (щонайменше {limit} речення поспіль в одному абзаці)",
-  "Repeated openings use the first two words of each sentence. Word counts exclude links written as addresses.":"Для повторів порівнюються перші два слова кожного речення. Вебадреси до підрахунку слів не входять.",
-  "Up to three examples are shown for each check.":"Для кожної перевірки показано до трьох прикладів.",
-  "Words ({number})":"Слова ({number})",
-  "Consecutive sentences ({number})":"Речення поспіль ({number})",
-} as const;
+const messages = defineMessages("seo-readability", [
+  "SEO readability",
+  "No readability issues found by these checks.",
+  "Analyze the current draft’s paragraphs and headings. These editorial suggestions are optional.",
+  "Fix the draft JSON to analyze readability.",
+  "Add a paragraph or heading to see readability feedback.",
+  "Long sentences or headings (over {limit} words)",
+  "Long paragraphs (over {limit} words)",
+  "Repeated openings ({limit} or more consecutive sentences in one paragraph)",
+  "Repeated openings use the first two words of each sentence. Word counts exclude links written as addresses.",
+  "Up to three examples are shown for each check.",
+  "Words ({number})",
+  "Consecutive sentences ({number})",
+]);
 
 export function SEOReadabilityPanel({open, setOpen, doc, articleLocale}: {
   open:boolean;

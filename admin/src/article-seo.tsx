@@ -12,32 +12,19 @@ import {bodyImageAlts, seoCheckGroups, seoChecks, seoLimits} from "./features/ed
 import type {SEOAnalysis, SEOCheckGroup, SEOCheckState} from "./features/editor/seo-checks";
 import {seoCheckMessages} from "./features/editor/seo-check-messages";
 
-const messages = defineMessages({
-  ...blockMessages,
-  "SEO": "SEO",
-  "General": "Загальні",
-  "Social": "Соцмережі",
-  "Advanced": "Розширені",
-  "Search preview": "Вигляд у пошуку",
-  "Social preview": "Вигляд у соцмережах",
-  "Untitled article": "Стаття без назви",
-  "Preview width": "Ширина попереднього перегляду",
-  "Desktop": "Комп’ютер",
-  "Mobile": "Телефон",
-  "{count} / {limit} characters": "{count} / {limit} символів",
-} as const, {pl: {
-  "Untitled article": "Artykuł bez tytułu",
-  "SEO": "SEO",
-  "General": "Ogólne",
-  "Social": "Media społecznościowe",
-  "Advanced": "Zaawansowane",
-  "Search preview": "Podgląd w wyszukiwarce",
-  "Social preview": "Podgląd w mediach społecznościowych",
-  "Preview width": "Szerokość podglądu",
-  "Desktop": "Komputer",
-  "Mobile": "Telefon",
-  "{count} / {limit} characters": "{count} / {limit} znaków",
-}});
+const messages = defineMessages("article-seo", [
+  "SEO",
+  "General",
+  "Social",
+  "Advanced",
+  "Search preview",
+  "Social preview",
+  "Untitled article",
+  "Preview width",
+  "Desktop",
+  "Mobile",
+  "{count} / {limit} characters",
+], [blockMessages]);
 const views = ["General", "Social", "Advanced"] as const;
 type View = typeof views[number];
 type Draft = {title: string; slug: string; body: string; locale: string};

@@ -6,42 +6,41 @@ import {translateMessage, useMessages} from "./desk-language";
 import type {DeskLocale} from "./desk-language";
 import {editorDefaultProblem, FieldDefaultEditor, initialEditorDefault} from "./field-default";
 import {fieldRoot} from "./field-permissions";
+import {defineMessages} from "./desk-language-packs";
 
-const messages = {
-  "Conditional editor defaults": "Умовні значення за замовчуванням",
-  "The first matching rule fills a new value. If no rule matches, Desk uses the editor default or leaves the usual starting value. Saved values stay as entered.":
-    "Перше відповідне правило заповнює нове значення. Якщо жодне правило не підходить, редакція використовує значення за замовчуванням або звичайне початкове значення. Збережені значення залишаються такими, як їх введено.",
-  "Add a text, checkbox, or choice-list field in this row or an enclosing row to use as a condition.":
-    "Щоб задати умову, додайте текстове поле, прапорець або список варіантів у цей чи батьківський рядок.",
-  "Add conditional rule":"Додати умовне правило",
-  "Rule {number}":"Правило {number}",
-  "Move rule {number} up":"Перемістити правило {number} вище",
-  "Move rule {number} down":"Перемістити правило {number} нижче",
-  "Remove rule {number}":"Вилучити правило {number}",
-  "Any group may match. Every condition within a group must match.":"Може відповідати будь-яка група. У межах групи мають виконуватися всі умови.",
-  "Group {number}":"Група {number}",
-  "Add alternative group":"Додати альтернативну групу",
-  "Remove group {number}":"Вилучити групу {number}",
-  "Condition field":"Поле умови",
-  "Choose a field in this scope":"Виберіть поле в цій області",
-  "Comparison":"Порівняння",
-  "Equals":"Дорівнює",
-  "Does not equal":"Не дорівнює",
-  "Is empty":"Порожнє",
-  "Is not empty":"Не порожнє",
-  "Is unchecked or unset":"Не позначено або не задано",
-  "Comparison value":"Значення для порівняння",
-  "Checked":"Позначено",
-  "Unchecked":"Не позначено",
-  "Add condition":"Додати умову",
-  "Remove condition {number}":"Вилучити умову {number}",
-  "Use no more than eight conditional rules.":"Використайте не більше восьми умовних правил.",
-  "Each rule needs a nonempty condition group.":"Для кожного правила потрібна непорожня група умов.",
-  "Choose an available condition field and comparison.":"Виберіть доступне поле умови та порівняння.",
-  "Use up to 512 UTF-8 bytes in each comparison value.":"Використайте до 512 байтів UTF-8 для кожного значення порівняння.",
-  "Conditional rules for one field must fit in 64 KiB of JSON.":"Умовні правила одного поля мають уміщатися в 64 КіБ JSON.",
-  "Use a default value that matches the field kind.":"Виберіть значення за замовчуванням, яке відповідає типу поля.",
-} as const;
+const messages = defineMessages("conditional-field-defaults", [
+  "Conditional editor defaults",
+  "The first matching rule fills a new value. If no rule matches, Desk uses the editor default or leaves the usual starting value. Saved values stay as entered.",
+  "Add a text, checkbox, or choice-list field in this row or an enclosing row to use as a condition.",
+  "Add conditional rule",
+  "Rule {number}",
+  "Move rule {number} up",
+  "Move rule {number} down",
+  "Remove rule {number}",
+  "Any group may match. Every condition within a group must match.",
+  "Group {number}",
+  "Add alternative group",
+  "Remove group {number}",
+  "Condition field",
+  "Choose a field in this scope",
+  "Comparison",
+  "Equals",
+  "Does not equal",
+  "Is empty",
+  "Is not empty",
+  "Is unchecked or unset",
+  "Comparison value",
+  "Checked",
+  "Unchecked",
+  "Add condition",
+  "Remove condition {number}",
+  "Use no more than eight conditional rules.",
+  "Each rule needs a nonempty condition group.",
+  "Choose an available condition field and comparison.",
+  "Use up to 512 UTF-8 bytes in each comparison value.",
+  "Conditional rules for one field must fit in 64 KiB of JSON.",
+  "Use a default value that matches the field kind.",
+]);
 
 const maxRules = 8;
 const maxGroupSize = 16;

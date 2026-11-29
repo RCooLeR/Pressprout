@@ -4,29 +4,29 @@ import {move} from "./blocks";
 import {translateMessage, useDeskLanguage, useMessages} from "./desk-language";
 import type {DeskLocale} from "./desk-language";
 import {ColorField, colorIssue, colorMessages, validHexColor} from "./color-field";
+import {defineMessages} from "./desk-language-packs";
 
 type EditorDefault = Field["editor_default"];
 type Choice = NonNullable<Field["choices"]>[number];
 
-const messages = {
-  ...colorMessages,
-  "Enter valid text without null characters.": "Введіть дійсний текст без нульових символів.",
-  "Use at most {limit} characters.": "Максимальна кількість символів — {limit}.",
-  "Choose an available value.": "Виберіть доступне значення.",
-  "This value exceeds 4096 UTF-8 bytes.": "Це значення перевищує 4096 байтів UTF-8.",
-  "Each default item must have a different value.": "Елементи за замовчуванням повинні мати різні значення.",
-  "Unavailable value: {value}": "Недоступне значення: {value}",
-  "(Empty)": "(Порожньо)",
-  "Default item {index}": "Елемент за замовчуванням {index}",
-  "Move default item {index} up": "Перемістити елемент {index} вгору",
-  "Move default item {index} down": "Перемістити елемент {index} вниз",
-  "Remove default item {index}": "Видалити елемент {index}",
-  "Add default item": "Додати елемент за замовчуванням",
-  "Use editor default": "Використовувати значення за замовчуванням",
-  "Default value": "Значення за замовчуванням",
-  "Unchecked": "Не позначено",
-  "Checked": "Позначено",
-};
+const messages = defineMessages("field-default", [
+  "Enter valid text without null characters.",
+  "Use at most {limit} characters.",
+  "Choose an available value.",
+  "This value exceeds 4096 UTF-8 bytes.",
+  "Each default item must have a different value.",
+  "Unavailable value: {value}",
+  "(Empty)",
+  "Default item {index}",
+  "Move default item {index} up",
+  "Move default item {index} down",
+  "Remove default item {index}",
+  "Add default item",
+  "Use editor default",
+  "Default value",
+  "Unchecked",
+  "Checked",
+], [colorMessages]);
 
 export function translateEditorDefaultProblem(locale: DeskLocale, problem: string) {
   const limit = /^Use at most (.+) characters\.$/.exec(problem)?.[1];

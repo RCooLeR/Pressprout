@@ -6,18 +6,16 @@ import {CodeField} from "./code-field";
 import {writeClassicDocument, type ClassicDocument} from "./classic-document";
 import {defineMessages} from "./desk-language-packs";
 
-export const classicBodyMessages = defineMessages({
-  "Visual":"Візуально",
-  "Code":"Код",
-  "Article body":"Текст матеріалу",
-  "Body editing mode":"Режим редагування тексту",
-  "Body HTML":"HTML тексту",
-  "This HTML cannot be preserved as native content. Keep editing the code or revert these code changes.":"Цей HTML неможливо зберегти як нативний вміст. Продовжте редагування коду або скасуйте зміни коду.",
-  "Revert code changes":"Скасувати зміни коду",
-  "Words: {count}":"Слів: {count}",
-} as const, {pl: {
-  "Article body": "Treść artykułu",
-}});
+export const classicBodyMessages = defineMessages("classic-body", [
+  "Visual",
+  "Code",
+  "Article body",
+  "Body editing mode",
+  "Body HTML",
+  "This HTML cannot be preserved as native content. Keep editing the code or revert these code changes.",
+  "Revert code changes",
+  "Words: {count}",
+]);
 
 export function ClassicBody({model, value, locale, disabled, makeID, change, onSourceDirty, blocked = false}: {
   model:ClassicDocument; value:string; locale:string; disabled:boolean; blocked?:boolean; makeID:()=>string;
