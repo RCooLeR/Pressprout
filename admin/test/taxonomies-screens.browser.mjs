@@ -291,7 +291,8 @@ test("edit screen: parent choices, conflict review, translations and delete", {t
     await page.waitForURL(/\/admin\/taxonomies\/category\?locale=en$/);
     await page.getByRole("status").filter({hasText:"Category deleted."}).waitFor();
     assert.equal(questions[1], "Delete “Soil” in English? No article or menu uses it in this language.");
-    assert.equal(await page.getByRole("link", {name:"Edit Soil", exact:true}).count(), 0);
+    // The notice can come before the list reloads.
+    await page.getByRole("link", {name:"Edit Soil", exact:true}).waitFor({state:"detached"});
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });
