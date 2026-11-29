@@ -253,6 +253,9 @@ func writeArchive(ctx context.Context, w http.ResponseWriter, r *http.Request, c
 	if err == nil {
 		page.Dates, err = navigation.dates(ctx)
 	}
+	if err == nil {
+		page.SiteMeta, err = navigation.siteMeta(ctx)
+	}
 	if err != nil {
 		publicReadError(w, r, err)
 		return

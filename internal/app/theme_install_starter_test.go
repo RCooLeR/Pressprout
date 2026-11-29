@@ -36,7 +36,7 @@ func TestThemeInstallStarterCommand(t *testing.T) {
 	if err := json.Unmarshal(out.Bytes(), &release); err != nil {
 		t.Fatal(err)
 	}
-	if release.ID != "pressprout.starter" || release.Version != "1.1.0" || len(release.Digest) != 64 {
+	if release.ID != "pressprout.starter" || release.Version != "1.2.0" || len(release.Digest) != 64 {
 		t.Fatalf("unexpected starter release: %+v", release.Reference)
 	}
 }

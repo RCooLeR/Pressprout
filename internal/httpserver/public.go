@@ -50,6 +50,25 @@ func (n hostNavigation) links(ctx context.Context, locale, key string) ([]conten
 	return n.reader.PublicNavigation(ctx, n.site, n.host, locale, key)
 }
 
+// siteSEOReader supplies the site's SEO settings to archive heads.
+type siteSEOReader interface {
+	SiteSEOSettings(context.Context, uuid.UUID) (storage.SiteSEOSettings, error)
+}
+
+// siteMeta reads the site-level meta tags archive heads carry. A reader
+// without SEO settings (a test double) contributes none.
+func (n hostNavigation) siteMeta(ctx context.Context) ([]seo.MetaTag, error) {
+	reader, ok := n.reader.(siteSEOReader)
+	if !ok {
+		return nil, nil
+	}
+	current, err := reader.SiteSEOSettings(ctx, n.site)
+	if err != nil {
+		return nil, err
+	}
+	return seo.SiteMetaTags(current.Settings), nil
+}
+
 // siteDatesReader supplies the site's General settings to date helpers.
 type siteDatesReader interface {
 	SiteDates(context.Context, uuid.UUID) (content.SiteDates, error)
@@ -200,9 +219,12 @@ func newPublicHandler(siteID, hostID uuid.UUID, origin string, lookup PublicRead
 	if !options.OmitArticleImages {
 		imageReader, _ = lookup.(seo.ImageSitemapReader)
 	}
-	if reader != nil || imageReader != nil || newsReader != nil {
+	// robots.txt belongs to the site: its SEO settings own the rules even
+	// when no sitemap is served.
+	settingsReader, _ := lookup.(seo.SiteSEOReader)
+	if reader != nil || imageReader != nil || newsReader != nil || settingsReader != nil {
 		h.discovery = &seo.Discovery{SiteID: siteID, HostID: hostID, Origin: parsed, Reader: reader, ImageReader: imageReader,
-			NewsReader: newsReader, NewsName: options.NewsPublicationName}
+			NewsReader: newsReader, NewsName: options.NewsPublicationName, Settings: settingsReader}
 	}
 	h.collections, _ = lookup.(collectionReader)
 	h.feedSlots = make(chan struct{}, 4)
@@ -446,6 +468,9 @@ func (h *publicHandler) renderPage(ctx context.Context, page storage.PublicPage,
 	var body bytes.Buffer
 	override := content.ReadSEO(page.Body)
 	override.NoIndex = override.NoIndex || page.NoIndex
+	// The type's robots settings reach the head, the X-Robots-Tag header and
+	// the language picker, like the article's own directives.
+	override = page.SEOSettings.ApplyTypeRobots(page.TypeKey, override)
 	var alternates []seo.Alternate
 	for _, alternate := range page.Alternates {
 		if link, ok := seo.AbsoluteURL(h.origin, alternate.Path); ok {
@@ -535,7 +560,7 @@ func (h *publicHandler) renderPage(ctx context.Context, page storage.PublicPage,
 		DiscussionURL:      discussionURL,
 		LanguagePickerURL:  languagesURL,
 		FeaturedImageWidth: page.FeaturedImageWidth, FeaturedImageHeight: page.FeaturedImageHeight,
-		ContentID: page.ContentID, LayoutKey: page.LayoutKey, Navigation: page.Navigation,
+		ContentID: page.ContentID, LayoutKey: page.LayoutKey, Navigation: page.Navigation, PublishedAt: page.PublishedAt,
 		Title: page.Title, Locale: page.Locale, CanonicalURL: canonical,
 		SiteTitle: page.SiteTitle, Tagline: page.Tagline,
 		Head: head, TypeKey: page.TypeKey, Revision: page.Revision, Body: renderBody, PreparedBlocks: prepared, Fields: page.Fields, ModuleFields: page.ModuleFields,

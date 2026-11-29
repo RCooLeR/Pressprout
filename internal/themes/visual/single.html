@@ -21,6 +21,7 @@
     <article>
 @@block:title@@
       <h1>{{.Content.Title}}</h1>
+      {{if not .Content.PublishedAt.IsZero}}<p class="published"><time datetime="{{.Content.PublishedAt.Format "2006-01-02T15:04:05Z07:00"}}">{{.Dates.Date .Content.PublishedAt}}</time></p>{{end}}
 @@end@@
 @@block:reading-time@@
       {{with index .Content.ModuleFields "library.reading-time"}}<p class="reading-time">{{t $.Locale "library.reading-time" .}}</p>{{end}}

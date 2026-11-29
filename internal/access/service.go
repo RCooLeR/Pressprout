@@ -52,6 +52,7 @@ const (
 	Publish            Capability = "content.publish"
 	Operate            Capability = "site.operate"
 	ManageThemes       Capability = "site.manage_themes"
+	DesignThemes       Capability = "site.design_themes" // design tokens and previews, never activation
 	ModerateDiscussion Capability = "discussion.moderate"
 	ReviewForms        Capability = "forms.review"
 )

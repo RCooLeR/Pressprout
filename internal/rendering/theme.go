@@ -11,6 +11,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 
 	article "pressprout/internal/content"
 	"pressprout/internal/i18n"
@@ -360,9 +361,10 @@ func compile(name, source string, funcs template.FuncMap, partials sharedPartial
 		CanonicalURL: "https://example.com/en/sample",
 		Dates:        article.SiteDates{},
 		Content: content{
-			Title:    "Sample title",
-			TypeKey:  "sample",
-			Revision: 1,
+			Title:       "Sample title",
+			PublishedAt: time.Date(2026, time.January, 1, 12, 0, 0, 0, time.UTC),
+			TypeKey:     "sample",
+			Revision:    1,
 			Blocks: []block{
 				{Type: "paragraph", Text: "Paragraph"},
 				{Type: "heading", Text: "Heading", Level: 2},

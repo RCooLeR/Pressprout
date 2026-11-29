@@ -4,8 +4,10 @@ package seo
 import (
 	"bytes"
 	"html/template"
+	"maps"
 	"net/url"
 	"path"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -40,6 +42,23 @@ type Page struct {
 	// site SEO images (SiteImageURLs); the featured image wins over the first.
 	SocialImageURL      string
 	OrganizationLogoURL string
+}
+
+// MetaTag is one site-level <meta name content> tag in public heads.
+type MetaTag struct{ Name, Content string }
+
+// SiteMetaTags is the contribution point for site-level meta tags: tags that
+// describe the site rather than the page, written into every public article
+// and archive head. Today these are the webmaster verification codes, in
+// service order.
+func SiteMetaTags(settings content.SiteSEO) []MetaTag {
+	var tags []MetaTag
+	for _, service := range slices.Sorted(maps.Keys(settings.Verification)) {
+		if name := content.VerificationServices[service]; name != "" {
+			tags = append(tags, MetaTag{Name: name, Content: settings.Verification[service]})
+		}
+	}
+	return tags
 }
 
 // CollectionLinks are same-origin navigation and feed discovery URLs.
@@ -134,6 +153,9 @@ var publicHead = template.Must(template.New("public head").Parse(`<title>{{.Titl
 <meta name="twitter:site" content="{{.XSite}}">
 {{- end}}
 <meta name="twitter:title" content="{{.TwitterTitle}}">
+{{- range .SiteMeta}}
+<meta name="{{.Name}}" content="{{.Content}}">
+{{- end}}
 {{- if .SocialDescription}}
 <meta property="og:description" content="{{.SocialDescription}}">
 {{- end}}
@@ -185,20 +207,30 @@ func Head(page Page) (template.HTML, error) {
 	if !page.UpdatedAt.IsZero() {
 		modified = page.UpdatedAt.UTC().Format(time.RFC3339)
 	}
-	nodes := []entity{
-		{
-			Type: "WebPage", ID: page.Canonical, URL: page.Canonical, Name: metadata.Title,
-			Description: metadata.Description, InLanguage: page.Locale, MainEntity: &entityRef{ID: articleID},
-		},
-		{
-			Type: "Article", ID: articleID, Headline: firstText(page.Override.Title, page.Title), Description: metadata.Description,
+	// The type's schema names the article entity; WebPage leaves it out and
+	// describes the page alone.
+	schema := page.Settings.SchemaTypeFor(page.TypeKey)
+	nodes := []entity{{
+		Type: "WebPage", ID: page.Canonical, URL: page.Canonical, Name: metadata.Title,
+		Description: metadata.Description, InLanguage: page.Locale,
+	}}
+	if schema != content.SchemaWebPage {
+		nodes[0].MainEntity = &entityRef{ID: articleID}
+		nodes = append(nodes, entity{
+			Type: schema, ID: articleID, Headline: firstText(page.Override.Title, page.Title), Description: metadata.Description,
 			InLanguage: page.Locale, DatePublished: published, DateModified: modified,
 			MainEntityOfPage: &entityRef{ID: page.Canonical}, Image: page.FeaturedImageURL,
-		},
+		})
+	} else {
+		nodes[0].Image = page.FeaturedImageURL
 	}
 	if page.Settings.OrganizationURL != "" {
 		id := page.Settings.OrganizationURL + "#organization"
-		nodes[1].Publisher = &entityRef{ID: id}
+		if len(nodes) > 1 {
+			nodes[1].Publisher = &entityRef{ID: id}
+		} else {
+			nodes[0].Publisher = &entityRef{ID: id}
+		}
 		nodes = append(nodes, entity{Type: "Organization", ID: id, URL: page.Settings.OrganizationURL, Name: page.Settings.OrganizationName,
 			Logo: page.OrganizationLogoURL, SameAs: page.Settings.OrganizationSameAs})
 	}
@@ -225,8 +257,9 @@ func Head(page Page) (template.HTML, error) {
 		Robots           string
 		SiteTitle        string
 		XSite            string
+		SiteMeta         []MetaTag
 	}{metadata, page.Canonical, firstText(page.FeaturedImageURL, page.SocialImageURL), page.Alternates, page.Collection,
-		graph{"https://schema.org", nodes}, PublicRobots(metadata), page.SiteTitle, xSite}); err != nil {
+		graph{"https://schema.org", nodes}, PublicRobots(metadata), page.SiteTitle, xSite, SiteMetaTags(page.Settings)}); err != nil {
 		return "", err
 	}
 	return template.HTML(out.String()), nil
@@ -243,12 +276,10 @@ func PreviewHead(page Page) (template.HTML, error) {
 }
 
 func compose(page Page) content.SEO {
-	metadata, settings := page.Override, page.Settings
+	settings := page.Settings
+	metadata := settings.ApplyTypeRobots(page.TypeKey, page.Override)
 	if metadata.Title == "" {
-		metadata.Title = page.Title
-		if pattern := settings.TitlePatternFor(page.TypeKey); pattern != "" {
-			metadata.Title = strings.Replace(pattern, "{title}", page.Title, 1)
-		}
+		metadata.Title = settings.Title(page.TypeKey, page.Title, page.SiteTitle)
 	}
 	metadata.Description = firstText(metadata.Description, settings.DescriptionFor(page.TypeKey))
 	metadata.SocialTitle = firstText(metadata.SocialTitle, settings.SocialTitle, metadata.Title)

@@ -3,6 +3,7 @@ package httpapi
 import (
 	"encoding/json"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -46,6 +47,11 @@ func TestThemeManagementHTTPContract(t *testing.T) {
 	_, err = store.SetSiteRole(ctx, site, readerRole, "Theme reader", []string{"content.read_draft"}, 0)
 	check(err)
 	reader := login("theme-reader", readerRole, "", uuid.Nil, false)
+	const designerRole = "custom:theme-designer"
+	_, err = store.SetSiteRole(ctx, site, designerRole, "Theme designer", []string{"content.read_draft", "site.design_themes"}, 0)
+	check(err)
+	designer := login("theme-designer", designerRole, "", uuid.Nil, false)
+	scopedDesigner := login("theme-designer-uk", designerRole, "uk", uuid.Nil, false)
 	origin := &url.URL{Scheme: "https", Host: "desk.example"}
 	config := Config{SiteID: site, HostID: uuid.New(), Store: store, AdminOrigin: origin, PublicOrigin: origin}
 	api, err := New(config)
@@ -124,15 +130,17 @@ func TestThemeManagementHTTPContract(t *testing.T) {
 	request(http.MethodGet, releases, scopedManager, "", nil, 403)
 	request(http.MethodGet, releases, reader, "", nil, 403)
 	for _, entry := range []struct {
-		token            string
-		list, management bool
-	}{{translator, true, false}, {manager, true, true}, {scopedManager, false, false}, {reader, false, false}} {
+		token                    string
+		list, management, design bool
+	}{{translator, true, false, false}, {manager, true, true, true}, {scopedManager, false, false, false}, {reader, false, false, false},
+		{designer, true, false, true}, {scopedDesigner, false, false, false}} {
 		var session struct {
 			List       bool `json:"can_list_theme_releases"`
 			Management bool `json:"can_manage_themes"`
+			Design     bool `json:"can_design_themes"`
 		}
 		check(json.Unmarshal(request(http.MethodGet, "/api/v1/session", entry.token, "", nil, 200).Body.Bytes(), &session))
-		if session.List != entry.list || session.Management != entry.management {
+		if session.List != entry.list || session.Management != entry.management || session.Design != entry.design {
 			t.Fatal("session advertised incorrect theme capabilities")
 		}
 	}
@@ -143,6 +151,14 @@ func TestThemeManagementHTTPContract(t *testing.T) {
 	request(http.MethodPut, selection, translator, `"0"`, one, 403)
 	request(http.MethodPost, rollback, translator, `"0"`, empty, 403)
 	request(http.MethodPut, selection, scopedManager, `"0"`, one, 403)
+	// A designer reads the catalog and the selection but never changes it.
+	page(releases+"?limit=1", one, designer)
+	request(http.MethodGet, selection, designer, "", nil, 200)
+	request(http.MethodGet, selection, scopedDesigner, "", nil, 403)
+	request(http.MethodPut, selection, designer, `"0"`, one, 403)
+	request(http.MethodPost, rollback, designer, `"0"`, empty, 403)
+	request(http.MethodGet, selection+"/history", designer, "", nil, 403)
+	request(http.MethodGet, designPath, designer, "", nil, 200)
 
 	expect := func(method, path, tag string, input any, generation int64, active, previous *storage.ThemeReference) {
 		t.Helper()
@@ -300,13 +316,74 @@ func TestThemeManagementHTTPContract(t *testing.T) {
 	}
 	picture, err := config.Themes.Install(pictured)
 	check(err)
-	shot := request(http.MethodGet, releasePath(picture.Reference, "/screenshot"), translator, "", nil, 200)
+	// The digest pins the screenshot, so unlike other API answers the browser
+	// may keep it; the shared request helper insists on no-store.
+	shotRequest := httptest.NewRequest(http.MethodGet, origin.String()+releasePath(picture.Reference, "/screenshot"), nil)
+	shotRequest.AddCookie(&http.Cookie{Name: "__Host-pressprout", Value: translator})
+	shot := httptest.NewRecorder()
+	api.ServeHTTP(shot, shotRequest)
+	if shot.Code != http.StatusOK || shot.Header().Get("Cache-Control") != "private, max-age=31536000, immutable" {
+		t.Fatalf("screenshot caching: %d %v", shot.Code, shot.Header())
+	}
 	if shot.Body.String() != png || shot.Header().Get("Content-Type") != "image/png" || shot.Header().Get("ETag") == "" ||
 		shot.Header().Get("X-Content-Type-Options") != "nosniff" ||
 		!strings.Contains(shot.Header().Get("Content-Security-Policy"), "sandbox") {
 		t.Fatalf("screenshot response: %v %q", shot.Header(), shot.Body.String())
 	}
 	request(http.MethodGet, releasePath(picture.Reference, "/screenshot"), reader, "", nil, 403)
+
+	// Customize writes a generated child with the changed token values. The
+	// designer saves it; activating it stays with theme managers.
+	tokened := t.TempDir()
+	for name, body := range map[string]string{
+		"theme.json": `{"id":"themes.tokens","version":"1.0.0","theme_api":"^1.0.0",
+			"tokens":{"accent":{"type":"color","label":"Accent","value":"#556744"},"measure":{"type":"length","label":"Width","value":"42rem"}}}`,
+		"templates/single.html": `<link rel="stylesheet" href="{{asset "tokens"}}"><p>Tokens</p>`,
+	} {
+		file := filepath.Join(tokened, filepath.FromSlash(name))
+		check(os.MkdirAll(filepath.Dir(file), 0o700))
+		check(os.WriteFile(file, []byte(body), 0o600))
+	}
+	tokenBase, err := config.Themes.Install(tokened)
+	check(err)
+	const customizations = "/api/v1/themes/customizations"
+	customize := map[string]any{"base": tokenBase.Reference, "values": map[string]string{"accent": "#AA3300"}}
+	request(http.MethodPost, customizations, translator, "", customize, 403)
+	request(http.MethodPost, customizations, reader, "", customize, 403)
+	request(http.MethodPost, customizations, scopedDesigner, "", customize, 403)
+	request(http.MethodPost, customizations, scopedManager, "", customize, 403)
+	var customized themeCustomizationResponse
+	check(json.Unmarshal(request(http.MethodPost, customizations, designer, "", customize, 200).Body.Bytes(), &customized))
+	if customized.Release.ID != themes.CustomThemeID(site) || customized.Release.Digest == "" {
+		t.Fatalf("customized release: %+v", customized.Release)
+	}
+	var again themeCustomizationResponse
+	check(json.Unmarshal(request(http.MethodPost, customizations, manager, "", customize, 200).Body.Bytes(), &again))
+	if again.Release != customized.Release {
+		t.Fatalf("the same customization produced another release: %+v", again.Release)
+	}
+	var customDetails themes.Details
+	check(json.Unmarshal(request(http.MethodGet, releasePath(customized.Release, ""), designer, "", nil, 200).Body.Bytes(), &customDetails))
+	if !customDetails.Customized || len(customDetails.Parents) != 1 || customDetails.Parents[0].Reference != tokenBase.Reference ||
+		len(customDetails.Tokens) != 2 || customDetails.Tokens[0].Value != "#aa3300" || customDetails.Tokens[1].Value != "42rem" {
+		t.Fatalf("customized release details: %+v", customDetails)
+	}
+	for _, input := range []any{
+		map[string]any{"base": tokenBase.Reference, "values": map[string]string{"accent": "#556744"}},
+		map[string]any{"base": tokenBase.Reference, "values": map[string]string{"accent": "tomato"}},
+		map[string]any{"base": tokenBase.Reference, "values": map[string]string{"missing": "1rem"}},
+		map[string]any{"base": three, "values": map[string]string{"accent": "#000000"}},
+		map[string]any{"base": customized.Release, "values": map[string]string{"accent": "#000000"}},
+	} {
+		request(http.MethodPost, customizations, designer, "", input, 422)
+	}
+	staleBase := tokenBase.Reference
+	staleBase.Digest = strings.Repeat("d", 64)
+	request(http.MethodPost, customizations, designer, "", map[string]any{"base": staleBase, "values": map[string]string{"accent": "#000000"}}, 404)
+	request(http.MethodPost, customizations, designer, "", map[string]any{"base": foreign.Reference, "values": map[string]string{"accent": "#000000"}}, 404)
+	request(http.MethodPost, customizations, designer, "", map[string]any{"values": map[string]string{"accent": "#000000"}}, 400)
+	request(http.MethodPost, customizations, designer, "", map[string]any{"base": tokenBase.Reference, "values": map[string]string{}, "extra": true}, 400)
+	request(http.MethodPut, selection, designer, `"9"`, customized.Release, 403)
 
 	// The Menus screen shows the active theme's location labels.
 	expect(http.MethodPut, selection, `"9"`, picture.Reference, 10, &picture.Reference, &three)

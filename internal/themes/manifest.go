@@ -45,9 +45,11 @@ type manifest struct {
 	// NavigationLocations labels menu locations for the desk; a child
 	// inherits its parent's labels and can replace them one by one.
 	NavigationLocations map[string]string `json:"navigation_locations,omitempty"`
-	Assets              map[string]string `json:"assets,omitempty"`
-	Checksums           map[string]string `json:"checksums,omitempty"`
-	VisualDesign        *VisualDesign     `json:"visual_design,omitempty"`
+	// Tokens declares design tokens, or overrides inherited ones in a child.
+	Tokens       map[string]Token  `json:"tokens,omitempty"`
+	Assets       map[string]string `json:"assets,omitempty"`
+	Checksums    map[string]string `json:"checksums,omitempty"`
+	VisualDesign *VisualDesign     `json:"visual_design,omitempty"`
 }
 
 type Release struct {
@@ -63,7 +65,9 @@ type Release struct {
 	Layouts             map[string]string `json:"layouts,omitempty"`
 	Navigation          map[string]string `json:"navigation,omitempty"`
 	NavigationLocations map[string]string `json:"navigation_locations,omitempty"`
-	Assets              map[string]string `json:"assets,omitempty"`
+	// Tokens are the merged design tokens of the release and its parents.
+	Tokens map[string]Token  `json:"tokens,omitempty"`
+	Assets map[string]string `json:"assets,omitempty"`
 }
 
 // Limits for the descriptive manifest text, counted in characters.
@@ -159,6 +163,9 @@ func parseManifest(files map[string][]byte) (manifest, error) {
 	} else if visualThemeIDPattern.MatchString(m.ID) {
 		return m, ErrInvalidVisualDesign
 	}
+	if customThemeIDPattern.MatchString(m.ID) && !validCustomManifest(m, files) {
+		return m, ErrInvalidCustomization
+	}
 	if !apiversion.Accepts(m.ThemeAPI, HostVersion) {
 		return m, fmt.Errorf("unsupported theme API %q", m.ThemeAPI)
 	}
@@ -167,6 +174,12 @@ func parseManifest(files map[string][]byte) (manifest, error) {
 	}
 	if err := validDescriptiveFields(m); err != nil {
 		return m, err
+	}
+	if err := validOwnTokens(m.Tokens); err != nil {
+		return m, err
+	}
+	if m.VisualDesign != nil && m.Tokens != nil {
+		return m, ErrInvalidVisualDesign
 	}
 	seen := make(map[string]bool)
 	for _, entry := range m.Entrypoints {
@@ -177,13 +190,28 @@ func parseManifest(files map[string][]byte) (manifest, error) {
 	}
 	declared := make(map[string]bool)
 	for name, file := range m.Assets {
+		if name == TokensAsset || file == TokensFile {
+			return m, fmt.Errorf("asset name %q and file %q are reserved for the generated token stylesheet", TokensAsset, TokensFile)
+		}
 		if !portableName(name) || !strings.HasPrefix(file, "assets/") ||
 			assetTypes[path.Ext(file)] == "" || files[file] == nil {
 			return m, fmt.Errorf("invalid or missing file for asset %q", name)
 		}
 		declared[file] = true
 	}
+	// The host writes the token stylesheet of a release that declares tokens,
+	// so it is neither declared nor covered by the author's checksums.
+	generated := 0
+	if files[TokensFile] != nil {
+		if len(m.Tokens) == 0 {
+			return m, fmt.Errorf("asset file %q is generated only for a release that declares tokens", TokensFile)
+		}
+		generated = 1
+	}
 	for file, data := range files {
+		if file == TokensFile {
+			continue
+		}
 		if strings.HasPrefix(file, "assets/") && !declared[file] {
 			return m, fmt.Errorf("asset file %q is undeclared", file)
 		}
@@ -191,8 +219,8 @@ func parseManifest(files map[string][]byte) (manifest, error) {
 			return m, fmt.Errorf("missing or mismatched checksum for %q", file)
 		}
 	}
-	if m.Checksums != nil && len(m.Checksums) != len(files)-1 {
-		return m, errors.New("checksums must cover exactly the package files besides theme.json")
+	if m.Checksums != nil && len(m.Checksums) != len(files)-1-generated {
+		return m, errors.New("checksums must cover exactly the package files besides theme.json and the generated token stylesheet")
 	}
 	return m, nil
 }
