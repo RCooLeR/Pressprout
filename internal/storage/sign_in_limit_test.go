@@ -116,8 +116,11 @@ func TestSignInLimitPruneUpgrade(t *testing.T) {
 		bucket SignInBucket
 		when   time.Time
 	}{{dormant, now.Add(-2 * signInLimitRetention)}, {active, now}} {
-		if wait, err := store.ReserveSignIn(ctx, site, seed.when, time.Hour, seed.bucket); err != nil || wait != 0 {
-			t.Fatalf("seed pre-upgrade bucket wait %s, error %v", wait, err)
+		// Schema 158 predates the scope and limit columns that ReserveSignIn now
+		// writes, so seed the row one reserved attempt leaves at that version.
+		if _, err := store.db.ExecContext(ctx, store.bind("INSERT INTO sign_in_limits(site_id,bucket,attempts,expires_at) VALUES (?,?,1,?)"),
+			store.id(site), seed.bucket.Digest[:], seed.when.Add(time.Hour)); err != nil {
+			t.Fatalf("seed pre-upgrade bucket: %v", err)
 		}
 	}
 	for _, version := range []uint{159, 158, coreSchemaVersion} {
