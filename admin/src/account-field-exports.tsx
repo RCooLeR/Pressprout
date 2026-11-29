@@ -4,18 +4,15 @@ import {useMessages} from "./desk-language";
 import {defineMessages} from "./desk-language-packs";
 
 const endpoint = "/session/export/fields";
-const messages = defineMessages({
-  "Export my profile fields":"Експортувати мої поля профілю",
-  "Loading saved field groups…":"Завантаження збережених груп полів…",
-  "No profile fields have been saved.":"Поля профілю ще не збережено.",
-  "Could not load your saved field groups.":"Не вдалося завантажити збережені групи полів.",
-  "Retry":"Спробувати ще раз",
-  "More saved field groups":"Більше збережених груп полів",
-  "Download {title} (JSON)":"Завантажити «{title}» (JSON)",
-} as const, {pl: {
-  "Export my profile fields": "Eksportuj pola mojego profilu",
-  "Retry": "Spróbuj ponownie",
-}});
+const messages = defineMessages("account-field-exports", [
+  "Export my profile fields",
+  "Loading saved field groups…",
+  "No profile fields have been saved.",
+  "Could not load your saved field groups.",
+  "Retry",
+  "More saved field groups",
+  "Download {title} (JSON)",
+]);
 
 type Page = {items:{key:string;title:string}[];next?:string};
 

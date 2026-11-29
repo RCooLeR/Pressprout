@@ -3,7 +3,7 @@ import type {ContentType, Session} from "../../../api";
 import {DeskIcon} from "../../../desk-icons";
 import type {DeskIconName} from "../../../desk-icons";
 import {useDeskLanguage, useMessages} from "../../../desk-language";
-import {deskPlural} from "../../../desk-language-packs";
+import {definePlural, deskPlural} from "../../../desk-language-packs";
 import type {PluralCatalog} from "../../../desk-language-packs";
 import {deskHref} from "../../../desk/router";
 import {pageCount} from "../overview-api";
@@ -14,21 +14,9 @@ import {overviewMessages} from "../overview-messages";
 import type {OverviewMessage} from "../overview-messages";
 import {LoadProblem} from "../ui/load-problem";
 
-const mediaFiles: PluralCatalog = {
-  en: {one: "{count} media file", other: "{count} media files"},
-  uk: {one: "{count} медіафайл", few: "{count} медіафайли", many: "{count} медіафайлів", other: "{count} медіафайлу"},
-  pl: {one: "{count} plik multimediów", few: "{count} pliki multimediów", many: "{count} plików multimediów", other: "{count} pliku multimediów"},
-};
-const users: PluralCatalog = {
-  en: {one: "{count} user", other: "{count} users"},
-  uk: {one: "{count} користувач", few: "{count} користувачі", many: "{count} користувачів", other: "{count} користувача"},
-  pl: {one: "{count} użytkownik", few: "{count} użytkowników", many: "{count} użytkowników", other: "{count} użytkownika"},
-};
-const pendingReviews: PluralCatalog = {
-  en: {one: "{count} pending review", other: "{count} pending reviews"},
-  uk: {one: "{count} рецензія в очікуванні", few: "{count} рецензії в очікуванні", many: "{count} рецензій в очікуванні", other: "{count} рецензії в очікуванні"},
-  pl: {one: "{count} oczekująca recenzja", few: "{count} oczekujące recenzje", many: "{count} oczekujących recenzji", other: "{count} oczekującej recenzji"},
-};
+const mediaFiles: PluralCatalog = definePlural("features/overview/widgets/at-a-glance", {one: "{count} media file", other: "{count} media files"});
+const users: PluralCatalog = definePlural("features/overview/widgets/at-a-glance", {one: "{count} user", other: "{count} users"});
+const pendingReviews: PluralCatalog = definePlural("features/overview/widgets/at-a-glance", {one: "{count} pending review", other: "{count} pending reviews"});
 
 const views: {status: keyof ViewCounts; label: OverviewMessage}[] = [
   {status: "published", label: "Published"}, {status: "drafts", label: "Drafts"},

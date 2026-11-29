@@ -3,6 +3,7 @@ import {ScreenHeader} from "@rcooler/react-admin";
 import {api, APIError, errorText} from "./api";
 import {useMessages} from "./desk-language";
 import {PublicationEventLink, PublicationEvents} from "./publication-events";
+import {defineMessages} from "./desk-language-packs";
 
 interface BlockRender {
   module: string; block: string; version: number; calls: number; failures: number;
@@ -57,11 +58,18 @@ const providerOutcomes = {
   invalid_response: "Invalid response", timeout: "Timed out", canceled: "Canceled",
 } as const;
 const hookOutcomes = {ok: "Completed", failed: "Failed", timeout: "Timed out", canceled: "Canceled"} as const;
-const hookMessages = {
-  "Module action": "Дія модуля", "Module": "Модуль", "Hook": "Обробник", "Module hook": "Обробник модуля",
-  "Completed": "Завершено", "Failed": "Помилка", "Timed out": "Вичерпано час очікування",
-  "Canceled": "Скасовано", "Outcome": "Результат", "Duration": "Тривалість",
-} as const;
+const hookMessages = defineMessages("diagnostics", [
+  "Module action",
+  "Module",
+  "Hook",
+  "Module hook",
+  "Completed",
+  "Failed",
+  "Timed out",
+  "Canceled",
+  "Outcome",
+  "Duration",
+]);
 
 function useModuleTraceLabel(trace: TraceSummary) {
   const message = useMessages(hookMessages);
@@ -82,32 +90,32 @@ function ModuleHookDetails({hook}: {hook?: ModuleHook}) {
       <td>{message(hookOutcomes[hook.outcome])}</td><td>{duration(hook.duration_us)}</td></tr></tbody>
   </table>;
 }
-const providerMessages = {
-  "Draft composition": "Створення чернетки",
-  "Text suggestions": "Пропозиції щодо тексту",
-  "Block suggestions": "Пропозиції блоків",
-  "Media recommendation": "Рекомендація медіа",
-  "Proposal ready": "Пропозицію підготовлено",
-  "Provider error": "Помилка постачальника",
-  "Provider output failed validation": "Результат постачальника не пройшов перевірку",
-  "Provider timed out": "Вичерпано час очікування постачальника",
-  "Provider request canceled": "Запит до постачальника скасовано",
-  "Ollama model inspection": "Перевірка моделі Ollama",
-  "Ollama inference": "Генерація Ollama",
-  "Completed": "Завершено",
-  "HTTP error": "Помилка HTTP",
-  "Connection or read failure": "Помилка з’єднання або читання",
-  "Invalid response": "Некоректна відповідь",
-  "Timed out": "Вичерпано час очікування",
-  "Canceled": "Скасовано",
-  "Provider HTTP requests": "HTTP-запити до постачальника",
-  "Operation": "Операція",
-  "Method": "Метод",
-  "HTTP status": "Статус HTTP",
-  "No HTTP response": "Немає відповіді HTTP",
-  "Outcome": "Результат",
-  "Duration": "Тривалість",
-} as const;
+const providerMessages = defineMessages("diagnostics#providerMessages", [
+  "Draft composition",
+  "Text suggestions",
+  "Block suggestions",
+  "Media recommendation",
+  "Proposal ready",
+  "Provider error",
+  "Provider output failed validation",
+  "Provider timed out",
+  "Provider request canceled",
+  "Ollama model inspection",
+  "Ollama inference",
+  "Completed",
+  "HTTP error",
+  "Connection or read failure",
+  "Invalid response",
+  "Timed out",
+  "Canceled",
+  "Provider HTTP requests",
+  "Operation",
+  "Method",
+  "HTTP status",
+  "No HTTP response",
+  "Outcome",
+  "Duration",
+]);
 
 function ProviderHTTPDetails({trace}: {trace: Trace}) {
   const message = useMessages(providerMessages);

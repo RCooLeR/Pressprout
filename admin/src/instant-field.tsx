@@ -1,9 +1,10 @@
 import {useMessages} from "./desk-language";
+import {defineMessages} from "./desk-language-packs";
 
-const messages = {
-  "{label} (UTC)": "{label} (UTC)",
-  "Exact timestamp": "Точна позначка часу",
-};
+const messages = defineMessages("instant-field", [
+  "{label} (UTC)",
+  "Exact timestamp",
+]);
 
 export function InstantField({label, value, disabled, onChange}: {
   label: string; value: string; disabled: boolean; onChange: (value: string) => void;
