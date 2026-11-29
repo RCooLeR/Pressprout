@@ -288,8 +288,8 @@ func TestNotificationContract(t *testing.T) {
 	}
 
 	// Downgrades refuse to drop retained settings and browsers.
-	runGuardedDown(t, ctx, engine, dsn, 252, "retained sign-in devices")
-	runGuardedDown(t, ctx, engine, dsn, 251, "retained mail settings")
+	runGuardedDown(t, ctx, engine, dsn, 254, "retained sign-in devices")
+	runGuardedDown(t, ctx, engine, dsn, 253, "retained mail settings")
 }
 
 // TestMailRecipientSearchContract covers recipient digests, search by
@@ -415,8 +415,8 @@ func TestMailRecipientSearchContract(t *testing.T) {
 	// Downgrades refuse retained digests, failed messages and routes.
 	retained, err := store.EnqueueMail(ctx, intent(site, "retained", "kept@example.test"))
 	must(err)
-	runGuardedDown(t, ctx, engine, dsn, 249, "retained mail recipient digests")
-	runGuardedDown(t, ctx, engine, dsn, 250, "retained mail routes")
+	runGuardedDown(t, ctx, engine, dsn, 251, "retained mail recipient digests")
+	runGuardedDown(t, ctx, engine, dsn, 252, "retained mail routes")
 	if _, err := store.SaveMailRoutes(ctx, site, operator, 1, nil); err != nil {
 		t.Fatalf("remove routes: %v", err)
 	}
@@ -501,7 +501,7 @@ func TestSecurityEventsContract(t *testing.T) {
 			t.Fatalf("expiry of %s: %+v", rule.Network, rule.ExpiresAt)
 		}
 	}
-	runGuardedDown(t, ctx, engine, dsn, 254, "temporary IP blocks would become permanent")
+	runGuardedDown(t, ctx, engine, dsn, 256, "temporary IP blocks would become permanent")
 	_, err = store.db.ExecContext(ctx, store.bind(`UPDATE security_ip_rules SET expires_at=? WHERE site_id=? AND rule_id=?`),
 		now.Add(-time.Hour), store.id(site), store.id(temporary.ID))
 	must(err)
@@ -525,5 +525,5 @@ func TestSecurityEventsContract(t *testing.T) {
 	if events, err := store.SecurityEvents(ctx, site, SecurityEventQuery{Limit: 10}); err != nil || len(events) != 2 || expiredRules != 0 {
 		t.Fatalf("after pruning: %+v %d %v", events, expiredRules, err)
 	}
-	runGuardedDown(t, ctx, engine, dsn, 253, "retained security events")
+	runGuardedDown(t, ctx, engine, dsn, 255, "retained security events")
 }
