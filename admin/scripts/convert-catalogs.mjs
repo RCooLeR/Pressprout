@@ -463,7 +463,7 @@ export function convert({write = true} = {}) {
   }
   const list = JSON.stringify([...translations.keys()].sort()) + "\n";
   const listFile = join(admin, "src/desk-locales.json");
-  if ((existsSync(listFile) ? readFileSync(listFile, "utf8") : "") !== list) {
+  if ((existsSync(listFile) ? readFileSync(listFile, "utf8").replaceAll("\r\n", "\n") : "") !== list) {
     changed.push("src/desk-locales.json");
     if (write) writeFileSync(listFile, list);
   }

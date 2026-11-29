@@ -92,12 +92,6 @@ export function languageName(locale: DeskLocale): string {
 export type MessageCatalog<K extends string = string> = Readonly<Record<K, string>>;
 const namespaces = new WeakMap<object, string>();
 
-// Legacy catalogs keep their translations inline until scripts/convert-catalogs.mjs moves them to
-// src/locales; the next commit removes this bridge.
-type LegacyTranslations = Readonly<Record<string, Readonly<Record<string, string>>>>;
-const legacyTranslations = new WeakMap<object, LegacyTranslations>();
-export type CatalogTranslations<C> = Partial<Record<string, Partial<Record<Extract<keyof C, string>, string>>>>;
-
 const includes = new WeakMap<object, readonly object[]>();
 type KeysOf<C> = C extends unknown ? Extract<keyof C, string> : never;
 
@@ -109,16 +103,10 @@ type KeysOf<C> = C extends unknown ? Extract<keyof C, string> : never;
  */
 export function defineMessages<const K extends string, const I extends readonly MessageCatalog[] = []>(namespace: string, keys: readonly K[],
   include?: I): MessageCatalog<K | KeysOf<I[number]>>;
-export function defineMessages<C extends Readonly<Record<string, string>>>(uk: C, translations?: CatalogTranslations<C>): C;
-export function defineMessages(first: string | Readonly<Record<string, string>>, second?: readonly string[] | CatalogTranslations<Readonly<Record<string, string>>>,
-  include: readonly MessageCatalog[] = []) {
-  if (typeof first !== "string") {
-    legacyTranslations.set(first, {...(second as LegacyTranslations | undefined), uk: first});
-    return first;
-  }
+export function defineMessages(namespace: string, keys: readonly string[], include: readonly MessageCatalog[] = []) {
   const catalog = Object.freeze(Object.assign({}, ...include.map(parent => Object.fromEntries(Object.keys(parent).map(key => [key, key]))),
-    Object.fromEntries((second as readonly string[]).map(key => [key, key]))));
-  namespaces.set(catalog, first);
+    Object.fromEntries(keys.map(key => [key, key]))));
+  namespaces.set(catalog, namespace);
   if (include.length) includes.set(catalog, include);
   return catalog;
 }
@@ -130,17 +118,13 @@ function entry(locale: DeskLocale, namespace: string, key: string): [CatalogEntr
   }
 }
 
-/** The translation of a catalog message, or undefined when the locale's chain has none. */
+/**
+ * The translation of a catalog message, or undefined when the locale's chain has none. An object
+ * that defineMessages did not create (an operator's label shown as written) has no translations.
+ */
 export function catalogTranslation(locale: DeskLocale, catalog: object, key: string): string | undefined {
   const namespace = namespaces.get(catalog);
-  if (namespace === undefined) {
-    const legacy = legacyTranslations.get(catalog) ?? {uk: catalog as Readonly<Record<string, string>>};
-    for (const tag of deskFallbackChain(locale)) {
-      const messages = legacy[tag];
-      if (messages && Object.hasOwn(messages, key)) return messages[key];
-    }
-    return undefined;
-  }
+  if (namespace === undefined) return undefined;
   const found = entry(locale, namespace, key);
   if (found) return typeof found[0] === "string" ? found[0] : found[0].other;
   for (const parent of includes.get(catalog) ?? []) {
@@ -166,8 +150,7 @@ export interface PluralMessage {
   readonly key: string;
   readonly en: PluralForms;
 }
-type LegacyPlural = {en: PluralForms} & Partial<Record<string, PluralForms>>;
-export type PluralCatalog = PluralMessage | LegacyPlural;
+export type PluralCatalog = PluralMessage;
 
 /** Declares a counted message. Catalogs translate it by its English "other" form with the forms their language needs. */
 export function definePlural(namespace: string, en: PluralForms): PluralMessage {
@@ -202,14 +185,7 @@ export function formatDeskDate(locale: DeskLocale, value: Date | number, options
 export function deskPlural(locale: DeskLocale, message: PluralCatalog, count: number, values?: MessageValues) {
   let forms: PluralForms = message.en;
   let formsLocale = sourceLocale;
-  if (typeof message.namespace === "string") {
-    const plural = message as PluralMessage;
-    const found = entry(locale, plural.namespace, plural.key);
-    if (found) [forms, formsLocale] = typeof found[0] === "string" ? [{other: found[0]}, found[1]] : [found[0], found[1]];
-  } else {
-    const legacy = message as LegacyPlural;
-    const tag = deskFallbackChain(locale).find(candidate => legacy[candidate]);
-    if (tag) [forms, formsLocale] = [legacy[tag]!, tag];
-  }
+  const found = entry(locale, message.namespace, message.key);
+  if (found) [forms, formsLocale] = typeof found[0] === "string" ? [{other: found[0]}, found[1]] : [found[0], found[1]];
   return fillDeskMessage(forms[rules(formsLocale).select(count)] ?? forms.other,{...values,count:formatDeskNumber(locale,count)});
 }

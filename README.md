@@ -87,7 +87,7 @@ Keep a feature's files together:
 | What | Where |
 |---|---|
 | Screens and components | `admin/src/features/<feature>/` |
-| Messages | A catalog in the feature folder: `defineMessages({"English": "Українська"}, {pl: {"English": "Polski"}})`, keyed by the English text |
+| Messages | A catalog in the feature folder that lists its English texts: `defineMessages("features/<feature>/<name>-messages", ["Delete permanently", …])`; translations in `admin/src/locales/<tag>.json` under the same namespace (see [Translate the desk](#translate-the-desk)) |
 | Styles | `admin/styles/features/_<feature>.scss`, plus one `@use` line in `admin/styles/_features.scss` |
 | Unit tests | `admin/test/<feature>-*.test.mjs`, run by `npm test` |
 | Browser tests | `admin/test/<feature>-*.browser.mjs`, run by `npm run test:browser` |
@@ -205,7 +205,26 @@ Use `--public-origin`, `--listen` and `--ops-listen` on `serve` to change the or
 
 ### Open the publishing desk
 
-The desk supports English and Ukrainian for sign-in, account recovery, article search, native and rich-text editing, content type registration, schema editing and import, custom-field controls, AI tools, search and social metadata, publication and scheduling. The Polish pack covers sign-in and recovery, navigation, and routine article editing and publication. Tools outside its coverage display English. Under **Interface language**, choose **English**, **Українська**, **Polski** or **Browser default**. The browser remembers an explicit choice for this admin site across tabs. You can switch while editing and keep your unsaved work. Schema-defined field labels and choices use the site's wording. Some operational screens, including SMTP administration, use English.
+The desk supports English and Ukrainian for sign-in, account recovery, article search, native and rich-text editing, content type registration, schema editing and import, custom-field controls, AI tools, search and social metadata, publication and scheduling. The Polish pack covers sign-in and recovery, navigation, and routine article editing and publication. Tools outside its coverage display English. Under **Interface language**, choose a language (English, Українська and Polski ship today) or **Browser default**, which takes the first of the browser's languages the desk has a catalog for. The browser remembers an explicit choice for this admin site across tabs. You can switch while editing and keep your unsaved work. Schema-defined field labels and choices use the site's wording. Some operational screens, including SMTP administration, use English.
+
+#### Translate the desk
+
+The desk is written in English. Each catalog lists its English texts under a namespace, by convention its path below `admin/src`:
+
+```ts
+export const trashMessages = defineMessages("features/content/trash-messages", ["Delete permanently", "{count} articles deleted permanently."]);
+export const removed = definePlural("features/content/trash-messages", {one: "{count} article removed.", other: "{count} articles removed."});
+```
+
+Translations live in `admin/src/locales/<tag>.json`, one file per BCP 47 tag (`uk.json`, `pl.json`, `pt-BR.json`), grouped by namespace and keyed by the English text. A counted message is keyed by its English `other` form and lists the plural forms its language needs:
+
+```json
+{"features/content/trash-messages": {"Delete permanently": "Видалити назавжди", "{count} articles removed.": {"one": "Вилучено {count} статтю.", "few": "Вилучено {count} статті.", "many": "Вилучено {count} статей.", "other": "Вилучено {count} статті."}}}
+```
+
+To add a language, add its catalog file and run `npm run build` in `admin/`: the build lists the catalogs in `admin/src/desk-locales.json`, and the language appears under **Interface language**, named in its own language. A message a catalog does not translate falls back from a regional catalog to its language (`pt-BR` to `pt`) and then to English. The desk loads only the catalogs of the language in use. `npm test` checks that every translation names a message a catalog defines.
+
+Branches written before this layout kept Ukrainian values and a `pl` object inside each catalog. After merging one, run `node scripts/convert-catalogs.mjs` in `admin/`: it converts those catalogs and merges their texts into the locale files.
 
 For example, a Ukrainian-speaking editor can edit an English article, enter English alt text and publish the English URL. Its content language, permissions and translations follow the article. Choosing a different interface language leaves the calendar in its selected time zone. [Language behavior](docs/publishing.md#localized-and-shared-values)
 

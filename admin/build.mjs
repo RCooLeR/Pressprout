@@ -16,7 +16,7 @@ for (const tag of catalogs) {
 }
 const languageList = JSON.stringify(catalogs) + "\n";
 const languageFile = resolve(root, "src/desk-locales.json");
-if (await readFile(languageFile, "utf8").catch(() => "") !== languageList) await writeFile(languageFile, languageList);
+if ((await readFile(languageFile, "utf8").catch(() => "")).replaceAll("\r\n", "\n") !== languageList) await writeFile(languageFile, languageList);
 const result = await build({
   absWorkingDir: root,
   entryPoints: [{in: "src/main.tsx", out: "admin"}, {in: "styles/desk.scss", out: "admin"}],
