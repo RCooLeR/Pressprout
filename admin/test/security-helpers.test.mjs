@@ -8,13 +8,16 @@ import {build} from "esbuild";
 // and the Polish catalog.
 async function load() {
   const {outputFiles} = await build({bundle:true, format:"esm", platform:"browser", write:false, stdin:{
-    contents:`export * from './features/security/security-model';
+    contents:`export {deskLocales, loadDeskLocale} from './desk-language-packs';
+      export * from './features/security/security-model';
       export {gatePanelSource} from './features/security/gate-panel';
       export {securityMessages} from './features/security/security-messages';
       export {catalogTranslation} from './desk-language-packs';`,
     resolveDir:fileURLToPath(new URL("../src/", import.meta.url)), loader:"tsx",
   }, jsx:"automatic"});
-  return import("data:text/javascript;base64," + Buffer.from(outputFiles[0].text).toString("base64"));
+  const module = await import("data:text/javascript;base64," + Buffer.from(outputFiles[0].text).toString("base64"));
+  await Promise.all(module.deskLocales.map(module.loadDeskLocale));
+  return module;
 }
 
 const protection = {rate_enabled:true, requests_per_minute:600, not_found_per_minute:30, crawler_requests_per_minute:120, crawler_not_found_per_minute:10,

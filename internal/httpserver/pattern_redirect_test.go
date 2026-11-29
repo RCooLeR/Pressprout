@@ -22,7 +22,7 @@ func (f testPatternRedirectReader) ResolvePatternRedirect(ctx context.Context, s
 }
 
 func (f testPatternRedirectReader) PublicHomepages(context.Context, uuid.UUID, uuid.UUID) (string, map[string]string, error) {
-	return "en", map[string]string{"en": ""}, nil
+	return "en", map[string]string{"en": "/home"}, nil
 }
 
 func TestPublicPatternRedirectFallback(t *testing.T) {

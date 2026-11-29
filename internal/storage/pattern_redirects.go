@@ -16,7 +16,8 @@ import (
 
 const maxPatternPrefixSegments = 32
 
-// PatternRedirect relocates descendants of one literal localized prefix.
+// PatternRedirect relocates descendants of one literal prefix within one language of the
+// host's LanguageLayout (/old/* in the default language, /uk/old/* in Ukrainian).
 // Source and Target use the operator syntax with a final /* marker.
 type PatternRedirect struct {
 	Source  string `json:"source"`
@@ -27,42 +28,39 @@ type PatternRedirect struct {
 
 // NormalizePatternRedirectSource normalizes a rule key or list cursor.
 func NormalizePatternRedirectSource(raw string) (string, error) {
-	prefix, _, err := patternRedirectPrefix(raw)
+	prefix, err := patternRedirectPrefix(raw)
 	if err != nil {
 		return "", err
 	}
 	return prefix + "/*", nil
 }
 
-func patternRedirectPrefix(raw string) (prefix, locale string, err error) {
+func patternRedirectPrefix(raw string) (prefix string, err error) {
 	literal, wildcard := strings.CutSuffix(raw, "/*")
 	if !wildcard || literal == "" || strings.HasSuffix(literal, "/") {
-		return "", "", fmt.Errorf("%w: pattern must end in one /* marker", ErrInvalid)
+		return "", fmt.Errorf("%w: pattern must end in one /* marker", ErrInvalid)
 	}
 	prefix, err = NormalizeArticleRedirectPath(literal)
 	if err != nil {
-		return "", "", err
+		return "", err
 	}
 	if strings.ContainsRune(prefix, '*') || strings.Count(prefix, "/") > maxPatternPrefixSegments {
-		return "", "", fmt.Errorf("%w: pattern prefix must be literal and use at most %d segments", ErrInvalid, maxPatternPrefixSegments)
+		return "", fmt.Errorf("%w: pattern prefix must be literal and use at most %d segments", ErrInvalid, maxPatternPrefixSegments)
 	}
-	locale, _, _ = strings.Cut(prefix[1:], "/")
-	canonical, err := CanonicalLocale(locale)
-	if err != nil || canonical != locale {
-		return "", "", fmt.Errorf("%w: pattern must start with a canonical locale", ErrInvalid)
-	}
-	return prefix, locale, nil
+	return prefix, nil
 }
 
-func normalizePatternRedirect(rule PatternRedirect) (source, target, locale string, err error) {
-	source, locale, err = patternRedirectPrefix(rule.Source)
+func normalizePatternRedirect(layout LanguageLayout, rule PatternRedirect) (source, target, locale string, err error) {
+	source, err = patternRedirectPrefix(rule.Source)
 	if err != nil {
 		return "", "", "", err
 	}
-	target, targetLocale, err := patternRedirectPrefix(rule.Target)
+	target, err = patternRedirectPrefix(rule.Target)
 	if err != nil {
 		return "", "", "", err
 	}
+	locale, _ = layout.LocaleOf(source)
+	targetLocale, _ := layout.LocaleOf(target)
 	if locale != targetLocale || source == target || !ValidArticleRedirectStatus(rule.Status) {
 		return "", "", "", fmt.Errorf("%w: pattern needs a different target prefix in the same locale and a redirect status", ErrInvalid)
 	}
@@ -77,7 +75,11 @@ func (s *Store) SetPatternRedirect(ctx context.Context, site, host uuid.UUID, ex
 	if site == uuid.Nil || host == uuid.Nil || expected < 0 || expected == math.MaxInt64 {
 		return PatternRedirect{}, ErrInvalid
 	}
-	source, target, locale, err := normalizePatternRedirect(rule)
+	layout, err := s.languageLayout(ctx, s.db, site, host)
+	if err != nil {
+		return PatternRedirect{}, err
+	}
+	source, target, locale, err := normalizePatternRedirect(layout, rule)
 	if err != nil {
 		return PatternRedirect{}, err
 	}
@@ -132,7 +134,7 @@ func (s *Store) RemovePatternRedirect(ctx context.Context, site, host uuid.UUID,
 	if site == uuid.Nil || host == uuid.Nil || expected < 1 || expected == math.MaxInt64 {
 		return ErrInvalid
 	}
-	source, _, err := patternRedirectPrefix(rawSource)
+	source, err := patternRedirectPrefix(rawSource)
 	if err != nil {
 		return err
 	}
@@ -156,7 +158,7 @@ func (s *Store) ListPatternRedirects(ctx context.Context, site, host uuid.UUID, 
 	}
 	if after != "" {
 		var err error
-		after, _, err = patternRedirectPrefix(after)
+		after, err = patternRedirectPrefix(after)
 		if err != nil {
 			return nil, err
 		}
@@ -194,18 +196,14 @@ func (s *Store) ResolvePatternRedirect(ctx context.Context, site, host uuid.UUID
 	if err != nil {
 		return "", 0, ErrNotFound
 	}
-	locale, _, _ := strings.Cut(path[1:], "/")
-	canonical, err := CanonicalLocale(locale)
-	if err != nil || canonical != locale {
-		return "", 0, ErrNotFound
-	}
-	args := []any{s.id(site), s.id(host), locale}
-	for i := 1; i < len(path) && len(args) < maxPatternPrefixSegments+3; i++ {
+	// A rule keeps the language it was saved in, so it outlives a change of the default language.
+	args := []any{s.id(site), s.id(host)}
+	for i := 1; i < len(path) && len(args) < maxPatternPrefixSegments+2; i++ {
 		if path[i] == '/' {
 			args = append(args, path[:i])
 		}
 	}
-	count := len(args) - 3
+	count := len(args) - 2
 	if count == 0 {
 		return "", 0, ErrNotFound
 	}
@@ -214,8 +212,8 @@ func (s *Store) ResolvePatternRedirect(ctx context.Context, site, host uuid.UUID
 		return "", 0, err
 	}
 	defer tx.Rollback()
-	const ruleLookup = `SELECT source_prefix,target_prefix,status FROM pattern_redirects
-		WHERE site_id=? AND host_id=? AND locale=? AND active=TRUE AND source_prefix IN (`
+	const ruleLookup = `SELECT source_prefix,target_prefix,locale,status FROM pattern_redirects
+		WHERE site_id=? AND host_id=? AND active=TRUE AND source_prefix IN (`
 	query := ruleLookup + strings.Repeat("?,", count-1) + `?)
 		AND NOT EXISTS (SELECT 1 FROM routes WHERE site_id=? AND host_id=? AND normalized_path=?)
 		AND NOT EXISTS (SELECT 1 FROM pattern_redirect_withdrawals WHERE site_id=? AND host_id=? AND normalized_path=?)
@@ -225,10 +223,10 @@ func (s *Store) ResolvePatternRedirect(ctx context.Context, site, host uuid.UUID
 	for range 3 {
 		args = append(args, pathKey...)
 	}
-	var source, targetPrefix string
+	var source, targetPrefix, locale string
 	var status int
 	started := time.Now()
-	err = tx.QueryRowContext(ctx, s.bind(query), args...).Scan(&source, &targetPrefix, &status)
+	err = tx.QueryRowContext(ctx, s.bind(query), args...).Scan(&source, &targetPrefix, &locale, &status)
 	diagnostics.SQL(ctx, "public_pattern_redirect_rule", query, started)
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", 0, ErrNotFound
@@ -240,13 +238,14 @@ func (s *Store) ResolvePatternRedirect(ctx context.Context, site, host uuid.UUID
 	if !found || suffix == "" {
 		return "", 0, ErrNotFound
 	}
-	prefix, targetLocale, err := patternRedirectPrefix(targetPrefix + "/*")
-	if err != nil || prefix != targetPrefix || targetLocale != locale {
+	prefix, err := patternRedirectPrefix(targetPrefix + "/*")
+	if err != nil || prefix != targetPrefix {
 		return "", 0, ErrNotFound
 	}
+	// The target must be a public article in the rule's language.
 	target := targetPrefix + "/" + suffix
 	normalized, err := NormalizeArticleRedirectPath(target)
-	if err != nil || normalized != target || target == path || !localeRoute(target, locale) || !ValidArticleRedirectStatus(status) {
+	if err != nil || normalized != target || target == path || !ValidArticleRedirectStatus(status) {
 		return "", 0, ErrNotFound
 	}
 	const targetGate = `SELECT EXISTS (SELECT 1 FROM published_items p` + canonicalPublicationJoins + `
@@ -299,9 +298,13 @@ func (s *Store) VerifyPatternRedirects(ctx context.Context) error {
 		source, target := rule.Source, rule.Target
 		rule.Source += "/*"
 		rule.Target += "/*"
-		canonicalSource, canonicalTarget, canonicalLocale, err := normalizePatternRedirect(rule)
-		if err != nil || site == uuid.Nil || host == uuid.Nil || rule.Version <= 0 || source != canonicalSource ||
-			target != canonicalTarget || locale != canonicalLocale {
+		// The language was the layout's when the rule was saved; the layout may have changed since.
+		canonicalSource, sourceErr := patternRedirectPrefix(rule.Source)
+		canonicalTarget, targetErr := patternRedirectPrefix(rule.Target)
+		canonicalLocale, localeErr := CanonicalLocale(locale)
+		if sourceErr != nil || targetErr != nil || localeErr != nil || site == uuid.Nil || host == uuid.Nil || rule.Version <= 0 ||
+			source != canonicalSource || target != canonicalTarget || source == target || locale != canonicalLocale ||
+			!ValidArticleRedirectStatus(rule.Status) {
 			return errors.New("invalid retained pattern redirect")
 		}
 	}

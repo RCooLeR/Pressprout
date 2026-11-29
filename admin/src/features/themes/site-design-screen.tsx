@@ -172,7 +172,8 @@ export function SiteDesignScreen({context}: {context: DeskScreenContext}) {
               </details>)}
             </div>
           </details>
-          <VisualPartsEditor parts={draft.parts} locale={partLocale} setLocale={setPartLocale} change={parts => update("parts", parts)}/>
+          <VisualPartsEditor parts={draft.parts} locale={partLocale} setLocale={setPartLocale} change={parts => update("parts", parts)}
+            languages={session.site_languages?.locales}/>
         </fieldset>
       </form>
       <section className="ps-site-design-stage" aria-labelledby={previewHeading}>

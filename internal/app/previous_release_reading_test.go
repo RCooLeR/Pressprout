@@ -96,11 +96,12 @@ func seedPreviousReleaseReading(t *testing.T, previous string, engine storage.En
 				initial.Locales[0].Locale != "en" || initial.Locales[0].ContentID != nil {
 				t.Fatal("the second host did not start with the English archive at version zero")
 			}
+			// The default language's latest articles are served at / itself.
 			for _, method := range []string{http.MethodGet, http.MethodHead} {
 				for _, suffix := range []string{"", campaign} {
-					header, body := call(method, publicHost, "/"+suffix, "", "", "", http.StatusFound)
-					if header.Get("Location") != "https://"+publicHost+archivePath+suffix || method == http.MethodHead && len(body) != 0 {
-						t.Fatalf("%s root did not select the English archive with campaign %q", method, suffix)
+					header, body := call(method, publicHost, "/"+suffix, "", "", "", http.StatusOK)
+					if header.Get("Content-Language") != "en" || header.Get("Location") != "" || method == http.MethodHead && len(body) != 0 {
+						t.Fatalf("%s root did not list the English articles with campaign %q", method, suffix)
 					}
 				}
 			}
@@ -113,13 +114,16 @@ func seedPreviousReleaseReading(t *testing.T, previous string, engine storage.En
 				updated.Locales[1].ContentID == nil || *updated.Locales[1].ContentID != selected {
 				t.Fatal("the second host did not retain its two locale settings")
 			}
-			for path, want := range map[string]string{"/": selectedPath, "/uk": selectedPath, "/en": archivePath} {
-				for _, method := range []string{http.MethodGet, http.MethodHead} {
-					header, _ := call(method, publicHost, path, "", "", "", http.StatusFound)
-					if header.Get("Location") != "https://"+publicHost+want {
-						t.Fatalf("%s %s did not select the configured homepage or archive", method, path)
-					}
+			// Ukrainian, now the default, lives at / and English at /en; /uk is no home.
+			for _, method := range []string{http.MethodGet, http.MethodHead} {
+				header, _ := call(method, publicHost, "/", "", "", "", http.StatusFound)
+				if header.Get("Location") != "https://"+publicHost+selectedPath {
+					t.Fatalf("%s / did not select the configured homepage", method)
 				}
+				if header, _ := call(method, publicHost, "/en", "", "", "", http.StatusOK); header.Get("Content-Language") != "en" {
+					t.Fatalf("%s /en did not list the English articles", method)
+				}
+				call(method, publicHost, "/uk", "", "", "", http.StatusNotFound)
 			}
 		}) {
 			t.FailNow()

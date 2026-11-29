@@ -5,12 +5,14 @@ import (
 	json "encoding/json/v2"
 	"fmt"
 	"maps"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf8"
 
 	"pressprout/internal/content"
+	"pressprout/internal/i18n"
 )
 
 // VisualParts customizes the shared page header and footer. Empty settings
@@ -57,10 +59,14 @@ func (parts *VisualParts) normalized() (*VisualParts, error) {
 		source map[string]string
 		target *map[string]string
 	}{{parts.HeaderCopy, &result.HeaderCopy}, {parts.FooterCopy, &result.FooterCopy}} {
+		if len(field.source) > i18n.MaxLocales {
+			return nil, fmt.Errorf("%w: localized part copy accepts at most %d languages", ErrInvalidVisualDesign, i18n.MaxLocales)
+		}
 		for locale, value := range field.source {
-			if locale != "en" && locale != "uk" || !utf8.ValidString(value) || utf8.RuneCountInString(value) > 200 ||
+			tag, err := i18n.ParseLocale(locale)
+			if err != nil || tag.String() != locale || !utf8.ValidString(value) || utf8.RuneCountInString(value) > 200 ||
 				strings.ContainsFunc(value, func(r rune) bool { return unicode.IsControl(r) || r == '\u2028' || r == '\u2029' }) {
-				return nil, fmt.Errorf("%w: localized part copy must be one line of at most 200 characters in English or Ukrainian", ErrInvalidVisualDesign)
+				return nil, fmt.Errorf("%w: localized part copy must be one line of at most 200 characters for each canonical BCP 47 language tag", ErrInvalidVisualDesign)
 			}
 			if value = strings.TrimSpace(value); value != "" {
 				if *field.target == nil {
@@ -127,14 +133,37 @@ func installVisualParts(files map[string][]byte, m *manifest, design VisualDesig
 	files["partials/visual-site-header.html"] = []byte(parts.header)
 	files["partials/visual-site-footer.html"] = []byte(parts.footer)
 	files["assets/reading.css"] = append(files["assets/reading.css"], []byte("\n.site-header > .site-navigation, .site-footer > .site-navigation { max-inline-size: none; margin-inline: 0; padding-inline: 0; }\n.site-footer p { margin: 0; }\n")...)
-	for locale, label := range map[string]string{"en": "Footer navigation", "uk": "Навігація в підвалі"} {
+	// Each language the release has a catalog for, or copy in, names itself for the copy switch
+	// (visual.copy-locale) and takes the parts' own texts from visual/parts/<tag>.json.
+	partTexts := visualCatalogFiles("visual/parts")
+	locales := map[string]bool{}
+	for name := range files {
+		if locale, ok := strings.CutPrefix(name, "locales/"); ok {
+			locales[strings.TrimSuffix(locale, ".json")] = true
+		}
+	}
+	for name := range partTexts {
+		locales[strings.TrimSuffix(strings.TrimPrefix(name, "locales/"), ".json")] = true
+	}
+	for _, copy := range []map[string]string{design.Parts.HeaderCopy, design.Parts.FooterCopy} {
+		for locale := range copy {
+			locales[locale] = true
+		}
+	}
+	for _, locale := range slices.Sorted(maps.Keys(locales)) {
 		name := "locales/" + locale + ".json"
-		var phrases map[string]jsontext.Value
-		if err := json.Unmarshal(files[name], &phrases); err != nil {
-			return err
+		phrases := map[string]jsontext.Value{}
+		for _, raw := range [][]byte{files[name], partTexts[name]} {
+			if raw == nil {
+				continue
+			}
+			var added map[string]jsontext.Value
+			if err := json.Unmarshal(raw, &added); err != nil {
+				return err
+			}
+			maps.Copy(phrases, added)
 		}
 		phrases["visual.copy-locale"] = jsontext.Value(strconv.Quote(locale))
-		phrases["navigation.footer"] = jsontext.Value(strconv.Quote(label))
 		catalog, err := json.Marshal(phrases, json.Deterministic(true))
 		if err != nil {
 			return err
@@ -145,10 +174,16 @@ func installVisualParts(files map[string][]byte, m *manifest, design VisualDesig
 }
 
 // Quote single-line user copy as a Go template string literal. The template
-// engine still HTML-escapes the evaluated string as ordinary text.
+// engine still HTML-escapes the evaluated string as ordinary text. The English copy is the
+// default; each other language with its own copy replaces it on that language's pages.
 func visualCopyVariable(name string, copy map[string]string) string {
-	return "{{" + name + " := " + strconv.Quote(copy["en"]) + "}}" +
-		"{{if eq (t .Locale \"visual.copy-locale\") \"uk\"}}{{" + name + " = " + strconv.Quote(copy["uk"]) + "}}{{end}}\n"
+	variable := "{{" + name + " := " + strconv.Quote(copy["en"]) + "}}"
+	for _, locale := range slices.Sorted(maps.Keys(copy)) {
+		if locale != "en" {
+			variable += "{{if eq (t .Locale \"visual.copy-locale\") " + strconv.Quote(locale) + "}}{{" + name + " = " + strconv.Quote(copy[locale]) + "}}{{end}}"
+		}
+	}
+	return variable + "\n"
 }
 
 type compiledVisualParts struct {

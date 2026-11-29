@@ -63,11 +63,14 @@ type Target interface {
 
 type Options struct {
 	SiteID, ActorID, HostID uuid.UUID
-	Publish                 bool
-	FeaturedImages          bool
-	InlineImages            bool
-	ConvertLists            bool
-	SEOProvider             string
+	// Languages is the host's language layout, which approved and suggested routes must fit.
+	// The zero layout prefixes every language.
+	Languages      storage.LanguageLayout
+	Publish        bool
+	FeaturedImages bool
+	InlineImages   bool
+	ConvertLists   bool
+	SEOProvider    string
 	// ImportAttachment registers a private version from a validated upload-relative path.
 	// Its boolean reports whether the version was newly registered.
 	ImportAttachment func(context.Context, int64, string) (storage.PrivateFileVersion, bool, error)
@@ -420,7 +423,7 @@ func (run *wordpressRun) preflight(ctx context.Context, input io.Reader) error {
 			groups[override.Group] = prior
 		}
 		if override.PublishPath != "" {
-			path, err := storage.NormalizeWordPressRoute(locale, override.PublishPath)
+			path, err := storage.NormalizeWordPressRoute(run.opts.Languages, locale, override.PublishPath)
 			if err != nil {
 				return fmt.Errorf("invalid approved route for WXR item %d: %w", id, err)
 			}
@@ -634,7 +637,7 @@ func (run *wordpressRun) prepare(id int64, item sourceItem) (*storage.WordPressI
 			published = time.Now()
 		}
 		if suggested, err := opts.SuggestPath(destination.TypeID, locale, item.Slug, published); err == nil {
-			if normalized, err := storage.NormalizeWordPressRoute(locale, suggested); err == nil {
+			if normalized, err := storage.NormalizeWordPressRoute(opts.Languages, locale, suggested); err == nil {
 				override.PublishPath = normalized
 				report.SuggestedPaths++
 			}

@@ -1,11 +1,12 @@
 import {useLayoutEffect, useRef, useState} from "react";
 import {useMessages} from "./desk-language";
+import {defineMessages} from "./desk-language-packs";
 
-const messages = {
-  "Inspect original WordPress source": "Переглянути оригінал WordPress",
-  "Inspect WordPress source at line {line}": "Переглянути джерело WordPress у рядку {line}",
-  "Original WordPress markup": "Оригінальна розмітка WordPress",
-};
+const messages = defineMessages("wordpress-source", [
+  "Inspect original WordPress source",
+  "Inspect WordPress source at line {line}",
+  "Original WordPress markup",
+]);
 
 export function WordPressSource({source, locale, line}: {source:string; locale?:string; line?:number}) {
   const t = useMessages(messages);

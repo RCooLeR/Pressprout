@@ -174,16 +174,37 @@ func normalizedPublishPath(in PublishInput) (string, error) {
 	return normalizePath(in.Path)
 }
 
-func localeRoute(path, locale string) bool {
-	return strings.HasPrefix(path, "/"+locale+"/") || path == "/"+locale
+// checkLanguagePath accepts a path the host's language layout gives to locale, or the item's
+// current canonical path on the host, which stays usable after the layout changes.
+func (s *Store) checkLanguagePath(ctx context.Context, tx *sql.Tx, site, host, content uuid.UUID, locale, path string) error {
+	layout, err := s.languageLayout(ctx, tx, site, host)
+	if err != nil {
+		return err
+	}
+	if layout.Fits(path, locale) {
+		return nil
+	}
+	var current string
+	err = tx.QueryRowContext(ctx, s.bind(`SELECT canonical_path FROM published_items WHERE site_id=? AND host_id=? AND content_id=?`),
+		s.id(site), s.id(host), s.id(content)).Scan(&current)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	if current == path {
+		return nil
+	}
+	if locale == layout.Default {
+		return fmt.Errorf("%w: a path in the default language %s cannot start with another language's code", ErrInvalid, locale)
+	}
+	return fmt.Errorf("%w: a path in %s must start with /%s/", ErrInvalid, locale, locale)
 }
 
 func (s *Store) publishLocked(ctx context.Context, tx *sql.Tx, in PublishInput, path string, t transition, result *PublishedItem, eventID *uuid.UUID) error {
 	if t.typeID == SectionTypeID(in.SiteID) {
 		return fmt.Errorf("%w: approve this reusable section revision for inclusion in articles", ErrInvalid)
 	}
-	if !localeRoute(path, t.locale) {
-		return fmt.Errorf("%w: route must start with the item's locale", ErrInvalid)
+	if err := s.checkLanguagePath(ctx, tx, in.SiteID, in.HostID, in.ContentID, t.locale, path); err != nil {
+		return err
 	}
 	operationTime := s.now().UTC().Truncate(time.Microsecond)
 	item := PublishedItem{ContentID: in.ContentID, TypeID: t.typeID, SiteID: in.SiteID, HostID: in.HostID, Locale: t.locale, Path: path,

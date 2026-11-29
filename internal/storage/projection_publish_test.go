@@ -87,6 +87,9 @@ func TestPublishReadsRevisionOnceAndFieldDocumentOnlyForIndexedPublicSelection(t
 							return rows(1, activeDefinition), nil
 						}
 						return rows(1, rawDefinition), nil
+					case strings.HasPrefix(query, "SELECT default_locale,locales FROM reading_settings"):
+						// The host has no reading settings: English at /.
+						return &publicationFixtureRows{columns: 2}, nil
 					case strings.HasPrefix(query, "SELECT content_id FROM routes"):
 						return &publicationFixtureRows{columns: 1}, nil
 					case strings.Contains(query, "FROM content_type_archives"):

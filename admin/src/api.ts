@@ -94,7 +94,11 @@ export interface Session {
   can_review_forms?: boolean;
   /** The site's General settings for dates (time zone, formats, first weekday), for the calendar and list filters. */
   site_dates?: {time_zone: string; date_format: string; time_format: string; week_start: number};
+  /** The public host's languages (Reading settings): the default is served at /, the others below /<tag>/. */
+  site_languages?: SiteLanguages;
 }
+/** Where the public host serves each language: the default at /, every other language below /<tag>/. */
+export interface SiteLanguages {default: string; locales: string[]}
 /** A registered type; settings appear once an operator saved them (desk menu, labels, editor boxes). */
 export interface ContentType {type_id: string; key: string; label: string; namespace?: string; settings?: TypeSettings;}
 export interface TypeSettings {

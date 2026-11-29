@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"pressprout/internal/diagnostics"
-	"pressprout/internal/storage"
 )
 
 // Reserved endpoints can fall through when their handler is disabled.
@@ -21,15 +20,11 @@ func reservedArticlePrefix(prefix string) bool {
 	return strings.HasPrefix(strings.ToLower(prefix), "sitemap-")
 }
 
-func articleNotFound(ctx context.Context, w http.ResponseWriter, r *http.Request, current currentTheme) {
+func articleNotFound(ctx context.Context, w http.ResponseWriter, r *http.Request, current currentTheme, locale string) {
 	prefix, _, _ := strings.Cut(strings.TrimPrefix(r.URL.Path, "/"), "/")
 	if reservedArticlePrefix(prefix) {
 		publicError(w, r, http.StatusNotFound)
 		return
-	}
-	locale, err := storage.CanonicalLocale(prefix)
-	if err != nil {
-		locale = "en"
 	}
 	writeNotFound(ctx, w, r, current, locale)
 }

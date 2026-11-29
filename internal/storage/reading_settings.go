@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"slices"
 	"strings"
 	"time"
 
@@ -138,6 +139,12 @@ func (s *Store) SetReadingSettings(ctx context.Context, site, host uuid.UUID, ex
 		}
 		if err := s.writeSiteProfiles(ctx, tx, site, host, current, input); err != nil {
 			return err
+		}
+		// Pages link to language homes, archives and alternates by the language layout.
+		if !slices.Equal(current.layout().Locales, input.layout().Locales) || current.DefaultLocale != input.DefaultLocale {
+			if err := s.advanceSettingsGeneration(ctx, tx, site); err != nil {
+				return err
+			}
 		}
 		input.Version = expected + 1
 		result = input
@@ -326,7 +333,7 @@ func (s *Store) homepagePaths(ctx context.Context, tx *sql.Tx, site, host uuid.U
 		if err := rows.Scan(&id, &locale, &path); err != nil {
 			return nil, err
 		}
-		if canonical, err := normalizePath(path); id == targets[locale] && canonical == path && err == nil && localeRoute(path, locale) {
+		if canonical, err := normalizePath(path); id == targets[locale] && canonical == path && err == nil {
 			paths[locale] = path
 		}
 	}

@@ -680,7 +680,8 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
           disabled={locked} canList={!!session.can_list_theme_releases}/>}
       </>}
       path={path} setPath={setPath} visibility={visibility} setVisibility={setVisibility} onPublish={publish} onWithdraw={withdraw}
-      suggestedPath={suggestedArticlePath(types.find(type => type.type_id === selectedTypeID), draft.locale, draft.slug, session.site_dates?.time_zone)}
+      suggestedPath={suggestedArticlePath(types.find(type => type.type_id === selectedTypeID), draft.locale, draft.slug, session.site_dates?.time_zone,
+        undefined, session.site_languages?.default ?? "en")}
       onTrash={() => void moveToTrash()} onBrowseRevisions={() => revealInBox(boxes, "revisions", "article-revisions-box", true)}
       password={article && article.visibility === "private" && !!article.published_revision ? <EnglishPanel>
         <ArticlePassword key={`${article.content_id}:${article.generation}`} article={article} publicOrigin={session.public_origin}

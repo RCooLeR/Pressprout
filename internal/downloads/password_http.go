@@ -162,16 +162,13 @@ var downloadPasswordPage = template.Must(template.New("download-password").Parse
 </main></body></html>`))
 
 func writePasswordPage(w http.ResponseWriter, r *http.Request, id uuid.UUID, status int) {
-	locale := i18n.NegotiateLocale(r.Header.Values("Accept-Language"), []string{"en", "uk"}, "en")
+	locale := i18n.NegotiateLocale(r.Header.Values("Accept-Language"), i18n.Public.Locales(), "en")
+	text := func(english string) string { return i18n.Public.Get(locale, "downloads", english) }
 	data := struct {
 		Locale, Title, Label, Submit, Incorrect, Action string
 		Wrong                                           bool
-	}{locale, "Password-protected download", "Package password", "Unlock download", "The package password did not match.",
+	}{locale, text("Password-protected download"), text("Package password"), text("Unlock download"), text("The package password did not match."),
 		PathPrefix + id.String() + "/unlock", status == http.StatusForbidden}
-	if locale == "uk" {
-		data.Title, data.Label, data.Submit, data.Incorrect =
-			"Завантаження захищено паролем", "Пароль пакета", "Розблокувати завантаження", "Пароль пакета не підійшов."
-	}
 	w.Header().Set("Referrer-Policy", "same-origin")
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Content-Language", locale)

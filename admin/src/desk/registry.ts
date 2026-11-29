@@ -13,10 +13,13 @@ import type {DeskLocation} from "./router";
 export interface DeskMessage {
   catalog: Readonly<Record<string, string>>;
   key: string;
+  /** Placeholder values, such as an operator's label in "All {label}". */
+  values?: Readonly<Record<string, string | number>>;
 }
 
-export function deskMessage<C extends Readonly<Record<string, string>>>(catalog: C, key: Extract<keyof C, string>): DeskMessage {
-  return {catalog, key};
+export function deskMessage<C extends Readonly<Record<string, string>>>(catalog: C, key: Extract<keyof C, string>,
+  values?: Readonly<Record<string, string | number>>): DeskMessage {
+  return values ? {catalog, key, values} : {catalog, key};
 }
 
 /** What every screen may use from the workspace around it. */

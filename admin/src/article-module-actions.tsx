@@ -2,26 +2,27 @@ import {useEffect, useRef, useState} from "react";
 import {api, APIError, writeJSON} from "./api";
 import type {JSONInteger} from "./api";
 import {useMessages} from "./desk-language";
+import {defineMessages} from "./desk-language-packs";
 
-const messages = {
-  "Module actions": "Дії модулів",
-  "Published revision {revision}": "Опублікована редакція {revision}",
-  "Loading module actions…": "Завантаження дій модулів…",
-  "No module actions are available for this published revision.": "Для цієї опублікованої редакції немає доступних дій модулів.",
-  "Could not load module actions.": "Не вдалося завантажити дії модулів.",
-  "This published revision is no longer available for module actions.": "Ця опублікована редакція більше не доступна для дій модулів.",
-  "This account cannot use module actions.": "Цей обліковий запис не може виконувати дії модулів.",
-  "This action is no longer available for the requested revision.": "Ця дія більше не доступна для запитаної редакції.",
-  "Could not complete the module action.": "Не вдалося виконати дію модуля.",
-  "Running {action}…": "Виконується дія «{action}»…",
-  "Module action completed.": "Дію модуля виконано.",
-  "Refresh actions": "Оновити дії",
-  "Reading time": "Час читання",
-  "Result": "Результат",
-  "Audit ID": "Ідентифікатор аудиту",
-  "Action ID": "Ідентифікатор дії",
-  "Content ID": "Ідентифікатор матеріалу",
-} as const;
+const messages = defineMessages("article-module-actions", [
+  "Module actions",
+  "Published revision {revision}",
+  "Loading module actions…",
+  "No module actions are available for this published revision.",
+  "Could not load module actions.",
+  "This published revision is no longer available for module actions.",
+  "This account cannot use module actions.",
+  "This action is no longer available for the requested revision.",
+  "Could not complete the module action.",
+  "Running {action}…",
+  "Module action completed.",
+  "Refresh actions",
+  "Reading time",
+  "Result",
+  "Audit ID",
+  "Action ID",
+  "Content ID",
+]);
 
 interface Action {id: string; module_id: string; label?: string;}
 interface Catalog {revision: JSONInteger; actions: Action[];}

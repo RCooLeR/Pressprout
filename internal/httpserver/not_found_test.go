@@ -131,11 +131,11 @@ func TestPublicThemedNotFound(t *testing.T) {
 		t.Fatalf("unavailable theme should fall back to plain 404: %d %q", fallback.Code, fallback.Body.String())
 	}
 	themeErr = nil
-	theme, err = rendering.LoadEntries(map[string]string{"404.html": `{{if eq .Locale "fr"}}partial text {{index "a" 3}}{{else}}{{.Locale}}{{end}}`}, nil)
+	theme, err = rendering.LoadEntries(map[string]string{"404.html": `{{if eq .Locale "pl"}}partial text {{index "a" 3}}{{else}}{{.Locale}}{{end}}`}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	broken := publicRequest(public, http.MethodGet, "/fr/a", nil)
+	broken := publicRequest(public, http.MethodGet, "/pl/a", nil)
 	if broken.Code != 404 || broken.Body.String() != "Not Found\n" || strings.Contains(broken.Header().Get("Content-Type"), "text/html") {
 		t.Fatalf("template failure exposed partial output: %d %q", broken.Code, broken.Body.String())
 	}
@@ -158,7 +158,7 @@ func TestPublicThemedNotFound(t *testing.T) {
 		}
 		counts[hit.Path] += hit.Hits
 	}
-	if len(counts) != 3 || counts["/uk/secret-article"] != 7 || counts["/uk/a"] != 1 || counts["/fr/a"] != 1 {
+	if len(counts) != 3 || counts["/uk/secret-article"] != 7 || counts["/uk/a"] != 1 || counts["/pl/a"] != 1 {
 		t.Fatalf("unexpected captured misses: %v", counts)
 	}
 }

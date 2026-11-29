@@ -5,68 +5,66 @@ import {FormActions, FormTable, FormTableRow, Notice, PostBox, ScreenHeader} fro
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import {deskHref} from "../../desk/router";
-import {defineMessages} from "../../desk-language-packs";
+import {defineMessages, languageName} from "../../desk-language-packs";
 
-const messages = defineMessages({
-  "Reading settings":"Налаштування читання",
-  "Homepage content":"Вміст головної сторінки",
-  "Languages":"Мови",
-  "Site titles and taglines are in General settings.":"Назви сайту й слогани — у загальних налаштуваннях.",
-  "Posts page for {language}":"Сторінка дописів для {language}",
-  "Posts per page":"Дописів на сторінці",
-  "Syndication feeds":"Стрічки RSS та Atom",
-  "Feed items":"Записів у стрічці",
-  "Feed content":"Вміст стрічки",
-  "Links only":"Лише посилання",
-  "Excerpts":"Уривки",
-  "Full text":"Повний текст",
-  "Enter a whole number from 1 to 100.":"Введіть ціле число від 1 до 100.",
-  "Find a published page":"Знайти опубліковану сторінку",
-  "No matching published pages.":"Відповідних опублікованих сторінок немає.",
-  "Selected Posts page: {title}":"Вибрана сторінка дописів: {title}",
-  "No Posts page assigned.":"Сторінку дописів не призначено.",
-  "Clear Posts page":"Скасувати призначення сторінки дописів",
-  "The saved Posts page is no longer available. Choose another page or clear the selection.":"Збережена сторінка дописів більше недоступна. Виберіть іншу сторінку або скасуйте призначення.",
-  "Could not look up the saved Posts page.":"Не вдалося знайти збережену сторінку дописів.",
-  "Language tag":"Мовний код",
-  "Add language":"Додати мову",
-  "Enter a supported language tag, such as en or uk.":"Введіть підтримуваний мовний код, наприклад en або uk.",
-  "This language is already configured.":"Цю мову вже налаштовано.",
-  "You can configure up to 32 languages.":"Можна налаштувати до 32 мов.",
-  "Select a default language":"Вибрати типову мову",
-  "{language} as default":"{language} як типова мова",
-  "Remove {language}":"Вилучити {language}",
-  "Homepage for {language}":"Головна сторінка для {language}",
-  "Latest articles":"Останні статті",
-  "Published article or page":"Опублікована стаття або сторінка",
-  "Find a published article or page":"Знайти опубліковану статтю або сторінку",
-  "Search published titles":"Шукати за опублікованими назвами",
-  "Search":"Шукати",
-  "Show more titles":"Показати більше назв",
-  "Loading published titles…":"Завантаження опублікованих назв…",
-  "No matching published articles or pages.":"Відповідних опублікованих статей чи сторінок немає.",
-  "Choose {title}":"Вибрати «{title}»",
-  "Selected homepage: {title}":"Вибрана головна сторінка: {title}",
-  "The saved homepage is no longer available. Choose another page or show the latest articles.":"Збережена головна сторінка більше недоступна. Виберіть іншу сторінку або показуйте останні статті.",
-  "Could not look up the saved homepage.":"Не вдалося знайти збережену головну сторінку.",
-  "Could not load published titles.":"Не вдалося завантажити опубліковані назви.",
-  "Loading reading settings…":"Завантаження налаштувань читання…",
-  "Could not load reading settings.":"Не вдалося завантажити налаштування читання.",
-  "Retry":"Спробувати ще раз",
-  "Save reading settings":"Зберегти налаштування читання",
-  "Reading settings saved.":"Налаштування читання збережено.",
-  "Reset to defaults":"Повернути типові налаштування",
-  "Reading settings changed elsewhere. Your edits are still here.":"Налаштування читання змінено в іншому місці. Ваші правки залишилися.",
-  "Review saved settings":"Переглянути збережені налаштування",
-  "Latest saved settings":"Останні збережені налаштування",
-  "Keep my changes":"Залишити мої зміни",
-  "Use saved settings":"Використати збережені налаштування",
-  "Could not save reading settings. Check that each chosen page is still public.":"Не вдалося зберегти налаштування читання. Перевірте, чи всі вибрані сторінки досі публічні.",
-} as const, {pl: {
-  "Reading settings": "Ustawienia czytania",
-  "Search": "Szukaj",
-  "Retry": "Spróbuj ponownie",
-}});
+const messages = defineMessages("features/settings/reading", [
+  "Reading settings",
+  "Homepage content",
+  "Languages",
+  "Site titles and taglines are in General settings.",
+  "Posts page for {language}",
+  "Posts per page",
+  "Syndication feeds",
+  "Feed items",
+  "Feed content",
+  "Links only",
+  "Excerpts",
+  "Full text",
+  "Enter a whole number from 1 to 100.",
+  "Find a published page",
+  "No matching published pages.",
+  "Selected Posts page: {title}",
+  "No Posts page assigned.",
+  "Clear Posts page",
+  "The saved Posts page is no longer available. Choose another page or clear the selection.",
+  "Could not look up the saved Posts page.",
+  "Language tag",
+  "Add language",
+  "Enter a supported language tag, such as en or uk.",
+  "This language is already configured.",
+  "You can configure up to 32 languages.",
+  "Select a default language",
+  "{language} as default",
+  "Remove {language}",
+  "Homepage for {language}",
+  "Latest articles",
+  "Published article or page",
+  "Find a published article or page",
+  "Search published titles",
+  "Search",
+  "Show more titles",
+  "Loading published titles…",
+  "No matching published articles or pages.",
+  "Choose {title}",
+  "Selected homepage: {title}",
+  "The saved homepage is no longer available. Choose another page or show the latest articles.",
+  "Could not look up the saved homepage.",
+  "Could not load published titles.",
+  "Loading reading settings…",
+  "Could not load reading settings.",
+  "Retry",
+  "Save reading settings",
+  "Reading settings saved.",
+  "Reset to defaults",
+  "Reading settings changed elsewhere. Your edits are still here.",
+  "Review saved settings",
+  "Latest saved settings",
+  "Keep my changes",
+  "Use saved settings",
+  "Could not save reading settings. Check that each chosen page is still public.",
+  "The default language is served at /. Every other language is served at /<code>/.",
+  "Served at {path}",
+]);
 
 // Site titles and taglines share this resource but belong to General settings: a PUT without
 // site_title or tagline keeps them, so this screen never sends them.
@@ -231,7 +229,8 @@ export function Reading({onDirty,onBusy}: {onDirty:(value:boolean)=>void; onBusy
             </label>
           </div>}
         </FormTableRow>
-        <FormTableRow group label={t("Select a default language")} disabled={pending} className="ps-reading-default">
+        <FormTableRow group label={t("Select a default language")} disabled={pending} className="ps-reading-default"
+          description={t("The default language is served at /. Every other language is served at /<code>/.")}>
           {() => draft.locales.map(row=><label className="ps-checkbox" key={row.locale}>
             <input type="radio" name={radio} value={row.locale} checked={draft.default_locale === row.locale}
               onChange={()=>setDraft({...draft,default_locale:row.locale})}/>
@@ -242,6 +241,8 @@ export function Reading({onDirty,onBusy}: {onDirty:(value:boolean)=>void; onBusy
           description={<a href={deskHref("settings/general")}>{t("Site titles and taglines are in General settings.")}</a>}>
           {() => <div className="ps-reading-locales">
             {draft.locales.map(row=><div className="ps-reading-locale card" key={row.locale}>
+              <p className="ps-reading-locale-name"><strong lang={row.locale}>{languageName(row.locale)}</strong> <code>{row.locale}</code>
+                <br/><span className="ps-muted">{t("Served at {path}",{path:row.locale === draft.default_locale ? "/" : `/${row.locale}/`})}</span></p>
               <fieldset disabled={pending}>
                 <legend>{t("Homepage for {language}",{language:row.locale})}</legend>
                 <label>{t("Homepage content")}

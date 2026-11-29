@@ -198,7 +198,7 @@ func TestVisualPartsValidation(t *testing.T) {
 	prefix := strings.TrimSuffix(string(valid), "}")
 	for _, invalid := range []string{`null`, `{"menu":[]}`, `{"menu":{"key":"primary","placement":"side"}}`,
 		`{"menu":{"key":"{{fake}}","placement":"header"}}`, `{"header_copy":null}`, `{"footer_copy":{"en":null}}`,
-		`{"footer_copy":{"fr":"Autre"}}`, `{"footer_copy":{"en":"line\nbreak"}}`,
+		`{"footer_copy":{"FR":"Autre"}}`, `{"footer_copy":{"fr_FR":"Autre"}}`, `{"footer_copy":{"en":"line\nbreak"}}`,
 		`{"footer_copy":{"en":"` + strings.Repeat("🌿", 201) + `"}}`} {
 		var design VisualDesign
 		err := json.Unmarshal([]byte(prefix+`,"parts":`+invalid+"}"), &design)

@@ -15,19 +15,15 @@ type termsMessages struct {
 	Title, Token, Continue, Accepted, Submit, Download, Review, Pending, Stale, Unavailable string
 }
 
-var downloadTermsMessages = map[string]termsMessages{
-	"en": {
-		Title: "Download terms", Token: "Download token", Continue: "Review terms",
-		Accepted: "I accept these download terms.", Submit: "Accept terms", Download: "Download file",
-		Review: "Review download terms", Pending: "Review and accept the terms before downloading.",
-		Stale: "The download terms changed. Review the current terms before accepting.", Unavailable: "The download terms are unavailable.",
-	},
-	"uk": {
-		Title: "Умови завантаження", Token: "Токен завантаження", Continue: "Переглянути умови",
-		Accepted: "Я приймаю ці умови завантаження.", Submit: "Прийняти умови", Download: "Завантажити файл",
-		Review: "Переглянути умови завантаження", Pending: "Перегляньте й прийміть умови перед завантаженням.",
-		Stale: "Умови завантаження змінилися. Перегляньте чинні умови, перш ніж приймати їх.", Unavailable: "Умови завантаження недоступні.",
-	},
+// downloadTermsMessages are the page's texts in a language, from the public text catalogs.
+func downloadTermsMessages(locale string) termsMessages {
+	text := func(english string) string { return i18n.Public.Get(locale, "downloads", english) }
+	return termsMessages{
+		Title: text("Download terms"), Token: text("Download token"), Continue: text("Review terms"),
+		Accepted: text("I accept these download terms."), Submit: text("Accept terms"), Download: text("Download file"),
+		Review: text("Review download terms"), Pending: text("Review and accept the terms before downloading."),
+		Stale: text("The download terms changed. Review the current terms before accepting."), Unavailable: text("The download terms are unavailable."),
+	}
 }
 
 var downloadTermsPage = template.Must(template.New("terms").Parse(`<!doctype html>
@@ -54,8 +50,8 @@ var downloadTermsPage = template.Must(template.New("terms").Parse(`<!doctype htm
 </main></body></html>`))
 
 func writeTermsPage(w http.ResponseWriter, r *http.Request, id uuid.UUID, status int, mode string, terms storage.DownloadGrantTerms) {
-	locale := i18n.NegotiateLocale(r.Header.Values("Accept-Language"), []string{"en", "uk"}, "en")
-	messages := downloadTermsMessages[locale]
+	locale := i18n.NegotiateLocale(r.Header.Values("Accept-Language"), i18n.Public.Locales(), "en")
+	messages := downloadTermsMessages(locale)
 	data := struct {
 		Locale, Mode, Message, TermsPath, DownloadPath string
 		Messages                                       termsMessages

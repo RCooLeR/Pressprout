@@ -1,65 +1,38 @@
 import {useMemo} from "react";
 import type {ListTableLabels, PaginationLabels, PostBoxLabels} from "@rcooler/react-admin";
 import {useDeskLanguage, useMessages} from "../desk-language";
-import {defineMessages, deskPlural} from "../desk-language-packs";
+import {defineMessages, definePlural, deskPlural} from "../desk-language-packs";
 import type {PluralCatalog} from "../desk-language-packs";
 
 // The texts of the @rcooler/react-admin components in the desk's languages. Screens pass the
 // objects useAdminPatternLabels returns to ListTable, Pagination, BulkActions, PostBox, Notice
 // and ScreenOptions instead of translating the same controls again.
-export const adminPatternMessages = defineMessages({
-  "Bulk actions": "Масові дії",
-  "Apply": "Застосувати",
-  "Select all": "Вибрати все",
-  "Select {name}": "Вибрати «{name}»",
-  "Show more details": "Показати подробиці",
-  "Loading…": "Завантаження…",
-  "First page": "Перша сторінка",
-  "Previous page": "Попередня сторінка",
-  "Next page": "Наступна сторінка",
-  "Last page": "Остання сторінка",
-  "Current page": "Поточна сторінка",
-  "of {count}": "з {count}",
-  "Page {page}": "Сторінка {page}",
-  "Dismiss this notice": "Закрити повідомлення",
-  "Screen options": "Налаштування екрана",
-  "Columns": "Стовпці",
-  "Boxes": "Блоки",
-  "Pagination": "Посторінковий перегляд",
-  "Number of items per page": "Записів на сторінці",
-  "Toggle panel: {title}": "Згорнути або розгорнути блок «{title}»",
-  "Move {title} box up": "Перемістити блок «{title}» вище",
-  "Move {title} box down": "Перемістити блок «{title}» нижче",
-} as const, {pl: {
-  "Bulk actions": "Działania zbiorcze",
-  "Apply": "Zastosuj",
-  "Select all": "Zaznacz wszystko",
-  "Select {name}": "Zaznacz „{name}”",
-  "Show more details": "Pokaż szczegóły",
-  "Loading…": "Wczytywanie…",
-  "First page": "Pierwsza strona",
-  "Previous page": "Poprzednia strona",
-  "Next page": "Następna strona",
-  "Last page": "Ostatnia strona",
-  "Current page": "Bieżąca strona",
-  "of {count}": "z {count}",
-  "Page {page}": "Strona {page}",
-  "Dismiss this notice": "Zamknij powiadomienie",
-  "Screen options": "Opcje ekranu",
-  "Columns": "Kolumny",
-  "Boxes": "Bloki",
-  "Pagination": "Stronicowanie",
-  "Number of items per page": "Liczba elementów na stronie",
-  "Toggle panel: {title}": "Zwiń lub rozwiń blok „{title}”",
-  "Move {title} box up": "Przesuń blok „{title}” wyżej",
-  "Move {title} box down": "Przesuń blok „{title}” niżej",
-}});
+export const adminPatternMessages = defineMessages("desk/admin-pattern-labels", [
+  "Bulk actions",
+  "Apply",
+  "Select all",
+  "Select {name}",
+  "Show more details",
+  "Loading…",
+  "First page",
+  "Previous page",
+  "Next page",
+  "Last page",
+  "Current page",
+  "of {count}",
+  "Page {page}",
+  "Dismiss this notice",
+  "Screen options",
+  "Columns",
+  "Boxes",
+  "Pagination",
+  "Number of items per page",
+  "Toggle panel: {title}",
+  "Move {title} box up",
+  "Move {title} box down",
+]);
 
-const itemCounts: PluralCatalog = {
-  en: {one: "{count} item", other: "{count} items"},
-  uk: {one: "{count} запис", few: "{count} записи", many: "{count} записів", other: "{count} запису"},
-  pl: {one: "{count} element", few: "{count} elementy", many: "{count} elementów", other: "{count} elementu"},
-};
+const itemCounts: PluralCatalog = definePlural("desk/admin-pattern-labels", {one: "{count} item", other: "{count} items"});
 
 export interface AdminPatternLabels {
   bulkActions: string;

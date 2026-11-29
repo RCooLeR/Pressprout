@@ -1,7 +1,7 @@
 // Permalink templates and type archive addresses, with the same rules as the server
 // (internal/storage/type_archive.go). A template only suggests a path: the Publish box and imports
 // offer it, and a published article moves only when someone publishes it at the new path.
-import type {ContentType, TypeSettings} from "../../api";
+import type {ContentType, SiteLanguages, TypeSettings} from "../../api";
 import {zonedParts} from "./date-format";
 
 export const pathTemplateTokens = ["{locale}", "{base}", "{type}", "{slug}", "{year}", "{month}", "{day}"] as const;
@@ -37,19 +37,23 @@ export function validPathTemplate(template: string) {
   const tokens = template.match(/\{[^{}]*\}/g) ?? [];
   if (tokens.some(token => !(pathTemplateTokens as readonly string[]).includes(token))) return false;
   if (/[{}]/.test(template.replace(/\{[^{}]*\}/g, ""))) return false;
-  const sample = expandPathTemplate(template, {locale: "uk", base: "library/books", typeKey: "book", slug: "sample", date: new Date(Date.UTC(2026, 10, 28))});
-  return sample !== "" && sample.startsWith("/uk/");
+  const sample = {base: "library/books", typeKey: "book", slug: "sample", date: new Date(Date.UTC(2026, 10, 28)), defaultLocale: "en"};
+  const other = expandPathTemplate(template, {...sample, locale: "uk"});
+  return other.startsWith("/uk/") && expandPathTemplate(template, {...sample, locale: "en"}) !== "";
 }
 
 export interface PathValues {
   locale: string; base?: string; typeKey?: string; slug: string; date?: Date;
+  /** The host's default language: its paths leave out the /{locale} segment. */
+  defaultLocale?: string;
   /** The site's time zone for {year}, {month} and {day}; UTC when absent. */
   timeZone?: string;
 }
 
-/** Fills a template; "" when a value is missing or the result is not a valid path. */
+/** Fills a template; "" when a value is missing or the result is not a valid path. {locale} is the language prefix, empty in the default language. */
 export function expandPathTemplate(template: string, values: PathValues) {
-  const pattern = template || defaultPathTemplate;
+  const written = template || defaultPathTemplate;
+  const pattern = values.locale === values.defaultLocale ? written.replace("/{locale}", "") : written;
   const slug = values.slug.trim();
   const base = values.base || values.typeKey || "";
   if (!values.locale || !slug || slug.includes("/")) return "";
@@ -65,14 +69,21 @@ export function expandPathTemplate(template: string, values: PathValues) {
 }
 
 /** The path the type's template suggests for an article, or "" when it cannot. */
-export function suggestedArticlePath(type: ContentType | undefined, locale: string, slug: string, timeZone?: string, date?: Date) {
-  return expandPathTemplate(type?.settings?.path_template ?? "", {locale, slug, date, timeZone, typeKey: type?.key, base: type?.settings?.archive_slug});
+export function suggestedArticlePath(type: ContentType | undefined, locale: string, slug: string, timeZone?: string, date?: Date, defaultLocale?: string) {
+  return expandPathTemplate(type?.settings?.path_template ?? "", {locale, slug, date, timeZone, defaultLocale, typeKey: type?.key,
+    base: type?.settings?.archive_slug});
 }
 
-/** Where the type's archive lives in locale: "" when the type has none. */
-export function typeArchivePath(type: ContentType, locale = "{locale}") {
+/** The host's default language and another of its languages, for address examples. */
+export function exampleLanguages(languages?: SiteLanguages): {main: string; other?: string} {
+  const main = languages?.default ?? "en";
+  return {main, other: languages?.locales.find(locale => locale !== main)};
+}
+
+/** Where the type's archive lives in locale: "" when the type has none. A slug lives at /{slug} in the default language. */
+export function typeArchivePath(type: ContentType, locale = "{locale}", defaultLocale?: string) {
   if (type.settings?.archive_disabled) return "";
-  if (type.settings?.archive_slug) return `/${locale}/${type.settings.archive_slug}`;
+  if (type.settings?.archive_slug) return locale === defaultLocale ? `/${type.settings.archive_slug}` : `/${locale}/${type.settings.archive_slug}`;
   return `/_pressprout/${locale}/archive/${type.namespace ?? ""}/${type.key}`;
 }
 

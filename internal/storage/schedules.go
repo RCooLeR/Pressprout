@@ -237,8 +237,10 @@ func (s *Store) schedulePublication(ctx context.Context, tx *sql.Tx, in Schedule
 	if prior.Generation != in.ExpectedGeneration || t.ExpectedVersion != in.ExpectedVersion || t.trashed {
 		return scheduled, ErrConflict
 	}
-	if in.Action != "withdraw" && !localeRoute(in.Path, t.locale) {
-		return scheduled, ErrInvalid
+	if in.Action != "withdraw" {
+		if err := s.checkLanguagePath(ctx, tx, in.SiteID, in.HostID, in.ContentID, t.locale, in.Path); err != nil {
+			return scheduled, err
+		}
 	}
 	scheduled = PublicationSchedule{ID: prior.ID, SiteID: in.SiteID, ContentID: in.ContentID, ActorID: in.ActorID,
 		HostID: in.HostID, Locale: t.locale, Revision: in.Revision, Path: in.Path, Visibility: in.Visibility,

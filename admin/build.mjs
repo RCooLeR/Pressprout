@@ -7,6 +7,16 @@ import {deskSassPlugin} from "./styles.mjs";
 // Code splitting keeps the editing engine off the sign-in and read-only paths.
 const root = fileURLToPath(new URL("./", import.meta.url));
 const sassInputs = new Set();
+
+// The desk languages are the catalog files in src/locales. Record their tags for the loader
+// (src/desk-locales.json), so adding a language means adding its catalog and rebuilding.
+const catalogs = (await readdir(resolve(root, "src/locales"))).filter(name => name.endsWith(".json")).map(name => name.slice(0, -5)).sort();
+for (const tag of catalogs) {
+  if (Intl.getCanonicalLocales(tag)[0] !== tag) throw new Error(`src/locales/${tag}.json must be named by a canonical BCP 47 tag`);
+}
+const languageList = JSON.stringify(catalogs) + "\n";
+const languageFile = resolve(root, "src/desk-locales.json");
+if ((await readFile(languageFile, "utf8").catch(() => "")).replaceAll("\r\n", "\n") !== languageList) await writeFile(languageFile, languageList);
 const result = await build({
   absWorkingDir: root,
   entryPoints: [{in: "src/main.tsx", out: "admin"}, {in: "styles/desk.scss", out: "admin"}],
