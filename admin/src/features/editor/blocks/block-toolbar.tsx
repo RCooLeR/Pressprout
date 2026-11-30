@@ -1,4 +1,4 @@
-import type {ReactNode} from "react";
+import type {DragEvent, ReactNode} from "react";
 import {useMessages} from "../../../desk-language";
 import {BlockIcon} from "./block-icons";
 import type {IconName} from "./block-icons";
@@ -8,11 +8,12 @@ import {MenuButton} from "./ui/menu-button";
 import type {MenuItem} from "./ui/menu-button";
 import {RovingToolbar} from "./ui/roving-toolbar";
 
-// The selected block's toolbar: block type (and what it can become), move up and down, the
-// block's own controls, and the options menu.
+// The selected block's toolbar: a drag handle, block type (and what it can become), move up and
+// down, the block's own controls, and the options menu. The handle is for pointers only; the
+// move buttons and Alt+Shift+arrows are the keyboard's way to move a block.
 
 export function BlockToolbar({number, count, icon, label, transforms, tools, canDuplicate, onTransform, onMove, onInsert, onDuplicate,
-  onSettings, onRemove}: {
+  onSettings, onRemove, onCreatePattern, onDragStart, onDragEnd}: {
   /** The block's position, from 1. */
   number: number;
   count: number;
@@ -28,6 +29,10 @@ export function BlockToolbar({number, count, icon, label, transforms, tools, can
   onDuplicate: () => void;
   onSettings: () => void;
   onRemove: () => void;
+  /** Opens "Create pattern"; undefined when patterns cannot be saved here. */
+  onCreatePattern?: () => void;
+  onDragStart: (event: DragEvent<HTMLElement>) => void;
+  onDragEnd: () => void;
 }) {
   const t = useMessages(blockEditorMessages);
   const typeContent = <><BlockIcon name={icon}/><span className="ps-toolbar-type-label">{label}</span></>;
@@ -36,9 +41,13 @@ export function BlockToolbar({number, count, icon, label, transforms, tools, can
     {key: "before", label: t("Add block before"), onSelect: () => onInsert("before")},
     {key: "after", label: t("Add block after"), onSelect: () => onInsert("after")},
     ...(canDuplicate ? [{key: "duplicate", label: t("Duplicate"), shortcut: "Ctrl+Shift+D", onSelect: onDuplicate}] : []),
+    ...(onCreatePattern ? [{key: "pattern", label: t("Create pattern…"), onSelect: onCreatePattern}] : []),
     {key: "remove", label: t("Remove block"), shortcut: "Shift+Alt+Z", danger: true, onSelect: onRemove},
   ];
   return <RovingToolbar label={t("Block tools")} className="ps-block-toolbar">
+    <span className="ps-drag-handle" draggable aria-hidden="true" title={t("Drag to move")} onDragStart={onDragStart} onDragEnd={onDragEnd}>
+      <BlockIcon name="drag"/>
+    </span>
     {transforms.length ? <MenuButton toolbarItem className="ps-toolbar-type" label={t("{type}: change block type", {type: label})}
       menuLabel={t("Transform to")} content={typeContent}
       items={transforms.map(transform => ({key: transform.target, label: transform.label, onSelect: () => onTransform(transform.target)}))}/>

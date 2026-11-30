@@ -4750,6 +4750,204 @@
         }
       }
     },
+    "/block-patterns": {
+      "get": {
+        "operationId": "listBlockPatterns",
+        "summary": "List the site's saved block patterns",
+        "description": "For accounts that edit articles. Newest first, without documents; can_manage tells whether this account may rename or delete each pattern.",
+        "responses": {
+          "200": {
+            "description": "Saved patterns",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockPatternList"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createBlockPattern",
+        "summary": "Save blocks as a pattern",
+        "description": "Requires an editing grant that is not limited to one article and the configured admin Origin. The document holds 1 to 100 paragraphs, headings, rich text, registered lists, images with a version and reusable sections (at most 128 KiB). A site keeps at most 200 patterns (409 block-pattern-limit).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/origin"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewBlockPattern"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Saved pattern",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockPattern"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/block-patterns/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getBlockPattern",
+        "summary": "Read a saved pattern with its document",
+        "description": "For accounts that edit articles. Inserting a pattern copies its blocks with new block and list item IDs.",
+        "responses": {
+          "200": {
+            "description": "Saved pattern",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockPattern"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "renameBlockPattern",
+        "summary": "Rename a saved pattern",
+        "description": "The account that saved it (still able to save patterns) or a site operator; requires the configured admin Origin. The same name keeps the version.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/origin"
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Strong quoted pattern version."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "title"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Renamed pattern",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockPattern"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteBlockPattern",
+        "summary": "Delete a saved pattern",
+        "description": "The account that saved it (still able to save patterns) or a site operator; requires the configured admin Origin. Articles keep the blocks they copied.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/origin"
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Strong quoted pattern version."
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/session/preferences/editor": {
       "get": {
         "operationId": "getEditorPreferences",
@@ -6201,6 +6399,119 @@
       }
     },
     "schemas": {
+      "BlockPattern": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "block_types",
+          "can_manage",
+          "created_at",
+          "updated_at",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "block_types": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The stored block types in order."
+          },
+          "can_manage": {
+            "type": "boolean",
+            "description": "True when this account may rename or delete the pattern."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "document": {
+            "$ref": "#/components/schemas/BlockPatternDocument"
+          }
+        }
+      },
+      "BlockPatternList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BlockPattern"
+            }
+          }
+        }
+      },
+      "BlockPatternDocument": {
+        "type": "object",
+        "description": "A pressprout.blocks version 1 document with only blocks and list_blocks.",
+        "required": [
+          "format",
+          "version",
+          "blocks"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "format": {
+            "const": "pressprout.blocks"
+          },
+          "version": {
+            "const": 1
+          },
+          "blocks": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 100,
+            "items": {
+              "type": "object"
+            }
+          },
+          "list_blocks": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "NewBlockPattern": {
+        "type": "object",
+        "required": [
+          "title",
+          "document"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "document": {
+            "$ref": "#/components/schemas/BlockPatternDocument"
+          }
+        }
+      },
       "FormSubmissionReceipt": {
         "type":"object",
         "required":["form_key","submission_id","locale","created_at"],
@@ -9530,6 +9841,7 @@
             "type": "boolean"
           },
           "can_review_forms": {"type":"boolean","description":"May review form submissions within the session's locale scope."},
+          "can_save_block_patterns": {"type":"boolean","description":"May save blocks as site-wide patterns (an editing grant not limited to one article)."},
           "can_preview": {"type":"boolean","description":"Private previews are configured and permitted for this grant."},
           "can_manage_themes": {"type":"boolean","description":"May activate or roll back an installed theme for this entire site."},
           "can_design_themes": {"type":"boolean","description":"May save design token customizations and visual designs for preview (site.design_themes), without activating them."},
@@ -9549,6 +9861,7 @@
           "can_publish",
           "can_moderate_discussion",
           "can_review_forms",
+          "can_save_block_patterns",
           "can_preview",
           "can_operate"
         ]

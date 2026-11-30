@@ -574,3 +574,197 @@
     background: var(--ps-paper);
   }
 }
+
+// Wave 7 additions: document undo and redo, dragging, the "/" menu, saved patterns and the classic
+// editor's inline images.
+.ps-admin .ps-block-editor {
+  .ps-icon-tool { width: 2rem; padding: 0; }
+
+  // The drag handle sits first in the block toolbar; pointers only (keyboard moves use the movers).
+  .ps-drag-handle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    min-height: 2rem;
+    color: var(--ps-muted);
+    cursor: grab;
+    .ps-block-icon { stroke-width: 2.6; }
+    &:hover { color: var(--ps-ink); }
+    &:active { cursor: grabbing; }
+  }
+  .ps-block-canvas .ps-block.is-dragged { opacity: .45; }
+  .ps-drop-indicator {
+    position: absolute;
+    inset-inline: .25rem;
+    top: -.2rem;
+    height: .2rem;
+    border-radius: .1rem;
+    background: var(--ps-green);
+    pointer-events: none;
+  }
+  .ps-block-canvas > .ps-drop-indicator { position: relative; top: auto; inset-inline: auto; margin: .1rem .25rem; }
+  .ps-overview-list li {
+    &.is-dragged { opacity: .45; }
+    &.is-drop-before { box-shadow: inset 0 2px 0 var(--ps-green); }
+    &.is-drop-after { box-shadow: inset 0 -2px 0 var(--ps-green); }
+    &[draggable=true] { cursor: grab; }
+  }
+
+  // The "/" menu under the paragraph that holds "/words".
+  .ps-slash-menu {
+    position: absolute;
+    inset-inline-start: .6rem;
+    top: calc(100% - .2rem);
+    z-index: 7;
+    min-width: min(16rem, 100%);
+    padding: .25rem;
+    border: 1px solid var(--ps-border);
+    border-radius: .4rem;
+    background: var(--ps-paper);
+    box-shadow: 0 .5rem 1.5rem rgb(0 0 0 / 16%);
+    font-size: .8125rem;
+    line-height: 1.3;
+    ul { display: grid; gap: .05rem; margin: 0; padding: 0; list-style: none; }
+    li {
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+      padding: .4rem .5rem;
+      border-radius: .3rem;
+      color: var(--ps-ink);
+      cursor: pointer;
+      &[aria-selected=true] { background: var(--ps-soft); color: var(--ps-green-strong); box-shadow: inset 2px 0 0 var(--ps-green); }
+    }
+    p { margin: 0; padding: .4rem .5rem; }
+  }
+
+  // Saved patterns in the inserter: insert, or the row's options (rename, delete).
+  .ps-inserter-saved-row {
+    position: relative;
+    & + .ps-inserter-saved-row { margin-top: .3rem; }
+    > .ps-inserter-pattern { padding-inline-end: 2.4rem; }
+    [role=alert] { margin: .25rem 0 0; color: var(--ps-danger); font-size: .78rem; }
+  }
+  .ps-inserter-saved-menu {
+    position: absolute;
+    top: .3rem;
+    inset-inline-end: .3rem;
+    > button { color: var(--ps-ink); }
+    .ps-block-icon { stroke-width: 2.8; }
+  }
+  .ps-inserter-saved-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .35rem;
+    padding: .5rem .6rem;
+    border: 1px solid var(--ps-green);
+    border-radius: .35rem;
+    background: var(--ps-soft);
+    label { width: 100%; font-size: .78rem; font-weight: 600; }
+    input { flex: 1 1 10rem; min-width: 0; }
+    p { width: 100%; margin: 0; font-size: .8125rem; }
+  }
+
+  // The classic editor's inline images: the library preview, the caption and the image's tools.
+  .ps-classic-body .ProseMirror {
+    .ps-classic-image {
+      margin: .75rem 0;
+      border-radius: .35rem;
+      outline: 1px solid transparent;
+      &:hover { outline-color: var(--ps-border); }
+      &.is-selected { outline: 2px solid var(--ps-green); outline-offset: 2px; }
+    }
+    .ProseMirror-gapcursor {
+      position: relative;
+      display: block;
+      height: 1.4rem;
+      &::after {
+        content: "";
+        position: absolute;
+        inset-inline: 0;
+        top: .6rem;
+        border-top: 2px solid var(--ps-ink);
+        animation: ps-gapcursor 1.1s steps(2, start) infinite;
+      }
+    }
+  }
+  .ps-classic-image-frame {
+    display: grid;
+    gap: .35rem;
+    margin: 0;
+    padding: .5rem;
+    border: 1px solid var(--ps-border);
+    border-radius: .35rem;
+    background: var(--ps-rail);
+    font-size: .8125rem;
+    line-height: 1.4;
+    user-select: none;
+    figcaption { color: var(--ps-muted); text-align: center; user-select: text; }
+  }
+  .ps-classic-image-media {
+    position: relative;
+    width: 100%;
+    max-height: 22rem;
+    aspect-ratio: 16 / 9;
+    border-radius: .3rem;
+    background: var(--ps-wash);
+    overflow: hidden;
+    .ps-media-thumb img { object-fit: contain; }
+    > .ps-image-placeholder { position: absolute; inset: 0; min-height: 0; }
+    &:not(:has(img)) { aspect-ratio: auto; height: 6rem; }
+  }
+  .ps-classic-image-note { margin: 0; color: var(--ps-draft-ink); font-size: .75rem; text-align: center; }
+  .ps-classic-image-tools {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: .3rem;
+    .ps-danger-text { color: var(--ps-danger); }
+  }
+}
+
+@keyframes ps-gapcursor { to { visibility: hidden; } }
+
+// Before the editor loads, an image shows its caption or alt text in the preview.
+.ps-admin .rich-editor-preview-image {
+  margin: .5rem 0;
+  padding: 1rem;
+  border: 1px dashed var(--ps-control);
+  border-radius: .3rem;
+  color: var(--ps-muted);
+  text-align: center;
+}
+
+// Image details and Create pattern dialogs (in the page body, outside the editor).
+.ps-admin .ps-image-details, .ps-admin .ps-create-pattern {
+  max-width: min(36rem, calc(100vw - 2rem));
+  .ps-modal-body { padding: 1rem 1.25rem; }
+}
+.ps-admin .ps-image-details-fields, .ps-admin .ps-create-pattern-fields {
+  display: grid;
+  // On phones the dialog fills the screen and its body grows: keep the fields at the top.
+  align-content: start;
+  gap: .4rem;
+  > label:not(.ps-checkbox) { font-weight: 600; }
+  input:not([type=checkbox]), textarea { width: 100%; }
+  .ps-muted { margin: 0 0 .4rem; font-size: .8125rem; }
+  .ps-checkbox { display: flex; align-items: center; gap: .4rem; }
+  [role=alert] { margin: 0; color: var(--ps-danger); }
+  fieldset { margin: .35rem 0 0; padding: 0; border: 0; }
+  legend { margin-bottom: .35rem; font-size: .9rem; font-weight: 600; }
+}
+.ps-admin .ps-create-pattern-blocks {
+  display: grid;
+  gap: .15rem;
+  max-height: 18rem;
+  margin: 0 0 .5rem;
+  padding: .35rem;
+  border: 1px solid var(--ps-border);
+  border-radius: .35rem;
+  list-style: none;
+  overflow: auto;
+  label { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; column-gap: .45rem; padding: .25rem; font-weight: 500; }
+  label .ps-muted { grid-column: 3; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}

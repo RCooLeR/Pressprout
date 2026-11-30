@@ -25,6 +25,10 @@ const paths = {
   "close": "M5 5l10 10M15 5L5 15",
   "settings": "M10 7.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M4.7 15.3l1.4-1.4M13.9 6.1l1.4-1.4",
   "replace": "M4 8a6 6 0 0 1 10.5-3M16 12a6 6 0 0 1-10.5 3M14.5 2v3h-3M5.5 18v-3h3",
+  "undo": "M7 7h6a4 4 0 0 1 0 8H9M7 7l3-3M7 7l3 3",
+  "redo": "M13 7H7a4 4 0 0 0 0 8h4M13 7l-3-3M13 7l-3 3",
+  "drag": "M7.5 5h.01M12.5 5h.01M7.5 10h.01M12.5 10h.01M7.5 15h.01M12.5 15h.01",
+  "pattern": "M3 3h6v6H3zM11 3h6v6h-6zM3 11h6v6H3zM11 11h6v6h-6z",
 } as const;
 
 export type IconName = keyof typeof paths;

@@ -5,6 +5,7 @@ import {RichHTMLVisualEditor} from "./rich-editor";
 import {CodeField} from "./code-field";
 import {writeClassicDocument, type ClassicDocument} from "./classic-document";
 import {defineMessages} from "./desk-language-packs";
+import type {ClassicImageViews} from "./classic-image-views";
 
 export const classicBodyMessages = defineMessages("classic-body", [
   "Visual",
@@ -17,9 +18,11 @@ export const classicBodyMessages = defineMessages("classic-body", [
   "Words: {count}",
 ]);
 
-export function ClassicBody({model, value, locale, disabled, makeID, change, onSourceDirty, blocked = false}: {
+export function ClassicBody({model, value, locale, disabled, makeID, change, onSourceDirty, blocked = false, imageViews}: {
   model:ClassicDocument; value:string; locale:string; disabled:boolean; blocked?:boolean; makeID:()=>string;
   change:(blocks:Record<string,unknown>[],listIDs:string[])=>string; onSourceDirty:(dirty:boolean)=>void;
+  /** Images between the text blocks: the editor announces them here, the caller renders their tools. */
+  imageViews?:ClassicImageViews;
 }) {
   const t = useMessages(classicBodyMessages);
   const problemID = useId();
@@ -57,13 +60,13 @@ export function ClassicBody({model, value, locale, disabled, makeID, change, onS
       <button type="button" className="btn btn-sm" aria-pressed={mode === "code"} onClick={()=>setMode("code")}>{t("Code")}</button>
     </div>
     {mode === "visual"
-      ? <RichHTMLVisualEditor persistent compactStructure label={t("Article body")} locale={locale} value={document} readOnly={disabled}
+      ? <RichHTMLVisualEditor persistent compactStructure label={t("Article body")} locale={locale} value={document} readOnly={disabled} imageViews={imageViews}
           onChange={next=>apply(next,formatRichHTML(next))}/>
       : <>
         <CodeField label={t("Body HTML")} value={source} locale={locale} disabled={disabled}
           problem={invalid ? t("This HTML cannot be preserved as native content. Keep editing the code or revert these code changes.") : ""}
           describedBy={invalid ? problemID : undefined} onChange={html=>{
-            const next = parseRichHTML(html);
+            const next = parseRichHTML(html,{images:true});
             if (next) apply(next,html);
             else {setEdit({body:value,content,source:html,document,invalid:true});onSourceDirty(true);}
           }}/>
