@@ -96,5 +96,7 @@ func (h *publicHandler) servePostsPage(w http.ResponseWriter, r *http.Request, p
 		// Custom themes may omit .Head. Crawlers must still see the Page policy.
 		w.Header().Set("X-Robots-Tag", "noindex, follow")
 	}
-	writeArchive(ctx, w, r, h.theme, h.navigation, page, pageQuery)
+	if writeArchive(ctx, w, r, h.theme, h.navigation, page, pageQuery) {
+		h.countListing(r, storage.ListingPosts, result.Page.ContentID.String(), result.Page.Locale)
+	}
 }

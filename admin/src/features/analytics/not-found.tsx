@@ -1,4 +1,5 @@
 import {Notice, PostBox, ScreenHeader} from "@rcooler/react-admin";
+import type {Session} from "../../api";
 import {useMessages} from "../../desk-language";
 import {deskHref} from "../../desk/router";
 import {readNotFound} from "./analytics-api";
@@ -10,7 +11,7 @@ import {useReport} from "./ui/use-report";
 
 // Analytics › Not found: the existing 404 report's last 30 days as a chart and its busiest
 // missing paths. Redirects are created in Tools › 404 report, which operators can open from here.
-export function AnalyticsNotFound() {
+export function AnalyticsNotFound({session}: {session: Session}) {
   const t = useMessages(analyticsMessages);
   const format = useDayFormat();
   const report = useReport(signal => readNotFound(signal), []);
@@ -19,7 +20,8 @@ export function AnalyticsNotFound() {
 
   return <main id="main" className="ps-main ps-analytics" lang={format.locale}>
     <ScreenHeader title={t("Not found")} actions={data?.can_redirect && <a className="rc-button" href={deskHref("tools/404")}>{t("Open Tools › 404 report")}</a>}>
-      {data && !data.enabled && <Notice tone="info"><p>{t("The 404 monitor is off, so no new missing pages are counted. Start the server with --not-found-monitor to count them.")}</p></Notice>}
+      {data && !data.enabled && <Notice tone="info"><p>{t("The 404 monitor is off, so no new missing pages are counted.")}
+        {session.can_operate && <> <a href={deskHref("analytics/settings")}>{t("Turn it on in Analytics settings.")}</a></>}</p></Notice>}
       <Lead>{t("Missing public pages from the 404 report, which keeps 30 days. Requests from bots are included: they show which old addresses still get visits.")}</Lead>
     </ScreenHeader>
     {report.error !== undefined && <ReportProblem error={report.error} retry={report.retry} what={t("Could not load the statistics.")}/>}

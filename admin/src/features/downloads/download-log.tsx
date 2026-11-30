@@ -106,6 +106,7 @@ export function DownloadLog({location, close}: {location: DeskLocation; close: (
   };
   const eventLabel: Record<DownloadEvent, string> = {
     get: t("Download"), head: t("HEAD request"), grant_issued: t("Grant issued"), grant_revoked: t("Grant revoked"), package_revoked: t("Download revoked"),
+    package_changed: t("Download changed"), version_removed: t("Version removed"),
   };
   const filterEventLabel: Record<DownloadEvent, string> = {...eventLabel, get: t("Downloads (GET)"), head: t("HEAD requests")};
   const result = (entry: DownloadLogEntry) => {

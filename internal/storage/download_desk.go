@@ -30,7 +30,8 @@ const (
 )
 
 // DownloadLogEvents are the audit events the operator log can filter by.
-var DownloadLogEvents = []string{"grant_issued", "get", "head", "grant_revoked", "package_revoked"}
+// package_changed records a new label, limits or expiry, version_removed an unbound version.
+var DownloadLogEvents = []string{"grant_issued", "get", "head", "grant_revoked", "package_revoked", "package_changed", "version_removed"}
 
 // MaxDownloadLogPage bounds one page of the operator log.
 const MaxDownloadLogPage = 100
@@ -63,11 +64,17 @@ type DownloadPackageVersion struct {
 	UploadedAt  time.Time `json:"uploaded_at"`
 	Grants      int64     `json:"grants_issued"`
 	Transfers   int64     `json:"transfers"`
+	// Notes is the version's changelog, shown to recipients on the terms page;
+	// NotesRevision orders edits of it (zero before the first edit).
+	Notes         string `json:"notes"`
+	NotesRevision int64  `json:"notes_revision"`
 }
 
 // DownloadPackageDetail is a package with its terms and password versions and its bound file versions, newest upload first.
+// Revision orders edits of the label, limits and expiry.
 type DownloadPackageDetail struct {
 	DownloadPackageSummary
+	Revision        int64                    `json:"revision"`
 	TermsVersion    int64                    `json:"terms_version"`
 	PasswordVersion int64                    `json:"password_version"`
 	Versions        []DownloadPackageVersion `json:"versions"`
@@ -271,9 +278,9 @@ func (s *Store) DownloadPackage(ctx context.Context, site, packageID uuid.UUID) 
 		return DownloadPackageDetail{}, ErrInvalid
 	}
 	var detail DownloadPackageDetail
-	summary, err := s.scanDownloadPackage(s.db.QueryRowContext(ctx, s.bind(`SELECT `+downloadPackageColumns+`,p.terms_version,COALESCE(pw.version,0)
+	summary, err := s.scanDownloadPackage(s.db.QueryRowContext(ctx, s.bind(`SELECT `+downloadPackageColumns+`,p.revision,p.terms_version,COALESCE(pw.version,0)
 		FROM download_packages p`+downloadPasswordJoin+` WHERE p.site_id=? AND p.package_id=?`), s.id(site), s.id(packageID)),
-		&detail.TermsVersion, &detail.PasswordVersion)
+		&detail.Revision, &detail.TermsVersion, &detail.PasswordVersion)
 	if errors.Is(err, sql.ErrNoRows) {
 		return DownloadPackageDetail{}, ErrNotFound
 	}
@@ -292,8 +299,8 @@ func (s *Store) DownloadPackage(ctx context.Context, site, packageID uuid.UUID) 
 	if err != nil {
 		return DownloadPackageDetail{}, err
 	}
-	rows, err := s.db.QueryContext(ctx, s.bind(`SELECT f.version_id,v.file_id,v.display_name,v.byte_length,v.detected_type,v.checksum,v.created_at
-		FROM download_package_files f JOIN private_file_versions v ON v.site_id=f.site_id AND v.version_id=f.version_id
+	rows, err := s.db.QueryContext(ctx, s.bind(`SELECT f.version_id,v.file_id,v.display_name,v.byte_length,v.detected_type,v.checksum,v.created_at,
+		f.notes,f.notes_revision FROM download_package_files f JOIN private_file_versions v ON v.site_id=f.site_id AND v.version_id=f.version_id
 		WHERE f.site_id=? AND f.package_id=? ORDER BY v.created_at DESC,f.version_id DESC`), s.id(site), s.id(packageID))
 	if err != nil {
 		return DownloadPackageDetail{}, err
@@ -302,7 +309,8 @@ func (s *Store) DownloadPackage(ctx context.Context, site, packageID uuid.UUID) 
 	detail.Versions = make([]DownloadPackageVersion, 0, min(max(int(detail.VersionCount), 0), MaxDownloadPackageFiles))
 	for rows.Next() {
 		var file DownloadPackageVersion
-		if err := rows.Scan(&file.VersionID, &file.FileID, &file.Name, &file.Size, &file.ContentType, &file.Checksum, &file.UploadedAt); err != nil {
+		if err := rows.Scan(&file.VersionID, &file.FileID, &file.Name, &file.Size, &file.ContentType, &file.Checksum, &file.UploadedAt,
+			&file.Notes, &file.NotesRevision); err != nil {
 			return DownloadPackageDetail{}, err
 		}
 		file.UploadedAt = file.UploadedAt.UTC()

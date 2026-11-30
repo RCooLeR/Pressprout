@@ -46,7 +46,8 @@ func serveCommand(output io.Writer) *cli.Command {
 			&cli.Uint64Flag{Name: "trace-every", Value: 16, Usage: "Record one public trace per N requests, or zero to disable", Sources: cli.EnvVars("PRESSPROUT_TRACE_EVERY")},
 			&cli.IntFlag{Name: "trace-capacity", Value: diagnostics.DefaultCapacity, Usage: "Maximum sampled requests retained per instance", Sources: cli.EnvVars("PRESSPROUT_TRACE_CAPACITY")},
 			&cli.DurationFlag{Name: "trace-retention", Value: diagnostics.DefaultRetention, Usage: "How long a sampled request can be retrieved", Sources: cli.EnvVars("PRESSPROUT_TRACE_RETENTION")},
-			&cli.BoolFlag{Name: "not-found-monitor", Usage: "Count missing public article paths for the site's 404 report", Sources: cli.EnvVars("PRESSPROUT_NOT_FOUND_MONITOR")},
+			&cli.StringFlag{Name: "download-grant-key-file", Usage: "File with 32 to 256 bytes of private key material for issuing download grants from the desk (the download grant key)",
+				Sources: cli.EnvVars("PRESSPROUT_DOWNLOAD_GRANT_KEY_FILE")},
 			&cli.StringFlag{Name: "backup-dir", Usage: "Local folder of backup bundles whose manifests the desk lists as backup status", Sources: cli.EnvVars("PRESSPROUT_BACKUP_DIR")},
 			&cli.StringFlag{Name: "import-dir", Usage: "Private folder for the uploads of desk import jobs until they finish (default: a folder in the system temp directory)", Sources: cli.EnvVars("PRESSPROUT_IMPORT_DIR")},
 			&cli.StringFlag{Name: "ai-text-model", Usage: "Locally installed Ollama model for editorial suggestions", Sources: cli.EnvVars("PRESSPROUT_AI_TEXT_MODEL")},
@@ -141,12 +142,18 @@ func serveCommand(output io.Writer) *cli.Command {
 				}
 				cacheTag = fmt.Sprintf("%x", sha256.Sum256([]byte(epoch.String()+"/"+cacheTag)))
 			}
-			var recorder *httpserver.NotFoundRecorder
-			if c.Bool("not-found-monitor") {
-				recorder = httpserver.NewNotFoundRecorder(store)
-			}
-			// Site statistics follow the desk setting (Analytics › Analytics settings), on by default.
+			// The 404 monitor and site statistics follow the desk settings
+			// (Analytics › Analytics settings), both on by default.
+			recorder := httpserver.NewNotFoundRecorder(store)
 			statistics := analytics.NewRecorder(store)
+			var grantKey []byte
+			if path := c.String("download-grant-key-file"); path != "" {
+				key, err := readBoundedTextFile(path, 256)
+				if err != nil || len(key) < 32 {
+					return errors.New("read the download grant key file: it holds 32 to 256 bytes")
+				}
+				grantKey = []byte(key)
+			}
 			images, err := configuredImageGeneration(c, store, siteID)
 			if err != nil {
 				return err
@@ -184,7 +191,7 @@ func serveCommand(output io.Writer) *cli.Command {
 				contentFallbackLocale: c.String("content-fallback-locale"),
 				newsPublicationName:   c.String("news-publication-name"), patternRedirects: c.Bool("pattern-redirects"),
 				preview: c.String("preview-origin"), themeDir: c.String("theme-dir"), themesDir: c.String("themes-dir"), privateFiles: c.String("private-files-dir"),
-				downloadMirror: mirror, cacheEpoch: cacheTag, traceEvery: c.Uint64("trace-every"), traceCapacity: capacity, traceRetention: retention, notFoundRecorder: recorder, analytics: statistics, backupDir: c.String("backup-dir"), importDir: c.String("import-dir"),
+				downloadMirror: mirror, cacheEpoch: cacheTag, traceEvery: c.Uint64("trace-every"), traceCapacity: capacity, traceRetention: retention, notFoundRecorder: recorder, analytics: statistics, downloadGrantKey: grantKey, backupDir: c.String("backup-dir"), importDir: c.String("import-dir"),
 				wordpressCommentFeeds: c.Bool("wordpress-comment-feeds"), aiModel: c.String("ai-text-model"),
 				wordpressFeedSource: c.String("wordpress-feed-source"), wordpressFeedBase: c.String("wordpress-feed-base"),
 				wordpressEventFeedSource: c.String("wordpress-event-feed-source"), wordpressEventFeedBase: c.String("wordpress-event-feed-base"),
@@ -221,15 +228,11 @@ func serveCommand(output io.Writer) *cli.Command {
 			// store open until their final batches have reached the database.
 			recording, stopRecording := context.WithCancel(context.WithoutCancel(ctx))
 			flushed := make(chan error, 2)
-			running := 1
 			go func() { flushed <- statistics.Run(recording) }()
-			if recorder != nil {
-				running++
-				go func() { flushed <- recorder.Run(recording) }()
-			}
+			go func() { flushed <- recorder.Run(recording) }()
 			serveErr := runServers(ctx, pub, public, ops, operationsHandler(ready))
 			stopRecording()
-			for range running {
+			for range 2 {
 				serveErr = errors.Join(serveErr, <-flushed)
 			}
 			return serveErr

@@ -1,4 +1,4 @@
-import type {Count, DownloadGrant, DownloadLogEntry, DownloadState, DownloadSummary} from "./downloads-api";
+import type {Count, DownloadGrant, DownloadLogEntry, DownloadState, DownloadSummary, LimitsImpact} from "./downloads-api";
 
 // Pure helpers shared by the Downloads screens: exact counts, sizes, UTC dates and windows,
 // and the states the lists show. No React, so the unit tests load them directly.
@@ -98,3 +98,39 @@ export function expiryAfterDay(day: string) {
   const time = utcDay(day);
   return Number.isFinite(time) ? new Date(time + dayMs).toISOString() : undefined;
 }
+
+/** The most UTF-8 bytes a version's notes and a title may hold, as the server enforces. */
+export const maxNotesBytes = 4096;
+export const maxLabelBytes = 255;
+const encoder = new TextEncoder();
+export const utf8Bytes = (text: string) => encoder.encode(text).length;
+
+const inputTime = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
+/** The value a datetime-local input shows for an RFC 3339 instant, in UTC; empty for none. */
+export function expiryInputValue(value?: string) {
+  const time = value ? Date.parse(value) : NaN;
+  return Number.isFinite(time) ? new Date(time).toISOString().slice(0, 16) : "";
+}
+/** The RFC 3339 instant a UTC date and time input means, or undefined when it is not a real minute. */
+export function expiryFromInput(value: string) {
+  if (!inputTime.test(value)) return undefined;
+  const time = Date.parse(value + ":00Z");
+  return Number.isFinite(time) && new Date(time).toISOString().slice(0, 16) === value ? new Date(time).toISOString().replace(".000Z", "Z") : undefined;
+}
+
+/** One line of what a limits change does to grants already issued. */
+export type ImpactLine = {kind: "stopped" | "shortened" | "accounts"; count: Count} | {kind: "quota"};
+const reached = (value: boolean | Count) => value === true || (typeof value !== "boolean" && !isZero(value));
+
+/** The consequences to confirm, in order; empty when the change affects no issued grant, account or quota. */
+export function impactLines(impact: LimitsImpact): ImpactLine[] {
+  const lines: ImpactLine[] = [];
+  if (!isZero(impact.exhausted_grants)) lines.push({kind: "stopped", count: impact.exhausted_grants});
+  if (!isZero(impact.shortened_grants)) lines.push({kind: "shortened", count: impact.shortened_grants});
+  if (!isZero(impact.exhausted_accounts)) lines.push({kind: "accounts", count: impact.exhausted_accounts});
+  if (reached(impact.quota_reached)) lines.push({kind: "quota"});
+  return lines;
+}
+/** Whether saving needs a confirmation: any affected grant, any account at its limit, or a reached quota. */
+export const impactNeedsConfirmation = (impact: LimitsImpact) =>
+  !isZero(impact.affected_grants) || !isZero(impact.exhausted_accounts) || reached(impact.quota_reached);

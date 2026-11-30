@@ -131,7 +131,7 @@ func (f *fakeStore) RecordAnalyticsDay(_ context.Context, site, host uuid.UUID, 
 	if f.batches == nil {
 		f.batches = make(map[bucket]storage.AnalyticsDayBatch)
 	}
-	f.batches[bucket{site, host, batch.Day}] = batch
+	f.batches[bucket{site, host, batch.At.Unix() / slotSeconds}] = batch
 	return nil
 }
 
@@ -161,15 +161,17 @@ func TestRecorderAggregatesDailyCounts(t *testing.T) {
 	recorder.Search(pageRequest(), site, host, "en", "tomato ", true)
 	recorder.Search(pageRequest(), site, host, "en", "me@example.org", true)
 	recorder.Search(pageRequest("Sec-GPC", "1"), site, host, "en", "tomato", false)
-	now = now.Add(time.Second) // The next UTC day gets its own bucket.
+	recorder.Listing(pageRequest("Referer", "https://t.co/x"), site, host, "example.test", storage.ListingHome, "", "en")
+	recorder.Listing(pageRequest(), site, host, "example.test", storage.ListingHome, "not-a-ref", "en")
+	now = now.Add(time.Second) // The next quarter hour gets its own slot.
 	view(article)
 	if err := recorder.Flush(); err != nil {
 		t.Fatal(err)
 	}
-	day := storage.AnalyticsDay(time.Date(2026, 11, 28, 0, 0, 0, 0, time.UTC))
-	first := store.batches[bucket{site, host, day}]
-	want := storage.AnalyticsTotals{Views: 5, ReferredViews: 3, DirectViews: 1, InternalViews: 1, OtherReferrerViews: 1,
-		Searches: 3, EmptySearches: 2, OtherSearches: 1, BotRequests: 1}
+	slot := time.Date(2026, 11, 28, 23, 45, 0, 0, time.UTC).Unix() / slotSeconds
+	first := store.batches[bucket{site, host, slot}]
+	want := storage.AnalyticsTotals{Views: 5, ListingViews: 1, ReferredViews: 4, DirectViews: 1, InternalViews: 1, OtherReferrerViews: 1,
+		SearchViews: 2, SocialViews: 1, Searches: 3, EmptySearches: 2, OtherSearches: 1, BotRequests: 1}
 	if first.Totals != want {
 		t.Fatalf("totals = %+v, want %+v", first.Totals, want)
 	}
@@ -177,14 +179,21 @@ func TestRecorderAggregatesDailyCounts(t *testing.T) {
 	if len(first.Articles) != 2 || first.Articles[0] != (storage.AnalyticsArticleCount{ContentID: article, Locale: "en", Views: 3}) || first.Articles[1].Views != 2 {
 		t.Fatalf("articles = %+v", first.Articles)
 	}
-	if len(first.Referrers) != 1 || first.Referrers[0] != (storage.AnalyticsReferrerCount{Host: "google.com", Views: 2}) {
+	if !first.At.Equal(time.Unix(slot*slotSeconds, 0)) {
+		t.Fatalf("batch instant = %v", first.At)
+	}
+	if len(first.Listings) != 1 || first.Listings[0] != (storage.AnalyticsListingCount{Kind: storage.ListingHome, Locale: "en", Views: 1}) {
+		t.Fatalf("listings = %+v", first.Listings)
+	}
+	slices.SortFunc(first.Referrers, func(a, b storage.AnalyticsReferrerCount) int { return int(b.Views - a.Views) })
+	if len(first.Referrers) != 2 || first.Referrers[0] != (storage.AnalyticsReferrerCount{Host: "google.com", Views: 2}) {
 		t.Fatalf("referrers = %+v", first.Referrers)
 	}
 	if len(first.Searches) != 1 || first.Searches[0] != (storage.AnalyticsSearchCount{Locale: "en", Term: "tomato", Searches: 2, Empty: 1}) {
 		t.Fatalf("searches = %+v", first.Searches)
 	}
-	if next := store.batches[bucket{site, host, day + 1}]; next.Totals.Views != 1 || len(next.Articles) != 1 {
-		t.Fatalf("next day = %+v", next)
+	if next := store.batches[bucket{site, host, slot + 1}]; next.Totals.Views != 1 || len(next.Articles) != 1 {
+		t.Fatalf("next slot = %+v", next)
 	}
 	store.batches = nil
 	if err := recorder.Flush(); err != nil || len(store.batches) != 0 {
@@ -257,5 +266,18 @@ func TestRecorderRunFlushesOnShutdownAndDropsFailedBatches(t *testing.T) {
 	recorder.View(pageRequest(), site, host, "example.test", uuid.New(), "en")
 	if len(recorder.pending) != 0 {
 		t.Fatal("a closed recorder still counts")
+	}
+}
+
+func TestReferrerCategory(t *testing.T) {
+	for host, want := range map[string]string{
+		"google.com": ReferrerSearch, "google.co.uk": ReferrerSearch, "bing.com": ReferrerSearch, "search.yahoo.com": ReferrerSearch,
+		"duckduckgo.com": ReferrerSearch, "yandex.ua": ReferrerSearch, "news.google.com": ReferrerOther, "mail.google.co.uk": ReferrerOther,
+		"t.co": ReferrerSocial, "l.facebook.com": ReferrerSocial, "old.reddit.com": ReferrerSocial, "pinterest.de": ReferrerSocial,
+		"x.com": ReferrerSocial, "notx.com": ReferrerOther, "news.example.org": ReferrerOther, "": ReferrerOther,
+	} {
+		if got := ReferrerCategory(host); got != want {
+			t.Errorf("ReferrerCategory(%q) = %q, want %q", host, got, want)
+		}
 	}
 }

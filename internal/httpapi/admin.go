@@ -12,6 +12,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -60,10 +61,10 @@ type API struct {
 	publicationRequests  atomic.Uint64
 	assistantRequests    atomic.Uint64
 	moduleActionRequests atomic.Uint64
-	notFoundMonitor      bool
 	notFoundExport       atomic.Bool
 	analyticsExport      atomic.Bool
 	downloadLogExport    atomic.Bool
+	downloadGrantKey     []byte
 	importRunning        atomic.Bool
 	backupDir            string
 	prefixRedirects      bool
@@ -99,7 +100,6 @@ type Config struct {
 	Previews                  *preview.Service
 	Traces                    *diagnostics.Store
 	TraceEvery                uint64
-	NotFoundMonitor           bool
 	Modules                   *modules.Service
 	PrivateFilesDir           string
 	ImageGeneration           *imagegen.Service
@@ -125,6 +125,10 @@ type Config struct {
 	SecurityEvents SecurityEventSink
 	// ImportJobs is the background WordPress import worker; nil disables desk import jobs.
 	ImportJobs *importjob.Runner
+	// DownloadGrantKey is the private key material (32 to 256 bytes) grant tokens
+	// derive from, as for the download grant command; empty disables issuing
+	// grants from the desk.
+	DownloadGrantKey []byte
 }
 
 func New(c Config) (*API, error) {
@@ -150,11 +154,17 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	media, _ := c.TextAssistant.(mediaRecommender)
 	api := &API{siteID: siteID, hostID: hostID, store: store, identity: access.NewWithAuthenticator(store, c.AuthenticatorKey), origin: origin.Clone(), publicOrigin: publicOrigin.Clone(),
 		textAssistant: c.TextAssistant, draftComposer: composer, blockProposer: inserter, mediaRecommender: media, assistantRoles: roles, assistantSlots: make(chan struct{}, 2), imageGeneration: c.ImageGeneration,
-		cookie: "__Host-pressprout", preview: c.Previews, traces: c.Traces, traceEvery: c.TraceEvery, notFoundMonitor: c.NotFoundMonitor, backupDir: c.BackupDir, prefixRedirects: c.PatternRedirects, modules: c.Modules, privateFilesDir: c.PrivateFilesDir, currentTheme: c.CurrentTheme, publicHandler: c.PublicHandler, mux: mux}
+		cookie: "__Host-pressprout", preview: c.Previews, traces: c.Traces, traceEvery: c.TraceEvery, backupDir: c.BackupDir, prefixRedirects: c.PatternRedirects, modules: c.Modules, privateFilesDir: c.PrivateFilesDir, currentTheme: c.CurrentTheme, publicHandler: c.PublicHandler, mux: mux}
 	api.securityAdmin, api.ipAccess = c.SecurityAdmin, c.IPAccess
 	api.observeSecurityEvents(c.SecurityEvents)
 	api.registerSecurity()
 	api.importJobs = c.ImportJobs
+	if len(c.DownloadGrantKey) > 0 {
+		if len(c.DownloadGrantKey) < 32 || len(c.DownloadGrantKey) > 256 {
+			return nil, errors.New("the download grant key holds 32 to 256 bytes")
+		}
+		api.downloadGrantKey = slices.Clone(c.DownloadGrantKey)
+	}
 	if c.SecurityAdmin != nil {
 		api.mux.HandleFunc("GET /api/v1/security/aegrail-gate", api.auth(api.aegrailGate))
 		api.mux.HandleFunc("POST /api/v1/security/aegrail-gate", api.auth(api.aegrailGate))
@@ -418,6 +428,7 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.mux.HandleFunc("GET /api/v1/reports/not-found", api.auth(api.notFoundReport))
 	api.mux.HandleFunc("GET /api/v1/reports/not-found.csv", api.auth(api.notFoundReportCSV))
 	api.registerAnalytics()
+	api.registerDownloadEdits()
 	api.mux.HandleFunc("GET /api/v1/redirects", api.auth(api.siteRedirects))
 	api.mux.HandleFunc("GET /api/v1/redirects/patterns", api.auth(api.patternRedirects))
 	api.mux.HandleFunc("PUT /api/v1/redirects/patterns", api.auth(api.patternRedirects))

@@ -24,19 +24,25 @@ test("the confirmation counts what changes, or says it in words without counts",
   const one = [{label:"Seeds"}];
   assert.equal(lib.deletionQuestion(english, one, "English", lib.noUsage),
     "Delete “Seeds” in English? No article or menu uses it in this language.");
-  assert.equal(lib.deletionQuestion(english, one, "English", {articles:3, published:1, menus:1, menu_items:2}),
+  assert.equal(lib.deletionQuestion(english, one, "English", {articles:3, published:1, menus:1, menu_items:2, schedules:0}),
     "Delete “Seeds” in English? Articles that get a new revision without it: 3 (live on the site: 1). Menu items removed: 2. Earlier revisions keep it.");
+  assert.equal(lib.deletionQuestion(english, one, "English", {articles:3, published:1, menus:1, menu_items:2, schedules:2}),
+    "Delete “Seeds” in English? Articles that get a new revision without it: 3 (live on the site: 1). Menu items removed: 2. Earlier revisions keep it. " +
+    "Scheduled publications that get a new version without it: 2.");
+  assert.match(lib.deletionQuestion(english, one, "English", {...lib.noUsage, schedules:1}), /Scheduled publications that get a new version without it: 1\./);
   assert.match(lib.deletionQuestion(english, one, "English", undefined), /removed from the articles and menus that use it/);
   const two = [{label:"Seeds"}, {label:"Soil"}];
-  assert.equal(lib.deletionQuestion(english, two, "English", lib.totalUsage([{articles:2, published:2, menus:0, menu_items:0},
-    {articles:1, published:0, menus:1, menu_items:1}])),
-  "Delete the selected terms (2, English)? New article revisions without them: 3 (live on the site: 2). Menu items removed: 1. Earlier revisions keep them.");
+  assert.equal(lib.deletionQuestion(english, two, "English", lib.totalUsage([{articles:2, published:2, menus:0, menu_items:0, schedules:1},
+    {articles:1, published:0, menus:1, menu_items:1, schedules:2}])),
+  "Delete the selected terms (2, English)? New article revisions without them: 3 (live on the site: 2). Menu items removed: 1. Earlier revisions keep them. Scheduled publications that get a new version without them: 3.");
   assert.match(lib.deletionQuestion(english, two, "English", undefined), /removed from the articles and menus that use them/);
 });
 
 test("the notice adds what changed only when something did", () => {
-  assert.equal(lib.deletionSummary(english, {articles:0, menu_items:0}), "");
-  assert.equal(lib.deletionSummary(english, {articles:4, menu_items:1}), "Articles updated: 4. Menu items removed: 1.");
+  assert.equal(lib.deletionSummary(english, {articles:0, menu_items:0, schedules:0}), "");
+  assert.equal(lib.deletionSummary(english, {articles:4, menu_items:1, schedules:0}), "Articles updated: 4. Menu items removed: 1.");
+  assert.equal(lib.deletionSummary(english, {articles:4, menu_items:1, schedules:2}), "Articles updated: 4. Menu items removed: 1. Scheduled publications updated: 2.");
+  assert.equal(lib.deletionSummary(english, {articles:0, menu_items:0, schedules:1}), "Scheduled publications updated: 1.");
 });
 
 test("every new deletion text has Ukrainian and Polish", () => {

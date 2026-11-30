@@ -58,6 +58,7 @@ type siteConfig struct {
 	traceRetention                                                        time.Duration
 	notFoundRecorder                                                      *httpserver.NotFoundRecorder
 	analytics                                                             *analytics.Recorder
+	downloadGrantKey                                                      []byte
 	backupDir                                                             string
 	importDir                                                             string
 	wordpressCommentFeeds                                                 bool
@@ -150,7 +151,7 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		return nil, err
 	}
 	assets := repo.AssetHandler()
-	terms, err := httpserver.NewTaxonomyWithThemes(siteID, hostID, c.public, store, currentTheme)
+	terms, err := httpserver.NewTaxonomyWithThemes(siteID, hostID, c.public, store, currentTheme, c.analytics)
 	if err != nil {
 		return nil, err
 	}
@@ -310,7 +311,7 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 	}()
 	api, err := httpapi.New(httpapi.Config{SiteID: siteID, HostID: hostID, Store: store, AdminOrigin: adminOrigin, PublicOrigin: publicOrigin, Previews: previews, Traces: traces, TraceEvery: c.traceEvery, Themes: managedThemes,
 		Modules: modules.NewService(registry, store), PrivateFilesDir: c.privateFiles, CurrentTheme: currentTheme,
-		NotFoundMonitor: c.notFoundRecorder != nil, BackupDir: c.backupDir, PatternRedirects: c.patternRedirects, PublicHandler: qualityPublic,
+		DownloadGrantKey: c.downloadGrantKey, BackupDir: c.backupDir, PatternRedirects: c.patternRedirects, PublicHandler: qualityPublic,
 		TextAssistant: assistant, AssistantRoles: c.aiRoles, ImageGeneration: c.imageGeneration, ExternalEditorial: c.externalEditorial,
 		AuthenticatorKey: key, RecoveryKey: c.recoveryKey, RecoveryFrom: c.recoveryFrom, MailFrom: c.mailFrom, Federation: sharedLogin, SecurityAdmin: gateAdmin(c.gate, siteID.String()),
 		IPAccess: c.ipAccess, ImportJobs: imports, SecurityEvents: c.securityEventSink()})

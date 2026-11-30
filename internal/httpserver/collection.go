@@ -119,11 +119,12 @@ func (h *publicHandler) serveCollection(ctx context.Context, w http.ResponseWrit
 			}
 		}
 	}
-	return h.serveArchive(ctx, w, r, locale, kind, archive, typed, namespace, key, typedReader, collectionURL(h.origin, locale, kind))
+	return h.serveArchive(ctx, w, r, locale, kind, archive, typed, false, namespace, key, typedReader, collectionURL(h.origin, locale, kind))
 }
 
-// serveArchive lists the general archive, a feed, or a type's archive at canonicalURL.
-func (h *publicHandler) serveArchive(ctx context.Context, w http.ResponseWriter, r *http.Request, locale, kind string, archive, typed bool,
+// serveArchive lists the general archive, a feed, or a type's archive at canonicalURL;
+// home marks the general archive served as a language's home page.
+func (h *publicHandler) serveArchive(ctx context.Context, w http.ResponseWriter, r *http.Request, locale, kind string, archive, typed, home bool,
 	namespace, key string, typedReader typedCollectionReader, canonicalURL string) bool {
 	pageQuery := r.URL.RawQuery
 	if archive {
@@ -199,7 +200,16 @@ func (h *publicHandler) serveArchive(ctx context.Context, w http.ResponseWriter,
 	if h.search != nil {
 		archiveSearchLink(&page, h.origin)
 	}
-	writeArchive(ctx, w, r, h.theme, h.navigation, page, pageQuery)
+	if writeArchive(ctx, w, r, h.theme, h.navigation, page, pageQuery) {
+		listing, ref := storage.ListingArchive, ""
+		switch {
+		case typed:
+			listing, ref = storage.ListingType, namespace+"/"+key
+		case home:
+			listing = storage.ListingHome
+		}
+		h.countListing(r, listing, ref, locale)
+	}
 	return true
 }
 
@@ -227,7 +237,9 @@ func archiveItems(origin url.URL, rows []storage.PublishedItem) []rendering.Arch
 	return items
 }
 
-func writeArchive(ctx context.Context, w http.ResponseWriter, r *http.Request, current currentTheme, navigation hostNavigation, page rendering.ArchivePage, pageQuery string) {
+// writeArchive renders a listing page and reports whether it answered with the
+// page (200, or 304 for an unchanged one) rather than an error.
+func writeArchive(ctx context.Context, w http.ResponseWriter, r *http.Request, current currentTheme, navigation hostNavigation, page rendering.ArchivePage, pageQuery string) bool {
 	// Both archive routes validated the single keyset cursor before querying.
 	// A continuation has its own canonical URL. Next already uses the base URL.
 	if pageQuery != "" {
@@ -236,7 +248,7 @@ func writeArchive(ctx context.Context, w http.ResponseWriter, r *http.Request, c
 	theme, err := current(ctx)
 	if err != nil || theme == nil {
 		publicError(w, r, http.StatusServiceUnavailable)
-		return
+		return false
 	}
 	name := theme.ArchiveTemplateName(page)
 	page.Navigation, err = navigation.links(ctx, page.Locale, theme.NavigationMenu(name))
@@ -248,7 +260,7 @@ func writeArchive(ctx context.Context, w http.ResponseWriter, r *http.Request, c
 	}
 	if err != nil {
 		publicReadError(w, r, err)
-		return
+		return false
 	}
 	// Rendering buffers up to the renderer's output bound before sending headers.
 	// A template failure must never expose a partial page or a validator.
@@ -260,9 +272,10 @@ func writeArchive(ctx context.Context, w http.ResponseWriter, r *http.Request, c
 	}
 	if err != nil {
 		publicError(w, r, http.StatusInternalServerError)
-		return
+		return false
 	}
 	writeCollection(w, r, page.Locale, "text/html; charset=utf-8", body.Bytes())
+	return true
 }
 
 func defaultCurrentTheme() (currentTheme, error) {

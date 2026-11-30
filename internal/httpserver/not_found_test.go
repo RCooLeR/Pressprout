@@ -67,7 +67,7 @@ func TestPublicThemedNotFound(t *testing.T) {
 			return storage.TaxonomyTerm{}, nil, storage.ErrInvalid
 		}
 		return storage.TaxonomyTerm{}, nil, storage.ErrNotFound
-	}), current)
+	}), current, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

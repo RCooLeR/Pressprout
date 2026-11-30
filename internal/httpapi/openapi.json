@@ -2994,10 +2994,10 @@
       "get": {
         "operationId":"getDownloadPackage",
         "summary":"Read a package with its bound file versions",
-        "description":"Versions are ordered by upload time, newest first, each with its lifetime grants and completed transfers. No grant, token or account data is included.",
+        "description":"Versions are ordered by upload time, newest first, each with its lifetime grants, completed transfers and changelog notes. The package revision is also the ETag; send it as If-Match to rename the package or change its limits. No grant, token or account data is included.",
         "parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],
         "responses":{
-          "200":{"description":"The package","content":{"application/json":{"schema":{"$ref":"#/components/schemas/DownloadPackageDetail"}}}},
+          "200":{"description":"The package","headers":{"ETag":{"description":"The package revision.","schema":{"type":"string"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/DownloadPackageDetail"}}}},
           "403":{"description":"A site-wide operator grant is required"},
           "404":{"description":"Package unavailable on this site"},
           "default":{"$ref":"#/components/responses/Problem"}
@@ -3020,6 +3020,93 @@
         }
       }
     },
+    "/downloads/packages/{id}/files/{version}": {
+      "delete": {
+        "operationId":"removeDownloadPackageFile",
+        "summary":"Unbind a file version that no grant uses",
+        "description":"Operator only. A version stays bound once any grant was issued for it, and a package keeps at least one version. The file itself is not deleted. The change is recorded in the download log as version_removed.",
+        "parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},{"name":"version","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},{"$ref":"#/components/parameters/origin"}],
+        "responses":{
+          "200":{"description":"The package after the change","headers":{"ETag":{"description":"The package revision.","schema":{"type":"string"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/DownloadPackageDetail"}}}},
+          "403":{"description":"A site-wide operator grant is required"},
+          "404":{"description":"Package unavailable on this site, or the version is not bound to it"},
+          "409":{"description":"download-version-granted when a grant references the version; download-last-version for the only version"},
+          "default":{"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/downloads/packages/{id}/files/{version}/notes": {
+      "put": {
+        "operationId":"setDownloadVersionNotes",
+        "summary":"Replace the changelog notes of a bound file version",
+        "description":"Operator only. Recipients read the notes of their grant's version on the public terms page, and as notes in its JSON. The If-Match value is the quoted notes_revision of the version, \"0\" before the first save.",
+        "parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},{"name":"version","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},{"$ref":"#/components/parameters/origin"},{"name":"If-Match","in":"header","required":true,"schema":{"type":"string"},"description":"Quoted current notes_revision of the version; zero before the first save."}],
+        "requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"required":["notes"],"properties":{"notes":{"type":"string","description":"Plain UTF-8 text up to 4096 bytes."}}}}}},
+        "responses":{
+          "200":{"description":"Saved notes","headers":{"ETag":{"description":"The new notes_revision.","schema":{"type":"string"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/DownloadVersionNotes"}}}},
+          "403":{"description":"A site-wide operator grant is required"},
+          "404":{"description":"Package unavailable on this site, or the version is not bound to it"},
+          "412":{"description":"The notes changed; the body is the current notes and the ETag their revision","content":{"application/json":{"schema":{"$ref":"#/components/schemas/DownloadVersionNotes"}}}},
+          "422":{"description":"Notes longer than 4096 bytes"},
+          "428":{"description":"If-Match is required"},
+          "default":{"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/downloads/packages/{id}/label": {
+      "put": {
+        "operationId":"setDownloadPackageLabel",
+        "summary":"Rename a package",
+        "description":"Operator only. The If-Match value is the quoted package revision from the detail's ETag. The change is recorded in the download log as package_changed.",
+        "parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},{"$ref":"#/components/parameters/origin"},{"name":"If-Match","in":"header","required":true,"schema":{"type":"string"},"description":"Quoted current package revision."}],
+        "requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"required":["label"],"properties":{"label":{"type":"string","minLength":1,"maxLength":255,"description":"1 to 255 UTF-8 bytes."}}}}}},
+        "responses":{
+          "200":{"description":"The package after the change","headers":{"ETag":{"description":"The new package revision.","schema":{"type":"string"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/DownloadPackageDetail"}}}},
+          "403":{"description":"A site-wide operator grant is required"},
+          "404":{"description":"Package unavailable on this site"},
+          "412":{"description":"The package changed; the body is the current package and the ETag its revision","content":{"application/json":{"schema":{"$ref":"#/components/schemas/DownloadPackageDetail"}}}},
+          "422":{"description":"Invalid label"},
+          "428":{"description":"If-Match is required"},
+          "default":{"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/downloads/packages/{id}/limits/impact": {
+      "post": {
+        "operationId":"previewDownloadLimits",
+        "summary":"Count the active grants that new limits would stop or shorten",
+        "description":"Operator only. Changes nothing; the desk shows the counts for confirmation before it saves the limits. Zero means unlimited.",
+        "parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},{"$ref":"#/components/parameters/origin"}],
+        "requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/DownloadLimits"}}}},
+        "responses":{
+          "200":{"description":"The effect of the limits","content":{"application/json":{"schema":{"$ref":"#/components/schemas/DownloadLimitImpact"}}}},
+          "403":{"description":"A site-wide operator grant is required"},
+          "404":{"description":"Package unavailable on this site"},
+          "409":{"description":"download-account-mode when the account limit would switch between zero and above zero; download-closed for a revoked package"},
+          "422":{"description":"Invalid limits, or an expiry that is not in the future"},
+          "default":{"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/downloads/packages/{id}/limits": {
+      "put": {
+        "operationId":"setDownloadLimits",
+        "summary":"Change a package's grant quota, download limits and expiry",
+        "description":"Operator only; the If-Match value is the quoted package revision. Existing grants take the new per-grant limit: a grant at or over it is exhausted, and going from unlimited to a limit counts the grant's completed transfers in the audit. Account balances are capped at a lower account limit. An earlier expiry caps the expiry of grants, and a later one reopens an expired package. The account limit cannot switch between zero and above zero. The change is recorded in the download log as package_changed.",
+        "parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},{"$ref":"#/components/parameters/origin"},{"name":"If-Match","in":"header","required":true,"schema":{"type":"string"},"description":"Quoted current package revision."}],
+        "requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/DownloadLimits"}}}},
+        "responses":{
+          "200":{"description":"The saved package and what the change did to active grants","headers":{"ETag":{"description":"The new package revision.","schema":{"type":"string"}}},"content":{"application/json":{"schema":{"type":"object","required":["package","impact"],"properties":{"package":{"$ref":"#/components/schemas/DownloadPackageDetail"},"impact":{"$ref":"#/components/schemas/DownloadLimitImpact"}}}}}},
+          "403":{"description":"A site-wide operator grant is required"},
+          "404":{"description":"Package unavailable on this site"},
+          "409":{"description":"download-account-mode when the account limit would switch between zero and above zero; download-closed for a revoked package"},
+          "412":{"description":"The package changed; the body is the current package and the ETag its revision","content":{"application/json":{"schema":{"$ref":"#/components/schemas/DownloadPackageDetail"}}}},
+          "422":{"description":"Invalid limits, or an expiry that is not in the future"},
+          "428":{"description":"If-Match is required"},
+          "default":{"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
     "/downloads/packages/{id}/revoke": {
       "post": {
         "operationId":"revokeDownloadPackage",
@@ -3038,7 +3125,7 @@
       "get": {
         "operationId":"listDownloadPackageGrants",
         "summary":"List a package's grants, newest first",
-        "description":"Never returns tokens, digests or the bound account; account_bound only says whether one is bound.",
+        "description":"Never returns tokens, digests or the bound account; account_bound only says whether one is bound. can_issue tells whether this server can issue grants from the desk (see POST).",
         "parameters":[
           {"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},
           {"name":"before","in":"query","schema":{"type":"string","format":"uuid"},"description":"Exclusive cursor: next from the previous page."},
@@ -3048,11 +3135,36 @@
           "200":{"description":"A page of grants","content":{"application/json":{"schema":{
             "type":"object","required":["items"],"properties":{
               "items":{"type":"array","items":{"$ref":"#/components/schemas/DownloadGrantSummary"}},
+              "can_issue":{"type":"boolean","description":"True when serve runs with a download grant key."},
               "next":{"type":"string","format":"uuid"}
             }
           }}}},
           "403":{"description":"A site-wide operator grant is required"},
           "404":{"description":"Package unavailable on this site"},
+          "default":{"$ref":"#/components/responses/Problem"}
+        }
+      },
+      "post": {
+        "operationId":"issueDownloadGrant",
+        "summary":"Issue a grant for one bound file version",
+        "description":"Operator only. The token is derived from the server's download grant key and the idempotency key and is never stored, so it is shown once; repeating the request with the same idempotency key returns the same grant and token while it is valid, without spending quota. Requires serve to run with --download-grant-key-file or PRESSPROUT_DOWNLOAD_GRANT_KEY_FILE (503 download-grant-key otherwise). A package with an account limit needs account_id; one without takes none.",
+        "parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},{"$ref":"#/components/parameters/origin"}],
+        "requestBody":{"required":true,"content":{"application/json":{"schema":{
+          "type":"object","additionalProperties":false,"required":["version_id","idempotency_key"],
+          "properties":{
+            "version_id":{"type":"string","format":"uuid"},
+            "idempotency_key":{"type":"string","minLength":16,"maxLength":128,"description":"16 to 128 UTF-8 bytes."},
+            "ttl_seconds":{"type":"integer","format":"int64","minimum":60,"maximum":86400,"default":900},
+            "account_id":{"type":"string","format":"uuid"}
+          }
+        }}}},
+        "responses":{
+          "201":{"description":"Issued","headers":{"Location":{"schema":{"type":"string"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/DownloadGrantIssue"}}}},
+          "403":{"description":"A site-wide operator grant is required"},
+          "404":{"description":"Package, file version or account unavailable"},
+          "409":{"description":"download-quota when the quota is used up; idempotency-conflict when the key issued a different grant"},
+          "422":{"description":"Invalid version, idempotency key or lifetime; download-account when an account is missing or not allowed"},
+          "503":{"description":"download-grant-key: this server has no grant key"},
           "default":{"$ref":"#/components/responses/Problem"}
         }
       }
@@ -3157,10 +3269,10 @@
       "get": {
         "operationId":"listDownloadLog",
         "summary":"Page the site's download audit, newest first",
-        "description":"Grant issuance and revocation, package revocation and authorized GET and HEAD requests in a window of at most 31 days (default: the previous seven days). The audit stores no address, browser or account.",
+        "description":"Grant issuance and revocation, package revocation and changes (package_changed for a new label or limits, version_removed for an unbound version) and authorized GET and HEAD requests in a window of at most 31 days (default: the previous seven days). The audit stores no address, browser or account.",
         "parameters":[
           {"name":"package","in":"query","schema":{"type":"string","format":"uuid"}},
-          {"name":"event","in":"query","schema":{"type":"string","enum":["grant_issued","get","head","grant_revoked","package_revoked"]}},
+          {"name":"event","in":"query","schema":{"type":"string","enum":["grant_issued","get","head","grant_revoked","package_revoked","package_changed","version_removed"]}},
           {"name":"from","in":"query","description":"Inclusive start","schema":{"type":"string","format":"date-time"}},
           {"name":"until","in":"query","description":"Exclusive end","schema":{"type":"string","format":"date-time"}},
           {"name":"before","in":"query","schema":{"type":"string"},"description":"Opaque cursor: next from the previous page."},
@@ -3188,7 +3300,7 @@
         "description":"The same filters as the log without paging, newest first. Columns: occurred_at (RFC 3339, UTC), package_id, label, event, range_requested, status_code, bytes_written, grant_id, version_id, file_name. Labels and file names that start like a formula are prefixed with an apostrophe. One export runs at a time.",
         "parameters":[
           {"name":"package","in":"query","schema":{"type":"string","format":"uuid"}},
-          {"name":"event","in":"query","schema":{"type":"string","enum":["grant_issued","get","head","grant_revoked","package_revoked"]}},
+          {"name":"event","in":"query","schema":{"type":"string","enum":["grant_issued","get","head","grant_revoked","package_revoked","package_changed","version_removed"]}},
           {"name":"from","in":"query","schema":{"type":"string","format":"date-time"}},
           {"name":"until","in":"query","schema":{"type":"string","format":"date-time"}}
         ],
@@ -3468,20 +3580,21 @@
         }
       }
     },
-    "/analytics/summary": {"get":{"operationId":"getAnalyticsSummary","summary":"Read the views of the last 7 UTC days for a dashboard widget","description":"Requires a site-wide operator, editor or publisher grant (a custom role that edits or publishes counts too). Returns the views per day for today and the six days before, their total, the total of the seven days before, the three most viewed articles and whether collection is on.","responses":{"200":{"description":"Seven-day view summary","content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsSummary"}}}},"default":{"$ref":"#/components/responses/Problem"}}}},
-    "/analytics/overview": {"get":{"operationId":"getAnalyticsOverview","summary":"Read the site statistics for a date range","description":"Requires a site-wide operator, editor or publisher grant (a custom role that edits or publishes counts too). Totals for the range and for the period of the same length before it, every day of the range (zero-filled, with the 404 report's hits), and the top five articles, referrer hosts and search terms. Search terms with fewer than 3 searches in the range are only counted.","parameters":[{"name":"from","in":"query","description":"First UTC day (YYYY-MM-DD), inclusive. Defaults to 29 days before `to`; clamped to the 730 retained days.","schema":{"type":"string","format":"date"}},{"name":"to","in":"query","description":"Last UTC day (YYYY-MM-DD), inclusive. Defaults to today; a later day means today.","schema":{"type":"string","format":"date"}}],"responses":{"200":{"description":"Statistics overview","content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsOverview"}}}},"default":{"$ref":"#/components/responses/Problem"}}}},
-    "/analytics/articles": {"get":{"operationId":"listAnalyticsArticles","summary":"Rank content items by views in a date range","description":"Requires a site-wide operator, editor or publisher grant (a custom role that edits or publishes counts too). One row per content item (one locale), busiest first, described by its current publication or its latest revision; status is published, unpublished or deleted.","parameters":[{"name":"from","in":"query","description":"First UTC day (YYYY-MM-DD), inclusive. Defaults to 29 days before `to`; clamped to the 730 retained days.","schema":{"type":"string","format":"date"}},{"name":"to","in":"query","description":"Last UTC day (YYYY-MM-DD), inclusive. Defaults to today; a later day means today.","schema":{"type":"string","format":"date"}},{"name":"page","in":"query","schema":{"type":"integer","minimum":1,"default":1}},{"name":"per_page","in":"query","schema":{"type":"integer","minimum":1,"maximum":100}},{"name":"locale","in":"query","description":"Only items in this canonical locale.","schema":{"type":"string"}}],"responses":{"200":{"description":"A page of article views","content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsArticlePage"}}}},"default":{"$ref":"#/components/responses/Problem"}}}},
-    "/analytics/articles/{id}": {"get":{"operationId":"getAnalyticsArticle","summary":"Read one article's daily views by language","description":"Requires a site-wide operator, editor or publisher grant (a custom role that edits or publishes counts too). Returns the content item and its translations with their views, every day of the range with views per item (by_item follows items), and the views of the period before. A deleted item that still has statistics is returned alone.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},{"name":"from","in":"query","description":"First UTC day (YYYY-MM-DD), inclusive. Defaults to 29 days before `to`; clamped to the 730 retained days.","schema":{"type":"string","format":"date"}},{"name":"to","in":"query","description":"Last UTC day (YYYY-MM-DD), inclusive. Defaults to today; a later day means today.","schema":{"type":"string","format":"date"}}],"responses":{"200":{"description":"One article's statistics","content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsArticle"}}}},"default":{"$ref":"#/components/responses/Problem"}}}},
-    "/analytics/referrers": {"get":{"operationId":"listAnalyticsReferrers","summary":"Rank referrer hosts by views in a date range","description":"Requires a site-wide operator, editor or publisher grant (a custom role that edits or publishes counts too). Only the host name of a referring page is stored, without www. and port. Totals carry direct, internal and over-the-cap (other) views.","parameters":[{"name":"from","in":"query","description":"First UTC day (YYYY-MM-DD), inclusive. Defaults to 29 days before `to`; clamped to the 730 retained days.","schema":{"type":"string","format":"date"}},{"name":"to","in":"query","description":"Last UTC day (YYYY-MM-DD), inclusive. Defaults to today; a later day means today.","schema":{"type":"string","format":"date"}},{"name":"page","in":"query","schema":{"type":"integer","minimum":1,"default":1}},{"name":"per_page","in":"query","schema":{"type":"integer","minimum":1,"maximum":100}}],"responses":{"200":{"description":"A page of referrer hosts","content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsReferrerPage"}}}},"default":{"$ref":"#/components/responses/Problem"}}}},
-    "/analytics/searches": {"get":{"operationId":"listAnalyticsSearches","summary":"Rank site search terms in a date range","description":"Requires a site-wide operator, editor or publisher grant (a custom role that edits or publishes counts too). Lists terms with at least 3 searches in the range (kept 90 days); the rest are counted in hidden_terms and hidden_searches. sort=empty orders by searches without results.","parameters":[{"name":"from","in":"query","description":"First UTC day (YYYY-MM-DD), inclusive. Defaults to 29 days before `to`; clamped to the 730 retained days.","schema":{"type":"string","format":"date"}},{"name":"to","in":"query","description":"Last UTC day (YYYY-MM-DD), inclusive. Defaults to today; a later day means today.","schema":{"type":"string","format":"date"}},{"name":"page","in":"query","schema":{"type":"integer","minimum":1,"default":1}},{"name":"per_page","in":"query","schema":{"type":"integer","minimum":1,"maximum":100}},{"name":"sort","in":"query","schema":{"type":"string","enum":["empty"]}}],"responses":{"200":{"description":"A page of search terms","content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsSearchPage"}}}},"default":{"$ref":"#/components/responses/Problem"}}}},
-    "/analytics/not-found": {"get":{"operationId":"getAnalyticsNotFound","summary":"Read the 404 report's last 30 days for Analytics","description":"Requires a site-wide operator, editor or publisher grant (a custom role that edits or publishes counts too). Daily hits and the top 100 missing paths of the existing 404 report for this host; enabled reports whether this instance counts misses (--not-found-monitor). can_redirect is true for operators.","responses":{"200":{"description":"Missing page statistics","content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsNotFound"}}}},"default":{"$ref":"#/components/responses/Problem"}}}},
-    "/analytics/export.csv": {"get":{"operationId":"exportAnalytics","summary":"Download a statistics report as CSV","description":"Requires a site-wide operator, editor or publisher grant (a custom role that edits or publishes counts too). report=days: date, views, views_from_other_sites, direct_views, internal_views, searches, searches_without_results, bot_requests_filtered, not_found. report=articles: date, content_id, locale, title, path, views. report=referrers: date, referrer_host, views. report=searches: locale, term, searches, searches_without_results (range totals, terms with at least 3 searches). One download at a time per instance (503 export-busy).","parameters":[{"name":"report","in":"query","required":true,"schema":{"type":"string","enum":["days","articles","referrers","searches"]}},{"name":"from","in":"query","description":"First UTC day (YYYY-MM-DD), inclusive. Defaults to 29 days before `to`; clamped to the 730 retained days.","schema":{"type":"string","format":"date"}},{"name":"to","in":"query","description":"Last UTC day (YYYY-MM-DD), inclusive. Defaults to today; a later day means today.","schema":{"type":"string","format":"date"}}],"responses":{"200":{"description":"UTF-8 CSV with a header row","headers":{"Content-Disposition":{"description":"Attachment with a CSV filename.","schema":{"type":"string"}}},"content":{"text/csv":{"schema":{"type":"string"}}}},"default":{"$ref":"#/components/responses/Problem"}}}},
-    "/analytics/settings": {"get":{"operationId":"getAnalyticsSettings","summary":"Read whether the public server collects statistics","description":"Requires a site-wide operator grant. Collection is on by default (version 0). The ETag carries the version.","responses":{"200":{"description":"Collection setting","headers":{"ETag":{"description":"The setting version.","schema":{"type":"string"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsSettings"}}}},"default":{"$ref":"#/components/responses/Problem"}}},"put":{"operationId":"setAnalyticsSettings","summary":"Turn statistics collection on or off","description":"Requires a site-wide operator grant and the current version in If-Match (\"0\" before the first save). Serving processes apply the change within 15 seconds; turning collection off keeps the counted statistics. A stale version returns 409 with the current ETag.","requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","required":["enabled"],"additionalProperties":false,"properties":{"enabled":{"type":"boolean"}}}}}},"responses":{"200":{"description":"Saved setting","headers":{"ETag":{"description":"The new version.","schema":{"type":"string"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsSettings"}}}},"default":{"$ref":"#/components/responses/Problem"}}}},
+    "/analytics/summary": {"get":{"operationId":"getAnalyticsSummary","summary":"Read the views of the last 7 site days for a dashboard widget","description":"Requires a site-wide operator, editor or publisher grant (a custom role that edits or publishes counts too). Days are calendar days in the site time zone (General settings), not UTC. Returns the views per day for today and the six days before, their total, the total of the seven days before, the listing views and entrances (direct plus referred views) of the seven days, the three most viewed articles and whether collection is on.","responses":{"200":{"description":"Seven-day view summary","content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsSummary"}}}},"default":{"$ref":"#/components/responses/Problem"}}}},
+    "/analytics/overview": {"get":{"operationId":"getAnalyticsOverview","summary":"Read the site statistics for a date range","description":"Requires a site-wide operator, editor or publisher grant (a custom role that edits or publishes counts too). Days are calendar days in the site time zone (General settings), not UTC. Totals for the range and for the period of the same length before it, every day of the range (zero-filled, with the 404 report's hits), and the top five articles, listings, referrer hosts (with their category) and search terms. Search terms with fewer than 3 searches in the range are only counted.","parameters":[{"name":"from","in":"query","description":"First site day (YYYY-MM-DD), inclusive. Defaults to 29 days before `to`; clamped to the 730 retained days.","schema":{"type":"string","format":"date"}},{"name":"to","in":"query","description":"Last site day (YYYY-MM-DD), inclusive. Defaults to today; a later day means today.","schema":{"type":"string","format":"date"}}],"responses":{"200":{"description":"Statistics overview","content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsOverview"}}}},"default":{"$ref":"#/components/responses/Problem"}}}},
+    "/analytics/articles": {"get":{"operationId":"listAnalyticsArticles","summary":"Rank content items by views in a date range","description":"Requires a site-wide operator, editor or publisher grant (a custom role that edits or publishes counts too). One row per content item (one locale), busiest first, described by its current publication or its latest revision; status is published, unpublished or deleted.","parameters":[{"name":"from","in":"query","description":"First site day (YYYY-MM-DD), inclusive. Defaults to 29 days before `to`; clamped to the 730 retained days.","schema":{"type":"string","format":"date"}},{"name":"to","in":"query","description":"Last site day (YYYY-MM-DD), inclusive. Defaults to today; a later day means today.","schema":{"type":"string","format":"date"}},{"name":"page","in":"query","schema":{"type":"integer","minimum":1,"default":1}},{"name":"per_page","in":"query","schema":{"type":"integer","minimum":1,"maximum":100}},{"name":"locale","in":"query","description":"Only items in this canonical locale.","schema":{"type":"string"}}],"responses":{"200":{"description":"A page of article views","content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsArticlePage"}}}},"default":{"$ref":"#/components/responses/Problem"}}}},
+    "/analytics/articles/{id}": {"get":{"operationId":"getAnalyticsArticle","summary":"Read one article's daily views by language","description":"Requires a site-wide operator, editor or publisher grant (a custom role that edits or publishes counts too). Returns the content item and its translations with their views, every day of the range with views per item (by_item follows items), and the views of the period before. A deleted item that still has statistics is returned alone.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},{"name":"from","in":"query","description":"First site day (YYYY-MM-DD), inclusive. Defaults to 29 days before `to`; clamped to the 730 retained days.","schema":{"type":"string","format":"date"}},{"name":"to","in":"query","description":"Last site day (YYYY-MM-DD), inclusive. Defaults to today; a later day means today.","schema":{"type":"string","format":"date"}}],"responses":{"200":{"description":"One article's statistics","content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsArticle"}}}},"default":{"$ref":"#/components/responses/Problem"}}}},
+    "/analytics/listings": {"get":{"operationId":"listAnalyticsListings","summary":"Rank listing pages by views in a date range","description":"Requires a site-wide operator, editor or publisher grant (a custom role that edits or publishes counts too). Views of the home page, archive, posts page, content type listings and term pages, busiest first. At most 500 listings are kept per host and day; the overflow counts only in listing_views.","parameters":[{"name":"from","in":"query","description":"First site day (YYYY-MM-DD), inclusive. Defaults to 29 days before `to`; clamped to the 730 retained days.","schema":{"type":"string","format":"date"}},{"name":"to","in":"query","description":"Last site day (YYYY-MM-DD), inclusive. Defaults to today; a later day means today.","schema":{"type":"string","format":"date"}},{"name":"page","in":"query","schema":{"type":"integer","minimum":1,"default":1}},{"name":"per_page","in":"query","schema":{"type":"integer","minimum":1,"maximum":100}}],"responses":{"200":{"description":"A page of listings","content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsListingPage"}}}},"default":{"$ref":"#/components/responses/Problem"}}}},
+    "/analytics/referrers": {"get":{"operationId":"listAnalyticsReferrers","summary":"Rank referrer hosts by views in a date range","description":"Requires a site-wide operator, editor or publisher grant (a custom role that edits or publishes counts too). Only the host name of a referring page is stored, without www. and port. Referrer counters cover article and listing views. Each host has a category (search, social or other); categories sums the range by search, social, direct and other, and entrances is direct plus referred views. Totals carry direct, internal and over-the-cap (other) views.","parameters":[{"name":"from","in":"query","description":"First site day (YYYY-MM-DD), inclusive. Defaults to 29 days before `to`; clamped to the 730 retained days.","schema":{"type":"string","format":"date"}},{"name":"to","in":"query","description":"Last site day (YYYY-MM-DD), inclusive. Defaults to today; a later day means today.","schema":{"type":"string","format":"date"}},{"name":"page","in":"query","schema":{"type":"integer","minimum":1,"default":1}},{"name":"per_page","in":"query","schema":{"type":"integer","minimum":1,"maximum":100}}],"responses":{"200":{"description":"A page of referrer hosts","content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsReferrerPage"}}}},"default":{"$ref":"#/components/responses/Problem"}}}},
+    "/analytics/searches": {"get":{"operationId":"listAnalyticsSearches","summary":"Rank site search terms in a date range","description":"Requires a site-wide operator, editor or publisher grant (a custom role that edits or publishes counts too). Lists terms with at least 3 searches in the range (kept 90 days); the rest are counted in hidden_terms and hidden_searches. sort=empty orders by searches without results.","parameters":[{"name":"from","in":"query","description":"First site day (YYYY-MM-DD), inclusive. Defaults to 29 days before `to`; clamped to the 730 retained days.","schema":{"type":"string","format":"date"}},{"name":"to","in":"query","description":"Last site day (YYYY-MM-DD), inclusive. Defaults to today; a later day means today.","schema":{"type":"string","format":"date"}},{"name":"page","in":"query","schema":{"type":"integer","minimum":1,"default":1}},{"name":"per_page","in":"query","schema":{"type":"integer","minimum":1,"maximum":100}},{"name":"sort","in":"query","schema":{"type":"string","enum":["empty"]}}],"responses":{"200":{"description":"A page of search terms","content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsSearchPage"}}}},"default":{"$ref":"#/components/responses/Problem"}}}},
+    "/analytics/not-found": {"get":{"operationId":"getAnalyticsNotFound","summary":"Read the 404 report's last 30 days for Analytics","description":"Requires a site-wide operator, editor or publisher grant (a custom role that edits or publishes counts too). Daily hits and the top 100 missing paths of the existing 404 report for this host; enabled reports the stored 404 monitor setting (Analytics settings in the desk; on by default). Days are site days. can_redirect is true for operators.","responses":{"200":{"description":"Missing page statistics","content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsNotFound"}}}},"default":{"$ref":"#/components/responses/Problem"}}}},
+    "/analytics/export.csv": {"get":{"operationId":"exportAnalytics","summary":"Download a statistics report as CSV","description":"Requires a site-wide operator, editor or publisher grant (a custom role that edits or publishes counts too). Dates are site days. report=days: date, views, listing_views, entrances, views_from_other_sites, views_from_search_engines, views_from_social_networks, direct_views, internal_views, searches, searches_without_results, bot_requests_filtered, not_found. report=articles: date, content_id, locale, title, path, views. report=listings: date, listing, reference, locale, views. report=referrers: date, referrer_host, category, views. report=searches: locale, term, searches, searches_without_results (range totals, terms with at least 3 searches). One download at a time per instance (503 export-busy).","parameters":[{"name":"report","in":"query","required":true,"schema":{"type":"string","enum":["days","articles","listings","referrers","searches"]}},{"name":"from","in":"query","description":"First site day (YYYY-MM-DD), inclusive. Defaults to 29 days before `to`; clamped to the 730 retained days.","schema":{"type":"string","format":"date"}},{"name":"to","in":"query","description":"Last site day (YYYY-MM-DD), inclusive. Defaults to today; a later day means today.","schema":{"type":"string","format":"date"}}],"responses":{"200":{"description":"UTF-8 CSV with a header row","headers":{"Content-Disposition":{"description":"Attachment with a CSV filename.","schema":{"type":"string"}}},"content":{"text/csv":{"schema":{"type":"string"}}}},"default":{"$ref":"#/components/responses/Problem"}}}},
+    "/analytics/settings": {"get":{"operationId":"getAnalyticsSettings","summary":"Read whether the public server collects statistics","description":"Requires a site-wide operator grant. Collection and the 404 monitor are on by default (version 0). The ETag carries the version.","responses":{"200":{"description":"Collection setting","headers":{"ETag":{"description":"The setting version.","schema":{"type":"string"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsSettings"}}}},"default":{"$ref":"#/components/responses/Problem"}}},"put":{"operationId":"setAnalyticsSettings","summary":"Turn statistics collection and the 404 monitor on or off","description":"Requires a site-wide operator grant and the current version in If-Match (\"0\" before the first save). Serving processes apply the change within 15 seconds; turning collection off keeps the counted statistics; the 404 monitor is a separate setting. A stale version returns 409 with the current ETag.","requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","required":["enabled","not_found_monitor"],"additionalProperties":false,"properties":{"enabled":{"type":"boolean"},"not_found_monitor":{"type":"boolean","description":"Count requests for missing pages."}}}}}},"responses":{"200":{"description":"Saved setting","headers":{"ETag":{"description":"The new version.","schema":{"type":"string"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsSettings"}}}},"default":{"$ref":"#/components/responses/Problem"}}}},
     "/reports/not-found": {
       "get": {
         "operationId": "listNotFoundReport",
         "summary": "List frequently requested missing paths for the configured public host",
-        "description": "Requires an operator grant. Returns up to 100 paths ranked by hits over 30 UTC calendar days, including today. The report remains available when collection is disabled.",
+        "description": "Requires an operator grant. Returns up to 100 paths ranked by hits over 30 calendar days in the site time zone, including today. The report remains available when collection is disabled.",
         "responses": {
           "200": {
             "description": "Top missing paths and the collection status of this instance",
@@ -3503,7 +3616,7 @@
       "get": {
         "operationId": "exportNotFoundReport",
         "summary": "Download every retained missing path for the configured public host",
-        "description": "Requires an operator grant. Exports a UTF-8 CSV with path, hits and last_seen columns for the past 30 UTC calendar days, including today. The last_seen column uses RFC 3339 in UTC. Rows are ranked by hits, then by path. The export remains available when collection is disabled.",
+        "description": "Requires an operator grant. Exports a UTF-8 CSV with path, hits and last_seen columns for the past 30 calendar days in the site time zone, including today. The last_seen column uses RFC 3339 in UTC. Rows are ranked by hits, then by path. The export remains available when collection is disabled.",
         "responses": {
           "200": {
             "description": "Pressprout 404 report CSV, with the header row present even when the report is empty",
@@ -6799,12 +6912,13 @@
       },
       "DownloadPackageDetail":{
         "allOf":[{"$ref":"#/components/schemas/DownloadPackageSummary"},{
-          "type":"object","required":["terms_version","password_version","versions"],
+          "type":"object","required":["revision","terms_version","password_version","versions"],
           "properties":{
+            "revision":{"type":"integer","format":"int64","minimum":1,"description":"Changes with the label and limits; also the ETag."},
             "terms_version":{"type":"integer","format":"int64","minimum":0},
             "password_version":{"type":"integer","format":"int64","minimum":0},
             "versions":{"type":"array","maxItems":50,"items":{
-              "type":"object","required":["version_id","file_id","name","bytes","detected_type","sha256","uploaded_at","grants_issued","transfers"],
+              "type":"object","required":["version_id","file_id","name","bytes","detected_type","sha256","uploaded_at","grants_issued","transfers","notes","notes_revision"],
               "properties":{
                 "version_id":{"type":"string","format":"uuid"},
                 "file_id":{"type":"string","format":"uuid"},
@@ -6814,11 +6928,55 @@
                 "sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"},
                 "uploaded_at":{"type":"string","format":"date-time"},
                 "grants_issued":{"type":"integer","format":"int64","minimum":0},
-                "transfers":{"type":"integer","format":"int64","minimum":0}
+                "transfers":{"type":"integer","format":"int64","minimum":0},
+                "notes":{"type":"string","maxLength":4096,"description":"Changelog notes recipients see on the terms page; at most 4096 UTF-8 bytes."},
+                "notes_revision":{"type":"integer","format":"int64","minimum":0}
               }
             }}
           }
         }]
+      },
+      "DownloadLimits":{
+        "type":"object","additionalProperties":false,"required":["quota","download_limit","account_download_limit","expires_at"],
+        "properties":{
+          "quota":{"type":"integer","format":"int64","minimum":0,"description":"Lifetime grant quota; zero is unlimited."},
+          "download_limit":{"type":"integer","format":"int64","minimum":0,"description":"File responses per grant; zero is unlimited."},
+          "account_download_limit":{"type":"integer","format":"int64","minimum":0,"description":"File responses across one account's grants; zero is unlimited."},
+          "expires_at":{"type":["string","null"],"format":"date-time","description":"Future expiry, or null for none."}
+        }
+      },
+      "DownloadLimitImpact":{
+        "type":"object","required":["active_grants","exhausted_grants","shortened_grants","affected_grants","exhausted_accounts","quota_reached"],
+        "properties":{
+          "active_grants":{"type":"integer","format":"int64","minimum":0,"description":"Unexpired, unrevoked grants."},
+          "exhausted_grants":{"type":"integer","format":"int64","minimum":0,"description":"Active grants that reach the new per-grant limit."},
+          "shortened_grants":{"type":"integer","format":"int64","minimum":0,"description":"Active grants that expire earlier."},
+          "affected_grants":{"type":"integer","format":"int64","minimum":0,"description":"Distinct grants among the exhausted and shortened ones."},
+          "exhausted_accounts":{"type":"integer","format":"int64","minimum":0,"description":"Accounts that reach the new account limit."},
+          "quota_reached":{"type":"boolean","description":"True when the new quota is at or below the grants already issued."}
+        }
+      },
+      "DownloadVersionNotes":{
+        "type":"object","required":["version_id","notes","notes_revision"],
+        "properties":{
+          "version_id":{"type":"string","format":"uuid"},
+          "notes":{"type":"string","maxLength":4096},
+          "notes_revision":{"type":"integer","format":"int64","minimum":0}
+        }
+      },
+      "DownloadGrantIssue":{
+        "type":"object","required":["grant_id","package_id","version_id","expires_at","token","download_url","terms_url"],
+        "properties":{
+          "grant_id":{"type":"string","format":"uuid"},
+          "package_id":{"type":"string","format":"uuid"},
+          "version_id":{"type":"string","format":"uuid"},
+          "expires_at":{"type":"string","format":"date-time"},
+          "download_limit":{"type":"integer","format":"int64","minimum":0,"description":"Absent when unlimited."},
+          "account_id":{"type":"string","format":"uuid","description":"Only for an account-bound grant."},
+          "token":{"type":"string","description":"Bearer token; never stored, shown once."},
+          "download_url":{"type":"string","format":"uri"},
+          "terms_url":{"type":"string","format":"uri"}
+        }
       },
       "DownloadGrantSummary":{
         "type":"object","required":["grant_id","version_id","file_name","expires_at","revoked","current","download_limit","downloads_used","account_bound","terms_accepted"],
@@ -6869,7 +7027,7 @@
           "grant_id":{"type":"string","format":"uuid","description":"Absent for package revocation"},
           "version_id":{"type":"string","format":"uuid"},
           "file_name":{"type":"string"},
-          "event":{"type":"string","enum":["grant_issued","get","head","grant_revoked","package_revoked"]},
+          "event":{"type":"string","enum":["grant_issued","get","head","grant_revoked","package_revoked","package_changed","version_removed"]},
           "range_requested":{"type":"boolean"},
           "status_code":{"type":"integer","description":"Absent until the response is recorded"},
           "bytes_written":{"type":"integer","format":"int64","minimum":0,"description":"Absent until the response writer records its bytes"}
@@ -8280,9 +8438,10 @@
           "articles": {"type":"integer","description":"Articles in the locale whose current draft or published revision has the term; each gets new revisions without it."},
           "published": {"type":"integer","description":"Of those, articles whose live revision has the term."},
           "menus": {"type":"integer"},
-          "menu_items": {"type":"integer"}
+          "menu_items": {"type":"integer"},
+          "schedules": {"type":"integer","description":"Pending scheduled publications that get a new version without the term."}
         },
-        "required": ["articles","published","menus","menu_items"]
+        "required": ["articles","published","menus","menu_items","schedules"]
       },
       "TaxonomyTermDeletion": {
         "type": "object",
@@ -8290,9 +8449,10 @@
           "articles": {"type":"integer","description":"Articles that got new revisions without the term."},
           "published": {"type":"integer","description":"Of those, articles whose live revision was replaced."},
           "menu_items": {"type":"integer","description":"Menu entries removed."},
-          "menus": {"type":"integer","description":"Menus they were in."}
+          "menus": {"type":"integer","description":"Menus they were in."},
+          "schedules": {"type":"integer","description":"Pending scheduled publications that got a new version without the term and now run it."}
         },
-        "required": ["articles","published","menu_items","menus"]
+        "required": ["articles","published","menu_items","menus","schedules"]
       },
       "Article": {
         "type": "object",
@@ -8756,16 +8916,18 @@
           "version": {"type": "integer"}
         }
       },
-      "AnalyticsTotals": {"type":"object","properties":{"views":{"type":"integer","minimum":0},"referred_views":{"type":"integer","minimum":0},"direct_views":{"type":"integer","minimum":0},"internal_views":{"type":"integer","minimum":0},"other_referrer_views":{"type":"integer","minimum":0},"searches":{"type":"integer","minimum":0},"empty_searches":{"type":"integer","minimum":0},"other_searches":{"type":"integer","minimum":0},"bot_requests":{"type":"integer","minimum":0}}},
+      "AnalyticsTotals": {"type":"object","properties":{"views":{"type":"integer","minimum":0},"listing_views":{"type":"integer","minimum":0,"description":"Views of home, archive, posts, type and term pages."},"search_views":{"type":"integer","minimum":0,"description":"Referred views from search engines."},"social_views":{"type":"integer","minimum":0,"description":"Referred views from social networks."},"referred_views":{"type":"integer","minimum":0},"direct_views":{"type":"integer","minimum":0},"internal_views":{"type":"integer","minimum":0},"other_referrer_views":{"type":"integer","minimum":0},"searches":{"type":"integer","minimum":0},"empty_searches":{"type":"integer","minimum":0},"other_searches":{"type":"integer","minimum":0},"bot_requests":{"type":"integer","minimum":0}}},
       "AnalyticsArticleViews": {"type":"object","required":["content_id","locale","title","status","views"],"properties":{"content_id":{"type":"string","format":"uuid"},"locale":{"type":"string"},"title":{"type":"string"},"path":{"type":"string"},"status":{"type":"string","enum":["published","unpublished","deleted"]},"type_label":{"type":"string"},"views":{"type":"integer","minimum":0}}},
-      "AnalyticsSummary": {"type":"object","properties":{"enabled":{"type":"boolean"},"from":{"type":"string","format":"date"},"to":{"type":"string","format":"date"},"views":{"type":"integer","minimum":0},"previous_views":{"type":"integer","minimum":0},"days":{"type":"array","items":{"type":"object","properties":{"date":{"type":"string","format":"date"},"views":{"type":"integer","minimum":0}}}},"top_articles":{"type":"array","items":{"$ref":"#/components/schemas/AnalyticsArticleViews"}}}},
-      "AnalyticsOverview": {"type":"object","properties":{"enabled":{"type":"boolean"},"not_found_monitor":{"type":"boolean"},"from":{"type":"string","format":"date"},"to":{"type":"string","format":"date"},"previous_from":{"type":"string","format":"date"},"previous_to":{"type":"string","format":"date"},"totals":{"allOf":[{"$ref":"#/components/schemas/AnalyticsTotals"},{"type":"object","properties":{"not_found":{"type":"integer","minimum":0}}}]},"previous":{"allOf":[{"$ref":"#/components/schemas/AnalyticsTotals"},{"type":"object","properties":{"not_found":{"type":"integer","minimum":0}}}]},"days":{"type":"array","items":{"allOf":[{"$ref":"#/components/schemas/AnalyticsTotals"},{"type":"object","properties":{"date":{"type":"string","format":"date"},"not_found":{"type":"integer","minimum":0}}}]}},"top_articles":{"type":"array","items":{"$ref":"#/components/schemas/AnalyticsArticleViews"}},"top_referrers":{"type":"array","items":{"type":"object","properties":{"host":{"type":"string"},"views":{"type":"integer","minimum":0}}}},"top_searches":{"type":"array","items":{"type":"object","properties":{"locale":{"type":"string"},"term":{"type":"string"},"searches":{"type":"integer","minimum":0},"empty":{"type":"integer","minimum":0}}}},"hidden_terms":{"type":"integer","minimum":0},"hidden_searches":{"type":"integer","minimum":0},"retention":{"type":"object","properties":{"days":{"type":"integer","minimum":0},"search_days":{"type":"integer","minimum":0},"not_found_days":{"type":"integer","minimum":0},"term_threshold":{"type":"integer","minimum":0}}}}},
+      "AnalyticsSummary": {"type":"object","properties":{"enabled":{"type":"boolean"},"from":{"type":"string","format":"date"},"to":{"type":"string","format":"date"},"views":{"type":"integer","minimum":0},"previous_views":{"type":"integer","minimum":0},"listing_views":{"type":"integer","minimum":0},"entrances":{"type":"integer","minimum":0,"description":"direct_views plus referred_views."},"days":{"type":"array","items":{"type":"object","properties":{"date":{"type":"string","format":"date"},"views":{"type":"integer","minimum":0}}}},"top_articles":{"type":"array","items":{"$ref":"#/components/schemas/AnalyticsArticleViews"}}}},
+      "AnalyticsOverview": {"type":"object","properties":{"enabled":{"type":"boolean"},"not_found_monitor":{"type":"boolean"},"from":{"type":"string","format":"date"},"to":{"type":"string","format":"date"},"previous_from":{"type":"string","format":"date"},"previous_to":{"type":"string","format":"date"},"totals":{"allOf":[{"$ref":"#/components/schemas/AnalyticsTotals"},{"type":"object","properties":{"entrances":{"type":"integer","minimum":0,"description":"direct_views plus referred_views."},"not_found":{"type":"integer","minimum":0}}}]},"previous":{"allOf":[{"$ref":"#/components/schemas/AnalyticsTotals"},{"type":"object","properties":{"entrances":{"type":"integer","minimum":0,"description":"direct_views plus referred_views."},"not_found":{"type":"integer","minimum":0}}}]},"days":{"type":"array","items":{"allOf":[{"$ref":"#/components/schemas/AnalyticsTotals"},{"type":"object","properties":{"date":{"type":"string","format":"date"},"entrances":{"type":"integer","minimum":0},"not_found":{"type":"integer","minimum":0}}}]}},"top_articles":{"type":"array","items":{"$ref":"#/components/schemas/AnalyticsArticleViews"}},"top_listings":{"type":"array","maxItems":5,"items":{"$ref":"#/components/schemas/AnalyticsListing"}},"top_referrers":{"type":"array","items":{"type":"object","properties":{"host":{"type":"string"},"category":{"type":"string","enum":["search","social","other"]},"views":{"type":"integer","minimum":0}}}},"top_searches":{"type":"array","items":{"type":"object","properties":{"locale":{"type":"string"},"term":{"type":"string"},"searches":{"type":"integer","minimum":0},"empty":{"type":"integer","minimum":0}}}},"hidden_terms":{"type":"integer","minimum":0},"hidden_searches":{"type":"integer","minimum":0},"retention":{"type":"object","properties":{"days":{"type":"integer","minimum":0},"search_days":{"type":"integer","minimum":0},"not_found_days":{"type":"integer","minimum":0},"term_threshold":{"type":"integer","minimum":0}}}}},
+      "AnalyticsListing": {"type":"object","required":["kind","ref","locale","views"],"properties":{"kind":{"type":"string","enum":["home","archive","posts","type","term"]},"ref":{"type":"string","description":"Empty for home and archive; the posts page UUID; namespace/key for a type; the term UUID."},"locale":{"type":"string"},"views":{"type":"integer","minimum":0},"title":{"type":"string"},"group":{"type":"string","enum":["category","tag"],"description":"The term kind, for term listings."}}},
+      "AnalyticsListingPage": {"type":"object","properties":{"from":{"type":"string","format":"date"},"to":{"type":"string","format":"date"},"page":{"type":"integer"},"per_page":{"type":"integer"},"total":{"type":"integer","minimum":0},"listing_views":{"type":"integer","minimum":0},"items":{"type":"array","items":{"$ref":"#/components/schemas/AnalyticsListing"}}}},
       "AnalyticsArticlePage": {"type":"object","properties":{"from":{"type":"string","format":"date"},"to":{"type":"string","format":"date"},"page":{"type":"integer"},"per_page":{"type":"integer"},"total":{"type":"integer","minimum":0},"items":{"type":"array","items":{"$ref":"#/components/schemas/AnalyticsArticleViews"}}}},
       "AnalyticsArticle": {"type":"object","properties":{"content_id":{"type":"string","format":"uuid"},"from":{"type":"string","format":"date"},"to":{"type":"string","format":"date"},"items":{"type":"array","items":{"$ref":"#/components/schemas/AnalyticsArticleViews"}},"days":{"type":"array","items":{"type":"object","properties":{"date":{"type":"string","format":"date"},"views":{"type":"integer","minimum":0},"by_item":{"type":"array","items":{"type":"integer","minimum":0}}}}},"previous_views":{"type":"integer","minimum":0}}},
-      "AnalyticsReferrerPage": {"allOf":[{"type":"object","properties":{"from":{"type":"string","format":"date"},"to":{"type":"string","format":"date"},"page":{"type":"integer"},"per_page":{"type":"integer"},"total":{"type":"integer","minimum":0},"items":{"type":"array","items":{"type":"object","properties":{"host":{"type":"string"},"views":{"type":"integer","minimum":0}}}}}},{"type":"object","properties":{"totals":{"$ref":"#/components/schemas/AnalyticsTotals"}}}]},
+      "AnalyticsReferrerPage": {"allOf":[{"type":"object","properties":{"from":{"type":"string","format":"date"},"to":{"type":"string","format":"date"},"page":{"type":"integer"},"per_page":{"type":"integer"},"total":{"type":"integer","minimum":0},"items":{"type":"array","items":{"type":"object","properties":{"host":{"type":"string"},"category":{"type":"string","enum":["search","social","other"]},"views":{"type":"integer","minimum":0}}}}}},{"type":"object","properties":{"totals":{"$ref":"#/components/schemas/AnalyticsTotals"},"categories":{"type":"object","properties":{"search":{"type":"integer","minimum":0},"social":{"type":"integer","minimum":0},"direct":{"type":"integer","minimum":0},"other":{"type":"integer","minimum":0}}},"entrances":{"type":"integer","minimum":0,"description":"direct_views plus referred_views."}}}]},
       "AnalyticsSearchPage": {"allOf":[{"type":"object","properties":{"from":{"type":"string","format":"date"},"to":{"type":"string","format":"date"},"page":{"type":"integer"},"per_page":{"type":"integer"},"total":{"type":"integer","minimum":0},"items":{"type":"array","items":{"type":"object","properties":{"locale":{"type":"string"},"term":{"type":"string"},"searches":{"type":"integer","minimum":0},"empty":{"type":"integer","minimum":0}}}}}},{"type":"object","properties":{"hidden_terms":{"type":"integer","minimum":0},"hidden_searches":{"type":"integer","minimum":0},"searches":{"type":"integer","minimum":0},"empty_searches":{"type":"integer","minimum":0},"other_searches":{"type":"integer","minimum":0},"threshold":{"type":"integer","minimum":0},"search_days":{"type":"integer","minimum":0}}}]},
       "AnalyticsNotFound": {"type":"object","properties":{"enabled":{"type":"boolean"},"from":{"type":"string","format":"date"},"to":{"type":"string","format":"date"},"total":{"type":"integer","minimum":0},"days":{"type":"array","items":{"type":"object","properties":{"date":{"type":"string","format":"date"},"hits":{"type":"integer","minimum":0}}}},"items":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"hits":{"type":"integer","minimum":0},"last_seen":{"type":"string","format":"date-time"}}}},"can_redirect":{"type":"boolean"}}},
-      "AnalyticsSettings": {"type":"object","required":["enabled","version"],"properties":{"enabled":{"type":"boolean"},"version":{"type":"integer","minimum":0}}},
+      "AnalyticsSettings": {"type":"object","required":["enabled","not_found_monitor","version"],"properties":{"enabled":{"type":"boolean"},"not_found_monitor":{"type":"boolean"},"version":{"type":"integer","minimum":0}}},
       "GeneralSettings": {
         "type": "object",
         "required": ["version", "time_zone", "date_format", "time_format", "week_start", "admin_email"],
@@ -8806,7 +8968,8 @@
         "required": ["enabled", "items"],
         "properties": {
           "enabled": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "The stored 404 monitor setting."
           },
           "items": {
             "type": "array",

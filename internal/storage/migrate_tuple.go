@@ -420,6 +420,20 @@ func (d mysqlMigrationDriver) Run(reader io.Reader) error {
 	case "-- require_no_temporary_ip_rules":
 		return d.guardedDDL("security_ip_rules WRITE", "security_ip_rules WHERE expires_at IS NOT NULL",
 			strings.TrimSpace(strings.TrimPrefix(script, marker)), "temporary IP blocks would become permanent: remove them or let them expire first")
+	case "-- require_no_download_package_revisions":
+		return d.guardedDDL("download_packages WRITE", "download_packages WHERE revision<>1",
+			strings.TrimSpace(strings.TrimPrefix(script, marker)), "retained download package edits require a verified pre-update backup")
+	case "-- require_no_download_version_notes":
+		return d.guardedDDL("download_package_files WRITE", "download_package_files WHERE notes<>'' OR notes_revision<>0",
+			strings.TrimSpace(strings.TrimPrefix(script, marker)), "retained download version notes require a verified pre-update backup")
+	case "-- require_no_analytics_day_breakdown":
+		return d.guardedDDL("analytics_days WRITE", "analytics_days WHERE listing_views<>0 OR search_views<>0 OR social_views<>0",
+			strings.TrimSpace(strings.TrimPrefix(script, marker)), "retained analytics listing and referrer category statistics require a verified pre-update backup")
+	case "-- require_empty_analytics_listing_days":
+		return d.dropEmptyManagedTable("analytics_listing_days", "retained analytics listing statistics require a verified pre-update backup")
+	case "-- require_no_analytics_not_found_monitor_setting":
+		return d.guardedDDL("analytics_settings WRITE", "analytics_settings WHERE NOT not_found_monitor",
+			strings.TrimSpace(strings.TrimPrefix(script, marker)), "a retained 404 monitor setting requires a verified pre-update backup")
 	}
 	if strings.TrimSpace(marker) == "-- require_no_publication_windows" {
 		var used bool
