@@ -245,7 +245,7 @@ func TestAnalyticsContract(t *testing.T) {
 		must(err)
 		defer source.Close()
 		for version, message := range map[uint]string{244: "analytics search statistics", 241: "analytics daily statistics",
-			259: "analytics listing and referrer category statistics", 260: "analytics listing statistics", 261: "404 monitor setting"} {
+			260: "analytics listing and referrer category statistics", 261: "analytics listing statistics", 262: "404 monitor setting"} {
 			down, _, err := source.ReadDown(version)
 			must(err)
 			if engine == PostgreSQL {

@@ -162,7 +162,7 @@ func TestDownloadEditContract(t *testing.T) {
 		source, err := newCoreMigrationSource(engine)
 		must(err)
 		defer source.Close()
-		for version, message := range map[uint]string{257: "retained download package edits", 258: "retained download version notes"} {
+		for version, message := range map[uint]string{258: "retained download package edits", 259: "retained download version notes"} {
 			down, _, err := source.ReadDown(version)
 			must(err)
 			if engine == PostgreSQL {
