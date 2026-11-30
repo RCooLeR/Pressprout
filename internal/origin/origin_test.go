@@ -2,6 +2,32 @@ package origin
 
 import "testing"
 
+func TestCompatible(t *testing.T) {
+	for _, tc := range []struct {
+		a, b string
+		want bool
+	}{
+		{"https://site.example", "https://SITE.example/", true},
+		{"https://site.example", "https://desk.example", true},
+		{"https://site.example", "https://site.example:8443", false},
+		{"https://site.example", "http://site.example", false},
+		{"https://site.example", "https://site.example.", false},
+		{"http://[::1]:8080", "http://[0:0:0:0:0:0:0:1]:8181", false},
+	} {
+		a, err := Parse(tc.a)
+		if err != nil {
+			t.Fatal(err)
+		}
+		b, err := Parse(tc.b)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if Compatible(&a, &b) != tc.want {
+			t.Errorf("Compatible(%s, %s) should be %t", tc.a, tc.b, tc.want)
+		}
+	}
+}
+
 func TestNetworkOrigin(t *testing.T) {
 	for _, tc := range []struct{ raw, want string }{
 		{"https://PRESS.Example.:00443", "https://press.example"},

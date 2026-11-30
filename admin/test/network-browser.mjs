@@ -94,11 +94,15 @@ test("Network is independent of site permissions and preserves stale edits", {ti
     await field("Desk origin").fill("http://127.0.0.1:8181");
     assert.equal(await button("Save directory entry").isDisabled(),true);
     await field("Public origin").fill("https://first.example");
+    await field("Desk origin").fill("https://first.example:8443");
+    assert.equal(await button("Save directory entry").isDisabled(),true);
+    await field("Desk origin").fill("https://first.example");
     await button("Save directory entry").click();
     await page.getByText("Directory entry saved.").waitFor();
     assert.equal(await field("Site ID").getAttribute("readonly"),"");
     assert.equal(await field("Host ID").getAttribute("readonly"),"");
     assert.equal(await page.getByRole("link",{name:/Open public site/}).getAttribute("href"),"https://first.example");
+    assert.equal(await page.getByRole("link",{name:/Open desk/}).getAttribute("href"),"https://first.example/admin/");
     first = {...first,version:2,display_name:"Saved elsewhere"};
     await field("Display name").fill("Keep my local title");
     await button("Save directory entry").click();
@@ -120,7 +124,7 @@ test("Network is independent of site permissions and preserves stale edits", {ti
     const secondRow = page.getByRole("listitem").filter({hasText:"Second site"});
     await secondRow.waitFor();
     assert.equal(await secondRow.getByRole("link",{name:/Open public site/}).count(),0);
-    assert.equal(await secondRow.getByRole("link",{name:/Open desk/}).getAttribute("href"),"https://second-desk.example");
+    assert.equal(await secondRow.getByRole("link",{name:/Open desk/}).getAttribute("href"),"https://second-desk.example/admin/");
     assert.ok(reads.includes(firstID));
     await button("Reserve a new site").click();
     assert.equal(await field("Site ID").count(),0);

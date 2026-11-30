@@ -100,10 +100,10 @@ Point the database settings above at a new database. Keep the initial administra
 
 ```sh
 pressprout site init --username owner --password-file /private/pressprout-owner.password
-pressprout serve --admin-origin http://desk.localhost:8080 --preview-origin http://preview.localhost:8080
+pressprout serve --admin-origin public --preview-origin public
 ```
 
-Open [the publishing desk](http://desk.localhost:8080/admin/) and sign in as `owner`. Choose **New article**, select **Post** or **Page** and a content language, then save a draft. Publish it and open its public path on `http://localhost:8080`. The library starts empty.
+Open [the publishing desk](http://localhost:8080/admin/) and sign in as `owner`. Choose **New article**, select **Post** or **Page** and a content language, then save a draft. Publish it and open its public path on `http://localhost:8080`. The library starts empty.
 
 The installer migrates the database and records the site, publication host and both type IDs. Run `pressprout site show` to retrieve these IDs for integrations. Repeating `site init` returns the existing record and preserves edits, passwords and permissions. Use `pressprout migrate` to upgrade an existing installation. Manually configured sites, including the demo below, continue to use their explicit site and host IDs.
 
@@ -281,7 +281,17 @@ go run ./cmd/pressprout worker --site-id 019ac000-0000-7000-8000-000000000001
 
 The worker polls for newly available work. Add `--once` to process currently claimable work and exit on the first idle pass. After an interruption, another worker can reclaim a publication delivery when its lease expires and the database releases the previous transaction's row lock. A continuously running worker checks again on its next poll.
 
-Public, admin and preview requests use distinct hostnames on the same HTTP listener. Route all three to the process. In local development, use a browser that resolves `*.localhost` to loopback or create local host mappings. For a deployment, configure HTTPS origins behind a TLS terminator and preserve the original Host header. Preview links expire within ten minutes, pin the revision and managed theme, and depend on the originating session. The session cookie is host-only. When configuring request logs at a reverse proxy, omit the preview path containing the temporary credential.
+One hostname can serve the public site, desk and private previews. For a site at `https://example.org`, start with `pressprout serve --public-origin https://example.org` and add the options for the features you want.
+
+| Features | Additional serve options | Addresses |
+| --- | --- | --- |
+| Public site only | None | `example.org/` |
+| Public site and desk | `--admin-origin public` | Also `example.org/admin/` |
+| Public site, desk and previews | `--admin-origin public --preview-origin public` | Also `example.org/preview/<token>` |
+
+The value `public` reuses `--public-origin`. Either feature can also use an explicit origin, such as `--admin-origin https://desk.example.org` or `--preview-origin https://preview.example.org`. A shared desk reserves `/admin/` and `/api/v1/` on that origin. Shared previews reserve `/preview/`. Point each chosen hostname at the same listener and preserve the original Host header behind HTTPS.
+
+A dedicated desk hostname isolates the editor's browser session from scripts on the public site. When the desk shares the public origin, trust every script the public site loads, including third-party scripts. Previews block scripts, send `private, no-store` and require a link issued by the desk. The link pins the revision and managed theme, expires within ten minutes and depends on the originating session. Omit `/preview/` paths from reverse-proxy request logs because they contain the temporary credential.
 
 The `user create` and `user grant` commands accept built-in and site-defined roles. An editor saves drafts, a publisher controls publication, and a translator edits within an assigned locale. Add `--content-id` to scope a grant to an article. Define a custom role with `role set`, giving it a stable ID such as `custom:reviewer` and one `--capability` flag per permission. List a site's definitions with `role list --site-id "$PRESSPROUT_SITE_ID"`. A grant change or password recovery revokes that account's existing sessions.
 
@@ -492,7 +502,7 @@ pressprout user lookup --site-id "$SITE_ID" --username network-manager
 pressprout network enable --user-id "$USER_ID"
 ```
 
-Sign in with that account and open **Network**. For each independently installed site, use its site and publication host IDs from `pressprout site show`. Enter a display name and give the desk its own hostname. Browsers send host cookies across ports. HTTPS is supported for hosted sites and HTTP on loopback for local development. Open either destination from its directory entry. Each desk authenticates its own accounts.
+Sign in with that account and open **Network**. For each independently installed site, use its site and publication host IDs from `pressprout site show`. Enter a display name and the public and desk origins. Use the same URL in both fields for a shared hostname, or give the desk its own hostname. Browsers share host cookies across ports. HTTPS is supported for hosted sites and HTTP on loopback for local development. Open either destination from its directory entry. Each desk authenticates its own accounts.
 
 Editing an entry changes its directory links. Configure DNS and serving origins on the corresponding installation. If another session edits the same entry, reload its current values before saving again. Running `pressprout network enable` with another account transfers the grant. Running `pressprout network disable` revokes access and retains registered entries.
 
@@ -510,7 +520,7 @@ Refresh the directory to see the ready site. The command supports `postgres`, `m
 
 ### Route domains and upgrade network sites
 
-For installations served on the same proxy host, `pressprout network routes --backends-file /etc/pressprout/backends.json` writes a Caddyfile to standard output. For every ready site, supply its actual site ID and the loopback listener for its Pressprout server. You can add its dedicated preview origin when private previews are enabled.
+For installations served on the same proxy host, `pressprout network routes --backends-file /etc/pressprout/backends.json` writes a Caddyfile to standard output. For every ready site, supply its actual site ID and the loopback listener for its Pressprout server. Add a preview origin when previews use an additional hostname. A site that shares an origin gets one Caddy block for that address.
 
 ```json
 {"sites":[{"site_id":"019ac000-0000-7000-8000-000000000001","upstream":"127.0.0.1:8082","preview_origin":"https://preview.journal.example"}]}

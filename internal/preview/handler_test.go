@@ -84,7 +84,7 @@ func TestFeaturedImageUsesPrivatePreviewGrant(t *testing.T) {
 	for name, target := range map[string]string{
 		"other origin":    service.publicOrigin.String() + imagePath,
 		"public path":     service.origin.String() + content.FeaturedImagePath(contentID, version),
-		"different token": service.origin.String() + linkPrefix + session + "/featured/" + version.String() + ".jpg",
+		"different token": service.origin.String() + PathPrefix + session + "/featured/" + version.String() + ".jpg",
 		"sibling version": link.URL + "/featured/" + sibling.String() + ".jpg",
 		"escaped slash":   link.URL + "/featured%2f" + version.String() + ".jpg",
 		"extra segment":   imageURL + "/extra",

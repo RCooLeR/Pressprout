@@ -2994,7 +2994,7 @@
     "Public origin": "Публічна адреса",
     "Desk origin": "Адреса редакції",
     "Use an HTTPS origin or a loopback HTTP origin without a path.": "Вкажіть адресу HTTPS або локальну адресу HTTP без шляху.",
-    "Enter two distinct addresses.": "Вкажіть дві різні адреси.",
+    "Use the same origin or different hostnames for the public site and desk.": "Для публічного сайту й редакції вкажіть однакову базову адресу або різні імена хостів.",
     "Enter a nonzero UUID.": "Введіть ненульовий UUID.",
     "Enter a name of up to 120 characters.": "Введіть назву довжиною до 120 символів.",
     "Open public site": "Відкрити публічний сайт",

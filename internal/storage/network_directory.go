@@ -47,9 +47,6 @@ func (entry NetworkSite) normalizedDetails() (NetworkSite, error) {
 	if err != nil {
 		return NetworkSite{}, fmt.Errorf("%w: desk %s", ErrInvalid, err)
 	}
-	if entry.PublicOrigin == entry.DeskOrigin {
-		return NetworkSite{}, fmt.Errorf("%w: public and desk origins must be distinct", ErrInvalid)
-	}
 	return entry, nil
 }
 
@@ -174,7 +171,7 @@ func (s *Store) lockEnabledNetworkDirectory(ctx context.Context, tx *sql.Tx, pri
 	return installed, operator, err
 }
 
-const networkSitesSelect = `SELECT e.site_id,e.host_id,e.display_name,e.version,p.origin,d.origin,n.provision_key,n.completed FROM network_sites e
+const networkSitesSelect = `SELECT e.site_id,e.host_id,e.display_name,e.version,p.origin,COALESCE(d.origin,p.origin),n.provision_key,n.completed FROM network_sites e
 	LEFT JOIN network_site_origins p ON p.primary_site_id=e.primary_site_id AND p.site_id=e.site_id AND p.origin_role='public'
 	LEFT JOIN network_site_origins d ON d.primary_site_id=e.primary_site_id AND d.site_id=e.site_id AND d.origin_role='desk'
 	LEFT JOIN network_provisions n ON n.primary_site_id=e.primary_site_id AND n.site_id=e.site_id`
@@ -383,12 +380,18 @@ func (s *Store) insertNetworkOrigins(ctx context.Context, tx *sql.Tx, primarySit
 	// is assigned so backups containing earlier directory records still open.
 	public, _ := url.Parse(entry.PublicOrigin)
 	desk, _ := url.Parse(entry.DeskOrigin)
-	if public.Hostname() == desk.Hostname() {
-		return fmt.Errorf("%w: public and desk hostnames must be distinct", ErrInvalid)
+	if entry.PublicOrigin != entry.DeskOrigin && public.Hostname() == desk.Hostname() {
+		return fmt.Errorf("%w: public and desk must share an origin or use distinct hostnames", ErrInvalid)
 	}
-	_, err := tx.ExecContext(ctx, s.bind(`INSERT INTO network_site_origins
-		(origin,primary_site_id,site_id,origin_role) VALUES (?,?,?,'public'),(?,?,?,'desk')`),
-		entry.PublicOrigin, s.id(primarySite), s.id(entry.SiteID), entry.DeskOrigin, s.id(primarySite), s.id(entry.SiteID))
+	// One public claim represents both roles when their origins are identical.
+	// The origin primary key continues to reserve it across installations.
+	query := `INSERT INTO network_site_origins (origin,primary_site_id,site_id,origin_role) VALUES (?,?,?,'public')`
+	args := []any{entry.PublicOrigin, s.id(primarySite), s.id(entry.SiteID)}
+	if entry.PublicOrigin != entry.DeskOrigin {
+		query += ",(?,?,?,'desk')"
+		args = append(args, entry.DeskOrigin, s.id(primarySite), s.id(entry.SiteID))
+	}
+	_, err := tx.ExecContext(ctx, s.bind(query), args...)
 	if uniqueViolation(err) {
 		return ErrConflict
 	}

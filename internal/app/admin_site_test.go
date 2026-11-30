@@ -60,9 +60,9 @@ func TestAdminSite(t *testing.T) {
 	run("user", "create", "--site-id", site.String(), "--username", "translator", "--password-file", pwFile, "--role", "translator", "--locale", "uk")
 	const publicHost, adminHost, previewHost = "public.example", "desk.example", "preview.example"
 	cfg := siteConfig{public: "https://" + publicHost, admin: "https://" + adminHost, preview: "https://" + previewHost, themesDir: filepath.Join(dir, "installed"), traceEvery: 1}
-	start := func(db *storage.Store) *httptest.Server {
+	start := func(db *storage.Store, config siteConfig) *httptest.Server {
 		t.Helper()
-		h, err := siteHandler(ctx, site, host, db, cfg)
+		h, err := siteHandler(ctx, site, host, db, config)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -70,13 +70,13 @@ func TestAdminSite(t *testing.T) {
 		t.Cleanup(s.Close)
 		return s
 	}
-	first := start(store)
+	first := start(store, cfg)
 	other, err := storage.Open(ctx, engine, dsn)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { other.Close() })
-	second := start(other)
+	second := start(other, cfg)
 	call := func(s *httptest.Server, method, hostname, path string, body any, cookie *http.Cookie, origin, version string, want int) (http.Header, []byte, []*http.Cookie) {
 		t.Helper()
 		var raw []byte
@@ -216,6 +216,22 @@ func TestAdminSite(t *testing.T) {
 	if !strings.Contains(h.Get("Cache-Control"), "no-store") || !bytes.Contains(b, []byte("Draft paragraph")) {
 		t.Fatal("invalid preview")
 	}
+	shared := cfg
+	shared.admin, shared.preview = cfg.public, cfg.public
+	combined := start(store, shared)
+	call(combined, "GET", publicHost, "/admin/", nil, nil, "", "", 200)
+	call(combined, "POST", publicHost, item+"/previews", map[string]int{"revision": 2}, adminCookie, cfg.admin, "", 403)
+	_, rawLink, _ := call(combined, "POST", publicHost, item+"/previews", map[string]int{"revision": 2}, adminCookie, cfg.public, "", 201)
+	var issued struct{ URL string }
+	if json.Unmarshal(rawLink, &issued) != nil || !strings.HasPrefix(issued.URL, cfg.public+"/preview/") {
+		t.Fatal("expected a preview on the public origin")
+	}
+	header, page, _ := call(combined, "GET", publicHost, strings.TrimPrefix(issued.URL, cfg.public), nil, nil, "", "", 200)
+	if !bytes.Contains(page, []byte("Draft paragraph")) || header.Get("Cache-Control") != "private, no-store" ||
+		!strings.Contains(header.Get("Content-Security-Policy"), "script-src 'none'") {
+		t.Fatal("expected a private, script-free draft preview")
+	}
+	call(combined, "GET", publicHost, "/preview/missing", nil, adminCookie, "", "", 404)
 	call(first, "GET", publicHost, "/en/report", nil, nil, "", "", 404)
 	pub := map[string]any{"revision": 1, "path": "/en/report", "visibility": "public"}
 	const eventsPath = "/api/v1/diagnostics/events/"
@@ -300,7 +316,7 @@ func TestAdminSite(t *testing.T) {
 		t.Fatal("explicit trace disturbed the warm public cache")
 	}
 	cfg.traceEvery = 10000
-	sparseSampler := start(other)
+	sparseSampler := start(other, cfg)
 	call(sparseSampler, "POST", adminHost, diagnosticPath, nil, adminCookie, origin, "", 200)
 	cfg.traceEvery = 1
 	run("user", "grant", "--site-id", site.String(), "--username", "translator", "--role", "translator", "--locale", "en", "--content-id", receipt.ContentID.String())
@@ -484,7 +500,7 @@ func TestAdminSite(t *testing.T) {
 	// stopped, including on a replacement that has request sampling disabled.
 	first.Close()
 	cfg.traceEvery = 0
-	replacement := start(other)
+	replacement := start(other, cfg)
 	call(replacement, "POST", adminHost, diagnosticPath, nil, adminCookie, origin, "", 503)
 	eventOn(replacement, directEvent, receipt.ContentID, "content.published", 1)
 	call(replacement, "GET", adminHost, "/api/v1/diagnostics/"+traceID.String(), nil, adminCookie, "", "", 404)

@@ -31,7 +31,7 @@ const messages = defineMessages("features/settings/network", [
   "Public origin",
   "Desk origin",
   "Use an HTTPS origin or a loopback HTTP origin without a path.",
-  "Enter two distinct addresses.",
+  "Use the same origin or different hostnames for the public site and desk.",
   "Enter a nonzero UUID.",
   "Enter a name of up to 120 characters.",
   "Open public site",
@@ -132,7 +132,8 @@ export function Network({onDirty,onBusy}:{onDirty:(value:boolean)=>void; onBusy:
   const dirty = !!draft && (!!draft.key || (Object.keys(empty) as (keyof Draft)[]).some(key => draft[key] !== baseline[key]));
   const publicLink = draft && safeOrigin(draft.public_origin);
   const deskLink = draft && safeOrigin(draft.desk_origin);
-  const distinct = !publicLink || !deskLink || publicLink !== deskLink;
+  const incompatibleOrigins = publicLink && deskLink && publicLink !== deskLink &&
+    new URL(publicLink).hostname === new URL(deskLink).hostname;
   const editorForm = useRef<HTMLFormElement>(null);
   const editingAddress = draft ? `${saved?.site_id ?? "new"}/${mode}` : "";
   useEffect(() => {
@@ -141,7 +142,7 @@ export function Network({onDirty,onBusy}:{onDirty:(value:boolean)=>void; onBusy:
     }
   }, [editingAddress]);
   const complete = !!draft && (provisioning ? validKey(draft.key) : validID(draft.site_id) && validID(draft.host_id)) &&
-    validName(draft.display_name) && !!publicLink && !!deskLink && distinct;
+    validName(draft.display_name) && !!publicLink && !!deskLink && !incompatibleOrigins;
 
   useEffect(() => {onDirty(dirty); return () => onDirty(false);}, [dirty,onDirty]);
   useEffect(() => {onBusy(pending); return () => onBusy(false);}, [pending,onBusy]);
@@ -289,7 +290,7 @@ export function Network({onDirty,onBusy}:{onDirty:(value:boolean)=>void; onBusy:
               </>}
               <div className="ps-actions ps-network-links">
                 {!awaitingProvision && publicURL && <a href={publicURL} referrerPolicy="no-referrer">{t("Open public site")} <bdi>{publicURL}</bdi></a>}
-                {!awaitingProvision && deskURL && <a href={deskURL} referrerPolicy="no-referrer">{t("Open desk")} <bdi>{deskURL}</bdi></a>}
+                {!awaitingProvision && deskURL && <a href={deskURL + "/admin/"} referrerPolicy="no-referrer">{t("Open desk")} <bdi>{deskURL}/admin/</bdi></a>}
                 <button type="button" className="rc-button" disabled={pending || awaitingProvision} onClick={() => pick({draft:item,saved:item})}>{t("Edit {name}", {name:item.display_name})}</button>
               </div>
             </li>;
@@ -315,7 +316,7 @@ export function Network({onDirty,onBusy}:{onDirty:(value:boolean)=>void; onBusy:
               onChange={event => setEditor({saved,mode,draft:{...draft,[key]:event.target.value}})}/>}
           </FormTableRow>)}
           </FormTable>
-          {!distinct && <p className="rc-form-error">{t("Enter two distinct addresses.")}</p>}
+          {incompatibleOrigins && <p className="rc-form-error">{t("Use the same origin or different hostnames for the public site and desk.")}</p>}
           <FormActions>
             <button type="submit" className="ps-primary btn btn-primary" disabled={!dirty || conflict || !complete}>
               {t(provisioning ? "Save site reservation" : "Save directory entry")}</button>

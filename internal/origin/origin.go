@@ -49,6 +49,19 @@ func Parse(raw string) (url.URL, error) {
 	return url.URL{Scheme: origin.Scheme, Host: strings.ToLower(origin.Host)}, nil
 }
 
+// Compatible permits sharing an exact origin or using independent hostnames.
+// Cookies span ports, so two different origins on one hostname cannot isolate roles.
+func Compatible(a, b *url.URL) bool {
+	if a.Scheme == b.Scheme && strings.EqualFold(a.Host, b.Host) {
+		return true
+	}
+	left, right := strings.TrimSuffix(a.Hostname(), "."), strings.TrimSuffix(b.Hostname(), ".")
+	if ip := net.ParseIP(left); ip != nil && ip.Equal(net.ParseIP(right)) {
+		return false
+	}
+	return !strings.EqualFold(left, right)
+}
+
 // Network canonicalizes a directory origin. Plain HTTP is allowed on loopback.
 func Network(raw string) (string, error) {
 	invalid := errors.New("directory origin must be an HTTPS origin or a loopback HTTP origin")

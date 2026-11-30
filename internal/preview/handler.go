@@ -23,7 +23,7 @@ import (
 )
 
 // Templates can style the preview with installed assets. Scripts, form
-// submissions and framing remain disabled on the separate preview origin.
+// submissions and framing are disabled on every preview.
 const contentSecurityPolicy = "default-src 'none'; script-src 'none'; style-src 'self' 'unsafe-inline'; " +
 	"img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; sandbox allow-same-origin"
 
@@ -59,7 +59,7 @@ func (s *Service) Handler() http.Handler {
 }
 
 func (s *Service) servePreview(w http.ResponseWriter, r *http.Request) {
-	path, pathOK := strings.CutPrefix(r.URL.EscapedPath(), linkPrefix)
+	path, pathOK := strings.CutPrefix(r.URL.EscapedPath(), PathPrefix)
 	token, asset, hasAsset := strings.Cut(path, "/")
 	digest, tokenOK := previewDigest(token)
 	if !pathOK || !tokenOK || r.URL.RawQuery != "" || r.URL.ForceQuery {
@@ -99,7 +99,7 @@ func (s *Service) servePreview(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, http.StatusText(http.StatusServiceUnavailable), http.StatusServiceUnavailable)
 		return
 	}
-	s.servePage(ctx, w, r, page, linkPrefix+token+"/")
+	s.servePage(ctx, w, r, page, PathPrefix+token+"/")
 }
 
 func (s *Service) serveImage(ctx context.Context, w http.ResponseWriter, r *http.Request, digest [32]byte, version uuid.UUID, placement string) {

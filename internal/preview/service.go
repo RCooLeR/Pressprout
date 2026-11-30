@@ -17,6 +17,7 @@ import (
 	"pressprout/internal/access"
 	"pressprout/internal/content"
 	"pressprout/internal/httpserver"
+	"pressprout/internal/origin"
 	"pressprout/internal/rendering"
 	"pressprout/internal/storage"
 	"pressprout/internal/themes"
@@ -24,7 +25,8 @@ import (
 
 const (
 	linkLifetime = 10 * time.Minute
-	linkPrefix   = "/preview/"
+	// PathPrefix serves a preview grant and its scoped renditions.
+	PathPrefix = "/preview/"
 )
 
 var (
@@ -71,25 +73,21 @@ type Service struct {
 	now                  func() time.Time
 }
 
-// New configures a separate host for previews of the selected site.
-func New(siteID, hostID uuid.UUID, origin, adminOrigin, publicOrigin *url.URL, store *storage.Store, repo *themes.Repository, privateFilesDir string, blocks rendering.ModuleBlocks) (*Service, error) {
-	if siteID == uuid.Nil || hostID == uuid.Nil || store == nil || publicOrigin == nil || !allowedOrigin(origin) || !allowedOrigin(adminOrigin) {
+// New configures private previews of the selected site.
+func New(siteID, hostID uuid.UUID, previewURL, adminOrigin, publicOrigin *url.URL, store *storage.Store, repo *themes.Repository, privateFilesDir string, blocks rendering.ModuleBlocks) (*Service, error) {
+	if siteID == uuid.Nil || hostID == uuid.Nil || store == nil || publicOrigin == nil || !allowedOrigin(previewURL) || !allowedOrigin(adminOrigin) {
 		return nil, errors.New("preview requires a site, public host, store and valid origins")
 	}
-	previewOrigin, err := httpserver.ParseOrigin(origin.String())
+	previewOrigin, err := httpserver.ParseOrigin(previewURL.String())
 	if err != nil {
 		return nil, err
-	}
-	if hostname(previewOrigin) == hostname(adminOrigin) {
-		// Cookies are hostname-scoped even if the two listeners use different ports.
-		return nil, errors.New("preview requires a different hostname from the admin site")
 	}
 	publishedOrigin, err := httpserver.ParseOrigin(publicOrigin.String())
 	if err != nil {
 		return nil, err
 	}
-	if hostname(previewOrigin) == hostname(publishedOrigin) {
-		return nil, errors.New("preview requires a different hostname from the public site")
+	if !origin.Compatible(previewOrigin, adminOrigin) || !origin.Compatible(previewOrigin, publishedOrigin) {
+		return nil, errors.New("preview must share the exact origin or use a different hostname")
 	}
 	builtIn, err := rendering.Load("")
 	if err != nil {
@@ -175,7 +173,7 @@ func (s *Service) Issue(ctx context.Context, sessionToken string, request Reques
 	}
 	address := s.origin
 	// The request cannot choose the origin or propagate the bearer in a query.
-	address.Path = linkPrefix + token
+	address.Path = PathPrefix + token
 	return Link{ID: id, URL: address.String(), ExpiresAt: expires}, nil
 }
 
