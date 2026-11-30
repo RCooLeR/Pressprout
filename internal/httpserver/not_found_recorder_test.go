@@ -19,6 +19,11 @@ func (write notFoundWriterFunc) RecordNotFound(ctx context.Context, site, host u
 	return write(ctx, site, host, hits)
 }
 
+// Every site runs the monitor unless a test says otherwise.
+func (notFoundWriterFunc) GetAnalyticsSetting(context.Context, uuid.UUID) (storage.AnalyticsSetting, error) {
+	return storage.AnalyticsSetting{Enabled: true, NotFoundMonitor: true}, nil
+}
+
 func TestNotFoundRecorderShutdown(t *testing.T) {
 	site, host := uuid.New(), uuid.New()
 	scope := notFoundHost{site: site, host: host}

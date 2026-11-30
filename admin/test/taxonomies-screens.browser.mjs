@@ -22,10 +22,10 @@ function termStore() {
   const add = (number, kind, localizations, extra = {}) => terms.set(id(number), {term_id:id(number), kind, localizations:new Map(Object.entries(localizations)), counts:{}, ...extra});
   add(1, "category", {en:{label:"Growing", slug:"growing", description:""}, uk:{label:"Вирощування", slug:"vyroshchuvannia", description:""}}, {counts:{en:12}});
   add(2, "category", {en:{label:"Seeds", slug:"seeds", description:""}}, {parent_id:id(1), counts:{en:5},
-    usage:{articles:6, published:5, menus:1, menu_items:2}});
+    usage:{articles:6, published:5, menus:1, menu_items:2, schedules:2}});
   add(3, "category", {en:{label:"Soil", slug:"soil", description:"Beds and compost"}, uk:{label:"Ґрунт", slug:"grunt", description:""}});
   add(4, "category", {en:{label:"Notices", slug:"notices", description:""}}, {counts:{en:3}, inUse:true,
-    usage:{articles:3, published:3, menus:0, menu_items:0}});
+    usage:{articles:3, published:3, menus:0, menu_items:0, schedules:1}});
   add(10, "tag", {en:{label:"Heirloom", slug:"heirloom", description:""}, uk:{label:"Старовинні сорти", slug:"starovynni", description:""}});
   let next = 20;
   const view = (term, locale) => {
@@ -98,7 +98,7 @@ async function openScreens(browser, {viewport = {width:1280, height:900}, langua
     }
     if (/\/aliases$/.test(path)) return method === "DELETE" ? route.fulfill({status:204}) :
       reply({items:path.includes(id(1)) && url.searchParams.get("locale") === "en" ? ["growing-old"] : []});
-    const none = {articles:0, published:0, menus:0, menu_items:0};
+    const none = {articles:0, published:0, menus:0, menu_items:0, schedules:0};
     const usage = /^\/api\/v1\/taxonomy\/terms\/([^/]+)\/usage$/.exec(path);
     if (usage) return reply(store.terms.get(usage[1])?.usage ?? none);
     const single = /^\/api\/v1\/taxonomy\/terms\/([^/]+)$/.exec(path);
@@ -108,8 +108,8 @@ async function openScreens(browser, {viewport = {width:1280, height:900}, langua
       if (term.inUse) return reply({type:"urn:pressprout:problem:taxonomy-term-in-use", status:409, title:"In use", articles:2, menus:0,
         changed:{articles:1, published:1, menu_items:0, menus:0}}, 409);
       term.localizations.delete(url.searchParams.get("locale"));
-      const {articles, published, menus, menu_items} = term.usage ?? none;
-      return reply({articles, published, menus, menu_items});
+      const {articles, published, menus, menu_items, schedules} = term.usage ?? none;
+      return reply({articles, published, menus, menu_items, schedules});
     }
     return reply({items:[]});
   });
@@ -206,7 +206,7 @@ test("categories: add with parent and translation, search, sort, pages, quick ed
     accept(page, questions);
     await page.locator(".ps-terms-list").getByRole("button", {name:"Apply", exact:true}).click();
     await page.getByRole("status").filter({hasText:"Terms deleted: 1."}).waitFor();
-    assert.deepEqual(questions, ["Delete the selected terms (2, English)? New article revisions without them: 3 (live on the site: 3). Menu items removed: 0. Earlier revisions keep them."]);
+    assert.deepEqual(questions, ["Delete the selected terms (2, English)? New article revisions without them: 3 (live on the site: 3). Menu items removed: 0. Earlier revisions keep them. Scheduled publications that get a new version without them: 1."]);
     const inUse = page.getByRole("alert").filter({hasText:"“Notices” stays: some articles could not get a revision without it (articles: 2)."});
     await inUse.waitFor();
     assert.equal(await inUse.getByRole("link", {name:"Show these articles", exact:true}).getAttribute("href"), `/admin/articles?category=${id(4)}&lang=en`);
@@ -218,7 +218,7 @@ test("categories: add with parent and translation, search, sort, pages, quick ed
     const dismissed = new Promise(resolve => page.once("dialog", dialog => { resolve(dialog.message()); return dialog.dismiss(); }));
     await page.getByRole("button", {name:"Delete Seeds", exact:true}).click();
     assert.equal(await dismissed, "Delete “Seeds” in English? Articles that get a new revision without it: 6 (live on the site: 5). " +
-      "Menu items removed: 2. Earlier revisions keep it.");
+      "Menu items removed: 2. Earlier revisions keep it. Scheduled publications that get a new version without it: 2.");
     await page.getByRole("button", {name:"Delete Seeds", exact:true}).and(page.locator(":enabled")).waitFor();
     assert.equal(writes.length, before);
     assert.deepEqual(errors, []);
@@ -282,7 +282,7 @@ test("edit screen: parent choices, conflict review, translations and delete", {t
     accept(page, questions);
     await page.getByRole("button", {name:"Delete", exact:true}).click();
     await page.waitForURL(/\/admin\/taxonomies\/category\?locale=en$/);
-    await page.getByRole("status").filter({hasText:"Category deleted. Articles updated: 6. Menu items removed: 2."}).waitFor();
+    await page.getByRole("status").filter({hasText:"Category deleted. Articles updated: 6. Menu items removed: 2. Scheduled publications updated: 2."}).waitFor();
     assert.match(questions[0], /^Delete “Seeds” in English\? Articles that get a new revision without it: 6/);
     await page.goto(origin + `/admin/taxonomies/category/${id(3)}?locale=en`);
     await page.getByRole("region", {name:"Edit category", exact:true}).getByLabel("Name", {exact:true}).waitFor();

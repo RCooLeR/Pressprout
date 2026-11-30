@@ -35,6 +35,11 @@ async function assets() {
 export function defaultState() {
   return {
     operate: true,
+    // Whether a reader without site.operate may open Analytics, and the summary the dashboard box reads.
+    editorAnalytics: false,
+    analytics: {enabled:true, from:"2026-09-25", to:"2026-10-01", views:120, previous_views:100, listing_views:30, entrances:45,
+      days:[["2026-09-25", 10], ["2026-09-26", 12], ["2026-09-27", 8], ["2026-09-28", 25], ["2026-09-29", 30], ["2026-09-30", 20], ["2026-10-01", 15]].map(([date, views]) => ({date, views})),
+      top_articles:[{content_id:"00000000-0000-4000-8000-000000000001", locale:"en", title:"Live with edits", path:"/live-with-edits", status:"published", type_label:"Post", views:60}]},
     // Per address: a status to answer with instead of the normal response, such as {"/api/v1/site/health": 500}.
     failures: {},
     failedPublications: [],
@@ -62,7 +67,7 @@ export async function openOverview({viewport = {width:1280, height:900}} = {}) {
     const operate = state.operate;
     if (path === "/api/v1/session") return route.fulfill({json:{
       username:operate ? "operator" : "editor", role:operate ? "admin" : "editor", site_id:id(6), user_id:id(operate ? 7 : 8),
-      public_origin:"https://public.example", can_edit:true, can_publish:operate, can_operate:operate, can_manage_themes:operate,
+      public_origin:"https://public.example", can_edit:true, can_publish:operate, can_operate:operate, can_manage_themes:operate, ...!operate && state.editorAnalytics ? {can_view_analytics:true} : {},
     }});
     if (path === "/api/v1/types") return route.fulfill({json:{items:[post, page, notice]}});
     const type = [post, page, notice].find(item => path === `/api/v1/types/${item.type_id}`);
@@ -109,6 +114,7 @@ export async function openOverview({viewport = {width:1280, height:900}} = {}) {
       items:[{name:"site.ppbackup", state:"complete", created_at:"2026-09-30T02:00:00Z", modified_at:"2026-09-30T02:05:00Z", this_site:true, modules:0}]}});
     if (path === "/api/v1/themes/selection") return route.fulfill({json:{generation:3, active:{id:"garden", version:"1.4.0", digest:"sha256-x"}, previous:null}});
     if (path === "/api/v1/diagnostics") return route.fulfill({json:{enabled:true, items:[{id:id(50)}, {id:id(51)}]}});
+    if (path === "/api/v1/analytics/summary") return route.fulfill({json:state.analytics});
     return route.fulfill({json:{items:[], layouts:[]}});
   });
   const desk = await context.newPage();

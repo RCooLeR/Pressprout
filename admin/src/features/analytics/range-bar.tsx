@@ -3,7 +3,7 @@ import type {FormEvent} from "react";
 import {useMessages} from "../../desk-language";
 import {deskHref, navigate} from "../../desk/router";
 import {analyticsMessages} from "./analytics-messages";
-import {addDays, customRange, presetRange, presets, rangeQuery, retainedDays, utcDay} from "./analytics-range";
+import {addDays, customRange, presetRange, presets, rangeQuery, retainedDays, siteToday} from "./analytics-range";
 import type {ChosenRange, Preset} from "./analytics-range";
 
 // The reports' date range: a period (last 7, 30 or 90 days, last 12 months) or chosen days. Apply
@@ -20,7 +20,7 @@ export function RangeBar({path, range, extra}: {path: string; range: ChosenRange
     setTo(range.to);
     setInvalid(false);
   }, [range.preset, range.from, range.to]);
-  const today = utcDay(Date.now());
+  const today = siteToday();
   const oldest = addDays(today, 1 - retainedDays);
   const labels: Record<Preset, string> = {"7": t("Last 7 days"), "30": t("Last 30 days"), "90": t("Last 90 days"), "365": t("Last 12 months")};
 
@@ -67,7 +67,7 @@ export function RangeBar({path, range, extra}: {path: string; range: ChosenRange
         onChange={event => { setTo(event.target.value); setPreset("custom"); setInvalid(false); }}/>
     </label>
     <button type="submit" className="rc-button">{t("Apply")}</button>
-    <p className="ps-an-range-note">{t("Whole UTC days; up to two years are kept.")}</p>
+    <p className="ps-an-range-note">{t("Whole days in the site time zone; up to two years are kept.")}</p>
     {invalid && <p className="ps-an-error" role="alert">{t("Choose both dates in order, within the last two years.")}</p>}
   </form>;
 }

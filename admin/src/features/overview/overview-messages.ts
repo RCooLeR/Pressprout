@@ -97,6 +97,21 @@ export const overviewMessages = defineMessages("features/overview/overview-messa
   "Sampling is on. Recent samples: {count}",
   "None failed in the last {days} days",
   "Failed in the last {days} days: {count}",
+  "Views in the last 7 days",
+  "Up {percent}% from the previous 7 days",
+  "Down {percent}% from the previous 7 days",
+  "No change from the previous 7 days",
+  "No views in the previous 7 days.",
+  "Views per day",
+  "Day",
+  "Views",
+  "Listing views",
+  "Entrances",
+  "Top articles",
+  "No views in the last 7 days.",
+  "Statistics collection is off.",
+  "View all statistics",
+  "Could not load the statistics.",
 ]);
 
 export type OverviewMessage = Extract<keyof typeof overviewMessages, string>;

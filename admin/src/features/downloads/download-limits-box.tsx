@@ -1,0 +1,169 @@
+import {useEffect, useId, useRef, useState} from "react";
+import type {FormEvent} from "react";
+import {Notice} from "@rcooler/react-admin";
+import {errorText} from "../../api";
+import {useDeskLanguage, useMessages} from "../../desk-language";
+import {packageLimitKeys, packageLimitMessages, packageLimits, parsePackageLimit} from "../../download-limits";
+import type {PackageLimit} from "../../download-limits";
+import {ConfirmDialog} from "../content/ui/confirm-dialog";
+import {expiryFromInput, expiryInputValue, formatCount, impactLines, impactNeedsConfirmation, isZero} from "./download-format";
+import type {ImpactLine} from "./download-format";
+import {previewLimits, problemCode, saveLimits, staleState} from "./downloads-api";
+import type {DownloadDetail, LimitsImpact, LimitsInput} from "./downloads-api";
+import {downloadsMessages} from "./downloads-messages";
+import {FactList} from "./ui/fact-list";
+
+interface Draft {values: Record<PackageLimit, string>; noExpiry: boolean; expiry: string}
+const fromDetail = (detail: DownloadDetail): Draft => ({
+  values: {quota: String(detail.grant_quota), download_limit: String(detail.download_limit ?? 0), account_download_limit: String(detail.account_download_limit ?? 0)},
+  noExpiry: !detail.expires_at, expiry: expiryInputValue(detail.expires_at),
+});
+const sameDraft = (left: Draft, right: Draft) => left.noExpiry === right.noExpiry && left.expiry === right.expiry
+  && packageLimitKeys.every(key => left.values[key] === right.values[key]);
+
+// The Limits box: grant quota, downloads per grant and per account, and the expiry, saved at the
+// revision the screen showed. A change that would stop or shorten grants already issued, bring an
+// account to its limit or fill the quota is previewed first and confirmed.
+export function DownloadLimitsBox({detail, deny, onSaved, onStale, onDirty, onBusy}: {
+  detail: DownloadDetail; deny: (error: unknown) => boolean;
+  onSaved: (detail: DownloadDetail, text: string) => void; onStale: (detail: DownloadDetail) => void;
+  onDirty: (dirty: boolean) => void; onBusy: (busy: boolean) => void;
+}) {
+  const t = useMessages(downloadsMessages);
+  const tl = useMessages(packageLimitMessages);
+  const {locale} = useDeskLanguage();
+  const field = useId();
+  const stored = fromDetail(detail);
+  const [draft, setDraft] = useState<Draft>(stored);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState("");
+  const [pending, setPending] = useState<{input: LimitsInput; impact: LimitsImpact}>();
+  const baseline = useRef(stored);
+  const accountFixed = isZero(detail.account_download_limit);
+  const closed = detail.revoked;
+
+  // A reload that changes what the package stores replaces the form only while it holds no edits.
+  useEffect(() => {
+    const next = fromDetail(detail);
+    setDraft(current => sameDraft(current, baseline.current) ? next : current);
+    baseline.current = next;
+  }, [detail]);
+  const changed = !sameDraft(draft, stored);
+  useEffect(() => { onDirty(changed && !closed); }, [changed, closed, onDirty]);
+  useEffect(() => { onBusy(busy); }, [busy, onBusy]);
+  useEffect(() => () => { onDirty(false); onBusy(false); }, [onDirty, onBusy]);
+
+  const parsed = {} as Record<PackageLimit, ReturnType<typeof parsePackageLimit>>;
+  const errors = {} as Record<PackageLimit, string | undefined>;
+  for (const key of packageLimitKeys) {
+    parsed[key] = parsePackageLimit(draft.values[key].trim());
+    errors[key] = parsed[key] === undefined ? tl("Enter a whole number from 0 to 9223372036854775807.") : undefined;
+  }
+  if (!accountFixed && parsed.account_download_limit !== undefined && isZero(parsed.account_download_limit)) {
+    errors.account_download_limit = t("Enter a whole number from 1 to 9223372036854775807.");
+  }
+  const instant = draft.noExpiry ? undefined : expiryFromInput(draft.expiry);
+  const expiryChanged = draft.noExpiry !== stored.noExpiry || draft.expiry !== stored.expiry;
+  const expiryError = draft.noExpiry ? undefined
+    : !instant ? t("Enter a date and time in UTC.")
+      : expiryChanged && Date.parse(instant) <= Date.now() ? t("Choose a time in the future.") : undefined;
+  const invalid = packageLimitKeys.some(key => errors[key]) || !!expiryError;
+
+  const lineText = (line: ImpactLine) => line.kind === "stopped" ? t("Active grants that stop because they reached the new download limit: {count}.", {count: formatCount(line.count, locale)})
+    : line.kind === "shortened" ? t("Active grants that now expire earlier: {count}.", {count: formatCount(line.count, locale)})
+      : line.kind === "accounts" ? t("Accounts that reach their download limit: {count}.", {count: formatCount(line.count, locale)})
+        : t("The grant quota is reached, so no new grants can be issued.");
+  const body = (): LimitsInput => ({quota: parsed.quota!, download_limit: parsed.download_limit!,
+    account_download_limit: parsed.account_download_limit!, expires_at: draft.noExpiry ? null : instant!});
+
+  const fail = (error: unknown) => {
+    if (deny(error)) return;
+    const code = problemCode(error);
+    setProblem(code === "download-account-mode" ? t("The account limit cannot change between unlimited and a number. The account requirement is fixed when the download is created.")
+      : code === "download-closed" ? t("This download is revoked and keeps its limits.")
+        : code === "invalid" ? t("The expiry must be in the future.") : errorText(error));
+  };
+  const save = async (limits: LimitsInput) => {
+    setBusy(true);
+    setProblem("");
+    try {
+      const result = await saveLimits(detail.package_id, detail.revision, limits);
+      setPending(undefined);
+      setDraft(fromDetail(result.package));
+      onSaved(result.package, [t("Limits saved."), ...impactLines(result.impact).map(lineText)].join(" "));
+    } catch (error) {
+      setPending(undefined);
+      const current = staleState<DownloadDetail>(error);
+      if (current) { setDraft(fromDetail(current)); onStale(current); }
+      else fail(error);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (busy || invalid || !changed) return;
+    const limits = body();
+    setBusy(true);
+    setProblem("");
+    try {
+      const impact = await previewLimits(detail.package_id, limits);
+      if (impactNeedsConfirmation(impact)) { setPending({input: limits, impact}); setBusy(false); return; }
+    } catch (error) {
+      fail(error);
+      setBusy(false);
+      return;
+    }
+    setBusy(false);
+    await save(limits);
+  };
+
+  if (closed) return <div className="ps-dl-box">
+    <FactList facts={[
+      {key: "quota", term: tl(packageLimits.quota), value: isZero(detail.grant_quota)
+        ? t("Unlimited, {issued} issued", {issued: formatCount(detail.grants_issued, locale)})
+        : t("{issued} of {quota} issued", {issued: formatCount(detail.grants_issued, locale), quota: formatCount(detail.grant_quota, locale)})},
+      {key: "grant", term: t("Per grant"), value: isZero(detail.download_limit) ? t("Unlimited") : t("{count} downloads", {count: formatCount(detail.download_limit ?? 0, locale)})},
+      {key: "account", term: t("Per account"), value: isZero(detail.account_download_limit) ? t("Unlimited") : t("{count} downloads", {count: formatCount(detail.account_download_limit ?? 0, locale)})},
+    ]}/>
+    <p className="ps-dl-help">{t("A revoked download keeps its limits.")}</p>
+  </div>;
+
+  return <form className="ps-dl-box" onSubmit={event => void submit(event)} noValidate>
+    {problem && <Notice tone="error" inline><p>{t("Could not save the limits.")} <span lang="en">{problem}</span></p></Notice>}
+    {packageLimitKeys.map(key => {
+      const readOnly = key === "account_download_limit" && accountFixed;
+      return <div key={key} className="ps-dl-field">
+        <label htmlFor={`${field}-${key}`}>{tl(packageLimits[key])}</label>
+        <input id={`${field}-${key}`} type="text" inputMode="numeric" value={draft.values[key]} disabled={busy} readOnly={readOnly}
+          aria-invalid={!!errors[key]} aria-describedby={`${field}-${key}-help`}
+          onChange={event => setDraft(previous => ({...previous, values: {...previous.values, [key]: event.target.value}}))}/>
+        <p id={`${field}-${key}-help`} className={errors[key] ? "ps-dl-error" : "ps-dl-help"}>
+          {errors[key] ?? (readOnly ? t("The account requirement is fixed when the download is created, so this stays unlimited.")
+            : key === "account_download_limit" ? t("At least 1. Shared across the grants of the same account.")
+              : key === "quota" ? t("0 means unlimited. {issued} grants are issued so far.", {issued: formatCount(detail.grants_issued, locale)})
+                : t("0 means unlimited."))}
+        </p>
+      </div>;
+    })}
+    <div className="ps-dl-field">
+      <label htmlFor={`${field}-expiry`}>{t("Expiry (UTC)")}</label>
+      <label className="ps-dl-check"><input type="checkbox" checked={draft.noExpiry} disabled={busy}
+        onChange={event => setDraft(previous => ({...previous, noExpiry: event.target.checked}))}/> {t("No expiry")}</label>
+      <input id={`${field}-expiry`} type="datetime-local" min="2000-01-01T00:00" max="9999-12-30T23:59" value={draft.expiry} disabled={busy || draft.noExpiry}
+        aria-invalid={!!expiryError} aria-describedby={`${field}-expiry-help`}
+        onChange={event => setDraft(previous => ({...previous, expiry: event.target.value}))}/>
+      <p id={`${field}-expiry-help`} className={expiryError ? "ps-dl-error" : "ps-dl-help"}>
+        {expiryError ?? t("The download stops at this moment, UTC.")}</p>
+    </div>
+    <div className="ps-dl-box-actions">
+      <button type="submit" className="rc-button rc-button-primary" disabled={busy || invalid || !changed}>{busy && !pending ? t("Saving…") : t("Save limits")}</button>
+      {changed && <button type="button" className="rc-button" disabled={busy} onClick={() => { setDraft(stored); setProblem(""); }}>{t("Reset")}</button>}
+    </div>
+    {pending && <ConfirmDialog title={t("Save these limits?")} confirmLabel={t("Save limits")} cancelLabel={t("Cancel")} busy={busy} busyLabel={t("Saving…")}
+      tone="danger" onConfirm={() => void save(pending.input)} onCancel={() => setPending(undefined)}>
+      <p>{t("These limits change grants that are already issued.")}</p>
+      <ul>{impactLines(pending.impact).map(line => <li key={line.kind}>{lineText(line)}</li>)}</ul>
+    </ConfirmDialog>}
+  </form>;
+}

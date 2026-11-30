@@ -37,35 +37,39 @@ func TestAnalyticsContract(t *testing.T) {
 	})
 
 	site, host, otherHost, otherSite := uuid.New(), uuid.New(), uuid.New(), uuid.New()
-	today := AnalyticsDay(now)
+	today := SiteDay(now, time.UTC)
+	at := func(day int64) time.Time { return time.Unix(day*86400+12*3600, 0).UTC() }
 
 	t.Run("setting", func(t *testing.T) {
-		if got, err := store.GetAnalyticsSetting(ctx, site); err != nil || got != (AnalyticsSetting{Enabled: true}) {
+		if got, err := store.GetAnalyticsSetting(ctx, site); err != nil || got != (AnalyticsSetting{Enabled: true, NotFoundMonitor: true}) {
 			t.Fatalf("default setting = %+v, %v", got, err)
 		}
-		off, err := store.SetAnalyticsSetting(ctx, site, 0, false)
-		if err != nil || off != (AnalyticsSetting{Enabled: false, Version: 1}) {
+		off, err := store.SetAnalyticsSetting(ctx, site, 0, AnalyticsSetting{NotFoundMonitor: true})
+		if err != nil || off != (AnalyticsSetting{Enabled: false, NotFoundMonitor: true, Version: 1}) {
 			t.Fatalf("disable = %+v, %v", off, err)
 		}
-		if _, err := peer.SetAnalyticsSetting(ctx, site, 0, true); !errors.Is(err, ErrConflict) {
+		if _, err := peer.SetAnalyticsSetting(ctx, site, 0, AnalyticsSetting{Enabled: true}); !errors.Is(err, ErrConflict) {
 			t.Fatalf("stale save: %v", err)
 		}
 		if got, err := peer.GetAnalyticsSetting(ctx, site); err != nil || got != off {
 			t.Fatalf("saved setting = %+v, %v", got, err)
 		}
-		if on, err := peer.SetAnalyticsSetting(ctx, site, 1, true); err != nil || on != (AnalyticsSetting{Enabled: true, Version: 2}) {
+		// The 404 monitor switches separately; this site keeps it off for the guarded downgrade below.
+		if on, err := peer.SetAnalyticsSetting(ctx, site, 1, AnalyticsSetting{Enabled: true}); err != nil || on != (AnalyticsSetting{Enabled: true, Version: 2}) {
 			t.Fatalf("enable = %+v, %v", on, err)
 		}
-		if got, err := store.GetAnalyticsSetting(ctx, otherSite); err != nil || !got.Enabled || got.Version != 0 {
+		if got, err := store.GetAnalyticsSetting(ctx, otherSite); err != nil || !got.Enabled || !got.NotFoundMonitor || got.Version != 0 {
 			t.Fatalf("setting crossed sites: %+v, %v", got, err)
 		}
 	})
 
 	first, second := uuid.New(), uuid.New()
 	batch := AnalyticsDayBatch{
-		Day:       today,
-		Totals:    AnalyticsTotals{Views: 5, ReferredViews: 3, DirectViews: 1, InternalViews: 1, Searches: 4, EmptySearches: 1, BotRequests: 2},
+		At: at(today),
+		Totals: AnalyticsTotals{Views: 5, ListingViews: 2, ReferredViews: 4, DirectViews: 2, InternalViews: 1, SearchViews: 2, SocialViews: 1,
+			Searches: 4, EmptySearches: 1, BotRequests: 2},
 		Articles:  []AnalyticsArticleCount{{ContentID: first, Locale: "en", Views: 3}, {ContentID: second, Locale: "uk", Views: 2}},
+		Listings:  []AnalyticsListingCount{{Kind: ListingHome, Locale: "en", Views: 1}, {Kind: ListingType, Ref: "core/post", Locale: "uk", Views: 1}},
 		Referrers: []AnalyticsReferrerCount{{Host: "google.com", Views: 2}, {Host: "news.example.org", Views: 1}},
 		Searches: []AnalyticsSearchCount{{Locale: "en", Term: "tomato", Searches: 2, Empty: 0}, {Locale: "uk", Term: "компост", Searches: 1, Empty: 1},
 			{Locale: "en", Term: "=cmd()", Searches: 1}},
@@ -73,12 +77,16 @@ func TestAnalyticsContract(t *testing.T) {
 
 	t.Run("record", func(t *testing.T) {
 		for _, invalid := range []AnalyticsDayBatch{
-			{Day: today, Referrers: []AnalyticsReferrerCount{{Host: "Bad Host", Views: 1}}},
-			{Day: today, Articles: []AnalyticsArticleCount{{ContentID: first, Locale: "EN", Views: 1}}},
-			{Day: today, Articles: []AnalyticsArticleCount{{ContentID: first, Locale: "en", Views: 1}, {ContentID: first, Locale: "uk", Views: 1}}},
-			{Day: today, Searches: []AnalyticsSearchCount{{Locale: "en", Term: " padded", Searches: 1}}},
-			{Day: today, Searches: []AnalyticsSearchCount{{Locale: "en", Term: "x", Searches: 1, Empty: 2}}},
-			{Day: today, Totals: AnalyticsTotals{Views: -1}},
+			{At: at(today), Referrers: []AnalyticsReferrerCount{{Host: "Bad Host", Views: 1}}},
+			{At: at(today), Articles: []AnalyticsArticleCount{{ContentID: first, Locale: "EN", Views: 1}}},
+			{At: at(today), Articles: []AnalyticsArticleCount{{ContentID: first, Locale: "en", Views: 1}, {ContentID: first, Locale: "uk", Views: 1}}},
+			{At: at(today), Searches: []AnalyticsSearchCount{{Locale: "en", Term: " padded", Searches: 1}}},
+			{At: at(today), Searches: []AnalyticsSearchCount{{Locale: "en", Term: "x", Searches: 1, Empty: 2}}},
+			{At: at(today), Totals: AnalyticsTotals{Views: -1}},
+			{At: at(today), Listings: []AnalyticsListingCount{{Kind: ListingHome, Ref: "x", Locale: "en", Views: 1}}},
+			{At: at(today), Listings: []AnalyticsListingCount{{Kind: ListingTerm, Ref: "not-a-uuid", Locale: "en", Views: 1}}},
+			{At: at(today), Listings: []AnalyticsListingCount{{Kind: "feed", Locale: "en", Views: 1}}},
+			{Totals: AnalyticsTotals{Views: 1}},
 		} {
 			if err := store.RecordAnalyticsDay(ctx, site, host, invalid); !errors.Is(err, ErrInvalid) {
 				t.Fatalf("invalid batch %+v: %v", invalid, err)
@@ -99,10 +107,10 @@ func TestAnalyticsContract(t *testing.T) {
 		for err := range errs {
 			must(err)
 		}
-		must(store.RecordAnalyticsDay(ctx, site, otherHost, AnalyticsDayBatch{Day: today + 3, Totals: AnalyticsTotals{Views: 1},
+		must(store.RecordAnalyticsDay(ctx, site, otherHost, AnalyticsDayBatch{At: at(today + 3), Totals: AnalyticsTotals{Views: 1},
 			Articles: []AnalyticsArticleCount{{ContentID: first, Locale: "en", Views: 1}}}))
 		must(store.RecordAnalyticsDay(ctx, otherSite, host, batch))
-		must(store.RecordAnalyticsDay(ctx, site, host, AnalyticsDayBatch{Day: today - AnalyticsRetentionDays, Totals: AnalyticsTotals{Views: 9}}))
+		must(store.RecordAnalyticsDay(ctx, site, host, AnalyticsDayBatch{At: at(today - AnalyticsRetentionDays), Totals: AnalyticsTotals{Views: 9}}))
 	})
 
 	t.Run("reports", func(t *testing.T) {
@@ -110,9 +118,15 @@ func TestAnalyticsContract(t *testing.T) {
 		if err != nil || len(days) != 1 || days[0].Day != today {
 			t.Fatalf("days = %+v, %v", days, err)
 		}
-		want := AnalyticsTotals{Views: 41, ReferredViews: 24, DirectViews: 8, InternalViews: 8, Searches: 32, EmptySearches: 8, BotRequests: 16}
-		if days[0].AnalyticsTotals != want {
+		want := AnalyticsTotals{Views: 41, ListingViews: 16, ReferredViews: 32, DirectViews: 16, InternalViews: 8, SearchViews: 16, SocialViews: 8,
+			Searches: 32, EmptySearches: 8, BotRequests: 16}
+		if days[0].AnalyticsTotals != want || days[0].Entrances() != 48 {
 			t.Fatalf("day totals = %+v, want %+v", days[0].AnalyticsTotals, want)
+		}
+		listings, total, err := peer.AnalyticsListings(ctx, site, today-6, today, 10, 0)
+		if err != nil || total != 2 || len(listings) != 2 || listings[0].Views != 8 || listings[0].Kind != ListingHome ||
+			listings[1].Ref != "core/post" || listings[1].Title != "" {
+			t.Fatalf("listings = %+v (%d), %v", listings, total, err)
 		}
 		articles, total, err := peer.AnalyticsArticles(ctx, site, today-6, today, "", 1, 0)
 		if err != nil || total != 2 || len(articles) != 1 || articles[0].ContentID != first || articles[0].Views != 25 || articles[0].Status != "deleted" {
@@ -154,9 +168,9 @@ func TestAnalyticsContract(t *testing.T) {
 		for i := range analyticsDailyReferrers + 1 {
 			hosts = append(hosts, AnalyticsReferrerCount{Host: fmt.Sprintf("r%03d.example", i), Views: int64(1000 - i)})
 		}
-		must(store.RecordAnalyticsDay(ctx, site, host, AnalyticsDayBatch{Day: day, Totals: AnalyticsTotals{Views: 1}, Referrers: hosts}))
+		must(store.RecordAnalyticsDay(ctx, site, host, AnalyticsDayBatch{At: at(day), Totals: AnalyticsTotals{Views: 1}, Referrers: hosts}))
 		// The day is full: a new host overflows, an admitted one still counts.
-		must(store.RecordAnalyticsDay(ctx, site, host, AnalyticsDayBatch{Day: day, Referrers: []AnalyticsReferrerCount{{Host: "late.example", Views: 7}, {Host: "r000.example", Views: 1}}}))
+		must(store.RecordAnalyticsDay(ctx, site, host, AnalyticsDayBatch{At: at(day), Referrers: []AnalyticsReferrerCount{{Host: "late.example", Views: 7}, {Host: "r000.example", Views: 1}}}))
 		days, err := store.AnalyticsDays(ctx, site, day, day)
 		if err != nil || len(days) != 1 || days[0].OtherReferrerViews != int64(1000-analyticsDailyReferrers)+7 {
 			t.Fatalf("referrer overflow = %+v, %v", days, err)
@@ -165,7 +179,7 @@ func TestAnalyticsContract(t *testing.T) {
 		if err != nil || total != analyticsDailyReferrers || referrers[0] != (AnalyticsReferrerCount{Host: "r000.example", Views: 1001}) {
 			t.Fatalf("capped referrers = %+v (%d), %v", referrers, total, err)
 		}
-		must(store.RecordAnalyticsDay(ctx, site, host, AnalyticsDayBatch{Day: day, Searches: []AnalyticsSearchCount{
+		must(store.RecordAnalyticsDay(ctx, site, host, AnalyticsDayBatch{At: at(day), Searches: []AnalyticsSearchCount{
 			{Locale: "en", Term: "rare", Searches: 2}, {Locale: "en", Term: "common", Searches: 3, Empty: 3}}}))
 		searches, err := store.AnalyticsSearches(ctx, site, day, day, false, 0, 0)
 		if err != nil || searches.Total != 1 || searches.Items[0].Term != "common" || searches.HiddenTerms != 1 || searches.HiddenSearches != 2 {
@@ -190,6 +204,14 @@ func TestAnalyticsContract(t *testing.T) {
 		if referred != 2+analyticsDailyReferrers {
 			t.Fatalf("referrer rows = %d", referred)
 		}
+		var listed []AnalyticsListingDayRow
+		must(store.VisitAnalyticsListingDays(ctx, site, today-6, today, func(row AnalyticsListingDayRow) error {
+			listed = append(listed, row)
+			return nil
+		}))
+		if len(listed) != 2 || listed[0].Day != today || listed[0].Views != 8 {
+			t.Fatalf("listing rows = %+v", listed)
+		}
 		must(store.RecordNotFound(ctx, site, host, []NotFoundHit{{Path: "/missing", Hits: 4, LastSeen: now}}))
 		missing, err := store.AnalyticsNotFoundDays(ctx, site, host, today-29, today)
 		if err != nil || len(missing) != 1 || missing[today] != 4 {
@@ -197,11 +219,33 @@ func TestAnalyticsContract(t *testing.T) {
 		}
 	})
 
+	t.Run("site time zone", func(t *testing.T) {
+		zoned := uuid.New()
+		general := DefaultSiteGeneralSettings()
+		general.TimeZone = "Pacific/Kiritimati"
+		_, err := store.SaveSiteGeneral(ctx, zoned, 0, general)
+		must(err)
+		// 12:00 UTC is already 02:00 of the next day at UTC+14.
+		local := today + 1
+		must(store.RecordAnalyticsDay(ctx, zoned, host, AnalyticsDayBatch{At: now, Totals: AnalyticsTotals{Views: 2}}))
+		if days, err := store.AnalyticsDays(ctx, zoned, local-1, local); err != nil || len(days) != 1 || days[0].Day != local || days[0].Views != 2 {
+			t.Fatalf("site day buckets = %+v, %v", days, err)
+		}
+		must(store.RecordNotFound(ctx, zoned, host, []NotFoundHit{{Path: "/gone", Hits: 1, LastSeen: now}}))
+		if missing, err := store.AnalyticsNotFoundDays(ctx, zoned, host, local-1, local); err != nil || len(missing) != 1 || missing[local] != 1 {
+			t.Fatalf("404 site days = %v, %v", missing, err)
+		}
+		if report, err := store.NotFoundReport(ctx, zoned, host, 10); err != nil || len(report) != 1 || report[0].Path != "/gone" {
+			t.Fatalf("404 report in the site time zone = %+v, %v", report, err)
+		}
+	})
+
 	t.Run("guarded downgrade", func(t *testing.T) {
 		source, err := newCoreMigrationSource(engine)
 		must(err)
 		defer source.Close()
-		for version, message := range map[uint]string{244: "analytics search statistics", 241: "analytics daily statistics"} {
+		for version, message := range map[uint]string{244: "analytics search statistics", 241: "analytics daily statistics",
+			259: "analytics listing and referrer category statistics", 260: "analytics listing statistics", 261: "404 monitor setting"} {
 			down, _, err := source.ReadDown(version)
 			must(err)
 			if engine == PostgreSQL {
@@ -212,7 +256,7 @@ func TestAnalyticsContract(t *testing.T) {
 				err = (mysqlMigrationDriver{db: store.db, ctx: ctx}).Run(down)
 			}
 			down.Close()
-			if err == nil || !strings.Contains(err.Error(), "retained "+message+" require a verified pre-update backup") {
+			if err == nil || !strings.Contains(err.Error(), "retained "+message) || !strings.Contains(err.Error(), "verified pre-update backup") {
 				t.Fatalf("downgrade %d with statistics returned %v", version, err)
 			}
 		}
@@ -221,7 +265,7 @@ func TestAnalyticsContract(t *testing.T) {
 
 	t.Run("retention", func(t *testing.T) {
 		old := today - AnalyticsSearchRetentionDays
-		must(store.RecordAnalyticsDay(ctx, site, host, AnalyticsDayBatch{Day: old, Totals: AnalyticsTotals{Searches: 1},
+		must(store.RecordAnalyticsDay(ctx, site, host, AnalyticsDayBatch{At: at(old), Totals: AnalyticsTotals{Searches: 1},
 			Searches: []AnalyticsSearchCount{{Locale: "en", Term: "late", Searches: 1}}}))
 		if searches, err := store.AnalyticsSearches(ctx, site, old, old, false, 0, 0); err != nil || searches.Total+searches.HiddenTerms != 0 {
 			t.Fatalf("expired term was stored: %+v, %v", searches, err)

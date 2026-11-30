@@ -31,6 +31,7 @@ const (
 
 	analyticsDailyReferrers = 500
 	analyticsDailyTerms     = 500
+	analyticsDailyListings  = 500
 	analyticsBatchSize      = 500
 	analyticsPruneDays      = 8
 	analyticsMaxArticles    = 16384
@@ -38,43 +39,82 @@ const (
 	analyticsMaxHostBytes   = 253
 )
 
-// AnalyticsDay converts a time to the UTC day number used by the counters.
-func AnalyticsDay(t time.Time) int64 {
-	return t.UTC().Truncate(24*time.Hour).Unix() / 86400
+// Listing kinds counted as listing views: a language's home page, the general
+// archive, the posts page, a type archive and a term archive.
+const (
+	ListingHome    = "home"
+	ListingArchive = "archive"
+	ListingPosts   = "posts"
+	ListingType    = "type"
+	ListingTerm    = "term"
+)
+
+// SiteDay converts an instant to the number of its calendar date in loc, as
+// days since 1970-01-01. Statistics and the 404 report count by the day in
+// the site time zone (General settings); a nil loc means UTC.
+func SiteDay(t time.Time, loc *time.Location) int64 {
+	if loc == nil {
+		loc = time.UTC
+	}
+	year, month, day := t.In(loc).Date()
+	return time.Date(year, month, day, 0, 0, 0, 0, time.UTC).Unix() / 86400
+}
+
+// SiteLocation returns the site's time zone from its General settings.
+func (s *Store) SiteLocation(ctx context.Context, site uuid.UUID) (*time.Location, error) {
+	if site == uuid.Nil {
+		return nil, ErrInvalid
+	}
+	return s.siteLocation(ctx, site)
 }
 
 // AnalyticsTotals are one day's site counters, or their sum over a range.
-// ReferredViews include OtherReferrerViews, and Searches include OtherSearches:
-// the "other" counters hold what did not fit the daily referrer and term caps.
+// Views count article pages and ListingViews listing pages. The referrer
+// counters cover both: every counted page view is direct, internal or
+// referred. ReferredViews include OtherReferrerViews, SearchViews and
+// SocialViews (views from search engines and social networks), and Searches
+// include OtherSearches: the "other" counters hold what did not fit the daily
+// referrer and term caps. Entrances, views that arrived from outside the site
+// or with no referrer, are DirectViews plus ReferredViews.
 type AnalyticsTotals struct {
 	Views              int64 `json:"views"`
+	ListingViews       int64 `json:"listing_views"`
 	ReferredViews      int64 `json:"referred_views"`
 	DirectViews        int64 `json:"direct_views"`
 	InternalViews      int64 `json:"internal_views"`
 	OtherReferrerViews int64 `json:"other_referrer_views"`
+	SearchViews        int64 `json:"search_views"`
+	SocialViews        int64 `json:"social_views"`
 	Searches           int64 `json:"searches"`
 	EmptySearches      int64 `json:"empty_searches"`
 	OtherSearches      int64 `json:"other_searches"`
 	BotRequests        int64 `json:"bot_requests"`
 }
 
-const analyticsTotalColumns = "views,referred_views,direct_views,internal_views,other_referrer_views,searches,empty_searches,other_searches,bot_requests"
+const analyticsTotalColumns = "views,listing_views,referred_views,direct_views,internal_views,other_referrer_views,search_views,social_views," +
+	"searches,empty_searches,other_searches,bot_requests"
 
 func (t AnalyticsTotals) values() []int64 {
-	return []int64{t.Views, t.ReferredViews, t.DirectViews, t.InternalViews, t.OtherReferrerViews, t.Searches, t.EmptySearches, t.OtherSearches, t.BotRequests}
+	return []int64{t.Views, t.ListingViews, t.ReferredViews, t.DirectViews, t.InternalViews, t.OtherReferrerViews, t.SearchViews, t.SocialViews,
+		t.Searches, t.EmptySearches, t.OtherSearches, t.BotRequests}
 }
 
 func (t *AnalyticsTotals) targets() []any {
-	return []any{&t.Views, &t.ReferredViews, &t.DirectViews, &t.InternalViews, &t.OtherReferrerViews, &t.Searches, &t.EmptySearches, &t.OtherSearches, &t.BotRequests}
+	return []any{&t.Views, &t.ListingViews, &t.ReferredViews, &t.DirectViews, &t.InternalViews, &t.OtherReferrerViews, &t.SearchViews, &t.SocialViews,
+		&t.Searches, &t.EmptySearches, &t.OtherSearches, &t.BotRequests}
 }
+
+// Entrances counts page views that arrived from another site or with no referrer.
+func (t AnalyticsTotals) Entrances() int64 { return t.DirectViews + t.ReferredViews }
 
 // Add returns the sum of two totals.
 func (t AnalyticsTotals) Add(other AnalyticsTotals) AnalyticsTotals {
 	return AnalyticsTotals{
-		Views: t.Views + other.Views, ReferredViews: t.ReferredViews + other.ReferredViews, DirectViews: t.DirectViews + other.DirectViews,
-		InternalViews: t.InternalViews + other.InternalViews, OtherReferrerViews: t.OtherReferrerViews + other.OtherReferrerViews,
-		Searches: t.Searches + other.Searches, EmptySearches: t.EmptySearches + other.EmptySearches, OtherSearches: t.OtherSearches + other.OtherSearches,
-		BotRequests: t.BotRequests + other.BotRequests,
+		Views: t.Views + other.Views, ListingViews: t.ListingViews + other.ListingViews, ReferredViews: t.ReferredViews + other.ReferredViews,
+		DirectViews: t.DirectViews + other.DirectViews, InternalViews: t.InternalViews + other.InternalViews,
+		OtherReferrerViews: t.OtherReferrerViews + other.OtherReferrerViews, SearchViews: t.SearchViews + other.SearchViews,
+		SocialViews: t.SocialViews + other.SocialViews, Searches: t.Searches + other.Searches, EmptySearches: t.EmptySearches + other.EmptySearches,
+		OtherSearches: t.OtherSearches + other.OtherSearches, BotRequests: t.BotRequests + other.BotRequests,
 	}
 }
 
@@ -99,20 +139,49 @@ type AnalyticsSearchCount struct {
 	Empty    int64  `json:"empty"`
 }
 
-// AnalyticsDayBatch holds one serving host's counts for one UTC day.
+// AnalyticsListingCount is a number of views of one listing page in one locale.
+// Ref names the type (namespace/key), the term or the posts page; home and
+// archive listings have none.
+type AnalyticsListingCount struct {
+	Kind   string `json:"kind"`
+	Ref    string `json:"ref"`
+	Locale string `json:"locale"`
+	Views  int64  `json:"views"`
+}
+
+// ValidAnalyticsListing reports whether a listing key can be stored.
+func ValidAnalyticsListing(kind, ref string) bool {
+	switch kind {
+	case ListingHome, ListingArchive:
+		return ref == ""
+	case ListingPosts, ListingTerm:
+		id, err := uuid.Parse(ref)
+		return err == nil && id != uuid.Nil && id.String() == ref
+	case ListingType:
+		namespace, key, found := strings.Cut(ref, "/")
+		return found && namespace != "" && key != "" && len(ref) <= 129 && utf8.ValidString(ref) && !strings.ContainsAny(key, "/\\") &&
+			strings.IndexFunc(ref, func(r rune) bool { return r < 0x20 || r == 0x7f }) < 0
+	}
+	return false
+}
+
+// AnalyticsDayBatch holds one serving host's counts for one site day: the day
+// in the site time zone of At, the instant the counts were made.
 type AnalyticsDayBatch struct {
-	Day       int64
+	At        time.Time
 	Totals    AnalyticsTotals
 	Articles  []AnalyticsArticleCount
+	Listings  []AnalyticsListingCount
 	Referrers []AnalyticsReferrerCount
 	Searches  []AnalyticsSearchCount
 }
 
-// AnalyticsSetting reports whether the public server collects statistics.
-// A site without a saved setting collects them (Version 0).
+// AnalyticsSetting reports whether the public server collects statistics and
+// runs the 404 monitor. A site without a saved setting does both (Version 0).
 type AnalyticsSetting struct {
-	Enabled bool  `json:"enabled"`
-	Version int64 `json:"version"`
+	Enabled         bool  `json:"enabled"`
+	NotFoundMonitor bool  `json:"not_found_monitor"`
+	Version         int64 `json:"version"`
 }
 
 // GetAnalyticsSetting returns the site's collection setting.
@@ -121,21 +190,22 @@ func (s *Store) GetAnalyticsSetting(ctx context.Context, siteID uuid.UUID) (Anal
 		return AnalyticsSetting{}, ErrInvalid
 	}
 	var setting AnalyticsSetting
-	err := s.db.QueryRowContext(ctx, s.bind("SELECT enabled,settings_version FROM analytics_settings WHERE site_id=?"), s.id(siteID)).
-		Scan(&setting.Enabled, &setting.Version)
+	err := s.db.QueryRowContext(ctx, s.bind("SELECT enabled,not_found_monitor,settings_version FROM analytics_settings WHERE site_id=?"), s.id(siteID)).
+		Scan(&setting.Enabled, &setting.NotFoundMonitor, &setting.Version)
 	if errors.Is(err, sql.ErrNoRows) {
-		return AnalyticsSetting{Enabled: true}, nil
+		return AnalyticsSetting{Enabled: true, NotFoundMonitor: true}, nil
 	}
 	return setting, err
 }
 
-// SetAnalyticsSetting saves the collection setting when the stored version
-// still equals expectedVersion (0 for a site that never saved it).
-func (s *Store) SetAnalyticsSetting(ctx context.Context, siteID uuid.UUID, expectedVersion int64, enabled bool) (AnalyticsSetting, error) {
+// SetAnalyticsSetting saves the collection and 404 monitor switches when the
+// stored version still equals expectedVersion (0 for a site that never saved them).
+func (s *Store) SetAnalyticsSetting(ctx context.Context, siteID uuid.UUID, expectedVersion int64, setting AnalyticsSetting) (AnalyticsSetting, error) {
 	if siteID == uuid.Nil || expectedVersion < 0 {
 		return AnalyticsSetting{}, ErrInvalid
 	}
-	updated := AnalyticsSetting{Enabled: enabled, Version: expectedVersion + 1}
+	enabled, monitor := setting.Enabled, setting.NotFoundMonitor
+	updated := AnalyticsSetting{Enabled: enabled, NotFoundMonitor: monitor, Version: expectedVersion + 1}
 	now := s.now().UTC().Truncate(time.Microsecond)
 	err := s.runWrite(ctx, func(tx *sql.Tx) error {
 		var current int64
@@ -145,8 +215,8 @@ func (s *Store) SetAnalyticsSetting(ctx context.Context, siteID uuid.UUID, expec
 			if expectedVersion != 0 {
 				return ErrConflict
 			}
-			_, err = tx.ExecContext(ctx, s.bind("INSERT INTO analytics_settings(site_id,enabled,settings_version,updated_at) VALUES (?,?,?,?)"),
-				s.id(siteID), enabled, updated.Version, now)
+			_, err = tx.ExecContext(ctx, s.bind("INSERT INTO analytics_settings(site_id,enabled,not_found_monitor,settings_version,updated_at) VALUES (?,?,?,?,?)"),
+				s.id(siteID), enabled, monitor, updated.Version, now)
 			if uniqueViolation(err) {
 				return ErrConflict
 			}
@@ -156,8 +226,8 @@ func (s *Store) SetAnalyticsSetting(ctx context.Context, siteID uuid.UUID, expec
 		case current != expectedVersion:
 			return ErrConflict
 		}
-		_, err = tx.ExecContext(ctx, s.bind("UPDATE analytics_settings SET enabled=?,settings_version=?,updated_at=? WHERE site_id=?"),
-			enabled, updated.Version, now, s.id(siteID))
+		_, err = tx.ExecContext(ctx, s.bind("UPDATE analytics_settings SET enabled=?,not_found_monitor=?,settings_version=?,updated_at=? WHERE site_id=?"),
+			enabled, monitor, updated.Version, now, s.id(siteID))
 		return err
 	})
 	if err != nil {
@@ -197,17 +267,25 @@ func validAnalyticsLocale(locale string) bool {
 
 type analyticsTermKey struct{ locale, term string }
 
-// RecordAnalyticsDay adds one host's counts for one UTC day in a single
-// transaction. Days older than the retention window are ignored and a day
-// ahead of the store clock is counted today; search terms older than their
-// shorter window are dropped. Each host and day admits 500 referrer hosts and
-// 500 search terms, the busiest first; the rest is added to the day's "other"
-// counters. Increments are additive, so several serving processes may record
-// the same day.
+// RecordAnalyticsDay adds one host's counts for one site day, the day of
+// batch.At in the site time zone, in a single transaction. Days older than the
+// retention window are ignored and a day ahead of the store clock is counted
+// today; search terms older than their shorter window are dropped. Each host
+// and day admits 500 referrer hosts, 500 search terms and 500 listings, the
+// busiest first; referrers and terms beyond that are added to the day's
+// "other" counters, and listings beyond it only to the listing total.
+// Increments are additive, so several serving processes may record the same day.
 func (s *Store) RecordAnalyticsDay(ctx context.Context, siteID, hostID uuid.UUID, batch AnalyticsDayBatch) error {
-	if siteID == uuid.Nil || hostID == uuid.Nil || len(batch.Articles) > analyticsMaxArticles ||
-		len(batch.Referrers) > analyticsMaxKeys || len(batch.Searches) > analyticsMaxKeys {
+	if siteID == uuid.Nil || hostID == uuid.Nil || batch.At.IsZero() || len(batch.Articles) > analyticsMaxArticles ||
+		len(batch.Referrers) > analyticsMaxKeys || len(batch.Searches) > analyticsMaxKeys || len(batch.Listings) > analyticsMaxKeys {
 		return ErrInvalid
+	}
+	listings := make(map[analyticsListingKey]int64, len(batch.Listings))
+	for _, item := range batch.Listings {
+		if !ValidAnalyticsListing(item.Kind, item.Ref) || !validAnalyticsLocale(item.Locale) || item.Views < 1 {
+			return ErrInvalid
+		}
+		listings[analyticsListingKey{item.Kind, item.Ref, item.Locale}] += item.Views
 	}
 	for _, value := range batch.Totals.values() {
 		if value < 0 {
@@ -245,16 +323,20 @@ func (s *Store) RecordAnalyticsDay(ctx context.Context, siteID, hostID uuid.UUID
 		item.Empty += current.Empty
 		terms[key] = item
 	}
-	today := AnalyticsDay(s.now())
-	day := min(batch.Day, today)
+	if batch.Totals == (AnalyticsTotals{}) && len(articles) == 0 && len(referrers) == 0 && len(terms) == 0 && len(listings) == 0 {
+		return nil
+	}
+	location, err := s.SiteLocation(ctx, siteID)
+	if err != nil {
+		return err
+	}
+	today := SiteDay(s.now(), location)
+	day := min(SiteDay(batch.At, location), today)
 	if day <= today-AnalyticsRetentionDays {
 		return nil
 	}
 	if day <= today-AnalyticsSearchRetentionDays {
 		clear(terms)
-	}
-	if batch.Totals == (AnalyticsTotals{}) && len(articles) == 0 && len(referrers) == 0 && len(terms) == 0 {
-		return nil
 	}
 	key := []any{s.id(siteID), day, s.id(hostID)}
 	return s.runWrite(ctx, func(tx *sql.Tx) error {
@@ -264,6 +346,15 @@ func (s *Store) RecordAnalyticsDay(ctx context.Context, siteID, hostID uuid.UUID
 			return err
 		}
 		if err := s.addAnalyticsArticles(ctx, tx, key, articles); err != nil {
+			return err
+		}
+		listingKeys, _, err := admitAnalyticsKeys(ctx, s, tx, key, "analytics_listing_days", []string{"listing_kind", "listing_ref", "locale"},
+			analyticsDailyListings, mapKeys(listings), func(k analyticsListingKey) int64 { return listings[k] },
+			func(k analyticsListingKey) []string { return []string{k.kind, k.ref, k.locale} })
+		if err != nil {
+			return err
+		}
+		if err := s.addAnalyticsListings(ctx, tx, key, listingKeys, listings); err != nil {
 			return err
 		}
 		var otherViews, otherSearches int64
@@ -346,6 +437,23 @@ func (s *Store) addAnalyticsArticles(ctx context.Context, tx *sql.Tx, key []any,
 		args := make([]any, 0, len(chunk)*6)
 		for _, item := range chunk {
 			args = append(args, key[0], key[1], key[2], s.id(item.ContentID), item.Locale, item.Views)
+		}
+		if _, err := tx.ExecContext(ctx, s.bind(query), args...); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+type analyticsListingKey struct{ kind, ref, locale string }
+
+func (s *Store) addAnalyticsListings(ctx context.Context, tx *sql.Tx, key []any, keys []analyticsListingKey, views map[analyticsListingKey]int64) error {
+	for chunk := range slices.Chunk(keys, analyticsBatchSize) {
+		query := "INSERT INTO analytics_listing_days(site_id,utc_day,host_id,listing_kind,listing_ref,locale,views) VALUES " + analyticsValues(len(chunk), 7) +
+			s.conflictUpdate("analytics_listing_days", "site_id,utc_day,host_id,listing_kind,listing_ref,locale", "views")
+		args := make([]any, 0, len(chunk)*7)
+		for _, k := range chunk {
+			args = append(args, key[0], key[1], key[2], k.kind, k.ref, k.locale, views[k])
 		}
 		if _, err := tx.ExecContext(ctx, s.bind(query), args...); err != nil {
 			return err
@@ -812,6 +920,108 @@ func (s *Store) VisitAnalyticsArticleDays(ctx context.Context, siteID uuid.UUID,
 	return rows.Err()
 }
 
+// AnalyticsListingTotal is one listing page's views in a range, described for
+// the reports: the type's label, the term's name and taxonomy, or the posts
+// page's title. A type, term or page that no longer exists has an empty Title.
+type AnalyticsListingTotal struct {
+	AnalyticsListingCount
+	Title string `json:"title,omitempty"`
+	// Group is the term's kind, category or tag, for a term listing.
+	Group string `json:"group,omitempty"`
+}
+
+// AnalyticsListings ranks listing pages by views in the range and returns one
+// page and the number of listings with views.
+func (s *Store) AnalyticsListings(ctx context.Context, siteID uuid.UUID, from, to int64, limit, offset int) ([]AnalyticsListingTotal, int, error) {
+	args, err := s.analyticsRangeArgs(siteID, from, to)
+	if err != nil || limit < 1 || limit > 1000 || offset < 0 {
+		return nil, 0, ErrInvalid
+	}
+	var total int
+	if err := s.db.QueryRowContext(ctx, s.bind(`SELECT COUNT(*) FROM (SELECT listing_kind FROM analytics_listing_days
+		WHERE site_id=? AND utc_day BETWEEN ? AND ? GROUP BY listing_kind,listing_ref,locale) listings`), args...).Scan(&total); err != nil {
+		return nil, 0, err
+	}
+	rows, err := s.db.QueryContext(ctx, s.bind(`SELECT listing_kind,listing_ref,locale,SUM(views) AS total_views FROM analytics_listing_days
+		WHERE site_id=? AND utc_day BETWEEN ? AND ? GROUP BY listing_kind,listing_ref,locale
+		ORDER BY total_views DESC,listing_kind,listing_ref,locale LIMIT ? OFFSET ?`), append(args, limit, offset)...)
+	if err != nil {
+		return nil, 0, err
+	}
+	var items []AnalyticsListingTotal
+	for rows.Next() {
+		var item AnalyticsListingTotal
+		if err := rows.Scan(&item.Kind, &item.Ref, &item.Locale, &item.Views); err != nil {
+			rows.Close()
+			return nil, 0, err
+		}
+		items = append(items, item)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, 0, err
+	}
+	for i := range items {
+		if err := s.describeAnalyticsListing(ctx, siteID, &items[i]); err != nil {
+			return nil, 0, err
+		}
+	}
+	return items, total, nil
+}
+
+// describeAnalyticsListing names one listing. A page of at most 100 listings
+// reads each name with one indexed lookup.
+func (s *Store) describeAnalyticsListing(ctx context.Context, siteID uuid.UUID, item *AnalyticsListingTotal) error {
+	var err error
+	switch item.Kind {
+	case ListingType:
+		namespace, key, _ := strings.Cut(item.Ref, "/")
+		err = s.db.QueryRowContext(ctx, s.bind(`SELECT label FROM content_types WHERE site_id=? AND namespace=? AND api_key=?`),
+			s.id(siteID), namespace, key).Scan(&item.Title)
+	case ListingTerm:
+		err = s.db.QueryRowContext(ctx, s.bind(`SELECT label,kind FROM taxonomy_localizations WHERE site_id=? AND term_id=? AND locale=?`),
+			s.id(siteID), s.id(uuid.MustParse(item.Ref)), item.Locale).Scan(&item.Title, &item.Group)
+	case ListingPosts:
+		err = s.db.QueryRowContext(ctx, s.bind(`SELECT title FROM published_items WHERE site_id=? AND content_id=?`),
+			s.id(siteID), s.id(uuid.MustParse(item.Ref))).Scan(&item.Title)
+	}
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil
+	}
+	return err
+}
+
+// AnalyticsListingDayRow is one exported row of listing views by day.
+type AnalyticsListingDayRow struct {
+	Day int64
+	AnalyticsListingCount
+}
+
+// VisitAnalyticsListingDays visits listing views by day and listing in the range.
+func (s *Store) VisitAnalyticsListingDays(ctx context.Context, siteID uuid.UUID, from, to int64, visit func(AnalyticsListingDayRow) error) error {
+	args, err := s.analyticsRangeArgs(siteID, from, to)
+	if err != nil || visit == nil {
+		return ErrInvalid
+	}
+	rows, err := s.db.QueryContext(ctx, s.bind(`SELECT utc_day,listing_kind,listing_ref,locale,SUM(views) FROM analytics_listing_days
+		WHERE site_id=? AND utc_day BETWEEN ? AND ? GROUP BY utc_day,listing_kind,listing_ref,locale
+		ORDER BY utc_day,listing_kind,listing_ref,locale`), args...)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var row AnalyticsListingDayRow
+		if err := rows.Scan(&row.Day, &row.Kind, &row.Ref, &row.Locale, &row.Views); err != nil {
+			return err
+		}
+		if err := visit(row); err != nil {
+			return err
+		}
+	}
+	return rows.Err()
+}
+
 // AnalyticsReferrerDayRow is one exported row of referred views by host and day.
 type AnalyticsReferrerDayRow struct {
 	Day   int64
@@ -850,7 +1060,11 @@ func (s *Store) PruneAnalytics(ctx context.Context, siteID uuid.UUID) (more bool
 	if siteID == uuid.Nil {
 		return false, ErrInvalid
 	}
-	today := AnalyticsDay(s.now())
+	location, err := s.SiteLocation(ctx, siteID)
+	if err != nil {
+		return false, err
+	}
+	today := SiteDay(s.now(), location)
 	expired, err := s.pruneAnalyticsDays(ctx, siteID, "analytics_days", `SELECT host_id,utc_day FROM analytics_days WHERE site_id=? AND utc_day<=?
 		ORDER BY utc_day,host_id LIMIT ? FOR UPDATE SKIP LOCKED`, today-AnalyticsRetentionDays)
 	if err != nil {

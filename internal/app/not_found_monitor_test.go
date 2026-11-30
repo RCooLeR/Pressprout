@@ -18,12 +18,12 @@ import (
 	"pressprout/internal/storage"
 )
 
-// Exercise the CLI lifecycle as well as both HTTP origins. Each enabled
-// process contributes a batch on shutdown. Its successor must see that batch
-// before accepting new hits, even when collection is disabled.
+// Exercise the CLI lifecycle as well as both HTTP origins. The 404 monitor is
+// the desk setting (Analytics settings), on by default. Each enabled process
+// contributes a batch on shutdown. Its successor must see that batch before
+// accepting new hits, even when the monitor is off.
 func TestNotFoundMonitorCLIContract(t *testing.T) {
 	ctx, store, _ := restoreDB(t, true)
-	t.Setenv("PRESSPROUT_NOT_FOUND_MONITOR", "false")
 	check := func(err error) {
 		t.Helper()
 		if err != nil {
@@ -55,8 +55,11 @@ func TestNotFoundMonitorCLIContract(t *testing.T) {
 		args := append(base, "serve", "--site-id", site.String(), "--host-id", host.String(),
 			"--listen", "127.0.0.1:0", "--ops-listen", "127.0.0.1:0", "--themes-dir", dir,
 			"--public-origin", "http://"+publicHost, "--admin-origin", "http://"+adminHost)
-		if enabled {
-			args = append(args, "--not-found-monitor")
+		setting, err := store.GetAnalyticsSetting(ctx, site)
+		check(err)
+		if setting.NotFoundMonitor != enabled {
+			_, err = store.SetAnalyticsSetting(ctx, site, setting.Version, storage.AnalyticsSetting{Enabled: setting.Enabled, NotFoundMonitor: enabled})
+			check(err)
 		}
 		lifetime, stop := context.WithCancel(ctx)
 		reader, writer := io.Pipe()

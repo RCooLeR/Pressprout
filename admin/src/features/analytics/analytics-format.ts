@@ -1,4 +1,4 @@
-// Number and day formats for the reports, in the desk language. Days are UTC calendar days.
+// Number and day formats for the reports, in the desk language. Days are calendar days in the site time zone.
 
 const numbers = new Map<string, Intl.NumberFormat>();
 const shortDays = new Map<string, Intl.DateTimeFormat>();

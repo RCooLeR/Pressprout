@@ -90,3 +90,41 @@ func TestPublicArticleViewsReachTheStatistics(t *testing.T) {
 		t.Fatalf("recorded %+v", batch)
 	}
 }
+
+// Term archives count as listing views when the page is answered (200 or 304),
+// with their referrer and its category; HEAD and bots do not count as views.
+func TestTermArchiveViewsReachTheStatistics(t *testing.T) {
+	site, host, term := uuid.New(), uuid.New(), uuid.New()
+	current, err := defaultCurrentTheme()
+	if err != nil {
+		t.Fatal(err)
+	}
+	store := &statisticsStore{}
+	recorder := analytics.NewRecorder(store)
+	handler, err := newTaxonomyWithThemes(site, host, "https://public.example:8443", taxonomyFixture(func(context.Context, storage.ArchiveQuery, string, string) (storage.TaxonomyTerm, []storage.PublishedItem, error) {
+		return storage.TaxonomyTerm{ID: term, Locale: "en", Kind: "category", Slug: "coffee", Label: "Coffee"}, nil, nil
+	}), current, recorder)
+	if err != nil {
+		t.Fatal(err)
+	}
+	browser := http.Header{"User-Agent": {"Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0"}, "Accept": {"text/html"},
+		"Referer": {"https://t.co/abc"}}
+	path := TaxonomyPrefix + "en/category/coffee"
+	if page := publicRequest(handler, http.MethodGet, path, browser); page.Code != 200 {
+		t.Fatalf("term archive %d", page.Code)
+	}
+	if head := publicRequest(handler, http.MethodHead, path, browser); head.Code != 200 {
+		t.Fatalf("HEAD %d", head.Code)
+	}
+	if err := recorder.Flush(); err != nil {
+		t.Fatal(err)
+	}
+	if len(store.batches) != 1 {
+		t.Fatalf("batches %+v", store.batches)
+	}
+	batch := store.batches[0]
+	if batch.Totals != (storage.AnalyticsTotals{ListingViews: 1, ReferredViews: 1, SocialViews: 1}) || len(batch.Listings) != 1 ||
+		batch.Listings[0] != (storage.AnalyticsListingCount{Kind: storage.ListingTerm, Ref: term.String(), Locale: "en", Views: 1}) {
+		t.Fatalf("recorded %+v", batch)
+	}
+}

@@ -49,7 +49,7 @@ function Invoke-Pressprout([string[]]$Arguments) {
 }
 
 function Start-BrowserServer([string[]]$SiteOptions = @()) {
-    $serve = @('--themes-dir','/tmp/installed-themes','--trace-every','1','--not-found-monitor',
+    $serve = @('--themes-dir','/tmp/installed-themes','--trace-every','1',
         '--private-files-dir','/tmp/browser-media','--listen','0.0.0.0:8080','--ops-listen','127.0.0.1:8081',
         '--admin-origin',$env:PRESSPROUT_BROWSER_ADMIN_ORIGIN,'--public-origin',$env:PRESSPROUT_BROWSER_PUBLIC_ORIGIN,
         '--preview-origin',$env:PRESSPROUT_BROWSER_PREVIEW_ORIGIN) + $SiteOptions

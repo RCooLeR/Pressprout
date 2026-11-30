@@ -74,3 +74,42 @@ test("API queries leave empty values out and the export link carries the filters
     "/api/v1/downloads/log.csv?event=get&from=2026-11-01T00%3A00%3A00.000Z&until=2026-11-02T00%3A00%3A00.000Z");
 
 });
+
+test("notes and titles are counted in UTF-8 bytes", async () => {
+  const {utf8Bytes, maxNotesBytes, maxLabelBytes} = await load();
+  assert.equal(utf8Bytes(""), 0);
+  assert.equal(utf8Bytes("abc"), 3);
+  assert.equal(utf8Bytes("é"), 2);
+  assert.equal(utf8Bytes("日本"), 6);
+  assert.equal(utf8Bytes("😀"), 4);
+  assert.equal(utf8Bytes("é".repeat(2048)), maxNotesBytes);
+  assert.equal(maxLabelBytes, 255);
+});
+
+test("expiry inputs are UTC minutes that survive a round trip", async () => {
+  const {expiryInputValue, expiryFromInput} = await load();
+  assert.equal(expiryInputValue("2027-03-04T05:06:00Z"), "2027-03-04T05:06");
+  assert.equal(expiryInputValue("2027-03-04T05:06:59.500+02:00"), "2027-03-04T03:06");
+  assert.equal(expiryInputValue(undefined), "");
+  assert.equal(expiryInputValue("not a date"), "");
+  assert.equal(expiryFromInput("2027-03-04T05:06"), "2027-03-04T05:06:00Z");
+  assert.equal(expiryFromInput(""), undefined);
+  assert.equal(expiryFromInput("2027-02-30T05:06"), undefined);
+  assert.equal(expiryFromInput("2027-03-04T25:06"), undefined);
+  assert.equal(expiryFromInput("2027-03-04"), undefined);
+});
+
+test("a limits change needs confirmation when it stops or shortens grants, fills an account or reaches the quota", async () => {
+  const {impactLines, impactNeedsConfirmation} = await load();
+  const none = {active_grants: 4, exhausted_grants: 0, shortened_grants: 0, affected_grants: 0, exhausted_accounts: 0, quota_reached: false};
+  assert.equal(impactNeedsConfirmation(none), false);
+  assert.deepEqual(impactLines(none), []);
+  const all = {active_grants: 9, exhausted_grants: 2, shortened_grants: 3, affected_grants: 5, exhausted_accounts: 1, quota_reached: true};
+  assert.equal(impactNeedsConfirmation(all), true);
+  assert.deepEqual(impactLines(all).map(line => line.kind), ["stopped", "shortened", "accounts", "quota"]);
+  assert.equal(impactLines(all)[0].count, 2);
+  assert.equal(impactNeedsConfirmation({...none, exhausted_accounts: 1}), true);
+  assert.equal(impactNeedsConfirmation({...none, quota_reached: true}), true);
+  assert.equal(impactNeedsConfirmation({...none, affected_grants: 1, shortened_grants: 1}), true);
+  assert.deepEqual(impactLines({...none, shortened_grants: 1, affected_grants: 1}).map(line => line.kind), ["shortened"]);
+});

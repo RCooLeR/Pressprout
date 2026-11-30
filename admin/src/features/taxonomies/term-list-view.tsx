@@ -87,7 +87,7 @@ export function TermListView({taxonomy, locale, siteLocales, library, location, 
       return;
     }
     let deleted = 0;
-    const changed = {articles: 0, menu_items: 0};
+    const changed = {articles: 0, menu_items: 0, schedules: 0};
     const problems: ReactNode[] = [];
     for (const term of chosen) {
       try {
@@ -95,6 +95,7 @@ export function TermListView({taxonomy, locale, siteLocales, library, location, 
         deleted += 1;
         changed.articles += result.articles;
         changed.menu_items += result.menu_items;
+        changed.schedules += result.schedules;
       } catch (error) {
         problems.push(deleteProblem(term, error));
       }

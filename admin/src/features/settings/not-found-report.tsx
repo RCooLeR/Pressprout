@@ -4,6 +4,7 @@ import {api, errorText} from "../../api";
 import type {NotFoundReport as Report} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
+import {deskHref} from "../../desk/router";
 import {DestinationSearch} from "./destination-search";
 import {toolsMessages} from "./tools-messages";
 
@@ -39,9 +40,9 @@ export function NotFoundReport({canPublish, onChoose}: {canPublish: boolean; onC
       <button type="button" className="rc-button" disabled={!current} onClick={() => setAttempt(value => value + 1)}>{t("Refresh report")}</button>
       <a className="rc-button" href="/api/v1/reports/not-found.csv">{t("Download CSV")}</a>
     </>}>
-      <p className="ps-screen-lead">{t("Up to 100 of the most requested missing paths on this public host over the last 30 UTC calendar days. The CSV includes all retained paths. The monitor records paths, counts and timestamps and keeps up to 2,048 distinct paths per day. Query strings and visitor details are excluded.")}</p>
+      <p className="ps-screen-lead">{t("Up to 100 of the most requested missing paths on this public host over the last 30 days in the site time zone. The CSV includes all retained paths. The monitor records paths, counts and timestamps and keeps up to 2,048 distinct paths per day. Query strings and visitor details are excluded.")}</p>
       {current?.error && <Notice tone="error"><span lang="en">{current.error}</span></Notice>}
-      {report && !report.enabled && <Notice tone="info">{t("Collection is disabled on this instance. Set PRESSPROUT_NOT_FOUND_MONITOR=true when starting the server to collect new misses.")}</Notice>}
+      {report && !report.enabled && <Notice tone="info">{t("The 404 monitor is off, so no new missing pages are counted.")} <a href={deskHref("analytics/settings")}>{t("Turn it on in Analytics settings")}</a></Notice>}
     </ScreenHeader>
     {source && <section className="ps-tool-box ps-not-found-redirect" aria-label={t("Redirect {path} to an article", {path: source})}>
       <h2>{t("Redirect {path} to an article", {path: source})}</h2>
