@@ -106,7 +106,7 @@ func TestPreviewLinkAndPrivateResponse(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	token := strings.TrimPrefix(address.Path, linkPrefix)
+	token := strings.TrimPrefix(address.Path, PathPrefix)
 	digest, ok := tokenDigest(token)
 	if !ok || address.Host != service.origin.Host || address.RawQuery != "" || address.Fragment != "" ||
 		digest != fixture.grant.TokenDigest || fixture.grant.SessionDigest != sha256.Sum256(sessionBytes[:]) || fixture.grant.HostID != service.hostID ||
@@ -131,7 +131,7 @@ func TestPreviewLinkAndPrivateResponse(t *testing.T) {
 	}
 	for _, invalid := range []string{
 		"https://admin.example.test" + address.Path, link.URL + "?any=1",
-		service.origin.String() + linkPrefix + strings.Replace(token, token[:1], "%41", 1),
+		service.origin.String() + PathPrefix + strings.Replace(token, token[:1], "%41", 1),
 	} {
 		res := httptest.NewRecorder()
 		handler.ServeHTTP(res, httptest.NewRequest(http.MethodGet, invalid, nil))

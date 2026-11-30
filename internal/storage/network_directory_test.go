@@ -78,8 +78,27 @@ func TestNetworkDirectoryContract(t *testing.T) {
 	second, err := store.AddNetworkSite(ctx, primary, digest, other)
 	must(err)
 	self := NetworkSite{SiteID: primary, HostID: installation.HostID, DisplayName: "Network home",
-		PublicOrigin: "https://network.example", DeskOrigin: "https://desk.network.example"}
+		PublicOrigin: "https://network.example", DeskOrigin: "https://NETWORK.example:443"}
 	_, err = store.AddNetworkSite(ctx, primary, digest, self)
+	must(err)
+	self.PublicOrigin, self.DeskOrigin = "https://network.example", "https://network.example"
+	self.Version = 1
+	replayed, err = store.AddNetworkSite(ctx, primary, digest, self)
+	must(err)
+	if replayed != self {
+		t.Fatalf("shared origin did not round trip: %+v", replayed)
+	}
+	conflict := other
+	conflict.SiteID, conflict.HostID = uuid.New(), uuid.New()
+	conflict.PublicOrigin, conflict.DeskOrigin = self.PublicOrigin, self.PublicOrigin
+	_, err = store.AddNetworkSite(ctx, primary, digest, conflict)
+	want(err, ErrConflict)
+	split := self
+	split.DeskOrigin = "https://desk.network.example"
+	split, err = store.UpdateNetworkSite(ctx, primary, digest, self.Version, split)
+	must(err)
+	self.Version = split.Version
+	self, err = store.UpdateNetworkSite(ctx, primary, digest, split.Version, self)
 	must(err)
 	changed := first
 	changed.HostID = uuid.New()
@@ -102,6 +121,11 @@ func TestNetworkDirectoryContract(t *testing.T) {
 	must(err)
 	if len(list) != 3 {
 		t.Fatalf("partial origin claim survived the conflict: %+v", list)
+	}
+	for _, entry := range list {
+		if entry.SiteID == self.SiteID && entry != self {
+			t.Fatalf("shared origin update did not round trip: %+v", entry)
+		}
 	}
 	tail, err := store.NetworkSites(ctx, primary, digest, list[0].SiteID, 1)
 	must(err)

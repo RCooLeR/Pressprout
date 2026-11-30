@@ -76,8 +76,13 @@ func TestNetworkProvisionContract(t *testing.T) {
 	must(err)
 	_, err = store.PrepareNetworkSite(ctx, site, token, "manual-cross", name, manual.DeskOrigin, "https://unused.example")
 	expect(err, ErrConflict)
-	other, err := store.PrepareNetworkSite(ctx, site, token, "second-site", "Second publication", "https://second.example", "https://desk.second.example")
+	other, err := store.PrepareNetworkSite(ctx, site, token, "second-site", "Second publication", "https://second.example", "https://SECOND.example:443")
 	must(err)
+	shared, err := store.NetworkProvision(ctx, site, "second-site")
+	must(err)
+	if shared != other || shared.PublicOrigin != shared.DeskOrigin {
+		t.Fatalf("shared origin provision did not round trip: %+v", shared)
+	}
 	if other.SiteID == pending.SiteID || other.HostID == pending.HostID {
 		t.Fatal("independent plans shared an identity")
 	}

@@ -63,9 +63,9 @@ An extra iframe sandbox would prevent native automatic refresh, so it is not
 used. The same-origin referrer policy preserves the Origin header required by
 Pressprout's native form CSRF checks.
 
-All configured public-origin requests, including discussions, feeds, forms,
-assets and downloads, pass through Gate before reaching Pressprout. The admin
-origin additionally inspects only these POST endpoints:
+Public routes, including discussions, feeds, forms, public assets and downloads,
+pass through Gate before reaching Pressprout. On a shared hostname the desk
+and preview paths retain their own handling. The desk inspects these POST endpoints:
 
 - `/api/v1/session`
 - `/api/v1/account-recovery/request`

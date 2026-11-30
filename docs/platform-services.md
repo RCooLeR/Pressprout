@@ -182,7 +182,7 @@ The CLI exposes public serving, account administration, schema and content opera
 
 | Command | Purpose |
 | --- | --- |
-| `serve` | Serve published pages, the editorial REST API and embedded desk, plus private previews on a separate configured host. Health and readiness use the operations listener. |
+| `serve` | Serve published pages, with an optional editorial REST API, embedded desk and private previews on shared or dedicated hostnames. Health and readiness use the operations listener. |
 | `worker` | Outbox deliveries, schedules and reconciliation, without HTTP. |
 | `migrate` | Core and module schema migrations, resumable data upgrades and optional registration of a type definition. Safe to rerun. |
 | `schema show`, `schema update` | Inspect a registered type and any pending update. Apply or resume a compatible field definition using its expected version. |

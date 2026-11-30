@@ -73,7 +73,7 @@ func TestCaddyfileRejectsInvalidAndCollidingPreviewOrigins(t *testing.T) {
 	makeDeployment := func(site uuid.UUID, upstream, preview string) string {
 		return fmt.Sprintf(`{"site_id":%q,"upstream":%q,"preview_origin":%q}`, site, upstream, preview)
 	}
-	for _, preview := range []string{"https://WWW.example.com:443", "https://desk.example.com:8443", "https://preview.example.com",
+	for _, preview := range []string{"https://WWW.example.com:9443", "https://desk.example.com:443", "https://preview.example.com",
 		"http://external.example.com", "https://preview.example.com/#", "https://preview.example.com\nlog"} {
 		t.Run(preview, func(t *testing.T) {
 			deployments := backendBytes(makeDeployment(existing.SiteID, "127.0.0.1:8081", preview),
@@ -82,6 +82,29 @@ func TestCaddyfileRejectsInvalidAndCollidingPreviewOrigins(t *testing.T) {
 				t.Fatalf("invalid preview returned config %q, error %v", output, err)
 			}
 		})
+	}
+}
+
+func TestCaddyfileSharesExactOriginsWithinOneSite(t *testing.T) {
+	for _, sharedDesk := range []bool{false, true} {
+		site := existing
+		if sharedDesk {
+			site.DeskOrigin = site.PublicOrigin
+		}
+		for _, preview := range []string{site.PublicOrigin, site.DeskOrigin} {
+			mapping := backendBytes(fmt.Sprintf(`{"site_id":%q,"upstream":"127.0.0.1:8081","preview_origin":%q}`, site.SiteID, preview))
+			output, err := Caddyfile([]storage.NetworkSite{site}, mapping)
+			if err != nil {
+				t.Fatal(err)
+			}
+			want := 2
+			if sharedDesk {
+				want = 1
+			}
+			if strings.Count(string(output), "reverse_proxy") != want {
+				t.Fatalf("shared routes were not deduplicated: %s", output)
+			}
+		}
 	}
 }
 

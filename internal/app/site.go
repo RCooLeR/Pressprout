@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net"
 	"net/http"
 	"net/netip"
 	"net/url"
@@ -30,6 +29,7 @@ import (
 	"pressprout/internal/ipaccess"
 	"pressprout/internal/mail"
 	"pressprout/internal/modules"
+	"pressprout/internal/origin"
 	"pressprout/internal/preview"
 	"pressprout/internal/rendering"
 	"pressprout/internal/semantic"
@@ -225,16 +225,16 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		}
 		pages.ServeHTTP(w, r)
 	})
-	site := httpserver.AtOrigin(publicOrigin, httpserver.TraceArchives(siteID, traces, c.traceEvery, public), http.NotFoundHandler())
-	withDiscussion := func(next http.Handler) http.Handler {
-		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if strings.HasPrefix(r.URL.EscapedPath(), httpserver.DiscussionPrefix) {
-				discussion.ServeHTTP(w, r)
-				return
-			}
-			next.ServeHTTP(w, r)
-		})
-	}
+	pagesWithTraces := httpserver.TraceArchives(siteID, traces, c.traceEvery, public)
+	qualityPublic := httpserver.AtOrigin(publicOrigin, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.EscapedPath(), httpserver.DiscussionPrefix) {
+			discussion.ServeHTTP(w, r)
+			return
+		}
+		pagesWithTraces.ServeHTTP(w, r)
+	}), http.NotFoundHandler())
+	publicSite := protectPublicGate(c.gate, siteID.String(), publicOrigin.Host,
+		protectPublicAddresses(c.ipAccess, publicOrigin.Host, qualityPublic, c.clientAddress), c.gatePeer)
 	if c.admin == "" {
 		if c.authenticatorKeyFile != "" {
 			return nil, errors.New("authenticator enrollment requires an admin origin")
@@ -245,15 +245,14 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		if c.preview != "" {
 			return nil, errors.New("preview-origin requires admin-origin")
 		}
-		return protectPublicGate(c.gate, siteID.String(), publicOrigin.Host,
-			protectPublicAddresses(c.ipAccess, publicOrigin.Host, withDiscussion(site), c.clientAddress), c.gatePeer), nil
+		return publicSite, nil
 	}
 	adminOrigin, err := httpserver.ParseOrigin(c.admin)
 	if err != nil {
 		return nil, fmt.Errorf("admin-origin: %w", err)
 	}
-	if !separateHost(publicOrigin, adminOrigin) {
-		return nil, errors.New("admin and public origins must use distinct hostnames")
+	if !origin.Compatible(publicOrigin, adminOrigin) {
+		return nil, errors.New("admin must share the exact public origin or use a different hostname")
 	}
 	var key *access.AuthenticatorKey
 	if c.authenticatorKeyFile != "" {
@@ -270,24 +269,22 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 	if err != nil {
 		return nil, err
 	}
-	qualityPublic := withDiscussion(site)
 	var previews *preview.Service
+	var previewOrigin *url.URL
+	var draftHandler http.Handler
 	if c.preview != "" {
 		if c.themeDir != "" {
 			return nil, errors.New("draft previews require the built-in theme or an installed theme release")
 		}
-		origin, err := httpserver.ParseOrigin(c.preview)
+		previewOrigin, err = httpserver.ParseOrigin(c.preview)
 		if err != nil {
 			return nil, fmt.Errorf("preview-origin: %w", err)
 		}
-		if !separateHost(publicOrigin, origin) || !separateHost(adminOrigin, origin) {
-			return nil, errors.New("preview requires its own hostname")
-		}
-		previews, err = preview.New(siteID, hostID, origin, adminOrigin, publicOrigin, store, repo, c.privateFiles, blocks)
+		previews, err = preview.New(siteID, hostID, previewOrigin, adminOrigin, publicOrigin, store, repo, c.privateFiles, blocks)
 		if err != nil {
 			return nil, err
 		}
-		site = httpserver.AtOrigin(origin, previews.Handler(), site)
+		draftHandler = previews.Handler()
 	}
 	// A fixed development theme bypasses managed selection in public rendering.
 	// Only advertise changes that can affect the site served by this process.
@@ -334,9 +331,8 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 	})
 	// Gate inspects first; the site's own lists refuse what it lets through.
 	authentication := protectAuthenticationAddresses(c.ipAccess, editor, c.clientAddress)
-	return protectPublicGate(c.gate, siteID.String(), publicOrigin.Host, protectPublicAddresses(c.ipAccess, publicOrigin.Host,
-		withDiscussion(httpserver.AtOrigin(adminOrigin, protectGateAuthentication(c.gate, siteID.String(), authentication, c.gatePeer), site)),
-		c.clientAddress), c.gatePeer), nil
+	desk := protectGateAuthentication(c.gate, siteID.String(), authentication, c.gatePeer)
+	return siteRoutes(publicOrigin, adminOrigin, previewOrigin, publicSite, desk, draftHandler), nil
 }
 
 // Match only the site-wide RSS forms. A singular post can use a feed query
@@ -359,10 +355,37 @@ func wordpressCommentFeedAlias(target *url.URL) bool {
 	return false
 }
 
-func separateHost(a, b *url.URL) bool {
-	left, right := strings.TrimSuffix(a.Hostname(), "."), strings.TrimSuffix(b.Hostname(), ".")
-	if ip := net.ParseIP(left); ip != nil && ip.Equal(net.ParseIP(right)) {
-		return false
+// Dispatch shared origins by path before public access rules, analytics and caches.
+// Dedicated origins continue to own their entire namespace, including the desk's root redirect.
+func siteRoutes(publicOrigin, adminOrigin, previewOrigin *url.URL, public, desk, drafts http.Handler) http.Handler {
+	otherwise := http.NotFoundHandler()
+	if previewOrigin != nil {
+		switch *previewOrigin {
+		case *publicOrigin:
+			public = mountPaths(drafts, public, preview.PathPrefix)
+		case *adminOrigin:
+			desk = mountPaths(drafts, desk, preview.PathPrefix, themes.AssetPrefix)
+		default:
+			otherwise = httpserver.AtOrigin(previewOrigin, drafts, otherwise)
+		}
 	}
-	return !strings.EqualFold(left, right)
+	if *adminOrigin == *publicOrigin {
+		public = mountPaths(desk, public, "/admin/", "/api/v1/")
+	} else {
+		otherwise = httpserver.AtOrigin(adminOrigin, desk, otherwise)
+	}
+	return httpserver.AtOrigin(publicOrigin, public, otherwise)
+}
+
+func mountPaths(handler, next http.Handler, prefixes ...string) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		path := r.URL.EscapedPath()
+		for _, prefix := range prefixes {
+			if strings.HasPrefix(path, prefix) || path == strings.TrimSuffix(prefix, "/") {
+				handler.ServeHTTP(w, r)
+				return
+			}
+		}
+		next.ServeHTTP(w, r)
+	})
 }

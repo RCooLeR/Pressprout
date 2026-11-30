@@ -64,13 +64,13 @@ func serveCommand(output io.Writer) *cli.Command {
 			newsPublicationFlag(),
 			patternRedirectsFlag(),
 			&cli.StringFlag{Name: "wordpress-feed-base", Usage: "Original WordPress site path for article subscriptions (defaults to /)", Sources: cli.EnvVars("PRESSPROUT_WORDPRESS_FEED_BASE")},
-			&cli.StringFlag{Name: "admin-origin", Usage: "Dedicated editor hostname on the public listener", Sources: cli.EnvVars("PRESSPROUT_ADMIN_ORIGIN")},
+			&cli.StringFlag{Name: "admin-origin", Usage: "Enable /admin/ on the given origin or 'public' for the public site", Sources: cli.EnvVars("PRESSPROUT_ADMIN_ORIGIN")},
 			&cli.StringFlag{Name: "oidc-config-file", Usage: "Private JSON settings for the desk's optional OpenID Connect provider", Sources: cli.EnvVars("PRESSPROUT_OIDC_CONFIG_FILE")},
 			accountRecoveryKeyFlag(),
 			&cli.StringFlag{Name: "authenticator-key-file", Usage: "File containing a base64 AES-256 key for local authenticator enrollment", Sources: cli.EnvVars("PRESSPROUT_AUTHENTICATOR_KEY_FILE")},
 			&cli.StringFlag{Name: "account-recovery-from", Usage: "Sender mailbox for password reset emails", Sources: cli.EnvVars("PRESSPROUT_ACCOUNT_RECOVERY_FROM")},
 			&cli.StringFlag{Name: "mail-from", Usage: "Sender mailbox for test messages from the desk (defaults to account-recovery-from)", Sources: cli.EnvVars("PRESSPROUT_MAIL_FROM")},
-			&cli.StringFlag{Name: "preview-origin", Usage: "Dedicated host for private draft previews", Sources: cli.EnvVars("PRESSPROUT_PREVIEW_ORIGIN")},
+			&cli.StringFlag{Name: "preview-origin", Usage: "Enable private /preview/ links on the given origin or 'public' for the public site (requires the desk)", Sources: cli.EnvVars("PRESSPROUT_PREVIEW_ORIGIN")},
 		}, searchFlags()...),
 		Action: func(ctx context.Context, c *cli.Command) error {
 			capacity, retention := c.Int("trace-capacity"), c.Duration("trace-retention")
@@ -176,7 +176,15 @@ func serveCommand(output io.Writer) *cli.Command {
 			if err != nil {
 				return err
 			}
-			setGateDeployment(securityGate, siteID.String(), c.String("public-origin"), c.String("listen"), c.String("admin-origin"), c.StringSlice("trusted-proxy"))
+			publicOrigin := c.String("public-origin")
+			featureOrigin := func(flag string) string {
+				if value := c.String(flag); value != "public" {
+					return value
+				}
+				return publicOrigin
+			}
+			adminOrigin := featureOrigin("admin-origin")
+			setGateDeployment(securityGate, siteID.String(), publicOrigin, c.String("listen"), adminOrigin, c.StringSlice("trusted-proxy"))
 			ipAccess := siteIPAccess(store, siteID)
 			if err := ipAccess.Refresh(ctx); err != nil {
 				return fmt.Errorf("load the site's IP lists: %w", err)
@@ -186,11 +194,11 @@ func serveCommand(output io.Writer) *cli.Command {
 				slog.WarnContext(ctx, "could not record security events", "error", err)
 			})
 			public, err := newSiteHandler(ctx, siteID, hostID, store, registry, siteConfig{gate: securityGate, gatePeer: func(r *http.Request) string { return proxies.ResolveClientIP(r).String() },
-				ipAccess: ipAccess, securityEvents: securityEvents, clientAddr: proxies.ResolveClientIP, public: c.String("public-origin"), admin: c.String("admin-origin"), hybridSearch: search,
+				ipAccess: ipAccess, securityEvents: securityEvents, clientAddr: proxies.ResolveClientIP, public: publicOrigin, admin: adminOrigin, hybridSearch: search,
 				searchFallbackLocale:  c.String("search-fallback-locale"),
 				contentFallbackLocale: c.String("content-fallback-locale"),
 				newsPublicationName:   c.String("news-publication-name"), patternRedirects: c.Bool("pattern-redirects"),
-				preview: c.String("preview-origin"), themeDir: c.String("theme-dir"), themesDir: c.String("themes-dir"), privateFiles: c.String("private-files-dir"),
+				preview: featureOrigin("preview-origin"), themeDir: c.String("theme-dir"), themesDir: c.String("themes-dir"), privateFiles: c.String("private-files-dir"),
 				downloadMirror: mirror, cacheEpoch: cacheTag, traceEvery: c.Uint64("trace-every"), traceCapacity: capacity, traceRetention: retention, notFoundRecorder: recorder, analytics: statistics, downloadGrantKey: grantKey, backupDir: c.String("backup-dir"), importDir: c.String("import-dir"),
 				wordpressCommentFeeds: c.Bool("wordpress-comment-feeds"), aiModel: c.String("ai-text-model"),
 				wordpressFeedSource: c.String("wordpress-feed-source"), wordpressFeedBase: c.String("wordpress-feed-base"),

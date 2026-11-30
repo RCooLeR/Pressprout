@@ -46,8 +46,12 @@ func Caddyfile(entries []storage.NetworkSite, backendMap []byte) ([]byte, error)
 	}
 	sites := make(map[uuid.UUID]bool, len(entries))
 	hosts := make(map[uuid.UUID]bool, len(entries))
-	origins := make(map[string]bool)
-	hostRoles := make(map[string]string)
+	origins := make(map[string]uuid.UUID)
+	type claim struct {
+		site          uuid.UUID
+		role, address string
+	}
+	hostClaims := make(map[string][]claim)
 	listeners := make(map[string]bool)
 	httpSockets := make(map[string]bool)
 	routes := make([]caddyRoute, 0, 2*len(entries))
@@ -77,16 +81,22 @@ func Caddyfile(entries []storage.NetworkSite, backendMap []byte) ([]byte, error)
 			if err != nil {
 				return nil, fmt.Errorf("site %s has an invalid %s origin: %w", entry.SiteID, item.role, err)
 			}
-			if origins[route.address] {
+			// Cookies span ports and schemes. Shared roles are safe only on
+			// the same installation's exact origin.
+			for _, prior := range hostClaims[route.host] {
+				if (prior.role != "public" || item.role != "public") &&
+					(prior.site != entry.SiteID || prior.address != route.address) {
+					return nil, fmt.Errorf("site %s needs a shared origin or dedicated %s hostname", entry.SiteID, item.role)
+				}
+			}
+			hostClaims[route.host] = append(hostClaims[route.host], claim{entry.SiteID, item.role, route.address})
+			if owner, present := origins[route.address]; present {
+				if owner == entry.SiteID {
+					continue
+				}
 				return nil, fmt.Errorf("site %s repeats the %s route", entry.SiteID, item.role)
 			}
-			// Cookies are scoped to a hostname across all ports. Desk and
-			// preview hosts must be isolated from other roles and installations.
-			if role, present := hostRoles[route.host]; present && (role != "public" || item.role != "public") {
-				return nil, fmt.Errorf("site %s needs a dedicated %s hostname", entry.SiteID, item.role)
-			}
-			hostRoles[route.host] = item.role
-			origins[route.address] = true
+			origins[route.address] = entry.SiteID
 			// A reservation claims its names immediately. Until provisioned,
 			// it owns no listener and must never receive requests.
 			if pending {

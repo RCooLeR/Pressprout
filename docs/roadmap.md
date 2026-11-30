@@ -60,7 +60,7 @@ The order inside a stage matters where a later slice needs the evidence of an ea
 2. Template selection across parent and child, one compiled set per entry layout, the helper set and diagnostics of the lookup chain.
 3. The block document format with server-side validation, rich text inside blocks and a renderer registry with a fallback for unknown blocks.
 4. A minimal admin: sign-in for one seeded operator, a schema builder for the resource type and an editor with a repeater and a flexible section.
-5. Preview on a separate origin with a scoped credential.
+5. Preview with a scoped credential on a shared or dedicated origin.
 6. The two trials: the same brief in Scriggo, and the Gutenberg import fixture. Record both outcomes as decisions.
 
 ### Stage 3: first usable site
