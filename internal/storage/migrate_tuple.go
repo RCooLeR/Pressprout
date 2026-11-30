@@ -415,6 +415,8 @@ func (d mysqlMigrationDriver) Run(reader io.Reader) error {
 		return d.dropEmptyManagedTable("site_user_devices", "retained sign-in devices require a verified pre-update backup")
 	case "-- require_empty_security_events":
 		return d.dropEmptyManagedTable("security_events", "retained security events require a verified pre-update backup")
+	case "-- require_empty_block_patterns":
+		return d.dropEmptyManagedTable("block_patterns", "retained block patterns require a verified pre-update backup")
 	case "-- require_no_temporary_ip_rules":
 		return d.guardedDDL("security_ip_rules WRITE", "security_ip_rules WHERE expires_at IS NOT NULL",
 			strings.TrimSpace(strings.TrimPrefix(script, marker)), "temporary IP blocks would become permanent: remove them or let them expire first")
