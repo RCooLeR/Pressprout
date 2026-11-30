@@ -1,22 +1,29 @@
-import {useLayoutEffect, useRef, useState} from "react";
-import type {KeyboardEvent, ReactNode} from "react";
+import {useEffect, useLayoutEffect, useRef, useState} from "react";
+import type {DragEvent, KeyboardEvent, ReactNode} from "react";
 import {createPortal} from "react-dom";
 import {useDeskLanguage, useMessages} from "../../../desk-language";
 import {BlockIcon} from "./block-icons";
 import type {IconName} from "./block-icons";
 import {BlockInserter} from "./block-inserter";
+import type {SavedPatternsControl} from "./block-inserter";
 import {blockEditorMessages} from "./block-editor-messages";
 import type {BlockEditorMessage} from "./block-editor-messages";
+import {matchesSearch} from "./block-model";
 import type {BlockKind, BlockPattern, DocumentOutline, InserterItem, InsertableBlock, TransformTarget} from "./block-model";
 import {BlockToolbar} from "./block-toolbar";
+import type {HistoryAction} from "./document-history";
 import {DocumentOverview} from "./document-overview";
+import {blockDragType, dropIndex, droppedAt} from "./drag-order";
 import {RovingToolbar, focusToolbar} from "./ui/roving-toolbar";
 
 // The block canvas: blocks as they read, one selected at a time with its toolbar above it and
 // its settings in the inspector (the edit screen's sidebar, or under the canvas without one).
 // Keyboard: Escape (outside a text editor) or Shift+Tab selects the block itself; then arrow
 // keys move between blocks, Enter edits, Delete removes. Anywhere in a block: Alt+F10 opens the
-// toolbar, Alt+Shift+Up/Down moves it, Ctrl+Shift+D duplicates, Shift+Alt+Z removes.
+// toolbar, Alt+Shift+Up/Down moves it, Ctrl+Shift+D duplicates, Shift+Alt+Z removes. Outside a
+// text field, Ctrl+Z undoes the last structural edit and Ctrl+Shift+Z (or Ctrl+Y) redoes it.
+// Blocks also move by dragging the toolbar's handle or a list view row; "/" in an empty paragraph
+// opens a block menu that replaces the paragraph.
 
 export interface CanvasBlock {
   id: string;
@@ -33,6 +40,8 @@ export interface CanvasBlock {
   canDuplicate: boolean;
   writing: boolean;
   excerpt: string;
+  /** The words after "/" while the block is a paragraph holding only "/words": the block menu's search. */
+  slash?: string;
 }
 
 export interface CanvasInserter {
@@ -41,6 +50,18 @@ export interface CanvasInserter {
   /** Inserts at the position and returns the first new block's ID. */
   insert: (key: InsertableBlock, at: number) => string | undefined;
   insertPattern: (pattern: BlockPattern, at: number) => string | undefined;
+  /** Replaces the block (the "/" menu's paragraph) with a new block and returns its ID. */
+  replace: (key: InsertableBlock, id: string) => string | undefined;
+  /** The account's saved patterns, when the editor can reach them. */
+  saved?: SavedPatternsControl;
+}
+
+/** Document undo and redo. Each returns the action it undid or redid. */
+export interface CanvasHistory {
+  canUndo: boolean;
+  canRedo: boolean;
+  undo: () => HistoryAction | undefined;
+  redo: () => HistoryAction | undefined;
 }
 
 const descriptions: Record<BlockKind, BlockEditorMessage> = {
@@ -57,8 +78,14 @@ const descriptions: Record<BlockKind, BlockEditorMessage> = {
   "extension": "A block from a module or an import. The desk keeps its data as it is.",
 };
 
+export const historyLabels: Record<HistoryAction, BlockEditorMessage> = {
+  move: "Move block", insert: "Add block", transform: "Change block type", duplicate: "Duplicate block", remove: "Remove block", pattern: "Add pattern",
+};
+
 type FocusTarget = "wrapper" | "content" | "up" | "down";
 type InserterAnchor = {at: number; anchor: string; position: string};
+
+const slashLimit = 8;
 
 function focusContent(wrapper: HTMLElement, attempts = 12) {
   const target = wrapper.querySelector<HTMLElement>(
@@ -69,13 +96,20 @@ function focusContent(wrapper: HTMLElement, attempts = 12) {
   if (attempts === 12) wrapper.focus();
 }
 
-export function BlockCanvas({blocks, disabled, selected, onSelect, onMove, onRemove, onDuplicate, onTransform, inserter, outline,
-  inspectorHost, inspectorLabel, tools, onSettings}: {
+/** True for a control that keeps its own undo: a text field or a text editor. */
+function editsText(target: EventTarget | null) {
+  return target instanceof Element && !!target.closest('input, textarea, select, [contenteditable="true"]');
+}
+
+export function BlockCanvas({blocks, disabled, selected, onSelect, onMove, onMoveTo, onRemove, onDuplicate, onTransform, inserter, outline,
+  inspectorHost, inspectorLabel, tools, onSettings, history, onCreatePattern}: {
   blocks: readonly CanvasBlock[];
   disabled: boolean;
   selected: string;
   onSelect: (id: string) => void;
   onMove: (id: string, delta: -1 | 1) => void;
+  /** Moves a block to a new index (dragging). */
+  onMoveTo: (id: string, to: number) => void;
   onRemove: (id: string) => void;
   /** Returns the copy's ID. */
   onDuplicate: (id: string) => string | undefined;
@@ -90,11 +124,18 @@ export function BlockCanvas({blocks, disabled, selected, onSelect, onMove, onRem
   tools?: ReactNode;
   /** Asks the edit screen to show the block settings. */
   onSettings?: () => void;
+  history?: CanvasHistory;
+  /** Opens "Create pattern" with this block chosen; undefined when patterns cannot be saved. */
+  onCreatePattern?: (id: string) => void;
 }) {
   const t = useMessages(blockEditorMessages);
   const {locale: deskLocale} = useDeskLanguage();
   const [overview, setOverview] = useState(false);
   const [adding, setAdding] = useState<InserterAnchor>();
+  const [announcement, setAnnouncement] = useState("");
+  const [drag, setDrag] = useState<{id: string; gap?: number}>();
+  const [slashActive, setSlashActive] = useState(0);
+  const [slashDismissed, setSlashDismissed] = useState("");
   const canvas = useRef<HTMLDivElement>(null);
   const pending = useRef<{id: string; target: FocusTarget}>(undefined);
   const returnFocus = useRef<HTMLElement | null>(null);
@@ -159,8 +200,97 @@ export function BlockCanvas({blocks, disabled, selected, onSelect, onMove, onRem
     if (id) select(id, "content");
   };
   const panel = (anchor: string) => inserter && adding?.anchor === anchor && <BlockInserter items={inserter.items} patterns={inserter.patterns}
-    position={adding.position} onClose={() => closeInserter()}
-    onInsert={key => inserted(inserter.insert(key, adding.at))} onPattern={pattern => inserted(inserter.insertPattern(pattern, adding.at))}/>;
+    saved={inserter.saved} position={adding.position} onClose={() => closeInserter()}
+    onInsert={key => inserted(inserter.insert(key, adding.at))} onPattern={pattern => inserted(inserter.insertPattern(pattern, adding.at))}
+    onSavedPattern={pattern => {
+      const at = adding.at;
+      void inserter.saved?.insert(pattern, at).then(id => { if (id) inserted(id); });
+    }}/>;
+
+  // --- Undo and redo ---
+  const undoRedo = (redo: boolean) => {
+    if (!history || disabled) return;
+    const action = redo ? history.redo() : history.undo();
+    if (action) setAnnouncement(t(redo ? "Redone: {action}" : "Undone: {action}", {action: t(historyLabels[action])}));
+  };
+  const historyKey = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (!history || event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || editsText(event.target)) return;
+    const key = event.key.toLowerCase();
+    if (!(event.ctrlKey || event.metaKey) || (key !== "z" && key !== "y")) return;
+    event.preventDefault();
+    undoRedo(key === "y" || event.shiftKey);
+  };
+
+  // --- Dragging ---
+  const startDrag = (id: string, event: DragEvent<HTMLElement>) => {
+    if (disabled) { event.preventDefault(); return; }
+    event.dataTransfer.effectAllowed = "move";
+    event.dataTransfer.setData(blockDragType, id);
+    const element = wrapper(id);
+    if (element) event.dataTransfer.setDragImage(element, 24, 16);
+    setDrag({id});
+  };
+  const finishDrag = (gap: number | undefined) => {
+    const current = drag;
+    setDrag(undefined);
+    if (!current || gap === undefined || disabled) return;
+    const from = index(current.id), to = from < 0 ? undefined : droppedAt(from, gap);
+    if (to === undefined) return;
+    pending.current = {id: current.id, target: "wrapper"};
+    onSelect(current.id);
+    onMoveTo(current.id, to);
+    setAnnouncement(t("Block moved to position {position}.", {position: to + 1}));
+  };
+  const dragOver = (event: DragEvent<HTMLDivElement>) => {
+    if (!drag || !event.dataTransfer.types.includes(blockDragType)) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
+    const gap = dropIndex(Array.from(canvas.current?.querySelectorAll(":scope > .ps-block") ?? []), event.clientY);
+    if (gap !== drag.gap) setDrag({...drag, gap});
+  };
+
+  // --- The "/" menu ---
+  const current = blocks.find(block => block.id === selected);
+  const slashQuery = !disabled && inserter && current?.slash !== undefined && slashDismissed !== `${current.id}:${current.slash}` ? current.slash : undefined;
+  const slashItems = slashQuery === undefined || !inserter ? [] : inserter.items
+    .filter(item => !slashQuery || matchesSearch(slashQuery, [t(item.label), item.label, ...item.keywords])).slice(0, slashLimit);
+  const slashActiveIndex = Math.min(slashActive, Math.max(0, slashItems.length - 1));
+  const slashID = `ps-slash-${current?.id ?? ""}`;
+  useEffect(() => { setSlashActive(0); }, [slashQuery]);
+  // The text editor keeps the focus while the menu is open: point its listbox and active option out.
+  useEffect(() => {
+    if (slashQuery === undefined || !current) return;
+    const editor = wrapper(current.id)?.querySelector<HTMLElement>('[contenteditable="true"]');
+    if (!editor) return;
+    editor.setAttribute("aria-expanded", "true");
+    editor.setAttribute("aria-controls", slashID);
+    editor.setAttribute("aria-autocomplete", "list");
+    if (slashItems.length) editor.setAttribute("aria-activedescendant", `${slashID}-${slashActiveIndex}`);
+    else editor.removeAttribute("aria-activedescendant");
+    return () => {
+      for (const name of ["aria-expanded", "aria-controls", "aria-autocomplete", "aria-activedescendant"]) editor.removeAttribute(name);
+    };
+  });
+  const pickSlash = (key: InsertableBlock) => {
+    if (!current || !inserter) return;
+    const id = inserter.replace(key, current.id);
+    if (id) select(id, "content");
+  };
+  const slashKey = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (slashQuery === undefined || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+    const handled = () => { event.preventDefault(); event.stopPropagation(); };
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      handled();
+      if (slashItems.length) setSlashActive((slashActiveIndex + (event.key === "ArrowDown" ? 1 : slashItems.length - 1)) % slashItems.length);
+    } else if ((event.key === "Enter" || event.key === "Tab") && slashItems.length && !event.shiftKey) {
+      handled();
+      pickSlash(slashItems[slashActiveIndex].key);
+    } else if (event.key === "Escape" && current) {
+      handled();
+      setSlashDismissed(`${current.id}:${current.slash}`);
+    }
+  };
+
   const keyDown = (event: KeyboardEvent<HTMLDivElement>, at: number) => {
     if (event.defaultPrevented || event.nativeEvent.isComposing) return;
     const block = blocks[at], self = event.target === event.currentTarget, key = event.key, modifier = event.ctrlKey || event.metaKey;
@@ -194,7 +324,6 @@ export function BlockCanvas({blocks, disabled, selected, onSelect, onMove, onRem
       remove(block.id);
     }
   };
-  const current = blocks.find(block => block.id === selected);
   const inspector = current ? <>
     <div className="ps-inspector-card">
       <BlockIcon name={current.icon} size={24}/>
@@ -211,13 +340,25 @@ export function BlockCanvas({blocks, disabled, selected, onSelect, onMove, onRem
   </div>;
   // The inspector renders outside the draft form: keep its forms (searches) from saving the draft.
   const inspectorPanel = <div className="ps-block-inspector" lang={deskLocale} onSubmit={event => event.stopPropagation()}>{inspector}</div>;
-  return <div className={overview ? "ps-block-workspace ps-with-overview" : "ps-block-workspace"} lang={deskLocale}>
+  const dropLine = (gap: number) => drag?.gap === gap && droppedAt(index(drag.id), gap) !== undefined &&
+    <div className="ps-drop-indicator" aria-hidden="true"/>;
+  return <div className={overview ? "ps-block-workspace ps-with-overview" : "ps-block-workspace"} lang={deskLocale} onKeyDown={historyKey}>
     {!disabled && <div className="ps-block-header">
       <RovingToolbar label={t("Document tools")} className="ps-document-tools">
         {inserter && <button type="button" className="ps-tool-button ps-add-block" data-toolbar-item="" aria-expanded={adding?.anchor === "header"}
           onClick={() => adding?.anchor === "header" ? closeInserter() : openInserter(current ? index(current.id) + 1 : blocks.length, "header")}>
           <BlockIcon name="plus"/><span>{t("Add block")}</span>
         </button>}
+        {history && <>
+          <button type="button" className="ps-tool-button ps-icon-tool" data-toolbar-item="" disabled={!history.canUndo}
+            aria-label={t("Undo")} title={t("Undo") + " (Ctrl+Z)"} aria-keyshortcuts="Control+Z Meta+Z" onClick={() => undoRedo(false)}>
+            <BlockIcon name="undo"/>
+          </button>
+          <button type="button" className="ps-tool-button ps-icon-tool" data-toolbar-item="" disabled={!history.canRedo}
+            aria-label={t("Redo")} title={t("Redo") + " (Ctrl+Shift+Z)"} aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y" onClick={() => undoRedo(true)}>
+            <BlockIcon name="redo"/>
+          </button>
+        </>}
         <button type="button" className="ps-tool-button" data-toolbar-item="" aria-pressed={overview} onClick={() => setOverview(!overview)}>
           <BlockIcon name="list-view"/><span>{t("Document overview")}</span>
         </button>
@@ -225,26 +366,52 @@ export function BlockCanvas({blocks, disabled, selected, onSelect, onMove, onRem
       </RovingToolbar>
       {panel("header")}
     </div>}
+    <p className="visually-hidden" role="status">{announcement}</p>
     {overview && <DocumentOverview disabled={disabled} selected={selected} outline={outline} onClose={() => setOverview(false)}
       entries={blocks.map(block => ({id: block.id, icon: block.icon, label: block.label, excerpt: block.excerpt}))}
-      onOpen={id => { select(id, "content"); }} onMove={(id, delta) => { if (!disabled) onMove(id, delta); }}/>}
-    <div ref={canvas} className="ps-block-canvas">
+      onOpen={id => { select(id, "content"); }} onMove={(id, delta) => { if (!disabled) onMove(id, delta); }}
+      onMoveTo={(id, to) => {
+        if (disabled) return;
+        onMoveTo(id, to);
+        setAnnouncement(t("Block moved to position {position}.", {position: to + 1}));
+      }}/>}
+    <div ref={canvas} className={drag ? "ps-block-canvas is-dragging" : "ps-block-canvas"} onDragOver={dragOver}
+      onDragLeave={event => { if (drag && !event.currentTarget.contains(event.relatedTarget as Node | null)) setDrag({id: drag.id}); }}
+      onDrop={event => {
+        if (!drag) return;
+        event.preventDefault();
+        finishDrag(drag.gap);
+      }}>
       {blocks.map((block, at) => {
         const isSelected = block.id === selected;
-        return <div key={block.id} className={["ps-block", `ps-block-${block.kind}`, block.writing ? "ps-writing-block" : "", isSelected ? "is-selected" : ""].filter(Boolean).join(" ")}
+        const slashOpen = isSelected && slashQuery !== undefined;
+        return <div key={block.id} className={["ps-block", `ps-block-${block.kind}`, block.writing ? "ps-writing-block" : "", isSelected ? "is-selected" : "",
+          drag?.id === block.id ? "is-dragged" : ""].filter(Boolean).join(" ")}
           data-block-id={block.id} data-block-type={block.type} role="group" aria-label={t("Block {number}: {type}", {number: at + 1, type: block.label})}
           tabIndex={isSelected ? 0 : -1} onPointerDownCapture={pressed} onFocus={() => { if (!isSelected && !pointer.current) onSelect(block.id); }}
-          onClick={() => { if (!isSelected) onSelect(block.id); }} onKeyDown={event => keyDown(event, at)}>
+          onClick={() => { if (!isSelected) onSelect(block.id); }} onKeyDownCapture={slashOpen ? slashKey : undefined} onKeyDown={event => keyDown(event, at)}>
+          {dropLine(at)}
           {isSelected && !disabled && <BlockToolbar number={at + 1} count={blocks.length} icon={block.icon} label={block.label}
             transforms={block.transforms} tools={block.tools} canDuplicate={block.canDuplicate}
             onTransform={target => { const id = onTransform(block.id, target); if (id) select(id, "content"); }}
             onMove={delta => move(block.id, delta, delta < 0 ? "up" : "down")}
             onInsert={where => openInserter(where === "before" ? at : at + 1, block.id)}
-            onDuplicate={() => duplicate(block.id)} onSettings={() => onSettings?.()} onRemove={() => remove(block.id)}/>}
+            onDuplicate={() => duplicate(block.id)} onSettings={() => onSettings?.()} onRemove={() => remove(block.id)}
+            onCreatePattern={onCreatePattern && (() => onCreatePattern(block.id))}
+            onDragStart={event => startDrag(block.id, event)} onDragEnd={() => setDrag(undefined)}/>}
           {panel(block.id)}
           <div className="ps-block-content">{block.content}</div>
+          {slashOpen && <div className="ps-slash-menu">
+            {slashItems.length ? <ul id={slashID} role="listbox" aria-label={t("Insert a block")}>
+              {slashItems.map((item, position) => <li key={item.key} id={`${slashID}-${position}`} role="option" aria-selected={position === slashActiveIndex}
+                onMouseDown={event => event.preventDefault()} onMouseEnter={() => setSlashActive(position)} onClick={() => pickSlash(item.key)}>
+                <BlockIcon name={item.key}/><span>{t(item.label)}</span>
+              </li>)}
+            </ul> : <p id={slashID} className="ps-muted" role="status">{t("No blocks match “{query}”.", {query: slashQuery ?? ""})}</p>}
+          </div>}
         </div>;
       })}
+      {dropLine(blocks.length)}
       {inserter && !disabled && <div className="ps-block-appender">
         <button type="button" aria-expanded={adding?.anchor === "end"} onClick={() => adding?.anchor === "end" ? closeInserter() : openInserter(blocks.length, "end")}>
           <BlockIcon name="plus"/><span>{t("Add block at the end")}</span>

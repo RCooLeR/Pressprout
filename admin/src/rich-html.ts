@@ -6,17 +6,47 @@ type MarkType = RichMark["type"];
 type Paragraph = RichTextDocument["content"][number];
 type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
 type HeadingTag = `h${HeadingLevel}`;
-type ListItem = {type: "listItem"; attrs: {wrapLabel: boolean}; content: [Paragraph, ...RichHTMLBlock[]]};
-type RichHTMLBlock =
+type ListItem = {type: "listItem"; attrs: {wrapLabel: boolean}; content: [Paragraph, ...FlowBlock[]]};
+type FlowBlock =
   | Paragraph
   | {type: "heading"; attrs: {level: HeadingLevel}; content?: RichTextRun[]}
-  | {type: "blockquote"; content: RichHTMLBlock[]}
+  | {type: "blockquote"; content: FlowBlock[]}
   | {type: "bulletList"; content: ListItem[]}
   | {type: "orderedList"; attrs: {start: number}; content: ListItem[]};
+
+/**
+ * An image between the text blocks of an article body: one library version with the article's own
+ * alt text and caption (a core.image block). Only the classic editor's body accepts it; rich HTML
+ * fields never do. Source form: <figure><img data-version-id="…" alt="…"><figcaption>…</figcaption></figure>,
+ * with role="presentation" (and empty alt text) on a decorative image.
+ */
+export interface RichHTMLImage {
+  type: "image";
+  attrs: {versionID: string; alt: string; caption: string; decorative: boolean};
+}
+type RichHTMLBlock = FlowBlock | RichHTMLImage;
 
 export interface RichHTMLDocument {
   type: "doc";
   content: RichHTMLBlock[];
+}
+
+/** What a source may contain besides the rich HTML field vocabulary. */
+export interface RichHTMLOptions {
+  /** Accept top-level images (the classic editor's body). */
+  images?: boolean;
+}
+
+/** The byte limits of a core.image block's texts. */
+export const richHTMLImageLimits = {alt: 2048, caption: 8192} as const;
+const versionPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** True when the image's attributes fit a core.image block. */
+export function validRichHTMLImage(attrs: RichHTMLImage["attrs"]): boolean {
+  return typeof attrs.versionID === "string" && versionPattern.test(attrs.versionID) && typeof attrs.alt === "string" &&
+    typeof attrs.caption === "string" && typeof attrs.decorative === "boolean" && !attrs.alt.includes("\0") && !attrs.caption.includes("\0") &&
+    !(attrs.decorative && attrs.alt !== "") && encoder.encode(attrs.alt).length <= richHTMLImageLimits.alt &&
+    encoder.encode(attrs.caption).length <= richHTMLImageLimits.caption;
 }
 
 type FlowFrame = {
@@ -66,7 +96,11 @@ function sameMarks(left: RichMark[] = [], right: RichMark[] = []): boolean {
   return left.length === right.length && left.every((mark, index) => sameMark(mark, right[index]));
 }
 
-export function parseRichHTML(source: string): RichHTMLDocument | undefined {
+// The image source form, matched after "<figure>": one image and an optional plain-text caption.
+const figurePattern = /[\t\n\f ]*<img((?:[\t\n\f ]+[a-z][a-z-]*[\t\n\f ]*=[\t\n\f ]*(?:"[^"<]*"|'[^'<]*')){1,3})[\t\n\f ]*\/?>[\t\n\f ]*(?:<figcaption>([^<]*)<\/figcaption>[\t\n\f ]*)?<\/figure>/iy;
+const imageAttributePattern = /[\t\n\f ]+([a-z][a-z-]*)[\t\n\f ]*=[\t\n\f ]*(?:"([^"<]*)"|'([^'<]*)')/gi;
+
+export function parseRichHTML(source: string, options: RichHTMLOptions = {}): RichHTMLDocument | undefined {
   if (source.length > maxSourceBytes || encoder.encode(source).length > maxSourceBytes || source.includes("\0")) return;
   if (source.includes("]") && shortcodeStart.test(source)) return;
 
@@ -193,11 +227,38 @@ export function parseRichHTML(source: string): RichHTMLDocument | undefined {
     const structural = tag === "p" || headingTag(tag) || tag === "blockquote" || tag === "li" || tag === "ul" || tag === "ol";
     const precedingText = text.slice(cursor, nextTag);
     const followsBareBreak = followsBreakTag && htmlSpace.test(precedingText);
-    if (!addSourceText(precedingText, structural)) return;
+    if (!addSourceText(precedingText, structural || tag === "figure")) return;
     cursor = tagPattern.lastIndex;
     followsBreakTag = tag === "br";
 
     const parent = frames[frames.length - 1];
+    if (tag === "figure") {
+      // An image is a block of its own between the article's text blocks: never inside a quote,
+      // a list or formatting.
+      if (!options.images || closing || hasAttrs || selfClosing || stack.length || frames.length !== 1 || parent.kind !== "flow") return;
+      if (parent.implicit) {
+        parent.blocks.push(paragraph());
+        parent.implicit = false;
+      }
+      figurePattern.lastIndex = cursor;
+      const figure = figurePattern.exec(text);
+      if (!figure) return;
+      cursor = figurePattern.lastIndex;
+      followsBreakTag = false;
+      const authored: Record<string, string> = {};
+      for (const [, name, doubleQuoted, singleQuoted] of figure[1].matchAll(imageAttributePattern)) {
+        const key = name.toLowerCase();
+        if (Object.hasOwn(authored, key)) return;
+        authored[key] = readAttribute(doubleQuoted ?? singleQuoted);
+      }
+      const {"data-version-id": versionID, alt, role, ...extra} = authored;
+      if (Object.keys(extra).length || versionID === undefined || alt === undefined || (role !== undefined && role !== "presentation")) return;
+      const attrs = {versionID: versionID.toLowerCase(), alt, caption: figure[2] === undefined ? "" : readText(figure[2]), decorative: role === "presentation"};
+      if (!validRichHTMLImage(attrs)) return;
+      parent.blocks.push({type: "image", attrs});
+      if (++nodes > maxNodes) return;
+      continue;
+    }
     if (!closing && tag !== "br" && frames.length - 1 + stack.length >= maxDepth) return;
     if (structural) {
       if (stack.length || selfClosing) return;
@@ -210,10 +271,11 @@ export function parseRichHTML(source: string): RichHTMLDocument | undefined {
           if (parent.tag === "li") {
             const [first, ...rest] = parent.blocks;
             if (destination.kind !== "list" || first.type !== "paragraph") return;
-            destination.items.push({type: "listItem", attrs: {wrapLabel: parent.wrapLabel ?? false}, content: [first, ...rest]});
+            destination.items.push({type: "listItem", attrs: {wrapLabel: parent.wrapLabel ?? false}, content: [first, ...rest as FlowBlock[]]});
           } else {
             if (destination.kind !== "flow") return;
-            destination.blocks.push({type: "blockquote", content: parent.blocks});
+            // Images only join the document itself, never a quote or a list item.
+            destination.blocks.push({type: "blockquote", content: parent.blocks as FlowBlock[]});
           }
           nodes++;
         } else if (destination.kind === "flow") {
@@ -364,6 +426,11 @@ export function wrapListLabel(explicit: boolean, hasLabelContent: boolean, hasRe
 function formatBlocks(blocks: RichHTMLBlock[]): string {
   return blocks.map(node => {
     switch (node.type) {
+      case "image": {
+        const {versionID, alt, caption, decorative} = node.attrs;
+        return '<figure><img data-version-id="' + escapeHTML(versionID) + '" alt="' + escapeHTML(decorative ? "" : alt) + '"' +
+          (decorative ? ' role="presentation"' : "") + ">" + (caption ? "<figcaption>" + escapeHTML(caption) + "</figcaption>" : "") + "</figure>";
+      }
       case "paragraph":
         return "<p>" + formatRuns(node.content) + "</p>";
       case "heading": {

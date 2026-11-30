@@ -90,6 +90,9 @@ func fieldBlock(tag atom.Atom) bool {
 // Rebuild supported fragments from recognized tokens. Unknown markup,
 // attributes and dynamic shortcodes suppress the whole field, so author-only
 // source, including comments or attributes, cannot leak into visitor text.
+// Images are not field vocabulary: the desk's classic body writes an image as
+// <figure><img data-version-id alt><figcaption></figure>, but an article stores
+// it as a core.image block, so a field holding that form stays suppressed.
 func renderRichHTML(source string) template.HTML {
 	// A stored field document can occupy up to 2 MiB. The public parser can
 	// stream values that are too large for the interactive browser editor.

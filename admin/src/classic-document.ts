@@ -1,6 +1,6 @@
 import type {JSONContent} from "@tiptap/core";
 import {plainHeadingDocument, toEditorDocument, toEditorHeading, toEditorRuns, fromEditorDocument, fromEditorRuns} from "./rich-document";
-import {formatRichHTML, richHTMLLimits, type RichHTMLDocument} from "./rich-html";
+import {formatRichHTML, richHTMLLimits, validRichHTMLImage, type RichHTMLDocument, type RichHTMLImage} from "./rich-html";
 
 type Block = Record<string, unknown>;
 interface Entry {block:Block; nodes:JSONContent[];}
@@ -49,6 +49,11 @@ export function readClassicDocument(blocks:unknown[], listIDs:string[]=[]):Class
     } else if (block.type === "core.list" && block.version === 1 && listIDs.includes(block.id)) {
       const list = readList(attrs,0,listBudget);
       if (list) nodes = [list];
+    } else if (block.type === "core.image" && block.version === 1 && keys(attrs,["version_id","alt","caption","decorative"]) &&
+        (attrs.decorative === undefined || typeof attrs.decorative === "boolean")) {
+      // The attribute order matches the editor node's, so an untouched image keeps its block verbatim.
+      const image:RichHTMLImage["attrs"] = {versionID:String(attrs.version_id),alt:attrs.alt as string,caption:attrs.caption as string,decorative:attrs.decorative === true};
+      if (typeof attrs.version_id === "string" && attrs.version_id === attrs.version_id.toLowerCase() && validRichHTMLImage(image)) nodes = [{type:"image",attrs:image}];
     }
     if (!nodes) return;
     entries.push({block,nodes});
@@ -116,6 +121,14 @@ function writeNode(node:JSONContent, previous:Block|undefined, makeID:()=>string
   if (node.type === "orderedList" || node.type === "bulletList") {
     const attrs = writeList(node,makeID,previous?.attrs);
     if (attrs) return {id,type:"core.list",version:1,attrs};
+  }
+  if (node.type === "image") {
+    const attrs = node.attrs as RichHTMLImage["attrs"] | undefined;
+    // A decorative image has no alt text.
+    const image = attrs && {...attrs, alt:attrs.decorative === true ? "" : attrs.alt};
+    if (!image || !validRichHTMLImage(image)) return;
+    return {id,type:"core.image",version:1,attrs:{version_id:image.versionID.toLowerCase(),alt:image.alt,caption:image.caption,
+      ...(image.decorative ? {decorative:true} : {})}};
   }
 }
 

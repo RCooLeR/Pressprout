@@ -156,12 +156,17 @@ test("classic editor boxes collapse, reorder and hide, and the sidebar, image an
     assert.equal(writes.length, 0, "searching the library inside the draft form saves nothing");
     await button("Insert into article", mediaDialog).click();
     await mediaDialog.waitFor({state:"detached"});
-    // The new image block is selected: the sidebar's Block tab shows its settings, Publish stays on top.
-    await page.getByRole("group", {name:"Image settings", exact:true}).waitFor();
-    assert.equal(await page.getByRole("tab", {name:"Block", exact:true}).getAttribute("aria-selected"), "true");
+    // The image joins the classic editor's text (at the end: the caret was never placed) with its own copy of the texts.
+    const inline = page.getByRole("group", {name:"Image: seed-packet.jpg", exact:true});
+    await inline.getByText("Spring sowing", {exact:true}).waitFor();
+    assert.equal(await page.getByRole("group", {name:"Editor", exact:true}).getByRole("button", {name:"Classic editor", exact:true}).getAttribute("aria-pressed"), "true");
     await box("Publish").waitFor();
-    assert.equal(await page.getByLabel("Alt text", {exact:true}).inputValue(), "Seed packet front");
-    assert.equal(await page.getByRole("textbox", {name:"Caption", exact:true}).inputValue(), "Spring sowing");
+    await button("Edit image details", inline).click();
+    const details = page.getByRole("dialog", {name:"Image details", exact:true});
+    assert.equal(await details.getByLabel("Alt text", {exact:true}).inputValue(), "Seed packet front");
+    assert.equal(await details.getByLabel("Caption", {exact:true}).inputValue(), "Spring sowing");
+    await button("Cancel", details).click();
+    await details.waitFor({state:"detached"});
     assert.ok(textReads.length >= 1 && textReads.every(locale => locale === "en"), textReads.join());
 
     // SEO: the score and the checks follow the draft.

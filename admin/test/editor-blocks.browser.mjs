@@ -204,7 +204,7 @@ test("the block canvas inserts, transforms, moves, duplicates and removes blocks
     await image.waitFor();
     assert.equal(await image.getByLabel("Alt text", {exact:true}).inputValue(), "Seed packet front");
     assert.equal(await image.getByRole("textbox", {name:"Caption", exact:true}).inputValue(), "Spring sowing");
-    assert.equal(await button("Classic editor", modes).isDisabled(), true, "the classic editor cannot show an image block");
+    assert.equal(await button("Classic editor", modes).isDisabled(), false, "the classic editor shows an image block with a chosen version too");
     await button("Replace", tools).click();
     const replace = page.getByRole("dialog", {name:"Replace image", exact:true});
     await button(library[1].name, replace).click();

@@ -1,8 +1,9 @@
 import {useLayoutEffect, useRef, useState} from "react";
 import {api, errorText, writeJSON} from "./api";
 import {BlocksEditor} from "./blocks";
-import {ReferencePicker, referenceID, useReferenceSummaries} from "./reference-picker";
-import type {Article} from "./api";
+import {referenceID, useReferenceSummaries} from "./reference-picker";
+import type {Article, Session} from "./api";
+import {MediaField} from "./media-field";
 import {useDeskLanguage, useMessages} from "./desk-language";
 import {classicReviewMessages, editableBlockCount} from "./classic-review-messages";
 import {WordPressSource} from "./wordpress-source";
@@ -39,8 +40,10 @@ function onlyWordPressSource(body: unknown) {
     doc.blocks.length === 1 && doc.blocks[0]?.type === "wordpress.source") return doc.blocks[0];
 }
 
-export function ClassicReviewPanel({article, body, disabled, apply}: {
+export function ClassicReviewPanel({article, body, disabled, apply, session}: {
   article: Article; body: string; disabled: boolean; apply: (next: string) => void;
+  /** Image versions for the source's images come from the media picker. */
+  session: Session;
 }) {
   const {locale} = useDeskLanguage();
   const t = useMessages(classicReviewMessages);
@@ -123,8 +126,8 @@ export function ClassicReviewPanel({article, body, disabled, apply}: {
             <p>{image.alt_missing ? t("No alt text in source") : image.alt === "" ? t("Empty alt text (decorative)") :
               <>{t("Alt text")} · <span lang={article.locale}>{image.alt}</span></>}</p>
             {image.caption && <p>{t("Caption")} · <span lang={article.locale}>{image.caption}</span></p>}
-            <ReferencePicker kind="image" label={t("Image {index}: {filename}", {index:index + 1, filename:image.filename})} value={value}
-              summary={typeof summary === "object" ? summary : undefined} disabled={disabled} autoOpen={false}
+            <MediaField kind="image" label={t("Image {index}: {filename}", {index:index + 1, filename:image.filename})} value={value} required={false}
+              session={session} summary={typeof summary === "object" ? summary : undefined} disabled={disabled}
               loading={!!value && !summary} loadFailed={summary === "failed"} onChange={id => {
                 const next = referenceID(id ?? "");
                 if (next === value) return;

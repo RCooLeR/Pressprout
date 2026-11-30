@@ -15,14 +15,22 @@ import {BlockIcon} from "./features/editor/blocks/block-icons";
 import {blockEditorMessages} from "./features/editor/blocks/block-editor-messages";
 import type {BlockEditorMessage} from "./features/editor/blocks/block-editor-messages";
 import {blockPatterns, blockText, documentOutline, duplicateBlock, excerpt, inserterItems, kindLabels, listItemCount, listLabel, newBlock,
-  patternBlocks, targetLabels, transformBlock, transformTargets} from "./features/editor/blocks/block-model";
+  patternBlocks, slashQuery, targetLabels, transformBlock, transformTargets} from "./features/editor/blocks/block-model";
 import type {BlockKind, InsertableBlock, NewBlocks} from "./features/editor/blocks/block-model";
+import {useDocumentHistory} from "./features/editor/blocks/document-history";
+import type {BodySnapshot, HistoryAction} from "./features/editor/blocks/document-history";
+import {savedPatternBlocks, useSavedPatterns} from "./features/editor/blocks/saved-patterns";
+import {CreatePatternDialog} from "./features/editor/blocks/create-pattern";
+import type {PatternCandidate} from "./features/editor/blocks/create-pattern";
 import {preferencesAccount, rememberEditor, rememberedEditor, useEditorPreferences} from "./features/editor/editor-preferences";
 import type {EditorMode} from "./features/editor/blocks/editor-mode";
 import {MenuButton} from "./features/editor/blocks/ui/menu-button";
 import {ReferencePicker, referenceID, useReferenceSummaries} from "./reference-picker";
 import {RichTextEditor} from "./rich-editor";
 import {ClassicBody} from "./classic-body";
+import {ClassicImageViews} from "./classic-image-views";
+import type {ImageAttrs} from "./classic-image-views";
+import {ClassicImages} from "./classic-images";
 import {readClassicDocument} from "./classic-document";
 import {headingLevel, plainHeadingDocument, toEditorRuns} from "./rich-document";
 import {SectionControl} from "./sections";
@@ -346,7 +354,9 @@ export function readBlockDocument(value: string) {
 /** What the block canvas reports to the edit screen: whether it shows, and the selected block. */
 export interface BlockCanvasState {active: boolean; selected: string}
 
-type Picking = {kind: "insert"; at: number} | {kind: "replace"; id: string};
+// The media picker inserts image blocks (block editor), replaces an image block, inserts images at the
+// classic editor's caret, or replaces a classic image.
+type Picking = {kind: "insert"; at: number} | {kind: "replace"; id: string} | {kind: "classic"} | {kind: "classic-replace"; key: number};
 
 const kindIcon = (kind: BlockKind, list?: ListAttributes) => kind === "list" ? list?.ordered ? "numbered-list" : "bulleted-list" : kind;
 
@@ -372,6 +382,7 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
   const b = useMessages(blockEditorMessages);
   const e = useMessages(editorMessages);
   const [picking, setPicking] = useState<Picking>();
+  const [imageViews] = useState(() => new ClassicImageViews());
   const excerptID = useId();
   const pinHelp = useId();
   const modeHint = useId();
@@ -383,6 +394,14 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
   const [choice, setChoice] = useState<EditorMode | undefined>();
   const [sourcePending,setSourcePending] = useState(false);
   const [selected, setSelected] = useState("");
+  // The block "Create pattern" started from, while its dialog is open.
+  const [creatingPattern, setCreatingPattern] = useState("");
+  const [patternNotice, setPatternNotice] = useState("");
+  const history = useDocumentHistory();
+  const savedPatterns = useSavedPatterns(!!session?.can_edit && !disabled, (document, at) => {
+    const created = savedPatternBlocks(document, newID);
+    return created && fitsListBudget(created) ? placed(created, at, 0, "", "pattern") : undefined;
+  });
   const root = useRef<HTMLDivElement>(null);
   const insertMenu = useRef<HTMLDetailsElement>(null);
   useEffect(()=>{
@@ -400,6 +419,8 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
   },[]);
   // A new draft remembers its choice once it is saved and has an ID.
   useEffect(() => { if (choice && rememberKey && session) rememberEditor(rememberKey, choice); }, [rememberKey]);
+  // Another article starts with an empty history.
+  useEffect(() => { history.clear(); }, [rememberKey, history.clear]);
   const forceStructured = preferStructured && disabled;
   const [writingPlaceholder] = useState(() => ({id:newID(), type:"core.rich-text", version:1,
     attrs:{document:{type:"doc", content:[{type:"paragraph"}]}}}));
@@ -449,10 +470,14 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
     return editableResourceSummary(block, savedOpaque) ? [str(object(block?.attrs)?.content_id)] : [];
   });
   const resources = useReferenceSummaries("article", referenceScope, resourceIDs);
-  const update = (newBlocks: unknown[], listIDs?: string[], fieldRowIDs?: string[]) => {
+  const snapshot = (): BodySnapshot => ({blocks: (storedBlocks ?? []).map(entry => object(entry) ?? {}), lists: nativeLists, rows: nativeFieldRows});
+  // A structural edit (an action) is recorded for document undo; text edits keep their editor's own undo.
+  const update = (newBlocks: unknown[], listIDs?: string[], fieldRowIDs?: string[], action?: HistoryAction) => {
     const next = {...doc, blocks: newBlocks.filter(entry => entry !== writingPlaceholder)};
     if (listIDs) Object.assign(next,{list_blocks:listIDs.length ? listIDs : undefined});
     if (fieldRowIDs) Object.assign(next,{field_row_blocks:fieldRowIDs.length ? fieldRowIDs : undefined});
+    if (action) history.record(action, snapshot(), {blocks: next.blocks.map(entry => object(entry) ?? {}), lists: listIDs ?? nativeLists,
+      rows: fieldRowIDs ?? nativeFieldRows});
     const serialized = writeJSON(next,true);
     change(serialized);
     return serialized;
@@ -477,7 +502,7 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
     if (!picks.length || !blocks) return;
     const created = picks.map(pick => ({id: newID(), type: "core.image", version: 1, attrs: {version_id: pick.version.version_id,
       alt: clip(pick.texts?.alt ?? "", imageTextLimits.alt), caption: clip(pick.texts?.caption ?? "", imageTextLimits.caption)}}));
-    update([...blocks.slice(0, at), ...created, ...blocks.slice(at)]);
+    update([...blocks.slice(0, at), ...created, ...blocks.slice(at)], undefined, undefined, "insert");
     focusBlock(created[created.length - 1].id);
   };
   // A replacement keeps the block's own texts; empty ones take the library's.
@@ -490,12 +515,29 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
       alt: attrs.decorative === true ? "" : str(attrs.alt) || clip(pick.texts?.alt ?? "", imageTextLimits.alt),
       caption: str(attrs.caption) || clip(pick.texts?.caption ?? "", imageTextLimits.caption)}}));
   };
-  const addMedia = (at?: number) => session ? setPicking({kind: "insert", at: at ?? blocks?.length ?? 0}) : add("core.image");
+  const addMedia = (at?: number) => !session ? add("core.image")
+    : setPicking(classicMode && at === undefined ? {kind: "classic"} : {kind: "insert", at: at ?? blocks?.length ?? 0});
+  const pickedImage = (pick: MediaPick): ImageAttrs => ({versionID: pick.version.version_id, alt: clip(pick.texts?.alt ?? "", imageTextLimits.alt),
+    caption: clip(pick.texts?.caption ?? "", imageTextLimits.caption), decorative: false});
+  // Images go in at the classic editor's caret; with its code view open, after the last block.
+  const insertClassicImages = (picks: MediaPick[]) => {
+    if (picks.length && !imageViews.commands?.insert(picks.map(pickedImage))) insertImages(picks);
+  };
+  // A replacement keeps the image's own texts; empty ones take the library's.
+  const replaceClassicImage = (key: number, pick: MediaPick | undefined) => {
+    const current = imageViews.view(key)?.attrs;
+    if (!pick || !current) return;
+    const library = pickedImage(pick);
+    imageViews.commands?.update(key, {versionID: library.versionID, alt: current.decorative ? "" : current.alt || library.alt,
+      caption: current.caption || library.caption});
+  };
   const chooseMode = (mode: EditorMode) => {
     setChoice(mode);
     if (session) rememberEditor(rememberKey, mode);
   };
   const pickerFor = picking && blocks ? picking.kind === "replace" ? object(blocks.find(entry => str(object(entry)?.id) === picking.id)) : undefined : undefined;
+  const replacing = picking?.kind === "replace" ? str(object(pickerFor?.attrs)?.version_id)
+    : picking?.kind === "classic-replace" ? imageViews.view(picking.key)?.attrs.versionID ?? "" : "";
 
   // --- Block canvas ---
   const blockIndex = (id: string) => blocks?.findIndex(entry => str(object(entry)?.id) === id) ?? -1;
@@ -521,24 +563,30 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
     if (kind === "rich-text" || kind === "quote") return hasOnlyKeys(attrs, ["document", "blockquote"]);
     return kind === "list";
   };
-  const placed = (created: NewBlocks, at: number, replacing = 0, removedList = "") => {
+  const placed = (created: NewBlocks, at: number, replacing = 0, removedList = "", action: HistoryAction = "insert") => {
     if (!blocks) return;
     const listIDs = created.lists.length || removedList ? [...nativeLists.filter(id => id.toLowerCase() !== removedList.toLowerCase()), ...created.lists] : undefined;
     const rowIDs = created.fieldRows.length ? [...nativeFieldRows, ...created.fieldRows] : undefined;
-    update([...blocks.slice(0, at), ...created.blocks, ...blocks.slice(at + replacing)], listIDs ? [...new Set(listIDs)] : undefined, rowIDs);
+    update([...blocks.slice(0, at), ...created.blocks, ...blocks.slice(at + replacing)], listIDs ? [...new Set(listIDs)] : undefined, rowIDs, action);
     return str(created.blocks[0]?.id) || undefined;
   };
   const newItems = (created: NewBlocks) => created.blocks.reduce((count, block) => count + (created.lists.includes(str(block.id))
     ? listItemCount(block.attrs as ListAttributes) : 0), 0);
   const fitsListBudget = (created: NewBlocks, freed = 0) => listItemsUsed - freed + newItems(created) <= listItemLimit;
-  const insertBlock = (key: InsertableBlock, at: number) => {
-    if (key === "image" && session) { setPicking({kind: "insert", at}); return; }
+  // Inserts a new block at the position, or in place of `replacing` blocks there (the "/" menu's paragraph).
+  const insertBlock = (key: InsertableBlock, at: number, replacing = 0) => {
+    if (key === "image" && session && !replacing) { setPicking({kind: "insert", at}); return; }
     const row = key === "field-row" ? flexibleRows?.[0] : undefined;
     if (key === "field-row" && !row) return;
     const created = newBlock(key, newID, row && rowAttrs(row));
     if (!fitsListBudget(created)) return;
-    if (key === "image") setNewImage(str(created.blocks[0].id));
-    return placed(created, at);
+    const id = placed(created, at, replacing);
+    // From the "/" menu an image starts empty, then the picker opens to fill it.
+    if (key === "image" && id) {
+      if (session) setPicking({kind: "replace", id});
+      else setNewImage(id);
+    }
+    return id;
   };
   const removeBlock = (id: string) => {
     const index = blockIndex(id);
@@ -546,7 +594,7 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
     const listIDs = nativeLists.filter(entry => entry.toLowerCase() !== id.toLowerCase());
     const rowIDs = nativeFieldRows.filter(entry => entry.toLowerCase() !== id.toLowerCase());
     update(blocks.filter((_, offset) => index !== offset), listIDs.length !== nativeLists.length ? listIDs : undefined,
-      rowIDs.length !== nativeFieldRows.length ? rowIDs : undefined);
+      rowIDs.length !== nativeFieldRows.length ? rowIDs : undefined, "remove");
   };
   const outline = documentOutline((blocks ?? []).map(entry => {
     const block = object(entry) ?? {};
@@ -710,11 +758,28 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
       .map(target => ({target, label: b(targetLabels[target])})) : [];
     return {id: blockID, type, kind, icon: kindIcon(kind, list), label, content, settings, tools: disabled ? undefined : tools, transforms,
       canDuplicate: !disabled && !savedOpaque.has(str(block.id)) && kind !== "field-row" && kind !== "source" && kind !== "extension",
-      writing: kind === "rich-text" || kind === "quote" || visualParagraph, excerpt: excerpt(blockText(block, kind, list))};
+      writing: kind === "rich-text" || kind === "quote" || visualParagraph, excerpt: excerpt(blockText(block, kind, list)),
+      slash: disabled || savedOpaque.has(str(block.id)) ? undefined : slashQuery(block, kind)};
   });
   const available = (key: InsertableBlock) => key === "bulleted-list" || key === "numbered-list" ? canAddListItem
     : key === "resource" ? !sectionOnly : key === "section" ? !!allowSections && !!locale.trim()
     : key === "field-row" ? !sectionOnly && !!flexibleRows?.length : true;
+  // Undo and redo put the restored document in place without recording a new step.
+  const applyHistory = (result: ReturnType<typeof history.undo>) => {
+    if (!result) return;
+    update([...result.document.blocks], [...result.document.lists], [...result.document.rows]);
+    return result.action;
+  };
+  // Blocks a pattern can hold, for "Create pattern".
+  const patternCandidates = (): PatternCandidate[] => (blocks ?? []).flatMap((entry, index) => {
+    const block = object(entry);
+    if (!block || entry === writingPlaceholder || savedOpaque.has(str(block.id))) return [];
+    const kind = kindOf(block), id = str(block.id), list = lists.get(id);
+    const savable = kind === "paragraph" || kind === "heading" || kind === "rich-text" || kind === "quote" || kind === "list" ||
+      (kind === "image" && !imageProblem(block)) || (kind === "section" && !!readSectionPin(object(block.attrs)));
+    return savable ? [{id, number: index + 1, icon: kindIcon(kind, list), label: kind === "list" ? b(listLabel(list)) : b(kindLabels[kind]),
+      excerpt: excerpt(blockText(block, kind, list)), block}] : [];
+  });
   const insertionPoint = () => {
     const index = blockIndex(selectedID);
     return index < 0 ? blocks?.length ?? 0 : index + 1;
@@ -724,12 +789,20 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
     {/* The editor sits inside the draft form, and a form inside a form breaks the picker's search: render it in
         the body, and keep its submit from bubbling (through React) into the draft's onSubmit. */}
     {picking && session && createPortal(<div className="ps-media-picker-host" lang={deskLocale} onSubmit={event => event.stopPropagation()}>
-      {picking.kind === "insert"
+      {picking.kind === "insert" || picking.kind === "classic"
         ? <MediaPicker session={session} title={t("Add media")} confirmLabel={e("Insert into article")} kind="image" multiple
-          locale={locale || undefined} onSelect={picks => { setPicking(undefined); insertImages(picks, picking.at); }} onClose={() => setPicking(undefined)}/>
+          locale={locale || undefined} onClose={() => setPicking(undefined)} onSelect={picks => {
+            setPicking(undefined);
+            if (picking.kind === "classic") insertClassicImages(picks);
+            else insertImages(picks, picking.at);
+          }}/>
         : <MediaPicker session={session} title={b("Replace image")} confirmLabel={b("Use this image")} kind="image"
-          locale={locale || undefined} initialSelection={referenceID(str(object(pickerFor?.attrs)?.version_id)) ? [str(object(pickerFor?.attrs)?.version_id)] : undefined}
-          onSelect={picks => { setPicking(undefined); replaceImage(picking.id, picks[0]); }} onClose={() => setPicking(undefined)}/>}
+          locale={locale || undefined} initialSelection={referenceID(replacing) ? [replacing] : undefined} onClose={() => setPicking(undefined)}
+          onSelect={picks => {
+            setPicking(undefined);
+            if (picking.kind === "classic-replace") replaceClassicImage(picking.key, picks[0]);
+            else replaceImage(picking.id, picks[0]);
+          }}/>}
     </div>, document.body)}
     <div className="ps-body-controls">
       <h3 className="visually-hidden">{t("Article body")}</h3>
@@ -758,7 +831,7 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
           <button type="button" aria-pressed={classicMode} disabled={!canvasModel || sourcePending} aria-describedby={!canvasModel ? modeHint : undefined}
             onClick={() => chooseMode("classic")}>{b("Classic editor")}</button>
           <button type="button" aria-pressed={!classicMode} disabled={sourcePending} onClick={() => chooseMode("block")}>{b("Block editor")}</button>
-          {!canvasModel && <span id={modeHint} className="visually-hidden">{b("The classic editor cannot show some blocks of this article, such as images, reusable sections or extension blocks.")}</span>}
+          {!canvasModel && <span id={modeHint} className="visually-hidden">{b("The classic editor cannot show some blocks of this article, such as reusable sections, resource summaries or extension blocks.")}</span>}
         </div>}
         {blocks && <button type="button" className="ps-quiet" disabled={sourcePending} onClick={()=>setShowJSON(!showJSON)}>{t(showJSON ? "Visual editor" : "Edit JSON")}</button>}
       </div>
@@ -768,19 +841,27 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
       <textarea lang={locale || undefined} aria-label={t("Article body JSON")} className="ps-code" value={value} disabled={disabled} onChange={event => change(event.target.value)} />
       {problem && <p className="ps-muted">{t("Fix the JSON to return to the visual editor.")}</p>}
     </> : <>
-      {classicMode && canvasModel ? <ClassicBody model={canvasModel} blocked={!classicModel} value={value} locale={locale} disabled={disabled} makeID={newID}
-        change={(blocks,listIDs)=>update(blocks,listIDs)} onSourceDirty={dirty=>{setSourcePending(dirty);onSourceDirty?.(dirty);}}/>
+      {classicMode && canvasModel ? <>
+        <ClassicBody model={canvasModel} blocked={!classicModel} value={value} locale={locale} disabled={disabled} makeID={newID} imageViews={imageViews}
+          change={(blocks,listIDs)=>update(blocks,listIDs)} onSourceDirty={dirty=>{setSourcePending(dirty);onSourceDirty?.(dirty);}}/>
+        <ClassicImages views={imageViews} session={session} locale={locale} disabled={disabled} summary={versionID => images.lookup(referenceID(versionID))}
+          onReplace={session ? key => setPicking({kind: "classic-replace", key}) : undefined}/>
+      </>
         : <BlockCanvas blocks={canvasBlocks} disabled={disabled} selected={selectedID} onSelect={setSelected} outline={outline}
           inspectorHost={inspectorHost} onSettings={onShowSettings}
           onMove={(id, delta) => {
             const from = blockIndex(id);
-            if (from >= 0 && from + delta >= 0 && from + delta < blocks.length) update(move(blocks, from, from + delta));
+            if (from >= 0 && from + delta >= 0 && from + delta < blocks.length) update(move(blocks, from, from + delta), undefined, undefined, "move");
+          }}
+          onMoveTo={(id, to) => {
+            const from = blockIndex(id);
+            if (from >= 0 && to >= 0 && to < blocks.length && to !== from) update(move(blocks, from, to), undefined, undefined, "move");
           }}
           onRemove={removeBlock}
           onDuplicate={id => {
             const index = blockIndex(id), block = object(blocks[index]);
             const copy = block && duplicateBlock(block, kindOf(block), newID);
-            return copy && fitsListBudget(copy) ? placed(copy, index + 1) : undefined;
+            return copy && fitsListBudget(copy) ? placed(copy, index + 1, 0, "", "duplicate") : undefined;
           }}
           onTransform={(id, target) => {
             const index = blockIndex(id), block = object(blocks[index]);
@@ -788,17 +869,32 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
             const kind = kindOf(block), list = lists.get(str(block.id));
             const result = transformBlock(block, kind, target, newID, list);
             if (!result || !fitsListBudget(result, list ? listItemIDs(list).length : 0)) return;
-            return placed(result, index, 1, kind === "list" ? str(block.id) : "");
+            return placed(result, index, 1, kind === "list" ? str(block.id) : "", "transform");
           }}
           inserter={disabled ? undefined : {items: inserterItems.filter(item => available(item.key)),
             patterns: blockPatterns.filter(pattern => pattern.parts.every(available)),
             insert: insertBlock,
             insertPattern: (pattern, at) => {
               const created = patternBlocks(pattern, newID);
-              return fitsListBudget(created) ? placed(created, at) : undefined;
-            }}}
+              return fitsListBudget(created) ? placed(created, at, 0, "", "pattern") : undefined;
+            },
+            replace: (key, id) => {
+              const at = blockIndex(id);
+              return at < 0 ? undefined : insertBlock(key, at, 1);
+            },
+            saved: savedPatterns}}
+          history={{canUndo: history.canUndo, canRedo: history.canRedo,
+            undo: () => applyHistory(history.undo(snapshot())), redo: () => applyHistory(history.redo(snapshot()))}}
+          onCreatePattern={session?.can_save_block_patterns && !disabled ? id => setCreatingPattern(id) : undefined}
           tools={<button type="button" className="ps-tool-button" data-toolbar-item="" disabled={sourcePending} onClick={() => addMedia(insertionPoint())}>
             <BlockIcon name="image"/><span>{t("Add media")}</span></button>}/>}
+      {creatingPattern && <CreatePatternDialog candidates={patternCandidates()} lists={nativeLists} initial={creatingPattern}
+        onClose={() => setCreatingPattern("")} onCreated={pattern => {
+          savedPatterns?.created(pattern);
+          setCreatingPattern("");
+          setPatternNotice(b("Pattern “{title}” created.", {title: pattern.title}));
+        }}/>}
+      <p className="visually-hidden" role="status">{patternNotice}</p>
       {flexibleRows && <fieldset className="ps-field">
         <legend>{t("Add flexible row block")}</legend>
         {rowChoices.size > 0 ? <>
