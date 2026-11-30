@@ -37,9 +37,15 @@ export interface DownloadVersion {
   uploaded_at: string;
   grants_issued: Count;
   transfers: Count;
+  /** Notes recipients read on the terms page; empty when none. */
+  notes: string;
+  /** The If-Match value for the notes: 0 before the first edit. */
+  notes_revision: Count;
 }
 
 export interface DownloadDetail extends DownloadSummary {
+  /** The package revision: the ETag title and limit changes send back as If-Match. */
+  revision: Count;
   terms_version: Count;
   password_version: Count;
   versions: DownloadVersion[];
@@ -61,8 +67,8 @@ export interface DownloadGrant {
   terms_accepted: Count;
 }
 
-export type DownloadEvent = "grant_issued" | "get" | "head" | "grant_revoked" | "package_revoked";
-export const downloadEvents: readonly DownloadEvent[] = ["get", "head", "grant_issued", "grant_revoked", "package_revoked"];
+export type DownloadEvent = "grant_issued" | "get" | "head" | "grant_revoked" | "package_revoked" | "package_changed" | "version_removed";
+export const downloadEvents: readonly DownloadEvent[] = ["get", "head", "grant_issued", "grant_revoked", "package_revoked", "package_changed", "version_removed"];
 
 export interface DownloadLogEntry {
   occurred_at: string;
@@ -88,6 +94,23 @@ export interface DownloadDaily {package_id: string; from: string; until: string;
 export interface PasswordState {package_id: string; enabled: boolean; version: Count}
 
 export interface Page<T> {items: T[]; next?: string}
+/** can_issue: whether the server holds a grant key, so grants can be issued from the desk. */
+export interface GrantPage extends Page<DownloadGrant> {can_issue?: boolean}
+
+/** The limits a package takes; zero means unlimited and expires_at null means no expiry. */
+export interface LimitsInput {quota: Count; download_limit: Count; account_download_limit: Count; expires_at: string | null}
+/** What a limits change would do to grants already issued. quota_reached is a flag; counts stay exact. */
+export interface LimitsImpact {
+  active_grants: Count; exhausted_grants: Count; shortened_grants: Count; affected_grants: Count;
+  exhausted_accounts: Count; quota_reached: boolean | Count;
+}
+export interface NotesState {version_id: string; notes: string; notes_revision: Count}
+export interface IssueInput {version_id: string; idempotency_key: string; ttl_seconds: number; account_id?: string}
+/** The only response that carries a grant token. It is shown once and never stored. */
+export interface IssuedGrant {
+  grant_id: string; package_id: string; version_id: string; expires_at: string; download_limit: Count;
+  account_id?: string; token: string; download_url: string; terms_url: string;
+}
 export interface LogPage extends Page<DownloadLogEntry> {from: string; until: string}
 
 export interface NewDownload {
@@ -98,6 +121,18 @@ export interface NewDownload {
   download_limit?: Count;
   account_download_limit?: Count;
   expires_at?: string;
+}
+
+/** The code of a problem+json error (urn:pressprout:problem:<code>), or "". */
+export function problemCode(error: unknown) {
+  if (!(error instanceof APIError) || !error.payload || typeof error.payload !== "object") return "";
+  const type = (error.payload as {type?: unknown}).type;
+  return typeof type === "string" && type.startsWith("urn:pressprout:problem:") ? type.slice("urn:pressprout:problem:".length) : "";
+}
+
+/** The current state a 412 carries, so a stale save can show it instead of failing. */
+export function staleState<T>(error: unknown): T | undefined {
+  return error instanceof APIError && error.status === 412 && error.payload && typeof error.payload === "object" ? error.payload as T : undefined;
 }
 
 /** Problems that mean the reader may no longer manage downloads. */
@@ -128,11 +163,24 @@ export const addDownloadVersion = (id: string, versionID: string) =>
 export const revokeDownload = (id: string) =>
   api<null>(one(id) + "/revoke", "POST", undefined, undefined, AbortSignal.timeout(15_000));
 export const listGrants = (id: string, before: string, limit: number, signal?: AbortSignal) =>
-  api<Page<DownloadGrant>>(one(id) + "/grants" + query({before, limit}), "GET", undefined, undefined, signal);
+  api<GrantPage>(one(id) + "/grants" + query({before, limit}), "GET", undefined, undefined, signal);
 export const revokeGrant = (grantID: string) =>
   api<null>(`/downloads/grants/${encodeURIComponent(grantID)}/revoke`, "POST", undefined, undefined, AbortSignal.timeout(15_000));
 export const savePassword = (id: string, version: Count, change: {password: string} | {clear: true}) =>
   api<PasswordState>(one(id) + "/password", "PUT", change, version, AbortSignal.timeout(15_000));
+export const renameDownload = (id: string, revision: Count, label: string) =>
+  api<DownloadDetail>(one(id) + "/label", "PUT", {label}, revision, AbortSignal.timeout(15_000));
+export const previewLimits = (id: string, input: LimitsInput) =>
+  api<LimitsImpact>(one(id) + "/limits/impact", "POST", input, undefined, AbortSignal.timeout(15_000));
+export const saveLimits = (id: string, revision: Count, input: LimitsInput) =>
+  api<{package: DownloadDetail; impact: LimitsImpact}>(one(id) + "/limits", "PUT", input, revision, AbortSignal.timeout(15_000));
+const file = (id: string, versionID: string) => `${one(id)}/files/${encodeURIComponent(versionID)}`;
+export const saveNotes = (id: string, versionID: string, revision: Count, notes: string) =>
+  api<NotesState>(file(id, versionID) + "/notes", "PUT", {notes}, revision, AbortSignal.timeout(15_000));
+export const removeVersion = (id: string, versionID: string) =>
+  api<DownloadDetail>(file(id, versionID), "DELETE", undefined, undefined, AbortSignal.timeout(15_000));
+export const issueGrant = (id: string, input: IssueInput) =>
+  api<IssuedGrant>(one(id) + "/grants", "POST", input, undefined, AbortSignal.timeout(15_000));
 export const readStatistics = (id: string, window: {from: string; until: string}, signal?: AbortSignal) =>
   api<DownloadStatistics>(one(id) + "/statistics" + query(window), "GET", undefined, undefined, signal);
 export const readDaily = (id: string, window: {from: string; until: string}, signal?: AbortSignal) =>

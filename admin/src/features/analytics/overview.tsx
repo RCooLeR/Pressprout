@@ -8,7 +8,7 @@ import {formatLongDay} from "./analytics-format";
 import {analyticsMessages} from "./analytics-messages";
 import {rangeQuery, readRange} from "./analytics-range";
 import {RangeBar} from "./range-bar";
-import {CollectionOff, Lead, ReportProblem, StatusChip, useChartLabels, useDayFormat} from "./report-parts";
+import {CategoryChip, CategoryShares, CollectionOff, Lead, ListingName, ReportProblem, StatusChip, useChartLabels, useDayFormat} from "./report-parts";
 import {BarChart} from "./ui/bar-chart";
 import {StatTile, percentChange} from "./ui/stat-tile";
 import {useReport} from "./ui/use-report";
@@ -32,7 +32,7 @@ export function AnalyticsOverview({session, location}: {session: Session; locati
   return <main id="main" className="ps-main ps-analytics" lang={format.locale}>
     <ScreenHeader title={t("Analytics")} actions={<a className="rc-button" href={exportHref("days", range)} download>{t("Download CSV")}</a>}>
       {data && !data.enabled && <CollectionOff session={session}/>}
-      <Lead>{t("Views of your articles and site searches, counted on the server without cookies or personal data.")}</Lead>
+      <Lead>{t("Views of your articles and listing pages, and site searches, counted on the server without cookies or personal data.")}</Lead>
     </ScreenHeader>
     <RangeBar path="analytics" range={range}/>
     {report.error !== undefined && <ReportProblem error={report.error} retry={report.retry} what={t("Could not load the statistics.")}/>}
@@ -43,15 +43,18 @@ export function AnalyticsOverview({session, location}: {session: Session; locati
         previousFrom: formatLongDay(data.previous_from, format.locale), previousTo: formatLongDay(data.previous_to, format.locale)})}</p>
       <div className="ps-an-tiles">
         <StatTile label={t("Views")} value={format.count(data.totals.views)} detail={change(data.totals.views, data.previous.views)}/>
-        <StatTile label={t("From other sites")} value={format.count(data.totals.referred_views)}
-          detail={change(data.totals.referred_views, data.previous.referred_views)}/>
+        <StatTile label={t("Listing views")} value={format.count(data.totals.listing_views)}
+          detail={change(data.totals.listing_views, data.previous.listing_views)}/>
+        <StatTile label={t("Entrances")} value={format.count(data.totals.entrances)}
+          detail={t("{count} from other sites", {count: format.count(data.totals.referred_views)})}/>
         <StatTile label={t("Site searches")} value={format.count(data.totals.searches)}
           detail={t("{count} without results", {count: format.count(data.totals.empty_searches)})}/>
         <StatTile label={t("404 errors")} value={format.count(data.totals.not_found)}
           detail={<a href={deskHref("analytics/not-found")}>{data.not_found_monitor ? t("Open the 404 report") : t("The 404 monitor is off")}</a>}/>
       </div>
       <PostBox title={t("Views per day")} className="ps-an-box">
-        <BarChart days={format.days(data.days, day => [day.views])} series={[{label: t("Views"), tone: "primary"}]}
+        <BarChart days={format.days(data.days, day => [day.views, day.listing_views])}
+          series={[{label: t("Article views"), tone: "primary"}, {label: t("Listing views"), tone: "secondary"}]}
           labels={chartLabels} format={format.count}/>
       </PostBox>
       <div className="ps-an-columns">
@@ -66,14 +69,27 @@ export function AnalyticsOverview({session, location}: {session: Session; locati
           </table> : <p className="ps-an-empty">{t("No article views in this period.")}</p>}
           <p className="ps-an-more"><a href={deskHref("analytics/articles", linked)}>{t("All article views")}</a></p>
         </PostBox>
+        <PostBox title={t("Top listings")} className="ps-an-box">
+          {data.top_listings.length ? <table className="ps-an-table">
+            <thead><tr><th scope="col">{t("Listing")}</th><th scope="col" className="ps-an-number">{t("Views")}</th></tr></thead>
+            <tbody>{data.top_listings.map(item => <tr key={`${item.kind}\u0000${item.ref}\u0000${item.locale}`}>
+              <td><ListingName item={item}/><span className="ps-an-lang">{item.locale}</span></td>
+              <td className="ps-an-number">{format.count(item.views)}</td>
+            </tr>)}</tbody>
+          </table> : <p className="ps-an-empty">{t("No listing views in this period.")}</p>}
+          <p className="ps-an-more"><a href={deskHref("analytics/listings", linked)}>{t("All listing views")}</a></p>
+        </PostBox>
         <PostBox title={t("Referrers")} className="ps-an-box">
-          <table className="ps-an-table">
+          <CategoryShares caption={t("Where visitors came from")} count={format.count} entrances={data.totals.entrances} views={{
+            search: data.totals.search_views, social: data.totals.social_views, direct: data.totals.direct_views,
+            other: Math.max(0, data.totals.referred_views - data.totals.search_views - data.totals.social_views)}}/>
+          {data.top_referrers.length > 0 && <table className="ps-an-table">
             <thead><tr><th scope="col">{t("Source")}</th><th scope="col" className="ps-an-number">{t("Views")}</th></tr></thead>
-            <tbody>
-              <tr><td>{t("Direct or unknown")}</td><td className="ps-an-number">{format.count(data.totals.direct_views)}</td></tr>
-              {data.top_referrers.map(item => <tr key={item.host}><td><bdi>{item.host}</bdi></td><td className="ps-an-number">{format.count(item.views)}</td></tr>)}
-            </tbody>
-          </table>
+            <tbody>{data.top_referrers.map(item => <tr key={item.host}>
+              <td><bdi>{item.host}</bdi> <CategoryChip category={item.category}/></td>
+              <td className="ps-an-number">{format.count(item.views)}</td>
+            </tr>)}</tbody>
+          </table>}
           <p className="ps-an-note">{t("Links between your own pages: {count} views.", {count: format.count(data.totals.internal_views)})}</p>
           <p className="ps-an-more"><a href={deskHref("analytics/referrers", linked)}>{t("All referrers")}</a></p>
         </PostBox>

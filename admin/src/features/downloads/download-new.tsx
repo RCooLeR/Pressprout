@@ -105,7 +105,7 @@ export function DownloadNew({session, onDirty, onBusy, close}: {
           {control => <input {...control} type="date" className="ps-dl-short" min={today} max="9999-12-30" value={through} disabled={busy} onChange={event => setThrough(event.target.value)}/>}
         </FormTableRow>
       </FormTable>
-      <p className="ps-dl-help">{t("Limits and expiry are fixed when the download is created. Terms, a password and more versions can be set afterwards.")}</p>
+      <p className="ps-dl-help">{t("Limits, expiry, terms, a password and more versions can be changed afterwards on the edit screen.")}</p>
       <FormActions>
         <button type="submit" className="rc-button rc-button-primary" disabled={busy || !ready}>{busy ? t("Creating…") : t("Create download")}</button>
         <a className="rc-button" href={deskHref("downloads")}>{t("Cancel")}</a>

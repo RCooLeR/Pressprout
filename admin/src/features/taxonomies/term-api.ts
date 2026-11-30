@@ -98,10 +98,12 @@ export interface TermUsage {
   published: number;
   menus: number;
   menu_items: number;
+  /** Pending scheduled publications that get a new version without the term so they still run when due. */
+  schedules: number;
 }
 
-/** What a deletion changed: articles with new revisions and removed menu items. */
-export interface TermDeletion {articles: number; published: number; menu_items: number; menus: number}
+/** What a deletion changed: articles with new revisions, removed menu items and rewritten scheduled publications. */
+export interface TermDeletion {articles: number; published: number; menu_items: number; menus: number; schedules: number}
 
 export function loadTermUsage(termID: string, locale: string, signal?: AbortSignal): Promise<TermUsage> {
   return api<TermUsage>(`${endpoint}/${encodeURIComponent(termID)}/usage?${new URLSearchParams({locale})}`, "GET", undefined, undefined, signal);
@@ -110,7 +112,7 @@ export function loadTermUsage(termID: string, locale: string, signal?: AbortSign
 /** Deletes one localization like WordPress: the articles and menus that use it lose it. */
 export async function deleteTerm(termID: string, locale: string): Promise<TermDeletion> {
   const result = await api<Partial<TermDeletion> | null>(`${endpoint}/${encodeURIComponent(termID)}?${new URLSearchParams({locale})}`, "DELETE");
-  return {articles: result?.articles ?? 0, published: result?.published ?? 0, menu_items: result?.menu_items ?? 0, menus: result?.menus ?? 0};
+  return {articles: result?.articles ?? 0, published: result?.published ?? 0, menu_items: result?.menu_items ?? 0, menus: result?.menus ?? 0, schedules: result?.schedules ?? 0};
 }
 
 export async function loadAliases(termID: string, locale: string, signal?: AbortSignal): Promise<string[]> {

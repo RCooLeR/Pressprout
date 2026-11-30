@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 
 	"pressprout/internal/access"
+	"pressprout/internal/analytics"
 	"pressprout/internal/storage"
 )
 
@@ -22,6 +23,7 @@ func (a *API) registerAnalytics() {
 	a.mux.HandleFunc("GET /api/v1/analytics/overview", a.auth(a.analyticsOverview))
 	a.mux.HandleFunc("GET /api/v1/analytics/articles", a.auth(a.analyticsArticles))
 	a.mux.HandleFunc("GET /api/v1/analytics/articles/{id}", a.auth(a.analyticsArticle))
+	a.mux.HandleFunc("GET /api/v1/analytics/listings", a.auth(a.analyticsListings))
 	a.mux.HandleFunc("GET /api/v1/analytics/referrers", a.auth(a.analyticsReferrers))
 	a.mux.HandleFunc("GET /api/v1/analytics/searches", a.auth(a.analyticsSearches))
 	a.mux.HandleFunc("GET /api/v1/analytics/not-found", a.auth(a.analyticsNotFound))
@@ -68,10 +70,25 @@ func (p analyticsPeriod) previous() analyticsPeriod {
 	return analyticsPeriod{from: p.from - p.days(), to: p.from - 1}
 }
 
-// analyticsRange reads from and to (YYYY-MM-DD, UTC days, inclusive). The
-// default is the last 30 days; dates are clamped to the retained window.
-func analyticsRange(w http.ResponseWriter, r *http.Request) (analyticsPeriod, bool) {
-	today := storage.AnalyticsDay(time.Now())
+// analyticsToday is today's day number in the site time zone, the day the
+// reports end on.
+func (a *API) analyticsToday(r *http.Request) (int64, error) {
+	location, err := a.store.SiteLocation(r.Context(), a.siteID)
+	if err != nil {
+		return 0, err
+	}
+	return storage.SiteDay(time.Now(), location), nil
+}
+
+// analyticsRange reads from and to (YYYY-MM-DD, days in the site time zone,
+// inclusive). The default is the last 30 days; dates are clamped to the
+// retained window.
+func (a *API) analyticsRange(w http.ResponseWriter, r *http.Request) (analyticsPeriod, int64, bool) {
+	today, err := a.analyticsToday(r)
+	if err != nil {
+		failure(w, err)
+		return analyticsPeriod{}, 0, false
+	}
 	period := analyticsPeriod{from: today - 29, to: today}
 	query := r.URL.Query()
 	parse := func(name string, target *int64) bool {
@@ -82,27 +99,27 @@ func analyticsRange(w http.ResponseWriter, r *http.Request) (analyticsPeriod, bo
 		if err != nil || len(query[name]) != 1 {
 			return false
 		}
-		*target = storage.AnalyticsDay(value)
+		*target = storage.SiteDay(value, time.UTC)
 		return true
 	}
 	if !parse("to", &period.to) {
 		problem(w, http.StatusUnprocessableEntity, "invalid-range", "Enter the dates as YYYY-MM-DD.")
-		return period, false
+		return period, today, false
 	}
 	if !query.Has("from") {
 		period.from = period.to - 29
 	}
 	if !parse("from", &period.from) {
 		problem(w, http.StatusUnprocessableEntity, "invalid-range", "Enter the dates as YYYY-MM-DD.")
-		return period, false
+		return period, today, false
 	}
 	period.to = min(period.to, today)
 	period.from = max(period.from, today-storage.AnalyticsRetentionDays+1)
 	if period.from > period.to {
 		problem(w, http.StatusUnprocessableEntity, "invalid-range", "Choose dates within the last two years, with the start on or before the end.")
-		return period, false
+		return period, today, false
 	}
-	return period, true
+	return period, today, true
 }
 
 func analyticsPage(r *http.Request, perPageDefault int) (page, perPage int) {
@@ -119,12 +136,14 @@ func analyticsPage(r *http.Request, perPageDefault int) (page, perPage int) {
 type analyticsDayJSON struct {
 	Date string `json:"date"`
 	storage.AnalyticsTotals
-	NotFound int64 `json:"not_found"`
+	Entrances int64 `json:"entrances"`
+	NotFound  int64 `json:"not_found"`
 }
 
 type analyticsTotalsJSON struct {
 	storage.AnalyticsTotals
-	NotFound int64 `json:"not_found"`
+	Entrances int64 `json:"entrances"`
+	NotFound  int64 `json:"not_found"`
 }
 
 // analyticsDays returns every day of the period, zero-filled, and the sums.
@@ -145,7 +164,9 @@ func (a *API) analyticsDays(r *http.Request, period analyticsPeriod) ([]analytic
 	var totals analyticsTotalsJSON
 	for day := period.from; day <= period.to; day++ {
 		entry := analyticsDayJSON{Date: analyticsDate(day), AnalyticsTotals: byDay[day], NotFound: missing[day]}
+		entry.Entrances = entry.AnalyticsTotals.Entrances()
 		totals.AnalyticsTotals = totals.Add(entry.AnalyticsTotals)
+		totals.Entrances += entry.Entrances
 		totals.NotFound += entry.NotFound
 		days = append(days, entry)
 	}
@@ -161,7 +182,11 @@ func (a *API) analyticsSummary(w http.ResponseWriter, r *http.Request, p access.
 		failure(w, err)
 		return
 	}
-	today := storage.AnalyticsDay(time.Now())
+	today, err := a.analyticsToday(r)
+	if err != nil {
+		failure(w, err)
+		return
+	}
 	period := analyticsPeriod{from: today - 6, to: today}
 	days, totals, err := a.analyticsDays(r, period)
 	if err != nil {
@@ -187,7 +212,8 @@ func (a *API) analyticsSummary(w http.ResponseWriter, r *http.Request, p access.
 		series[i] = day{entry.Date, entry.Views}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"enabled": setting.Enabled, "from": analyticsDate(period.from), "to": analyticsDate(period.to),
-		"views": totals.Views, "previous_views": previous.Views, "days": series, "top_articles": nonNil(top)})
+		"views": totals.Views, "previous_views": previous.Views, "listing_views": totals.ListingViews, "entrances": totals.Entrances,
+		"days": series, "top_articles": nonNil(top)})
 }
 
 func nonNil[T any](items []T) []T {
@@ -201,7 +227,7 @@ func (a *API) analyticsOverview(w http.ResponseWriter, r *http.Request, p access
 	if !analyticsReader(w, p) {
 		return
 	}
-	period, ok := analyticsRange(w, r)
+	period, today, ok := a.analyticsRange(w, r)
 	if !ok {
 		return
 	}
@@ -218,7 +244,7 @@ func (a *API) analyticsOverview(w http.ResponseWriter, r *http.Request, p access
 	}
 	before := period.previous()
 	var previous analyticsTotalsJSON
-	if oldest := storage.AnalyticsDay(time.Now()) - storage.AnalyticsRetentionDays + 1; before.to >= oldest {
+	if oldest := today - storage.AnalyticsRetentionDays + 1; before.to >= oldest {
 		before.from = max(before.from, oldest)
 		if _, previous, err = a.analyticsDays(r, before); err != nil {
 			failure(w, err)
@@ -240,12 +266,18 @@ func (a *API) analyticsOverview(w http.ResponseWriter, r *http.Request, p access
 		failure(w, err)
 		return
 	}
+	listings, _, err := a.store.AnalyticsListings(ctx, a.siteID, period.from, period.to, 5, 0)
+	if err != nil {
+		failure(w, err)
+		return
+	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"enabled": setting.Enabled, "not_found_monitor": a.notFoundMonitor,
+		"enabled": setting.Enabled, "not_found_monitor": setting.NotFoundMonitor,
 		"from": analyticsDate(period.from), "to": analyticsDate(period.to),
 		"previous_from": analyticsDate(before.from), "previous_to": analyticsDate(before.to),
 		"totals": totals, "previous": previous, "days": days,
-		"top_articles": nonNil(articles), "top_referrers": nonNil(referrers), "top_searches": searches.Items,
+		"top_articles": nonNil(articles), "top_referrers": categorized(referrers), "top_searches": searches.Items,
+		"top_listings": nonNil(listings),
 		"hidden_terms": searches.HiddenTerms, "hidden_searches": searches.HiddenSearches,
 		"retention": map[string]int{"days": storage.AnalyticsRetentionDays, "search_days": storage.AnalyticsSearchRetentionDays,
 			"not_found_days": 30, "term_threshold": storage.AnalyticsTermThreshold},
@@ -256,7 +288,7 @@ func (a *API) analyticsArticles(w http.ResponseWriter, r *http.Request, p access
 	if !analyticsReader(w, p) {
 		return
 	}
-	period, ok := analyticsRange(w, r)
+	period, _, ok := a.analyticsRange(w, r)
 	if !ok {
 		return
 	}
@@ -286,7 +318,7 @@ func (a *API) analyticsArticle(w http.ResponseWriter, r *http.Request, p access.
 		failure(w, storage.ErrNotFound)
 		return
 	}
-	period, ok := analyticsRange(w, r)
+	period, today, ok := a.analyticsRange(w, r)
 	if !ok {
 		return
 	}
@@ -322,8 +354,8 @@ func (a *API) analyticsArticle(w http.ResponseWriter, r *http.Request, p access.
 		items[index].Views += entry.Views
 	}
 	var previousViews int64
-	if before := period.previous(); before.to >= storage.AnalyticsDay(time.Now())-storage.AnalyticsRetentionDays+1 {
-		before.from = max(before.from, storage.AnalyticsDay(time.Now())-storage.AnalyticsRetentionDays+1)
+	if before := period.previous(); before.to >= today-storage.AnalyticsRetentionDays+1 {
+		before.from = max(before.from, today-storage.AnalyticsRetentionDays+1)
 		earlier, err := a.store.AnalyticsArticleDays(ctx, a.siteID, ids, before.from, before.to)
 		if err != nil {
 			failure(w, err)
@@ -341,7 +373,7 @@ func (a *API) analyticsReferrers(w http.ResponseWriter, r *http.Request, p acces
 	if !analyticsReader(w, p) {
 		return
 	}
-	period, ok := analyticsRange(w, r)
+	period, _, ok := a.analyticsRange(w, r)
 	if !ok {
 		return
 	}
@@ -361,14 +393,59 @@ func (a *API) analyticsReferrers(w http.ResponseWriter, r *http.Request, p acces
 		totals = totals.Add(day.AnalyticsTotals)
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"from": analyticsDate(period.from), "to": analyticsDate(period.to),
-		"page": page, "per_page": perPage, "total": total, "items": nonNil(items), "totals": totals})
+		"page": page, "per_page": perPage, "total": total, "items": categorized(items), "totals": totals,
+		"categories": map[string]int64{"search": totals.SearchViews, "social": totals.SocialViews, "direct": totals.DirectViews,
+			"other": totals.ReferredViews - totals.SearchViews - totals.SocialViews}, "entrances": totals.Entrances()})
+}
+
+// categorizedReferrer is a referrer host with its category: search, social or other.
+type categorizedReferrer struct {
+	storage.AnalyticsReferrerCount
+	Category string `json:"category"`
+}
+
+func categorized(items []storage.AnalyticsReferrerCount) []categorizedReferrer {
+	result := make([]categorizedReferrer, len(items))
+	for i, item := range items {
+		result[i] = categorizedReferrer{item, analytics.ReferrerCategory(item.Host)}
+	}
+	return result
+}
+
+// analyticsListings ranks listing pages (home pages, archives, the posts page,
+// type and term archives) by views in the range.
+func (a *API) analyticsListings(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	if !analyticsReader(w, p) {
+		return
+	}
+	period, _, ok := a.analyticsRange(w, r)
+	if !ok {
+		return
+	}
+	page, perPage := analyticsPage(r, 50)
+	items, total, err := a.store.AnalyticsListings(r.Context(), a.siteID, period.from, period.to, perPage, (page-1)*perPage)
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	stored, err := a.store.AnalyticsDays(r.Context(), a.siteID, period.from, period.to)
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	var views int64
+	for _, day := range stored {
+		views += day.ListingViews
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"from": analyticsDate(period.from), "to": analyticsDate(period.to),
+		"page": page, "per_page": perPage, "total": total, "items": nonNil(items), "listing_views": views})
 }
 
 func (a *API) analyticsSearches(w http.ResponseWriter, r *http.Request, p access.Principal) {
 	if !analyticsReader(w, p) {
 		return
 	}
-	period, ok := analyticsRange(w, r)
+	period, _, ok := a.analyticsRange(w, r)
 	if !ok {
 		return
 	}
@@ -398,7 +475,16 @@ func (a *API) analyticsNotFound(w http.ResponseWriter, r *http.Request, p access
 	if !analyticsReader(w, p) {
 		return
 	}
-	today := storage.AnalyticsDay(time.Now())
+	setting, err := a.store.GetAnalyticsSetting(r.Context(), a.siteID)
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	today, err := a.analyticsToday(r)
+	if err != nil {
+		failure(w, err)
+		return
+	}
 	period := analyticsPeriod{from: today - 29, to: today}
 	missing, err := a.store.AnalyticsNotFoundDays(r.Context(), a.siteID, a.hostID, period.from, period.to)
 	if err != nil {
@@ -420,7 +506,7 @@ func (a *API) analyticsNotFound(w http.ResponseWriter, r *http.Request, p access
 		days = append(days, day{analyticsDate(d), missing[d]})
 		total += missing[d]
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"enabled": a.notFoundMonitor, "from": analyticsDate(period.from), "to": analyticsDate(period.to),
+	writeJSON(w, http.StatusOK, map[string]any{"enabled": setting.NotFoundMonitor, "from": analyticsDate(period.from), "to": analyticsDate(period.to),
 		"total": total, "days": days, "items": nonNil(items), "can_redirect": p.Allows(access.Operate, "", uuid.Nil)})
 }
 
@@ -445,16 +531,17 @@ func (a *API) analyticsSettings(w http.ResponseWriter, r *http.Request, p access
 		return
 	}
 	var input struct {
-		Enabled *bool `json:"enabled"`
+		Enabled         *bool `json:"enabled"`
+		NotFoundMonitor *bool `json:"not_found_monitor"`
 	}
 	if !decode(w, r, &input, 1<<10) {
 		return
 	}
-	if input.Enabled == nil {
-		problem(w, http.StatusUnprocessableEntity, "enabled", "Choose whether to collect statistics.")
+	if input.Enabled == nil || input.NotFoundMonitor == nil {
+		problem(w, http.StatusUnprocessableEntity, "enabled", "Choose whether to collect statistics and whether to run the 404 monitor.")
 		return
 	}
-	setting, err := a.store.SetAnalyticsSetting(ctx, a.siteID, expected, *input.Enabled)
+	setting, err := a.store.SetAnalyticsSetting(ctx, a.siteID, expected, storage.AnalyticsSetting{Enabled: *input.Enabled, NotFoundMonitor: *input.NotFoundMonitor})
 	if errors.Is(err, storage.ErrConflict) {
 		if current, readErr := a.store.GetAnalyticsSetting(ctx, a.siteID); readErr == nil {
 			w.Header().Set("ETag", versionTag(current.Version))
@@ -474,15 +561,15 @@ func (a *API) analyticsExportCSV(w http.ResponseWriter, r *http.Request, p acces
 	if !analyticsReader(w, p) {
 		return
 	}
-	period, ok := analyticsRange(w, r)
+	period, _, ok := a.analyticsRange(w, r)
 	if !ok {
 		return
 	}
 	report := r.URL.Query().Get("report")
 	switch report {
-	case "days", "articles", "referrers", "searches":
+	case "days", "articles", "listings", "referrers", "searches":
 	default:
-		problem(w, http.StatusUnprocessableEntity, "report", "Choose the days, articles, referrers or searches report.")
+		problem(w, http.StatusUnprocessableEntity, "report", "Choose the days, articles, listings, referrers or searches report.")
 		return
 	}
 	if !a.analyticsExport.CompareAndSwap(false, true) {
@@ -544,12 +631,13 @@ func (a *API) writeAnalyticsCSV(r *http.Request, rows *csv.Writer, report string
 		if err != nil {
 			return err
 		}
-		if err := rows.Write([]string{"date", "views", "views_from_other_sites", "direct_views", "internal_views", "searches",
-			"searches_without_results", "bot_requests_filtered", "not_found"}); err != nil {
+		if err := rows.Write([]string{"date", "views", "listing_views", "entrances", "views_from_other_sites", "views_from_search_engines",
+			"views_from_social_networks", "direct_views", "internal_views", "searches", "searches_without_results", "bot_requests_filtered", "not_found"}); err != nil {
 			return err
 		}
 		for _, day := range days {
-			if err := rows.Write([]string{day.Date, number(day.Views), number(day.ReferredViews), number(day.DirectViews), number(day.InternalViews),
+			if err := rows.Write([]string{day.Date, number(day.Views), number(day.ListingViews), number(day.Entrances), number(day.ReferredViews),
+				number(day.SearchViews), number(day.SocialViews), number(day.DirectViews), number(day.InternalViews),
 				number(day.Searches), number(day.EmptySearches), number(day.BotRequests), number(day.NotFound)}); err != nil {
 				return err
 			}
@@ -562,12 +650,19 @@ func (a *API) writeAnalyticsCSV(r *http.Request, rows *csv.Writer, report string
 		return a.store.VisitAnalyticsArticleDays(ctx, a.siteID, period.from, period.to, func(row storage.AnalyticsArticleDayRow) error {
 			return rows.Write([]string{analyticsDate(row.Day), row.ContentID.String(), row.Locale, csvText(row.Title), csvText(row.Path), number(row.Views)})
 		})
+	case "listings":
+		if err := rows.Write([]string{"date", "listing", "reference", "locale", "views"}); err != nil {
+			return err
+		}
+		return a.store.VisitAnalyticsListingDays(ctx, a.siteID, period.from, period.to, func(row storage.AnalyticsListingDayRow) error {
+			return rows.Write([]string{analyticsDate(row.Day), row.Kind, csvText(row.Ref), row.Locale, number(row.Views)})
+		})
 	case "referrers":
-		if err := rows.Write([]string{"date", "referrer_host", "views"}); err != nil {
+		if err := rows.Write([]string{"date", "referrer_host", "category", "views"}); err != nil {
 			return err
 		}
 		return a.store.VisitAnalyticsReferrerDays(ctx, a.siteID, period.from, period.to, func(row storage.AnalyticsReferrerDayRow) error {
-			return rows.Write([]string{analyticsDate(row.Day), row.Host, number(row.Views)})
+			return rows.Write([]string{analyticsDate(row.Day), row.Host, analytics.ReferrerCategory(row.Host), number(row.Views)})
 		})
 	default:
 		searches, err := a.store.AnalyticsSearches(ctx, a.siteID, period.from, period.to, false, 0, 0)

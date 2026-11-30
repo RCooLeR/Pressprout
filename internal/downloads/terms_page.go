@@ -12,7 +12,7 @@ import (
 )
 
 type termsMessages struct {
-	Title, Token, Continue, Accepted, Submit, Download, Review, Pending, Stale, Unavailable string
+	Title, Token, Continue, Accepted, Submit, Download, Review, Pending, Stale, Unavailable, Notes string
 }
 
 // downloadTermsMessages are the page's texts in a language, from the public text catalogs.
@@ -23,6 +23,7 @@ func downloadTermsMessages(locale string) termsMessages {
 		Accepted: text("I accept these download terms."), Submit: text("Accept terms"), Download: text("Download file"),
 		Review: text("Review download terms"), Pending: text("Review and accept the terms before downloading."),
 		Stale: text("The download terms changed. Review the current terms before accepting."), Unavailable: text("The download terms are unavailable."),
+		Notes: text("What is new in this version"),
 	}
 }
 
@@ -37,6 +38,7 @@ var downloadTermsPage = template.Must(template.New("terms").Parse(`<!doctype htm
 <button type="submit">{{.Messages.Continue}}</button>
 </form>
 {{else if eq .Mode "terms"}}
+{{if .Notes}}<section><h2>{{.Messages.Notes}}</h2><p>{{range $index, $line := .NoteLines}}{{if $index}}<br>{{end}}{{$line}}{{end}}</p></section>{{end}}
 {{if .Text}}<p>{{range $index, $line := .Lines}}{{if $index}}<br>{{end}}{{$line}}{{end}}</p>{{end}}
 {{if .Accepted}}<p><a href="{{.DownloadPath}}">{{.Messages.Download}}</a></p>{{else}}
 <form method="post" action="{{.TermsPath}}">
@@ -56,12 +58,13 @@ func writeTermsPage(w http.ResponseWriter, r *http.Request, id uuid.UUID, status
 		Locale, Mode, Message, TermsPath, DownloadPath string
 		Messages                                       termsMessages
 		Review                                         bool
-		Lines                                          []string
+		Lines, NoteLines                               []string
 		storage.DownloadGrantTerms
 	}{
 		Locale: locale, Mode: mode, Message: messages.Unavailable,
 		TermsPath: PathPrefix + id.String() + "/terms", DownloadPath: PathPrefix + id.String(),
 		Messages: messages, DownloadGrantTerms: terms, Lines: strings.Split(terms.Text, "\n"),
+		NoteLines: strings.Split(strings.ReplaceAll(terms.Notes, "\r\n", "\n"), "\n"),
 	}
 	switch status {
 	case http.StatusPreconditionRequired:

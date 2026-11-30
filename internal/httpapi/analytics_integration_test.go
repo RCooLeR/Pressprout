@@ -77,6 +77,13 @@ func TestAnalyticsHTTPContract(t *testing.T) {
 		}
 		recorder.View(r, site, host, "example.test", content, locale)
 	}
+	listing := func(kind, ref, referer string) {
+		r := httptest.NewRequest(http.MethodGet, "https://example.test/", nil)
+		r.Header.Set("User-Agent", "Mozilla/5.0 (X11; Linux x86_64) Gecko/20100101 Firefox/140.0")
+		r.Header.Set("Accept", "text/html")
+		r.Header.Set("Referer", referer)
+		recorder.Listing(r, site, host, "example.test", kind, ref, "en")
+	}
 	search := func(query string, empty bool) {
 		r := httptest.NewRequest(http.MethodGet, "https://example.test/_/en/search", nil)
 		r.Header.Set("User-Agent", "Mozilla/5.0 Firefox/140.0")
@@ -111,18 +118,20 @@ func TestAnalyticsHTTPContract(t *testing.T) {
 		var setting storage.AnalyticsSetting
 		initial := request("GET", path, operator, "", nil, 200)
 		decodeBody(initial, &setting)
-		if initial.Header().Get("ETag") != versionTag(0) || setting != (storage.AnalyticsSetting{Enabled: true}) {
+		if initial.Header().Get("ETag") != versionTag(0) || setting != (storage.AnalyticsSetting{Enabled: true, NotFoundMonitor: true}) {
 			t.Fatalf("default setting %+v", setting)
 		}
-		request("PUT", path, editor, versionTag(0), map[string]bool{"enabled": false}, 403)
-		request("PUT", path, operator, "", map[string]bool{"enabled": false}, 428)
+		off := map[string]bool{"enabled": false, "not_found_monitor": true}
+		request("PUT", path, editor, versionTag(0), off, 403)
+		request("PUT", path, operator, "", off, 428)
 		request("PUT", path, operator, versionTag(0), map[string]any{}, 422)
-		saved := request("PUT", path, operator, versionTag(0), map[string]bool{"enabled": false}, 200)
+		request("PUT", path, operator, versionTag(0), map[string]bool{"enabled": false}, 422)
+		saved := request("PUT", path, operator, versionTag(0), off, 200)
 		decodeBody(saved, &setting)
-		if saved.Header().Get("ETag") != versionTag(1) || setting.Enabled {
+		if saved.Header().Get("ETag") != versionTag(1) || setting.Enabled || !setting.NotFoundMonitor {
 			t.Fatalf("disabled setting %+v", setting)
 		}
-		if stale := request("PUT", path, operator, versionTag(0), map[string]bool{"enabled": true}, 409); stale.Header().Get("ETag") != versionTag(1) {
+		if stale := request("PUT", path, operator, versionTag(0), map[string]bool{"enabled": true, "not_found_monitor": true}, 409); stale.Header().Get("ETag") != versionTag(1) {
 			t.Fatal("a stale save must report the current version")
 		}
 		// Collection is off: nothing reaches the database.
@@ -140,7 +149,8 @@ func TestAnalyticsHTTPContract(t *testing.T) {
 		if overview.Enabled || overview.Totals.Views != 0 {
 			t.Fatalf("disabled collection counted %+v", overview)
 		}
-		request("PUT", path, operator, versionTag(1), map[string]bool{"enabled": true}, 200)
+		// Statistics on, the 404 monitor off: the Not found report says so.
+		request("PUT", path, operator, versionTag(1), map[string]bool{"enabled": true, "not_found_monitor": false}, 200)
 		must(recorder.Flush())
 	})
 
@@ -151,6 +161,7 @@ func TestAnalyticsHTTPContract(t *testing.T) {
 		visit(draft.ContentID, "uk", "")
 		visit(draft.ContentID, "uk", "", "DNT", "1")
 		visit(draft.ContentID, "uk", "", "User-Agent", "Googlebot/2.1")
+		listing(storage.ListingHome, "", "https://t.co/abc")
 		for range 3 {
 			search("Seeds", false)
 		}
@@ -165,17 +176,21 @@ func TestAnalyticsHTTPContract(t *testing.T) {
 			To      string `json:"to"`
 			Totals  struct {
 				storage.AnalyticsTotals
-				NotFound int64 `json:"not_found"`
+				Entrances int64 `json:"entrances"`
+				NotFound  int64 `json:"not_found"`
 			} `json:"totals"`
 			Days           []map[string]any                `json:"days"`
 			TopArticles    []storage.AnalyticsArticleTotal `json:"top_articles"`
-			TopReferrers   []storage.AnalyticsReferrerCount `json:"top_referrers"`
+			TopListings    []storage.AnalyticsListingTotal `json:"top_listings"`
+			TopReferrers   []categorizedReferrer           `json:"top_referrers"`
 			TopSearches    []storage.AnalyticsSearchCount  `json:"top_searches"`
 			HiddenSearches int64                           `json:"hidden_searches"`
 		}
 		decodeBody(request("GET", "/api/v1/analytics/overview", publisher, "", nil, 200), &overview)
-		want := storage.AnalyticsTotals{Views: 4, ReferredViews: 2, DirectViews: 1, InternalViews: 1, Searches: 5, EmptySearches: 2, OtherSearches: 1, BotRequests: 1}
-		if !overview.Enabled || overview.To != today || len(overview.Days) != 30 || overview.Totals.AnalyticsTotals != want {
+		want := storage.AnalyticsTotals{Views: 4, ListingViews: 1, ReferredViews: 3, DirectViews: 1, InternalViews: 1, SearchViews: 2, SocialViews: 1,
+			Searches: 5, EmptySearches: 2, OtherSearches: 1, BotRequests: 1}
+		if !overview.Enabled || overview.To != today || len(overview.Days) != 30 || overview.Totals.AnalyticsTotals != want || overview.Totals.Entrances != 4 ||
+			len(overview.TopListings) != 1 || overview.TopListings[0].Kind != storage.ListingHome {
 			t.Fatalf("overview %+v", overview)
 		}
 		if len(overview.TopArticles) != 2 || overview.TopArticles[0].Title != "Seed guide" || overview.TopArticles[0].Status != "published" ||
@@ -183,7 +198,8 @@ func TestAnalyticsHTTPContract(t *testing.T) {
 			overview.TopArticles[1].Title != "Чернетка" || overview.TopArticles[1].TypeLabel != "Posts" {
 			t.Fatalf("top articles %+v", overview.TopArticles)
 		}
-		if len(overview.TopReferrers) != 1 || overview.TopReferrers[0] != (storage.AnalyticsReferrerCount{Host: "google.com", Views: 2}) {
+		if len(overview.TopReferrers) != 2 || overview.TopReferrers[0] != (categorizedReferrer{storage.AnalyticsReferrerCount{Host: "google.com", Views: 2}, "search"}) ||
+			overview.TopReferrers[1].Category != "social" {
 			t.Fatalf("top referrers %+v", overview.TopReferrers)
 		}
 		if len(overview.TopSearches) != 1 || overview.TopSearches[0].Term != "seeds" || overview.HiddenSearches != 1 {
@@ -230,17 +246,38 @@ func TestAnalyticsHTTPContract(t *testing.T) {
 			Total       int64 `json:"total"`
 			CanRedirect bool  `json:"can_redirect"`
 		}
+		var referrers struct {
+			Categories map[string]int64 `json:"categories"`
+			Entrances  int64            `json:"entrances"`
+		}
+		decodeBody(request("GET", "/api/v1/analytics/referrers", editor, "", nil, 200), &referrers)
+		if referrers.Categories["search"] != 2 || referrers.Categories["social"] != 1 || referrers.Categories["direct"] != 1 ||
+			referrers.Categories["other"] != 0 || referrers.Entrances != 4 {
+			t.Fatalf("referrer categories %+v", referrers)
+		}
+		var listings struct {
+			Total        int                             `json:"total"`
+			ListingViews int64                           `json:"listing_views"`
+			Items        []storage.AnalyticsListingTotal `json:"items"`
+		}
+		decodeBody(request("GET", "/api/v1/analytics/listings", editor, "", nil, 200), &listings)
+		if listings.Total != 1 || listings.ListingViews != 1 || listings.Items[0].Kind != storage.ListingHome || listings.Items[0].Views != 1 {
+			t.Fatalf("listings %+v", listings)
+		}
+		request("GET", "/api/v1/analytics/listings", translator, "", nil, 403)
 		decodeBody(request("GET", "/api/v1/analytics/not-found", editor, "", nil, 200), &missing)
 		if missing.Enabled || missing.Total != 0 || missing.CanRedirect {
 			t.Fatalf("not found %+v", missing)
 		}
 		var summary struct {
-			Views       int64                           `json:"views"`
-			Days        []map[string]any                `json:"days"`
-			TopArticles []storage.AnalyticsArticleTotal `json:"top_articles"`
+			Views        int64                           `json:"views"`
+			ListingViews int64                           `json:"listing_views"`
+			Entrances    int64                           `json:"entrances"`
+			Days         []map[string]any                `json:"days"`
+			TopArticles  []storage.AnalyticsArticleTotal `json:"top_articles"`
 		}
 		decodeBody(request("GET", "/api/v1/analytics/summary", editor, "", nil, 200), &summary)
-		if summary.Views != 4 || len(summary.Days) != 7 || len(summary.TopArticles) != 2 {
+		if summary.Views != 4 || summary.ListingViews != 1 || summary.Entrances != 4 || len(summary.Days) != 7 || len(summary.TopArticles) != 2 {
 			t.Fatalf("summary %+v", summary)
 		}
 		for _, bad := range []string{"from=2026-13-01", "to=yesterday", "from=" + today + "&to=2000-01-01", "to=2000-01-01"} {
@@ -267,7 +304,10 @@ func TestAnalyticsHTTPContract(t *testing.T) {
 		if len(articles) != 3 || articles[0][3] != "title" || articles[1][5] == "" {
 			t.Fatalf("articles csv %v", articles)
 		}
-		if referrers := read("referrers"); len(referrers) != 2 || referrers[1][1] != "google.com" || referrers[1][2] != "2" {
+		if listings := read("listings"); len(listings) != 2 || listings[1][1] != "home" || listings[1][4] != "1" {
+			t.Fatalf("listings csv %v", listings)
+		}
+		if referrers := read("referrers"); len(referrers) != 3 || referrers[1][1] != "google.com" || referrers[1][2] != "search" || referrers[1][3] != "2" {
 			t.Fatalf("referrers csv %v", referrers)
 		}
 		if searches := read("searches"); len(searches) != 2 || searches[1][1] != "seeds" || searches[1][2] != "3" {

@@ -4,21 +4,25 @@ import {errorText} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {formatCount, formatUTC, grantState, isZero, shortID} from "./download-format";
 import type {GrantState} from "./download-format";
+import {DownloadIssue} from "./download-issue";
 import {listGrants, revokeGrant} from "./downloads-api";
-import type {DownloadGrant, Page} from "./downloads-api";
+import type {DownloadDetail, DownloadGrant, GrantPage} from "./downloads-api";
 import {downloadsMessages} from "./downloads-messages";
 import {Badge} from "./ui/badge";
 
 const pageSize = 20;
 
 // The grants a download issued, newest first: version, expiry, transfers against the per-grant
-// limit, accepted terms and whether an account is bound (never which). Grants are issued on the
-// command line, where the token is written to a private file; one grant can be revoked here.
-export function DownloadGrants({id, deny}: {id: string; deny: (error: unknown) => boolean}) {
+// limit, accepted terms and whether an account is bound (never which). A grant can be issued here
+// when the server holds a grant key (its token is shown once) or on the command line, and revoked here.
+export function DownloadGrants({detail, deny, onDirty, onIssued}: {
+  detail: DownloadDetail; deny: (error: unknown) => boolean; onDirty: (dirty: boolean) => void; onIssued: () => void;
+}) {
+  const id = detail.package_id;
   const t = useMessages(downloadsMessages);
   const {locale} = useDeskLanguage();
   const [cursors, setCursors] = useState<string[]>([""]);
-  const [page, setPage] = useState<Page<DownloadGrant>>();
+  const [page, setPage] = useState<GrantPage>();
   const [problem, setProblem] = useState("");
   const [revoking, setRevoking] = useState("");
   const [notice, setNotice] = useState("");
@@ -92,10 +96,13 @@ export function DownloadGrants({id, deny}: {id: string; deny: (error: unknown) =
         })}</tbody>
       </table>
     </div>}
+    {page && (page.can_issue
+      ? <DownloadIssue detail={detail} deny={deny} onDirty={onDirty} onDone={() => { setRevision(previous => previous + 1); setCursors([""]); onIssued(); }}/>
+      : <p className="ps-dl-help">{t("Grants can be issued from the desk once the server starts with PRESSPROUT_DOWNLOAD_GRANT_KEY_FILE.")}</p>)}
     <div className="ps-dl-box-actions">
       {cursors.length > 1 && <button type="button" className="rc-button" onClick={() => setCursors([""])}>{t("Newest grants")}</button>}
       {page?.next && <button type="button" className="rc-button" onClick={() => setCursors(previous => [...previous, page.next as string])}>{t("Older grants")}</button>}
     </div>
-    <p className="ps-dl-help">{t("Grants are issued with pressprout download grant, which writes each token to a private file. Tokens are never stored or shown here.")}</p>
+    <p className="ps-dl-help">{t("Grants can also be issued with pressprout download grant. A token is shown once when it is issued and is never stored.")}</p>
   </div>;
 }

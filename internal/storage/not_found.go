@@ -30,12 +30,9 @@ type NotFoundHit struct {
 	LastSeen time.Time `json:"last_seen"`
 }
 
-func notFoundDay(now time.Time) int64 {
-	return now.UTC().Truncate(24*time.Hour).Unix() / 86400
-}
-
 // RecordNotFound records up to 512 entries. Each entry represents hits within
-// the UTC day of LastSeen. The report covers today and the preceding 29 UTC days.
+// the site day (the day in the site time zone) of LastSeen. The report covers
+// today and the preceding 29 site days.
 // Each site/host/day admits 2,048 paths. Existing paths still count at capacity.
 // Within a batch, paths with more hits claim any remaining slots first, with ties
 // broken by path. New paths that do not fit are dropped for that batch.
@@ -43,8 +40,12 @@ func (s *Store) RecordNotFound(ctx context.Context, siteID, hostID uuid.UUID, hi
 	if siteID == uuid.Nil || hostID == uuid.Nil || len(hits) > notFoundBatchSize {
 		return ErrInvalid
 	}
+	location, err := s.SiteLocation(ctx, siteID)
+	if err != nil {
+		return err
+	}
 	now := s.now().UTC().Truncate(time.Microsecond)
-	day := notFoundDay(now)
+	day := SiteDay(now, location)
 	byDay := make(map[int64]map[string]NotFoundHit)
 	for _, hit := range hits {
 		path, err := NormalizeArticleRedirectPath(hit.Path)
@@ -57,7 +58,7 @@ func (s *Store) RecordNotFound(ctx context.Context, siteID, hostID uuid.UUID, hi
 		if hit.LastSeen.After(now) {
 			hit.LastSeen = now
 		}
-		observed := notFoundDay(hit.LastSeen)
+		observed := SiteDay(hit.LastSeen, location)
 		if observed <= day-notFoundRetentionDays {
 			continue
 		}
@@ -184,7 +185,7 @@ func (s *Store) writeNotFoundHits(ctx context.Context, tx *sql.Tx, key []any, hi
 	return err
 }
 
-// NotFoundReport ranks up to 100 paths in the retained UTC days by total hits, then by path.
+// NotFoundReport ranks up to 100 paths in the retained site days by total hits, then by path.
 func (s *Store) NotFoundReport(ctx context.Context, siteID, hostID uuid.UUID, limit int) ([]NotFoundHit, error) {
 	if limit < 1 {
 		return nil, ErrInvalid
@@ -218,7 +219,11 @@ func (s *Store) visitNotFoundReport(ctx context.Context, siteID, hostID uuid.UUI
 	if siteID == uuid.Nil || hostID == uuid.Nil {
 		return ErrInvalid
 	}
-	today := notFoundDay(s.now())
+	location, err := s.SiteLocation(ctx, siteID)
+	if err != nil {
+		return err
+	}
+	today := SiteDay(s.now(), location)
 	rows, err := s.db.QueryContext(ctx, s.bind(`SELECT normalized_path,SUM(hits) AS total_hits,MAX(last_seen)
 		FROM not_found_hits WHERE site_id=? AND host_id=? AND utc_day BETWEEN ? AND ?
 		GROUP BY normalized_path ORDER BY total_hits DESC,normalized_path LIMIT ?`),
@@ -246,7 +251,11 @@ func (s *Store) PruneNotFound(ctx context.Context, siteID uuid.UUID) (more bool,
 	if siteID == uuid.Nil {
 		return false, ErrInvalid
 	}
-	cutoff := notFoundDay(s.now()) - notFoundRetentionDays
+	location, err := s.SiteLocation(ctx, siteID)
+	if err != nil {
+		return false, err
+	}
+	cutoff := SiteDay(s.now(), location) - notFoundRetentionDays
 	err = s.runWrite(ctx, func(tx *sql.Tx) error {
 		rows, err := tx.QueryContext(ctx, s.bind(`SELECT host_id,utc_day FROM not_found_days WHERE site_id=? AND utc_day<=?
 			ORDER BY utc_day,host_id LIMIT ? FOR UPDATE SKIP LOCKED`), s.id(siteID), cutoff, notFoundPruneDays)

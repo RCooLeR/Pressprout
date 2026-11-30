@@ -3,6 +3,9 @@ package httpserver
 import (
 	"net/http"
 
+	"github.com/google/uuid"
+
+	"pressprout/internal/analytics"
 	"pressprout/internal/diagnostics"
 	"pressprout/internal/quality"
 )
@@ -14,6 +17,18 @@ func (h *publicHandler) writeArticle(w http.ResponseWriter, r *http.Request, val
 	writePage(w, r, value, anonymous)
 	if h.analytics != nil && !diagnostics.IsDebug(r.Context()) && !quality.IsLinkProbe(r.Context()) {
 		h.analytics.View(r, h.siteID, h.hostID, h.origin.Hostname(), value.contentID, value.language)
+	}
+}
+
+// countListing counts a listing page answered with 200 or 304: a home page, an
+// archive, the posts page or a type archive.
+func (h *publicHandler) countListing(r *http.Request, kind, ref, locale string) {
+	countListing(h.analytics, r, h.siteID, h.hostID, h.origin.Hostname(), kind, ref, locale)
+}
+
+func countListing(statistics *analytics.Recorder, r *http.Request, site, host uuid.UUID, ownHost, kind, ref, locale string) {
+	if statistics != nil && !diagnostics.IsDebug(r.Context()) && !quality.IsLinkProbe(r.Context()) {
+		statistics.Listing(r, site, host, ownHost, kind, ref, locale)
 	}
 }
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {editorSession, id, isoDay, openDesk, origin, operatorSession} from "./analytics-fixture.mjs";
+import {editorSession, id, isoDay, model, openDesk, origin, operatorSession} from "./analytics-fixture.mjs";
 import {menuEntry, openMenuEntry} from "./desk-menu.mjs";
 
 const dayMs = 86_400_000;
@@ -15,8 +15,15 @@ test("Analytics overview: totals, the range in the address, top lists and the ch
     await page.waitForURL(origin + "/admin/analytics/referrers");
     await page.goto(origin + "/admin/analytics");
     await page.getByRole("heading", {name: "Analytics", level: 1}).waitFor();
+    for (const name of ["Views", "Listing views", "Entrances", "Site searches", "404 errors"]) await page.getByRole("heading", {name, level: 2}).first().waitFor();
+    await page.getByText("360 from other sites").waitFor();
     assert.ok(requests.includes(`GET /api/v1/analytics/overview?from=${daysAgo(29)}&to=${today()}`), requests.join("\n"));
-    for (const name of ["Views", "From other sites", "Site searches", "404 errors"]) await page.getByRole("heading", {name, level: 2}).first().waitFor();
+    // Listing pages, with the referrer categories above the top hosts.
+    await page.getByRole("heading", {name: "Top listings", level: 2}).waitFor();
+    await page.getByText("Journal", {exact: true}).waitFor();
+    assert.equal(await page.getByRole("link", {name: "All listing views"}).getAttribute("href"), "/admin/analytics/listings");
+    for (const name of ["Search engines", "Social networks", "Direct or unknown", "Other sites"]) await page.getByRole("rowheader", {name}).waitFor();
+    await page.getByRole("row").filter({hasText: "google.com"}).getByText("Search engines").waitFor();
     await page.getByText(/^\+100% against /).waitFor();
     await page.getByText("Filtered bot requests in this period: 77.", {exact: false}).waitFor();
 
@@ -25,13 +32,14 @@ test("Analytics overview: totals, the range in the address, top lists and the ch
     assert.equal(await top.getAttribute("href"), `/admin/analytics/articles/${id(1)}`);
     await page.getByText("Not public").waitFor();
     await page.getByText("214 searches for 160 other terms, each searched fewer than 3 times.").waitFor();
-    await page.getByRole("cell", {name: "Direct or unknown"}).waitFor();
 
     // The chart's numbers are a table for screen readers; the toggle shows it.
     const toggle = page.getByRole("button", {name: "Show as table"});
     await toggle.click();
     await page.getByRole("button", {name: "Hide table"}).waitFor();
-    assert.equal(await page.getByRole("table", {name: "Views per day"}).getByRole("row").count(), 31);
+    const chartTable = page.getByRole("table", {name: "Views per day"});
+    assert.equal(await chartTable.getByRole("row").count(), 31);
+    for (const name of ["Article views", "Listing views"]) await chartTable.getByRole("columnheader", {name}).waitFor();
 
     // A preset goes to the address and the request.
     await page.getByRole("combobox", {name: /^Period/}).selectOption("7");
@@ -55,8 +63,37 @@ test("Analytics overview: totals, the range in the address, top lists and the ch
   }
 });
 
+test("Listing views: labelled rows, term kinds and the CSV link", {timeout: 90_000}, async () => {
+  const {browser, page, requests, errors} = await openDesk();
+  try {
+    await page.goto(origin + "/admin/");
+    await openMenuEntry(page, "Listing views");
+    await page.waitForURL(origin + "/admin/analytics/listings");
+    const table = page.getByRole("table", {name: "Listing views"});
+    await table.getByRole("cell", {name: /^Home page/}).waitFor();
+    await table.getByRole("cell", {name: /^Latest articles/}).waitFor();
+    await table.getByRole("cell", {name: /^Journal/}).waitFor();
+    await table.getByRole("cell", {name: /^Posts page/}).waitFor();
+    await table.getByRole("cell", {name: /^Recipes archive/}).waitFor();
+    await table.getByRole("cell", {name: /^content\/gone archive/}).waitFor();
+    const category = table.getByRole("row").filter({hasText: "Composting"});
+    await category.getByText("Category", {exact: true}).waitFor();
+    await table.getByRole("row").filter({hasText: "Shade"}).getByText("Tag", {exact: true}).waitFor();
+    await table.getByText("Deleted term").waitFor();
+    await category.getByText("60").waitFor();
+    await page.getByText("9 items").first().waitFor();
+    assert.equal(await page.getByRole("link", {name: "Download CSV"}).getAttribute("href"), `/api/v1/analytics/export.csv?report=listings&from=${daysAgo(29)}&to=${today()}`);
+    assert.ok(requests.some(request => request.startsWith("GET /api/v1/analytics/listings?")), requests.join("\n"));
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+});
+
 test("Article views list, one article's statistics, referrers, searches and 404s", {timeout: 90_000}, async () => {
-  const {browser, page, errors} = await openDesk();
+  const data = model();
+  data.setting.not_found_monitor = false;
+  const {browser, page, errors} = await openDesk({data});
   try {
     await page.goto(origin + "/admin/analytics/articles");
     const table = page.getByRole("table", {name: "Article views"});
@@ -91,9 +128,15 @@ test("Article views list, one article's statistics, referrers, searches and 404s
     const sources = page.getByRole("table", {name: "Referrers"});
     await sources.getByRole("cell", {name: /Direct or unknown/}).waitFor();
     await sources.getByText("google.com").waitFor();
-    await sources.getByRole("cell", {name: /Other sites/}).waitFor();
-    // Shares are of views from outside the site: 220 of 800.
-    await sources.getByRole("row").filter({hasText: "google.com"}).getByText("28%").waitFor();
+    await sources.getByRole("cell", {name: /Hosts not listed/}).waitFor();
+    // Shares are of entrances: 220 of 800, with the category beside the host.
+    const google = sources.getByRole("row").filter({hasText: "google.com"});
+    await google.getByText("28%").waitFor();
+    await google.getByText("Search engines").waitFor();
+    await page.getByText("800 entrances: 280 from other sites, 520 direct or unknown.", {exact: false}).waitFor();
+    const categories = page.getByRole("table", {name: "Where visitors came from"});
+    await categories.getByRole("row").filter({hasText: "Direct or unknown"}).getByText("65%").waitFor();
+    await categories.getByRole("row").filter({hasText: "Social networks"}).getByText("4%").waitFor();
 
     await page.goto(origin + "/admin/analytics/searches");
     const terms = page.getByRole("table", {name: "Site searches"});
@@ -104,7 +147,10 @@ test("Article views list, one article's statistics, referrers, searches and 404s
     await page.getByText("4 searches were counted without their term", {exact: false}).waitFor();
 
     await page.goto(origin + "/admin/analytics/not-found");
-    await page.getByText("The 404 monitor is off", {exact: false}).first().waitFor();
+    const notice = page.getByText("The 404 monitor is off, so no new missing pages are counted.", {exact: false}).first();
+    await notice.waitFor();
+    assert.equal(await page.getByText("--not-found-monitor", {exact: false}).count(), 0, "the notice names no server flag");
+    assert.equal(await page.getByRole("link", {name: "Turn it on in Analytics settings."}).getAttribute("href"), "/admin/analytics/settings");
     await page.getByRole("cell", {name: "/wp-login.php"}).waitFor();
     assert.equal(await page.getByRole("link", {name: "Open Tools › 404 report"}).getAttribute("href"), "/admin/tools/404");
     assert.deepEqual(errors, []);
@@ -125,7 +171,19 @@ test("Operators turn collection off and on; editors read reports without the set
     await box.uncheck();
     await page.getByRole("button", {name: "Save changes"}).click();
     await page.getByText("Settings saved.").waitFor();
-    assert.deepEqual(data.saved, [{tag: '"0"', body: {enabled: false}}]);
+    assert.deepEqual(data.saved, [{tag: '"0"', body: {enabled: false, not_found_monitor: true}}]);
+    // The 404 monitor is its own switch; both values travel together and either one makes the form dirty.
+    const monitor = page.getByRole("checkbox", {name: "Count missing pages for the 404 report"});
+    assert.equal(await monitor.isChecked(), true);
+    assert.equal(await page.getByRole("button", {name: "Save changes"}).isDisabled(), true);
+    await monitor.uncheck();
+    assert.equal(await page.getByRole("button", {name: "Save changes"}).isDisabled(), false);
+    await monitor.check();
+    assert.equal(await page.getByRole("button", {name: "Save changes"}).isDisabled(), true);
+    await monitor.uncheck();
+    await page.getByRole("button", {name: "Save changes"}).click();
+    await page.waitForFunction(() => document.body.innerText.includes("Settings saved."));
+    assert.deepEqual(data.saved[1], {tag: '"1"', body: {enabled: false, not_found_monitor: false}});
     await page.goto(origin + "/admin/analytics");
     await page.getByText("Statistics collection is off.", {exact: false}).waitFor();
     assert.equal(await page.getByRole("link", {name: "Turn it on in Analytics settings."}).getAttribute("href"), "/admin/analytics/settings");

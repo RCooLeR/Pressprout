@@ -1,0 +1,2 @@
+-- require_no_analytics_not_found_monitor_setting
+ALTER TABLE analytics_settings DROP COLUMN not_found_monitor;

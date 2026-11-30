@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"maps"
 	"net/http"
 	"slices"
 	"strings"
@@ -23,10 +24,15 @@ const (
 	notFoundFlushTimeout  = 5 * time.Second
 	notFoundPendingLimit  = 4096
 	notFoundBatchSize     = 512
+	// Misses are kept per quarter hour, so each slot falls on one day in the
+	// site time zone, which the store works out from LastSeen.
+	notFoundSlotSeconds = 15 * 60
 )
 
 type notFoundWriter interface {
 	RecordNotFound(context.Context, uuid.UUID, uuid.UUID, []storage.NotFoundHit) error
+	// GetAnalyticsSetting says whether a site runs the 404 monitor (desk Analytics settings).
+	GetAnalyticsSetting(context.Context, uuid.UUID) (storage.AnalyticsSetting, error)
 }
 
 type notFoundHost struct {
@@ -40,23 +46,27 @@ type notFoundKey struct {
 
 type notFoundBucket struct {
 	notFoundHost
-	day int64
+	slot int64
 }
 
 // NotFoundRecorder aggregates public article misses across serving hosts.
 // When the bounded buffer fills, only already admitted paths accrue hits.
+// Each site's 404 monitor setting is read on every flush: misses of a site
+// whose monitor is off are dropped, and once known it is not counted at all.
 type NotFoundRecorder struct {
 	writer notFoundWriter
 
-	mu      sync.Mutex
-	pending map[notFoundKey]storage.NotFoundHit
-	closed  bool
+	mu       sync.Mutex
+	pending  map[notFoundKey]storage.NotFoundHit
+	closed   bool
+	disabled map[uuid.UUID]bool
 }
 
 func NewNotFoundRecorder(writer notFoundWriter) *NotFoundRecorder {
 	return &NotFoundRecorder{
-		writer:  writer,
-		pending: make(map[notFoundKey]storage.NotFoundHit),
+		writer:   writer,
+		pending:  make(map[notFoundKey]storage.NotFoundHit),
+		disabled: make(map[uuid.UUID]bool),
 	}
 }
 
@@ -81,12 +91,15 @@ func (r *NotFoundRecorder) Run(ctx context.Context) error {
 func (r *NotFoundRecorder) record(host notFoundHost, path string, now time.Time) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if r.closed {
+	if r.closed || r.disabled[host.site] {
 		return
 	}
-	// Storage buckets by UTC day. Preserve both buckets across midnight.
+	if _, known := r.disabled[host.site]; !known {
+		r.disabled[host.site] = false
+	}
+	// Storage buckets by site day. Keep slots apart across any midnight.
 	key := notFoundKey{
-		notFoundBucket: notFoundBucket{notFoundHost: host, day: now.Unix() / 86400},
+		notFoundBucket: notFoundBucket{notFoundHost: host, slot: now.Unix() / notFoundSlotSeconds},
 		path:           path,
 	}
 	hit, exists := r.pending[key]
@@ -117,16 +130,19 @@ func (r *NotFoundRecorder) takePending(closeRecorder bool) map[notFoundKey]stora
 }
 
 func (r *NotFoundRecorder) flush(pending map[notFoundKey]storage.NotFoundHit) error {
-	if len(pending) == 0 {
-		return nil
-	}
 	ctx, cancel := context.WithTimeout(context.Background(), notFoundFlushTimeout)
 	defer cancel()
+	off, flushErr := r.refreshSettings(ctx)
+	if len(pending) == 0 {
+		return flushErr
+	}
 	byBucket := make(map[notFoundBucket][]storage.NotFoundHit)
 	for key, hit := range pending {
+		if off[key.site] {
+			continue
+		}
 		byBucket[key.notFoundBucket] = append(byBucket[key.notFoundBucket], hit)
 	}
-	var flushErr error
 	for bucket, hits := range byBucket {
 		// The store limits admitted paths per host and day. Offer the hottest
 		// paths first across the full flush even when it takes several writes.
@@ -147,6 +163,35 @@ func (r *NotFoundRecorder) flush(pending map[notFoundKey]storage.NotFoundHit) er
 		}
 	}
 	return flushErr
+}
+
+// refreshSettings reads the 404 monitor setting of every site seen so far and
+// returns the sites whose monitor is off. A site whose setting cannot be read
+// keeps its last known state.
+func (r *NotFoundRecorder) refreshSettings(ctx context.Context) (map[uuid.UUID]bool, error) {
+	r.mu.Lock()
+	sites := make([]uuid.UUID, 0, len(r.disabled))
+	for site := range r.disabled {
+		sites = append(sites, site)
+	}
+	r.mu.Unlock()
+	var readErr error
+	off := make(map[uuid.UUID]bool, len(sites))
+	for _, site := range sites {
+		setting, err := r.writer.GetAnalyticsSetting(ctx, site)
+		if err != nil {
+			readErr = errors.Join(readErr, err)
+			r.mu.Lock()
+			off[site] = r.disabled[site]
+			r.mu.Unlock()
+			continue
+		}
+		off[site] = !setting.NotFoundMonitor
+	}
+	r.mu.Lock()
+	maps.Copy(r.disabled, off)
+	r.mu.Unlock()
+	return off, readErr
 }
 
 func (h *publicHandler) captureNotFound(r *http.Request, escapedPath string) {
