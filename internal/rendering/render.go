@@ -37,7 +37,8 @@ func linkRuns(runs []article.Run) iter.Seq2[article.Run, []article.Run] {
 		for len(runs) > 0 {
 			link := runs[0]
 			end := 1
-			for end < len(runs) && runs[end].Href == link.Href && runs[end].Target == link.Target && runs[end].Rel == link.Rel {
+			for end < len(runs) && runs[end].Href == link.Href && runs[end].Target == link.Target &&
+				runs[end].Rel == link.Rel && runs[end].Current == link.Current {
 				end++
 			}
 			if !yield(link, runs[:end]) {
