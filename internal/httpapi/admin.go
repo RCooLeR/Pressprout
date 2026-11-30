@@ -167,6 +167,7 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.themes = c.Themes
 	api.registerFormSubmissions()
 	api.registerOverview()
+	api.registerBlockPatterns()
 	api.mux.HandleFunc("GET /api/v1/themes/releases", api.auth(api.themeReleases))
 	api.mux.HandleFunc("GET /api/v1/themes/releases/{id}/{version}", api.auth(api.themeReleaseDetails))
 	api.mux.HandleFunc("GET /api/v1/themes/releases/{id}/{version}/screenshot", api.auth(api.themeReleaseScreenshot))
@@ -647,7 +648,7 @@ func (a *API) writeSession(w http.ResponseWriter, r *http.Request, p access.Prin
 	info := map[string]any{"username": p.Username, "site_id": a.siteID, "user_id": p.UserID, "role": p.Role, "locale": p.Locale, "public_origin": a.publicOrigin.String(),
 		"can_edit": p.Allows(access.Edit, p.Locale, p.ContentID), "can_publish": p.Allows(access.Publish, p.Locale, p.ContentID),
 		"can_preview":             a.preview != nil && p.Allows(access.Preview, p.Locale, p.ContentID),
-		"can_moderate_discussion": p.Allows(access.ModerateDiscussion, p.Locale, p.ContentID), "can_review_forms": canReviewForms(p),
+		"can_moderate_discussion": p.Allows(access.ModerateDiscussion, p.Locale, p.ContentID), "can_review_forms": canReviewForms(p), "can_save_block_patterns": canSaveBlockPatterns(p),
 		"aegrail_gate": operator && a.securityAdmin != nil, "can_operate": operator, "can_view_analytics": canViewAnalytics(p), "can_manage_writing_guides": operator, "ai_writing_guides": operator || a.canUseAssistant(p)}
 	info["site_dates"] = a.siteDatesInfo(r)
 	info["site_languages"] = a.siteLanguagesInfo(r)

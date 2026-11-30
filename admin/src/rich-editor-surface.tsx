@@ -3,7 +3,9 @@ import {Editor, Extension, getMarkRange, type JSONContent} from "@tiptap/core";
 import {history, redo, redoDepth, undo, undoDepth} from "@tiptap/pm/history";
 import {EditorState, Plugin, TextSelection} from "@tiptap/pm/state";
 import {allowedRichTextLink, normalizeRichTextRel, readRichTextLink, type RichTextLink} from "./rich-document";
-import {inlineTextExtensions, richHTMLFieldExtensions, richTextExtensions} from "./rich-extensions";
+import {classicBodyExtensions, inlineTextExtensions, richHTMLFieldExtensions, richTextExtensions} from "./rich-extensions";
+import {classicImageNode} from "./classic-image-node";
+import type {ClassicImageViews} from "./classic-image-views";
 import {RichEditorStructure} from "./rich-editor-structure";
 import {RichHTMLLimit} from "./rich-html-limit";
 import {useDeskLanguage, useMessages} from "./desk-language";
@@ -19,6 +21,8 @@ export interface RichEditorSurfaceProps {
   close: () => void;
   autofocus?: boolean;
   compactStructure?: boolean;
+  /** The classic editor's body: images between the text blocks, shown through these views. */
+  imageViews?: ClassicImageViews;
 }
 
 const formatting = [
@@ -110,7 +114,8 @@ export function RichEditorSurface(props: RichEditorSurfaceProps) {
     const editor = new Editor({
       element: host.current,
       extensions: [
-        ...(mode === "html" ? richHTMLFieldExtensions : inline ? inlineTextExtensions : richTextExtensions),
+        ...(mode === "html" ? initial.imageViews ? classicBodyExtensions([classicImageNode(initial.imageViews)]) : richHTMLFieldExtensions
+          : inline ? inlineTextExtensions : richTextExtensions),
         controls.configure({inline}),
         ...(mode === "html" ? [RichHTMLLimit.configure({reject: setLimitProblem})] : []),
       ],

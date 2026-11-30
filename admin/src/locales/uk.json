@@ -1459,7 +1459,7 @@
     "Editor": "Редактор",
     "Classic editor": "Класичний редактор",
     "Block editor": "Блоковий редактор",
-    "The classic editor cannot show some blocks of this article, such as images, reusable sections or extension blocks.": "Класичний редактор не може показати деякі блоки цієї статті, як-от зображення, багаторазові розділи чи блоки розширень.",
+    "The classic editor cannot show some blocks of this article, such as reusable sections, resource summaries or extension blocks.": "Класичний редактор не може показати деякі блоки цієї статті, як-от багаторазові розділи, підсумки ресурсів чи блоки розширень.",
     "Article": "Стаття",
     "Block": "Блок",
     "Sidebar": "Бічна панель",

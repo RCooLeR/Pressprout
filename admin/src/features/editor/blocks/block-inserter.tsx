@@ -2,26 +2,38 @@ import {useEffect, useId, useRef, useState} from "react";
 import type {KeyboardEvent} from "react";
 import {useMessages} from "../../../desk-language";
 import {BlockIcon} from "./block-icons";
+import type {IconName} from "./block-icons";
 import {blockEditorMessages} from "./block-editor-messages";
 import type {BlockEditorMessage} from "./block-editor-messages";
 import {matchesSearch} from "./block-model";
 import type {BlockPattern, InserterItem, InsertableBlock} from "./block-model";
+import {patternTitleLimit} from "./saved-patterns";
+import type {SavedPatternSummary, SavedPatternsControl} from "./saved-patterns";
+import {MenuButton} from "./ui/menu-button";
 
-// The inserter: a search box, then blocks by category and ready-made patterns. Enter in the
-// search inserts the first match; arrow keys move between the results; Escape closes and the
-// caller returns focus to the control that opened it.
+export type {SavedPatternsControl} from "./saved-patterns";
+
+// The inserter: a search box, then blocks by category and patterns (the account's saved ones,
+// then the built-in ones). Enter in the search inserts the first match; arrow keys move between
+// the results; Escape closes and the caller returns focus to the control that opened it.
 
 const categories: {key: InserterItem["category"]; label: BlockEditorMessage}[] = [
   {key: "text", label: "Text"}, {key: "media", label: "Media"}, {key: "content", label: "Content"},
 ];
 
-export function BlockInserter({items, patterns, position, onInsert, onPattern, onClose}: {
+const typeIcons: Record<string, IconName> = {
+  "core.paragraph": "paragraph", "core.heading": "heading", "core.rich-text": "rich-text", "core.list": "list", "core.image": "image", "core.section": "section",
+};
+
+export function BlockInserter({items, patterns, saved, position, onInsert, onPattern, onSavedPattern, onClose}: {
   items: readonly InserterItem[];
   patterns: readonly BlockPattern[];
+  saved?: SavedPatternsControl;
   /** Where blocks go, as a sentence for screen readers ("After block 2: Heading"). */
   position: string;
   onInsert: (key: InsertableBlock) => void;
   onPattern: (pattern: BlockPattern) => void;
+  onSavedPattern: (pattern: SavedPatternSummary) => void;
   onClose: () => void;
 }) {
   const t = useMessages(blockEditorMessages);
@@ -31,10 +43,13 @@ export function BlockInserter({items, patterns, position, onInsert, onPattern, o
   const results = useRef<HTMLDivElement>(null);
   const id = useId();
   useEffect(() => { search.current?.focus(); }, []);
+  // Saved patterns load the first time someone looks for patterns.
+  useEffect(() => { if (saved?.state === "idle" && (tab === "patterns" || query.trim())) saved.load(); }, [tab, query, saved]);
   // Names (translated and English) and keywords; descriptions would match too loosely.
   const words = (label: BlockEditorMessage, keywords: readonly string[]) => [t(label), label, ...keywords];
   const foundItems = query.trim() ? items.filter(item => matchesSearch(query, words(item.label, item.keywords))) : items;
   const foundPatterns = query.trim() ? patterns.filter(pattern => matchesSearch(query, words(pattern.title, pattern.keywords))) : patterns;
+  const foundSaved = !saved ? [] : query.trim() ? saved.items.filter(pattern => matchesSearch(query, [pattern.title])) : saved.items;
   const entries = () => Array.from(results.current?.querySelectorAll<HTMLElement>("[data-inserter-item]") ?? []);
   const move = (event: KeyboardEvent<HTMLDivElement>) => {
     const list = entries();
@@ -63,6 +78,17 @@ export function BlockInserter({items, patterns, position, onInsert, onPattern, o
       <div className="ps-inserter-blocks">{inCategory.map(blockButton)}</div>
     </section> : null;
   });
+  const savedSection = (list: readonly SavedPatternSummary[], searching: boolean) => saved && (!searching || list.length > 0) &&
+    <section className="ps-inserter-group ps-inserter-saved" aria-labelledby={`${id}-saved`}>
+      <h3 id={`${id}-saved`}>{t("My patterns")}</h3>
+      {saved.state === "loading" && <p className="ps-muted" role="status">{t("Loading your patterns…")}</p>}
+      {saved.state === "failed" && <p role="alert">{t("Could not load your patterns.")} <button type="button" className="ps-link-button" onClick={saved.load}>{t("Try again")}</button></p>}
+      {saved.state === "ready" && !list.length && <p className="ps-muted">{t("No saved patterns yet. Choose “Create pattern…” in a block’s options to save blocks for reuse.")}</p>}
+      {list.map(pattern => <SavedPatternRow key={pattern.id} pattern={pattern} saved={saved} onInsert={() => onSavedPattern(pattern)}/>)}
+    </section>;
+  const builtIn = (list: readonly BlockPattern[]) => list.length > 0 && <section className="ps-inserter-group" aria-labelledby={`${id}-patterns`}>
+    <h3 id={`${id}-patterns`}>{t(saved ? "Built-in patterns" : "Patterns")}</h3>{list.map(patternButton)}
+  </section>;
   return <div className="ps-block-inserter-panel" role="dialog" aria-label={t("Add block")} aria-describedby={`${id}-position`}
     onKeyDown={event => {
       if (event.key !== "Escape") return;
@@ -80,6 +106,7 @@ export function BlockInserter({items, patterns, position, onInsert, onPattern, o
             event.preventDefault();
             if (!query.trim()) return;
             if (foundItems[0]) onInsert(foundItems[0].key);
+            else if (foundSaved[0]) onSavedPattern(foundSaved[0]);
             else if (foundPatterns[0]) onPattern(foundPatterns[0]);
           }
         }}/>
@@ -100,11 +127,72 @@ export function BlockInserter({items, patterns, position, onInsert, onPattern, o
       aria-labelledby={query.trim() ? undefined : `${id}-tab-${tab}`} onKeyDown={move}>
       {query.trim() ? <>
         {foundItems.length > 0 && <>{blockList(foundItems)}</>}
-        {foundPatterns.length > 0 && <section className="ps-inserter-group" aria-labelledby={`${id}-found-patterns`}>
-          <h3 id={`${id}-found-patterns`}>{t("Patterns")}</h3>{foundPatterns.map(patternButton)}
-        </section>}
-        {!foundItems.length && !foundPatterns.length && <p className="ps-muted" role="status">{t("No results found.")}</p>}
-      </> : tab === "blocks" ? blockList(items) : <div className="ps-inserter-patterns">{patterns.map(patternButton)}</div>}
+        {savedSection(foundSaved, true)}
+        {builtIn(foundPatterns)}
+        {!foundItems.length && !foundPatterns.length && !foundSaved.length && <p className="ps-muted" role="status">{t("No results found.")}</p>}
+      </> : tab === "blocks" ? blockList(items) : <div className="ps-inserter-patterns">{savedSection(foundSaved, false)}{builtIn(patterns)}</div>}
     </div>
+  </div>;
+}
+
+/** One saved pattern: insert it, or rename or delete it when this account may. */
+function SavedPatternRow({pattern, saved, onInsert}: {pattern: SavedPatternSummary; saved: SavedPatternsControl; onInsert: () => void}) {
+  const t = useMessages(blockEditorMessages);
+  const [mode, setMode] = useState<"view" | "rename" | "delete">("view");
+  const [title, setTitle] = useState(pattern.title);
+  const [problem, setProblem] = useState("");
+  const [busy, setBusy] = useState(false);
+  const id = useId();
+  const row = useRef<HTMLDivElement>(null);
+  const back = () => {
+    setMode("view");
+    setProblem("");
+    requestAnimationFrame(() => row.current?.querySelector<HTMLElement>("[data-inserter-item]")?.focus());
+  };
+  const keep = (event: KeyboardEvent) => {
+    // Escape leaves the form, not the inserter.
+    if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); back(); }
+  };
+  const rename = async () => {
+    const trimmed = title.trim();
+    if (!trimmed || trimmed === pattern.title || busy) { if (trimmed === pattern.title) back(); return; }
+    setBusy(true);
+    const failure = await saved.rename(pattern, trimmed);
+    setBusy(false);
+    if (failure) setProblem(failure);
+    else back();
+  };
+  const remove = async () => {
+    if (busy) return;
+    setBusy(true);
+    const failure = await saved.remove(pattern);
+    setBusy(false);
+    if (failure) setProblem(failure);
+  };
+  return <div ref={row} className="ps-inserter-saved-row">
+    {mode === "rename" ? <div className="ps-inserter-saved-form" role="group" aria-label={t("Rename pattern")} onKeyDown={keep}>
+      <label htmlFor={`${id}-title`}>{t("Pattern name")}</label>
+      <input id={`${id}-title`} autoFocus value={title} maxLength={patternTitleLimit} onChange={event => setTitle(event.target.value)}
+        onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); void rename(); } }}/>
+      <button type="button" className="btn btn-sm btn-primary" disabled={busy || !title.trim()} onClick={() => void rename()}>{t("Save")}</button>
+      <button type="button" className="btn btn-sm" onClick={back}>{t("Cancel")}</button>
+    </div> : mode === "delete" ? <div className="ps-inserter-saved-form" role="group" aria-label={t("Delete pattern")} onKeyDown={keep}>
+      <p>{t("Delete “{title}”? Articles that used it keep their blocks.", {title: pattern.title})}</p>
+      <button type="button" className="btn btn-sm btn-danger" autoFocus disabled={busy} onClick={() => void remove()}>{t("Delete")}</button>
+      <button type="button" className="btn btn-sm" onClick={back}>{t("Cancel")}</button>
+    </div> : <>
+      <button type="button" className="ps-inserter-pattern" data-inserter-item="" onClick={onInsert}>
+        <span className="ps-inserter-pattern-preview" aria-hidden="true">
+          {pattern.block_types.slice(0, 6).map((type, index) => <BlockIcon key={index} name={typeIcons[type] ?? "extension"} size={16}/>)}
+        </span>
+        <strong>{pattern.title}</strong>
+      </button>
+      {pattern.can_manage && <MenuButton className="ps-inserter-saved-menu" label={t("Pattern options: {title}", {title: pattern.title})}
+        content={<BlockIcon name="more" size={16}/>} align="end" items={[
+          {key: "rename", label: t("Rename"), onSelect: () => { setTitle(pattern.title); setMode("rename"); }},
+          {key: "delete", label: t("Delete"), danger: true, onSelect: () => setMode("delete")},
+        ]}/>}
+    </>}
+    {problem && <p role="alert">{problem}</p>}
   </div>;
 }
