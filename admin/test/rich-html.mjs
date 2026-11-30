@@ -221,6 +221,43 @@ test("ACF rich HTML codec", async t => {
     assert.deepEqual(requests, []);
   });
 
+  await t.test("classic body images parse only with the image option and round-trip", async () => {
+    const version = "10000000-0000-4000-8000-0000000000aa";
+    const withImages = source => page.evaluate(value => window.richHTML.parse(value, {images: true}), source);
+    const source = 'Intro\n<figure>\n  <img data-version-id="' + version.toUpperCase() + '" alt="Seed &amp; packet" />\n  <figcaption>Spring sowing</figcaption>\n</figure>\nTail';
+    const doc = await withImages(source);
+    assert.deepEqual(doc, {type: "doc", content: [
+      {type: "paragraph", content: [{type: "text", text: "Intro"}]},
+      {type: "image", attrs: {versionID: version, alt: "Seed & packet", caption: "Spring sowing", decorative: false}},
+      {type: "paragraph", content: [{type: "text", text: "Tail"}]},
+    ]});
+    // Brackets and line breaks in the texts are escaped, so they never read as shortcodes.
+    doc.content[1].attrs.caption = "Spring [sowing]\nrow 2";
+    const html = await page.evaluate(value => window.richHTML.format(value), doc);
+    assert.equal(html, '<p>Intro</p><figure><img data-version-id="' + version + '" alt="Seed &amp; packet"><figcaption>Spring &#91;sowing&#93;&#10;row 2</figcaption></figure><p>Tail</p>');
+    assert.deepEqual(await withImages(html), doc);
+    const decorative = '<figure><img data-version-id="' + version + '" alt="" role="presentation"></figure>';
+    assert.deepEqual(await withImages(decorative), {type: "doc", content: [{type: "image", attrs: {versionID: version, alt: "", caption: "", decorative: true}}]});
+    assert.equal(await page.evaluate(value => window.richHTML.format(value), await withImages(decorative)), decorative);
+    // Rich HTML fields keep rejecting images.
+    assert.equal(await read(html), undefined);
+    for (const invalid of [
+      '<figure><img data-version-id="not-a-version" alt=""></figure>',
+      '<figure><img alt="No version"></figure>',
+      '<figure><img data-version-id="' + version + '"></figure>',
+      '<figure><img data-version-id="' + version + '" alt="Text" role="presentation"></figure>',
+      '<figure><img data-version-id="' + version + '" alt="" src="/x.jpg"></figure>',
+      '<figure><img data-version-id="' + version + '" alt="" alt=""></figure>',
+      '<figure><img data-version-id="' + version + '" alt=""><figcaption><b>Bold</b></figcaption></figure>',
+      '<figure class="wide"><img data-version-id="' + version + '" alt=""></figure>',
+      '<blockquote><figure><img data-version-id="' + version + '" alt=""></figure></blockquote>',
+      '<ul><li><figure><img data-version-id="' + version + '" alt=""></figure></li></ul>',
+      '<p><figure><img data-version-id="' + version + '" alt=""></figure></p>',
+      '<figure><img data-version-id="' + version + '" alt="' + "a".repeat(2049) + '"></figure>',
+    ]) assert.equal(await withImages(invalid), undefined, invalid);
+    assert.deepEqual(requests, []);
+  });
+
   await t.test("bounded input bytes, nodes, and nesting", async () => {
     assert.equal(await read("x".repeat(262145)), undefined);
     assert.equal(await read("🙂".repeat(65537)), undefined);

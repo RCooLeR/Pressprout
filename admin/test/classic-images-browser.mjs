@@ -105,11 +105,14 @@ test("Classic image occurrences map separately and apply through one draft save"
     const button = name => page.getByRole("button",{name,exact:true});
     const proposal = page.getByRole("region",{name:"Proposed native blocks"});
     const occurrence = index => page.getByRole("group",{name:`Image ${index}: photo.jpg`,exact:true});
-    const choose = async (index, version) => {
-      const picker = occurrence(index);
-      await picker.getByRole("button",{name:"Choose image version",exact:true}).click();
-      await picker.getByRole("button",{name:"Search",exact:true}).click();
-      await picker.getByRole("button",{name:`Select image version ${version.name}`,exact:false}).click();
+    // Each occurrence picks its version in the media picker.
+    const choose = async (index, version, labels = {choose:"Choose image", use:"Use this image", image:"Image"}) => {
+      const field = page.getByRole("group",{name:`${labels.image} ${index}: photo.jpg`,exact:true});
+      await field.getByRole("button",{name:labels.choose,exact:true}).click();
+      const dialog = page.getByRole("dialog",{name:`${labels.image} ${index}: photo.jpg`,exact:true});
+      await dialog.getByRole("button",{name:version.name,exact:true}).click();
+      await dialog.getByRole("button",{name:labels.use,exact:true}).click();
+      await dialog.waitFor({state:"detached"});
     };
     await page.goto(origin + "/admin/");
     await page.getByRole("region",{name:"Articles",exact:true}).getByText(original.title,{exact:true}).click();
@@ -131,10 +134,7 @@ test("Classic image occurrences map separately and apply through one draft save"
     assert.equal(previews.length,2);
     const firstAlt = page.getByText("First alt",{exact:true});
     assert.equal(await firstAlt.getAttribute("lang"),"en");
-    const ukPicker = page.getByRole("group",{name:"Зображення 1: photo.jpg",exact:true});
-    await ukPicker.getByRole("button",{name:"Замінити версію зображення",exact:true}).click();
-    await ukPicker.getByRole("button",{name:"Шукати",exact:true}).click();
-    await ukPicker.getByRole("button",{name:/^Вибрати версію зображення Replacement/}).click();
+    await choose(1,versions[2],{choose:"Замінити зображення", use:"Використати зображення", image:"Зображення"});
     release();
     await staleFinished;
     const ukProposal = page.getByRole("region",{name:"Запропоновані нативні блоки"});

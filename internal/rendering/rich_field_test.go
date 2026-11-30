@@ -37,6 +37,11 @@ func TestRichFieldHTML(t *testing.T) {
 		{"text after nested list", "<ul><li>Text<ul><li>Child</li></ul>Tail</li></ul>", "<ul><li>Text\n<ul><li>Child</li></ul><p>Tail</p></li></ul>"},
 		{"break before nested list", "<ul><li>Label<br>\n<ul><li>Child</li></ul></li></ul>", "<ul><li>Label\n<ul><li>Child</li></ul></li></ul>"},
 		{"custom field", `<p class="credit">Unreviewed</p>`, ""},
+		// The desk's classic body writes images in this form; an article stores them as core.image
+		// blocks, and a rich text field never accepts them.
+		{"classic body image", `<p>Intro</p><figure><img data-version-id="10000000-0000-4000-8000-000000000001" alt="Seed packet"><figcaption>Spring</figcaption></figure>`, ""},
+		{"decorative classic body image", `<figure><img data-version-id="10000000-0000-4000-8000-000000000001" alt="" role="presentation"></figure>`, ""},
+		{"bare image", `<p>Intro <img src="/seed.jpg" alt="Seed"></p>`, ""},
 		{"partial unknown", "<p>First</p><widget>Last</widget>", ""},
 		{"conflicting superscript", `<p>Existing</p><p><sup><strong><sub>conflict</sub></strong></sup></p>`, ""},
 		{"conflicting subscript", `<p><sub><a href="/guide"><sup>conflict</sup></a></sub></p>`, ""},

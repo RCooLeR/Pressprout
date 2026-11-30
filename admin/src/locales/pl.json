@@ -772,7 +772,7 @@
     "Editor": "Edytor",
     "Classic editor": "Edytor klasyczny",
     "Block editor": "Edytor blokowy",
-    "The classic editor cannot show some blocks of this article, such as images, reusable sections or extension blocks.": "Edytor klasyczny nie może wyświetlić niektórych bloków tego artykułu, takich jak obrazy, sekcje wielokrotnego użytku czy bloki rozszerzeń.",
+    "The classic editor cannot show some blocks of this article, such as reusable sections, resource summaries or extension blocks.": "Edytor klasyczny nie może wyświetlić niektórych bloków tego artykułu, takich jak sekcje wielokrotnego użytku, podsumowania zasobów czy bloki rozszerzeń.",
     "Article": "Artykuł",
     "Block": "Blok",
     "Sidebar": "Panel boczny",

@@ -869,7 +869,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
           </>}
         </EditorialTools>}
         {article && session.can_edit && !reusableSection && !bodyless && <EnglishPanel><ClassicReviewPanel key={`${article.content_id}:${article.version}`}
-          article={article} body={draft.body} disabled={locked} apply={value => set("body", value)}/></EnglishPanel>}
+          article={article} body={draft.body} disabled={locked} apply={value => set("body", value)} session={session}/></EnglishPanel>}
         {article && session.can_operate && session.can_edit && !session.locale && !referenceID(session.content_id ?? "") && !reusableSection && !bodyless &&
           <ACFBodyReviewPanel key={`${article.content_id}:${article.version}`} article={article} body={draft.body}
             disabled={locked} apply={value => set("body",value)} onStale={refreshConflict}/>}

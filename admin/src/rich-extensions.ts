@@ -210,3 +210,8 @@ export const inlineTextExtensions: Extensions = [documentNode("paragraph"), ...i
 export const richHTMLFieldExtensions: Extensions = [
   documentNode("block+"), ...inlineExtensions, Heading, BlockQuote, BulletList, OrderedList, ListItem, Paste,
 ];
+
+/** The classic editor's body: the rich HTML vocabulary plus top-level "figure" nodes (images) it supplies. */
+export function classicBodyExtensions(figures: Extensions): Extensions {
+  return [documentNode("(block | figure)+"), ...inlineExtensions, Heading, BlockQuote, BulletList, OrderedList, ListItem, Paste, ...figures];
+}

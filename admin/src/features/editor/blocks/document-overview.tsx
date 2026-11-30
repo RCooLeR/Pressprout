@@ -1,18 +1,21 @@
 import {useId, useLayoutEffect, useRef, useState} from "react";
-import type {KeyboardEvent} from "react";
+import type {DragEvent, KeyboardEvent} from "react";
 import {useMessages} from "../../../desk-language";
 import {BlockIcon} from "./block-icons";
 import type {IconName} from "./block-icons";
 import {blockEditorMessages} from "./block-editor-messages";
 import type {DocumentOutline} from "./block-model";
+import {dropIndex, droppedAt} from "./drag-order";
 
 // Document overview: the list view (every block, in order: arrow keys move, Enter opens the
-// block, Alt+Shift+arrows move the block itself) and the outline (headings with their levels,
-// plus word, character and reading-time counts).
+// block, Alt+Shift+arrows move the block itself; rows can also be dragged) and the outline
+// (headings with their levels, plus word, character and reading-time counts).
+
+const rowDragType = "application/x-pressprout-overview-row";
 
 export interface OverviewEntry {id: string; icon: IconName; label: string; excerpt: string}
 
-export function DocumentOverview({entries, selected, outline, disabled, onOpen, onMove, onClose}: {
+export function DocumentOverview({entries, selected, outline, disabled, onOpen, onMove, onMoveTo, onClose}: {
   entries: readonly OverviewEntry[];
   selected: string;
   outline: DocumentOutline;
@@ -20,6 +23,8 @@ export function DocumentOverview({entries, selected, outline, disabled, onOpen, 
   /** Selects the block and moves focus into the canvas. */
   onOpen: (id: string) => void;
   onMove: (id: string, delta: -1 | 1) => void;
+  /** Moves a block to a new index (dragging a row). */
+  onMoveTo: (id: string, to: number) => void;
   onClose: () => void;
 }) {
   const t = useMessages(blockEditorMessages);
@@ -28,6 +33,27 @@ export function DocumentOverview({entries, selected, outline, disabled, onOpen, 
   const list = useRef<HTMLOListElement>(null);
   const [active, setActive] = useState(selected);
   const focusAfterMove = useRef("");
+  const [drag, setDrag] = useState<{id: string; gap?: number}>();
+  const rows = () => Array.from(list.current?.querySelectorAll(":scope > li") ?? []);
+  const dragOver = (event: DragEvent<HTMLOListElement>) => {
+    if (!drag || !event.dataTransfer.types.includes(rowDragType)) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
+    const gap = dropIndex(rows(), event.clientY);
+    if (gap !== drag.gap) setDrag({...drag, gap});
+  };
+  const drop = (event: DragEvent<HTMLOListElement>) => {
+    if (!drag) return;
+    event.preventDefault();
+    const from = entries.findIndex(entry => entry.id === drag.id);
+    const to = from < 0 || drag.gap === undefined ? undefined : droppedAt(from, drag.gap);
+    setDrag(undefined);
+    if (to === undefined || disabled) return;
+    focusAfterMove.current = drag.id;
+    onMoveTo(drag.id, to);
+  };
+  const gapClass = (index: number) => drag?.gap === undefined || droppedAt(entries.findIndex(entry => entry.id === drag.id), drag.gap) === undefined ? ""
+    : drag.gap === index ? "is-drop-before" : drag.gap === entries.length && index === entries.length - 1 ? "is-drop-after" : "";
   const current = entries.some(entry => entry.id === active) ? active : entries.some(entry => entry.id === selected) ? selected : entries[0]?.id;
   useLayoutEffect(() => {
     if (!focusAfterMove.current) return;
@@ -70,8 +96,15 @@ export function DocumentOverview({entries, selected, outline, disabled, onOpen, 
       <button type="button" className="ps-icon-button" aria-label={t("Close document overview")} onClick={onClose}><BlockIcon name="close"/></button>
     </div>
     <div id={`${id}-panel-list`} role="tabpanel" aria-labelledby={`${id}-tab-list`} hidden={tab !== "list"}>
-      {entries.length ? <ol ref={list} role="listbox" aria-label={t("Blocks")} className="ps-overview-list">
+      {entries.length ? <ol ref={list} role="listbox" aria-label={t("Blocks")} className="ps-overview-list" onDragOver={dragOver} onDrop={drop}
+        onDragLeave={event => { if (drag && !event.currentTarget.contains(event.relatedTarget as Node | null)) setDrag({id: drag.id}); }}>
         {entries.map((entry, index) => <li key={entry.id} role="option" aria-selected={entry.id === selected} tabIndex={entry.id === current ? 0 : -1}
+          className={[drag?.id === entry.id ? "is-dragged" : "", gapClass(index)].filter(Boolean).join(" ") || undefined}
+          draggable={!disabled && entries.length > 1} onDragStart={event => {
+            event.dataTransfer.effectAllowed = "move";
+            event.dataTransfer.setData(rowDragType, entry.id);
+            setDrag({id: entry.id});
+          }} onDragEnd={() => setDrag(undefined)}
           data-overview-id={entry.id} onClick={() => onOpen(entry.id)} onFocus={() => setActive(entry.id)} onKeyDown={event => keyDown(event, index)}>
           <BlockIcon name={entry.icon} size={16}/>
           <span className="ps-overview-label">{entry.label}</span>

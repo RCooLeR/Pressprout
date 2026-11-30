@@ -2,6 +2,7 @@ import {Fragment, useEffect, useLayoutEffect, useRef, useState, type ComponentTy
 import type {JSONContent} from "@tiptap/core";
 import {fromEditorDocument, fromEditorRuns, toEditorDocument, toEditorHeading, toEditorRuns, type RichTextDocument, type RichTextRun} from "./rich-document";
 import type {RichEditorSurfaceProps} from "./rich-editor-surface";
+import type {ClassicImageViews} from "./classic-image-views";
 import {wrapListLabel, type RichHTMLDocument} from "./rich-html";
 import {useDeskLanguage, useMessages} from "./desk-language";
 import {richEditorMessages} from "./rich-editor-messages";
@@ -53,6 +54,8 @@ function previewBlock(block: JSONContent): ReactNode {
     case "bulletList": return <ul>{children}</ul>;
     case "orderedList": return <ol start={block.attrs?.start}>{children}</ol>;
     case "listItem": return <li>{children}</li>;
+    // The editor shows the image itself once it loads; until then, its caption or alt text.
+    case "image": return <figure className="rich-editor-preview-image">{String(block.attrs?.caption || block.attrs?.alt || "")}</figure>;
   }
 }
 
@@ -63,7 +66,7 @@ export function RichTextEditor({value, onChange, label, locale, mode = "block", 
     onChange={next => onChange(mode === "inline" ? fromEditorRuns(next) : fromEditorDocument(next))} />;
 }
 
-export function RichHTMLVisualEditor({value, label, locale, onChange, persistent = false, readOnly = false, compactStructure = false}: {
+export function RichHTMLVisualEditor({value, label, locale, onChange, persistent = false, readOnly = false, compactStructure = false, imageViews}: {
   value: RichHTMLDocument;
   persistent?: boolean;
   compactStructure?: boolean;
@@ -71,16 +74,19 @@ export function RichHTMLVisualEditor({value, label, locale, onChange, persistent
   label: string;
   locale?: string;
   onChange: (value: RichHTMLDocument) => void;
+  /** The classic editor's body: images between the text blocks. */
+  imageViews?: ClassicImageViews;
 }) {
   // The structured field's editor schema and HTML codec use the same document model.
-  return <EditorPreview document={value} label={label} locale={locale} mode="html" persistent={persistent} compactStructure={compactStructure} readOnly={readOnly} onChange={next => onChange(next as RichHTMLDocument)} />;
+  return <EditorPreview document={value} label={label} locale={locale} mode="html" persistent={persistent} compactStructure={compactStructure}
+    readOnly={readOnly} imageViews={imageViews} onChange={next => onChange(next as RichHTMLDocument)} />;
 }
 
 function isDeskLanguageControl(target: EventTarget | null) {
   return target instanceof Element && !!target.closest("[data-desk-language-control]");
 }
 
-function EditorPreview({document, onChange, label, locale, mode, readOnly = false, persistent = false, compactStructure = false}: {
+function EditorPreview({document, onChange, label, locale, mode, readOnly = false, persistent = false, compactStructure = false, imageViews}: {
   document: JSONContent | undefined;
   onChange: RichEditorSurfaceProps["onChange"];
   label: string;
@@ -89,6 +95,7 @@ function EditorPreview({document, onChange, label, locale, mode, readOnly = fals
   readOnly?: boolean;
   persistent?: boolean;
   compactStructure?: boolean;
+  imageViews?: ClassicImageViews;
 }) {
   const {locale: deskLocale} = useDeskLanguage();
   const t = useMessages(richEditorMessages);
@@ -184,7 +191,7 @@ function EditorPreview({document, onChange, label, locale, mode, readOnly = fals
       !isDeskLanguageControl(event.relatedTarget)) setOpen(false);
   }}>
     {open && Surface
-      ? <Surface document={document} onChange={onChange} label={label} locale={locale} mode={mode} compactStructure={compactStructure} point={point.current} autofocus={!persistent} close={persistent ? () => {} : close} />
+      ? <Surface document={document} onChange={onChange} label={label} locale={locale} mode={mode} compactStructure={compactStructure} imageViews={imageViews} point={point.current} autofocus={!persistent} close={persistent ? () => {} : close} />
       : structured ? <div className="rich-editor-preview rich-editor-structured-preview rich-editor-structure">{preview}{trigger}</div>
         : trigger}
     {open && !Surface && !loadFailed && <p role="status">{t("Loading text editor…")}</p>}

@@ -217,6 +217,14 @@ function nestedListText(list: ListValue): string[] {
   return list.items.flatMap(item => [Array.isArray(item.content) ? runsText(item.content as Runs) : "", ...(item.list ? nestedListText(item.list) : [])]);
 }
 
+/** The words after "/" when a paragraph (or one-paragraph rich text) holds only "/words": the "/" menu's search. */
+export function slashQuery(block: ObjectValue, kind: BlockKind): string | undefined {
+  if (kind !== "paragraph" && kind !== "rich-text") return;
+  const paragraphs = blockParagraphs(block, kind);
+  const text = paragraphs?.length === 1 ? plainText(paragraphs[0]) : undefined;
+  return text === undefined ? undefined : /^\/([^\s/]{0,40})$/u.exec(text)?.[1];
+}
+
 /** Readable text for the list view, the outline and the counts. */
 export function blockText(block: ObjectValue, kind: BlockKind, list?: ListValue): string {
   if (kind === "list" && list) return nestedListText(list).join("\n");

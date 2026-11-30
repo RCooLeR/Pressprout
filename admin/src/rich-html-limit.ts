@@ -50,6 +50,14 @@ export function richHTMLLimitProblem(doc: ProseMirrorNode): RichHTMLLimitProblem
       maximumBytes += 4;
       return;
     }
+    if (node.type.name === "image") {
+      // The figure, image and caption tags cost at most 96 bytes; every attribute character at most six.
+      const text = String(node.attrs.versionID) + String(node.attrs.alt) + String(node.attrs.caption);
+      minimumBytes += text.length;
+      maximumBytes += 96 + text.length * 6;
+      if (minimumBytes > maxSourceBytes) problem = sizeProblem;
+      return;
+    }
     const depth = parentDepth + Number(wrap);
     if (depth > maxDepth) {
       problem = depthProblem;
