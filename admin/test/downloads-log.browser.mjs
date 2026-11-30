@@ -53,6 +53,8 @@ test("Download log filters by download, event and days, pages by cursor and link
     // The second page continues from the server's cursor.
     await page.getByRole("button", {name: "Next page"}).first().click();
     await table.getByRole("row").filter({hasText: "Download revoked"}).waitFor();
+    const eventNames = await page.getByRole("combobox", {name: "Event"}).locator("option").allTextContents();
+    assert.ok(eventNames.includes("Download changed") && eventNames.includes("Version removed"), eventNames.join(", "));
     await table.getByRole("row").filter({hasText: "field-guide.pdf"}).getByText("Unfinished").waitFor();
     assert.ok(requests.includes(first.replace("&limit=50", "&before=1_4&limit=50")), requests.join("\n"));
 

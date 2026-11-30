@@ -84,5 +84,5 @@ func (h *publicHandler) serveSlugArchive(w http.ResponseWriter, r *http.Request,
 		return true
 	}
 	kind := "archive/" + archive.Namespace + "/" + archive.Key
-	return h.serveArchive(ctx, w, r, locale, kind, true, true, archive.Namespace, archive.Key, typedReader, target)
+	return h.serveArchive(ctx, w, r, locale, kind, true, true, false, archive.Namespace, archive.Key, typedReader, target)
 }

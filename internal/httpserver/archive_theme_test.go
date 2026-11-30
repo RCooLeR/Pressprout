@@ -49,7 +49,7 @@ func TestArchiveHTTPThemeSwitchAndValidators(t *testing.T) {
 	}
 	taxonomy, err := newTaxonomyWithThemes(site, host, origin, taxonomyFixture(func(context.Context, storage.ArchiveQuery, string, string) (storage.TaxonomyTerm, []storage.PublishedItem, error) {
 		return storage.TaxonomyTerm{Locale: "en", Kind: "category", Slug: "coffee", Label: "Coffee"}, reader.rows, nil
-	}), current)
+	}), current, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

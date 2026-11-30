@@ -62,7 +62,7 @@ func (h *publicHandler) serveHomepage(w http.ResponseWriter, r *http.Request, pa
 			publicReadError(w, r, err)
 			return true
 		}
-		return h.serveArchive(ctx, w, r, locale, "archive", true, false, "", "", nil, languageURL(h.origin, layout, locale, "/"))
+		return h.serveArchive(ctx, w, r, locale, "archive", true, false, true, "", "", nil, languageURL(h.origin, layout, locale, "/"))
 	}
 	routeQuery, campaign := campaignQuery(r.URL.RawQuery)
 	if routeQuery != "" {

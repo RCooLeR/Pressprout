@@ -19,6 +19,11 @@ func (a *API) notFoundReport(w http.ResponseWriter, r *http.Request, p access.Pr
 		problem(w, http.StatusForbidden, "forbidden", "The 404 report requires an operator grant.")
 		return
 	}
+	setting, err := a.store.GetAnalyticsSetting(r.Context(), a.siteID)
+	if err != nil {
+		failure(w, err)
+		return
+	}
 	items, err := a.store.NotFoundReport(r.Context(), a.siteID, a.hostID, 100)
 	if err != nil {
 		failure(w, err)
@@ -30,7 +35,7 @@ func (a *API) notFoundReport(w http.ResponseWriter, r *http.Request, p access.Pr
 	writeJSON(w, http.StatusOK, struct {
 		Enabled bool                  `json:"enabled"`
 		Items   []storage.NotFoundHit `json:"items"`
-	}{Enabled: a.notFoundMonitor, Items: items})
+	}{Enabled: setting.NotFoundMonitor, Items: items})
 }
 
 func (a *API) notFoundReportCSV(w http.ResponseWriter, r *http.Request, p access.Principal) {

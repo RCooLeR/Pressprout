@@ -35,6 +35,12 @@ export interface BackupStatus {
 }
 export interface ThemeSelection {active: {id: string; version: string} | null}
 export interface TraceSamples {enabled: boolean; items?: unknown[]}
+/** GET /analytics/summary: views for the last 7 days in the site time zone, newest day last. */
+export interface AnalyticsSummary {
+  enabled: boolean; from: string; to: string; views: number; previous_views: number; listing_views: number; entrances: number;
+  days: {date: string; views: number}[];
+  top_articles: {content_id: string; locale: string; title: string; path?: string; status: "published" | "unpublished" | "deleted"; type_label?: string; views: number}[];
+}
 export interface SiteHealth {
   database: {engine: "postgres" | "mysql" | "mariadb"; server_version: string};
   schema: {version: number; required: number; dirty: boolean};
@@ -70,6 +76,7 @@ export function overviewPaths(userID?: string) {
     mailHealth: "/mail/health",
     theme: "/themes/selection",
     traces: "/diagnostics?view=summary",
+    analytics: "/analytics/summary",
   };
 }
 export type OverviewPaths = ReturnType<typeof overviewPaths>;

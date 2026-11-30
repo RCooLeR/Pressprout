@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -159,7 +160,7 @@ func TestNotFoundReportContract(t *testing.T) {
 		}
 		var futureDays int
 		if err := store.db.QueryRowContext(ctx, store.bind("SELECT COUNT(*) FROM not_found_days WHERE site_id=? AND utc_day>=?"),
-			store.id(site), notFoundDay(midnight)).Scan(&futureDays); err != nil || futureDays != 0 {
+			store.id(site), SiteDay(midnight, time.UTC)).Scan(&futureDays); err != nil || futureDays != 0 {
 			t.Fatalf("created %d future day buckets: %v", futureDays, err)
 		}
 		now = clamped.AddDate(0, 0, notFoundRetentionDays)
@@ -233,11 +234,11 @@ func TestNotFoundReportContract(t *testing.T) {
 			}
 			return remaining
 		}
-		if remaining := count(site, notFoundDay(old)); remaining != 1 {
+		if remaining := count(site, SiteDay(old, time.UTC)); remaining != 1 {
 			t.Fatalf("first prune left %d expired rows", remaining)
 		}
 		more, err = store.PruneNotFound(ctx, site)
-		if err != nil || more || count(site, notFoundDay(old)) != 0 || count(otherSite, notFoundDay(old)) != 1 {
+		if err != nil || more || count(site, SiteDay(old, time.UTC)) != 0 || count(otherSite, SiteDay(old, time.UTC)) != 1 {
 			t.Fatalf("second site-scoped prune = (%t, %v)", more, err)
 		}
 		if rows := report(t, site, host, 10); len(rows) != 1 || rows[0].Path != "/active" || rows[0].Hits != notFoundDailyHits {
@@ -248,7 +249,24 @@ func TestNotFoundReportContract(t *testing.T) {
 	t.Run("populated one-step rollback and re-upgrade", func(t *testing.T) {
 		site, host := uuid.New(), uuid.New()
 		rollBack(t, 96)
-		fillDay(t, site, host, now, "previous", notFoundDailyPaths)
+		// Schema 96 predates the site time zone (General settings), which the
+		// current writer reads, so the old day is written as that version did.
+		day := SiteDay(now, time.UTC)
+		if _, err := store.db.ExecContext(ctx, store.bind("INSERT INTO not_found_days(site_id,host_id,utc_day) VALUES (?,?,?)"),
+			store.id(site), store.id(host), day); err != nil {
+			t.Fatal(err)
+		}
+		for start := 0; start < notFoundDailyPaths; start += notFoundBatchSize {
+			var args []any
+			for n := start; n < min(start+notFoundBatchSize, notFoundDailyPaths); n++ {
+				args = append(args, store.id(site), store.id(host), day, fmt.Sprintf("/previous-%04d", n), 1, now)
+			}
+			rows := len(args) / 6
+			if _, err := store.db.ExecContext(ctx, store.bind("INSERT INTO not_found_hits(site_id,host_id,utc_day,normalized_path,hits,last_seen) VALUES "+
+				strings.TrimSuffix(strings.Repeat("(?,?,?,?,?,?),", rows), ",")), args...); err != nil {
+				t.Fatal(err)
+			}
+		}
 		rollBack(t, 95)
 		var days int
 		if err := store.db.QueryRowContext(ctx, store.bind("SELECT COUNT(*) FROM not_found_days WHERE site_id=? AND host_id=?"),

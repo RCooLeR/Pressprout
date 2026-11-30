@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"pressprout/internal/analytics"
 	"pressprout/internal/content"
 	"pressprout/internal/rendering"
 	"pressprout/internal/seo"
@@ -35,18 +36,20 @@ func newTaxonomy(site, host uuid.UUID, origin string, reader taxonomyReader) (ht
 	if err != nil {
 		return nil, err
 	}
-	return newTaxonomyWithThemes(site, host, origin, reader, current)
+	return newTaxonomyWithThemes(site, host, origin, reader, current, nil)
 }
 
 // NewTaxonomyWithThemes resolves the active immutable theme before rendering a term archive.
-func NewTaxonomyWithThemes(site, host uuid.UUID, origin string, store *storage.Store, current func(context.Context) (*rendering.Renderer, error)) (http.Handler, error) {
+// A non-nil statistics recorder counts each term archive answered as a listing view.
+func NewTaxonomyWithThemes(site, host uuid.UUID, origin string, store *storage.Store, current func(context.Context) (*rendering.Renderer, error),
+	statistics *analytics.Recorder) (http.Handler, error) {
 	if store == nil {
 		return nil, storage.ErrInvalid
 	}
-	return newTaxonomyWithThemes(site, host, origin, store, current)
+	return newTaxonomyWithThemes(site, host, origin, store, current, statistics)
 }
 
-func newTaxonomyWithThemes(site, host uuid.UUID, origin string, reader taxonomyReader, current currentTheme) (http.Handler, error) {
+func newTaxonomyWithThemes(site, host uuid.UUID, origin string, reader taxonomyReader, current currentTheme, statistics *analytics.Recorder) (http.Handler, error) {
 	if site == uuid.Nil || host == uuid.Nil || reader == nil || current == nil {
 		return nil, storage.ErrInvalid
 	}
@@ -54,7 +57,7 @@ func newTaxonomyWithThemes(site, host uuid.UUID, origin string, reader taxonomyR
 	if err != nil {
 		return nil, err
 	}
-	h := &taxonomyHandler{site: site, host: host, base: base, reader: reader, theme: current}
+	h := &taxonomyHandler{site: site, host: host, base: base, reader: reader, theme: current, statistics: statistics}
 	menus, _ := reader.(navigationReader)
 	h.navigation = hostNavigation{site, host, menus}
 	return AtOrigin(base, h, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -69,6 +72,7 @@ type taxonomyHandler struct {
 	reader     taxonomyReader
 	theme      currentTheme
 	navigation hostNavigation
+	statistics *analytics.Recorder
 }
 
 func (h *taxonomyHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -157,5 +161,7 @@ func (h *taxonomyHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if _, ok := h.reader.(searchReader); ok {
 		archiveSearchLink(&page, *h.base)
 	}
-	writeArchive(ctx, w, r, h.theme, h.navigation, page, pageQuery)
+	if writeArchive(ctx, w, r, h.theme, h.navigation, page, pageQuery) {
+		countListing(h.statistics, r, h.site, h.host, h.base.Hostname(), storage.ListingTerm, term.ID.String(), term.Locale)
+	}
 }

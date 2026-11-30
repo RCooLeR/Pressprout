@@ -9,8 +9,8 @@ import {analyticsMessages} from "./analytics-messages";
 
 type Outcome = {saved: true} | {saved: false; error: unknown};
 
-// Analytics › Settings (operators): whether the public server counts views and searches. On by
-// default; the change reaches every serving process within 15 seconds. What is counted, and what
+// Analytics › Settings (operators): whether the public server counts views and searches, and
+// whether it counts missing pages for the 404 report. Both are on by default and save together; the change reaches every serving process within 15 seconds. What is counted, and what
 // never is, is listed beside the switch.
 export function AnalyticsSettings({onDirty, onBusy}: {onDirty: (dirty: boolean) => void; onBusy: (busy: boolean) => void}) {
   const t = useMessages(analyticsMessages);
@@ -18,11 +18,12 @@ export function AnalyticsSettings({onDirty, onBusy}: {onDirty: (dirty: boolean) 
   const labels = useAdminPatternLabels();
   const [saved, setSaved] = useState<CollectionSetting>();
   const [enabled, setEnabled] = useState(true);
+  const [monitor, setMonitor] = useState(true);
   const [failed, setFailed] = useState<unknown>();
   const [attempt, setAttempt] = useState(0);
   const [pending, setPending] = useState(false);
   const [outcome, setOutcome] = useState<Outcome>();
-  const dirty = saved !== undefined && enabled !== saved.enabled;
+  const dirty = saved !== undefined && (enabled !== saved.enabled || monitor !== saved.not_found_monitor);
 
   useEffect(() => {
     const request = new AbortController();
@@ -31,6 +32,7 @@ export function AnalyticsSettings({onDirty, onBusy}: {onDirty: (dirty: boolean) 
       if (request.signal.aborted) return;
       setSaved(setting);
       setEnabled(setting.enabled);
+      setMonitor(setting.not_found_monitor);
     }, error => { if (!request.signal.aborted) setFailed(error); });
     return () => request.abort();
   }, [attempt]);
@@ -43,9 +45,10 @@ export function AnalyticsSettings({onDirty, onBusy}: {onDirty: (dirty: boolean) 
     onBusy(true);
     setOutcome(undefined);
     try {
-      const next = await saveSetting(enabled, saved.version);
+      const next = await saveSetting(enabled, monitor, saved.version);
       setSaved(next);
       setEnabled(next.enabled);
+      setMonitor(next.not_found_monitor);
       setOutcome({saved: true});
     } catch (error) {
       setOutcome({saved: false, error});
@@ -77,9 +80,16 @@ export function AnalyticsSettings({onDirty, onBusy}: {onDirty: (dirty: boolean) 
             {t("Count article views and site searches")}
           </label>}
         </FormTableRow>
+        <FormTableRow label={t("404 monitor")} description={t("Missing public pages are counted per path for 30 days. Changes reach every server within 15 seconds.")}>
+          {control => <label className="ps-an-switch">
+            <input {...control} type="checkbox" className="form-check-input" checked={monitor} disabled={pending}
+              onChange={event => setMonitor(event.target.checked)}/>
+            {t("Count missing pages for the 404 report")}
+          </label>}
+        </FormTableRow>
         <FormTableRow label={t("What is counted")}>
           {() => <ul className="ps-an-facts-list">
-            <li>{t("Views of published articles per day and language, including pages served from the cache.")}</li>
+            <li>{t("Views of published articles and listing pages per day and language, including pages served from the cache. Days follow the site time zone.")}</li>
             <li>{t("The host name of the referring site, such as news.example.org.")}</li>
             <li>{t("Site search terms, kept for 90 days and shown from 3 searches.")}</li>
             <li>{t("Daily totals, kept for two years.")}</li>

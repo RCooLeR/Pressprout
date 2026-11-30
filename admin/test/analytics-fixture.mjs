@@ -22,7 +22,7 @@ async function deskBundle() {
   return bundle;
 }
 
-const zero = {views: 0, referred_views: 0, direct_views: 0, internal_views: 0, other_referrer_views: 0, searches: 0, empty_searches: 0, other_searches: 0, bot_requests: 0};
+const zero = {views: 0, listing_views: 0, search_views: 0, social_views: 0, referred_views: 0, direct_views: 0, internal_views: 0, other_referrer_views: 0, searches: 0, empty_searches: 0, other_searches: 0, bot_requests: 0};
 
 export const operatorSession = {username: "operator", role: "admin", site_id: id(98), user_id: id(99), public_origin: "https://public.example",
   can_edit: true, can_publish: true, can_operate: true, can_view_analytics: true};
@@ -35,7 +35,18 @@ export function model() {
     {content_id: id(3), locale: "en", title: "Seed swap draft", status: "unpublished", type_label: "Pages", views: 12},
     {content_id: id(4), locale: "en", title: "", status: "deleted", views: 3},
   ];
-  return {articles, setting: {enabled: true, version: 0}, saved: []};
+  const listings = [
+    {kind: "home", ref: "", locale: "en", views: 640},
+    {kind: "archive", ref: "", locale: "en", views: 410},
+    {kind: "posts", ref: id(30), locale: "en", views: 120, title: "Journal"},
+    {kind: "posts", ref: id(31), locale: "uk", views: 90},
+    {kind: "type", ref: "content/recipe", locale: "en", views: 75, title: "Recipes"},
+    {kind: "type", ref: "content/gone", locale: "en", views: 4},
+    {kind: "term", ref: id(40), locale: "en", views: 60, title: "Composting", group: "category"},
+    {kind: "term", ref: id(41), locale: "en", views: 33, title: "Shade", group: "tag"},
+    {kind: "term", ref: id(42), locale: "uk", views: 2},
+  ];
+  return {articles, listings, setting: {enabled: true, not_found_monitor: true, version: 0}, saved: []};
 }
 
 function days(from, to, make) {
@@ -76,13 +87,15 @@ export async function openDesk({data = model(), session = operatorSession, viewp
     const {from, to} = range(url);
     if (url.pathname === "/api/v1/analytics/overview") {
       const daily = days(from, to, (date, index) => ({...zero, date, views: 40 + (index * 7) % 30, referred_views: 12, direct_views: 20, internal_views: 8 + (index * 7) % 30,
-        searches: 4, empty_searches: 1, not_found: 3}));
+        listing_views: 15 + index % 5, search_views: 7, social_views: 2, entrances: 32, searches: 4, empty_searches: 1, not_found: 3}));
       const sum = key => daily.reduce((total, day) => total + day[key], 0);
-      const totals = {...zero, views: sum("views"), referred_views: sum("referred_views"), direct_views: sum("direct_views"), internal_views: sum("internal_views"),
+      const totals = {...zero, views: sum("views"), listing_views: sum("listing_views"), search_views: sum("search_views"), social_views: sum("social_views"),
+        entrances: sum("entrances"), referred_views: sum("referred_views"), direct_views: sum("direct_views"), internal_views: sum("internal_views"),
         searches: sum("searches"), empty_searches: sum("empty_searches"), bot_requests: 77, not_found: sum("not_found")};
-      return json({enabled: data.setting.enabled, not_found_monitor: true, from, to, previous_from: isoDay(Date.parse(from + "T00:00:00Z") - daily.length * dayMs),
+      return json({enabled: data.setting.enabled, not_found_monitor: data.setting.not_found_monitor, from, to, previous_from: isoDay(Date.parse(from + "T00:00:00Z") - daily.length * dayMs),
         previous_to: isoDay(Date.parse(from + "T00:00:00Z") - dayMs), totals, previous: {...totals, views: Math.round(totals.views / 2)}, days: daily,
-        top_articles: data.articles.slice(0, 3), top_referrers: [{host: "google.com", views: 220}, {host: "news.example.org", views: 48}],
+        top_articles: data.articles.slice(0, 3), top_listings: data.listings.slice(0, 5),
+        top_referrers: [{host: "google.com", views: 220, category: "search"}, {host: "news.example.org", views: 48, category: "other"}],
         top_searches: [{locale: "en", term: "tomatoes", searches: 58, empty: 0}, {locale: "en", term: "greywater", searches: 17, empty: 17}],
         hidden_terms: 160, hidden_searches: 214, retention: {days: 730, search_days: 90, not_found_days: 30, term_threshold: 3}});
     }
@@ -102,9 +115,17 @@ export async function openDesk({data = model(), session = operatorSession, viewp
       for (const day of daily) day.by_item.forEach((value, index) => { items[index].views += value; });
       return json({content_id: one[1], from, to, items, days: daily, previous_views: 120});
     }
+    if (url.pathname === "/api/v1/analytics/listings") {
+      const perPage = Number(url.searchParams.get("per_page") ?? 20);
+      const page = Number(url.searchParams.get("page") ?? 1);
+      return json({from, to, page, per_page: perPage, total: data.listings.length, listing_views: data.listings.reduce((sum, item) => sum + item.views, 0),
+        items: data.listings.slice((page - 1) * perPage, page * perPage)});
+    }
     if (url.pathname === "/api/v1/analytics/referrers") {
-      return json({from, to, page: 1, per_page: 50, total: 2, items: [{host: "google.com", views: 220}, {host: "news.example.org", views: 48}],
-        totals: {...zero, views: 1000, referred_views: 280, direct_views: 520, internal_views: 200, other_referrer_views: 12}});
+      return json({from, to, page: 1, per_page: 50, total: 2,
+        items: [{host: "google.com", views: 220, category: "search"}, {host: "news.example.org", views: 48, category: "other"}],
+        totals: {...zero, views: 1000, referred_views: 280, direct_views: 520, internal_views: 200, other_referrer_views: 12},
+        categories: {search: 220, social: 30, direct: 520, other: 30}, entrances: 800});
     }
     if (url.pathname === "/api/v1/analytics/searches") {
       const emptyFirst = url.searchParams.get("sort") === "empty";
@@ -115,7 +136,7 @@ export async function openDesk({data = model(), session = operatorSession, viewp
     if (url.pathname === "/api/v1/analytics/not-found") {
       const end = isoDay(todayStart());
       const start = isoDay(todayStart() - 29 * dayMs);
-      return json({enabled: false, from: start, to: end, total: 90, days: days(start, end, date => ({date, hits: 3})),
+      return json({enabled: data.setting.not_found_monitor, from: start, to: end, total: 90, days: days(start, end, date => ({date, hits: 3})),
         items: [{path: "/wp-login.php", hits: 60, last_seen: new Date().toISOString()}, {path: "/old/guide", hits: 30, last_seen: new Date().toISOString()}],
         can_redirect: session.can_operate});
     }
@@ -123,7 +144,7 @@ export async function openDesk({data = model(), session = operatorSession, viewp
       if (!session.can_operate) return json({title: "Statistics settings require a site-wide operator grant."}, 403);
       if (method === "PUT") {
         data.saved.push({tag: request.headers()["if-match"], body: request.postDataJSON()});
-        data.setting = {enabled: request.postDataJSON().enabled, version: data.setting.version + 1};
+        data.setting = {enabled: request.postDataJSON().enabled, not_found_monitor: request.postDataJSON().not_found_monitor, version: data.setting.version + 1};
       }
       return route.fulfill({json: data.setting, headers: {ETag: `"${data.setting.version}"`}});
     }

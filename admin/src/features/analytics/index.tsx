@@ -3,11 +3,17 @@ import {canViewAnalytics} from "./analytics-api";
 import {analyticsMessages} from "./analytics-messages";
 import {AnalyticsArticle} from "./article-stats";
 import {AnalyticsArticles} from "./articles";
+import {AnalyticsListings} from "./listings";
 import {AnalyticsNotFound} from "./not-found";
 import {AnalyticsOverview} from "./overview";
 import {AnalyticsReferrers} from "./referrers";
 import {AnalyticsSearches} from "./searches";
 import {AnalyticsSettings} from "./settings";
+import {setSiteTimeZone} from "./analytics-range";
+import type {Session} from "../../api";
+
+// Report ranges end on today in the site time zone the session carries.
+const zoned = (session: Session) => setSiteTimeZone(session.site_dates?.time_zone);
 
 export {useAnalyticsRowAction} from "./row-action";
 
@@ -18,18 +24,20 @@ export const analyticsFeature = defineDeskFeature({
   key: "analytics",
   screens: [
     {id: "analytics", path: "analytics", title: deskMessage(analyticsMessages, "Analytics"), visible: canViewAnalytics,
-      render: ({session, location}) => <AnalyticsOverview session={session} location={location}/>},
+      render: ({session, location}) => (zoned(session), <AnalyticsOverview session={session} location={location}/>)},
     // analytics/articles lists views by article; analytics/articles/<id> shows one article.
     {id: "analytics-articles", path: "analytics/articles", prefix: true, title: deskMessage(analyticsMessages, "Article views"), visible: canViewAnalytics,
-      render: ({rest, session, location}) => rest
+      render: ({rest, session, location}) => (zoned(session), rest)
         ? <AnalyticsArticle key={rest} id={rest} session={session} location={location}/>
         : <AnalyticsArticles session={session} location={location}/>},
+    {id: "analytics-listings", path: "analytics/listings", title: deskMessage(analyticsMessages, "Listing views"), visible: canViewAnalytics,
+      render: ({session, location}) => (zoned(session), <AnalyticsListings location={location}/>)},
     {id: "analytics-referrers", path: "analytics/referrers", title: deskMessage(analyticsMessages, "Referrers"), visible: canViewAnalytics,
-      render: ({location}) => <AnalyticsReferrers location={location}/>},
+      render: ({session, location}) => (zoned(session), <AnalyticsReferrers location={location}/>)},
     {id: "analytics-searches", path: "analytics/searches", title: deskMessage(analyticsMessages, "Site searches"), visible: canViewAnalytics,
-      render: ({location}) => <AnalyticsSearches location={location}/>},
+      render: ({session, location}) => (zoned(session), <AnalyticsSearches location={location}/>)},
     {id: "analytics-not-found", path: "analytics/not-found", title: deskMessage(analyticsMessages, "Not found"), visible: canViewAnalytics,
-      render: () => <AnalyticsNotFound/>},
+      render: ({session}) => <AnalyticsNotFound session={session}/>},
     {id: "analytics-settings", path: "analytics/settings", title: deskMessage(analyticsMessages, "Analytics settings"), visible: session => session.can_operate,
       render: ({setDirty, setBusy}) => <AnalyticsSettings onDirty={setDirty} onBusy={setBusy}/>},
   ],
@@ -38,6 +46,7 @@ export const analyticsFeature = defineDeskFeature({
     // menu lookups by name rely on.
     {section: "analytics", screen: "analytics", label: deskMessage(analyticsMessages, "Statistics"), order: 10},
     {section: "analytics", screen: "analytics-articles", order: 20},
+    {section: "analytics", screen: "analytics-listings", order: 25},
     {section: "analytics", screen: "analytics-referrers", order: 30},
     {section: "analytics", screen: "analytics-searches", label: deskMessage(analyticsMessages, "Searches"), order: 40},
     {section: "analytics", screen: "analytics-not-found", order: 50},

@@ -49,3 +49,15 @@ test("shares, changes, links and access", async () => {
   assert.equal(canViewAnalytics({...session, can_view_analytics: true}), true);
   assert.equal(canViewAnalytics({...session, can_operate: true}), true);
 });
+
+test("today ends at the site's midnight", async () => {
+  const {setSiteTimeZone, siteToday, presetRange} = await load();
+  const late = Date.parse("2026-11-29T22:30:00Z");
+  setSiteTimeZone("Europe/Kyiv");
+  assert.equal(siteToday(late), "2026-11-30");
+  assert.equal(presetRange("7", late).to, "2026-11-30");
+  setSiteTimeZone("America/Los_Angeles");
+  assert.equal(siteToday(late), "2026-11-29");
+  setSiteTimeZone(undefined);
+  assert.equal(siteToday(late), "2026-11-29");
+});

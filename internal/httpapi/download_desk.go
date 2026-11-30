@@ -215,7 +215,11 @@ func (a *API) downloadPackageGrants(w http.ResponseWriter, r *http.Request, p ac
 		failure(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, page)
+	// can_issue tells the desk whether this server holds a grant key.
+	writeJSON(w, http.StatusOK, struct {
+		storage.DownloadGrantPage
+		CanIssue bool `json:"can_issue"`
+	}{page, len(a.downloadGrantKey) > 0})
 }
 
 func downloadLimit(w http.ResponseWriter, query url.Values, fallback int) (int, bool) {

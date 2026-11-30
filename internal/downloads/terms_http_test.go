@@ -37,7 +37,7 @@ func TestPublicDownloadTerms(t *testing.T) {
 	expiry := time.Now().UTC().Add(time.Hour).Truncate(time.Second)
 	const description = "First line\n<fixture> & last"
 	access := &testEntitlements{site: site, grant: id, digest: digest, asset: storage.DownloadAsset{PrivateFileVersion: file},
-		terms: storage.DownloadGrantTerms{Version: 2, Text: description, ExpiresAt: expiry}}
+		terms: storage.DownloadGrantTerms{Version: 2, Text: description, Notes: "New maps\r\n<b>fixed</b>", ExpiresAt: expiry}}
 	handler, err := newHandler(site, origin, access, dir)
 	if err != nil {
 		t.Fatal(err)
@@ -101,6 +101,7 @@ func TestPublicDownloadTerms(t *testing.T) {
 	cookieHeader := cookie.Name + "=" + cookie.Value
 	htmlTerms := serve(http.MethodGet, termsPath, "", 200, "Cookie", cookieHeader)
 	if !strings.Contains(htmlTerms.Body.String(), "First line<br>&lt;fixture&gt; &amp; last") ||
+		!strings.Contains(htmlTerms.Body.String(), "<h2>What is new in this version</h2><p>New maps<br>&lt;b&gt;fixed&lt;/b&gt;</p>") ||
 		!strings.Contains(htmlTerms.Body.String(), `name="version" value="2"`) ||
 		strings.Contains(htmlTerms.Body.String(), " checked") {
 		t.Fatal("terms text or unchecked acceptance was incorrect")

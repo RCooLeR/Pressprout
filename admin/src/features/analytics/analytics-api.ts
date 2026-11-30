@@ -7,6 +7,9 @@ import type {Session} from "../../api";
 
 export interface Totals {
   views: number;
+  listing_views: number;
+  search_views: number;
+  social_views: number;
   referred_views: number;
   direct_views: number;
   internal_views: number;
@@ -17,8 +20,10 @@ export interface Totals {
   bot_requests: number;
 }
 
-export interface DayTotals extends Totals {date: string; not_found: number}
-export interface RangeTotals extends Totals {not_found: number}
+// Days are counted in the site time zone. Entrances are the page views that arrived from another
+// site or with no referrer (direct_views + referred_views).
+export interface DayTotals extends Totals {date: string; not_found: number; entrances: number}
+export interface RangeTotals extends Totals {not_found: number; entrances: number}
 
 export type ArticleStatus = "published" | "unpublished" | "deleted";
 
@@ -32,7 +37,11 @@ export interface ArticleViews {
   views: number;
 }
 
-export interface ReferrerViews {host: string; views: number}
+export type ReferrerCategory = "search" | "social" | "other";
+export interface ReferrerViews {host: string; views: number; category: ReferrerCategory}
+export type ListingKind = "home" | "archive" | "posts" | "type" | "term";
+/** A listing page. ref: "" for home and archive, the posts page's content id, "namespace/key" for a type, the term id. */
+export interface Listing {kind: ListingKind; ref: string; locale: string; views: number; title?: string; group?: string}
 export interface SearchTerm {locale: string; term: string; searches: number; empty: number}
 
 export interface Overview {
@@ -46,6 +55,7 @@ export interface Overview {
   previous: RangeTotals;
   days: DayTotals[];
   top_articles: ArticleViews[];
+  top_listings: Listing[];
   top_referrers: ReferrerViews[];
   top_searches: SearchTerm[];
   hidden_terms: number;
@@ -55,7 +65,12 @@ export interface Overview {
 
 interface Page<T> {from: string; to: string; page: number; per_page: number; total: number; items: T[]}
 export type ArticlesPage = Page<ArticleViews>;
-export interface ReferrersPage extends Page<ReferrerViews> {totals: Totals}
+export interface ReferrersPage extends Page<ReferrerViews> {
+  totals: Totals;
+  categories: {search: number; social: number; direct: number; other: number};
+  entrances: number;
+}
+export interface ListingsPage extends Page<Listing> {listing_views: number}
 export interface SearchesPage extends Page<SearchTerm> {
   hidden_terms: number; hidden_searches: number; searches: number; empty_searches: number; other_searches: number; threshold: number; search_days: number;
 }
@@ -79,21 +94,23 @@ export interface NotFoundStats {
   can_redirect: boolean;
 }
 
-export interface CollectionSetting {enabled: boolean; version: number}
+export interface CollectionSetting {enabled: boolean; not_found_monitor: boolean; version: number}
 
-/** The summary the Overview dashboard widget reads: views for the last 7 UTC days. */
+/** The summary the Overview dashboard widget reads: views for the last 7 days in the site time zone. */
 export interface Summary {
   enabled: boolean;
   from: string;
   to: string;
   views: number;
+  listing_views: number;
+  entrances: number;
   previous_views: number;
   days: {date: string; views: number}[];
   top_articles: ArticleViews[];
 }
 
 export interface Range {from: string; to: string}
-export type ExportReport = "days" | "articles" | "referrers" | "searches";
+export type ExportReport = "days" | "articles" | "listings" | "referrers" | "searches";
 
 function query(values: Readonly<Record<string, string | number | undefined>>) {
   const params = new URLSearchParams();
@@ -120,6 +137,9 @@ export const readArticles = (range: Range, page: number, perPage: number, locale
 export const readArticle = (id: string, range: Range, signal?: AbortSignal) =>
   api<ArticleStats>(`/analytics/articles/${encodeURIComponent(id)}` + query({from: range.from, to: range.to}), "GET", undefined, undefined, signal);
 
+export const readListings = (range: Range, page: number, perPage: number, signal?: AbortSignal) =>
+  api<ListingsPage>("/analytics/listings" + query({from: range.from, to: range.to, page, per_page: perPage}), "GET", undefined, undefined, signal);
+
 export const readReferrers = (range: Range, page: number, perPage: number, signal?: AbortSignal) =>
   api<ReferrersPage>("/analytics/referrers" + query({from: range.from, to: range.to, page, per_page: perPage}), "GET", undefined, undefined, signal);
 
@@ -133,7 +153,8 @@ export const readSummary = (signal?: AbortSignal) => api<Summary>("/analytics/su
 
 export const readSetting = (signal?: AbortSignal) => api<CollectionSetting>("/analytics/settings", "GET", undefined, undefined, signal);
 
-export const saveSetting = (enabled: boolean, version: number) => api<CollectionSetting>("/analytics/settings", "PUT", {enabled}, version);
+export const saveSetting = (enabled: boolean, notFoundMonitor: boolean, version: number) =>
+  api<CollectionSetting>("/analytics/settings", "PUT", {enabled, not_found_monitor: notFoundMonitor}, version);
 
 export function exportHref(report: ExportReport, range: Range) {
   return "/api/v1/analytics/export.csv" + query({report, from: range.from, to: range.to});

@@ -37,6 +37,9 @@ type TaxonomyTermUsage struct {
 	Menus int64 `json:"menus"`
 	// MenuItems counts the entries that link to it in those menus.
 	MenuItems int64 `json:"menu_items"`
+	// Schedules counts pending scheduled publications that get a new version:
+	// their revision has the term, or they expect a live revision that has it.
+	Schedules int64 `json:"schedules"`
 }
 
 // TaxonomyTermDeletion reports what a deletion changed.
@@ -49,12 +52,28 @@ type TaxonomyTermDeletion struct {
 	// MenuItems counts the menu entries removed, Menus the menus they were in.
 	MenuItems int64 `json:"menu_items"`
 	Menus     int64 `json:"menus"`
+	// Schedules counts the pending scheduled publications rewritten without the
+	// term (a new version of each schedule), so they still run when due.
+	Schedules int64 `json:"schedules"`
 }
 
+// termArticlesSQL selects the articles in a locale whose draft, live revision
+// or pending scheduled revision has the term.
 const termArticlesSQL = `SELECT DISTINCT c.content_id FROM term_assignments a
 	JOIN content_items c ON c.site_id=a.site_id AND c.content_id=a.content_id
 	LEFT JOIN published_items p ON p.site_id=c.site_id AND p.content_id=c.content_id
-	WHERE a.site_id=? AND a.term_id=? AND c.locale=? AND (a.revision=c.draft_revision OR a.revision=p.revision)`
+	LEFT JOIN publication_schedules s ON s.site_id=c.site_id AND s.content_id=c.content_id AND s.state='pending' AND s.action<>'withdraw'
+	WHERE a.site_id=? AND a.term_id=? AND c.locale=? AND (a.revision=c.draft_revision OR a.revision=p.revision OR a.revision=s.revision)`
+
+// termSchedulesSQL counts the pending schedules a deletion rewrites: their
+// revision has the term, or they expect the live edition and it has the term.
+const termSchedulesSQL = `SELECT COUNT(*) FROM publication_schedules s
+	JOIN content_items c ON c.site_id=s.site_id AND c.content_id=s.content_id
+	LEFT JOIN published_items p ON p.site_id=s.site_id AND p.content_id=s.content_id
+	WHERE s.site_id=? AND s.state='pending' AND c.locale=? AND (
+		(s.action<>'withdraw' AND EXISTS (SELECT 1 FROM term_assignments a WHERE a.content_id=s.content_id AND a.revision=s.revision AND a.term_id=?))
+		OR ((s.action<>'publish' OR s.campaign_launch) AND EXISTS (
+			SELECT 1 FROM term_assignments a WHERE a.content_id=p.content_id AND a.revision=p.revision AND a.term_id=?)))`
 
 // TaxonomyTermUsage counts the articles and menu entries that deleting the
 // localization would change, for the confirmation shown before deleting.
@@ -83,6 +102,9 @@ func (s *Store) TaxonomyTermUsage(ctx context.Context, site, termID uuid.UUID, l
 	if err := s.db.QueryRowContext(ctx, s.bind(`SELECT COUNT(*) FROM published_items p
 		JOIN term_assignments a ON a.content_id=p.content_id AND a.revision=p.revision AND a.site_id=p.site_id
 		WHERE p.site_id=? AND p.locale=? AND a.term_id=?`), s.id(site), locale, s.id(termID)).Scan(&usage.Published); err != nil {
+		return usage, err
+	}
+	if err := s.db.QueryRowContext(ctx, s.bind(termSchedulesSQL), s.id(site), locale, s.id(termID), s.id(termID)).Scan(&usage.Schedules); err != nil {
 		return usage, err
 	}
 	menus, err := s.linkedNavigationMenus(ctx, s.db, site, "navigation_menu_term_targets", "term_id", termID, locale)
@@ -143,12 +165,15 @@ func (s *Store) DeleteTaxonomyLocalization(ctx context.Context, site, actor, ter
 			if failed[id] {
 				continue
 			}
-			published, err := s.removeTermFromArticle(ctx, site, actor, id, termID)
+			removal, err := s.removeTermFromArticle(ctx, site, actor, id, termID)
 			switch {
 			case err == nil:
 				result.Articles++
-				if published {
+				if removal.published {
 					result.Published++
+				}
+				if removal.scheduled {
+					result.Schedules++
 				}
 				changed = true
 			case errors.Is(err, ErrNotFound):
@@ -239,6 +264,12 @@ func (s *Store) termArticles(ctx context.Context, site, termID uuid.UUID, locale
 	return ids, rows.Err()
 }
 
+// termRemoval reports what removing a term from one article changed.
+type termRemoval struct {
+	// published reports a replaced live revision, scheduled a rewritten schedule.
+	published, scheduled bool
+}
+
 // removeTermFromArticle writes new revisions of one article without the term
 // and reports whether its live revision was replaced. The draft stays the
 // newest revision, so a live revision copy comes first:
@@ -247,22 +278,36 @@ func (s *Store) termArticles(ctx context.Context, site, termID uuid.UUID, locale
 //   - the live revision is the draft: one copy, which becomes both;
 //   - the live revision is older than the draft: a live copy, published at
 //     its address and visibility, then a draft copy.
-func (s *Store) removeTermFromArticle(ctx context.Context, site, actor, contentID, termID uuid.UUID) (bool, error) {
-	var published bool
+//
+// A pending scheduled publication gets a new version too: a scheduled
+// revision with the term is replaced by its copy without it (made before the
+// draft copy when it is neither the draft nor the live revision), and a
+// schedule that expects the live edition expects its replacement. So the
+// schedule still runs when due instead of failing on a changed edition.
+func (s *Store) removeTermFromArticle(ctx context.Context, site, actor, contentID, termID uuid.UUID) (termRemoval, error) {
+	var removal termRemoval
 	err := s.runWrite(ctx, func(tx *sql.Tx) error {
-		published = false
+		removal = termRemoval{}
+		// The scheduler locks a schedule before its article; so does this.
+		schedule, err := s.scheduleBase(ctx, tx, site, contentID)
+		if err != nil {
+			return err
+		}
+		pending := schedule.ID != uuid.Nil && schedule.State == "pending"
 		change := PublicationChange{SiteID: site, ContentID: contentID, ActorID: actor}
 		t, err := s.lockPublicationVersion(ctx, tx, change, true)
 		if err != nil {
 			return err
 		}
+		before := liveEdition{contentGeneration: t.generation - 1}
 		var live struct {
 			revision         int64
 			host             uuid.UUID
 			path, visibility string
 		}
-		err = tx.QueryRowContext(ctx, s.bind(`SELECT revision,host_id,canonical_path,visibility FROM published_items WHERE site_id=? AND content_id=?`),
-			s.id(site), s.id(contentID)).Scan(&live.revision, &live.host, &live.path, &live.visibility)
+		err = tx.QueryRowContext(ctx, s.bind(`SELECT revision,host_id,canonical_path,visibility,publication_generation FROM published_items WHERE site_id=? AND content_id=?`),
+			s.id(site), s.id(contentID)).Scan(&live.revision, &live.host, &live.path, &live.visibility, &before.generation)
+		before.revision = live.revision
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return err
 		}
@@ -283,7 +328,13 @@ func (s *Store) removeTermFromArticle(ctx context.Context, site, actor, contentI
 		if err != nil {
 			return err
 		}
-		if !draftHas && !liveHas {
+		scheduledHas := false
+		if pending && schedule.Action != "withdraw" {
+			if scheduledHas, err = has(schedule.Revision); err != nil {
+				return err
+			}
+		}
+		if !draftHas && !liveHas && !scheduledHas {
 			return nil
 		}
 		var next int64
@@ -307,22 +358,32 @@ func (s *Store) removeTermFromArticle(ctx context.Context, site, actor, contentI
 			if err := s.publishLocked(ctx, tx, in, path, t, &item, &eventID); err != nil {
 				return err
 			}
-			published = true
+			removal.published = true
 			return nil
 		}
+		copies := map[int64]int64{}
 		if liveHas && live.revision != t.draftRevision {
 			next++
 			if err := s.copyRevisionWithoutTerm(ctx, tx, site, contentID, live.revision, next, actor, termID, when); err != nil {
 				return err
 			}
+			copies[live.revision] = next
 			if err := publish(next); err != nil {
 				return err
 			}
+		}
+		if _, copied := copies[schedule.Revision]; scheduledHas && !copied && schedule.Revision != t.draftRevision {
+			next++
+			if err := s.copyRevisionWithoutTerm(ctx, tx, site, contentID, schedule.Revision, next, actor, termID, when); err != nil {
+				return err
+			}
+			copies[schedule.Revision] = next
 		}
 		next++
 		if err := s.copyRevisionWithoutTerm(ctx, tx, site, contentID, t.draftRevision, next, actor, termID, when); err != nil {
 			return err
 		}
+		copies[t.draftRevision] = next
 		if _, err := tx.ExecContext(ctx, s.bind(`UPDATE content_items SET draft_revision=?,concurrency_version=concurrency_version+1
 			WHERE site_id=? AND content_id=?`), next, s.id(site), s.id(contentID)); err != nil {
 			return err
@@ -342,11 +403,84 @@ func (s *Store) removeTermFromArticle(ctx context.Context, site, actor, contentI
 			return err
 		}
 		if liveHas && live.revision == t.draftRevision {
-			return publish(next)
+			if err := publish(next); err != nil {
+				return err
+			}
 		}
-		return nil
+		if !pending {
+			return nil
+		}
+		removal.scheduled, err = s.rewriteTermSchedule(ctx, tx, &schedule, copies, scheduledHas, removal.published, before)
+		return err
 	})
-	return published, err
+	return removal, err
+}
+
+// liveEdition is an article's publication state before a term was removed.
+type liveEdition struct{ revision, generation, contentGeneration int64 }
+
+// rewriteTermSchedule writes a new version of a pending schedule after its
+// article lost a term: the scheduled revision moves to its copy without the
+// term, and an expected live edition that was replaced moves to its
+// replacement. A schedule that did not match the old edition stays as it was.
+func (s *Store) rewriteTermSchedule(ctx context.Context, tx *sql.Tx, p *PublicationSchedule, copies map[int64]int64, remap, republished bool,
+	before liveEdition) (bool, error) {
+	changed := false
+	if next, ok := copies[p.Revision]; remap && ok {
+		// The copy differs from the approved revision only by the term, so it
+		// carries the approval and the review gate decides as it would have.
+		if err := s.copyApprovedReview(ctx, tx, p.SiteID, p.ContentID, p.Revision, next); err != nil {
+			return false, err
+		}
+		p.Revision, changed = next, true
+	}
+	if republished {
+		var revision, generation, contentGeneration int64
+		if err := tx.QueryRowContext(ctx, s.bind(`SELECT p.revision,p.publication_generation,c.publication_generation FROM published_items p
+			JOIN content_items c ON c.site_id=p.site_id AND c.content_id=p.content_id WHERE p.site_id=? AND p.content_id=?`),
+			s.id(p.SiteID), s.id(p.ContentID)).Scan(&revision, &generation, &contentGeneration); err != nil {
+			return false, err
+		}
+		switch {
+		case (p.Action == "replace" || p.Action == "withdraw") && p.ExpectedPublicRevision == before.revision && p.ExpectedPublicationGeneration == before.generation:
+			if p.Action == "withdraw" {
+				p.Revision = revision
+			}
+			p.ExpectedPublicRevision, p.ExpectedPublicationGeneration, changed = revision, generation, true
+		case p.Action == "publish" && p.campaignLaunch && p.ExpectedPublicationGeneration == before.contentGeneration:
+			p.ExpectedPublicationGeneration, changed = contentGeneration, true
+		}
+	}
+	if !changed {
+		return false, nil
+	}
+	if p.Generation == int64(^uint64(0)>>1) {
+		return false, ErrInvalid
+	}
+	p.Generation++
+	// Only the revision and the expected edition change: the due time, zone,
+	// actor, window and campaign stay as scheduled.
+	_, err := tx.ExecContext(ctx, s.bind(`UPDATE publication_schedules SET revision=?,expected_public_revision=?,expected_publication_generation=?,generation=?
+		WHERE schedule_id=?`), p.Revision, p.ExpectedPublicRevision, p.ExpectedPublicationGeneration, p.Generation, s.id(p.ID))
+	return true, err
+}
+
+// copyApprovedReview gives a system copy of a revision the approval its
+// source has, if any, with the same reviewer, decision and times.
+func (s *Store) copyApprovedReview(ctx context.Context, tx *sql.Tx, site, contentID uuid.UUID, from, to int64) error {
+	id, err := s.newID()
+	if err != nil {
+		return err
+	}
+	review, revision := "?", "?"
+	if s.engine == PostgreSQL {
+		review, revision = "?::uuid", "?::bigint"
+	}
+	_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO editorial_reviews
+		(review_id,site_id,content_id,revision,requester_id,reviewer_id,state,version,request_note,decision_note,requested_at,decided_by,decided_at)
+		SELECT `+review+`,site_id,content_id,`+revision+`,requester_id,reviewer_id,state,version,request_note,decision_note,requested_at,decided_by,decided_at
+		FROM editorial_reviews WHERE site_id=? AND content_id=? AND revision=? AND state='approved'`), s.id(id), to, s.id(site), s.id(contentID), from)
+	return err
 }
 
 // revisionCopyTables lists the per-revision rows a draft save writes besides

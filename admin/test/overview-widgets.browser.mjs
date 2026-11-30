@@ -9,18 +9,17 @@ test("overview widgets move, collapse and hide, and the layout stays in this bro
     await page.goto("http://desk.localhost/admin/overview");
     await page.getByRole("heading", {name:"Overview", exact:true, level:1}).waitFor();
     await fixture.box("Site health").waitFor();
-    assert.deepEqual(await fixture.columns(), [["At a glance", "Activity"], ["Quick draft", "Site health"]]);
-    assert.equal(await fixture.box("Analytics").count(), 0);
-    assert.equal(fixture.requests.some(item => item.path.startsWith("/api/v1/analytics")), false);
+    assert.deepEqual(await fixture.columns(), [["At a glance", "Activity"], ["Quick draft", "Site health", "Analytics"]]);
+    await fixture.box("Analytics").getByText("Views in the last 7 days").waitFor();
 
     // Down from the bottom of the first column moves to the top of the second; focus stays on the handle.
     await page.getByRole("button", {name:"Move Activity box down", exact:true}).click();
-    assert.deepEqual(await fixture.columns(), [["At a glance"], ["Activity", "Quick draft", "Site health"]]);
+    assert.deepEqual(await fixture.columns(), [["At a glance"], ["Activity", "Quick draft", "Site health", "Analytics"]]);
     assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("aria-label")), "Move Activity box down");
     await page.getByRole("button", {name:"Move Site health box up", exact:true}).click();
-    assert.deepEqual(await fixture.columns(), [["At a glance"], ["Activity", "Site health", "Quick draft"]]);
+    assert.deepEqual(await fixture.columns(), [["At a glance"], ["Activity", "Site health", "Quick draft", "Analytics"]]);
     assert.equal(await page.getByRole("button", {name:"Move At a glance box up", exact:true}).isDisabled(), true);
-    assert.equal(await page.getByRole("button", {name:"Move Quick draft box down", exact:true}).isDisabled(), true);
+    assert.equal(await page.getByRole("button", {name:"Move Analytics box down", exact:true}).isDisabled(), true);
 
     const glanceToggle = page.getByRole("button", {name:"Toggle panel: At a glance", exact:true});
     await glanceToggle.click();
@@ -30,7 +29,7 @@ test("overview widgets move, collapse and hide, and the layout stays in this bro
     await page.getByRole("button", {name:"Screen options", exact:true}).click();
     const options = page.getByRole("group", {name:"Boxes", exact:true});
     assert.deepEqual(await options.getByRole("checkbox").evaluateAll(boxes => boxes.map(box => box.parentElement.textContent.trim())),
-      ["Needs attention", "At a glance", "Activity", "Quick draft", "Site health"]);
+      ["Needs attention", "At a glance", "Activity", "Quick draft", "Site health", "Analytics"]);
     await options.getByRole("checkbox", {name:"Quick draft", exact:true}).uncheck();
     await options.getByRole("checkbox", {name:"Needs attention", exact:true}).uncheck();
     assert.equal(await fixture.box("Quick draft").count(), 0);
@@ -38,14 +37,14 @@ test("overview widgets move, collapse and hide, and the layout stays in this bro
 
     await page.reload();
     await fixture.box("Site health").waitFor();
-    assert.deepEqual(await fixture.columns(), [["At a glance"], ["Activity", "Site health"]]);
+    assert.deepEqual(await fixture.columns(), [["At a glance"], ["Activity", "Site health", "Analytics"]]);
     assert.equal(await page.getByRole("button", {name:"Toggle panel: At a glance", exact:true}).getAttribute("aria-expanded"), "false");
     assert.equal(await page.locator(".ps-overview-cards").count(), 0);
     await page.getByRole("button", {name:"Screen options", exact:true}).click();
     await options.getByRole("checkbox", {name:"Quick draft", exact:true}).check();
     await options.getByRole("checkbox", {name:"Needs attention", exact:true}).check();
     // A shown box returns to its place, after Site health in the second column.
-    assert.deepEqual(await fixture.columns(), [["At a glance"], ["Activity", "Site health", "Quick draft"]]);
+    assert.deepEqual(await fixture.columns(), [["At a glance"], ["Activity", "Site health", "Quick draft", "Analytics"]]);
     await page.locator(".ps-overview-cards").waitFor();
     assert.deepEqual(fixture.pageErrors, []);
   } finally {
@@ -160,6 +159,83 @@ test("the overview fits a phone and a folded menu in both themes", {timeout:90_0
       else assert.ok(lefts[1] > lefts[0] && Math.abs(tops[1] - tops[0]) < 2, `columns sit side by side at ${width}px`);
       if (process.env.PRESSPROUT_OVERVIEW_SHOTS) await page.screenshot({path:`${process.env.PRESSPROUT_OVERVIEW_SHOTS}/overview-${width}-${theme}.png`, fullPage:true});
     }
+    assert.deepEqual(fixture.pageErrors, []);
+  } finally {
+    await fixture.browser.close();
+  }
+});
+
+test("the analytics box shows the week, its top articles and a link to all statistics", {timeout:90_000}, async () => {
+  const fixture = await openOverview();
+  const {page, state} = fixture;
+  try {
+    await page.goto("http://desk.localhost/admin/overview");
+    const box = fixture.box("Analytics");
+    await box.getByText("Views in the last 7 days").waitFor();
+    assert.match(await box.locator(".ps-analytics-total").textContent(), /120.*Views in the last 7 days.*Up 20% from the previous 7 days/);
+    assert.equal(await box.locator(".ps-analytics-bar").count(), 7);
+    const rows = await box.locator("table tbody tr").evaluateAll(items => items.map(item => item.textContent));
+    assert.equal(rows.length, 7);
+    assert.match(rows[0], /Fri, Sep 25.*10/);
+    assert.match(await box.locator(".ps-analytics-facts").textContent(), /Listing views30Entrances45/);
+    assert.equal(await box.getByRole("link", {name:"Live with edits", exact:true}).getAttribute("href"), "/admin/analytics/articles/00000000-0000-4000-8000-000000000001");
+    assert.equal(await box.getByRole("link", {name:"View all statistics", exact:true}).getAttribute("href"), "/admin/analytics");
+    assert.equal(await box.getByText("Statistics collection is off.").count(), 0);
+
+    // No views: no numbers, and a note when collection is off; a zero previous week has no percentage.
+    state.analytics = {...state.analytics, enabled:false, views:0, previous_views:0, listing_views:0, entrances:0, top_articles:[],
+      days:state.analytics.days.map(({date}) => ({date, views:0}))};
+    await page.reload();
+    await box.getByText("No views in the last 7 days.").waitFor();
+    await box.getByText("Statistics collection is off.").waitFor();
+    assert.equal(await box.locator(".ps-analytics-total").count(), 0);
+    assert.equal(await box.getByRole("link", {name:"View all statistics", exact:true}).count(), 1);
+
+    state.analytics = {...state.analytics, enabled:true, views:5, days:state.analytics.days.map(({date}, index) => ({date, views:index === 6 ? 5 : 0}))};
+    await page.reload();
+    await box.getByText("No views in the previous 7 days.").waitFor();
+    assert.deepEqual(fixture.pageErrors, []);
+  } finally {
+    await fixture.browser.close();
+  }
+});
+
+test("a failing statistics request shows Retry while the other boxes load", {timeout:90_000}, async () => {
+  const fixture = await openOverview();
+  const {page, state} = fixture;
+  try {
+    state.failures["/api/v1/analytics/summary"] = 503;
+    await page.goto("http://desk.localhost/admin/overview");
+    const box = fixture.box("Analytics");
+    await box.getByRole("alert").filter({hasText:"Could not load the statistics."}).waitFor();
+    await fixture.box("Site health").locator(".ps-health-summary").filter({hasText:"need"}).waitFor();
+    await fixture.box("At a glance").getByText("2 Post").waitFor();
+    delete state.failures["/api/v1/analytics/summary"];
+    await box.getByRole("button", {name:"Retry", exact:true}).click();
+    await box.getByText("Views in the last 7 days").waitFor();
+    assert.deepEqual(fixture.pageErrors, []);
+  } finally {
+    await fixture.browser.close();
+  }
+});
+
+test("readers without site.operate see the analytics box only when the session allows it", {timeout:90_000}, async () => {
+  const fixture = await openOverview();
+  const {page, state, requests} = fixture;
+  try {
+    state.operate = false;
+    await page.goto("http://desk.localhost/admin/overview");
+    await fixture.box("At a glance").getByText("2 Post").waitFor();
+    assert.equal(await fixture.box("Analytics").count(), 0);
+    assert.equal(requests.some(item => item.path.startsWith("/api/v1/analytics")), false);
+    await page.getByRole("button", {name:"Screen options", exact:true}).click();
+    assert.deepEqual(await page.getByRole("group", {name:"Boxes", exact:true}).getByRole("checkbox")
+      .evaluateAll(boxes => boxes.map(box => box.parentElement.textContent.trim())), ["Needs attention", "At a glance", "Activity", "Quick draft"]);
+
+    state.editorAnalytics = true;
+    await page.reload();
+    await fixture.box("Analytics").getByText("Views in the last 7 days").waitFor();
+    assert.deepEqual(await fixture.columns(), [["At a glance", "Activity"], ["Quick draft", "Analytics"]]);
     assert.deepEqual(fixture.pageErrors, []);
   } finally {
     await fixture.browser.close();
