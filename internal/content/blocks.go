@@ -57,6 +57,8 @@ type Paragraph struct{ Runs []Run }
 type Run struct {
 	Text, Href                        string
 	Break, Bold, Italic, Strike, Code bool
+	Language                          string `json:"-"`
+	Current                           bool   `json:"-"`
 	Target                            string `json:",omitempty"`
 	Rel                               string `json:",omitempty"`
 	Superscript                       bool   `json:",omitempty"`
