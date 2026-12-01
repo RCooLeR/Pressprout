@@ -1,0 +1,1485 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "Pressprout public content API",
+    "version": "1.0.0",
+    "description": "Opt in with serve --public-content-api or PRESSPROUT_PUBLIC_CONTENT_API. This anonymous API is served only on the configured public origin through the public Gate and IP rules. Cookies and authorization do not expand eligibility. CORS is not enabled. Only current canonical public publications in configured reader locales qualify. Core presentation DTOs omit editorial fields, raw revisions, original media, and private module attributes. No documentation release filter or implicit release merging is supported. Every conditional request reads current eligibility before returning 304; Cache-Control is no-cache and errors use no-store. Responses are bounded at 16 MiB."
+  },
+  "servers": [
+    {
+      "url": "/_pressprout/api/v1"
+    }
+  ],
+  "security": [],
+  "paths": {
+    "/locales": {
+      "get": {
+        "operationId": "getPublicLocales",
+        "summary": "Read configured reader locales",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Current anonymous public projection.",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Strong validator for the freshly read representation and restore epoch."
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Language": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Length": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Locales"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "The current representation matches If-None-Match.",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Strong validator for the freshly read representation and restore epoch."
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Language": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Length": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unknown, duplicate or invalid query/cursor.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Disabled, unknown route, unconfigured language or unavailable public publication.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Only GET and HEAD are supported."
+          },
+          "503": {
+            "description": "Unavailable primary store, restore maintenance or response exceeding 16 MiB. No partial JSON is returned."
+          }
+        }
+      },
+      "head": {
+        "operationId": "getPublicLocalesHeaders",
+        "summary": "Read the same representation headers without a body",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Current anonymous public projection.",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Strong validator for the freshly read representation and restore epoch."
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Language": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Length": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "The current representation matches If-None-Match.",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Strong validator for the freshly read representation and restore epoch."
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Language": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Length": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unknown, duplicate or invalid query/cursor."
+          },
+          "404": {
+            "description": "Disabled, unknown route, unconfigured language or unavailable public publication."
+          },
+          "405": {
+            "description": "Only GET and HEAD are supported."
+          },
+          "503": {
+            "description": "Unavailable primary store, restore maintenance or response exceeding 16 MiB. No partial JSON is returned."
+          }
+        }
+      }
+    },
+    "/types": {
+      "get": {
+        "operationId": "listPublicContentTypes",
+        "summary": "List active types with public content",
+        "parameters": [
+          {
+            "name": "locale",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact canonical locale configured in this public host's Reading settings."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 512
+            },
+            "description": "Opaque next_cursor bound to site, host, endpoint, locale and type. Pages are fresh snapshots."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current anonymous public projection.",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Strong validator for the freshly read representation and restore epoch."
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Language": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Length": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TypePage"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "The current representation matches If-None-Match.",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Strong validator for the freshly read representation and restore epoch."
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Language": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Length": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unknown, duplicate or invalid query/cursor.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Disabled, unknown route, unconfigured language or unavailable public publication.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Only GET and HEAD are supported."
+          },
+          "503": {
+            "description": "Unavailable primary store, restore maintenance or response exceeding 16 MiB. No partial JSON is returned."
+          }
+        }
+      },
+      "head": {
+        "operationId": "listPublicContentTypesHeaders",
+        "summary": "Read the same representation headers without a body",
+        "parameters": [
+          {
+            "name": "locale",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact canonical locale configured in this public host's Reading settings."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 512
+            },
+            "description": "Opaque next_cursor bound to site, host, endpoint, locale and type. Pages are fresh snapshots."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current anonymous public projection.",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Strong validator for the freshly read representation and restore epoch."
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Language": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Length": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "The current representation matches If-None-Match.",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Strong validator for the freshly read representation and restore epoch."
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Language": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Length": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unknown, duplicate or invalid query/cursor."
+          },
+          "404": {
+            "description": "Disabled, unknown route, unconfigured language or unavailable public publication."
+          },
+          "405": {
+            "description": "Only GET and HEAD are supported."
+          },
+          "503": {
+            "description": "Unavailable primary store, restore maintenance or response exceeding 16 MiB. No partial JSON is returned."
+          }
+        }
+      }
+    },
+    "/content": {
+      "get": {
+        "operationId": "listPublicContent",
+        "summary": "List current public summaries",
+        "parameters": [
+          {
+            "name": "locale",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact canonical locale configured in this public host's Reading settings."
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 385
+            },
+            "description": "Exact selector returned by public type discovery. Each namespace/key component is percent-escaped before query encoding; registry case is preserved."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 512
+            },
+            "description": "Opaque next_cursor bound to site, host, endpoint, locale and type. Pages are fresh snapshots."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current anonymous public projection.",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Strong validator for the freshly read representation and restore epoch."
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Language": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Length": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemPage"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "The current representation matches If-None-Match.",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Strong validator for the freshly read representation and restore epoch."
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Language": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Length": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unknown, duplicate or invalid query/cursor.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Disabled, unknown route, unconfigured language or unavailable public publication.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Only GET and HEAD are supported."
+          },
+          "503": {
+            "description": "Unavailable primary store, restore maintenance or response exceeding 16 MiB. No partial JSON is returned."
+          }
+        }
+      },
+      "head": {
+        "operationId": "listPublicContentHeaders",
+        "summary": "Read the same representation headers without a body",
+        "parameters": [
+          {
+            "name": "locale",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact canonical locale configured in this public host's Reading settings."
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 385
+            },
+            "description": "Exact selector returned by public type discovery. Each namespace/key component is percent-escaped before query encoding; registry case is preserved."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 512
+            },
+            "description": "Opaque next_cursor bound to site, host, endpoint, locale and type. Pages are fresh snapshots."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current anonymous public projection.",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Strong validator for the freshly read representation and restore epoch."
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Language": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Length": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "The current representation matches If-None-Match.",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Strong validator for the freshly read representation and restore epoch."
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Language": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Length": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unknown, duplicate or invalid query/cursor."
+          },
+          "404": {
+            "description": "Disabled, unknown route, unconfigured language or unavailable public publication."
+          },
+          "405": {
+            "description": "Only GET and HEAD are supported."
+          },
+          "503": {
+            "description": "Unavailable primary store, restore maintenance or response exceeding 16 MiB. No partial JSON is returned."
+          }
+        }
+      }
+    },
+    "/content/resolve": {
+      "get": {
+        "operationId": "resolvePublicContent",
+        "summary": "Read a current canonical public article",
+        "parameters": [
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 1536
+            },
+            "description": "URL-escaped canonical site path, not an absolute URL. An alias redirects to the canonical API resolve address. No locale fallback is implied."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current anonymous public projection.",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Strong validator for the freshly read representation and restore epoch."
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Language": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Length": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Detail"
+                }
+              }
+            }
+          },
+          "301": {
+            "description": "Canonical API resolve address. No former article body.",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string",
+                  "format": "uri"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "Canonical API resolve address. No former article body.",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string",
+                  "format": "uri"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "The current representation matches If-None-Match.",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Strong validator for the freshly read representation and restore epoch."
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Language": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Length": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "307": {
+            "description": "Canonical API resolve address. No former article body.",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string",
+                  "format": "uri"
+                }
+              }
+            }
+          },
+          "308": {
+            "description": "Canonical API resolve address. No former article body.",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string",
+                  "format": "uri"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unknown, duplicate or invalid query/cursor.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Disabled, unknown route, unconfigured language or unavailable public publication.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Only GET and HEAD are supported."
+          },
+          "503": {
+            "description": "Unavailable primary store, restore maintenance or response exceeding 16 MiB. No partial JSON is returned."
+          }
+        }
+      },
+      "head": {
+        "operationId": "resolvePublicContentHeaders",
+        "summary": "Read the same representation headers without a body",
+        "parameters": [
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 1536
+            },
+            "description": "URL-escaped canonical site path, not an absolute URL. An alias redirects to the canonical API resolve address. No locale fallback is implied."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current anonymous public projection.",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Strong validator for the freshly read representation and restore epoch."
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Language": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Length": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "The current representation matches If-None-Match.",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Strong validator for the freshly read representation and restore epoch."
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Language": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Length": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unknown, duplicate or invalid query/cursor."
+          },
+          "404": {
+            "description": "Disabled, unknown route, unconfigured language or unavailable public publication."
+          },
+          "405": {
+            "description": "Only GET and HEAD are supported."
+          },
+          "503": {
+            "description": "Unavailable primary store, restore maintenance or response exceeding 16 MiB. No partial JSON is returned."
+          }
+        }
+      }
+    },
+    "/openapi.json": {
+      "get": {
+        "operationId": "getPublicContentOpenAPI",
+        "summary": "Read this public content contract",
+        "responses": {
+          "200": {
+            "description": "Public OpenAPI document.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      },
+      "head": {
+        "operationId": "getPublicContentOpenAPIHeaders",
+        "responses": {
+          "200": {
+            "description": "Representation headers."
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Problem": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "status",
+          "title"
+        ],
+        "properties": {
+          "status": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          }
+        }
+      },
+      "Type": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "namespace",
+          "key",
+          "label",
+          "selector"
+        ],
+        "properties": {
+          "namespace": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "selector": {
+            "type": "string",
+            "description": "Percent-escaped namespace/key components; pass this exact selector through normal query encoding."
+          }
+        }
+      },
+      "Locales": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "default_locale",
+          "locales"
+        ],
+        "properties": {
+          "default_locale": {
+            "type": "string"
+          },
+          "locales": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "maxItems": 32
+          }
+        }
+      },
+      "Image": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "url",
+          "width",
+          "height"
+        ],
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "width": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "Translation": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "locale",
+          "url"
+        ],
+        "properties": {
+          "locale": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          }
+        }
+      },
+      "Price": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "amount",
+          "currency"
+        ],
+        "properties": {
+          "amount": {
+            "type": "string",
+            "description": "Exact decimal spelling."
+          },
+          "currency": {
+            "type": "string"
+          }
+        }
+      },
+      "Link": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "title",
+          "url"
+        ],
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          }
+        }
+      },
+      "Run": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "text"
+        ],
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "href": {
+            "type": "string"
+          },
+          "break": {
+            "type": "boolean"
+          },
+          "bold": {
+            "type": "boolean"
+          },
+          "italic": {
+            "type": "boolean"
+          },
+          "strike": {
+            "type": "boolean"
+          },
+          "code": {
+            "type": "boolean"
+          },
+          "superscript": {
+            "type": "boolean"
+          },
+          "subscript": {
+            "type": "boolean"
+          },
+          "target": {
+            "type": "string"
+          },
+          "rel": {
+            "type": "string"
+          }
+        }
+      },
+      "ListItem": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "runs"
+        ],
+        "properties": {
+          "runs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Run"
+            }
+          },
+          "list": {
+            "$ref": "#/components/schemas/List"
+          }
+        }
+      },
+      "List": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ordered",
+          "items"
+        ],
+        "properties": {
+          "ordered": {
+            "type": "boolean"
+          },
+          "start": {
+            "type": "integer"
+          },
+          "reversed": {
+            "type": "boolean"
+          },
+          "type": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ListItem"
+            }
+          }
+        }
+      },
+      "Field": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "state",
+          "value"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "text",
+              "integer",
+              "decimal",
+              "price",
+              "boolean",
+              "date",
+              "instant",
+              "json",
+              "container",
+              "reference"
+            ]
+          },
+          "state": {
+            "type": "string"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "html"
+            ]
+          },
+          "value": {
+            "description": "Only approved public values. Integer and decimal kinds use exact decimal strings, including the full int64 range. Rich HTML uses the public field sanitizer. JSON-kind source is a string.",
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "$ref": "#/components/schemas/Price"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Row"
+                }
+              },
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Link"
+                }
+              },
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Image"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "Row": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "layout",
+          "fields",
+          "order"
+        ],
+        "properties": {
+          "layout": {
+            "type": "string"
+          },
+          "fields": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Field"
+            }
+          },
+          "order": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "Block": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "paragraph",
+              "heading",
+              "rich-text",
+              "blockquote",
+              "list",
+              "image",
+              "field-row"
+            ]
+          },
+          "text": {
+            "type": "string"
+          },
+          "level": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 6
+          },
+          "paragraphs": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/Run"
+              }
+            }
+          },
+          "list": {
+            "$ref": "#/components/schemas/List"
+          },
+          "image": {
+            "$ref": "#/components/schemas/Image"
+          },
+          "alt": {
+            "type": "string"
+          },
+          "caption": {
+            "type": "string"
+          },
+          "decorative": {
+            "type": "boolean"
+          },
+          "row": {
+            "$ref": "#/components/schemas/Row"
+          }
+        }
+      },
+      "Body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "format",
+          "version",
+          "blocks",
+          "incomplete"
+        ],
+        "properties": {
+          "format": {
+            "const": "pressprout.public-blocks"
+          },
+          "version": {
+            "const": 1
+          },
+          "blocks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Block"
+            }
+          },
+          "incomplete": {
+            "type": "boolean",
+            "description": "Some content requires a public module presentation contract or is unsupported. Follow canonical_url for the HTML representation."
+          }
+        }
+      },
+      "Item": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "locale",
+          "type",
+          "title",
+          "excerpt",
+          "canonical_url",
+          "detail_url",
+          "published_at",
+          "updated_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/Type"
+          },
+          "title": {
+            "type": "string"
+          },
+          "excerpt": {
+            "type": "string"
+          },
+          "canonical_url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "detail_url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "published_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ItemPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Item"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "maxLength": 512
+          }
+        }
+      },
+      "TypePage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Type"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "maxLength": 512
+          }
+        }
+      },
+      "Detail": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "locale",
+          "type",
+          "title",
+          "excerpt",
+          "canonical_url",
+          "detail_url",
+          "published_at",
+          "updated_at",
+          "body",
+          "fields",
+          "translations",
+          "noindex",
+          "posts_page"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/Type"
+          },
+          "title": {
+            "type": "string"
+          },
+          "excerpt": {
+            "type": "string"
+          },
+          "canonical_url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "detail_url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "published_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "body": {
+            "$ref": "#/components/schemas/Body"
+          },
+          "fields": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Field"
+            }
+          },
+          "featured_image": {
+            "$ref": "#/components/schemas/Image"
+          },
+          "translations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Translation"
+            }
+          },
+          "noindex": {
+            "type": "boolean"
+          },
+          "posts_page": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

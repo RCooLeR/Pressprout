@@ -41,6 +41,10 @@ func renderField(field *article.ThemeField) template.HTML {
 	return template.HTML(html.EscapeString(text))
 }
 
+// PublicFieldHTML exposes the existing public field presentation policy to
+// non-template readers. Only an already approved public field may be supplied.
+func PublicFieldHTML(field *article.ThemeField) string { return string(renderField(field)) }
+
 var (
 	richBlockPrefix = regexp.MustCompile(`(?i)^</?(?:p|h[1-6]|ol|ul|li|blockquote)[\t\n\f\r />]`)
 	listPrefix      = regexp.MustCompile(`(?i)^<(?:ol|ul)[\t\n\f\r />]`)
