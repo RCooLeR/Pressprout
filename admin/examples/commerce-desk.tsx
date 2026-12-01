@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { QuoteInspector } from "./commerce-quotes";
 import { AdminWidget, mountDesk, newID } from "pressprout-admin/sdk";
 import type { AdminViewProps, BackendManifest, DeskOptions, TextWidgetProps } from "pressprout-admin/sdk";
 
@@ -14,6 +15,7 @@ import {
   commerceManifest,
   viewID,
   widgetID,
+  quoteViewID,
 } from "./commerce-manifest.mjs";
 export { commerceManifest } from "./commerce-manifest.mjs";
 
@@ -336,10 +338,12 @@ function ProductInspector(props: AdminViewProps) {
 }
 
 export function commerceDeskOptions(backend: BackendManifest): DeskOptions {
+  const manifest = commerceManifest(backend);
+  const quotes = manifest.extensions.some((extension) => extension.views?.some((view) => view.id === quoteViewID));
   return {
-    manifest: commerceManifest(backend),
+    manifest,
     widgets: { [widgetID]: { kind: "text", render: MinorUnits } },
-    views: { [viewID]: ProductInspector },
+    views: { [viewID]: ProductInspector, ...(quotes ? { [quoteViewID]: QuoteInspector } : {}) },
   };
 }
 export function mountCommerceDesk(root: HTMLElement, backend: BackendManifest) {

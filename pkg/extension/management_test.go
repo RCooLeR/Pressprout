@@ -56,7 +56,7 @@ func TestManagementContractAndLegacyIdentity(t *testing.T) {
 	if r.Packages()[0].Digest != hex.EncodeToString(legacy[:]) {
 		t.Fatal("additive host API changed existing core package identity")
 	}
-	if HostVersion != "1.2.0" {
+	if HostVersion != "1.3.0" {
 		t.Fatal("management API version missing")
 	}
 	for _, change := range []func(*Manifest){

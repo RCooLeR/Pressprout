@@ -23,7 +23,7 @@ func TestModuleAdminContextContract(t *testing.T) {
 			t.Fatalf("got %v, want context conflict", err)
 		}
 	}
-	registry := catalogFixtureRegistry(t, "0.2.0")
+	registry := catalogFixtureRegistry(t, "0.3.0")
 	must(store.MigrateModuleRegistry(ctx, registry))
 	must(store.UseModuleRegistry(registry))
 	binding, _ := registry.Aggregate(catalog.Products)
