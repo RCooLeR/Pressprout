@@ -1,0 +1,665 @@
+{
+  "topic_id": "themes.development",
+  "locale": "hr",
+  "title": "Razvoj Pressprout teme",
+  "facts_sha256": "4a5f91b99d7fd7b021a8011a349a463b38bf7cf7d085803f1ec1d04c984dd79c",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "01b253f3-7b45-4b67-86b6-54b32b46c26f",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Pripremite paket i provjerite ugovore",
+          "level": 2
+        }
+      },
+      {
+        "id": "a772245c-748c-47cd-b49d-6eb04e13fb2a",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Izradite prilagodljiv paket naredbom "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme scaffold --id studio.journal --output ./journal-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Nadređeni direktorij već mora postojati, a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "journal-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " mora biti nov. Naredba kopira priloženi početni predložak pod odabranim identitetom teme; ne instalira ga niti aktivira. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " opisuje identitet, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme_api",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", ulazne točke, assete i neobavezne deklaracije. Predloške, ponovno upotrebljive dijelove, poruke i deklarirane izgrađene datoteke smjestite u "
+                  },
+                  {
+                    "type": "text",
+                    "text": "templates/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "partials/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "locales/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " i "
+                  },
+                  {
+                    "type": "text",
+                    "text": "assets/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Izvorni frontend i razvojne alate držite izvan instalacijskog direktorija; instalacija odbacuje nepodržane ili nedeklarirane datoteke."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "95cc1839-0604-42fe-9ef5-3dc95b7acf1d",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "pressprout theme capabilities",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " prikazuje verziju API-ja tema za ovu izvršnu datoteku i podržane dodatne ugovore. Manifest može deklarirati "
+                  },
+                  {
+                    "type": "text",
+                    "text": "requires",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", primjerice "
+                  },
+                  {
+                    "type": "text",
+                    "text": "[\"content.translations\",\"design.tokens\"]",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Nazivi razlikuju velika i mala slova; nepoznati, ponovljeni ili drukčije napisani zahtjevi ne prolaze provjeru. Dopunjuju "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme_api",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", ali ne uključuju usluge niti dodjeljuju ovlasti. Postojeće teme bez "
+                  },
+                  {
+                    "type": "text",
+                    "text": "requires",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " i dalje su valjane."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "3bd76c41-787e-4a7c-bce4-dd1aebade16b",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Prikažite jezike prema objavama",
+          "level": 2
+        }
+      },
+      {
+        "id": "a4286380-dc8c-41d5-8d72-03a90a0d683c",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Prilagođeni predlošci članaka dobivaju izbore jezika iz objava u "
+                  },
+                  {
+                    "type": "text",
+                    "text": ".Content.Translations",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Svaki sadrži "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Locale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Label",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "URL",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "TargetLocale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Note",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " i "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Current",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Poveznicu prikažite samo ako je "
+                  },
+                  {
+                    "type": "text",
+                    "text": "URL",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " postavljen; prazan URL znači da izdanje nije dostupno za otvaranje. Tema ne mora održavati vlastitu kartu URL-ova prevedenih članaka. I dalje je odgovorna za pristupačan HTML i prikladan RTL raspored."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "e986708b-6baf-4055-85b8-45221aced081",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Pregledajte prije instalacije",
+          "level": 2
+        }
+      },
+      {
+        "id": "6fd36b6b-0ef1-46b3-a1d6-1e6445730a58",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Prije instalacije pokrenite "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme inspect --source ./journal-theme --themes-dir ./installed-themes",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Provjerava granice paketa, deklarirane assete i kontrolne zbrojeve, zahtjeve, točno instalirane nadređene teme i kompilaciju predložaka. Izvješće prikazuje digest kandidata i roditelja, efektivne naslijeđene zahtjeve i je li isto izdanje već instalirano. Ne zapisuje izvorne ni repozitorijske datoteke i ne pristupa bazi; paket bez roditelja može se pregledati prije nastanka repozitorija. Pregled ne rezervira bajtove uređivog izvora niti dokazuje autentičnost izdavača. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme install --source ./journal-theme --themes-dir ./installed-themes",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ponovno provjerava i pohranjuje nepromjenjivi ID/verziju. Isti bajtovi mogu se sigurno instalirati više puta; različiti bajtovi pod istim ID-om/verzijom odbijaju se. Najprije instalirajte točno određenu nadređenu temu."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "710d93a5-6193-436c-a8f4-3638e0a6f224",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Aktivirajte uz trenutačnu generaciju",
+          "level": 2
+        }
+      },
+      {
+        "id": "bb3c6cfb-91db-4fd9-8f0d-63f03c13724b",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Instalacija ne odabire temu za web-mjesto. S njegovom konfiguracijom baze pročitajte "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme status --site-id SITE_UUID",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", a zatim pokrenite "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme activate --site-id SITE_UUID --id studio.journal --version VERSION --expected-generation CURRENT_GENERATION --themes-dir ./installed-themes",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Odaberite "
+                  },
+                  {
+                    "type": "text",
+                    "text": "VERSION",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " iz paketa koji želite aktivirati (scaffold počinje s "
+                  },
+                  {
+                    "type": "text",
+                    "text": "1.0.0",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "). Status prikazuje samo aktivni i prethodni odabir, pa iz njega preuzmite samo "
+                  },
+                  {
+                    "type": "text",
+                    "text": "CURRENT_GENERATION",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Dogodi li se nova promjena, zastarjela generacija bit će odbijena. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme rollback",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " uz ID web-mjesta, očekivanu generaciju i direktorij tema vraća prethodni odabir, možda ugrađenu temu. Ne vraća bazu podataka ni binarnu datoteku aplikacije."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "c49d1e53-6b56-4535-81cb-3bde925a5c56",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Ponovno učitavajte lokalne predloške",
+          "level": 2
+        }
+      },
+      {
+        "id": "c19ee86b-2cb2-4043-a7c3-4d11d8638b0c",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Za postojeću lokalnu instalaciju s uobičajenom bazom i konfiguracijom web-mjesta pokrenite "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout serve --theme-dir ./local-templates --watch-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Lokalna se tema mora isprva kompilirati. Kasniji zahtjevi provjeravaju najviše jednom u sekundi i odabiru samo valjane kandidate. Pogreške čitanja ili kompilacije bilježe se, a posljednji valjani renderer ostaje aktivan. Nakon uređivanja osvježite preglednik. Otkrivaju se i promjene iste veličine s nepromijenjenim vremenskim oznakama. Provjera se pokreće zahtjevima i ponovno kompilira u dopuštenim razmacima čak i kad se bajtovi nisu promijenili. U ovom tijeku rada s lokalnim predlošcima "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--watch-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " upotrebljava se uz "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--theme-dir",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; ne pruža browser push, frontend HMR ni ponovno učitavanje kompiliranih Go modula. Za HMR upotrijebite odvojene frontend alate, a nakon promjene modula ponovno izgradite i pokrenite host."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "7a5f859b-0a74-4992-80d9-ced858ae7e6b",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Poštujte lokalna i produkcijska ograničenja",
+          "level": 2
+        }
+      },
+      {
+        "id": "18dd53b0-3ef6-4489-a4cc-b1d4b6b2a2c1",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Osnovni lokalni učitavač predložaka odabran s pomoću "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--theme-dir",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ne koristi nasljeđivanje instaliranih paketa ni upravljanu uslugu asseta te ne daje upravljana preslikavanja asseta. Predlošci s pozivom "
+                  },
+                  {
+                    "type": "text",
+                    "text": "asset",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " zato ne mogu razriješiti te resurse; za uobičajenu uporabu instalirajte paket izrađen naredbom scaffold umjesto da ga izravno proslijedite lokalnom loaderu. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme-dir",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " isključuje upravljanu promjenu teme, a privatni pregledi skica traže ugrađenu ili instaliranu temu. Produkcija koristi pregledane, nepromjenjive pakete i uobičajenu aktivaciju. Uspješna provjera ne dokazuje kvalitetu dizajna, potpunu pristupačnost, ispravne jezične izbore na svakom web-mjestu ni ponašanje preglednika. Ispitajte poveznice, nedostupna izdanja, arapski RTL i frontend. Objavljivanje članka ažurira javno web-mjesto bez ponovne izgradnje teme."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,674 @@
+{
+  "topic_id": "themes.development",
+  "locale": "vi",
+  "title": "Phát triển giao diện Pressprout",
+  "facts_sha256": "4a5f91b99d7fd7b021a8011a349a463b38bf7cf7d085803f1ec1d04c984dd79c",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "34be688c-66b9-49eb-b0b0-530ff36b8407",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Tạo gói giao diện",
+          "level": 2
+        }
+      },
+      {
+        "id": "46a7a4af-7e4e-45b9-b513-67363bbb4906",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Tạo bộ khung có thể chỉnh sửa bằng "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme scaffold --id studio.journal --output ./journal-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Thư mục cha phải tồn tại trước và "
+                  },
+                  {
+                    "type": "text",
+                    "text": "journal-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " phải là tên mới. Lệnh sao chép bộ khung đi kèm theo danh tính giao diện đã chọn; lệnh không cài đặt hay kích hoạt gói. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " mô tả danh tính, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme_api",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", entrypoint, asset và các khai báo tùy chọn. Đặt mẫu, phần dùng lại, thông điệp giao diện và tệp đã build được khai báo lần lượt trong "
+                  },
+                  {
+                    "type": "text",
+                    "text": "templates/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "partials/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "locales/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "assets/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Giữ mã nguồn frontend và công cụ phát triển bên ngoài thư mục cài đặt; tệp không được hỗ trợ hoặc chưa khai báo sẽ bị từ chối."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "8ce562a7-8c60-42db-bba9-d7e2eaf47869",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Kiểm tra hợp đồng được hỗ trợ",
+          "level": 2
+        }
+      },
+      {
+        "id": "20e2b712-dde0-410d-8f9d-f958e997018e",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "pressprout theme capabilities",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " hiển thị phiên bản theme API của tệp thực thi này cùng các hợp đồng bổ sung được hỗ trợ. Manifest có thể khai báo "
+                  },
+                  {
+                    "type": "text",
+                    "text": "requires",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", chẳng hạn "
+                  },
+                  {
+                    "type": "text",
+                    "text": "[\"content.translations\",\"design.tokens\"]",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Tên phân biệt chữ hoa chữ thường; yêu cầu không biết, trùng lặp hoặc viết khác kiểu chữ sẽ không qua xác thực. Các yêu cầu bổ sung cho "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme_api",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " nhưng không bật dịch vụ hay cấp quyền. Giao diện hiện có không có "
+                  },
+                  {
+                    "type": "text",
+                    "text": "requires",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " vẫn hợp lệ."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "25785627-672f-48d8-bece-2c0a42e19ac0",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Hiển thị lựa chọn ngôn ngữ theo bài đăng",
+          "level": 2
+        }
+      },
+      {
+        "id": "d8992cdd-b12c-43c2-9ed6-989ac7cb433d",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Mẫu bài viết tùy chỉnh nhận các lựa chọn ngôn ngữ do dữ liệu xuất bản cung cấp trong "
+                  },
+                  {
+                    "type": "text",
+                    "text": ".Content.Translations",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Mỗi lựa chọn có "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Locale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Label",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "URL",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "TargetLocale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Note",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Current",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Chỉ tạo liên kết khi có "
+                  },
+                  {
+                    "type": "text",
+                    "text": "URL",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; URL trống nghĩa là không có bản xuất bản để mở. Giao diện không cần tự duy trì bản đồ URL cho bài viết đã dịch. Giao diện vẫn chịu trách nhiệm về markup dễ truy cập và bố cục RTL phù hợp."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "508fc86c-f2d5-4700-8bc5-89a994141367",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Tải lại mẫu cục bộ",
+          "level": 2
+        }
+      },
+      {
+        "id": "c94fdb61-0c5b-4c01-807e-a83c2a3665a6",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Với bản cài cục bộ hiện có, cấu hình cơ sở dữ liệu và site thông thường, chạy "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout serve --theme-dir ./local-templates --watch-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Giao diện cục bộ phải biên dịch được lúc đầu. Các yêu cầu về sau kiểm tra tối đa mỗi giây một lần và chỉ chọn ứng viên hợp lệ. Lỗi đọc hoặc biên dịch được ghi log, renderer hợp lệ gần nhất vẫn được giữ. Hãy làm mới trình duyệt sau khi sửa. Thay đổi cùng kích thước với dấu thời gian không đổi cũng được phát hiện. Việc kiểm tra do yêu cầu kích hoạt và biên dịch lại ở các khoảng phù hợp dù byte không đổi. Trong quy trình dùng mẫu cục bộ này, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--watch-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " được dùng cùng với "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--theme-dir",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; không cung cấp push đến trình duyệt, HMR frontend hay tải lại module Go đã biên dịch. Dùng công cụ frontend riêng cho HMR; build lại và khởi động lại host khi đổi module đã biên dịch."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "28a86a2e-d9e6-40fc-8ed6-5302a6d4c552",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Giới hạn của phát triển cục bộ và production",
+          "level": 2
+        }
+      },
+      {
+        "id": "dd9beb2a-cce6-4e9d-99ab-8f134ebb71cf",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Bộ nạp mẫu cục bộ cơ bản được chọn bằng "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--theme-dir",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " không dùng cơ chế kế thừa gói đã cài hoặc dịch vụ asset được quản lý, đồng thời không cung cấp ánh xạ managed asset. Mẫu gọi "
+                  },
+                  {
+                    "type": "text",
+                    "text": "asset",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " vì thế không thể phân giải các asset này; để sử dụng bình thường, hãy cài gói tạo bằng scaffold thay vì chuyển trực tiếp cho loader cục bộ. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme-dir",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " vô hiệu hóa chuyển đổi giao diện được quản lý; xem trước bản nháp riêng tư cần giao diện tích hợp hoặc đã cài. Production dùng gói bất biến đã rà soát và quy trình kích hoạt thông thường. Kiểm tra trước thành công chỉ cho biết khả năng tương thích của gói và renderer, không chứng minh chất lượng thiết kế, khả năng truy cập đầy đủ, chọn ngôn ngữ đúng trên mọi site hay hành vi trình duyệt. Hãy thử liên kết, bản dịch còn thiếu, RTL tiếng Ả Rập và frontend. Xuất bản bài viết cập nhật site công khai mà không cần build lại giao diện."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "3521b42d-741f-45e2-a8e7-a1505bcf73c1",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Kiểm tra trước khi cài đặt",
+          "level": 2
+        }
+      },
+      {
+        "id": "28769807-d071-4816-81c3-808bf7e9fb3a",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Trước khi cài, chạy "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme inspect --source ./journal-theme --themes-dir ./installed-themes",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Lệnh kiểm tra giới hạn gói, asset và checksum đã khai báo, yêu cầu, gói cha có phiên bản chính xác đã cài và việc biên dịch mẫu. Báo cáo hiển thị digest của ứng viên và các gói cha, yêu cầu kế thừa hiệu lực và việc bản phát hành giống hệt đã được cài hay chưa. Lệnh không ghi tệp mã nguồn hay repository, không truy cập cơ sở dữ liệu; có thể kiểm tra gói không có cha trước khi tạo thư mục repository. Việc kiểm tra không giữ chỗ byte mã nguồn có thể chỉnh sửa và không chứng minh tính xác thực của nhà phát hành. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme install --source ./journal-theme --themes-dir ./installed-themes",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " xác thực lại và lưu gói ID/phiên bản bất biến. Cài lại byte giống hệt là an toàn; byte khác cùng ID/phiên bản sẽ bị từ chối. Hãy cài gói cha đã ghim trước."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "b0e858d1-3860-4792-b945-325ccb75c5a3",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Kích hoạt bằng generation hiện tại của site",
+          "level": 2
+        }
+      },
+      {
+        "id": "3eb04ff7-de8d-4a43-94dc-9029ab8752a6",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Cài đặt không tự chọn giao diện cho site. Với cấu hình cơ sở dữ liệu của site, đọc "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme status --site-id SITE_UUID",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", rồi chạy "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme activate --site-id SITE_UUID --id studio.journal --version VERSION --expected-generation CURRENT_GENERATION --themes-dir ./installed-themes",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Chọn "
+                  },
+                  {
+                    "type": "text",
+                    "text": "VERSION",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " trong gói bạn định kích hoạt (scaffold bắt đầu ở "
+                  },
+                  {
+                    "type": "text",
+                    "text": "1.0.0",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "). Trạng thái chỉ liệt kê lựa chọn hiện tại và trước đó, vì vậy chỉ lấy "
+                  },
+                  {
+                    "type": "text",
+                    "text": "CURRENT_GENERATION",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " từ đây. Nếu có thay đổi khác, generation cũ sẽ bị từ chối. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme rollback",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " với site ID, generation mong đợi và thư mục giao diện khôi phục lựa chọn trước, có thể là giao diện tích hợp. Lệnh không hoàn tác cơ sở dữ liệu hay tệp thực thi ứng dụng."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

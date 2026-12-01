@@ -1,0 +1,665 @@
+{
+  "topic_id": "themes.development",
+  "locale": "de",
+  "title": "Pressprout-Themes entwickeln",
+  "facts_sha256": "4a5f91b99d7fd7b021a8011a349a463b38bf7cf7d085803f1ec1d04c984dd79c",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "554b67d5-63b4-43f9-961d-51b006f15a27",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Paket und Verträge vorbereiten",
+          "level": 2
+        }
+      },
+      {
+        "id": "5ef6f61d-17ed-4a4d-b89b-76f0ab3d9b5a",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Erzeuge ein bearbeitbares Paket mit "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme scaffold --id studio.journal --output ./journal-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Das Elternverzeichnis muss bereits bestehen, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "journal-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " muss neu sein. Der Befehl kopiert das mitgelieferte Grundgerüst unter der gewählten Identität; installiert oder aktiviert wird es dadurch nicht. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " beschreibt Identität, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme_api",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", Einstiegspunkte, Assets und optionale Deklarationen. Vorlagen, Fragmente, Nachrichten und deklarierte Build-Dateien liegen in "
+                  },
+                  {
+                    "type": "text",
+                    "text": "templates/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "partials/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "locales/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " und "
+                  },
+                  {
+                    "type": "text",
+                    "text": "assets/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Frontend-Quellcode und Entwicklungswerkzeuge gehören nicht ins Installationsverzeichnis. Die Installation liest ein begrenztes Paket und weist nicht unterstützte oder nicht deklarierte Dateien zurück."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "2ddf367a-bce5-4198-a5b2-9203624ddab3",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "pressprout theme capabilities",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " zeigt die Theme-API-Version dieser ausführbaren Datei und unterstützte additive Verträge. Im Manifest kann "
+                  },
+                  {
+                    "type": "text",
+                    "text": "requires",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " stehen, zum Beispiel "
+                  },
+                  {
+                    "type": "text",
+                    "text": "[\"content.translations\",\"design.tokens\"]",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Die Namen unterscheiden Groß- und Kleinschreibung; unbekannte, doppelte oder anders geschriebene Anforderungen scheitern an der Validierung. Sie ergänzen "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme_api",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", schalten aber keine Dienste frei und erteilen keine Berechtigungen. Bestehende Themes ohne "
+                  },
+                  {
+                    "type": "text",
+                    "text": "requires",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " bleiben gültig."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "8347f0cb-add3-4420-8688-71dbe02cf0be",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Sprachoptionen aus Veröffentlichungen nutzen",
+          "level": 2
+        }
+      },
+      {
+        "id": "8254da34-6cd5-4387-8fbb-e244667b163b",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Benutzerdefinierte Artikelvorlagen erhalten unter "
+                  },
+                  {
+                    "type": "text",
+                    "text": ".Content.Translations",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " die von Veröffentlichungen gelieferten Sprachoptionen. Jede enthält "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Locale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Label",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "URL",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "TargetLocale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Note",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " und "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Current",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Einen Link nur ausgeben, wenn "
+                  },
+                  {
+                    "type": "text",
+                    "text": "URL",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " gesetzt ist; eine leere URL bedeutet, dass es keine Ausgabe zum Öffnen gibt. Das Theme benötigt daher keine eigene Zuordnung übersetzter Artikel-URLs. Für zugängliche Auszeichnung und ein geeignetes RTL-Layout bleibt das Theme verantwortlich."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "6fd4b617-5dcd-45fc-8a81-284b404e0c05",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Prüfen und anschließend installieren",
+          "level": 2
+        }
+      },
+      {
+        "id": "b309d397-9b98-48c1-abfe-270947f47c47",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Führe vor der Installation "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme inspect --source ./journal-theme --themes-dir ./installed-themes",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " aus. Geprüft werden Paketgrenzen, deklarierte Assets und Prüfsummen, Anforderungen, exakt installierte Eltern und Vorlagenkompilierung. Der Bericht nennt Kandidaten- und Eltern-Digests, geerbte Anforderungen und ob dieselbe Ausgabe installiert ist. Es werden weder Quell- noch Repository-Dateien geschrieben und keine Datenbank verwendet; ein elternloses Paket lässt sich auch ohne Repository-Verzeichnis prüfen. Die Prüfung reserviert keine bearbeitbaren Quelldateien und belegt keine Echtheit des Herausgebers. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme install --source ./journal-theme --themes-dir ./installed-themes",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " validiert erneut und speichert ein unveränderliches ID/Versionspaket. Identische Bytes sind sicher erneut installierbar; andere Bytes mit gleicher ID/Version werden abgelehnt. Eltern zuerst installieren."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "91f16406-ed1d-4285-864d-5b1afbe33a59",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Mit aktueller Site-Generation aktivieren",
+          "level": 2
+        }
+      },
+      {
+        "id": "f9a52a89-d1b1-47d2-9565-5b20a7efbce4",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Die Installation wählt noch kein Theme für eine Website aus. Lies mit der Datenbankkonfiguration der Website "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme status --site-id SITE_UUID",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " und aktiviere mit "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme activate --site-id SITE_UUID --id studio.journal --version VERSION --expected-generation CURRENT_GENERATION --themes-dir ./installed-themes",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Verwende die "
+                  },
+                  {
+                    "type": "text",
+                    "text": "VERSION",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " aus dem Paket, das du aktivieren möchtest (Scaffold startet mit "
+                  },
+                  {
+                    "type": "text",
+                    "text": "1.0.0",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "). Der Status zeigt nur die aktive und die vorherige Auswahl; übernimm daraus daher ausschließlich "
+                  },
+                  {
+                    "type": "text",
+                    "text": "CURRENT_GENERATION",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Bei einer weiteren Änderung wird eine veraltete Generation abgelehnt. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme rollback",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " mit Website-ID, erwarteter Generation und Theme-Verzeichnis stellt die vorige Auswahl wieder her, eventuell das integrierte Theme. Datenbank und Anwendungsdatei werden nicht zurückgesetzt."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "bde470a9-83ab-45ee-894d-4789ff7e8ad9",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Lokale Vorlagen neu laden",
+          "level": 2
+        }
+      },
+      {
+        "id": "a0d8085a-9a1b-4cc1-8f99-0e2acad94ea0",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Für eine vorhandene lokale Installation mit normaler Datenbank und Site-Konfiguration: "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout serve --theme-dir ./local-templates --watch-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Das Theme muss anfangs kompilieren. Spätere Anfragen prüfen höchstens einmal pro Sekunde und wählen nur gültige Kandidaten. Lese- oder Kompilierungsfehler werden protokolliert; der letzte gültige Renderer bleibt aktiv. Nach Änderungen den Browser aktualisieren. Auch gleich große Änderungen bei unveränderten Zeitstempeln werden erkannt. Die Prüfung erfolgt auf Anfrage und kompiliert bei passenden Intervallen erneut, selbst ohne geänderte Bytes. In diesem Ablauf mit lokalen Vorlagen wird "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--watch-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " zusammen mit "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--theme-dir",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " verwendet; es gibt weder Browser-Push noch Frontend-HMR oder Neuladen kompilierter Go-Module. Für HMR separate Frontend-Werkzeuge verwenden; geänderte Go-Module neu bauen und den Host neu starten."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "6114c78a-cd3d-4d39-8ddc-7808b52b93e2",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Grenzen im lokalen Betrieb und Release",
+          "level": 2
+        }
+      },
+      {
+        "id": "ace79187-f819-4578-994a-a5b29378fc28",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Der einfache lokale Vorlagen-Loader, der mit "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--theme-dir",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ausgewählt wird, nutzt weder die Vererbung installierter Pakete noch den verwalteten Asset-Dienst und stellt keine verwalteten Asset-Zuordnungen bereit. Vorlagen mit "
+                  },
+                  {
+                    "type": "text",
+                    "text": "asset",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " können diese Dateien deshalb nicht auflösen: Für den normalen Einsatz ein so erstelltes Paket installieren, nicht direkt lokal laden. Mit "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme-dir",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ist verwaltete Umschaltung deaktiviert; private Entwurfsvorschauen brauchen ein integriertes oder installiertes Theme. Produktion nutzt geprüfte unveränderliche Pakete und normale Aktivierung. Eine erfolgreiche Vorprüfung belegt Paket- und Rendererkompatibilität, nicht Designqualität, vollständige Barrierefreiheit, korrekte Sprachwahl auf jeder Website oder Browserverhalten. Links, leere Sprachoptionen, arabisches RTL und Frontend testen. Eine Artikelveröffentlichung aktualisiert die öffentliche Website ohne Theme-Neubau."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

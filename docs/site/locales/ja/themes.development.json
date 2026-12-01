@@ -1,0 +1,670 @@
+{
+  "topic_id": "themes.development",
+  "locale": "ja",
+  "title": "Pressprout テーマの開発",
+  "facts_sha256": "4a5f91b99d7fd7b021a8011a349a463b38bf7cf7d085803f1ec1d04c984dd79c",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "b2233512-1286-4bc1-b581-f03cb5373ee4",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "パッケージの作成",
+          "level": 2
+        }
+      },
+      {
+        "id": "684eb96f-3ab4-4161-a92f-ceedd22ca567",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "編集可能なパッケージを "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme scaffold --id studio.journal --output ./journal-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " で作成します。 親ディレクトリは事前に存在し、"
+                  },
+                  {
+                    "type": "text",
+                    "text": "journal-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " は未作成である必要があります。このコマンドは同梱のひな形を選択したテーマ識別子でコピーするだけで、インストールやサイトへの有効化は行いません。"
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " には識別子、"
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme_api",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "、エントリーポイント、アセット、任意の宣言を記述します。テンプレート、再利用可能な断片、テーマのメッセージ、宣言済みビルド成果物はそれぞれ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "templates/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "、"
+                  },
+                  {
+                    "type": "text",
+                    "text": "partials/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "、"
+                  },
+                  {
+                    "type": "text",
+                    "text": "locales/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "、"
+                  },
+                  {
+                    "type": "text",
+                    "text": "assets/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " に配置します。フロントエンドのソースと開発ツールはインストール用ディレクトリの外に置きます。未対応または未宣言のファイルはインストール時に拒否されます。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "57aec00a-97ba-48b9-9822-66374c7b9fe6",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "対応コントラクトの確認",
+          "level": 2
+        }
+      },
+      {
+        "id": "e7eb75cb-7712-4cd7-804d-e2a59b335c3a",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "pressprout theme capabilities",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " で、この実行ファイルのテーマ API バージョンと対応する追加コントラクトを確認できます。マニフェストには "
+                  },
+                  {
+                    "type": "text",
+                    "text": "requires",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " を指定できます。例は "
+                  },
+                  {
+                    "type": "text",
+                    "text": "[\"content.translations\",\"design.tokens\"]",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " です。名前は大文字小文字を区別し、不明な名前、重複、大小文字の異なる表記は検証エラーになります。これらの要件は "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme_api",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " を補完しますが、サービスを有効にしたり権限を付与したりしません。"
+                  },
+                  {
+                    "type": "text",
+                    "text": "requires",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " のない既存テーマも引き続き有効です。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "53e47e85-f2aa-4619-9b86-e041e73c32d5",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "ローカルテンプレートの再読み込み",
+          "level": 2
+        }
+      },
+      {
+        "id": "98ada080-4589-43e8-8051-c0c2c11eecd5",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "通常のデータベースとサイト設定を持つ既存のローカル環境では "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout serve --theme-dir ./local-templates --watch-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " を実行します。最初のローカルテーマはコンパイルできる必要があります。以降のリクエストによる確認は最大で毎秒 1 回で、有効な候補だけを選びます。読み込みやコンパイルのエラーはログに残し、最後に有効だった renderer を維持します。編集後はブラウザーを更新してください。サイズが同じでタイムスタンプも変わらない編集も検出されます。確認はリクエストをきっかけに行われ、対象の間隔ではソースに変更がなくても再コンパイルします。このローカルテンプレートの手順では、"
+                  },
+                  {
+                    "type": "text",
+                    "text": "--watch-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " を "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--theme-dir",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " と組み合わせて使います。ブラウザーへの push 更新、フロントエンド HMR、コンパイル済み Go モジュールの再読み込みは行いません。HMR には別のフロントエンドツールを使い、コンパイル済みモジュールを変更したらホストを再ビルドして再起動してください。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "edaaf9ec-ffae-4f76-b6e3-0c86b8e1401d",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "ローカル開発と本番の境界",
+          "level": 2
+        }
+      },
+      {
+        "id": "29246728-be55-4565-bcda-292eba96fa72",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "--theme-dir",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " で選択する基本のローカルテンプレートローダーは、インストール済みパッケージの継承や管理アセットサービスを使わず、管理アセットのマッピングも提供しません。 そのため "
+                  },
+                  {
+                    "type": "text",
+                    "text": "asset",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " を呼ぶテンプレートはアセットを解決できません。通常利用では scaffold で作成したパッケージをインストールし、ローカルローダーへ直接渡さないでください。"
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme-dir",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " の使用中は管理されたテーマ切り替えが無効になり、非公開の下書きプレビューには組み込みまたはインストール済みテーマが必要です。本番環境ではレビュー済みの不変パッケージと通常の有効化を使います。事前検査の成功が示すのはパッケージと renderer の互換性であり、デザイン品質、完全なアクセシビリティ、全サイトで正しい言語選択、ブラウザー挙動ではありません。リンク、翻訳版がない場合、アラビア語 RTL、フロントエンドの動作を確認してください。記事の公開はテーマを再ビルドせずに公開サイトを更新します。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "5ef828e8-7469-497b-9c1f-744f69f67f2f",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "公開情報から言語リンクを表示",
+          "level": 2
+        }
+      },
+      {
+        "id": "9374487e-229e-4d45-ad5b-8e1879ff69c3",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "カスタム記事テンプレートは、公開内容に基づく言語選択肢を "
+                  },
+                  {
+                    "type": "text",
+                    "text": ".Content.Translations",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " から受け取ります。各項目には "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Locale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "、"
+                  },
+                  {
+                    "type": "text",
+                    "text": "Label",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "、"
+                  },
+                  {
+                    "type": "text",
+                    "text": "URL",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "、"
+                  },
+                  {
+                    "type": "text",
+                    "text": "TargetLocale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "、"
+                  },
+                  {
+                    "type": "text",
+                    "text": "Note",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "、"
+                  },
+                  {
+                    "type": "text",
+                    "text": "Current",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " があります。"
+                  },
+                  {
+                    "type": "text",
+                    "text": "URL",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " がある場合だけリンクを出力してください。空の URL は開ける版がないことを示します。公開側が選択肢を提供するため、翻訳記事の URL をテーマ独自の対応表で管理する必要はありません。アクセシブルなマークアップと適切な RTL レイアウトはテーマ側の責任です。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "58714fa4-e021-46fa-ab71-c9ffd5dc57ee",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "インストール前の検査",
+          "level": 2
+        }
+      },
+      {
+        "id": "1e1db81f-1fb2-48f0-9ee6-7a61c4698aa1",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "インストール前に "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme inspect --source ./journal-theme --themes-dir ./installed-themes",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " を実行します。パッケージの範囲、宣言済みアセットとチェックサム、要件、正確な親テーマのインストール状況、テンプレートのコンパイルを検査します。レポートには候補と親の digest、実効的な継承要件、同一リリースのインストール有無が表示されます。ソースやリポジトリのファイルは書き換えず、データベースにも接続しません。親のないパッケージはリポジトリディレクトリがなくても検査できます。ただし、編集可能なソースのバイト列を予約したり、発行者の真正性を証明したりするものではありません。"
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme install --source ./journal-theme --themes-dir ./installed-themes",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " は再検証して不変の ID/バージョンパッケージを保存します。同じバイト列の再インストールは安全ですが、同じ ID/バージョンで内容が異なるものは拒否されます。固定された親を先にインストールしてください。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "4c368add-a4de-4bec-ab4c-aa0d4fa5a5ee",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "サイトの現在世代を使った有効化",
+          "level": 2
+        }
+      },
+      {
+        "id": "34db4d55-ca6d-4b6a-8207-f9ea0c7a536f",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "インストールだけではサイトのテーマは選択されません。サイトのデータベース設定を使って "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme status --site-id SITE_UUID",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " を確認し、続けて "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme activate --site-id SITE_UUID --id studio.journal --version VERSION --expected-generation CURRENT_GENERATION --themes-dir ./installed-themes",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " を実行します。有効化するパッケージに記載された "
+                  },
+                  {
+                    "type": "text",
+                    "text": "VERSION",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " を使います（scaffold の初期バージョンは "
+                  },
+                  {
+                    "type": "text",
+                    "text": "1.0.0",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " です）。status が示すのは現在有効なテーマと直前の選択だけなので、そこから取得するのは "
+                  },
+                  {
+                    "type": "text",
+                    "text": "CURRENT_GENERATION",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " のみです。その後に変更があれば、古い世代は拒否されます。 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme rollback",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " にサイト ID、期待する世代、テーマディレクトリを指定すると、前の選択に戻り、組み込みテーマへ戻る場合もあります。データベースやアプリケーションの実行ファイルはロールバックしません。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

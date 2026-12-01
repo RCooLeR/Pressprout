@@ -1,0 +1,674 @@
+{
+  "topic_id": "themes.development",
+  "locale": "id",
+  "title": "Mengembangkan tema Pressprout",
+  "facts_sha256": "4a5f91b99d7fd7b021a8011a349a463b38bf7cf7d085803f1ec1d04c984dd79c",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "1857cd61-4e35-4869-a548-03f3515bd173",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Membuat paket tema",
+          "level": 2
+        }
+      },
+      {
+        "id": "d3ebecb3-0e75-493d-b9c3-3f48ee377158",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Buat paket yang dapat diedit dengan "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme scaffold --id studio.journal --output ./journal-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Direktori induk harus sudah ada dan "
+                  },
+                  {
+                    "type": "text",
+                    "text": "journal-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " harus nama baru. Perintah ini menyalin paket awal bawaan dengan identitas tema pilihan Anda; paket tidak dipasang atau diaktifkan. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " menjelaskan identitas, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme_api",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", entrypoint, aset, dan deklarasi opsional. Letakkan templat, bagian yang dapat dipakai ulang, pesan tema, serta berkas hasil build yang dideklarasikan masing-masing di "
+                  },
+                  {
+                    "type": "text",
+                    "text": "templates/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "partials/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "locales/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", dan "
+                  },
+                  {
+                    "type": "text",
+                    "text": "assets/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Simpan sumber frontend dan alat pengembangan di luar direktori instalasi; berkas yang tidak didukung atau tidak dideklarasikan akan ditolak."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "1bea1f25-9a95-4937-8052-46bdcd2fdadb",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Memeriksa kontrak yang didukung",
+          "level": 2
+        }
+      },
+      {
+        "id": "daa11ede-af4a-4516-ab62-7b8ad2027ee6",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "pressprout theme capabilities",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " menampilkan versi API tema pada executable ini dan kontrak tambahan yang didukung. Manifest dapat mencantumkan "
+                  },
+                  {
+                    "type": "text",
+                    "text": "requires",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", misalnya "
+                  },
+                  {
+                    "type": "text",
+                    "text": "[\"content.translations\",\"design.tokens\"]",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Nama peka huruf besar-kecil; persyaratan yang tidak dikenal, duplikat, atau berbeda kapitalisasi gagal divalidasi. Persyaratan melengkapi "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme_api",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", tetapi tidak mengaktifkan layanan ataupun memberi izin. Tema lama tanpa "
+                  },
+                  {
+                    "type": "text",
+                    "text": "requires",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " tetap valid."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "a024cdc0-898e-4230-ba58-b660b4e2440a",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Menampilkan pilihan bahasa dari publikasi",
+          "level": 2
+        }
+      },
+      {
+        "id": "7debb2bf-49a2-4200-ac85-bd8615734bab",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Templat artikel khusus menerima pilihan bahasa dari publikasi melalui "
+                  },
+                  {
+                    "type": "text",
+                    "text": ".Content.Translations",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Tiap pilihan memiliki "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Locale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Label",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "URL",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "TargetLocale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Note",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", dan "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Current",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Tampilkan tautan hanya bila "
+                  },
+                  {
+                    "type": "text",
+                    "text": "URL",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " tersedia; URL kosong berarti tidak ada edisi untuk dibuka. Tema tidak perlu menyimpan peta URL artikel terjemahan sendiri. Tema tetap bertanggung jawab atas markup yang aksesibel dan tata letak RTL yang sesuai."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "39eb30fe-ba1d-4fee-91ca-d0a0c427b4cf",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Muat ulang templat lokal",
+          "level": 2
+        }
+      },
+      {
+        "id": "3d2453db-31cd-44fb-b44d-98fd70d320bd",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Untuk instalasi lokal yang sudah ada dengan basis data dan konfigurasi situs normal, gunakan "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout serve --theme-dir ./local-templates --watch-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Tema lokal harus berhasil dikompilasi pada awalnya. Permintaan berikutnya memeriksa paling banyak sekali per detik dan hanya memilih kandidat valid. Kesalahan baca atau kompilasi dicatat, sementara renderer valid terakhir tetap digunakan. Segarkan browser setelah mengedit. Perubahan berukuran sama dengan timestamp tak berubah juga terdeteksi. Pemeriksaan dipicu permintaan dan mengompilasi ulang pada jeda yang sesuai meski byte sumber tidak berubah. Dalam alur kerja templat lokal ini, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--watch-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " digunakan bersama "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--theme-dir",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; opsi ini tidak menyediakan pembaruan push browser, HMR frontend, atau pemuatan ulang modul Go yang dikompilasi. Gunakan alat frontend terpisah untuk HMR dan bangun ulang serta mulai ulang host bila modul berubah."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "b87bdb28-d25a-4c0e-8dc3-627cdcc2daab",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Batas pengembangan lokal dan produksi",
+          "level": 2
+        }
+      },
+      {
+        "id": "79b08772-9cdd-4017-8b44-fc25ba15edb5",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Loader templat lokal dasar yang dipilih dengan "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--theme-dir",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " tidak menggunakan pewarisan paket terpasang maupun layanan aset terkelola, serta tidak menyediakan pemetaan aset terkelola. Templat yang memanggil "
+                  },
+                  {
+                    "type": "text",
+                    "text": "asset",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " tidak dapat menemukan aset tersebut; untuk penggunaan normal, pasang paket hasil scaffold alih-alih memberikannya langsung ke loader lokal. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme-dir",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " menonaktifkan penggantian tema terkelola; pratinjau draf privat memerlukan tema bawaan atau terpasang. Produksi menggunakan paket tak berubah yang telah ditinjau dan aktivasi biasa. Inspeksi yang berhasil membuktikan kompatibilitas paket dan renderer, bukan mutu desain, aksesibilitas lengkap, pemilihan bahasa yang tepat di semua situs, atau perilaku browser. Uji tautan, edisi yang kosong, RTL Arab, dan frontend. Publikasi artikel memperbarui situs publik tanpa membangun tema kembali."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "ad2b22ac-5271-498a-a2a0-983305756355",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Inspeksi sebelum instalasi",
+          "level": 2
+        }
+      },
+      {
+        "id": "29a22fc1-f582-419d-a82a-c0ab7795a76f",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Sebelum memasang, jalankan "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme inspect --source ./journal-theme --themes-dir ./installed-themes",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Perintah ini memeriksa batas paket, aset dan checksum yang dideklarasikan, persyaratan, parent terpasang dengan versi tepat, serta kompilasi templat. Laporan mencantumkan digest kandidat dan parent, persyaratan warisan yang berlaku, serta apakah rilis yang sama sudah terpasang. Tidak ada berkas sumber atau repositori yang ditulis dan tidak ada basis data yang diakses; paket tanpa parent dapat diperiksa sebelum direktori repositori dibuat. Inspeksi bukan reservasi byte sumber yang dapat diedit dan bukan bukti keaslian penerbit. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme install --source ./journal-theme --themes-dir ./installed-themes",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " memvalidasi ulang dan menyimpan paket ID/versi yang tidak dapat diubah. Pemasangan ulang byte identik aman; byte berbeda dengan ID/versi sama ditolak. Pasang parent yang dipatok lebih dahulu."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "8a6d492d-2adc-47f2-b6a1-9603f8b7adcc",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Aktifkan dengan generasi situs terkini",
+          "level": 2
+        }
+      },
+      {
+        "id": "b1372402-e68a-4953-812b-e2b3ce1d4a50",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Instalasi tidak otomatis memilih tema untuk situs. Dengan konfigurasi basis data situs, baca "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme status --site-id SITE_UUID",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", lalu jalankan "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme activate --site-id SITE_UUID --id studio.journal --version VERSION --expected-generation CURRENT_GENERATION --themes-dir ./installed-themes",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Pilih "
+                  },
+                  {
+                    "type": "text",
+                    "text": "VERSION",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " dari paket yang ingin diaktifkan (scaffold dimulai dari "
+                  },
+                  {
+                    "type": "text",
+                    "text": "1.0.0",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "). Status hanya menampilkan pilihan aktif dan sebelumnya, jadi ambil hanya "
+                  },
+                  {
+                    "type": "text",
+                    "text": "CURRENT_GENERATION",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " dari sana. Jika terjadi perubahan lagi, generasi yang sudah usang akan ditolak. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme rollback",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " dengan ID situs, generasi yang diharapkan, dan direktori tema memulihkan pilihan sebelumnya, mungkin tema bawaan. Perintah itu tidak memulihkan basis data atau biner aplikasi."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

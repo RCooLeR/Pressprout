@@ -1,0 +1,678 @@
+{
+  "topic_id": "themes.development",
+  "locale": "el",
+  "title": "Ανάπτυξη θέματος Pressprout",
+  "facts_sha256": "4a5f91b99d7fd7b021a8011a349a463b38bf7cf7d085803f1ec1d04c984dd79c",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "577869c2-7946-473c-9223-032f860adb79",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Δημιουργήστε το πακέτο",
+          "level": 2
+        }
+      },
+      {
+        "id": "67f4cff2-9d76-41ab-9b1e-392a50d93484",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Δημιουργήστε επεξεργάσιμο πακέτο με "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme scaffold --id studio.journal --output ./journal-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Ο γονικός κατάλογος πρέπει να υπάρχει ήδη και το "
+                  },
+                  {
+                    "type": "text",
+                    "text": "journal-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " να είναι νέο. Η εντολή αντιγράφει το ενσωματωμένο αρχικό πακέτο με την ταυτότητα που επιλέξατε· δεν το εγκαθιστά ούτε το ενεργοποιεί. Το "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " περιγράφει ταυτότητα, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme_api",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", σημεία εισόδου, assets και προαιρετικές δηλώσεις. Τοποθετήστε πρότυπα, επαναχρησιμοποιήσιμα τμήματα, μηνύματα θέματος και δηλωμένα αρχεία build στα "
+                  },
+                  {
+                    "type": "text",
+                    "text": "templates/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "partials/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "locales/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " και "
+                  },
+                  {
+                    "type": "text",
+                    "text": "assets/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Κρατήστε τον πηγαίο κώδικα frontend και τα εργαλεία ανάπτυξης έξω από τον φάκελο εγκατάστασης· μη υποστηριζόμενα ή αδήλωτα αρχεία απορρίπτονται."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "c4b45d30-fc09-4ab9-9234-ec2ef620a4a2",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Ελέγξτε τις συμβάσεις",
+          "level": 2
+        }
+      },
+      {
+        "id": "a808ce74-9d8c-4019-80a1-8777e9ce3223",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Το "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme capabilities",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " εμφανίζει την έκδοση Theme API αυτού του εκτελέσιμου και τις υποστηριζόμενες προσθετικές συμβάσεις. Το manifest μπορεί να δηλώνει "
+                  },
+                  {
+                    "type": "text",
+                    "text": "requires",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", για παράδειγμα "
+                  },
+                  {
+                    "type": "text",
+                    "text": "[\"content.translations\",\"design.tokens\"]",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Τα ονόματα διακρίνουν πεζά και κεφαλαία· άγνωστες, διπλές ή διαφορετικά γραμμένες απαιτήσεις αποτυγχάνουν στην επικύρωση. Συμπληρώνουν το "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme_api",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", αλλά δεν ενεργοποιούν υπηρεσίες και δεν παραχωρούν δικαιώματα. Τα υπάρχοντα θέματα χωρίς "
+                  },
+                  {
+                    "type": "text",
+                    "text": "requires",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " παραμένουν έγκυρα."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "eaf0eb48-c3aa-4a90-aaf2-a1b83dc6edd9",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Εμφάνιση επιλογών γλώσσας από δημοσιεύσεις",
+          "level": 2
+        }
+      },
+      {
+        "id": "ca10a70e-056b-417c-9f8e-51cc93ae8d92",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Τα προσαρμοσμένα πρότυπα άρθρων λαμβάνουν επιλογές γλώσσας που προκύπτουν από δημοσιεύσεις στο "
+                  },
+                  {
+                    "type": "text",
+                    "text": ".Content.Translations",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Κάθε επιλογή έχει "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Locale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Label",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "URL",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "TargetLocale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Note",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " και "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Current",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Εμφανίστε σύνδεσμο μόνο όταν υπάρχει "
+                  },
+                  {
+                    "type": "text",
+                    "text": "URL",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "· κενό URL σημαίνει ότι δεν υπάρχει έκδοση για άνοιγμα. Το θέμα δεν χρειάζεται δικό του χάρτη URL μεταφρασμένων άρθρων. Παραμένει υπεύθυνο για προσβάσιμη σήμανση και κατάλληλη διάταξη RTL."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "39a2dfd7-3fda-413f-aa45-f7a7a1a7d23e",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Επαναφόρτωση τοπικών προτύπων",
+          "level": 2
+        }
+      },
+      {
+        "id": "17d9d47e-c262-4752-b98f-f6c49026126c",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Για υπάρχουσα τοπική εγκατάσταση με κανονική βάση και ρυθμίσεις ιστότοπου, εκτελέστε "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout serve --theme-dir ./local-templates --watch-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Το αρχικό θέμα πρέπει να μεταγλωττίζεται. Οι επόμενες αιτήσεις ελέγχουν το πολύ μία φορά ανά δευτερόλεπτο και επιλέγουν μόνο έγκυρους υποψηφίους. Σφάλματα ανάγνωσης ή μεταγλώττισης καταγράφονται, ενώ η τελευταία έγκυρη μηχανή απόδοσης παραμένει ενεργή. Ανανεώστε τον browser μετά από αλλαγές. Εντοπίζονται και αλλαγές ίδιου μεγέθους με αμετάβλητες χρονικές σημάνσεις. Ο έλεγχος ξεκινά από αιτήματα και μεταγλωττίζει ξανά στα κατάλληλα διαστήματα ακόμη κι αν τα bytes δεν άλλαξαν. Σε αυτή τη ροή με τοπικά πρότυπα, το "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--watch-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " χρησιμοποιείται μαζί με το "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--theme-dir",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "· δεν παρέχει browser push, frontend HMR ή επαναφόρτωση μεταγλωττισμένων Go modules. Για HMR χρησιμοποιήστε χωριστά εργαλεία frontend και ξαναχτίστε και επανεκκινήστε τον διακομιστή όταν αλλάζουν modules."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "11cadd28-5e14-4350-956f-c59d7366bf11",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Τοπικά όρια και παραγωγή",
+          "level": 2
+        }
+      },
+      {
+        "id": "e9fe71d0-09d7-43ab-8863-0c5b2ad723a5",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Ο βασικός τοπικός φορτωτής προτύπων που επιλέγεται με "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--theme-dir",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " δεν χρησιμοποιεί κληρονομικότητα εγκατεστημένων πακέτων ή την υπηρεσία διαχειριζόμενων assets και δεν παρέχει αντιστοιχίσεις τους. Πρότυπα που καλούν "
+                  },
+                  {
+                    "type": "text",
+                    "text": "asset",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " δεν μπορούν να επιλύσουν αυτά τα assets· για κανονική χρήση εγκαταστήστε το πακέτο scaffold αντί να το περάσετε απευθείας στον τοπικό φορτωτή. Το "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme-dir",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " απενεργοποιεί την ελεγχόμενη αλλαγή θέματος· οι ιδιωτικές προεπισκοπήσεις προσχεδίων απαιτούν ενσωματωμένο ή εγκατεστημένο θέμα. Η παραγωγή χρησιμοποιεί ελεγμένα αμετάβλητα πακέτα και κανονική ενεργοποίηση. Επιτυχής προέλεγχος αποδεικνύει συμβατότητα πακέτου και μηχανής απόδοσης, όχι ποιότητα σχεδιασμού, πλήρη προσβασιμότητα, σωστή επιλογή γλώσσας παντού ή συμπεριφορά browser. Ελέγξτε συνδέσμους, κενές επιλογές, αραβικό RTL και frontend. Η δημοσίευση άρθρου ενημερώνει τον δημόσιο ιστότοπο χωρίς νέο build του θέματος."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "026780fc-65c8-4b7e-996a-b494ea97cad1",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Επιθεώρηση πριν από την εγκατάσταση",
+          "level": 2
+        }
+      },
+      {
+        "id": "487dbf0d-73a6-422d-a612-04d031aabf71",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Πριν από την εγκατάσταση εκτελέστε "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme inspect --source ./journal-theme --themes-dir ./installed-themes",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Ελέγχει τα όρια του πακέτου, τα δηλωμένα assets και checksum, τις απαιτήσεις, τους ακριβείς εγκατεστημένους γονείς και τη μεταγλώττιση προτύπων. Η αναφορά δείχνει τα digest υποψηφίου και γονέων, τις ενεργές κληρονομημένες απαιτήσεις και αν είναι εγκατεστημένη η ίδια έκδοση. Δεν γράφει αρχεία πηγαίου κώδικα ή repository και δεν χρησιμοποιεί βάση· πακέτο χωρίς γονέα μπορεί να επιθεωρηθεί πριν υπάρξει ο κατάλογος repository. Η επιθεώρηση δεν δεσμεύει τα bytes της επεξεργάσιμης πηγής ούτε αποδεικνύει την αυθεντικότητα εκδότη. Το "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme install --source ./journal-theme --themes-dir ./installed-themes",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " επικυρώνει ξανά και αποθηκεύει αμετάβλητο πακέτο ID/έκδοσης. Ίδια bytes εγκαθίστανται ξανά με ασφάλεια· διαφορετικά bytes με ίδιο ID/έκδοση απορρίπτονται. Εγκαταστήστε πρώτα τον καρφιτσωμένο γονέα."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "e08f0d35-388b-4fcd-88bb-d93981067bb5",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Ενεργοποίηση με την τρέχουσα γενιά του ιστότοπου",
+          "level": 2
+        }
+      },
+      {
+        "id": "b92a3afd-f272-4e26-9e85-b36279bc29a5",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Η εγκατάσταση δεν επιλέγει θέμα για τον ιστότοπο. Με τη ρύθμιση βάσης δεδομένων του, διαβάστε "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme status --site-id SITE_UUID",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " και κατόπιν εκτελέστε "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme activate --site-id SITE_UUID --id studio.journal --version VERSION --expected-generation CURRENT_GENERATION --themes-dir ./installed-themes",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Επιλέξτε την "
+                  },
+                  {
+                    "type": "text",
+                    "text": "VERSION",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " από το πακέτο που πρόκειται να ενεργοποιήσετε (το scaffold ξεκινά από "
+                  },
+                  {
+                    "type": "text",
+                    "text": "1.0.0",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "). Η κατάσταση εμφανίζει μόνο την ενεργή και την προηγούμενη επιλογή, επομένως πάρτε από εκεί μόνο το "
+                  },
+                  {
+                    "type": "text",
+                    "text": "CURRENT_GENERATION",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Αν μεσολαβήσει νέα αλλαγή, η παλιά γενιά θα απορριφθεί. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme rollback",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " με ID ιστότοπου, αναμενόμενη γενιά και φάκελο θεμάτων επαναφέρει την προηγούμενη επιλογή, ίσως το ενσωματωμένο θέμα. Δεν επαναφέρει τη βάση δεδομένων ή το εκτελέσιμο της εφαρμογής."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

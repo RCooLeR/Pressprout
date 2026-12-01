@@ -1,0 +1,669 @@
+{
+  "topic_id": "themes.development",
+  "locale": "en",
+  "title": "Developing a Pressprout theme",
+  "facts_sha256": "4a5f91b99d7fd7b021a8011a349a463b38bf7cf7d085803f1ec1d04c984dd79c",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "2e9a71c5-b0a7-41d1-9370-8b28176ad16c",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Prepare the package and check its contracts",
+          "level": 2
+        }
+      },
+      {
+        "id": "ce7a506e-f6db-4179-b459-d80b0a9e421d",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Create an editable package with "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme scaffold --id studio.journal --output ./journal-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Its parent directory must already exist and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "journal-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " must be new. Scaffolding copies the bundled starter under the chosen identity; it does not install or activate it. A prepared package describes identity, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme_api",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", entrypoints, assets and optional declarations in "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; it uses "
+                  },
+                  {
+                    "type": "text",
+                    "text": "templates/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "partials/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "locales/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "assets/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for templates, fragments, messages and declared built files. Keep frontend source and development tools outside the install directory. Installation reads a bounded package and rejects unsupported or undeclared files."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "47d60eab-d12a-4162-a872-139509cb1131",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Run "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme capabilities",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " to see this executable’s theme API version and supported additive contracts. A manifest may declare "
+                  },
+                  {
+                    "type": "text",
+                    "text": "requires",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", for example "
+                  },
+                  {
+                    "type": "text",
+                    "text": "[\"content.translations\",\"design.tokens\"]",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Names are case-sensitive; unknown, duplicate or differently cased requirements fail validation. Requirements complement "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme_api",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", but do not enable services or grant permissions. Existing themes without "
+                  },
+                  {
+                    "type": "text",
+                    "text": "requires",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " remain valid."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "d6394b66-e853-4d19-a349-93226d9ddef0",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Render publication-driven language choices",
+          "level": 2
+        }
+      },
+      {
+        "id": "353153c4-823a-4112-8fb2-fd07aa23eabb",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Custom article templates receive choices in "
+                  },
+                  {
+                    "type": "text",
+                    "text": ".Content.Translations",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; each has "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Locale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Label",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "URL",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "TargetLocale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Note",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Current",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Render a link only when "
+                  },
+                  {
+                    "type": "text",
+                    "text": "URL",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " is present. An empty URL means there is no edition to open. These are supplied by publication data, so a theme need not maintain its own map of translated article URLs. Accessible markup and appropriate right-to-left layout remain the theme’s responsibility."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "f10476d1-4c73-427f-86da-61932521dba3",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Inspect, then install",
+          "level": 2
+        }
+      },
+      {
+        "id": "7d80495b-696b-4ad6-98a8-94c5ff6e54b3",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Before installation run "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme inspect --source ./journal-theme --themes-dir ./installed-themes",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". It checks package bounds, declared assets and checksums, requirements, exact installed parents and template compilation; reports candidate and parent digests, inherited requirements and whether the identical release is installed; writes no source or repository files; and uses no database. A parentless package can be inspected before the repository exists. Inspection is not a source reservation or publisher-authenticity proof. Install with "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme install --source ./journal-theme --themes-dir ./installed-themes",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ": validation runs again and stores an immutable ID/version. Identical reinstall is safe; different bytes under the same ID/version are refused. Install a pinned parent first."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "05d283d3-1975-446a-8f7d-d79216278f9b",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Activate with the current site generation",
+          "level": 2
+        }
+      },
+      {
+        "id": "13a59781-fb95-451f-a84e-0861661bb5f2",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Installation does not select a theme for a site. With the site’s database configuration, read "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme status --site-id SITE_UUID",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", then use "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme activate --site-id SITE_UUID --id studio.journal --version VERSION --expected-generation CURRENT_GENERATION --themes-dir ./installed-themes",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Choose "
+                  },
+                  {
+                    "type": "text",
+                    "text": "VERSION",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " from the package you intend to activate (scaffold starts at "
+                  },
+                  {
+                    "type": "text",
+                    "text": "1.0.0",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "). Status lists only the active and previous selections, so take only "
+                  },
+                  {
+                    "type": "text",
+                    "text": "CURRENT_GENERATION",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " from it. If another change occurs, the stale generation is rejected. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme rollback",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " with site ID, expected generation and themes directory restores the previous selection, possibly the built-in theme, but never rolls back the database or application binary."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "939b630f-b98f-47b0-9d25-32cf59f80ece",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Reload local templates carefully",
+          "level": 2
+        }
+      },
+      {
+        "id": "5e57ff24-b11c-45d6-adb5-0d64470bcfa3",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "For an existing local installation with normal database and site configuration, run "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout serve --theme-dir ./local-templates --watch-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". The initial theme must compile. Later requests check at most once per second, select only valid candidates, and log read or compile errors while retaining the last valid renderer. Refresh the browser after editing. Same-size changes with unchanged timestamps are detected; checks are request-driven and recompile at eligible intervals even when bytes are unchanged. In this local-template workflow, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--watch-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " is used with "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--theme-dir",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; it does not provide browser push, frontend HMR or compiled Go reloads. Use separate frontend tools for HMR and rebuild/restart the host for compiled module changes."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "977ff66c-19ba-4b5c-8f30-72d1895a128f",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Know the local and release boundaries",
+          "level": 2
+        }
+      },
+      {
+        "id": "8e0c882a-dfb5-4b4a-89d9-2de87349777b",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "The bare local-template loader selected with "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--theme-dir",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " does not use installed-package inheritance or the managed asset service and supplies no managed asset mappings. Templates calling "
+                  },
+                  {
+                    "type": "text",
+                    "text": "asset",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " cannot resolve those assets: install a scaffolded package using that helper for normal use instead of passing it directly to the local loader. Managed switching is disabled with "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme-dir",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; private draft previews require a built-in or installed theme. Production uses reviewed immutable packages and ordinary activation. Successful preflight proves package and renderer compatibility, not design quality, complete accessibility, correct language choices on every site or browser behavior. Test links, empty choices, Arabic RTL and frontend behavior. Publishing an article updates the public site without rebuilding the theme."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

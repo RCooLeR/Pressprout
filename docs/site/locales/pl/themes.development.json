@@ -1,0 +1,665 @@
+{
+  "topic_id": "themes.development",
+  "locale": "pl",
+  "title": "Tworzenie motywu Pressprout",
+  "facts_sha256": "4a5f91b99d7fd7b021a8011a349a463b38bf7cf7d085803f1ec1d04c984dd79c",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "e7d98e53-0143-4272-b338-79f731a43707",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Przygotuj pakiet i sprawdź jego kontrakty",
+          "level": 2
+        }
+      },
+      {
+        "id": "cd0eb129-bd62-46af-b412-2ea468588c92",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Utwórz edytowalny pakiet poleceniem "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme scaffold --id studio.journal --output ./journal-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Katalog nadrzędny musi już istnieć, a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "journal-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " musi być nowy. Polecenie kopiuje dołączony starter pod wybraną tożsamością motywu; nie instaluje go ani nie aktywuje. W "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " opisz tożsamość, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme_api",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", punkty wejścia, zasoby i opcjonalne deklaracje. Szablony, współdzielone fragmenty, komunikaty oraz zadeklarowane pliki wynikowe umieść odpowiednio w "
+                  },
+                  {
+                    "type": "text",
+                    "text": "templates/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "partials/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "locales/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " i "
+                  },
+                  {
+                    "type": "text",
+                    "text": "assets/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Źródła frontendu i narzędzia deweloperskie trzymaj poza pakietem instalacyjnym; instalator odrzuca pliki nieobsługiwane lub niezadeklarowane."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "e74a771a-ab90-4d28-808f-4a117982955d",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "pressprout theme capabilities",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " pokazuje wersję API motywów tego pliku wykonywalnego oraz obsługiwane kontrakty rozszerzające. Manifest może deklarować "
+                  },
+                  {
+                    "type": "text",
+                    "text": "requires",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", na przykład "
+                  },
+                  {
+                    "type": "text",
+                    "text": "[\"content.translations\",\"design.tokens\"]",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Nazwy uwzględniają wielkość liter; nieznany, powtórzony lub inaczej zapisany wymóg powoduje błąd walidacji. Wymogi uzupełniają "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme_api",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", ale nie włączają usług ani nie przyznają uprawnień. Istniejące motywy bez "
+                  },
+                  {
+                    "type": "text",
+                    "text": "requires",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " pozostają poprawne."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "5d9e972f-c3bc-49e5-b027-02b4360f513d",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Wyświetlaj opcje językowe publikacji",
+          "level": 2
+        }
+      },
+      {
+        "id": "6d84cf5d-9f67-45de-999e-464e8c6e4628",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Własne szablony artykułów otrzymują opcje językowe z publikacji w "
+                  },
+                  {
+                    "type": "text",
+                    "text": ".Content.Translations",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Każda ma pola "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Locale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Label",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "URL",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "TargetLocale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Note",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " i "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Current",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Twórz link tylko wtedy, gdy "
+                  },
+                  {
+                    "type": "text",
+                    "text": "URL",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " jest ustawiony; pusty adres oznacza, że nie ma wydania do otwarcia. Motyw nie musi utrzymywać własnej mapy adresów tłumaczonych artykułów. Nadal odpowiada za dostępne znaczniki i właściwy układ RTL."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "03889ea2-e074-4408-9d02-3ae322850888",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Sprawdź pakiet przed instalacją",
+          "level": 2
+        }
+      },
+      {
+        "id": "9b50921f-6ee0-4ca5-8be8-414c26bb90fd",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Przed instalacją uruchom "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme inspect --source ./journal-theme --themes-dir ./installed-themes",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Inspekcja sprawdza ograniczenia pakietu, zadeklarowane zasoby i sumy kontrolne, wymogi, dokładne zainstalowane motywy nadrzędne oraz kompilację szablonów. Raport podaje digest kandydata i rodziców, efektywne dziedziczone wymogi oraz informację, czy identyczne wydanie jest już zainstalowane. Nie zapisuje plików źródłowych ani repozytorium i nie korzysta z bazy; pakiet bez rodzica można sprawdzić, zanim powstanie katalog repozytorium. Inspekcja nie rezerwuje edytowalnych bajtów źródła ani nie potwierdza autentyczności wydawcy. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme install --source ./journal-theme --themes-dir ./installed-themes",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ponownie waliduje i zapisuje niezmienny pakiet ID/wersja. Identyczne bajty można instalować ponownie; inne pod tym samym ID i wersją są odrzucane. Najpierw zainstaluj przypiętego rodzica."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "be3d1402-35e4-43ec-aa28-61e1a35d0c56",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Aktywuj z bieżącą generacją witryny",
+          "level": 2
+        }
+      },
+      {
+        "id": "cbb6977b-74ca-4299-9f78-5cbed09fdb42",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Instalacja nie wybiera motywu dla witryny. Przy jej konfiguracji bazy odczytaj "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme status --site-id SITE_UUID",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", a następnie uruchom "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme activate --site-id SITE_UUID --id studio.journal --version VERSION --expected-generation CURRENT_GENERATION --themes-dir ./installed-themes",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Wybierz "
+                  },
+                  {
+                    "type": "text",
+                    "text": "VERSION",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " z pakietu, który chcesz aktywować (scaffold zaczyna od "
+                  },
+                  {
+                    "type": "text",
+                    "text": "1.0.0",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "). Status pokazuje tylko aktywny i poprzedni wybór, więc pobierz z niego wyłącznie "
+                  },
+                  {
+                    "type": "text",
+                    "text": "CURRENT_GENERATION",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Przy kolejnej zmianie nieaktualna generacja zostanie odrzucona. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme rollback",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " z ID witryny, oczekiwaną generacją i katalogiem motywów przywraca poprzedni wybór, czasem motyw wbudowany. Nie cofa zmian w bazie ani pliku wykonywalnym aplikacji."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "8fd17003-9b92-42d0-8b80-59acd3c75a84",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Przeładowuj lokalne szablony",
+          "level": 2
+        }
+      },
+      {
+        "id": "31ebab12-3276-45fc-90ab-baf57160a992",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "W istniejącej lokalnej instalacji ze zwykłą bazą i konfiguracją witryny uruchom "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout serve --theme-dir ./local-templates --watch-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Motyw musi kompilować się na początku. Kolejne żądania sprawdzają go najwyżej raz na sekundę i wybierają tylko poprawnych kandydatów. Błędy odczytu lub kompilacji są logowane, a ostatni poprawny renderer pozostaje aktywny. Po edycji odśwież przeglądarkę. Wykrywane są także zmiany o tej samej wielkości i niezmienionych znacznikach czasu. Sprawdzanie jest wywoływane żądaniami i kompiluje ponownie w odpowiednich odstępach nawet bez zmian bajtów. W tym lokalnym trybie pracy z szablonami "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--watch-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " jest używane razem z "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--theme-dir",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; nie zapewnia automatycznych aktualizacji w przeglądarce, HMR frontendu ani przeładowania skompilowanych modułów Go. Do HMR użyj narzędzi frontendu, a po zmianie modułu zbuduj i uruchom ponownie host."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "af4bd785-bbd4-4bef-a94c-19318b6647e4",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Uwzględnij ograniczenia lokalne i produkcyjne",
+          "level": 2
+        }
+      },
+      {
+        "id": "b2cc4084-852c-4350-a316-3ebc39fd1f4b",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Podstawowy lokalny moduł ładujący szablony, wybierany przez "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--theme-dir",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", nie korzysta z dziedziczenia zainstalowanych pakietów ani z zarządzanej usługi zasobów i nie udostępnia mapowań zarządzanych zasobów. Szablony wywołujące "
+                  },
+                  {
+                    "type": "text",
+                    "text": "asset",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " nie rozwiążą tych zasobów; do zwykłego użycia zainstaluj pakiet utworzony przez scaffold zamiast przekazywać go bezpośrednio do lokalnego loadera. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme-dir",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " wyłącza zarządzane przełączanie, a prywatny podgląd wersji roboczej wymaga motywu wbudowanego lub zainstalowanego. Produkcja używa sprawdzonych niezmiennych pakietów i zwykłej aktywacji. Udana inspekcja potwierdza zgodność pakietu i renderera, nie jakość projektu, pełną dostępność, poprawność wyboru języka na każdej witrynie ani zachowanie w przeglądarce. Sprawdź linki, brakujące wydania, RTL po arabsku i frontend. Publikacja artykułu aktualizuje witrynę publiczną bez przebudowy motywu."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}
