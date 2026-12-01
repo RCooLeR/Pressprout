@@ -1800,6 +1800,14 @@
     "Runs of sentences with the same opening: {count}.": "Серій речень з однаковим початком: {count}."
   },
   "features/mail/mail-messages": {
+    "Postmark server ID": "Ідентифікатор сервера Postmark",
+    "Required for event reporting; use the server that owns this token.": "Потрібен для звітів про події; укажіть сервер, якому належить цей токен.",
+    "{key}: enter a valid Postmark server ID.": "{key}: укажіть дійсний ідентифікатор сервера Postmark.",
+    "Provider reports": "Звіти провайдера",
+    "Receiving server accepted the message": "Сервер отримувача прийняв повідомлення",
+    "Bounce reported": "Повідомлено про повернення листа",
+    "Spam complaint reported": "Повідомлено про скаргу на спам",
+    "Reports describe provider events and do not confirm inbox delivery.": "Звіти описують події провайдера й не підтверджують доставлення до вхідних.",
     "Amazon SES API": "Amazon SES API",
     "AWS region": "Регіон AWS",
     "SES configuration set": "Набір конфігурації SES",

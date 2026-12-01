@@ -58,7 +58,8 @@ async function openDesk(browser, {viewport = {width:1280, height:900}, language,
   const context = await browser.newContext({locale:"en-US", viewport});
   if (language) await context.addInitScript(value => localStorage.setItem("pressprout.desk.language", value), language);
   const detail = item => ({...item, history:item.state === "queued" ? [] : [{number:1, started_at:item.created_at, finished_at:item.created_at,
-    outcome:item.state === "accepted" ? "accepted" : item.state, outcome_code:item.outcome_code, connection_key:"primary"}], decisions:state.decisions[item.mail_id] ?? []});
+    outcome:item.state === "accepted" ? "accepted" : item.state, outcome_code:item.outcome_code, connection_key:"primary"}], decisions:state.decisions[item.mail_id] ?? [],
+    ...(item.mail_id === id(2) ? {postmark_events:[{attempt:1,kind:"delivery",occurred_at:item.created_at},{attempt:1,kind:"bounce",occurred_at:item.created_at},{attempt:1,kind:"complaint",occurred_at:item.created_at}]} : {})});
   const view = (notification, locale) => {
     const saved = state.saved[`${notification}/${locale}`];
     const own = builtIn[notification][locale];
@@ -423,5 +424,18 @@ test("A stopped worker, Ukrainian, phone width and an editor without the operato
     await editor.page.goto(origin + "/admin/tools/mail/transport");
     await editor.page.getByRole("heading", {name:"Mail", exact:true}).waitFor({state:"detached", timeout:3000}).catch(() => undefined);
     assert.equal(editor.calls.some(call => call.path.startsWith("/api/v1/mail")), false);
+  } finally { await browser.close(); }
+});
+
+test("Postmark facts remain distinct from accepted delivery", {timeout:60_000}, async () => {
+  const browser = await launch();
+  try {
+    const {page, errors} = await openDesk(browser);
+    await page.goto(origin + `/admin/tools/mail/${id(2)}`);
+    await page.getByText("Receiving server accepted the message").waitFor();
+    await page.getByText("Bounce reported").waitFor();
+    await page.getByText("Spam complaint reported").waitFor();
+    await page.getByText("Reports describe provider events and do not confirm inbox delivery.", {exact:true}).waitFor();
+    assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });

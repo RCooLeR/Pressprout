@@ -16,7 +16,7 @@ import (
 func (s *Store) pruneMailReceipts(ctx context.Context, tx *sql.Tx, siteID uuid.UUID, now time.Time) (bool, error) {
 	var mailID uuid.UUID
 	err := tx.QueryRowContext(ctx, s.bind(`SELECT m.mail_id FROM mail_intents m WHERE m.site_id=? AND m.retain_until<=?
-        AND EXISTS (SELECT 1 FROM mail_attempts a WHERE a.site_id=m.site_id AND a.mail_id=m.mail_id AND a.provider_receipt IS NOT NULL)
+        AND EXISTS (SELECT 1 FROM mail_attempts a WHERE a.site_id=m.site_id AND a.mail_id=m.mail_id AND (a.provider_receipt IS NOT NULL OR a.postmark_generation IS NOT NULL))
         ORDER BY m.mail_id LIMIT 1 FOR UPDATE SKIP LOCKED`), s.id(siteID), now).Scan(&mailID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return false, nil
@@ -24,7 +24,7 @@ func (s *Store) pruneMailReceipts(ctx context.Context, tx *sql.Tx, siteID uuid.U
 	if err != nil {
 		return false, err
 	}
-	rows, err := tx.QueryContext(ctx, s.bind(`SELECT attempt FROM mail_attempts WHERE site_id=? AND mail_id=? AND provider_receipt IS NOT NULL
+	rows, err := tx.QueryContext(ctx, s.bind(`SELECT attempt FROM mail_attempts WHERE site_id=? AND mail_id=? AND (provider_receipt IS NOT NULL OR postmark_generation IS NOT NULL)
         ORDER BY attempt LIMIT 128 FOR UPDATE`), s.id(siteID), s.id(mailID))
 	if err != nil {
 		return false, err
@@ -45,6 +45,6 @@ func (s *Store) pruneMailReceipts(ctx context.Context, tx *sql.Tx, siteID uuid.U
 		return false, nil
 	}
 	args := append([]any{s.id(siteID), s.id(mailID)}, attempts...)
-	_, err = tx.ExecContext(ctx, s.bind(`UPDATE mail_attempts SET provider=NULL,provider_receipt=NULL WHERE site_id=? AND mail_id=? AND attempt IN (?`+strings.Repeat(",?", len(attempts)-1)+`)`), args...)
+	_, err = tx.ExecContext(ctx, s.bind(`UPDATE mail_attempts SET provider=NULL,provider_receipt=NULL,postmark_generation=NULL,postmark_server_id=NULL,postmark_stream=NULL,postmark_recipient_digest=NULL WHERE site_id=? AND mail_id=? AND attempt IN (?`+strings.Repeat(",?", len(attempts)-1)+`)`), args...)
 	return err == nil, err
 }

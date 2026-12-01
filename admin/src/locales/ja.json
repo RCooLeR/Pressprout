@@ -2087,6 +2087,14 @@
     "Runs of sentences with the same opening: {count}.": "同じ開口を持つ文の走行:{count}。"
   },
   "features/mail/mail-messages": {
+    "Postmark server ID": "Postmark サーバー ID",
+    "Required for event reporting; use the server that owns this token.": "イベントを報告するには、このトークンに対応するサーバーを指定してください。",
+    "{key}: enter a valid Postmark server ID.": "{key}: 有効な Postmark サーバー ID を入力してください。",
+    "Provider reports": "プロバイダーの報告",
+    "Receiving server accepted the message": "受信サーバーがメッセージを受け付けました",
+    "Bounce reported": "配信不能が報告されました",
+    "Spam complaint reported": "迷惑メールの苦情が報告されました",
+    "Reports describe provider events and do not confirm inbox delivery.": "これらはプロバイダーからの報告であり、受信トレイへの配達を保証するものではありません。",
     "Amazon SES API": "Amazon SES API",
     "AWS region": "AWS リージョン",
     "SES configuration set": "SES 設定セット",

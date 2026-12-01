@@ -2105,6 +2105,14 @@
     "Runs of sentences with the same opening: {count}.": "Počet vět se stejným otevřením: {count}."
   },
   "features/mail/mail-messages": {
+    "Postmark server ID": "ID serveru Postmark",
+    "Required for event reporting; use the server that owns this token.": "Pro hlášení událostí je nutný server, kterému tento token patří.",
+    "{key}: enter a valid Postmark server ID.": "{key}: zadejte platné ID serveru Postmark.",
+    "Provider reports": "Hlášení poskytovatele",
+    "Receiving server accepted the message": "Přijímající server zprávu přijal",
+    "Bounce reported": "Nahlášeno vrácení zprávy",
+    "Spam complaint reported": "Nahlášena stížnost na spam",
+    "Reports describe provider events and do not confirm inbox delivery.": "Hlášení popisují události poskytovatele a nepotvrzují doručení do schránky.",
     "Amazon SES API": "Amazon SES API",
     "AWS region": "Oblast AWS",
     "SES configuration set": "Konfigurační sada SES",

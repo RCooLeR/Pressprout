@@ -2087,6 +2087,14 @@
     "Runs of sentences with the same opening: {count}.": "Các câu có cùng một mở: {count} ."
   },
   "features/mail/mail-messages": {
+    "Postmark server ID": "ID máy chủ Postmark",
+    "Required for event reporting; use the server that owns this token.": "Cần để báo cáo sự kiện; dùng máy chủ sở hữu mã này.",
+    "{key}: enter a valid Postmark server ID.": "{key}: nhập ID máy chủ Postmark hợp lệ.",
+    "Provider reports": "Báo cáo của nhà cung cấp",
+    "Receiving server accepted the message": "Máy chủ nhận đã chấp nhận thư",
+    "Bounce reported": "Đã báo cáo thư bị trả lại",
+    "Spam complaint reported": "Đã báo cáo khiếu nại thư rác",
+    "Reports describe provider events and do not confirm inbox delivery.": "Báo cáo mô tả sự kiện của nhà cung cấp và không xác nhận thư đã vào hộp thư đến.",
     "Amazon SES API": "Amazon SES API",
     "AWS region": "Vùng AWS",
     "SES configuration set": "Bộ cấu hình SES",
