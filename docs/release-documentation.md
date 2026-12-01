@@ -2,7 +2,7 @@
 
 Pressprout can validate and package release documentation without a database or running site. A bundle contains a topic inventory and independently authored language editions. Software release, documentation revision and source commit are separate fields so a documentation correction can describe the same software release.
 
-The core repository owns the release documentation sources. A consuming site such as pressprout.org will import the resulting artifact. The commands below implement validation and deterministic packaging of one JSON input file. They do not yet assemble a source directory, resolve Git tags, import content, create menus or publish articles.
+The core repository owns the release documentation sources. A consuming site such as pressprout.org will import the resulting artifact. The commands below validate and package either one bundle-shaped JSON file or a directory of independently authored topic editions. They do not import content, create menus or publish articles.
 
 ## Validate and package
 
@@ -29,6 +29,74 @@ Commands return a JSON receipt containing `software_release`, `docs_revision`, `
 The bundle command creates a new file and refuses to overwrite an existing destination, including its own input. It writes and syncs a private temporary sibling, then publishes it using a hard link that cannot replace the destination. The output filesystem must support hard links. An ordinary failure leaves the existing output untouched; a process crash can leave a temporary sibling for the operator to inspect. This is atomic file visibility, not a backup or a guarantee of directory durability after power loss.
 
 Validation completes before any output is created. The commands do not need deployment credentials and do not make network calls.
+
+## Author sources in the core repository
+
+Keep the authored catalog, facts and editions under a source directory, for example `docs/site/`:
+
+~~~text
+catalog.json
+facts/get-started.first-article.json
+locales/en/get-started.first-article.json
+locales/uk/get-started.first-article.json
+~~~
+
+The catalog lists every source file explicitly. This draft example requires English and Ukrainian but only lists the existing English edition; it can be assembled in authoring mode and fails the release gate:
+
+~~~json
+{
+  "format": "pressprout.documentation-source",
+  "version": 1,
+  "software_release": "next",
+  "docs_revision": 1,
+  "required_locales": ["en", "uk"],
+  "topics": [{
+    "id": "get-started.first-article",
+    "facts": "facts/get-started.first-article.json",
+    "editions": [{"locale": "en", "file": "locales/en/get-started.first-article.json"}]
+  }]
+}
+~~~
+
+Each facts file has a strict shape:
+
+~~~json
+{
+  "format": "pressprout.documentation-facts",
+  "version": 1,
+  "topic_id": "get-started.first-article",
+  "facts": [{
+    "id": "save-before-publish",
+    "statement": "Save a draft before publication.",
+    "evidence": [{"path": "docs/publishing.md", "locator": "Publishing"}]
+  }]
+}
+~~~
+
+Facts require unique stable IDs, nonempty statements and evidence references. Evidence paths identify relative repository files; locators identify the relevant symbol or section. The assembler checks their shape, not whether a file exists at a particular commit or proves the statement. Statements can contain newlines; evidence locators must be single-line. Each packet permits at most 256 statements and each statement at most 32 evidence entries.
+
+Compute the exact facts pin before authoring or reviewing an edition:
+
+~~~sh
+pressprout docs facts --file docs/site/facts/get-started.first-article.json --topic get-started.first-article
+~~~
+
+The receipt reports `topic_id`, `facts_sha256` and `evidence_basis: "declared-evidence"`. An edition file has exactly the `Edition` shape shown in the bundle example below: `topic_id`, `locale`, `title`, `body`, `facts_sha256` and `status`. Copy the facts pin into that edition only after confirming its prose uses the corresponding facts. Changing a fact or its evidence makes previously pinned editions stale. Assembly fails instead of silently updating their pins.
+
+Supply the exact 40-character lowercase software commit when assembling:
+
+~~~sh
+pressprout docs validate --source-dir docs/site --source-commit SOFTWARE_COMMIT
+pressprout docs bundle --source-dir docs/site --source-commit SOFTWARE_COMMIT --output documentation-bundle.json
+~~~
+
+Use an actual hash in place of `SOFTWARE_COMMIT`; symbolic names such as `HEAD` are rejected. The software commit is a build input rather than a field in the checked-in catalog or facts packets. That avoids requiring sources to contain the hash of their own future commit, and keeps facts pins stable across unrelated software changes. The command records this declaration without resolving Git.
+
+`--file` and `--source-dir` are mutually exclusive. `--source-commit` applies only to directory assembly, because a bundle already declares its source. Both forms support `--release-ready`. The same complete topic/language/review gate applies; a smaller catalog cannot bypass it.
+
+Paths must be portable relative JSON file paths confined to the source directory. Directory and file symbolic links, hard-link aliases, repeated paths, case aliases, nonregular files and unexpected JSON members fail validation. Assembly only reads the referenced files and writes nothing back. Use an immutable source snapshot while bundling; file changes detected during reading are errors.
+
+Limits include 4 MiB for the catalog, 256 KiB per facts packet, 272 KiB per edition file, 4,096 referenced files including the catalog, and 64 MiB of total source bytes. Existing native body and final bundle limits still apply.
 
 ## Version 1 format
 
