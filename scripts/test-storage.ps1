@@ -615,6 +615,7 @@ try {
             if ($PublicAggregateViewsOnly) {
                 Invoke-ManagedDatabaseContract storage.test TestPublicAggregateSnapshotContract -Required
                 Invoke-ManagedDatabaseContract app.test TestPublicAggregateViewsHTTPContract -RestoredTest TestPublicAggregateViewsRestored -Required
+                Invoke-ManagedDatabaseContract app.test TestCatalogPublicViewsHTTPContract -Required
                 continue
             }
             if ($PublicDocumentationOnly) {
@@ -716,6 +717,7 @@ try {
                         Invoke-ManagedDatabaseContract app.test TestResponsiveImagesHTTPContract -Required
                         Invoke-ManagedDatabaseContract storage.test TestPublicAggregateSnapshotContract -Required
                         Invoke-ManagedDatabaseContract app.test TestPublicAggregateViewsHTTPContract -RestoredTest TestPublicAggregateViewsRestored -Required
+                        Invoke-ManagedDatabaseContract app.test TestCatalogPublicViewsHTTPContract -Required
                         Invoke-ManagedDatabaseContract app.test TestUpgradePlanCLIContract -Required
                         Invoke-ManagedDatabaseContract storage.test TestPostmarkEventDowngradeGuards -Required
                         Invoke-ManagedDatabaseContract httpapi.test TestPostmarkWebhookStorageContract -Required
