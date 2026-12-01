@@ -65,27 +65,7 @@ type Inspection struct {
 // without creating or changing the repository. Install must revalidate later:
 // this report neither reserves a release identity nor authorizes activation.
 func (r *Repository) Inspect(source string) (Inspection, error) {
-	input, err := os.OpenRoot(source)
-	if err != nil {
-		return Inspection{}, err
-	}
-	defer input.Close()
-	files, err := readPackage(input)
-	if err != nil {
-		return Inspection{}, err
-	}
-	m, err := parseManifest(files)
-	if err != nil {
-		return Inspection{}, err
-	}
-	root, err := os.OpenRoot(r.dir)
-	if err != nil && (m.Parent != nil || !errors.Is(err, os.ErrNotExist)) {
-		return Inspection{}, fmt.Errorf("open theme repository: %w", err)
-	}
-	if root != nil {
-		defer root.Close()
-	}
-	snapshot, err := buildSnapshot(root, m, files, map[identity]bool{m.identity: true})
+	snapshot, err := r.preparedSnapshot(source)
 	if err != nil {
 		return Inspection{}, err
 	}
@@ -93,10 +73,16 @@ func (r *Repository) Inspect(source string) (Inspection, error) {
 		return Inspection{}, fmt.Errorf("validate theme templates: %w", err)
 	}
 	installed := false
+	root, err := os.OpenRoot(r.dir)
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return Inspection{}, err
+	}
 	if root != nil {
+		defer root.Close()
+		m := identity{ID: snapshot.release.ID, Version: snapshot.release.Version}
 		_, err := root.Lstat(filepath.Join(m.ID, m.Version))
 		if err == nil {
-			if _, err := loadInstalled(root, m.identity, snapshot.release.Digest, make(map[identity]bool)); err != nil {
+			if _, err := loadInstalled(root, m, snapshot.release.Digest, make(map[identity]bool)); err != nil {
 				return Inspection{}, fmt.Errorf("installed release conflicts with prepared source: %w", err)
 			}
 			installed = true
