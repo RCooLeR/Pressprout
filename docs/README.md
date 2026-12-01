@@ -16,6 +16,7 @@ This specification defines the intended behavior before implementation. The firs
 | [Platform services and operations](platform-services.md) | How are downloads, mail, jobs, caching, request diagnostics, updates and recovery delivered? |
 | [WordPress compatibility and release scope](compatibility.md) | Which capabilities belong in the product, which data can be imported, and what proves the first release works? |
 | [Implementation roadmap](roadmap.md) | In which order is it built, what closes each stage, and which decisions are due when? |
+| [Release documentation bundles](release-documentation.md) | How are independently authored language editions validated and packaged for a software release? |
 
 ## Deployment and request flow
 
