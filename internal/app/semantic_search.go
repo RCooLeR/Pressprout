@@ -20,13 +20,20 @@ func searchFlags() []cli.Flag {
 	return []cli.Flag{
 		&cli.StringFlag{Name: "search-vector-engine", Value: string(storage.PostgreSQL), Usage: "Vector database engine: postgres (pgvector) or mariadb (native vectors)", Sources: cli.EnvVars("PRESSPROUT_SEARCH_VECTOR_ENGINE")},
 		&cli.StringFlag{Name: "search-vector-dsn-file", Usage: "File containing the DSN for the separate vector database", Sources: cli.EnvVars("PRESSPROUT_SEARCH_VECTOR_DSN_FILE")},
-		&cli.StringFlag{Name: "search-model", Value: "qwen3-embedding:0.6b", Usage: "Installed Qwen3 embedding model and size tag", Sources: cli.EnvVars("PRESSPROUT_SEARCH_MODEL")},
+		&cli.StringFlag{Name: "search-model", Value: "qwen3-embedding:0.6b", Usage: "Installed Qwen3 embedding size tag or embeddinggemma:300m", Sources: cli.EnvVars("PRESSPROUT_SEARCH_MODEL")},
 		&cli.StringFlag{Name: "search-model-digest", Usage: "Pinned SHA-256 digest reported by local Ollama", Sources: cli.EnvVars("PRESSPROUT_SEARCH_MODEL_DIGEST")},
-		&cli.IntFlag{Name: "search-dimensions", Value: 1024, Usage: "Embedding dimensions for this index profile", Sources: cli.EnvVars("PRESSPROUT_SEARCH_DIMENSIONS")},
+		&cli.IntFlag{Name: "search-dimensions", Value: 1024, Usage: "Embedding dimensions (default: Qwen3 1024, EmbeddingGemma 768)", Sources: cli.EnvVars("PRESSPROUT_SEARCH_DIMENSIONS")},
 		&cli.StringFlag{Name: "search-ollama-origin", Value: "http://127.0.0.1:11434", Usage: "Loopback origin of the embedding encoder", Sources: cli.EnvVars("PRESSPROUT_SEARCH_OLLAMA_ORIGIN")},
 		&cli.DurationFlag{Name: "search-timeout", Value: 2 * time.Second, Usage: "Maximum time spent on semantic retrieval per public request", Sources: cli.EnvVars("PRESSPROUT_SEARCH_TIMEOUT")},
 		&cli.Float64Flag{Name: "search-max-distance", Value: 0.64, Usage: "Largest cosine distance for semantic matches, from 0 to 2", Sources: cli.EnvVars("PRESSPROUT_SEARCH_MAX_DISTANCE")},
 	}
+}
+
+func searchDimensions(c *cli.Command) int {
+	if c.IsSet("search-dimensions") {
+		return c.Int("search-dimensions")
+	}
+	return semantic.DefaultDimensions(c.String("search-model"))
 }
 
 func configuredSearch(c *cli.Command, store *storage.Store, epoch uuid.UUID) (*semantic.Search, semantic.VectorIndex, error) {
@@ -39,7 +46,8 @@ func configuredSearch(c *cli.Command, store *storage.Store, epoch uuid.UUID) (*s
 		}
 		return nil, nil, nil
 	}
-	encoder, err := semantic.NewEncoder(c.String("search-ollama-origin"), c.String("search-model"), c.String("search-model-digest"), c.Int("search-dimensions"))
+	dimensions := searchDimensions(c)
+	encoder, err := semantic.NewEncoder(c.String("search-ollama-origin"), c.String("search-model"), c.String("search-model-digest"), dimensions)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -53,7 +61,7 @@ func configuredSearch(c *cli.Command, store *storage.Store, epoch uuid.UUID) (*s
 	case storage.PostgreSQL:
 		index, err = semantic.OpenIndex(dsn)
 	case storage.MariaDB:
-		index, err = semantic.OpenMariaDBIndex(dsn, c.Int("search-dimensions"))
+		index, err = semantic.OpenMariaDBIndex(dsn, dimensions)
 	default:
 		return nil, nil, errors.New("search-vector-engine must be postgres or mariadb")
 	}
