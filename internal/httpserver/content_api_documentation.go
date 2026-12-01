@@ -47,7 +47,7 @@ func (a *ContentAPI) serveDocumentation(ctx context.Context, w http.ResponseWrit
 			a.failure(w, r, err)
 			return
 		}
-		a.send(w, r, a.detail(page), page.Locale, epoch)
+		a.sendDetail(w, r, a.detail(page), values.Get("format"), epoch)
 		return
 	}
 	limit := 20
