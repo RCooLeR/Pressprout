@@ -282,6 +282,9 @@ func verifyBackupData(ctx context.Context, s *storage.Store, registry *extension
 	if err := s.VerifyMailState(ctx); err != nil {
 		return err
 	}
+	if err := s.VerifyRemoteMCPState(ctx); err != nil {
+		return err
+	}
 	if err := s.VerifyPasswordRecovery(ctx); err != nil {
 		return err
 	}

@@ -15,6 +15,13 @@ func TestPublicAggregateIndependentConsumer(t *testing.T) {
 		t.Fatal(err)
 	}
 	dir := t.TempDir()
+	sums, err := os.ReadFile(filepath.Join(root, "go.sum"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "go.sum"), sums, 0600); err != nil {
+		t.Fatal(err)
+	}
 	module := "module example.invalid/public-view-consumer\n\ngo 1.27.4\n\nrequire pressprout v0.0.0\nreplace pressprout => " + strconv.Quote(root) + "\n"
 	if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte(module), 0600); err != nil {
 		t.Fatal(err)
@@ -58,7 +65,7 @@ func TestConsumer(t *testing.T){
 	}
 	command := exec.CommandContext(t.Context(), goTool, "test", "-mod=mod", ".")
 	command.Dir = dir
-	command.Env = append(os.Environ(), "GOWORK=off", "GOPROXY=off", "GOSUMDB=off", "GOTOOLCHAIN=local")
+	command.Env = append(os.Environ(), "GOWORK=off", "GOPROXY=off", "GOTOOLCHAIN=local")
 	if output, err := command.CombinedOutput(); err != nil {
 		t.Fatalf("independent public SDK consumer: %v\n%s", err, output)
 	}

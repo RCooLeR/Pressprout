@@ -30,6 +30,7 @@ import (
 	"pressprout/internal/mail"
 	"pressprout/internal/modules"
 	"pressprout/internal/preview"
+	"pressprout/internal/remotemcp"
 	"pressprout/internal/rendering"
 	"pressprout/internal/semantic"
 	"pressprout/internal/storage"
@@ -84,6 +85,7 @@ type API struct {
 	assistantRoles       map[access.Role]bool
 	assistantSlots       chan struct{}
 	externalEditorial    bool
+	remoteMCP            *remotemcp.Server
 	search               *semantic.Search
 	recoveryKey          *mail.RecoveryKey
 	recoveryFrom         string
@@ -114,6 +116,7 @@ type Config struct {
 	TextAssistant             TextAssistant
 	AssistantRoles            []string
 	ExternalEditorial         bool
+	RemoteMCP                 *remotemcp.Server
 	Search                    *semantic.Search
 	RecoveryKey               *mail.RecoveryKey
 	RecoveryFrom              string
@@ -181,6 +184,10 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 		api.mux.HandleFunc("POST /api/v1/security/aegrail-gate", api.auth(api.aegrailGate))
 	}
 	api.externalEditorial = c.ExternalEditorial
+	api.remoteMCP = c.RemoteMCP
+	if api.remoteMCP != nil {
+		api.registerRemoteMCP()
+	}
 	api.federation = c.Federation
 	api.mux.HandleFunc("GET /api/v1/federation", api.federationStatus)
 	api.mux.HandleFunc("POST /api/v1/federation/start", api.startFederation)
@@ -693,6 +700,9 @@ func (a *API) writeSession(w http.ResponseWriter, r *http.Request, p access.Prin
 	}
 	if p.Allows(access.ReadDraft, p.Locale, p.ContentID) {
 		info["can_review_media_rights"] = true
+	}
+	if a.remoteMCP != nil {
+		info["remote_mcp"] = true
 	}
 	if a.externalEditorial && p.Allows(access.Edit, p.Locale, p.ContentID) && p.Allows(access.ReadDraft, p.Locale, p.ContentID) {
 		info["external_editorial"] = true

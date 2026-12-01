@@ -83,6 +83,7 @@ export interface Session {
   ai_insertions?: boolean;
   ai_writing_guides?: boolean;
   external_editorial?: boolean;
+  remote_mcp?: boolean;
   can_manage_writing_guides?: boolean;
   can_list_theme_releases?: boolean;
   can_preview?: boolean;

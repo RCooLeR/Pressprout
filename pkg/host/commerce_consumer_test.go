@@ -16,6 +16,13 @@ func TestCommerceIndependentHostBuild(t *testing.T) {
 	}
 	root := filepath.Dir(filepath.Dir(filepath.Dir(file)))
 	dir := t.TempDir()
+	sums, err := os.ReadFile(filepath.Join(root, "go.sum"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "go.sum"), sums, 0600); err != nil {
+		t.Fatal(err)
+	}
 	module := "module commerce-consumer.example\n\ngo 1.27.4\n\nrequire pressprout v0.0.0\n\nreplace pressprout => " + filepath.ToSlash(root) + "\n"
 	source := `package main
 import("context";"os";"pressprout/pkg/host";"pressprout/modules/commerce/catalog")
@@ -33,7 +40,7 @@ func main(){if err:=host.Run(context.Background(),os.Args,os.Stdout,catalog.Regi
 	}
 	build := exec.CommandContext(t.Context(), "go", "build", "-mod=mod", "-o", binary, ".")
 	build.Dir = dir
-	build.Env = append(os.Environ(), "GOWORK=off", "GOPROXY=off", "GOSUMDB=off")
+	build.Env = append(os.Environ(), "GOWORK=off", "GOPROXY=off")
 	if output, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("independent public consumer build: %v\n%s", err, output)
 	}

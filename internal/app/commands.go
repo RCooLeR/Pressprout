@@ -55,6 +55,7 @@ func RunWithAdmin(ctx context.Context, args []string, output io.Writer, bundle *
 			federationCommand(output),
 			searchCommand(output),
 			mcpCommand(),
+			remoteMCPCommand(output),
 			healthcheckCommand(output),
 			contentCommand(output),
 			optionsCommand(output),

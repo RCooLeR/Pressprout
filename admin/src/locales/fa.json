@@ -5940,5 +5940,33 @@
     "Public reading access and llms.txt do not grant training permission. This CMS records no separate training-permission setting.": "دسترسی عمومی برای خواندن و llms.txt مجوز آموزش مدل‌ها نیستند. این سامانه تنظیم جداگانه‌ای برای چنین مجوزی ثبت نمی‌کند.",
     "Review crawler-specific robots rules for your policy. Crawler compliance has not been checked.": "قواعد robots هر خزنده را متناسب با خط‌مشی خود بررسی کنید. رعایت قواعد از سوی خزنده‌ها بررسی نشده است.",
     "Markdown may omit presentation content. Canonical HTML remains the complete public view.": "Markdown ممکن است بخشی از نمایش را حذف کند. HTML مرجع همچنان نمایش عمومی کامل است."
+  },
+  "features/remote-mcp/messages": {
+    "Connected clients": "برنامه‌های متصل",
+    "Review client request": "بررسی درخواست برنامه",
+    "Choose a saved article": "انتخاب مقاله ذخیره‌شده",
+    "Account": "حساب",
+    "Client": "برنامه",
+    "Redirect address": "نشانی بازگشت",
+    "Resource": "منبع",
+    "Requested access": "دسترسی درخواستی",
+    "Article text": "متن مقاله",
+    "Search description": "توضیحات جست‌وجو",
+    "Eligible cover images": "تصاویر جلد مجاز",
+    "Allow access": "اجازهٔ دسترسی",
+    "Deny access": "رد دسترسی",
+    "Previous": "قبلی",
+    "Next": "بعدی",
+    "No saved articles on this page.": "مقالهٔ ذخیره‌شده‌ای در این صفحه نیست.",
+    "No client request is waiting.": "درخواست برنامه‌ای در انتظار نیست.",
+    "A granted connection expires within 15 minutes and ends when your desk session ends.": "اتصال تأییدشده حداکثر تا ۱۵ دقیقه دیگر منقضی می‌شود و با پایان نشست میز کار شما نیز پایان می‌یابد.",
+    "Request unavailable": "درخواست در دسترس نیست",
+    "Connections": "اتصال‌ها",
+    "Expires": "زمان انقضا",
+    "Revoked": "لغوشده",
+    "Revoke": "لغو اتصال",
+    "No connections found.": "اتصالی پیدا نشد.",
+    "Page": "صفحه",
+    "The request could not be completed.": "تکمیل درخواست ممکن نبود."
   }
 }

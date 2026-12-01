@@ -5924,5 +5924,33 @@
     "Public reading access and llms.txt do not grant training permission. This CMS records no separate training-permission setting.": "Quyền đọc công khai và llms.txt không cấp phép huấn luyện mô hình. CMS này không lưu cài đặt riêng cho quyền đó.",
     "Review crawler-specific robots rules for your policy. Crawler compliance has not been checked.": "Xem lại quy tắc robots cho từng trình thu thập theo chính sách của bạn. Chưa kiểm tra việc tuân thủ của trình thu thập.",
     "Markdown may omit presentation content. Canonical HTML remains the complete public view.": "Markdown có thể bỏ qua các thành phần trình bày. HTML chuẩn vẫn là giao diện công khai đầy đủ."
+  },
+  "features/remote-mcp/messages": {
+    "Connected clients": "Ứng dụng đã kết nối",
+    "Review client request": "Xem xét yêu cầu của ứng dụng",
+    "Choose a saved article": "Chọn bài viết đã lưu",
+    "Account": "Tài khoản",
+    "Client": "Ứng dụng",
+    "Redirect address": "Địa chỉ chuyển hướng",
+    "Resource": "Tài nguyên",
+    "Requested access": "Quyền truy cập được yêu cầu",
+    "Article text": "Nội dung bài viết",
+    "Search description": "Mô tả tìm kiếm",
+    "Eligible cover images": "Ảnh bìa phù hợp",
+    "Allow access": "Cho phép truy cập",
+    "Deny access": "Từ chối truy cập",
+    "Previous": "Trước",
+    "Next": "Tiếp",
+    "No saved articles on this page.": "Không có bài viết đã lưu trên trang này.",
+    "No client request is waiting.": "Không có yêu cầu ứng dụng nào đang chờ.",
+    "A granted connection expires within 15 minutes and ends when your desk session ends.": "Kết nối được cấp quyền sẽ hết hạn trong vòng 15 phút và cũng kết thúc khi phiên làm việc của bạn kết thúc.",
+    "Request unavailable": "Yêu cầu không khả dụng",
+    "Connections": "Kết nối",
+    "Expires": "Hết hạn",
+    "Revoked": "Đã thu hồi",
+    "Revoke": "Thu hồi",
+    "No connections found.": "Không tìm thấy kết nối nào.",
+    "Page": "Trang",
+    "The request could not be completed.": "Không thể hoàn tất yêu cầu."
   }
 }

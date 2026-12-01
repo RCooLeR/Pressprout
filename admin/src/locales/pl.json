@@ -5972,5 +5972,33 @@
     "Public reading access and llms.txt do not grant training permission. This CMS records no separate training-permission setting.": "Publiczny dostęp do odczytu i llms.txt nie udzielają zgody na trenowanie modeli. Ten CMS nie zapisuje osobnego ustawienia takiej zgody.",
     "Review crawler-specific robots rules for your policy. Crawler compliance has not been checked.": "Przejrzyj reguły robots dla poszczególnych robotów zgodnie ze swoją polityką. Nie sprawdzono ich przestrzegania przez roboty.",
     "Markdown may omit presentation content. Canonical HTML remains the complete public view.": "Markdown może pomijać elementy prezentacji. Kanoniczny HTML pozostaje pełnym widokiem publicznym."
+  },
+  "features/remote-mcp/messages": {
+    "Connected clients": "Połączone aplikacje",
+    "Review client request": "Sprawdź prośbę aplikacji",
+    "Choose a saved article": "Wybierz zapisany artykuł",
+    "Account": "Konto",
+    "Client": "Aplikacja",
+    "Redirect address": "Adres przekierowania",
+    "Resource": "Zasób",
+    "Requested access": "Żądany dostęp",
+    "Article text": "Treść artykułu",
+    "Search description": "Opis wyszukiwania",
+    "Eligible cover images": "Dostępne obrazy okładki",
+    "Allow access": "Zezwól na dostęp",
+    "Deny access": "Odmów dostępu",
+    "Previous": "Poprzednia",
+    "Next": "Następna",
+    "No saved articles on this page.": "Na tej stronie nie ma zapisanych artykułów.",
+    "No client request is waiting.": "Nie ma oczekującej prośby aplikacji.",
+    "A granted connection expires within 15 minutes and ends when your desk session ends.": "Przyznane połączenie wygasa w ciągu 15 minut i kończy się wraz z sesją pulpitu.",
+    "Request unavailable": "Żądanie jest niedostępne",
+    "Connections": "Połączenia",
+    "Expires": "Wygasa",
+    "Revoked": "Unieważniono",
+    "Revoke": "Unieważnij",
+    "No connections found.": "Nie znaleziono połączeń.",
+    "Page": "Strona",
+    "The request could not be completed.": "Nie udało się zrealizować żądania."
   }
 }

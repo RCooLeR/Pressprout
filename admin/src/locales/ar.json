@@ -6004,5 +6004,33 @@
     "Public reading access and llms.txt do not grant training permission. This CMS records no separate training-permission setting.": "لا يمنح الوصول العام للقراءة ولا ملف llms.txt إذنًا بتدريب النماذج. لا يسجّل هذا النظام إعدادًا منفصلًا لهذا الإذن.",
     "Review crawler-specific robots rules for your policy. Crawler compliance has not been checked.": "راجع قواعد robots الخاصة بكل برنامج زحف وفق سياستك. لم يُتحقّق من امتثال برامج الزحف.",
     "Markdown may omit presentation content. Canonical HTML remains the complete public view.": "قد يحذف Markdown بعض عناصر العرض. يظل HTML الأساسي هو العرض العام الكامل."
+  },
+  "features/remote-mcp/messages": {
+    "Connected clients": "العملاء المتصلون",
+    "Review client request": "مراجعة طلب التطبيق",
+    "Choose a saved article": "اختر مقالًا محفوظًا",
+    "Account": "الحساب",
+    "Client": "التطبيق",
+    "Redirect address": "عنوان إعادة التوجيه",
+    "Resource": "المورد",
+    "Requested access": "الصلاحيات المطلوبة",
+    "Article text": "نص المقال",
+    "Search description": "وصف البحث",
+    "Eligible cover images": "صور الغلاف المتاحة",
+    "Allow access": "السماح بالوصول",
+    "Deny access": "رفض الوصول",
+    "Previous": "السابق",
+    "Next": "التالي",
+    "No saved articles on this page.": "لا توجد مقالات محفوظة في هذه الصفحة.",
+    "No client request is waiting.": "لا يوجد طلب من تطبيق بانتظار المراجعة.",
+    "A granted connection expires within 15 minutes and ends when your desk session ends.": "ينتهي الاتصال الممنوح خلال 15 دقيقة، وينتهي أيضًا عند انتهاء جلسة مكتبك.",
+    "Request unavailable": "الطلب غير متاح",
+    "Connections": "الاتصالات",
+    "Expires": "ينتهي في",
+    "Revoked": "تم الإلغاء",
+    "Revoke": "إلغاء الاتصال",
+    "No connections found.": "لم يتم العثور على اتصالات.",
+    "Page": "الصفحة",
+    "The request could not be completed.": "تعذر إكمال الطلب."
   }
 }

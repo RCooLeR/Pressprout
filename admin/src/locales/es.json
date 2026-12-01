@@ -5956,5 +5956,33 @@
     "Public reading access and llms.txt do not grant training permission. This CMS records no separate training-permission setting.": "El acceso público de lectura y llms.txt no conceden permiso para entrenar modelos. Este CMS no guarda una opción independiente para ese permiso.",
     "Review crawler-specific robots rules for your policy. Crawler compliance has not been checked.": "Revise las reglas robots de cada rastreador según su política. No se ha comprobado su cumplimiento.",
     "Markdown may omit presentation content. Canonical HTML remains the complete public view.": "Markdown puede omitir elementos de presentación. El HTML canónico sigue siendo la vista pública completa."
+  },
+  "features/remote-mcp/messages": {
+    "Connected clients": "Aplicaciones conectadas",
+    "Review client request": "Revisar solicitud de la aplicación",
+    "Choose a saved article": "Elegir un artículo guardado",
+    "Account": "Cuenta",
+    "Client": "Aplicación",
+    "Redirect address": "Dirección de redirección",
+    "Resource": "Recurso",
+    "Requested access": "Acceso solicitado",
+    "Article text": "Texto del artículo",
+    "Search description": "Descripción de búsqueda",
+    "Eligible cover images": "Imágenes de portada disponibles",
+    "Allow access": "Permitir acceso",
+    "Deny access": "Denegar acceso",
+    "Previous": "Anterior",
+    "Next": "Siguiente",
+    "No saved articles on this page.": "No hay artículos guardados en esta página.",
+    "No client request is waiting.": "No hay solicitudes de aplicaciones pendientes.",
+    "A granted connection expires within 15 minutes and ends when your desk session ends.": "La conexión concedida caduca en un máximo de 15 minutos y termina al finalizar tu sesión del escritorio.",
+    "Request unavailable": "Solicitud no disponible",
+    "Connections": "Conexiones",
+    "Expires": "Caduca",
+    "Revoked": "Revocada",
+    "Revoke": "Revocar",
+    "No connections found.": "No se encontraron conexiones.",
+    "Page": "Página",
+    "The request could not be completed.": "No se pudo completar la solicitud."
   }
 }

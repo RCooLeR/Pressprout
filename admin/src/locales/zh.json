@@ -5924,5 +5924,33 @@
     "Public reading access and llms.txt do not grant training permission. This CMS records no separate training-permission setting.": "公开阅读访问和 llms.txt 不授予模型训练许可。此 CMS 不记录单独的训练许可设置。",
     "Review crawler-specific robots rules for your policy. Crawler compliance has not been checked.": "请根据您的政策检查各爬虫的 robots 规则。尚未检查爬虫是否遵守规则。",
     "Markdown may omit presentation content. Canonical HTML remains the complete public view.": "Markdown 可能省略部分展示内容。规范 HTML 仍是完整的公开视图。"
+  },
+  "features/remote-mcp/messages": {
+    "Connected clients": "已连接的应用",
+    "Review client request": "查看应用请求",
+    "Choose a saved article": "选择已保存的文章",
+    "Account": "账户",
+    "Client": "应用",
+    "Redirect address": "重定向地址",
+    "Resource": "资源",
+    "Requested access": "请求的访问权限",
+    "Article text": "文章正文",
+    "Search description": "搜索描述",
+    "Eligible cover images": "可用的封面图片",
+    "Allow access": "允许访问",
+    "Deny access": "拒绝访问",
+    "Previous": "上一页",
+    "Next": "下一页",
+    "No saved articles on this page.": "此页没有已保存的文章。",
+    "No client request is waiting.": "没有待处理的应用请求。",
+    "A granted connection expires within 15 minutes and ends when your desk session ends.": "已授权的连接将在 15 分钟内过期，并会在你的工作台会话结束时终止。",
+    "Request unavailable": "请求不可用",
+    "Connections": "连接",
+    "Expires": "过期时间",
+    "Revoked": "已撤销",
+    "Revoke": "撤销",
+    "No connections found.": "未找到连接。",
+    "Page": "页",
+    "The request could not be completed.": "无法完成请求。"
   }
 }

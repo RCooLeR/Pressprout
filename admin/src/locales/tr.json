@@ -5940,5 +5940,33 @@
     "Public reading access and llms.txt do not grant training permission. This CMS records no separate training-permission setting.": "Herkese açık okuma erişimi ve llms.txt model eğitimi izni vermez. Bu CMS, böyle bir izin için ayrı bir ayar kaydetmez.",
     "Review crawler-specific robots rules for your policy. Crawler compliance has not been checked.": "Politikanıza göre her tarayıcının robots kurallarını inceleyin. Tarayıcıların kurallara uyumu denetlenmemiştir.",
     "Markdown may omit presentation content. Canonical HTML remains the complete public view.": "Markdown bazı sunum öğelerini atlayabilir. Kanonik HTML, herkese açık eksiksiz görünüm olmaya devam eder."
+  },
+  "features/remote-mcp/messages": {
+    "Connected clients": "Bağlı uygulamalar",
+    "Review client request": "Uygulama isteğini incele",
+    "Choose a saved article": "Kayıtlı bir makale seçin",
+    "Account": "Hesap",
+    "Client": "Uygulama",
+    "Redirect address": "Yönlendirme adresi",
+    "Resource": "Kaynak",
+    "Requested access": "İstenen erişim",
+    "Article text": "Makale metni",
+    "Search description": "Arama açıklaması",
+    "Eligible cover images": "Uygun kapak görselleri",
+    "Allow access": "Erişime izin ver",
+    "Deny access": "Erişimi reddet",
+    "Previous": "Önceki",
+    "Next": "Sonraki",
+    "No saved articles on this page.": "Bu sayfada kayıtlı makale yok.",
+    "No client request is waiting.": "Bekleyen uygulama isteği yok.",
+    "A granted connection expires within 15 minutes and ends when your desk session ends.": "İzin verilen bağlantının süresi 15 dakika içinde dolar ve masaüstü oturumunuz sona erdiğinde bağlantı da sona erer.",
+    "Request unavailable": "İstek kullanılamıyor",
+    "Connections": "Bağlantılar",
+    "Expires": "Sona erme",
+    "Revoked": "İptal edildi",
+    "Revoke": "Bağlantıyı iptal et",
+    "No connections found.": "Bağlantı bulunamadı.",
+    "Page": "Sayfa",
+    "The request could not be completed.": "İstek tamamlanamadı."
   }
 }

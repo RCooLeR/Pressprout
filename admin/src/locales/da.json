@@ -5940,5 +5940,33 @@
     "Public reading access and llms.txt do not grant training permission. This CMS records no separate training-permission setting.": "Offentlig læseadgang og llms.txt giver ikke tilladelse til modeltræning. Dette CMS gemmer ingen særskilt indstilling for en sådan tilladelse.",
     "Review crawler-specific robots rules for your policy. Crawler compliance has not been checked.": "Gennemgå robots-reglerne for hver crawler efter din politik. Crawlernes overholdelse er ikke kontrolleret.",
     "Markdown may omit presentation content. Canonical HTML remains the complete public view.": "Markdown kan udelade visningselementer. Den kanoniske HTML er fortsat den fulde offentlige visning."
+  },
+  "features/remote-mcp/messages": {
+    "Connected clients": "Forbundne apps",
+    "Review client request": "Gennemgå appanmodning",
+    "Choose a saved article": "Vælg en gemt artikel",
+    "Account": "Konto",
+    "Client": "App",
+    "Redirect address": "Omdirigeringsadresse",
+    "Resource": "Ressource",
+    "Requested access": "Anmodet adgang",
+    "Article text": "Artikeltekst",
+    "Search description": "Søgebeskrivelse",
+    "Eligible cover images": "Mulige omslagsbilleder",
+    "Allow access": "Tillad adgang",
+    "Deny access": "Afvis adgang",
+    "Previous": "Forrige",
+    "Next": "Næste",
+    "No saved articles on this page.": "Der er ingen gemte artikler på denne side.",
+    "No client request is waiting.": "Der er ingen ventende appanmodning.",
+    "A granted connection expires within 15 minutes and ends when your desk session ends.": "En godkendt forbindelse udløber inden for 15 minutter og afsluttes, når din skrivebordssession slutter.",
+    "Request unavailable": "Anmodningen er ikke tilgængelig",
+    "Connections": "Forbindelser",
+    "Expires": "Udløber",
+    "Revoked": "Tilbagekaldt",
+    "Revoke": "Tilbagekald",
+    "No connections found.": "Ingen forbindelser fundet.",
+    "Page": "Side",
+    "The request could not be completed.": "Anmodningen kunne ikke gennemføres."
   }
 }

@@ -5956,5 +5956,33 @@
     "Public reading access and llms.txt do not grant training permission. This CMS records no separate training-permission setting.": "Javni pristup za čitanje i llms.txt ne daju dopuštenje za treniranje modela. Ovaj CMS ne bilježi zasebnu postavku takvog dopuštenja.",
     "Review crawler-specific robots rules for your policy. Crawler compliance has not been checked.": "Pregledajte pravila robots za pojedine pretraživače prema svojim pravilima. Poštovanje pravila nije provjereno.",
     "Markdown may omit presentation content. Canonical HTML remains the complete public view.": "Markdown može izostaviti elemente prikaza. Kanonski HTML ostaje potpuni javni prikaz."
+  },
+  "features/remote-mcp/messages": {
+    "Connected clients": "Povezane aplikacije",
+    "Review client request": "Pregled zahtjeva aplikacije",
+    "Choose a saved article": "Odaberite spremljeni članak",
+    "Account": "Račun",
+    "Client": "Aplikacija",
+    "Redirect address": "Adresa za preusmjeravanje",
+    "Resource": "Resurs",
+    "Requested access": "Zatraženi pristup",
+    "Article text": "Tekst članka",
+    "Search description": "Opis pretraživanja",
+    "Eligible cover images": "Dostupne naslovne slike",
+    "Allow access": "Dopusti pristup",
+    "Deny access": "Odbij pristup",
+    "Previous": "Prethodno",
+    "Next": "Sljedeće",
+    "No saved articles on this page.": "Na ovoj stranici nema spremljenih članaka.",
+    "No client request is waiting.": "Nema zahtjeva aplikacije na čekanju.",
+    "A granted connection expires within 15 minutes and ends when your desk session ends.": "Odobrena veza istječe za najviše 15 minuta i završava kada završi vaša sesija u radnom sučelju.",
+    "Request unavailable": "Zahtjev nije dostupan",
+    "Connections": "Veze",
+    "Expires": "Istječe",
+    "Revoked": "Opozvano",
+    "Revoke": "Opozovi",
+    "No connections found.": "Nije pronađena nijedna veza.",
+    "Page": "Stranica",
+    "The request could not be completed.": "Zahtjev nije moguće dovršiti."
   }
 }

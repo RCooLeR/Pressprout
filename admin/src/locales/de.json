@@ -5940,5 +5940,33 @@
     "Public reading access and llms.txt do not grant training permission. This CMS records no separate training-permission setting.": "Öffentlicher Lesezugriff und llms.txt erteilen keine Erlaubnis zum Modelltraining. Dieses CMS speichert dafür keine gesonderte Berechtigungseinstellung.",
     "Review crawler-specific robots rules for your policy. Crawler compliance has not been checked.": "Prüfen Sie die crawlerbezogenen robots-Regeln für Ihre Richtlinie. Die Einhaltung durch Crawler wurde nicht geprüft.",
     "Markdown may omit presentation content. Canonical HTML remains the complete public view.": "Markdown kann Darstellungselemente auslassen. Das kanonische HTML bleibt die vollständige öffentliche Ansicht."
+  },
+  "features/remote-mcp/messages": {
+    "Connected clients": "Verbundene Apps",
+    "Review client request": "App-Anfrage prüfen",
+    "Choose a saved article": "Gespeicherten Artikel auswählen",
+    "Account": "Konto",
+    "Client": "App",
+    "Redirect address": "Weiterleitungsadresse",
+    "Resource": "Ressource",
+    "Requested access": "Angeforderter Zugriff",
+    "Article text": "Artikeltext",
+    "Search description": "Suchbeschreibung",
+    "Eligible cover images": "Geeignete Titelbilder",
+    "Allow access": "Zugriff erlauben",
+    "Deny access": "Zugriff verweigern",
+    "Previous": "Zurück",
+    "Next": "Weiter",
+    "No saved articles on this page.": "Auf dieser Seite sind keine gespeicherten Artikel.",
+    "No client request is waiting.": "Es wartet keine App-Anfrage.",
+    "A granted connection expires within 15 minutes and ends when your desk session ends.": "Eine gewährte Verbindung läuft innerhalb von 15 Minuten ab und endet mit deiner Desk-Sitzung.",
+    "Request unavailable": "Anfrage nicht verfügbar",
+    "Connections": "Verbindungen",
+    "Expires": "Läuft ab",
+    "Revoked": "Widerrufen",
+    "Revoke": "Widerrufen",
+    "No connections found.": "Keine Verbindungen gefunden.",
+    "Page": "Seite",
+    "The request could not be completed.": "Die Anfrage konnte nicht abgeschlossen werden."
   }
 }

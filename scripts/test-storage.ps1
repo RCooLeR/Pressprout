@@ -28,6 +28,7 @@ param(
     [switch]$DocumentationImportOnly,
     [switch]$ModuleManagementOnly,
     [switch]$AdminExtensionOnly,
+    [switch]$RemoteMCPOnly,
     [switch]$SearchLanguagesOnly,
     [switch]$PublicContentOnly,
     [switch]$CrawlerReadinessOnly,
@@ -104,7 +105,7 @@ if ($PublicAggregateViewsOnly) {
         if ($key -notin @('Engine','Line','PublicAggregateViewsOnly','Verbose','Debug')) { throw '-PublicAggregateViewsOnly uses isolated native public view and restore contracts.' }
     }
 }
-$fullRun = -not $PublicAggregateViewsOnly -and -not $ResponsiveImagesOnly -and -not $ThemeExamplesOnly -and -not $CrawlerReadinessOnly -and -not $UpgradePlanOnly -and -not $AdminExtensionOnly -and $ScaleItems -eq 0 -and -not $BackupOnly -and -not $DiscussionFeedOnly -and -not $AccountRecoveryOnly -and -not $ThemeManagementOnly -and -not $NetworkOnly -and -not $SearchSettingsOnly -and -not $DocumentationImportOnly -and -not $SearchLanguagesOnly -and -not $ModuleManagementOnly -and -not $PublicContentOnly -and -not $MailRoutesOnly -and -not $PublicDocumentationOnly -and -not $previousReleaseOnly
+$fullRun = -not $RemoteMCPOnly -and -not $PublicAggregateViewsOnly -and -not $ResponsiveImagesOnly -and -not $ThemeExamplesOnly -and -not $CrawlerReadinessOnly -and -not $UpgradePlanOnly -and -not $AdminExtensionOnly -and $ScaleItems -eq 0 -and -not $BackupOnly -and -not $DiscussionFeedOnly -and -not $AccountRecoveryOnly -and -not $ThemeManagementOnly -and -not $NetworkOnly -and -not $SearchSettingsOnly -and -not $DocumentationImportOnly -and -not $SearchLanguagesOnly -and -not $ModuleManagementOnly -and -not $PublicContentOnly -and -not $MailRoutesOnly -and -not $PublicDocumentationOnly -and -not $previousReleaseOnly
 if ($useCandidate -and -not ($fullRun -or $previousReleaseOnly)) {
     throw '-CandidateReleaseBinary requires a functional run with worker restart or an upgrade rehearsal.'
 }
@@ -338,6 +339,11 @@ if ($CrawlerReadinessOnly) {
     }
 }
 
+if ($RemoteMCPOnly) {
+    foreach ($key in $PSBoundParameters.Keys) {
+        if ($key -notin @('Engine','Line','RemoteMCPOnly','Verbose','Debug')) { throw '-RemoteMCPOnly runs only its isolated managed contracts.' }
+    }
+}
 if ($AdminExtensionOnly) {
     foreach ($key in $PSBoundParameters.Keys) {
         if ($key -notin @('Engine','Line','AdminExtensionOnly','Verbose','Debug')) { throw '-AdminExtensionOnly runs only its managed operator-context and CLI/HTTP contracts.' }
@@ -427,7 +433,7 @@ try {
         }
         try {
             Write-Host "Starting disposable $imageName"
-            if ($ResponsiveImagesOnly -or $ThemeExamplesOnly -or $CrawlerReadinessOnly -or $previousReleaseOnly -or $SearchSettingsOnly -or $DocumentationImportOnly -or $SearchLanguagesOnly -or $PublicContentOnly -or $MailRoutesOnly -or $PublicDocumentationOnly -or $ModuleManagementOnly -or $AdminExtensionOnly -or $UpgradePlanOnly) { $imageArgs += @('--pull','never') }
+            if ($ResponsiveImagesOnly -or $PublicAggregateViewsOnly -or $ThemeExamplesOnly -or $CrawlerReadinessOnly -or $previousReleaseOnly -or $SearchSettingsOnly -or $DocumentationImportOnly -or $SearchLanguagesOnly -or $PublicContentOnly -or $MailRoutesOnly -or $PublicDocumentationOnly -or $ModuleManagementOnly -or $AdminExtensionOnly -or $RemoteMCPOnly -or $UpgradePlanOnly) { $imageArgs += @('--pull','never') }
             $containerID = docker run --rm --detach --network none @imageArgs $imageName
             if ($LASTEXITCODE -ne 0 -or $containerID -notmatch '^[a-f0-9]{64}$') { throw "Could not launch $imageName." }
             if (-not $ThemeExamplesOnly -and -not $CrawlerReadinessOnly -and -not $BackupOnly -and -not $previousReleaseOnly) {
@@ -643,6 +649,12 @@ try {
                 Invoke-ManagedDatabaseContract app.test TestSearchLanguagesEvaluationContract -Required
                 continue
             }
+            if ($RemoteMCPOnly) {
+                Invoke-ManagedDatabaseContract storage.test TestRemoteMCPAuthorityContract -Required
+                Invoke-ManagedDatabaseContract storage.test TestRemoteMCPRestoreSource -RestoredTest TestRemoteMCPRestored -Required
+                Invoke-ManagedDatabaseContract app.test TestRemoteMCPConsentContract -Required
+                continue
+            }
             if ($AdminExtensionOnly) {
                 Invoke-ManagedDatabaseContract storage.test TestModuleAdminContextContract -Required
                 Invoke-ManagedDatabaseContract app.test TestModuleManagementCLIHTTPContract -Required
@@ -816,6 +828,11 @@ try {
                     # Documentation drafts and command registration own independent fixtures.
                     Invoke-ManagedDatabaseContract storage.test TestDocumentationImportContract -Required
                     Invoke-ManagedDatabaseContract app.test TestDocumentationImportCLIContract -Required
+
+                    # Remote delegation requires scoped authority, consent, and restore disarm.
+                    Invoke-ManagedDatabaseContract storage.test TestRemoteMCPAuthorityContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestRemoteMCPRestoreSource -RestoredTest TestRemoteMCPRestored -Required
+                    Invoke-ManagedDatabaseContract app.test TestRemoteMCPConsentContract -Required
 
                     # Optional commerce proves authorized owned module transactions.
                     Invoke-ManagedDatabaseContract storage.test TestAggregateListingContract -Required

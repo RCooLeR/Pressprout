@@ -5956,5 +5956,33 @@
     "Public reading access and llms.txt do not grant training permission. This CMS records no separate training-permission setting.": "L’accès public en lecture et llms.txt n’autorisent pas l’entraînement des modèles. Ce CMS ne conserve aucun réglage distinct pour cette autorisation.",
     "Review crawler-specific robots rules for your policy. Crawler compliance has not been checked.": "Examinez les règles robots propres à chaque robot selon votre politique. Leur respect par les robots n’a pas été vérifié.",
     "Markdown may omit presentation content. Canonical HTML remains the complete public view.": "Markdown peut omettre des éléments de présentation. Le HTML canonique reste la vue publique complète."
+  },
+  "features/remote-mcp/messages": {
+    "Connected clients": "Applications connectées",
+    "Review client request": "Examiner la demande de l’application",
+    "Choose a saved article": "Choisir un article enregistré",
+    "Account": "Compte",
+    "Client": "Application",
+    "Redirect address": "Adresse de redirection",
+    "Resource": "Ressource",
+    "Requested access": "Accès demandé",
+    "Article text": "Texte de l’article",
+    "Search description": "Description de recherche",
+    "Eligible cover images": "Images de couverture autorisées",
+    "Allow access": "Autoriser l’accès",
+    "Deny access": "Refuser l’accès",
+    "Previous": "Précédent",
+    "Next": "Suivant",
+    "No saved articles on this page.": "Aucun article enregistré sur cette page.",
+    "No client request is waiting.": "Aucune demande d’application n’est en attente.",
+    "A granted connection expires within 15 minutes and ends when your desk session ends.": "Une connexion autorisée expire sous 15 minutes et prend fin lorsque votre session du bureau se termine.",
+    "Request unavailable": "Demande indisponible",
+    "Connections": "Connexions",
+    "Expires": "Expire",
+    "Revoked": "Révoquée",
+    "Revoke": "Révoquer",
+    "No connections found.": "Aucune connexion trouvée.",
+    "Page": "Page",
+    "The request could not be completed.": "La demande n’a pas pu aboutir."
   }
 }

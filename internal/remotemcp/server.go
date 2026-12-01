@@ -1,0 +1,310 @@
+// Package remotemcp serves one editor-approved saved article to a delegated MCP client.
+package remotemcp
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net"
+	"net/http"
+	"net/url"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/RCooLeR/kit/webauth/oauthserver"
+	"github.com/google/uuid"
+	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"pressprout/internal/editorialmcp"
+	"pressprout/internal/storage"
+)
+
+type Server struct {
+	Store         *storage.Store
+	Site          uuid.UUID
+	Protocol      *oauthserver.Server
+	Generation    int64
+	Origin        string
+	host          string
+	slots         chan struct{}
+	admissionMu   sync.Mutex
+	nextAdmission time.Time
+	bodyTimeout   time.Duration
+}
+
+func New(store *storage.Store, site uuid.UUID, protocol *oauthserver.Server, generation int64, origin string) (*Server, error) {
+	u, err := url.Parse(origin)
+	if store == nil || site == uuid.Nil || protocol == nil || generation < 1 || err != nil || u.String() != origin || u.Host == "" || u.User != nil || u.Path != "" || u.RawQuery != "" || u.ForceQuery || strings.Contains(origin, "#") || u.Hostname() != strings.ToLower(u.Hostname()) {
+		return nil, errors.New("invalid remote MCP configuration")
+	}
+	metadata, resource := protocol.Metadata()
+	if metadata.Issuer != origin+"/oauth" || resource.Resource != origin+"/mcp" {
+		return nil, errors.New("invalid remote MCP configuration")
+	}
+	ip := net.ParseIP(u.Hostname())
+	if u.Scheme != "https" && !(u.Scheme == "http" && (u.Hostname() == "localhost" || ip != nil && ip.IsLoopback())) {
+		return nil, errors.New("invalid remote MCP configuration")
+	}
+	return &Server{Store: store, Site: site, Protocol: protocol, Generation: generation, Origin: origin, host: u.Host, slots: make(chan struct{}, 16), bodyTimeout: 15 * time.Second}, nil
+}
+
+// allowRequest never consults Forwarded or X-Forwarded-Host.
+func (s *Server) allowRequest(w http.ResponseWriter, r *http.Request) bool {
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	if !strings.EqualFold(r.Host, s.host) {
+		http.Error(w, "forbidden", http.StatusForbidden)
+		return false
+	}
+	origins := r.Header.Values("Origin")
+	if len(origins) > 0 && (len(origins) != 1 || origins[0] != s.Origin) {
+		http.Error(w, "forbidden", http.StatusForbidden)
+		return false
+	}
+	return true
+}
+
+// TokenHandler delegates all authorization transitions to the CMS transaction store.
+func (s *Server) TokenHandler() http.Handler {
+	handler := s.Protocol.TokenHandler(func(ctx context.Context, request oauthserver.TokenRequest) (oauthserver.TokenResult, error) {
+		code, err := oauthserver.DigestSecret(request.Code)
+		if err != nil {
+			return oauthserver.TokenResult{}, oauthserver.ErrInvalidGrant
+		}
+		challenge, err := oauthserver.PKCEChallenge(request.Verifier)
+		if err != nil {
+			return oauthserver.TokenResult{}, oauthserver.ErrInvalidGrant
+		}
+		token, digest, err := oauthserver.NewSecret(nil)
+		if err != nil {
+			return oauthserver.TokenResult{}, err
+		}
+		result, err := s.Store.ExchangeRemoteMCP(ctx, storage.RemoteMCPExchange{SiteID: s.Site, Generation: s.Generation, Configuration: s.Protocol.Fingerprint(), CodeDigest: code, TokenDigest: digest, ClientID: request.ClientID, RedirectURI: request.RedirectURI, Resource: request.Resource, Challenge: challenge})
+		if errors.Is(err, storage.ErrNotFound) || errors.Is(err, storage.ErrConflict) {
+			return oauthserver.TokenResult{}, oauthserver.ErrInvalidGrant
+		}
+		if err != nil {
+			return oauthserver.TokenResult{}, err
+		}
+		scopes := []string{}
+		if result.Scope.ShareText {
+			scopes = append(scopes, "article:text")
+		}
+		if result.Scope.ShareSEO {
+			scopes = append(scopes, "article:seo")
+		}
+		if result.Scope.ShareMedia {
+			scopes = append(scopes, "article:media")
+		}
+		seconds := int64(time.Until(result.ExpiresAt).Seconds())
+		return oauthserver.TokenResult{AccessToken: token, ExpiresIn: seconds, Scopes: scopes}, nil
+	})
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !s.allowRequest(w, r) {
+			return
+		}
+		_ = http.NewResponseController(w).SetReadDeadline(time.Now().Add(s.bodyTimeout))
+		select {
+		case s.slots <- struct{}{}:
+			defer func() { <-s.slots }()
+		default:
+			http.Error(w, "busy", http.StatusServiceUnavailable)
+			return
+		}
+		ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
+		defer cancel()
+		handler.ServeHTTP(w, r.WithContext(ctx))
+	})
+}
+
+type draft struct {
+	ContentID      string    `json:"content_id"`
+	Locale         string    `json:"locale"`
+	Version        int64     `json:"version"`
+	Revision       int64     `json:"revision"`
+	Title          *string   `json:"title,omitempty"`
+	Paragraphs     *[]string `json:"paragraphs,omitempty"`
+	SEODescription *string   `json:"seo_description,omitempty"`
+	TextTruncated  bool      `json:"text_truncated"`
+}
+type mediaQuery struct {
+	Prefix string `json:"prefix,omitempty" jsonschema:"Optional filename prefix for eligible covers."`
+}
+type mediaItem struct {
+	VersionID string `json:"version_id"`
+	Name      string `json:"name"`
+}
+type mediaPage struct {
+	Items []mediaItem `json:"items"`
+}
+
+func (s *Server) Handler() http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !s.allowRequest(w, r) {
+			return
+		}
+		if r.Method != http.MethodPost {
+			w.Header().Set("Allow", "POST")
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		if r.URL.RawQuery != "" || r.URL.ForceQuery {
+			http.Error(w, "invalid request", http.StatusBadRequest)
+			return
+		}
+		_ = http.NewResponseController(w).SetReadDeadline(time.Now().Add(s.bodyTimeout))
+		reject := func() {
+			w.Header().Set("WWW-Authenticate", fmt.Sprintf(`Bearer resource_metadata="%s/.well-known/oauth-protected-resource/mcp"`, s.Origin))
+			http.Error(w, "unauthorized", http.StatusUnauthorized)
+		}
+		values := r.Header.Values("Authorization")
+		if len(values) != 1 || !strings.HasPrefix(values[0], "Bearer ") {
+			reject()
+			return
+		}
+		digest, err := oauthserver.DigestSecret(strings.TrimPrefix(values[0], "Bearer "))
+		if err != nil {
+			reject()
+			return
+		}
+		select {
+		case s.slots <- struct{}{}:
+			defer func() { <-s.slots }()
+		default:
+			http.Error(w, "busy", http.StatusServiceUnavailable)
+			return
+		}
+		ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
+		defer cancel()
+		r = r.WithContext(ctx)
+		_, resource := s.Protocol.Metadata()
+		authority := storage.RemoteMCPAuthority{SiteID: s.Site, TokenDigest: digest, Configuration: s.Protocol.Fingerprint(), Generation: s.Generation, Resource: resource.Resource}
+		scopes, err := s.Store.RemoteMCPPermissions(ctx, authority)
+		if errors.Is(err, storage.ErrNotFound) || errors.Is(err, storage.ErrForbidden) {
+			reject()
+			return
+		}
+		if err != nil {
+			http.Error(w, "unavailable", http.StatusServiceUnavailable)
+			return
+		}
+		server := mcp.NewServer(&mcp.Implementation{Name: "pressprout", Version: "1"}, &mcp.ServerOptions{Instructions: "Read only the saved article and fields selected by the editor."})
+		server.AddReceivingMiddleware(func(next mcp.MethodHandler) mcp.MethodHandler {
+			return func(ctx context.Context, method string, request mcp.Request) (mcp.Result, error) {
+				result, err := next(ctx, method, request)
+				if method != "tools/list" || err != nil {
+					return result, err
+				}
+				current, err := s.Store.RemoteMCPPermissions(ctx, authority)
+				if err != nil || current != scopes {
+					return nil, &jsonrpc.Error{Code: jsonrpc.CodeInternalError, Message: "the shared article is unavailable"}
+				}
+				list, ok := result.(*mcp.ListToolsResult)
+				if !ok {
+					return nil, &jsonrpc.Error{Code: jsonrpc.CodeInternalError, Message: "the shared article is unavailable"}
+				}
+				list.Cacheable = mcp.Cacheable{CacheScope: "private", TTLMs: 0}
+				return list, nil
+			}
+		})
+		readonly := &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: new(false)}
+		if scopes.ShareText || scopes.ShareSEO {
+			mcp.AddTool(server, &mcp.Tool{Name: "read_draft", Description: "Read the saved article fields selected by the editor.", Annotations: readonly}, func(ctx context.Context, _ *mcp.CallToolRequest, _ struct{}) (*mcp.CallToolResult, draft, error) {
+				saved, err := s.Store.ReadRemoteMCP(ctx, authority)
+				if err != nil {
+					return nil, draft{}, errors.New("the shared article is unavailable")
+				}
+				out := draft{ContentID: saved.ContentID.String(), Locale: saved.Locale, Version: saved.Version, Revision: saved.DraftRevision}
+				if saved.Scope.ShareText {
+					title := editorialmcp.TextLimit(saved.Title, 1024)
+					paragraphs, truncated := editorialmcp.Paragraphs(saved.Body)
+					out.Title = &title
+					out.Paragraphs = &paragraphs
+					out.TextTruncated = truncated || len(title) < len(saved.Title)
+				}
+				if saved.Scope.ShareSEO {
+					out.SEODescription = &saved.SEODescription
+				}
+				return nil, out, nil
+			})
+		}
+		if scopes.ShareMedia {
+			mcp.AddTool(server, &mcp.Tool{Name: "list_cover_images", Description: "List eligible cover images selected by the editor.", Annotations: readonly}, func(ctx context.Context, _ *mcp.CallToolRequest, in mediaQuery) (*mcp.CallToolResult, mediaPage, error) {
+				images, err := s.Store.ListRemoteMCPImages(ctx, authority, in.Prefix, 12)
+				if err != nil {
+					return nil, mediaPage{}, errors.New("the shared media is unavailable")
+				}
+				out := mediaPage{Items: []mediaItem{}}
+				for _, image := range images {
+					out.Items = append(out.Items, mediaItem{VersionID: image.VersionID.String(), Name: image.Name})
+				}
+				return nil, out, nil
+			})
+		}
+		mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return server }, &mcp.StreamableHTTPOptions{Stateless: true, JSONResponse: true, MaxRequestBodyBytes: 128 << 10,
+			// The configured Host and Origin are validated above; this permits a loopback reverse proxy.
+			DisableLocalhostProtection: true}).ServeHTTP(w, r)
+	})
+}
+
+// MetadataHandlers expose only the statically configured OAuth endpoints.
+func (s *Server) AuthorizationMetadataHandler() http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !s.allowRequest(w, r) {
+			return
+		}
+		if r.Method != http.MethodGet {
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		select {
+		case s.slots <- struct{}{}:
+			defer func() { <-s.slots }()
+		default:
+			http.Error(w, "busy", http.StatusServiceUnavailable)
+			return
+		}
+		ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
+		defer cancel()
+		r = r.WithContext(ctx)
+		if err := s.Store.CheckRemoteMCPConfig(r.Context(), s.Site, s.Generation, s.Protocol.Fingerprint()); err != nil {
+			http.Error(w, "unavailable", http.StatusServiceUnavailable)
+			return
+		}
+		metadata, _ := s.Protocol.Metadata()
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "no-store")
+		_ = json.NewEncoder(w).Encode(metadata)
+	})
+}
+func (s *Server) ResourceMetadataHandler() http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !s.allowRequest(w, r) {
+			return
+		}
+		if r.Method != http.MethodGet {
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		select {
+		case s.slots <- struct{}{}:
+			defer func() { <-s.slots }()
+		default:
+			http.Error(w, "busy", http.StatusServiceUnavailable)
+			return
+		}
+		ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
+		defer cancel()
+		r = r.WithContext(ctx)
+		if err := s.Store.CheckRemoteMCPConfig(r.Context(), s.Site, s.Generation, s.Protocol.Fingerprint()); err != nil {
+			http.Error(w, "unavailable", http.StatusServiceUnavailable)
+			return
+		}
+		_, metadata := s.Protocol.Metadata()
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "no-store")
+		_ = json.NewEncoder(w).Encode(metadata)
+	})
+}

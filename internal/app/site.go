@@ -31,6 +31,7 @@ import (
 	"pressprout/internal/modules"
 	"pressprout/internal/origin"
 	"pressprout/internal/preview"
+	"pressprout/internal/remotemcp"
 	"pressprout/internal/rendering"
 	"pressprout/internal/semantic"
 	"pressprout/internal/storage"
@@ -57,6 +58,8 @@ type siteConfig struct {
 	contentFallbackLocale                                                 string
 	newsPublicationName                                                   string
 	externalEditorial                                                     bool
+	remoteMCPFile                                                         string
+	remoteMCPLoopback                                                     bool
 	publicContentAPI                                                      bool
 	public, admin, preview, themeDir, themesDir, privateFiles, cacheEpoch string
 	downloadMirror                                                        *downloads.S3Mirror
@@ -374,16 +377,45 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		imports.Run(ctx)
 		imports.Close()
 	}()
+	var remote *remotemcp.Server
+	if c.remoteMCPFile != "" {
+		protocol, err := loadRemoteMCPFile(c.remoteMCPFile, c.remoteMCPLoopback)
+		if err != nil {
+			return nil, err
+		}
+		authMeta, resourceMeta := protocol.Metadata()
+		if authMeta.Issuer != adminOrigin.String()+"/oauth" || resourceMeta.Resource != adminOrigin.String()+"/mcp" {
+			return nil, errors.New("remote MCP issuer and resource must match the configured admin origin")
+		}
+		state, err := store.ReadRemoteMCPConfig(ctx, siteID)
+		if err != nil {
+			return nil, err
+		}
+		if !state.Enabled || state.Fingerprint != protocol.Fingerprint() {
+			return nil, errors.New("remote MCP configuration must be explicitly activated and match this process")
+		}
+		remote, err = remotemcp.New(store, siteID, protocol, state.Generation, adminOrigin.String())
+		if err != nil {
+			return nil, err
+		}
+	}
 	api, err := httpapi.New(httpapi.Config{CrawlerReadiness: &httpapi.CrawlerReadinessConfig{PublicContentAPI: c.publicContentAPI, LLMSTXT: c.llmsTXT, SelectedPaths: c.llmsPaths}, SiteID: siteID, HostID: hostID, Store: store, AdminOrigin: adminOrigin, PublicOrigin: publicOrigin, Previews: previews, Traces: traces, TraceEvery: c.traceEvery, Themes: managedThemes,
 		Modules: modules.NewService(registry, store), PrivateFilesDir: c.privateFiles, CurrentTheme: currentTheme,
 		DownloadGrantKey: c.downloadGrantKey, BackupDir: c.backupDir, PatternRedirects: c.patternRedirects, PublicHandler: qualityPublic,
-		TextAssistant: assistant, AssistantRoles: c.aiRoles, ImageGeneration: c.imageGeneration, ExternalEditorial: c.externalEditorial, Search: c.hybridSearch,
+		TextAssistant: assistant, AssistantRoles: c.aiRoles, ImageGeneration: c.imageGeneration, ExternalEditorial: c.externalEditorial, RemoteMCP: remote, Search: c.hybridSearch,
 		AuthenticatorKey: key, RecoveryKey: c.recoveryKey, RecoveryFrom: c.recoveryFrom, MailFrom: c.mailFrom, Federation: sharedLogin, SecurityAdmin: gateAdmin(c.gate, siteID.String()),
 		IPAccess: c.ipAccess, ImportJobs: imports, SecurityEvents: c.securityEventSink()})
 	if err != nil {
 		return nil, err
 	}
 	mux := http.NewServeMux()
+	if remote != nil {
+		mux.Handle("/mcp", remote.Handler())
+		mux.Handle("/oauth/authorize", remote.AuthorizationHandler())
+		mux.Handle("/oauth/token", remote.TokenHandler())
+		mux.Handle("/.well-known/oauth-protected-resource/mcp", remote.ResourceMetadataHandler())
+		mux.Handle("/.well-known/oauth-authorization-server/oauth", remote.AuthorizationMetadataHandler())
+	}
 	mux.Handle("/admin/", admin.HandlerWithBundle(c.adminBundle))
 	mux.Handle("/api/v1/", api)
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, "/admin/", http.StatusSeeOther) })
@@ -400,6 +432,9 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 	// Gate inspects first; the site's own lists refuse what it lets through.
 	authentication := protectAuthenticationAddresses(c.ipAccess, editor, c.clientAddress)
 	desk := protectGateAuthentication(c.gate, siteID.String(), authentication, c.gatePeer)
+	if remote != nil && *adminOrigin == *publicOrigin {
+		publicSite = mountPaths(desk, publicSite, "/mcp/", "/oauth/", "/.well-known/oauth-protected-resource/mcp/", "/.well-known/oauth-authorization-server/oauth/")
+	}
 	return siteRoutes(publicOrigin, adminOrigin, previewOrigin, publicSite, desk, draftHandler), nil
 }
 

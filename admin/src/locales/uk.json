@@ -5972,5 +5972,33 @@
     "Public reading access and llms.txt do not grant training permission. This CMS records no separate training-permission setting.": "Публічний доступ для читання та llms.txt не надають дозволу на навчання моделей. Ця CMS не зберігає окремого налаштування такого дозволу.",
     "Review crawler-specific robots rules for your policy. Crawler compliance has not been checked.": "Перегляньте правила robots для конкретних роботів відповідно до своєї політики. Дотримання правил роботами не перевірялося.",
     "Markdown may omit presentation content. Canonical HTML remains the complete public view.": "Markdown може пропускати елементи оформлення. Повне публічне представлення залишається на канонічній HTML-сторінці."
+  },
+  "features/remote-mcp/messages": {
+    "Connected clients": "Підключені програми",
+    "Review client request": "Переглянути запит програми",
+    "Choose a saved article": "Вибрати збережену статтю",
+    "Account": "Обліковий запис",
+    "Client": "Програма",
+    "Redirect address": "Адреса перенаправлення",
+    "Resource": "Ресурс",
+    "Requested access": "Запитаний доступ",
+    "Article text": "Текст статті",
+    "Search description": "Опис для пошуку",
+    "Eligible cover images": "Доступні зображення обкладинки",
+    "Allow access": "Надати доступ",
+    "Deny access": "Відмовити в доступі",
+    "Previous": "Назад",
+    "Next": "Далі",
+    "No saved articles on this page.": "На цій сторінці немає збережених статей.",
+    "No client request is waiting.": "Немає запитів програм, що очікують на розгляд.",
+    "A granted connection expires within 15 minutes and ends when your desk session ends.": "Надане підключення завершується протягом 15 хвилин і припиняється із завершенням сеансу робочого столу.",
+    "Request unavailable": "Запит недоступний",
+    "Connections": "Підключення",
+    "Expires": "Завершується",
+    "Revoked": "Відкликано",
+    "Revoke": "Відкликати",
+    "No connections found.": "Підключень не знайдено.",
+    "Page": "Сторінка",
+    "The request could not be completed.": "Не вдалося виконати запит."
   }
 }
