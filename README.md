@@ -1355,6 +1355,17 @@ For a model comparison, use `complete_hybrid` and `complete_paired_keyword` to e
 
 To compare distance thresholds, rerun the same judgments with `--search-max-distance` and the same published content. `judgments_sha256` identifies the exact input bytes; `profile_id`, model digest, dimensions, distance, runtime epoch and UTC start/finish times identify the run. The query text is omitted, but the digest is not anonymization and returned public paths can still be sensitive. A restore epoch change or maintenance state prevents a successful report. Ordinary publishing is not frozen across these sequential reads, so keep the corpus stable during a comparison. `p95_us` measures retrieval in sequential CLI calls, including the encoder when used. HTTP rendering, concurrent traffic, memory and indexing delay need separate measurement. Qwen's existing 0.64 distance is not a calibrated Gemma recommendation.
 
+Developers can run an opt-in contract against an already installed local model. Set `MODEL_DIGEST` to the exact digest reported by that Ollama installation. The test does not download models or change site settings. It calls the production encoder for query and passage prompts, checks every supported Gemma dimension (128, 256, 512, 768), and exercises six query languages against three synthetic English passages. Other supported Qwen profiles use their normal default width. A wrong digest or unavailable model fails the test.
+
+```sh
+PRESSPROUT_TEST_LIVE_EMBEDDINGS=1 \
+PRESSPROUT_TEST_EMBEDDING_MODEL=embeddinggemma:300m \
+PRESSPROUT_TEST_EMBEDDING_DIGEST="$MODEL_DIGEST" \
+go test ./internal/semantic -run '^TestLocalEmbeddingProfile$' -count=1 -timeout 11m -v
+```
+
+The default encoder origin is `http://127.0.0.1:11434`; `PRESSPROUT_TEST_EMBEDDING_ORIGIN` may select another loopback origin. The test is skipped during ordinary offline checks. Its tiny corpus proves encoder compatibility and basic cross-language discrimination; it does not test the SQL index, publication filtering, public HTTP latency, all 30 languages, or site relevance. Use the judged `search evaluate` workflow for those acceptance decisions. The prompt and dimension contract follows the [EmbeddingGemma model card](https://huggingface.co/google/embeddinggemma-300m).
+
 ### Deliver private downloads and mail
 
 Set `PRESSPROUT_SITE_ID` to the site UUID and `PRESSPROUT_PRIVATE_FILES_DIR` to a private persistent directory shared by the CLI and serving instances. Set `PRESSPROUT_DOWNLOAD_GRANT_KEY_FILE` to a private file containing 32–256 bytes of key material. The import and package receipts supply the identifiers used in subsequent commands.
