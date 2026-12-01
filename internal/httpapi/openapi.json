@@ -7458,7 +7458,7 @@
           "resendable":{"type":"boolean","description":"Failed or unknown, and the retention window still holds the content: resendMail (failed) or reconcileMail with resend (unknown) can queue it again."},
           "history":{"type":"array","maxItems":20,"items":{"type":"object","required":["number","started_at","outcome"],"properties":{
             "number":{"type":"integer","minimum":1},"started_at":{"type":"string","format":"date-time"},"finished_at":{"type":"string","format":"date-time"},
-            "outcome":{"type":"string"},"outcome_code":{"type":"string"},"connection_key":{"type":"string","pattern":"^[a-z][a-z0-9_-]{0,31}$"}
+            "outcome":{"type":"string"},"outcome_code":{"type":"string"},"connection_key":{"type":"string","pattern":"^[a-z][a-z0-9_-]{0,31}$"},"provider":{"type":"string","enum":["ses","postmark"]},"receipt_available":{"type":"boolean","description":"A provider acceptance identifier is retained; this does not establish delivery."}
           }}},
           "decisions":{"type":"array","maxItems":20,"items":{"type":"object","required":["decision_id","attempt","resolution","decided_at"],"properties":{
             "decision_id":{"type":"string","format":"uuid"},"attempt":{"type":"integer","minimum":0},"resolution":{"$ref":"#/components/schemas/MailResolution"},

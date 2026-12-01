@@ -49,6 +49,39 @@ func (s *Store) MailDetail(ctx context.Context, siteID, mailID uuid.UUID) (MailD
 		s.id(siteID), s.id(mailID)).Scan(&notice.Action, &notice.Template, &notice.Locale, &retained); err != nil {
 		return MailDetail{}, err
 	}
+	now, err := s.outboxNow(ctx, tx)
+	if err != nil {
+		return MailDetail{}, err
+	}
+	if status.RetainUntil.After(now) {
+		rows, err := tx.QueryContext(ctx, s.bind(`SELECT attempt,provider FROM mail_attempts WHERE site_id=? AND mail_id=? AND provider_receipt IS NOT NULL ORDER BY attempt DESC LIMIT 20`), s.id(siteID), s.id(mailID))
+		if err != nil {
+			return MailDetail{}, err
+		}
+		providers := make(map[int]string)
+		for rows.Next() {
+			var attempt int
+			var provider string
+			if err := rows.Scan(&attempt, &provider); err != nil {
+				rows.Close()
+				return MailDetail{}, err
+			}
+			providers[attempt] = provider
+		}
+		if err := rows.Err(); err != nil {
+			rows.Close()
+			return MailDetail{}, err
+		}
+		if err := rows.Close(); err != nil {
+			return MailDetail{}, err
+		}
+		for i := range history {
+			if provider := providers[history[i].Number]; provider != "" {
+				history[i].Provider = provider
+				history[i].ReceiptAvailable = true
+			}
+		}
+	}
 	if err := tx.Commit(); err != nil {
 		return MailDetail{}, err
 	}
