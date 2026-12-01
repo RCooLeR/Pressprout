@@ -2099,6 +2099,14 @@
     "Runs of sentences with the same opening: {count}.": "Corridas de sentenças com a mesma abertura: {count}."
   },
   "features/mail/mail-messages": {
+    "Amazon SES API": "Amazon SES API",
+    "AWS region": "Região AWS",
+    "SES configuration set": "Conjunto de configuração SES",
+    "Worker managed": "Geridas pelo processo de trabalho",
+    "The verified sender and SES service must be in this region.": "O remetente verificado e o serviço SES devem estar nesta região.",
+    "Optional. Credentials are managed on each worker host.": "Opcional. As credenciais são geridas em cada servidor de trabalho.",
+    "{key}: enter an AWS region, such as us-east-1.": "{key}: indique uma região AWS, como us-east-1.",
+    "{key}: enter a valid SES configuration set.": "{key}: indique um conjunto de configuração SES válido.",
     "Mail": "Correio",
     "Mail sections": "Seções de Correio",
     "Log": "Log",

@@ -2093,6 +2093,14 @@
     "Runs of sentences with the same opening: {count}.": "Sananlaskujen sarjat, joissa on sama avaus: {count}."
   },
   "features/mail/mail-messages": {
+    "Amazon SES API": "Amazon SES API",
+    "AWS region": "AWS-alue",
+    "SES configuration set": "SES-määritysjoukko",
+    "Worker managed": "Työprosessin hallinnoima",
+    "The verified sender and SES service must be in this region.": "Vahvistetun lähettäjän ja SES-palvelun on oltava tällä alueella.",
+    "Optional. Credentials are managed on each worker host.": "Valinnainen. Tunnistetiedot hallitaan jokaisella työpalvelimella.",
+    "{key}: enter an AWS region, such as us-east-1.": "{key}: Anna AWS-alue, esimerkiksi us-east-1.",
+    "{key}: enter a valid SES configuration set.": "{key}: Anna kelvollinen SES-määritysjoukko.",
     "Mail": "Postitus",
     "Mail sections": "Postilaatikot",
     "Log": "Lukija",

@@ -2093,6 +2093,14 @@
     "Runs of sentences with the same opening: {count}.": "Runder av setninger med samme åpning: {count} ."
   },
   "features/mail/mail-messages": {
+    "Amazon SES API": "Amazon SES API",
+    "AWS region": "AWS-region",
+    "SES configuration set": "SES-konfigurasjonssett",
+    "Worker managed": "Administreres av arbeideren",
+    "The verified sender and SES service must be in this region.": "Den bekreftede avsenderen og SES-tjenesten må være i denne regionen.",
+    "Optional. Credentials are managed on each worker host.": "Valgfritt. Påloggingsopplysninger administreres på hver arbeiders vert.",
+    "{key}: enter an AWS region, such as us-east-1.": "{key}: Angi en AWS-region, for eksempel us-east-1.",
+    "{key}: enter a valid SES configuration set.": "{key}: Angi et gyldig SES-konfigurasjonssett.",
     "Mail": "Mail til",
     "Mail sections": "Postsektioner",
     "Log": "Logg",

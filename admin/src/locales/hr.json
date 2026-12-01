@@ -2099,6 +2099,14 @@
     "Runs of sentences with the same opening: {count}.": "Prolazeći od rečenica s istim otvaranjem: {count} ."
   },
   "features/mail/mail-messages": {
+    "Amazon SES API": "Amazon SES API",
+    "AWS region": "AWS regija",
+    "SES configuration set": "SES skup konfiguracije",
+    "Worker managed": "Upravlja radni proces",
+    "The verified sender and SES service must be in this region.": "Potvrđeni pošiljatelj i usluga SES moraju biti u ovoj regiji.",
+    "Optional. Credentials are managed on each worker host.": "Neobavezno. Pristupni podaci upravljaju se na svakom radnom poslužitelju.",
+    "{key}: enter an AWS region, such as us-east-1.": "{key}: unesite AWS regiju, primjerice us-east-1.",
+    "{key}: enter a valid SES configuration set.": "{key}: unesite valjan SES skup konfiguracije.",
     "Mail": "Pošta",
     "Mail sections": "Post sekcije",
     "Log": "log",

@@ -2093,6 +2093,14 @@
     "Runs of sentences with the same opening: {count}.": "تعداد کلمات با همان باز: {count}"
   },
   "features/mail/mail-messages": {
+    "Amazon SES API": "Amazon SES API",
+    "AWS region": "ناحیهٔ AWS",
+    "SES configuration set": "مجموعهٔ پیکربندی SES",
+    "Worker managed": "مدیریت در کارگر",
+    "The verified sender and SES service must be in this region.": "فرستندهٔ تأییدشده و سرویس SES باید در این ناحیه باشند.",
+    "Optional. Credentials are managed on each worker host.": "اختیاری. اطلاعات ورود در هر میزبان کارگر مدیریت می‌شود.",
+    "{key}: enter an AWS region, such as us-east-1.": "{key}: یک ناحیهٔ AWS مانند us-east-1 وارد کنید.",
+    "{key}: enter a valid SES configuration set.": "{key}: یک مجموعهٔ پیکربندی معتبر SES وارد کنید.",
     "Mail": "پست",
     "Mail sections": "بخش های پست",
     "Log": "Log",

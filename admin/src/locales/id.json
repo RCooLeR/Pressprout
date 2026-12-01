@@ -2087,6 +2087,14 @@
     "Runs of sentences with the same opening: {count}.": "Rangkaian kalimat dengan pembukaan yang sama: {count}."
   },
   "features/mail/mail-messages": {
+    "Amazon SES API": "Amazon SES API",
+    "AWS region": "Wilayah AWS",
+    "SES configuration set": "Set konfigurasi SES",
+    "Worker managed": "Dikelola pekerja",
+    "The verified sender and SES service must be in this region.": "Pengirim yang terverifikasi dan layanan SES harus berada di wilayah ini.",
+    "Optional. Credentials are managed on each worker host.": "Opsional. Kredensial dikelola pada setiap host pekerja.",
+    "{key}: enter an AWS region, such as us-east-1.": "{key}: masukkan wilayah AWS, misalnya us-east-1.",
+    "{key}: enter a valid SES configuration set.": "{key}: masukkan set konfigurasi SES yang valid.",
     "Mail": "Mailnya",
     "Mail sections": "Pos bagian",
     "Log": "Logi",
