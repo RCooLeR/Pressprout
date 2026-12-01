@@ -179,7 +179,7 @@ Release preparation still needs to verify the source commit against the intended
 
 ## Import a topic as native drafts
 
-Upgrade the destination to schema 266 before importing. Choose an existing destination content type and an active site operator account with unrestricted site and editorial access. The type must accept a new article without required custom-field values and must use the ordinary translated field policy. Shared, copy-once and excluded translation policies are rejected by this importer. Provision that type through the normal schema workflow first.
+Upgrade the destination to the schema required by the running binary (at least 266) before importing. Choose an existing destination content type and an active site operator account with unrestricted site and editorial access. The type must accept a new article without required custom-field values and must use the ordinary translated field policy. Shared, copy-once and excluded translation policies are rejected by this importer. Provision that type through the normal schema workflow first.
 
 Use one canonical bundle for the complete documentation revision. The release binding records its digest, destination type and software commit. Import topics separately, using the same bundle. Importing a subset of languages does not make a smaller artifact equivalent to the original revision.
 

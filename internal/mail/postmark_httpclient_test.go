@@ -27,12 +27,12 @@ func TestPostmarkSharedClientPreservesOutcomes(t *testing.T) {
 		body         string
 		want         outcome
 	}{
-		{name: "oversized success", status: 200, body: strings.Repeat("x", maxPostmarkReply+1), want: outcome{"unknown", "postmark_unconfirmed"}},
-		{name: "oversized refusal", status: 422, body: strings.Repeat("x", maxPostmarkReply+1), want: outcome{"failed", "postmark_422"}},
-		{name: "oversized rate limit", status: 429, body: strings.Repeat("x", maxPostmarkReply+1), want: outcome{"transient", "postmark_429"}},
-		{name: "lost acknowledgement", connected: true, transportErr: errors.New("private transport detail"), want: outcome{"unknown", "postmark_ack_lost"}},
-		{name: "certificate", transportErr: x509.UnknownAuthorityError{}, want: outcome{"failed", "postmark_certificate"}},
-		{name: "connect", transportErr: errors.New("private transport detail"), want: outcome{"transient", "postmark_connect"}},
+		{name: "oversized success", status: 200, body: strings.Repeat("x", maxPostmarkReply+1), want: outcome{state: "unknown", code: "postmark_unconfirmed"}},
+		{name: "oversized refusal", status: 422, body: strings.Repeat("x", maxPostmarkReply+1), want: outcome{state: "failed", code: "postmark_422"}},
+		{name: "oversized rate limit", status: 429, body: strings.Repeat("x", maxPostmarkReply+1), want: outcome{state: "transient", code: "postmark_429"}},
+		{name: "lost acknowledgement", connected: true, transportErr: errors.New("private transport detail"), want: outcome{state: "unknown", code: "postmark_ack_lost"}},
+		{name: "certificate", transportErr: x509.UnknownAuthorityError{}, want: outcome{state: "failed", code: "postmark_certificate"}},
+		{name: "connect", transportErr: errors.New("private transport detail"), want: outcome{state: "transient", code: "postmark_connect"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			provider, err := newPostmarkTransport("token", "outbound", "", nil)
@@ -79,7 +79,7 @@ func TestPostmarkMaximumBodyFitsRequestLimit(t *testing.T) {
 	body := strings.Repeat("a\n\n", storage.MaxMailBodyBytes/3)
 	claim := storage.MailClaim{MailStatus: storage.MailStatus{ID: uuid.New()}, Intent: storage.MailIntent{From: "a@example.test", To: "b@example.test", Subject: "subject", Body: body, Action: "operator"}}
 	got, err := provider.send(t.Context(), claim, func(context.Context) error { return nil })
-	if err != nil || got != (outcome{"transient", "postmark_429"}) || calls != 1 {
+	if err != nil || got != (outcome{state: "transient", code: "postmark_429"}) || calls != 1 {
 		t.Fatalf("got %+v, %v, calls %d", got, err, calls)
 	}
 }

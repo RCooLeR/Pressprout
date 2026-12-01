@@ -512,6 +512,9 @@ try {
                 continue
             }
             if ($MailRoutesOnly) {
+                Invoke-ManagedDatabaseContract storage.test TestMailReceiptContract -Required
+                Invoke-ManagedDatabaseContract storage.test TestMailReceiptFailures -Required
+                Invoke-ManagedDatabaseContract storage.test TestMailReceiptRestoreSource -RestoredTest TestMailReceiptRestored -Required
                 Invoke-ManagedDatabaseContract httpapi.test TestNotifySecurityHTTPContract -Required
                 $env:PRESSPROUT_TEST_DSN = $dsnBase + $fixtureDB + $dsnSuffix
                 $env:PRESSPROUT_TEST_DATABASE = $fixtureDB
@@ -602,6 +605,11 @@ try {
                 if (-not $RestoredOnly) {
                     foreach ($serviceTest in $ServiceContract) {
                         Invoke-ManagedDatabaseContract storage.test $serviceTest
+                    }
+                    if ($fullRun) {
+                        Invoke-ManagedDatabaseContract storage.test TestMailReceiptContract -Required
+                        Invoke-ManagedDatabaseContract storage.test TestMailReceiptFailures -Required
+                        Invoke-ManagedDatabaseContract storage.test TestMailReceiptRestoreSource -RestoredTest TestMailReceiptRestored -Required
                     }
                     if ($env:PRESSPROUT_TEST_ASSISTANT_MEDIA_SCALE -eq '1') {
                         Invoke-ManagedDatabaseContract storage.test TestAssistantMediaCandidatePlans -Required

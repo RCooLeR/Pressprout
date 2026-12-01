@@ -17,7 +17,7 @@ export interface MailLogItem extends MailStatus, MailNotice {}
 export interface MailLogPage {items: MailLogItem[]; next?: string;}
 export interface MailAttempt {
   number: number; started_at: string; finished_at?: string;
-  outcome: MailState | "transient" | "started"; outcome_code?: string; connection_key?: string;
+  outcome: MailState | "transient" | "started"; outcome_code?: string; connection_key?: string; provider?: "ses" | "postmark"; receipt_available?: boolean;
 }
 export interface MailDecision {decision_id?: string; resolution: Resolution; attempt: number; decided_at: string; actor_id?: string;}
 export interface MailDetail extends MailStatus, MailNotice {

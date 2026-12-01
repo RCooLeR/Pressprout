@@ -149,6 +149,11 @@ func (s *Store) PruneMail(ctx context.Context, siteID uuid.UUID) (bool, error) {
 				return err
 			}
 		}
+		pruned, err := s.pruneMailReceipts(ctx, tx, siteID, now)
+		if err != nil {
+			return err
+		}
+		more = more || pruned
 		return nil
 	})
 	return more, err
