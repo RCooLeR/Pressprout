@@ -5898,5 +5898,13 @@
     "The writing guide changed. Refresh and review it before choosing it again.": "Den skriftlige guide har ændret sig. Opdater og gennemgå det, før du vælger det igen.",
     "Access changed. Refresh the writing guide to check whether you can still use it.": "Adgang ændrede sig. Opdater skriveguiden for at kontrollere, om du stadig kan bruge den.",
     "The server returned an invalid writing guide.": "Serveren returnerede en ugyldig skriveguide."
+  },
+  "admin-extensions": {
+    "This extension view is unavailable.": "Denne udvidelsesvisning er ikke tilgængelig.",
+    "Your unsaved draft remains in this tab.": "Din ikke-gemte kladde bliver i denne fane.",
+    "Refresh extension availability": "Opdater udvidelsens tilgængelighed",
+    "The operation did not complete. Review your preserved draft before trying again.": "Handlingen blev ikke fuldført. Gennemgå din bevarede kladde, før du prøver igen.",
+    "The operation timed out. Your draft was preserved. Try again when ready.": "Handlingen fik timeout. Din kladde blev bevaret. Prøv igen, når du er klar.",
+    "This record changed. Your draft was preserved. Review it before trying again.": "Denne post er ændret. Din kladde blev bevaret. Gennemgå den, før du prøver igen."
   }
 }

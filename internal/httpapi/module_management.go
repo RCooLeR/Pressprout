@@ -6,6 +6,8 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"strconv"
+	"strings"
 
 	"github.com/google/uuid"
 	"pressprout/internal/access"
@@ -15,6 +17,7 @@ import (
 )
 
 func (a *API) registerModuleManagement() {
+	a.mux.HandleFunc("GET /api/v1/modules/admin", a.auth(a.moduleAdmin))
 	a.mux.HandleFunc("POST /api/v1/modules/management/{id}", a.auth(a.moduleManagement))
 	a.mux.HandleFunc("GET /api/v1/modules/aggregates/{aggregate}/{record}", a.auth(a.moduleAggregate))
 }
@@ -29,12 +32,35 @@ func (a *API) managementAuthority(w http.ResponseWriter, r *http.Request, p acce
 		moduleManagementFailure(w, err)
 		return authority, false
 	}
+	values := r.Header.Values("X-Pressprout-Module-Context")
+	if len(values) > 0 {
+		parts := strings.Split(values[0], "/")
+		if len(values) != 1 || len(parts) != 3 || len(r.Header.Values("X-Pressprout-Module-Package")) != 1 {
+			problem(w, http.StatusBadRequest, "input", "Supply one complete module context precondition.")
+			return authority, false
+		}
+		site, siteErr := uuid.Parse(parts[0])
+		actor, actorErr := uuid.Parse(parts[1])
+		generation, genErr := strconv.ParseInt(parts[2], 10, 64)
+		if siteErr != nil || actorErr != nil || genErr != nil || site == uuid.Nil || actor == uuid.Nil || site.String() != parts[0] || actor.String() != parts[1] || generation < 1 || strconv.FormatInt(generation, 10) != parts[2] {
+			problem(w, http.StatusBadRequest, "input", "Supply one canonical module context precondition.")
+			return authority, false
+		}
+		authority.ExpectedSiteID, authority.ExpectedActorID, authority.ExpectedGeneration = site, actor, generation
+		if site != a.siteID || actor != p.UserID {
+			problem(w, http.StatusPreconditionFailed, "module-context", "The authenticated desk context changed.")
+			return authority, false
+		}
+	}
 	return authority, true
 }
 
 func (a *API) moduleManagement(w http.ResponseWriter, r *http.Request, p access.Principal) {
 	authority, ok := a.managementAuthority(w, r, p)
 	if !ok {
+		return
+	}
+	if !a.checkAdminPackage(w, r, r.PathValue("id"), true) {
 		return
 	}
 	var request struct {
@@ -68,6 +94,9 @@ func (a *API) moduleManagement(w http.ResponseWriter, r *http.Request, p access.
 func (a *API) moduleAggregate(w http.ResponseWriter, r *http.Request, p access.Principal) {
 	authority, ok := a.managementAuthority(w, r, p)
 	if !ok {
+		return
+	}
+	if !a.checkAdminPackage(w, r, r.PathValue("aggregate"), false) {
 		return
 	}
 	id, err := uuid.Parse(r.PathValue("record"))

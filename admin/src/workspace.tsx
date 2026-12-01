@@ -14,7 +14,8 @@ import {Brand} from "./desk-brand";
 import {DeskIcon} from "./desk-icons";
 import {deskShellMessages} from "./desk-shell-messages";
 import {DeskThemeToggle} from "./desk-theme";
-import {deskFeatures} from "./desk/features";
+import {deskFeatures as coreDeskFeatures} from "./desk/features";
+import {useExtensionFeatures} from "./admin-extension-runtime";
 import {useMenuFlyouts} from "./desk/menu-flyouts";
 import {deskMenuSections} from "./desk/menu-sections";
 import {buildDeskMenu, resolveDeskScreen} from "./desk/registry";
@@ -36,6 +37,7 @@ function storedFold() {
 
 export function Workspace({session, close}: {session: Session; close: (message?: string, notice?: string) => void}) {
   const {locale} = useDeskLanguage();
+  const deskFeatures=[...coreDeskFeatures,...useExtensionFeatures(session)];
   const t = useMessages(workspaceMessages);
   const shell = useMessages(deskShellMessages);
   const location = useDeskLocation();

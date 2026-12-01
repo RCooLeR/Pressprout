@@ -5914,5 +5914,13 @@
     "The writing guide changed. Refresh and review it before choosing it again.": "Priručnik za pisanje se promijenio. Osvežite ga i pregledajte prije nego što ga ponovno odaberete.",
     "Access changed. Refresh the writing guide to check whether you can still use it.": "Pristup se mijenja. Osvežite vodič za pisanje kako biste provjerili možete li ga još uvijek koristiti.",
     "The server returned an invalid writing guide.": "Server je vratio nevažeći vodič za pisanje."
+  },
+  "admin-extensions": {
+    "This extension view is unavailable.": "Ovaj prikaz proširenja nije dostupan.",
+    "Your unsaved draft remains in this tab.": "Vaša nespremljena skica ostaje na ovoj kartici.",
+    "Refresh extension availability": "Osvježi dostupnost proširenja",
+    "The operation did not complete. Review your preserved draft before trying again.": "Radnja nije dovršena. Pregledajte sačuvanu skicu prije ponovnog pokušaja.",
+    "The operation timed out. Your draft was preserved. Try again when ready.": "Vrijeme za radnju je isteklo. Vaša je skica sačuvana. Pokušajte ponovno kada budete spremni.",
+    "This record changed. Your draft was preserved. Review it before trying again.": "Ovaj se zapis promijenio. Vaša je skica sačuvana. Pregledajte je prije ponovnog pokušaja."
   }
 }

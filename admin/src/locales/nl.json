@@ -5898,5 +5898,13 @@
     "The writing guide changed. Refresh and review it before choosing it again.": "De schrijfgids is veranderd. Verfriss en beoordeel het voordat je het opnieuw kiest.",
     "Access changed. Refresh the writing guide to check whether you can still use it.": "Toegang veranderde. Verfriss de schrijfgids om te controleren of je het nog kunt gebruiken.",
     "The server returned an invalid writing guide.": "De server heeft een ongeldige schrijfgids teruggegeven."
+  },
+  "admin-extensions": {
+    "This extension view is unavailable.": "Deze uitbreidingsweergave is niet beschikbaar.",
+    "Your unsaved draft remains in this tab.": "Je niet-opgeslagen concept blijft in dit tabblad.",
+    "Refresh extension availability": "Beschikbaarheid van de uitbreiding vernieuwen",
+    "The operation did not complete. Review your preserved draft before trying again.": "De bewerking is niet voltooid. Controleer je bewaarde concept voordat je het opnieuw probeert.",
+    "The operation timed out. Your draft was preserved. Try again when ready.": "De bewerking duurde te lang. Je concept is bewaard. Probeer het opnieuw wanneer je klaar bent.",
+    "This record changed. Your draft was preserved. Review it before trying again.": "Dit record is gewijzigd. Je concept is bewaard. Controleer het voordat je het opnieuw probeert."
   }
 }

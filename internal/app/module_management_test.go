@@ -9,10 +9,12 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/google/uuid"
+	"pressprout/internal/access"
 	"pressprout/internal/modules"
 	"pressprout/internal/storage"
 	"pressprout/modules/commerce/catalog"
@@ -83,11 +85,15 @@ func TestModuleManagementCLIHTTPContract(t *testing.T) {
 	must(err)
 	server := httptest.NewServer(handler)
 	defer server.Close()
+	preconditions := http.Header{}
 	httpCall := func(method, path string, body []byte, cookie *http.Cookie, origin bool, status int) ([]byte, []*http.Cookie) {
 		t.Helper()
 		request, err := http.NewRequestWithContext(ctx, method, server.URL+path, bytes.NewReader(body))
 		must(err)
 		request.Host = adminHost
+		for key, values := range preconditions {
+			request.Header[key] = values
+		}
 		if body != nil {
 			request.Header.Set("Content-Type", "application/json")
 		}
@@ -118,6 +124,70 @@ func TestModuleManagementCLIHTTPContract(t *testing.T) {
 	raw, _ = httpCall(http.MethodGet, readPath, nil, cookie, false, 200)
 	if !strings.Contains(string(raw), "991337") {
 		t.Fatal("authorized private HTTP read lost supplier cost")
+	}
+	// The SDK catalog is metadata only and its context remains attached to the
+	// operation even when the ambient cookie or activation changes in between.
+	httpCall(http.MethodGet, "/api/v1/modules/admin", nil, nil, false, 401)
+	catalogRaw, _ := httpCall(http.MethodGet, "/api/v1/modules/admin", nil, cookie, false, 200)
+	var adminCatalog modules.AdminCatalog
+	must(json.Unmarshal(catalogRaw, &adminCatalog))
+	if adminCatalog.SiteID != identity.SiteID || adminCatalog.UserID != actor.UserID {
+		t.Fatal("catalog has wrong actor/site")
+	}
+	var current modules.AdminModule
+	for _, module := range adminCatalog.Modules {
+		if module.Package.ID == catalog.ModuleID {
+			current = module
+		}
+	}
+	if current.Generation == "" || bytes.Contains(catalogRaw, []byte("private_supplier_cost")) || bytes.Contains(catalogRaw, []byte("product_receipts")) {
+		t.Fatal("catalog missing binding or leaking storage/private data")
+	}
+	packageHeader := current.Package.ID + "@" + current.Package.Version + "#" + current.Package.Digest
+	contextHeader := identity.SiteID.String() + "/" + actor.UserID.String() + "/" + current.Generation
+	preconditions.Set("X-Pressprout-Module-Package", packageHeader)
+	preconditions.Set("X-Pressprout-Module-Context", contextHeader)
+	httpCall(http.MethodGet, readPath, nil, cookie, false, 200)
+	preconditions.Set("X-Pressprout-Module-Package", packageHeader+"bad")
+	httpCall(http.MethodGet, readPath, nil, cookie, false, 412)
+	preconditions.Set("X-Pressprout-Module-Package", packageHeader)
+	otherVerifier, err := access.NewPasswordVerifier(password)
+	must(err)
+	_, err = store.CreateSiteUser(ctx, identity.SiteID, "catalog-second", otherVerifier, storage.UserGrant{Role: "admin"}, false)
+	must(err)
+	// The catalog came from the first operator. The operation's next HTTP request
+	// is authenticated as another otherwise-authorized operator.
+	preconditions = http.Header{}
+	otherLogin, _ := json.Marshal(map[string]string{"username": "catalog-second", "password": password})
+	_, otherCookies := httpCall(http.MethodPost, "/api/v1/session", otherLogin, nil, true, 200)
+	if len(otherCookies) == 0 {
+		t.Fatal("missing second operator cookie")
+	}
+	preconditions.Set("X-Pressprout-Module-Package", packageHeader)
+	preconditions.Set("X-Pressprout-Module-Context", contextHeader)
+	httpCall(http.MethodGet, readPath, nil, otherCookies[0], false, 412)
+	_, err = run("module", "disable", "--module", catalog.ModuleID)
+	must(err)
+	_, err = run("module", "enable", "--module", catalog.ModuleID)
+	must(err)
+	httpCall(http.MethodGet, readPath, nil, cookie, false, 409)
+	// Receipt replay is also a context-bound operation; no old context is adopted.
+	oldReplay, _ := json.Marshal(storage.ModuleManagementRequest{RecordID: id, RequestID: uuid.MustParse(request), ExpectedVersion: 0, Payload: json.RawMessage(payload)})
+	httpCall(http.MethodPost, "/api/v1/modules/management/"+catalog.SaveProduct, oldReplay, cookie, true, 409)
+	preconditions = http.Header{}
+	freshRaw, _ := httpCall(http.MethodGet, "/api/v1/modules/admin", nil, cookie, false, 200)
+	var fresh modules.AdminCatalog
+	must(json.Unmarshal(freshRaw, &fresh))
+	for _, module := range fresh.Modules {
+		if module.Package.ID == catalog.ModuleID {
+			generation, err := strconv.ParseInt(module.Generation, 10, 64)
+			must(err)
+			previous, err := strconv.ParseInt(current.Generation, 10, 64)
+			must(err)
+			if generation <= previous {
+				t.Fatal("activation ABA retained old generation")
+			}
+		}
 	}
 	product.Variants[0].SKU = "HTTP-FIRST"
 	payload, err = json.Marshal(product)

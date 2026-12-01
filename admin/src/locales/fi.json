@@ -5898,5 +5898,13 @@
     "The writing guide changed. Refresh and review it before choosing it again.": "Kirjoittajan opas on muuttunut. Päivitä ja tarkista se ennen kuin valitset sen uudelleen.",
     "Access changed. Refresh the writing guide to check whether you can still use it.": "Pääsy muuttui Päivitä kirjoitusopas tarkistaaksesi, voitko edelleen käyttää sitä.",
     "The server returned an invalid writing guide.": "Palvelin palautti virheellisen kirjoitusoppaan."
+  },
+  "admin-extensions": {
+    "This extension view is unavailable.": "Tämä laajennusnäkymä ei ole käytettävissä.",
+    "Your unsaved draft remains in this tab.": "Tallentamaton luonnoksesi säilyy tässä välilehdessä.",
+    "Refresh extension availability": "Päivitä laajennuksen saatavuus",
+    "The operation did not complete. Review your preserved draft before trying again.": "Toiminto ei valmistunut. Tarkista säilytetty luonnoksesi ennen uutta yritystä.",
+    "The operation timed out. Your draft was preserved. Try again when ready.": "Toiminto aikakatkaistiin. Luonnoksesi säilytettiin. Yritä uudelleen, kun olet valmis.",
+    "This record changed. Your draft was preserved. Review it before trying again.": "Tämä tietue on muuttunut. Luonnoksesi säilytettiin. Tarkista se ennen uutta yritystä."
   }
 }

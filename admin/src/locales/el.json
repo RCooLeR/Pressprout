@@ -5898,5 +5898,13 @@
     "The writing guide changed. Refresh and review it before choosing it again.": "Ο γραπτός οδηγός άλλαξε. Ανανεώστε και αναθεωρήστε το πριν το επιλέξετε ξανά.",
     "Access changed. Refresh the writing guide to check whether you can still use it.": "Η πρόσβαση άλλαξε. Ανανεώστε τον οδηγό γραφής για να ελέγξετε αν μπορείτε ακόμα να το χρησιμοποιήσετε.",
     "The server returned an invalid writing guide.": "Ο διακομιστής επέστρεψε έναν άκυρο οδηγό γραφής."
+  },
+  "admin-extensions": {
+    "This extension view is unavailable.": "Αυτή η προβολή της επέκτασης δεν είναι διαθέσιμη.",
+    "Your unsaved draft remains in this tab.": "Το μη αποθηκευμένο πρόχειρό σας παραμένει σε αυτή την καρτέλα.",
+    "Refresh extension availability": "Ανανέωση διαθεσιμότητας επέκτασης",
+    "The operation did not complete. Review your preserved draft before trying again.": "Η ενέργεια δεν ολοκληρώθηκε. Ελέγξτε το πρόχειρο που διατηρήθηκε πριν δοκιμάσετε ξανά.",
+    "The operation timed out. Your draft was preserved. Try again when ready.": "Το χρονικό όριο της ενέργειας έληξε. Το πρόχειρό σας διατηρήθηκε. Δοκιμάστε ξανά όταν είστε έτοιμοι.",
+    "This record changed. Your draft was preserved. Review it before trying again.": "Αυτή η εγγραφή άλλαξε. Το πρόχειρό σας διατηρήθηκε. Ελέγξτε το πριν δοκιμάσετε ξανά."
   }
 }

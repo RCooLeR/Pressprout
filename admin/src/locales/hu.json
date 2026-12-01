@@ -5898,5 +5898,13 @@
     "The writing guide changed. Refresh and review it before choosing it again.": "Változott az írási útmutató. Frissítse és vizsgálja felül, mielőtt újra kiválasztaná.",
     "Access changed. Refresh the writing guide to check whether you can still use it.": "A hozzáférés megváltozott. Frissítse az írási útmutatót, hogy ellenőrizze, hogy még mindig használhatja-e.",
     "The server returned an invalid writing guide.": "A szerver visszaadta az érvénytelen írási útmutatót."
+  },
+  "admin-extensions": {
+    "This extension view is unavailable.": "Ez a bővítménynézet nem érhető el.",
+    "Your unsaved draft remains in this tab.": "A nem mentett piszkozat ezen a lapon marad.",
+    "Refresh extension availability": "Bővítmény elérhetőségének frissítése",
+    "The operation did not complete. Review your preserved draft before trying again.": "A művelet nem fejeződött be. Újabb próbálkozás előtt ellenőrizze a megőrzött piszkozatot.",
+    "The operation timed out. Your draft was preserved. Try again when ready.": "A művelet túllépte az időkorlátot. A piszkozatot megőriztük. Próbálja újra, amikor készen áll.",
+    "This record changed. Your draft was preserved. Review it before trying again.": "Ez a rekord megváltozott. A piszkozatot megőriztük. Újabb próbálkozás előtt ellenőrizze."
   }
 }

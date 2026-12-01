@@ -5930,5 +5930,13 @@
     "Shared field edition": "Спільне польове видання",
     "Select an edition": "Виберіть видання",
     "Adopt in this draft": "Прийнято в цьому проекті"
+  },
+  "admin-extensions": {
+    "This extension view is unavailable.": "Це подання розширення недоступне.",
+    "Your unsaved draft remains in this tab.": "Незбережена чернетка залишається в цій вкладці.",
+    "Refresh extension availability": "Оновити доступність розширення",
+    "The operation did not complete. Review your preserved draft before trying again.": "Операцію не завершено. Перегляньте збережену чернетку, перш ніж повторити спробу.",
+    "The operation timed out. Your draft was preserved. Try again when ready.": "Час очікування операції вичерпано. Чернетку збережено. Повторіть спробу, коли будете готові.",
+    "This record changed. Your draft was preserved. Review it before trying again.": "Цей запис змінився. Чернетку збережено. Перегляньте її, перш ніж повторити спробу."
   }
 }

@@ -39,6 +39,7 @@ import (
 )
 
 type siteConfig struct {
+	adminBundle *admin.Bundle
 	watchTheme  bool
 	themeSource string
 	gate        siteGate
@@ -357,7 +358,7 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		return nil, err
 	}
 	mux := http.NewServeMux()
-	mux.Handle("/admin/", admin.Handler())
+	mux.Handle("/admin/", admin.HandlerWithBundle(c.adminBundle))
 	mux.Handle("/api/v1/", api)
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, "/admin/", http.StatusSeeOther) })
 	editor := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
