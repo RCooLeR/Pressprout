@@ -3,18 +3,19 @@ package mail
 import (
 	"bytes"
 	"context"
-	"crypto/tls"
 	json "encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptrace"
+	"net/url"
 	"regexp"
 	"strings"
 	"sync/atomic"
 	"time"
 
+	"github.com/RCooLeR/kit/httpclient"
 	"github.com/google/uuid"
 
 	"pressprout/internal/mail/templates"
@@ -22,9 +23,10 @@ import (
 )
 
 const (
-	postmarkEndpoint = "https://api.postmarkapp.com/email"
-	postmarkTimeout  = 20 * time.Second
-	maxPostmarkReply = 16 << 10
+	postmarkEndpoint   = "https://api.postmarkapp.com/email"
+	postmarkTimeout    = 20 * time.Second
+	maxPostmarkReply   = 16 << 10
+	maxPostmarkRequest = 2 << 20
 )
 
 var postmarkStream = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$`)
@@ -32,7 +34,7 @@ var postmarkStream = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$`)
 type postmarkTransport struct {
 	token, stream, from string
 	recoveryKey         *RecoveryKey
-	client              *http.Client
+	transport           http.RoundTripper
 }
 
 func newPostmarkTransport(token, stream, from string, key *RecoveryKey) (*postmarkTransport, error) {
@@ -42,12 +44,7 @@ func newPostmarkTransport(token, stream, from string, key *RecoveryKey) (*postma
 	if !postmarkStream.MatchString(stream) {
 		return nil, errors.New("configure a valid Postmark message stream ID")
 	}
-	return &postmarkTransport{token: token, stream: stream, from: from, recoveryKey: key, client: &http.Client{
-		Timeout: postmarkTimeout,
-		CheckRedirect: func(*http.Request, []*http.Request) error {
-			return http.ErrUseLastResponse
-		},
-	}}, nil
+	return &postmarkTransport{token: token, stream: stream, from: from, recoveryKey: key}, nil
 }
 
 type postmarkMessage struct {
@@ -85,32 +82,38 @@ func (p *postmarkTransport) send(ctx context.Context, claim storage.MailClaim, b
 	ctx = httptrace.WithClientTrace(ctx, &httptrace.ClientTrace{
 		GotConn: func(httptrace.GotConnInfo) { connected.Store(true) },
 	})
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, postmarkEndpoint, bytes.NewReader(raw))
-	if err != nil {
+	client, err := httpclient.New(httpclient.Options{
+		Transport: p.transport, Timeout: postmarkTimeout, MaxRequestBytes: maxPostmarkRequest, MaxResponseBytes: maxPostmarkReply,
+		Destination: func(target *url.URL) bool { return target.Scheme == "https" && target.Host == "api.postmarkapp.com" },
+	})
+	if err != nil || len(raw) > maxPostmarkRequest {
 		return outcome{"failed", "postmark_request"}, nil
 	}
-	req.GetBody = nil
-	req.Header.Set("Accept", "application/json")
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("X-Postmark-Server-Token", p.token)
-	// HTTP can submit as soon as a connection is available. Record the
-	// durable boundary before the request leaves the worker.
+	header := make(http.Header)
+	header.Set("Accept", "application/json")
+	header.Set("Content-Type", "application/json")
+	header.Set("X-Postmark-Server-Token", p.token)
+	// Record the durable boundary before any network submission.
 	if err := beforeSubmit(ctx); err != nil {
 		return outcome{}, err
 	}
-	reply, err := p.client.Do(req)
+	reply, err := client.Do(ctx, httpclient.Request{Method: http.MethodPost, URL: postmarkEndpoint, Header: header, Body: raw})
+	if reply.StatusCode != 0 {
+		// A response was received. A missing or oversized body must retain the
+		// same provider-specific status classification as before.
+		response := &http.Response{StatusCode: reply.StatusCode, Body: io.NopCloser(bytes.NewReader(reply.Body))}
+		return postmarkResult(response), nil
+	}
 	if err != nil {
 		if connected.Load() {
 			return outcome{"unknown", "postmark_ack_lost"}, nil
 		}
-		var certificateError *tls.CertificateVerificationError
-		if errors.As(err, &certificateError) {
+		if errors.Is(err, httpclient.ErrCertificate) {
 			return outcome{"failed", "postmark_certificate"}, nil
 		}
 		return outcome{"transient", "postmark_connect"}, nil
 	}
-	defer reply.Body.Close()
-	return postmarkResult(reply), nil
+	return outcome{"unknown", "postmark_unconfirmed"}, nil
 }
 
 func postmarkResult(response *http.Response) outcome {
