@@ -1,0 +1,71 @@
+{
+  "topic_id": "documentation.authoring",
+  "locale": "pl",
+  "title": "Przygotowanie dokumentacji wydania",
+  "facts_sha256": "8e9ba1ecc24da29a7451ae4ead7be956e1c7ed0ff1b2d2f4ad3afa94e665ac48",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "2f9d561a-137c-4a70-b509-78c1c79c61b1",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Oprzyj tekst na źródłowych faktach",
+          "level": 2
+        }
+      },
+      {
+        "id": "2f9d561a-137c-4a70-b509-78c1c79c61b2",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Za autorską dokumentację wydań odpowiada repozytorium core Pressprout. Witryna internetowa korzysta z bundle później; samo napisanie i zbudowanie pakietu nie publikuje artykułów. W katalogu SOURCE_DIR umieść catalog.json, osobny plik faktów dla każdego tematu oraz JSON edycji dla każdej pary temat–język. Katalog jawnie wskazuje ścieżki względne. Treść edycji jest natywnym dokumentem pressprout.blocks, więc polska wersja może mieć własny układ nagłówków, przykładów i akapitów."
+        }
+      },
+      {
+        "id": "2f9d561a-137c-4a70-b509-78c1c79c61b3",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Najpierw sprawdź strukturę pakietu faktów poleceniem pressprout docs facts --file FACTS_FILE --topic TOPIC_ID. Redaguj każdą wersję językową samodzielnie na podstawie potwierdzonych informacji, a następnie jeszcze raz porównaj z nimi cały tekst. Wartość facts_sha256 wpisz jako pin po tej weryfikacji. Zmiana faktów lub dowodów unieważnia starsze piny; składanie pakietu nie odświeża ich po cichu. Wspólny identyfikator tematu łączy edycje, ale nie narzuca jednakowej liczby akapitów ani kolejności nagłówków."
+        }
+      },
+      {
+        "id": "afd2cfc4-ab0b-5bf4-adc8-e3089b73f89f",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Polecenie sprawdza wyłącznie strukturę pakietu; dowody i ich zgodność ze źródłem sprawdź samodzielnie."
+        }
+      },
+      {
+        "id": "2f9d561a-137c-4a70-b509-78c1c79c61b4",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Walidacja i przygotowanie pakietu",
+          "level": 2
+        }
+      },
+      {
+        "id": "2f9d561a-137c-4a70-b509-78c1c79c61b5",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Źródła sprawdza polecenie pressprout docs validate --source-dir SOURCE_DIR --source-commit SOFTWARE_COMMIT. SOFTWARE_COMMIT to dokładnie 40 małych znaków szesnastkowych, podawanych podczas budowania; te polecenia nie odczytują Git. Kanoniczny JSON tworzy pressprout docs bundle --source-dir SOURCE_DIR --source-commit SOFTWARE_COMMIT --output BUNDLE_FILE. Istniejący plik nie zostanie nadpisany, system plików wyjściowych musi obsługiwać hard links, a potwierdzenie podaje SHA-256 dokładnych bajtów. Istniejący pakiet sprawdzisz przez pressprout docs validate --file BUNDLE_FILE. Flagi --file i --source-dir wzajemnie się wykluczają; --source-commit dotyczy katalogu źródeł. Dostęp do sieci ani poświadczenia bazy danych nie są potrzebne."
+        }
+      },
+      {
+        "id": "2f9d561a-137c-4a70-b509-78c1c79c61b6",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Tryb draft pozwala na brakujące edycje. Flaga --release-ready wymaga edycji approved dla każdego tematu we wszystkich 30 dostarczanych publicznych językach interfejsu. Walidator sprawdza zadeklarowany stan, a nie prawdziwość techniczną, ludzką recenzję ani naturalność języka. Rozdziel etapy draft, technically-checked, language-reviewed i approved; osobno oceń zgodność techniczną i jakość językową. Korekta zwiększa docs_revision, natomiast software_release pozostaje next albo stabilnym identyfikatorem vMAJOR.MINOR.PATCH. Nie przesuwaj tagu oprogramowania z powodu poprawki dokumentacji. Bundle nie ma własnego hasha. Polecenia nie importują artykułów, nie tworzą menu i nie włączają publikacji; kontrola tagu i dokumentacja recenzji należą do innych działań wydaniowych."
+        }
+      }
+    ]
+  }
+}

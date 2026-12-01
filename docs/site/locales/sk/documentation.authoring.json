@@ -1,0 +1,71 @@
+{
+  "topic_id": "documentation.authoring",
+  "locale": "sk",
+  "title": "Príprava dokumentácie k vydaniu",
+  "facts_sha256": "8e9ba1ecc24da29a7451ae4ead7be956e1c7ed0ff1b2d2f4ad3afa94e665ac48",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "5a9d561a-137c-4a70-b509-78c1c79c61b1",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Vychádzajte z overených skutočností",
+          "level": 2
+        }
+      },
+      {
+        "id": "5a9d561a-137c-4a70-b509-78c1c79c61b2",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Za autorskú dokumentáciu vydania zodpovedá core repozitár Pressprout. Webová stránka prevezme bundle neskôr; písanie ani zabalenie obsahu články nezverejňuje. V SOURCE_DIR sa nachádza catalog.json, jeden súbor facts pre každú tému a jeden JSON edition pre každú dvojicu témy a jazyka. Katalóg výslovne uvádza relatívne cesty. Telo edition je natívny dokument pressprout.blocks, preto slovenská verzia môže mať vlastné členenie nadpisov, príkladov a odsekov."
+        }
+      },
+      {
+        "id": "5a9d561a-137c-4a70-b509-78c1c79c61b3",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Pred písaním skontrolujte štruktúru balíka faktov príkazom pressprout docs facts --file FACTS_FILE --topic TOPIC_ID. Každý jazyk spracujte samostatne podľa potvrdených informácií a hotový text znovu porovnajte so zdrojom. Až po tejto kontrole skopírujte facts_sha256 ako pin do edition. Zmena faktov alebo dôkazov zneplatní starý pin; skladanie ho automaticky neobnoví. Spoločné topic_id prepája jazykové verzie, no neprikazuje rovnaký počet odsekov ani poradie nadpisov."
+        }
+      },
+      {
+        "id": "6eb9f28e-b88f-5fea-84d8-845e6c99ca65",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Príkaz kontroluje iba štruktúru balíka; dôkazy a ich súlad so zdrojom overte sami."
+        }
+      },
+      {
+        "id": "5a9d561a-137c-4a70-b509-78c1c79c61b4",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Validácia a vytvorenie balíka",
+          "level": 2
+        }
+      },
+      {
+        "id": "5a9d561a-137c-4a70-b509-78c1c79c61b5",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Zdroje overte príkazom pressprout docs validate --source-dir SOURCE_DIR --source-commit SOFTWARE_COMMIT. SOFTWARE_COMMIT tvorí presne 40 malých hexadecimálnych znakov zadaných pri zostavení; príkazy sa nepýtajú Git. Kanonický JSON vytvorí pressprout docs bundle --source-dir SOURCE_DIR --source-commit SOFTWARE_COMMIT --output BUNDLE_FILE. Existujúci súbor sa neprepíše, výstupný súborový systém musí podporovať hard links a potvrdenie označí presné výstupné bajty pomocou SHA-256. Existujúci bundle overíte cez pressprout docs validate --file BUNDLE_FILE. --file a --source-dir sa navzájom vylučujú; --source-commit platí iba pre adresár zdrojov. Databázové prihlasovacie údaje ani sieť netreba."
+        }
+      },
+      {
+        "id": "5a9d561a-137c-4a70-b509-78c1c79c61b6",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Režim draft povoľuje chýbajúce vydania. Parameter --release-ready vyžaduje edition so stavom approved pre každú tému vo všetkých 30 dodávaných verejných jazykoch rozhrania. Kontrola číta deklarované stavy, no nepotvrdzuje technickú správnosť, ľudskú kontrolu ani prirodzenú slovenčinu. Udržujte draft, technically-checked, language-reviewed a approved ako odlišné fázy; technickú vernosť a jazykovú kvalitu posudzujte osobitne. Oprava zvýši docs_revision, kým software_release zostane next alebo stabilným identifikátorom vMAJOR.MINOR.PATCH. Pre opravu dokumentácie neposúvajte softvérový tag. Bundle nemá vlastný hash. Príkazy neimportujú články, nevytvárajú menu a nezapínajú publikovanie; kontrola tagu a doklady o revízii patria do samostatnej prípravy vydania."
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "topic_id": "documentation.authoring",
+  "locale": "en",
+  "title": "Authoring release documentation",
+  "facts_sha256": "8e9ba1ecc24da29a7451ae4ead7be956e1c7ed0ff1b2d2f4ad3afa94e665ac48",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "ad9d561a-137c-4a70-b509-78c1c79c61b1",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Start with the verified source",
+          "level": 2
+        }
+      },
+      {
+        "id": "ad9d561a-137c-4a70-b509-78c1c79c61b2",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "The Pressprout core repository owns authored release documentation. A website consumes a bundle later; authoring and bundling do not publish articles. In SOURCE_DIR, keep catalog.json, one facts file for each topic, and one edition JSON for each topic and locale. The catalog names each relative file path. An edition is a native pressprout.blocks document, so its headings, examples, and paragraph arrangement can suit its language."
+        }
+      },
+      {
+        "id": "ad9d561a-137c-4a70-b509-78c1c79c61b3",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Before writing, run pressprout docs facts --file FACTS_FILE --topic TOPIC_ID. Check the packet and its evidence, then use the returned facts_sha256 as the edition pin. Re-read the prose against those facts. If the facts or their evidence change, the old pin is stale; assembly will not update it silently. Keep the same topic identity across locales without forcing their bodies into the same shape."
+        }
+      },
+      {
+        "id": "7b017cff-6a8b-5627-b522-ae654654d25e",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "The command checks the packet’s structure only; verify the evidence and its support for each fact yourself."
+        }
+      },
+      {
+        "id": "ad9d561a-137c-4a70-b509-78c1c79c61b4",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Validate, package, and review",
+          "level": 2
+        }
+      },
+      {
+        "id": "ad9d561a-137c-4a70-b509-78c1c79c61b5",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Check a source directory with pressprout docs validate --source-dir SOURCE_DIR --source-commit SOFTWARE_COMMIT. SOFTWARE_COMMIT is the exact lowercase 40-hex software commit declared at build time; these commands do not query Git. To create canonical JSON, run pressprout docs bundle --source-dir SOURCE_DIR --source-commit SOFTWARE_COMMIT --output BUNDLE_FILE. It refuses to replace an existing file, requires hard-link support on the output filesystem, and reports the exact output bytes' SHA-256. For an existing bundle, use pressprout docs validate --file BUNDLE_FILE; --file and --source-dir cannot be combined, and --source-commit is for a source directory. Validation and packaging need no database credentials or network access."
+        }
+      },
+      {
+        "id": "ad9d561a-137c-4a70-b509-78c1c79c61b6",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Draft mode allows missing editions. Add --release-ready to validate or bundle only when every topic has an approved edition in all 30 shipped public interface languages. The gate checks declarations; it cannot establish technical truth, human review, or idiomatic language. Track draft, technically-checked, language-reviewed, and approved as distinct review stages, checking technical fidelity and language quality separately. A correction increments docs_revision while software_release remains next or a stable vMAJOR.MINOR.PATCH identifier; never move the software release tag for a documentation correction. The bundle has no self-hash. These commands do not import articles, create menus, or activate publication. Full source/tag checks and review provenance remain separate release work."
+        }
+      }
+    ]
+  }
+}

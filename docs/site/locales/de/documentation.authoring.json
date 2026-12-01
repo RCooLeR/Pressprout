@@ -1,0 +1,71 @@
+{
+  "topic_id": "documentation.authoring",
+  "locale": "de",
+  "title": "Versionsdokumentation erstellen",
+  "facts_sha256": "8e9ba1ecc24da29a7451ae4ead7be956e1c7ed0ff1b2d2f4ad3afa94e665ac48",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "ce9d561a-137c-4a70-b509-78c1c79c61b1",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Im Kernprojekt beginnen",
+          "level": 2
+        }
+      },
+      {
+        "id": "ce9d561a-137c-4a70-b509-78c1c79c61b2",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Das Pressprout-Core-Repository verantwortet die redaktionell erstellte Versionsdokumentation. Eine Website übernimmt später ein Bundle; Erstellen und Bündeln veröffentlichen keine Beiträge. Das SOURCE_DIR enthält catalog.json, eine Faktendatei je Thema und eine Editionsdatei im JSON-Format je Thema und Sprache. Im Katalog stehen die relativen Pfade ausdrücklich. Der Inhalt jeder Edition ist ein natives pressprout.blocks-Dokument. Überschriften, Beispiele und Absatzfolge dürfen daher der jeweiligen Sprache folgen."
+        }
+      },
+      {
+        "id": "ce9d561a-137c-4a70-b509-78c1c79c61b3",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Prüfe zuerst mit pressprout docs facts --file FACTS_FILE --topic TOPIC_ID die Struktur des Faktenpakets. Formuliere danach eigenständig auf dieser Grundlage und vergleiche die Aussagen erneut mit den Fakten. Der zurückgegebene facts_sha256-Wert wird als Pin in die Edition übernommen. Ändern sich Fakten oder Belege, ist der alte Pin ungültig; beim Zusammenstellen wird er nicht stillschweigend erneuert. Die Themenkennung verbindet die Sprachfassungen, verlangt aber weder gleiche Absatzanzahl noch dieselbe Gliederung."
+        }
+      },
+      {
+        "id": "6e33b7c2-1390-57c6-82ff-e597839089bf",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Der Befehl prüft nur die Struktur des Pakets; Belege und ihren Bezug zur Quelle musst du selbst überprüfen."
+        }
+      },
+      {
+        "id": "ce9d561a-137c-4a70-b509-78c1c79c61b4",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Prüfung und Paketbau",
+          "level": 2
+        }
+      },
+      {
+        "id": "ce9d561a-137c-4a70-b509-78c1c79c61b5",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Prüfe das Quellverzeichnis mit pressprout docs validate --source-dir SOURCE_DIR --source-commit SOFTWARE_COMMIT. Der Commit muss genau 40 kleingeschriebene Hex-Zeichen umfassen und wird beim Build angegeben; die Befehle fragen Git nicht ab. Erzeuge kanonisches JSON mit pressprout docs bundle --source-dir SOURCE_DIR --source-commit SOFTWARE_COMMIT --output BUNDLE_FILE. Ein vorhandenes Ziel wird nicht überschrieben; das Dateisystem muss Hardlinks unterstützen. Der Beleg nennt den SHA-256-Hash der exakten Ausgabebytes. Ein vorhandenes Bundle prüfst du mit pressprout docs validate --file BUNDLE_FILE. --file und --source-dir schließen einander aus; --source-commit gilt nur für Quellverzeichnisse. Datenbankzugangsdaten oder Netzwerk sind nicht nötig."
+        }
+      },
+      {
+        "id": "ce9d561a-137c-4a70-b509-78c1c79c61b6",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Im Entwurfsmodus dürfen Editionen fehlen. Mit --release-ready müssen für jedes Thema alle 30 ausgelieferten öffentlichen Oberflächensprachen vorliegen und den Status approved tragen. Das Werkzeug prüft die Angaben, nicht fachliche Wahrheit, menschliche Prüfung oder idiomatische Qualität. Halte draft, technically-checked, language-reviewed und approved als getrennte Prüfschritte fest. Fachtreue und Sprachqualität werden separat begutachtet. Korrekturen erhöhen docs_revision; software_release bleibt next oder eine stabile Kennung vMAJOR.MINOR.PATCH. Für Dokumentationskorrekturen wird der Software-Tag nicht verschoben. Das Bundle enthält keinen eigenen Hash. Import, Menüs und Veröffentlichung liegen außerhalb dieser Befehle; Tagabgleich und Review-Nachweise sind separate Release-Prüfungen."
+        }
+      }
+    ]
+  }
+}

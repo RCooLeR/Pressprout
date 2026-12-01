@@ -1,0 +1,71 @@
+{
+  "topic_id": "documentation.authoring",
+  "locale": "hu",
+  "title": "Kiadási dokumentáció készítése",
+  "facts_sha256": "8e9ba1ecc24da29a7451ae4ead7be956e1c7ed0ff1b2d2f4ad3afa94e665ac48",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "cf9d561a-137c-4a70-b509-78c1c79c61b1",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Ellenőrzött tényekből induljon ki",
+          "level": 2
+        }
+      },
+      {
+        "id": "cf9d561a-137c-4a70-b509-78c1c79c61b2",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "A Pressprout core tárolója felel a megírt kiadási dokumentációért. A webhely később veszi át a bundle-t; az írás és a csomagolás önmagában nem tesz közzé cikkeket. A SOURCE_DIR könyvtárban legyen catalog.json, témánként egy facts fájl, valamint minden téma és nyelv párosához egy edition JSON. A katalógus felsorolja a relatív elérési utakat. Az edition törzse natív pressprout.blocks dokumentum, így a magyar szöveg címek, példák és bekezdések saját rendjét követheti."
+        }
+      },
+      {
+        "id": "cf9d561a-137c-4a70-b509-78c1c79c61b3",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Írás előtt a pressprout docs facts --file FACTS_FILE --topic TOPIC_ID paranccsal ellenőrizze a ténycsomag szerkezetét. Minden nyelven önállóan fogalmazzon a megerősített tények alapján, majd a kész szöveget is vesse össze a forrással. Ezután másolja a facts_sha256 értéket az edition pin mezőjébe. A tények vagy bizonyítékok változása érvényteleníti a régi pint; az összeállítás nem frissíti észrevétlenül. A közös topic_id összekapcsolja a nyelvi változatokat, de nem ír elő azonos bekezdésszámot vagy címsorrendet."
+        }
+      },
+      {
+        "id": "235f77a5-464a-508d-b30a-50a573b69fd5",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "A parancs csak a csomag szerkezetét ellenőrzi; a bizonyítékokat és a forrással való kapcsolatukat neked kell ellenőrizned."
+        }
+      },
+      {
+        "id": "cf9d561a-137c-4a70-b509-78c1c79c61b4",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Ellenőrzés és csomagkészítés",
+          "level": 2
+        }
+      },
+      {
+        "id": "cf9d561a-137c-4a70-b509-78c1c79c61b5",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "A forrásokat a pressprout docs validate --source-dir SOURCE_DIR --source-commit SOFTWARE_COMMIT paranccsal ellenőrizze. A SOFTWARE_COMMIT pontosan 40 kisbetűs hexadecimális karakter, amelyet buildeléskor adnak meg; a parancsok nem kérdeznek le Git-adatokat. Kanonikus JSON-t a pressprout docs bundle --source-dir SOURCE_DIR --source-commit SOFTWARE_COMMIT --output BUNDLE_FILE hoz létre. Meglévő célfájlt nem ír felül, a kimeneti fájlrendszernek támogatnia kell a hard linket, a bizonylat pedig az elkészült bájtok SHA-256 értékét azonosítja. Meglévő bundle ellenőrzése: pressprout docs validate --file BUNDLE_FILE. A --file és --source-dir kizárják egymást; a --source-commit csak forráskönyvtárral használható. Adatbázis-hitelesítő adat és hálózati kapcsolat nem kell."
+        }
+      },
+      {
+        "id": "cf9d561a-137c-4a70-b509-78c1c79c61b6",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "A draft mód hiányzó edition fájlokat is megenged. A --release-ready minden témához approved kiadást követel meg mind a 30 szállított nyilvános felületi nyelven. Az ellenőrző a megadott állapotot olvassa, de nem igazolja a műszaki helyességet, az emberi felülvizsgálatot vagy a természetes nyelvhasználatot. Kezelje külön a draft, technically-checked, language-reviewed és approved szakaszokat; a műszaki pontosságot és a nyelvi minőséget külön vizsgálja. A javítás növeli a docs_revision értékét, miközben a software_release next vagy stabil vMAJOR.MINOR.PATCH azonosító marad. Dokumentációs javításért ne mozgassa el a szoftvercímkét. A bundle nem tartalmaz saját hash-t. Ezek a parancsok nem importálnak cikkeket, nem készítenek menüt és nem kapcsolják be a közzétételt; a címke ellenőrzése és az ellenőrzések bizonyítéka külön kiadási feladat."
+        }
+      }
+    ]
+  }
+}

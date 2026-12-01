@@ -1,0 +1,71 @@
+{
+  "topic_id": "documentation.authoring",
+  "locale": "fi",
+  "title": "Julkaisudokumentaation laatiminen",
+  "facts_sha256": "8e9ba1ecc24da29a7451ae4ead7be956e1c7ed0ff1b2d2f4ad3afa94e665ac48",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "3a9d561a-137c-4a70-b509-78c1c79c61b1",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Tarkista lähde ennen kirjoittamista",
+          "level": 2
+        }
+      },
+      {
+        "id": "3a9d561a-137c-4a70-b509-78c1c79c61b2",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Pressproutin core-repositorio omistaa kirjoitetun julkaisutekstiaineiston. Verkkosivusto käyttää bundlea vasta myöhemmin; tekstin kirjoittaminen ja paketin muodostaminen eivät julkaise artikkeleita. SOURCE_DIR sisältää catalog.json-tiedoston, yhden facts-tiedoston kutakin aihetta kohti sekä edition-JSON-tiedoston jokaista aihe ja kieli -yhdistelmää varten. Luettelo ilmoittaa suhteelliset polut. Editionin sisältö on natiivi pressprout.blocks-asiakirja, joten suomenkielinen rakenne voi palvella lukijaa omilla otsikoilla, esimerkeillä ja kappalejaolla."
+        }
+      },
+      {
+        "id": "3a9d561a-137c-4a70-b509-78c1c79c61b3",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Tarkista ensin faktapaketin rakenne komennolla pressprout docs facts --file FACTS_FILE --topic TOPIC_ID. Kirjoita jokainen kieliversio itsenäisesti vahvistettujen faktojen pohjalta ja tarkista valmis teksti niitä vasten. Kopioi palautettu facts_sha256 editionin pin-arvoksi vasta tämän tarkistuksen jälkeen. Jos faktat tai näyttö muuttuvat, vanha pin ei enää kelpaa; kokoaminen ei päivitä sitä huomaamatta. Sama topic_id yhdistää kieliversiot, mutta ei edellytä samanlaista kappalemäärää tai otsikoiden järjestystä."
+        }
+      },
+      {
+        "id": "10edae31-5dac-5a6d-9f69-0bc9d3209173",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Komento tarkistaa vain paketin rakenteen; tarkista itse todisteet ja niiden yhteys lähteeseen."
+        }
+      },
+      {
+        "id": "3a9d561a-137c-4a70-b509-78c1c79c61b4",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Tarkistus ja paketin luonti",
+          "level": 2
+        }
+      },
+      {
+        "id": "3a9d561a-137c-4a70-b509-78c1c79c61b5",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Tarkista lähteet komennolla pressprout docs validate --source-dir SOURCE_DIR --source-commit SOFTWARE_COMMIT. SOFTWARE_COMMIT on täsmälleen 40 pienaakkosin kirjoitettua heksamerkkiä, joka annetaan build-vaiheessa; komennot eivät kysy tietoja Gitistä. Muodosta kanoninen JSON komennolla pressprout docs bundle --source-dir SOURCE_DIR --source-commit SOFTWARE_COMMIT --output BUNDLE_FILE. Olemassa olevaa kohdetta ei korvata, tulostiedostojärjestelmän on tuettava hard links -linkkejä, ja kuittaus yksilöi tarkat tulostavut SHA-256-tiivisteellä. Tarkista olemassa oleva bundle komennolla pressprout docs validate --file BUNDLE_FILE. --file ja --source-dir ovat toisensa poissulkevia; --source-commit koskee vain lähdehakemistoa. Tietokantatunnuksia tai verkkoyhteyttä ei tarvita."
+        }
+      },
+      {
+        "id": "3a9d561a-137c-4a70-b509-78c1c79c61b6",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "draft-tilassa editioneita saa puuttua. --release-ready vaatii jokaiselle aiheelle approved-editionin kaikilla 30 toimitettavalla julkisella käyttöliittymäkielellä. Tarkistus lukee ilmoitetut tilat eikä todista teknistä paikkansapitävyyttä, ihmisen tekemää arviota tai luontevaa kieltä. Käsittele tiloja draft, technically-checked, language-reviewed ja approved erillisinä vaiheina; tarkista tekninen täsmällisyys ja kieli erikseen. Korjaus kasvattaa docs_revision-arvoa, mutta software_release pysyy arvossa next tai vakaana vMAJOR.MINOR.PATCH-tunnisteena. Älä siirrä ohjelmistotagia dokumentaation korjauksen vuoksi. Bundle ei sisällä omaa hash-tunnistetta. Komennot eivät tuo artikkeleita, luo valikkoja tai käynnistä julkaisua; tagin tarkistus ja katselmoinnin jälki tehdään erikseen."
+        }
+      }
+    ]
+  }
+}

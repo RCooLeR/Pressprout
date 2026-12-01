@@ -1,0 +1,71 @@
+{
+  "topic_id": "documentation.authoring",
+  "locale": "ja",
+  "title": "リリース文書の作成",
+  "facts_sha256": "8e9ba1ecc24da29a7451ae4ead7be956e1c7ed0ff1b2d2f4ad3afa94e665ac48",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "de9d561a-137c-4a70-b509-78c1c79c61b1",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "確認済みの事実から書き始める",
+          "level": 2
+        }
+      },
+      {
+        "id": "de9d561a-137c-4a70-b509-78c1c79c61b2",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "リリース文書の原稿は Pressprout の本体リポジトリが管理します。Web サイトは後から文書パッケージを取り込みます。作成やパッケージ化だけで記事が公開されることはありません。SOURCE_DIR には catalog.json、トピックごとの事実ファイル、トピックと言語の組み合わせごとの言語版の JSON を置きます。相対パスはカタログに明記します。各言語版の本文は pressprout.blocks 形式のネイティブ文書です。見出しや例、段落の構成は言語ごとに読みやすく整えて構いません。"
+        }
+      },
+      {
+        "id": "de9d561a-137c-4a70-b509-78c1c79c61b3",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "執筆の前に pressprout docs facts --file FACTS_FILE --topic TOPIC_ID を実行し、事実パケットの構造を確認します。その内容に沿って各言語の文章を独立して作成し、記述を事実と照らし直してください。返された facts_sha256 を言語版の照合値として設定します。事実や根拠が変わった場合は以前の照合値を使えません。組み立て処理が照合値を自動更新することもありません。共通の topic_id は対応関係を示すもので、段落数や見出し順を揃える要件ではありません。"
+        }
+      },
+      {
+        "id": "c8713645-2341-5530-8fb5-755710fc4606",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "このコマンドが検証するのはパケットの構造だけです。根拠と出典の対応は自分で確認してください。"
+        }
+      },
+      {
+        "id": "de9d561a-137c-4a70-b509-78c1c79c61b4",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "検証、パッケージ化、レビュー",
+          "level": 2
+        }
+      },
+      {
+        "id": "de9d561a-137c-4a70-b509-78c1c79c61b5",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "ソースを確認するには pressprout docs validate --source-dir SOURCE_DIR --source-commit SOFTWARE_COMMIT を使います。SOFTWARE_COMMIT は build 時に渡す、小文字 16 進数 40 桁ちょうどの値です。コマンドは Git を参照しません。pressprout docs bundle --source-dir SOURCE_DIR --source-commit SOFTWARE_COMMIT --output BUNDLE_FILE で正規化された JSON を生成します。既存ファイルは上書きせず、出力先のファイルシステムにはハードリンクの対応が必要です。レシートの SHA-256 は出力バイト列そのものを識別します。既存のパッケージは pressprout docs validate --file BUNDLE_FILE で検証します。--file と --source-dir は同時指定できず、--source-commit はソースディレクトリにだけ適用されます。DB 認証情報もネットワーク接続も不要です。"
+        }
+      },
+      {
+        "id": "de9d561a-137c-4a70-b509-78c1c79c61b6",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "通常の draft では一部の言語版がなくても構いません。--release-ready を付けると、全トピックについて提供対象の公開 UI 30 言語すべてに approved の言語版が必要です。この判定が見るのは申告された状態であり、事実の正しさ、人によるレビュー、自然な言語品質までは保証しません。draft、technically-checked、language-reviewed、approved を段階として分け、技術的な正確さと言語の自然さを別々に確認します。訂正では docs_revision を増やし、software_release は next または安定版の vMAJOR.MINOR.PATCH のままにします。文書修正のためにソフトウェアのタグは動かしません。パッケージ自身のハッシュはありません。これらのコマンドは記事のインポート、メニュー作成、公開の有効化を行いません。タグとの照合やレビュー記録は別のリリース確認事項です。"
+        }
+      }
+    ]
+  }
+}

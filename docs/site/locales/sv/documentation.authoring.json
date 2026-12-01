@@ -1,0 +1,71 @@
+{
+  "topic_id": "documentation.authoring",
+  "locale": "sv",
+  "title": "Skriva versionsdokumentation",
+  "facts_sha256": "8e9ba1ecc24da29a7451ae4ead7be956e1c7ed0ff1b2d2f4ad3afa94e665ac48",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "df9d561a-137c-4a70-b509-78c1c79c61b1",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Utgå från verifierade fakta",
+          "level": 2
+        }
+      },
+      {
+        "id": "df9d561a-137c-4a70-b509-78c1c79c61b2",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Pressprouts core-repository äger den skrivna versionsdokumentationen. En webbplats tar emot ett bundle senare; att skriva och paketera publicerar inga artiklar. I SOURCE_DIR ska det finnas catalog.json, en facts-fil per ämne och en edition-JSON för varje ämne och språk. Katalogen anger de relativa sökvägarna uttryckligen. Varje edition har ett inbyggt pressprout.blocks-dokument som innehåll. Därför kan rubriker, exempel och styckeindelning följa svenskans läsflöde i stället för att kopiera en annan språkversion."
+        }
+      },
+      {
+        "id": "df9d561a-137c-4a70-b509-78c1c79c61b3",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Börja med att kontrollera faktapaketets struktur med pressprout docs facts --file FACTS_FILE --topic TOPIC_ID. Skriv varje språkversion självständigt från de bekräftade uppgifterna och kontrollera sedan formuleringarna mot underlaget. Lägg in det returnerade facts_sha256 som editionens pin först efter kontrollen. Ändras fakta eller belägg blir den gamla pinnen ogiltig; sammansättningen uppdaterar den inte obemärkt. Samma topic_id kopplar ihop språkversionerna men kräver inte samma antal stycken eller rubrikordning."
+        }
+      },
+      {
+        "id": "384ea3b3-64db-5be7-90ea-56f294ca1c89",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Kommandot kontrollerar bara paketets struktur; kontrollera själv underlagen och hur de stöder källuppgifterna."
+        }
+      },
+      {
+        "id": "df9d561a-137c-4a70-b509-78c1c79c61b4",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Validera och paketera",
+          "level": 2
+        }
+      },
+      {
+        "id": "df9d561a-137c-4a70-b509-78c1c79c61b5",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Validera källorna med pressprout docs validate --source-dir SOURCE_DIR --source-commit SOFTWARE_COMMIT. SOFTWARE_COMMIT är exakt 40 gemena hextecken och anges vid bygget; kommandona frågar inte Git. Skapa kanonisk JSON med pressprout docs bundle --source-dir SOURCE_DIR --source-commit SOFTWARE_COMMIT --output BUNDLE_FILE. En befintlig målfil skrivs aldrig över, utdatafilsystemet måste stödja hard links och kvittot anger SHA-256 för de exakta utdata-byten. Kontrollera en befintlig bundle med pressprout docs validate --file BUNDLE_FILE. --file och --source-dir kan inte kombineras; --source-commit gäller bara en källkatalog. Varken databaskontouppgifter eller nätverksåtkomst behövs."
+        }
+      },
+      {
+        "id": "df9d561a-137c-4a70-b509-78c1c79c61b6",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "I draft-läge får editioner saknas. Med --release-ready krävs en approved edition för varje ämne i alla 30 levererade offentliga gränssnittsspråk. Kontrollen läser angivna statusar, inte om innehållet är tekniskt sant, granskat av en människa eller idiomatiskt. Håll draft, technically-checked, language-reviewed och approved som skilda steg; bedöm teknisk korrekthet och språk var för sig. En rättelse höjer docs_revision medan software_release förblir next eller en stabil vMAJOR.MINOR.PATCH-beteckning. Flytta inte programvarutaggen för en dokumentationsrättelse. Bundle-filen har ingen egen hash. Kommandona importerar inte artiklar, skapar inte menyer och aktiverar inte publicering; taggkontroll och granskningsspår hanteras separat."
+        }
+      }
+    ]
+  }
+}

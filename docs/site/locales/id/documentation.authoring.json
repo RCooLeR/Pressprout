@@ -1,0 +1,71 @@
+{
+  "topic_id": "documentation.authoring",
+  "locale": "id",
+  "title": "Menulis dokumentasi rilis",
+  "facts_sha256": "8e9ba1ecc24da29a7451ae4ead7be956e1c7ed0ff1b2d2f4ad3afa94e665ac48",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "4f9d561a-137c-4a70-b509-78c1c79c61b1",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Mulai dari fakta yang terverifikasi",
+          "level": 2
+        }
+      },
+      {
+        "id": "4f9d561a-137c-4a70-b509-78c1c79c61b2",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Repositori core Pressprout memiliki dokumentasi rilis yang ditulis oleh tim. Situs web menerima bundle pada tahap berikutnya; menulis dan membuat bundle tidak menerbitkan artikel. Di dalam SOURCE_DIR, sediakan catalog.json, satu berkas facts untuk setiap topik, serta satu JSON edisi untuk setiap pasangan topik dan bahasa. Katalog mencantumkan jalur relatif secara eksplisit. Isi edisi memakai dokumen native pressprout.blocks, sehingga susunan judul, contoh, dan paragraf dapat mengikuti cara baca bahasa Indonesia."
+        }
+      },
+      {
+        "id": "4f9d561a-137c-4a70-b509-78c1c79c61b3",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Periksa struktur paket fakta dengan pressprout docs facts --file FACTS_FILE --topic TOPIC_ID sebelum menulis. Susun setiap bahasa secara mandiri dari fakta yang telah dikonfirmasi, lalu cocokkan kembali seluruh pernyataan dengan sumber. Salin nilai facts_sha256 yang dihasilkan sebagai pin setelah pemeriksaan tersebut. Perubahan fakta atau bukti membuat pin lama tidak berlaku; proses perakitan tidak memperbaruinya diam-diam. Identitas topik menghubungkan edisi lintas bahasa tanpa mengharuskan jumlah paragraf atau urutan judul yang sama."
+        }
+      },
+      {
+        "id": "2143f272-4f38-55dc-9113-169a1c8e7197",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Perintah ini hanya memeriksa struktur paket; periksa sendiri bukti dan kesesuaiannya dengan sumber."
+        }
+      },
+      {
+        "id": "4f9d561a-137c-4a70-b509-78c1c79c61b4",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Validasi dan pembuatan bundle",
+          "level": 2
+        }
+      },
+      {
+        "id": "4f9d561a-137c-4a70-b509-78c1c79c61b5",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Validasi sumber dengan pressprout docs validate --source-dir SOURCE_DIR --source-commit SOFTWARE_COMMIT. SOFTWARE_COMMIT adalah nilai tepat 40 karakter heksadesimal huruf kecil yang diberikan saat build; perintah ini tidak memeriksa Git. Buat JSON kanonis memakai pressprout docs bundle --source-dir SOURCE_DIR --source-commit SOFTWARE_COMMIT --output BUNDLE_FILE. Berkas yang sudah ada tidak ditimpa, sistem berkas keluaran harus mendukung hard link, dan tanda terima menunjukkan SHA-256 dari byte keluaran yang persis. Bundle yang sudah ada diperiksa dengan pressprout docs validate --file BUNDLE_FILE. --file dan --source-dir tidak dapat dipakai bersamaan; --source-commit hanya berlaku untuk direktori sumber. Kredensial basis data dan akses jaringan tidak diperlukan."
+        }
+      },
+      {
+        "id": "4f9d561a-137c-4a70-b509-78c1c79c61b6",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Mode draft mengizinkan edisi yang belum tersedia. Dengan --release-ready, setiap topik wajib memiliki edisi approved dalam semua 30 bahasa antarmuka publik yang dikirim. Pemeriksaan ini membaca status yang dinyatakan, bukan membuktikan kebenaran teknis, peninjauan manusia, atau mutu bahasa yang alami. Kelola draft, technically-checked, language-reviewed, dan approved sebagai tahap terpisah; periksa ketepatan teknis dan keluwesan bahasa secara berbeda. Koreksi menaikkan docs_revision, sedangkan software_release tetap next atau pengenal stabil vMAJOR.MINOR.PATCH. Jangan memindahkan tag perangkat lunak untuk koreksi dokumentasi. Bundle tidak berisi hash dirinya sendiri. Perintah ini tidak mengimpor artikel, membuat menu, atau mengaktifkan publikasi; pemeriksaan tag dan catatan peninjauan dilakukan dalam pemeriksaan rilis terpisah."
+        }
+      }
+    ]
+  }
+}

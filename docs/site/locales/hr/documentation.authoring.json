@@ -1,0 +1,71 @@
+{
+  "topic_id": "documentation.authoring",
+  "locale": "hr",
+  "title": "Pisanje dokumentacije izdanja",
+  "facts_sha256": "8e9ba1ecc24da29a7451ae4ead7be956e1c7ed0ff1b2d2f4ad3afa94e665ac48",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "8a9d561a-137c-4a70-b509-78c1c79c61b1",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Polazite od provjerenih činjenica",
+          "level": 2
+        }
+      },
+      {
+        "id": "8a9d561a-137c-4a70-b509-78c1c79c61b2",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Core repozitorij Pressprouta vlasnik je napisane dokumentacije izdanja. Web-stranica kasnije preuzima bundle; pisanje i pakiranje ne objavljuju članke. U SOURCE_DIR smjestite catalog.json, po jednu datoteku facts za svaku temu i po jedan edition JSON za svaki par teme i jezika. Katalog izričito navodi relativne putanje. Tijelo svakog izdanja nativni je dokument pressprout.blocks, pa hrvatska verzija može prirodno rasporediti naslove, primjere i odlomke."
+        }
+      },
+      {
+        "id": "8a9d561a-137c-4a70-b509-78c1c79c61b3",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Prije pisanja provjerite strukturu paketa činjenica naredbom pressprout docs facts --file FACTS_FILE --topic TOPIC_ID. Svaku jezičnu verziju napišite zasebno na temelju potvrđenog, a zatim cijeli tekst ponovno usporedite s izvorom. Tek nakon te provjere kopirajte facts_sha256 kao pin izdanja. Promjena činjenica ili dokaza čini stari pin nevažećim; sastavljanje ga neće potajno osvježiti. Zajednički topic_id povezuje jezične verzije, ali ne propisuje isti broj odlomaka ni redoslijed naslova."
+        }
+      },
+      {
+        "id": "65240d3b-b52a-589a-8daf-288f0acc5549",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Naredba provjerava samo strukturu paketa; sami provjerite dokaze i njihovu vezu s izvorom."
+        }
+      },
+      {
+        "id": "8a9d561a-137c-4a70-b509-78c1c79c61b4",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Provjera izvora i izrada paketa",
+          "level": 2
+        }
+      },
+      {
+        "id": "8a9d561a-137c-4a70-b509-78c1c79c61b5",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Izvore provjerite naredbom pressprout docs validate --source-dir SOURCE_DIR --source-commit SOFTWARE_COMMIT. SOFTWARE_COMMIT točno je 40 malih heksadekadskih znakova zadanih pri gradnji; naredbe ne pitaju Git. Kanonski JSON izrađuje pressprout docs bundle --source-dir SOURCE_DIR --source-commit SOFTWARE_COMMIT --output BUNDLE_FILE. Postojeća se datoteka ne prepisuje, datotečni sustav izlaza mora podržavati hard links, a potvrda identificira točne izlazne bajtove pomoću SHA-256. Postojeći bundle provjerite naredbom pressprout docs validate --file BUNDLE_FILE. --file i --source-dir ne mogu se kombinirati; --source-commit vrijedi samo za direktorij izvora. Nisu potrebni podaci za bazu ni mreža."
+        }
+      },
+      {
+        "id": "8a9d561a-137c-4a70-b509-78c1c79c61b6",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Način draft dopušta nedostajuća izdanja. Uz --release-ready svaka tema mora imati izdanje approved na svih 30 isporučenih javnih jezika sučelja. Provjera čita prijavljene statuse, ali ne dokazuje tehničku točnost, ljudsku recenziju ni prirodnost jezika. Razlikujte draft, technically-checked, language-reviewed i approved; tehničku vjernost i kvalitetu jezika procjenjujte odvojeno. Ispravak povećava docs_revision, dok software_release ostaje next ili stabilni identifikator vMAJOR.MINOR.PATCH. Nemojte pomicati oznaku softvera radi ispravka dokumentacije. Bundle nema vlastiti hash. Naredbe ne uvoze članke, ne izrađuju izbornike i ne uključuju objavu; provjera oznake i evidencija recenzije zasebni su poslovi izdanja."
+        }
+      }
+    ]
+  }
+}
