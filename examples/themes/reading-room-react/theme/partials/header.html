@@ -1,0 +1,7 @@
+<a class="skip-link" href="#main">{{t .Locale "reading.skip"}}</a>
+<header class="site-header">
+  <div class="site-identity"><span class="site-mark" aria-hidden="true">R<span> / </span></span>
+    <div>{{with .SiteTitle}}<p class="site-title">{{.}}</p>{{end}}{{with .Tagline}}<p class="site-tagline">{{.}}</p>{{end}}</div>
+  </div>
+  {{if .Navigation}}<div class="site-navigation">{{renderNavigation .Navigation (t .Locale "reading.navigation")}}</div>{{end}}
+</header>
