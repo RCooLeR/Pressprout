@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve, sep } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -77,6 +77,21 @@ func main(){assets,err:=fs.Sub(files,"web");if err!=nil{panic(err)};bundle,err:=
     "/consumer",
     "golang:1.27.4",
   ];
+  // A read-only Go overlay lets separately reviewed SDK work be exercised
+  // without copying its source into this package or changing the host build.
+  if (process.env.PRESSPROUT_TEST_GO_OVERLAY) {
+    const overlay = JSON.parse(await readFile(process.env.PRESSPROUT_TEST_GO_OVERLAY, "utf8"));
+    const replacements = {};
+    for (const [source, target] of Object.entries(overlay.Replace)) {
+      assert.ok(resolve(source).startsWith(repository + sep), "overlay target must belong to the tested repository");
+      const mounted = "/sdk-overlay/" + Object.keys(replacements).length + ".go";
+      goArgs.splice(goArgs.indexOf("golang:1.27.4"), 0,
+        "--mount", `type=bind,src=${target},dst=${mounted},readonly`);
+      replacements["/src/" + resolve(source).slice(repository.length + 1).replaceAll(sep, "/")] = mounted;
+    }
+    await writeFile(join(dir, "go-overlay.json"), JSON.stringify({ Replace: replacements }));
+    goArgs.splice(goArgs.indexOf("golang:1.27.4"), 0, "-e", "GOFLAGS=-overlay=/consumer/go-overlay.json");
+  }
   const backend = JSON.parse(command("docker", [...goArgs, "go", "run", "-mod=mod", "./cmd/manifest"], dir));
   await packedConsumer(t, { directory: dir, backend });
   command("docker", [...goArgs, "go", "build", "-mod=mod", "-o", "/consumer/desk-host", "."], dir);
@@ -190,6 +205,7 @@ func main(){assets,err:=fs.Sub(files,"web");if err!=nil{panic(err)};bundle,err:=
   const identity = await page.evaluate(async () => await (await fetch("/api/v1/session")).json());
   const product = {
     id: randomUUID(),
+    kind: "physical",
     currency: "UAH",
     exponent: 2,
     variants: [{
@@ -223,7 +239,7 @@ func main(){assets,err:=fs.Sub(files,"web");if err!=nil{panic(err)};bundle,err:=
   saveCLI(0);
   await page.getByRole("button", { name: "Browse products", exact: true }).click();
   await page.getByRole("button", { name: product.id, exact: true }).waitFor();
-  await page.getByText("UAH: PACKED-INITIAL").waitFor();
+  await page.getByRole("listitem").filter({ hasText: "No published offer" }).waitFor();
   await page.getByRole("button", { name: product.id, exact: true }).click();
   assert.equal(await page.getByRole("textbox", { name: "Product UUID", exact: true }).inputValue(), product.id);
   await page.getByRole("textbox", { name: "Product UUID", exact: true }).fill(product.id);
@@ -243,21 +259,63 @@ func main(){assets,err:=fs.Sub(files,"web");if err!=nil{panic(err)};bundle,err:=
   assert.ok(
     requests[0].headers["x-pressprout-module-context"].startsWith(identity.site_id + "/" + identity.user_id + "/"),
   );
-  assert.ok(requests[0].headers["x-pressprout-module-package"].startsWith("commerce.catalog@0.1.0#"));
+  assert.ok(requests[0].headers["x-pressprout-module-package"].startsWith("commerce.catalog@0.2.0#"));
   assert.equal(JSON.parse(requests[0].body).payload.variants[0].sale_amount_minor, "9007199254740993");
-  const row = await page.evaluate(
+  const readOffer = () => page.evaluate(
     async ({ id }) => await (await fetch("/api/v1/modules/aggregates/commerce.catalog.products/" + id)).json(),
     product,
   );
-  assert.equal(JSON.stringify(row.public_data).includes("991337"), false);
+  const waitVersion = (version) => page.locator("form output").first()
+    .filter({ hasText: new RegExp("^" + version + "$") }).waitFor();
+  const publish = page.getByRole("button", { name: "Publish offer", exact: true });
+  await publish.click();
+  await waitVersion(3);
+  const approved = (await readOffer()).public_data;
+  assert.equal(approved.offer_revision, "1");
+  assert.equal(approved.source_aggregate_version, "2");
+  assert.equal(approved.product.kind, "physical");
+  assert.equal(approved.product.variants[0].sale_amount_minor, "9007199254740993");
+  assert.equal(JSON.stringify(approved).includes("991337"), false);
+  if (process.env.PRESSPROUT_TEST_ARTIFACT_DIR) {
+    await mkdir(process.env.PRESSPROUT_TEST_ARTIFACT_DIR, { recursive: true });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.screenshot({ path: join(process.env.PRESSPROUT_TEST_ARTIFACT_DIR, "catalog-offer-en.png"), fullPage: true });
+  }
+  await page.getByLabel("Currency code", { exact: true }).fill("EUR");
+  await page.getByLabel("Minor-unit exponent", { exact: true }).fill("0");
+  await page.getByLabel("Product kind", { exact: true }).selectOption("digital");
+  await amount.fill("17");
+  await page.getByRole("button", { name: "Save product draft", exact: true }).click();
+  await page.getByText("Saved draft", { exact: true }).waitFor();
+  await waitVersion(4);
+  assert.deepEqual((await readOffer()).public_data, approved, "a draft currency/kind/price edit changed the approved offer");
+  await publish.click();
+  await waitVersion(5);
+  const updated = (await readOffer()).public_data;
+  assert.equal(updated.offer_revision, "2");
+  assert.equal(updated.source_aggregate_version, "4");
+  assert.equal(updated.product.currency, "EUR");
+  assert.equal(updated.product.exponent, 0);
+  assert.equal(updated.product.kind, "digital");
+  assert.equal(updated.product.variants[0].sale_amount_minor, "17");
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Withdraw offer", exact: true }).click();
+  await waitVersion(6);
+  const withdrawn = (await readOffer()).public_data;
+  assert.equal(withdrawn.offer_revision, "3");
+  assert.equal(withdrawn.product, undefined);
+  await publish.click();
+  await waitVersion(7);
+  assert.equal((await readOffer()).public_data.offer_revision, "4");
   await sku.fill("UNSAVED-CONFLICT");
   product.variants[0].sku = "EXTERNAL-EDIT";
   await writeFile(join(dir, "product.json"), JSON.stringify(product));
-  saveCLI(2);
+  saveCLI(7);
   await page.getByRole("button", { name: "Save product draft", exact: true }).click();
   await page.getByRole("alert").filter({ hasText: "This record changed." }).waitFor();
   assert.equal(await sku.inputValue(), "UNSAVED-CONFLICT");
   await page.getByText("Unsaved draft", { exact: true }).waitFor();
+  const afterConflictCount = requests.length;
   host("module", "disable", "--module", "commerce.catalog");
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Load product", exact: true }).click();
@@ -266,14 +324,14 @@ func main(){assets,err:=fs.Sub(files,"web");if err!=nil{panic(err)};bundle,err:=
   await page.getByRole("button", { name: "Refresh extension availability", exact: true }).click();
   await sku.waitFor();
   assert.equal(await sku.inputValue(), "UNSAVED-CONFLICT");
-  assert.equal(requests.length, 2, "availability refresh implicitly saved a draft");
+  assert.equal(requests.length, afterConflictCount, "availability refresh implicitly saved a draft");
   await context.clearCookies();
   await page.getByRole("button", { name: "Save product draft", exact: true }).click();
   await page.getByRole("button", { name: "Sign in", exact: true }).waitFor();
   await signIn();
   await sku.waitFor();
   assert.equal(await sku.inputValue(), "UNSAVED-CONFLICT");
-  assert.equal(requests.length, 2, "session recovery implicitly saved a draft");
+  assert.equal(requests.length, afterConflictCount, "session recovery implicitly saved a draft");
   const rtl = await browser.newContext({ locale: "ar", viewport: { width: 1280, height: 900 } });
   await rtl.addCookies(await context.cookies());
   const rtlPage = await rtl.newPage();
@@ -281,6 +339,15 @@ func main(){assets,err:=fs.Sub(files,"web");if err!=nil{panic(err)};bundle,err:=
   await rtlPage.getByRole("heading", { name: "فاحص الكتالوج", exact: true }).waitFor();
   assert.equal(await rtlPage.locator("html").getAttribute("dir"), "rtl");
   assert.equal(await rtlPage.getByRole("textbox", { name: "Read only exact value" }).inputValue(), "9007199254740993");
+  await rtlPage.getByRole("button", { name: "Open catalog", exact: true }).click();
+  await rtlPage.getByRole("heading", { name: "فاحص المنتجات", exact: true }).waitFor();
+  await rtlPage.getByLabel("معرّف UUID للمنتج", { exact: true }).fill(product.id);
+  await rtlPage.getByRole("button", { name: "تحميل المنتج", exact: true }).click();
+  await rtlPage.getByLabel("نوع المنتج", { exact: true }).waitFor();
+  assert.equal(await rtlPage.getByLabel("رمز العملة", { exact: true }).inputValue(), "UAH");
+  if (process.env.PRESSPROUT_TEST_ARTIFACT_DIR) {
+    await rtlPage.screenshot({ path: join(process.env.PRESSPROUT_TEST_ARTIFACT_DIR, "catalog-offer-ar.png"), fullPage: true });
+  }
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Open SDK probe", exact: true }).click();
   await page.getByRole("heading", { name: longTitle, exact: true }).waitFor();

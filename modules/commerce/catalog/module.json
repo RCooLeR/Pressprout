@@ -1,14 +1,62 @@
 {
   "id": "commerce.catalog",
-  "version": "0.1.0",
-  "extension_api": "^1.1.0",
+  "version": "0.2.0",
+  "extension_api": "^1.2.0",
   "kind": "trusted-go",
-  "dependencies": {"core.content": "^1.0.0"},
-  "capabilities": ["module.storage", "module.management"],
-  "migrations": ["001-create-products", "002-create-receipts"],
-  "aggregates": [{"id": "commerce.catalog.products", "version": 1, "table": "products", "receipts": "product_receipts"}],
+  "dependencies": {
+    "core.content": "^1.0.0"
+  },
+  "capabilities": [
+    "module.storage",
+    "module.management",
+    "module.public-aggregate"
+  ],
+  "migrations": [
+    "001-create-products",
+    "002-create-receipts"
+  ],
+  "aggregates": [
+    {
+      "id": "commerce.catalog.products",
+      "version": 1,
+      "table": "products",
+      "receipts": "product_receipts"
+    }
+  ],
   "management": [
-    {"id": "commerce.catalog.save-product", "version": 1, "aggregate": "commerce.catalog.products", "permission": "site.operate"},
-    {"id": "commerce.catalog.purge-product", "version": 1, "aggregate": "commerce.catalog.products", "permission": "site.operate"}
+    {
+      "id": "commerce.catalog.save-product",
+      "version": 1,
+      "aggregate": "commerce.catalog.products",
+      "permission": "site.operate"
+    },
+    {
+      "id": "commerce.catalog.purge-product",
+      "version": 1,
+      "aggregate": "commerce.catalog.products",
+      "permission": "site.operate"
+    },
+    {
+      "id": "commerce.catalog.publish-offer",
+      "version": 1,
+      "aggregate": "commerce.catalog.products",
+      "permission": "site.operate"
+    },
+    {
+      "id": "commerce.catalog.withdraw-offer",
+      "version": 1,
+      "aggregate": "commerce.catalog.products",
+      "permission": "site.operate"
+    }
+  ],
+  "blocks": [
+    {
+      "id": "commerce.product",
+      "version": 1,
+      "public_aggregate": {
+        "aggregate": "commerce.catalog.products",
+        "attribute": "product_id"
+      }
+    }
   ]
 }
