@@ -1,0 +1,71 @@
+{
+  "topic_id": "documentation.authoring",
+  "locale": "nb",
+  "title": "Skrive dokumentasjon for en utgivelse",
+  "facts_sha256": "8e9ba1ecc24da29a7451ae4ead7be956e1c7ed0ff1b2d2f4ad3afa94e665ac48",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "9a9d561a-137c-4a70-b509-78c1c79c61b1",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Ta utgangspunkt i kontrollerte fakta",
+          "level": 2
+        }
+      },
+      {
+        "id": "9a9d561a-137c-4a70-b509-78c1c79c61b2",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Pressprouts core-repository eier den skrevne utgivelsesdokumentasjonen. Et nettsted tar imot en bundle senere; skriving og pakking publiserer ikke artikler. I SOURCE_DIR ligger catalog.json, én facts-fil for hvert emne og én edition-JSON for hvert emne og språk. Katalogen oppgir de relative banene uttrykkelig. Innholdet i hver edition er et innebygd pressprout.blocks-dokument. Dermed kan norske overskrifter, eksempler og avsnitt få en naturlig rekkefølge i stedet for å følge formen fra et annet språk."
+        }
+      },
+      {
+        "id": "9a9d561a-137c-4a70-b509-78c1c79c61b3",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Før du skriver, kontroller strukturen i faktapakken med pressprout docs facts --file FACTS_FILE --topic TOPIC_ID. Skriv hver språkversjon selvstendig ut fra bekreftede fakta, og sammenlign deretter teksten med kilden på nytt. Kopier facts_sha256 som editionens pin etter kontrollen. Hvis fakta eller belegg endres, er den gamle pinnen ugyldig; sammenstillingen oppdaterer den ikke i det stille. Et felles topic_id knytter språkversjonene sammen, men krever ikke samme antall avsnitt eller samme overskriftsrekkefølge."
+        }
+      },
+      {
+        "id": "19e4c539-cbc3-5ed4-8815-cbd6f30582de",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Kommandoen kontrollerer bare strukturen i pakken; du må selv kontrollere dokumentasjonen mot kilden."
+        }
+      },
+      {
+        "id": "9a9d561a-137c-4a70-b509-78c1c79c61b4",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Valider og lag pakken",
+          "level": 2
+        }
+      },
+      {
+        "id": "9a9d561a-137c-4a70-b509-78c1c79c61b5",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Valider kildene med pressprout docs validate --source-dir SOURCE_DIR --source-commit SOFTWARE_COMMIT. SOFTWARE_COMMIT er nøyaktig 40 små heksadesimale tegn og oppgis når programmet bygges; kommandoene undersøker ikke Git. Lag kanonisk JSON med pressprout docs bundle --source-dir SOURCE_DIR --source-commit SOFTWARE_COMMIT --output BUNDLE_FILE. En eksisterende målfil overskrives ikke, filsystemet må støtte hard links, og kvitteringen identifiserer de nøyaktige utdata-bytene med SHA-256. En eksisterende bundle valideres med pressprout docs validate --file BUNDLE_FILE. --file og --source-dir kan ikke brukes samtidig; --source-commit gjelder bare en kildemappe. Du trenger verken databasepålogging eller nettverkstilgang."
+        }
+      },
+      {
+        "id": "9a9d561a-137c-4a70-b509-78c1c79c61b6",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "draft-modus tillater manglende editions. Med --release-ready må hvert emne ha en approved edition på alle de 30 medfølgende offentlige grensesnittspråkene. Kontrollen leser oppgitte statuser og beviser ikke teknisk riktighet, menneskelig gjennomgang eller naturlig språk. Hold draft, technically-checked, language-reviewed og approved som ulike trinn, og vurder teknisk presisjon og språk hver for seg. En rettelse øker docs_revision, mens software_release forblir next eller en stabil vMAJOR.MINOR.PATCH-identifikator. Ikke flytt programvaretaggen for å rette dokumentasjon. Bundle-filen har ingen egen hash. Kommandoene importerer ikke artikler, oppretter ikke menyer og aktiverer ikke publisering; taggsjekk og spor etter gjennomgang hører til egne utgivelseskontroller."
+        }
+      }
+    ]
+  }
+}

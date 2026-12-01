@@ -1,0 +1,71 @@
+{
+  "topic_id": "documentation.authoring",
+  "locale": "da",
+  "title": "Skrivning af versionsdokumentation",
+  "facts_sha256": "8e9ba1ecc24da29a7451ae4ead7be956e1c7ed0ff1b2d2f4ad3afa94e665ac48",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "2a9d561a-137c-4a70-b509-78c1c79c61b1",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Brug de verificerede fakta som grundlag",
+          "level": 2
+        }
+      },
+      {
+        "id": "2a9d561a-137c-4a70-b509-78c1c79c61b2",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Pressprouts core-repository ejer den skrevne versionsdokumentation. Et website modtager en bundle senere; hverken skrivning eller pakning udgiver artikler. SOURCE_DIR rummer catalog.json, én facts-fil pr. emne og én edition-JSON for hver kombination af emne og sprog. Kataloget angiver de relative stier tydeligt. Indholdet af hver edition er et indbygget pressprout.blocks-dokument, så dansk kan bruge en naturlig rækkefølge af overskrifter, eksempler og afsnit."
+        }
+      },
+      {
+        "id": "2a9d561a-137c-4a70-b509-78c1c79c61b3",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Kontrollér faktapakkens struktur med pressprout docs facts --file FACTS_FILE --topic TOPIC_ID, før du skriver. Udarbejd hvert sprog selvstændigt ud fra bekræftede oplysninger, og sammenhold bagefter hele teksten med kilden. Kopiér først derefter facts_sha256 ind som editionens pin. Ændrede fakta eller belæg gør den gamle pin ugyldig; samlingen opdaterer den ikke lydløst. Det fælles topic_id forbinder sprogudgaverne uden at bestemme samme afsnitsantal eller overskriftsrækkefølge."
+        }
+      },
+      {
+        "id": "03ac649d-d2f7-557c-abf5-a83190fa1088",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Kommandoen kontrollerer kun pakkens format; gennemgå selv dokumentationen og dens sammenhæng med kilden."
+        }
+      },
+      {
+        "id": "2a9d561a-137c-4a70-b509-78c1c79c61b4",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Kontrollér kilder og pak resultatet",
+          "level": 2
+        }
+      },
+      {
+        "id": "2a9d561a-137c-4a70-b509-78c1c79c61b5",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Kontrollér kildemappen med pressprout docs validate --source-dir SOURCE_DIR --source-commit SOFTWARE_COMMIT. SOFTWARE_COMMIT er præcis 40 små hexadecimale tegn og angives under build; kommandoerne forespørger ikke Git. Opret kanonisk JSON med pressprout docs bundle --source-dir SOURCE_DIR --source-commit SOFTWARE_COMMIT --output BUNDLE_FILE. En eksisterende fil overskrives ikke, filsystemet skal understøtte hard links, og kvitteringen identificerer de nøjagtige outputbytes med SHA-256. Kontrollér en eksisterende bundle med pressprout docs validate --file BUNDLE_FILE. --file og --source-dir kan ikke bruges samtidigt; --source-commit gælder kun en kildemappe. Databaseoplysninger og netværksadgang er unødvendige."
+        }
+      },
+      {
+        "id": "2a9d561a-137c-4a70-b509-78c1c79c61b6",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Draft-tilstand tillader manglende editions. Med --release-ready skal hvert emne have en approved edition på alle 30 leverede offentlige grænsefladesprog. Kontrolløren læser de erklærede statusser og beviser hverken teknisk korrekthed, menneskelig gennemgang eller idiomatisk kvalitet. Hold draft, technically-checked, language-reviewed og approved som særskilte trin; vurder teknik og sprog hver for sig. En rettelse øger docs_revision, mens software_release forbliver next eller en stabil vMAJOR.MINOR.PATCH-identifikator. Flyt ikke softwaretagget for en dokumentationsrettelse. Bundle-filen har ikke sin egen hash. Kommandoerne importerer ikke artikler, opretter ikke menuer og aktiverer ikke udgivelse; tagkontrol og dokumentation af review er separate releasekontroller."
+        }
+      }
+    ]
+  }
+}

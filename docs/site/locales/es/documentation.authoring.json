@@ -1,0 +1,71 @@
+{
+  "topic_id": "documentation.authoring",
+  "locale": "es",
+  "title": "Preparar la documentación de una versión",
+  "facts_sha256": "8e9ba1ecc24da29a7451ae4ead7be956e1c7ed0ff1b2d2f4ad3afa94e665ac48",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "be9d561a-137c-4a70-b509-78c1c79c61b1",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "La fuente vive en el núcleo",
+          "level": 2
+        }
+      },
+      {
+        "id": "be9d561a-137c-4a70-b509-78c1c79c61b2",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "El repositorio core de Pressprout es dueño de la documentación de versión redactada. El sitio web recibe un bundle después: redactar y empaquetar no publica artículos. En SOURCE_DIR se guardan catalog.json, un archivo de hechos por tema y un JSON de edición por tema e idioma. El catálogo declara las rutas relativas exactas. Cada edición usa un documento nativo pressprout.blocks; por eso puede organizar títulos, ejemplos y párrafos según las necesidades del español, sin copiar la forma de otra edición."
+        }
+      },
+      {
+        "id": "be9d561a-137c-4a70-b509-78c1c79c61b3",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Empieza comprobando el paquete factual con pressprout docs facts --file FACTS_FILE --topic TOPIC_ID. Contrasta también sus pruebas y redacta desde los hechos verificados. Copia facts_sha256 como pin de la edición solo después de revisar esa correspondencia. Si cambia un hecho o una prueba, el pin anterior deja de servir y el ensamblado no lo renueva por su cuenta. Conserva la identidad común del tema; no impongas idéntico número de párrafos ni orden de encabezados a los idiomas."
+        }
+      },
+      {
+        "id": "9185fa1c-3869-5e5c-a814-99d0ad59c1c3",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "El comando solo comprueba la estructura del paquete; verifica por tu cuenta las pruebas y su relación con la fuente."
+        }
+      },
+      {
+        "id": "be9d561a-137c-4a70-b509-78c1c79c61b4",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Del control local a la revisión",
+          "level": 2
+        }
+      },
+      {
+        "id": "be9d561a-137c-4a70-b509-78c1c79c61b5",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Para revisar las fuentes, ejecuta pressprout docs validate --source-dir SOURCE_DIR --source-commit SOFTWARE_COMMIT. El commit es una cadena exacta de 40 caracteres hexadecimales en minúsculas, declarada al compilar; estas órdenes no consultan Git. Empaqueta con pressprout docs bundle --source-dir SOURCE_DIR --source-commit SOFTWARE_COMMIT --output BUNDLE_FILE. El resultado JSON es canónico, no se sobrescribe un destino existente y el sistema de archivos debe admitir enlaces duros. El recibo identifica los bytes con SHA-256. Para revisar un bundle existente usa pressprout docs validate --file BUNDLE_FILE. --file y --source-dir son excluyentes; --source-commit corresponde al directorio de fuentes. No hacen falta credenciales de base de datos ni red."
+        }
+      },
+      {
+        "id": "be9d561a-137c-4a70-b509-78c1c79c61b6",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "El modo draft tolera ediciones ausentes. --release-ready exige que cada tema esté aprobado en los 30 idiomas públicos suministrados. El estado declarado no demuestra veracidad técnica, revisión humana ni calidad idiomática. Mantén draft, technically-checked, language-reviewed y approved como etapas distintas; comprueba por separado fidelidad técnica y naturalidad. Las correcciones avanzan docs_revision, mientras software_release sigue siendo next o un identificador estable vMAJOR.MINOR.PATCH: no muevas la etiqueta de software para corregir documentación. El bundle no contiene su propio hash. Estas órdenes no importan artículos, no crean menús ni activan publicaciones; la procedencia de revisión y la comprobación del tag se documentan aparte."
+        }
+      }
+    ]
+  }
+}

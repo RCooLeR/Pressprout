@@ -1,0 +1,71 @@
+{
+  "topic_id": "documentation.authoring",
+  "locale": "he",
+  "title": "כתיבת תיעוד לגרסה",
+  "facts_sha256": "8e9ba1ecc24da29a7451ae4ead7be956e1c7ed0ff1b2d2f4ad3afa94e665ac48",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "4a9d561a-137c-4a70-b509-78c1c79c61b1",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "כתיבה על בסיס עובדות מאומתות",
+          "level": 2
+        }
+      },
+      {
+        "id": "4a9d561a-137c-4a70-b509-78c1c79c61b2",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "מאגר ה-core של Pressprout הוא הבעלים של מסמכי הגרסה שנכתבו בידי הצוות. אתר אינטרנט יקבל bundle בשלב מאוחר יותר; הכתיבה והאריזה אינן מפרסמות מאמרים. בתוך SOURCE_DIR שמרו את catalog.json, קובץ facts לכל נושא וקובץ edition בפורמט JSON לכל צירוף של נושא ושפה. הקטלוג מציין במפורש נתיבים יחסיים. גוף כל edition הוא מסמך native מסוג pressprout.blocks, ולכן אפשר לעצב את הכותרות, הדוגמאות והפסקאות לפי הדרך שבה קוראים עברית."
+        }
+      },
+      {
+        "id": "4a9d561a-137c-4a70-b509-78c1c79c61b3",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "לפני הכתיבה בדקו את מבנה חבילת העובדות בעזרת pressprout docs facts --file FACTS_FILE --topic TOPIC_ID. כתבו כל שפה באופן עצמאי על סמך עובדות שאומתו, ולאחר מכן השוו שוב את כל הנוסח למקור. רק אחרי הבדיקה העתיקו את facts_sha256 לשדה ה-pin של ה-edition. שינוי בעובדות או בראיות מבטל pins קודמים; תהליך ההרכבה לא מעדכן אותם בשקט. אותו topic_id מקשר בין מהדורות לשוניות, אך אינו מחייב מספר פסקאות זהה או אותו סדר כותרות."
+        }
+      },
+      {
+        "id": "32efe8d8-a50a-59ca-99fa-0eed77daecd0",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "הפקודה בודקת רק את מבנה החבילה; בדקו בעצמכם את הראיות ואת הקשר שלהן למקור."
+        }
+      },
+      {
+        "id": "4a9d561a-137c-4a70-b509-78c1c79c61b4",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "אימות ויצירת bundle",
+          "level": 2
+        }
+      },
+      {
+        "id": "4a9d561a-137c-4a70-b509-78c1c79c61b5",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "אמתו את המקורות באמצעות pressprout docs validate --source-dir SOURCE_DIR --source-commit SOFTWARE_COMMIT. SOFTWARE_COMMIT חייב להיות בדיוק 40 תווים הקסדצימליים באותיות קטנות, והוא נמסר בזמן build; הפקודות אינן פונות אל Git. ליצירת JSON קנוני הריצו pressprout docs bundle --source-dir SOURCE_DIR --source-commit SOFTWARE_COMMIT --output BUNDLE_FILE. קובץ יעד קיים לא יידרס, מערכת הקבצים של הפלט חייבת לתמוך ב-hard links, והקבלה מזהה את בתי הפלט המדויקים באמצעות SHA-256. בדקו bundle קיים בעזרת pressprout docs validate --file BUNDLE_FILE. --file ו --source-dir אינם משמשים יחד; --source-commit חל רק על תיקיית מקורות. אין צורך בפרטי גישה למסד נתונים או בחיבור רשת."
+        }
+      },
+      {
+        "id": "4a9d561a-137c-4a70-b509-78c1c79c61b6",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "מצב draft מאפשר editions חסרים. --release-ready דורש edition במצב approved לכל נושא בכל 30 שפות ממשק ציבוריות שנשלחות. הבודק קורא את הסטטוסים שהוצהרו, אך אינו מוכיח נכונות טכנית, ביקורת אנושית או עברית טבעית. נהל את draft, technically-checked, language-reviewed ו-approved כשלבים נפרדים; בדוק בנפרד דיוק טכני ואיכות לשונית. תיקון מגדיל את docs_revision, בעוד software_release נשאר next או מזהה יציב מהצורה vMAJOR.MINOR.PATCH. אין להזיז את תג התוכנה בגלל תיקון בתיעוד. ל-bundle אין hash עצמי. הפקודות אינן מייבאות מאמרים, יוצרות תפריטים או מפעילות פרסום; התאמת תג ותיעוד הביקורת נעשים בבדיקות שחרור נפרדות."
+        }
+      }
+    ]
+  }
+}

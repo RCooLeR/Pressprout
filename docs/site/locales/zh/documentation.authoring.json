@@ -1,0 +1,71 @@
+{
+  "topic_id": "documentation.authoring",
+  "locale": "zh",
+  "title": "编写版本文档",
+  "facts_sha256": "8e9ba1ecc24da29a7451ae4ead7be956e1c7ed0ff1b2d2f4ad3afa94e665ac48",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "5f9d561a-137c-4a70-b509-78c1c79c61b1",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "从已核实的事实着手",
+          "level": 2
+        }
+      },
+      {
+        "id": "5f9d561a-137c-4a70-b509-78c1c79c61b2",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Pressprout 核心仓库负责撰写版本文档。网站之后才会接收文档包；撰写和打包都不会发布文章。在 SOURCE_DIR 中放置 catalog.json、每个主题一份事实文件，以及每个主题和语言组合一份语言版本 JSON。目录会明确列出相对路径。各语言版本的正文采用原生 pressprout.blocks 文档格式，因此中文标题、示例和段落安排可以按中文读者的阅读习惯组织，不必套用其他语言的篇章结构。"
+        }
+      },
+      {
+        "id": "5f9d561a-137c-4a70-b509-78c1c79c61b3",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "动笔前运行 pressprout docs facts --file FACTS_FILE --topic TOPIC_ID，检查事实包的结构。先依据已确认的事实独立撰写各语言版本，再逐项核对正文。确认无误后，将命令返回的 facts_sha256 复制到语言版本的对应字段中作为校验值。事实或证据一旦变化，旧校验值就失效；组装流程不会静默更新它。相同的 topic_id 用来关联不同语言的内容，并不要求段落数量或标题顺序一致。"
+        }
+      },
+      {
+        "id": "494f8066-98bd-564e-8d9c-27afacaeb28a",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "该命令只检查事实包的结构；证据及其与来源的对应关系须由您自行核实。"
+        }
+      },
+      {
+        "id": "5f9d561a-137c-4a70-b509-78c1c79c61b4",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "检查来源并生成文件",
+          "level": 2
+        }
+      },
+      {
+        "id": "5f9d561a-137c-4a70-b509-78c1c79c61b5",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "用 pressprout docs validate --source-dir SOURCE_DIR --source-commit SOFTWARE_COMMIT 检查来源。SOFTWARE_COMMIT 必须是构建时提供的、恰好 40 位小写十六进制提交值；这些命令不会查询 Git。运行 pressprout docs bundle --source-dir SOURCE_DIR --source-commit SOFTWARE_COMMIT --output BUNDLE_FILE 生成规范 JSON。已有输出不会被覆盖，输出文件系统必须支持硬链接，回执中的 SHA-256 标识实际输出字节。检查已有文档包时使用 pressprout docs validate --file BUNDLE_FILE。--file 与 --source-dir 互斥；--source-commit 仅用于来源目录。无需数据库凭据或网络连接。"
+        }
+      },
+      {
+        "id": "5f9d561a-137c-4a70-b509-78c1c79c61b6",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "draft 模式允许暂缺语言版本。添加 --release-ready 后，每个主题都必须在随产品提供的 30 种公开界面语言中各有一份状态为 approved 的语言版本。检查器读取的是申报状态，不能证明技术内容正确、有人完成审核或语言足够地道。draft、technically-checked、language-reviewed 和 approved 是不同阶段；技术准确性与语言质量应分别审阅。更正文档时递增 docs_revision；software_release 仍为 next 或稳定的 vMAJOR.MINOR.PATCH 标识。不要为了改文档而移动软件版本标签。文档包不包含自身的哈希值。这些命令不导入文章、不创建菜单，也不启用发布；版本标签核对和审核记录须另行完成。"
+        }
+      }
+    ]
+  }
+}

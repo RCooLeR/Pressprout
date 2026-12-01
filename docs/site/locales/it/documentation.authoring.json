@@ -1,0 +1,71 @@
+{
+  "topic_id": "documentation.authoring",
+  "locale": "it",
+  "title": "Redigere la documentazione di rilascio",
+  "facts_sha256": "8e9ba1ecc24da29a7451ae4ead7be956e1c7ed0ff1b2d2f4ad3afa94e665ac48",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "0f9d561a-137c-4a70-b509-78c1c79c61b1",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Redazione nel repository core",
+          "level": 2
+        }
+      },
+      {
+        "id": "0f9d561a-137c-4a70-b509-78c1c79c61b2",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Il repository core di Pressprout è responsabile dei testi della documentazione di rilascio. Un sito web consumerà il bundle in seguito: scrivere e creare il bundle non pubblica articoli. In SOURCE_DIR tieni catalog.json, un file dei fatti per ogni argomento e un JSON di edizione per ogni coppia argomento-lingua. Il catalogo dichiara i percorsi relativi. Il corpo di ogni edizione è un documento nativo pressprout.blocks; titoli, esempi e sequenza dei paragrafi possono essere progettati per chi legge in italiano."
+        }
+      },
+      {
+        "id": "0f9d561a-137c-4a70-b509-78c1c79c61b3",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Per prima cosa esegui pressprout docs facts --file FACTS_FILE --topic TOPIC_ID per controllare la struttura del pacchetto. Scrivi in modo indipendente in ciascuna lingua, usando soltanto i fatti verificati; poi confronta di nuovo il testo con la fonte. Inserisci facts_sha256 nell’edizione come pin solo dopo questo controllo. Se cambiano fatti o prove, il vecchio pin non è più valido e l’assemblaggio non lo aggiorna in automatico. L’identità dell’argomento collega le edizioni, ma non richiede paragrafi o intestazioni nello stesso ordine."
+        }
+      },
+      {
+        "id": "c4ec9588-b7e4-5e24-ad52-07ba420375de",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Il comando controlla solo la struttura del pacchetto; verifica tu le prove e il loro rapporto con la fonte."
+        }
+      },
+      {
+        "id": "0f9d561a-137c-4a70-b509-78c1c79c61b4",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Verifica e confezionamento",
+          "level": 2
+        }
+      },
+      {
+        "id": "0f9d561a-137c-4a70-b509-78c1c79c61b5",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Controlla le fonti con pressprout docs validate --source-dir SOURCE_DIR --source-commit SOFTWARE_COMMIT. SOFTWARE_COMMIT deve essere il valore esatto di 40 caratteri esadecimali minuscoli, fornito in fase di build; il comando non interroga Git. Per creare JSON canonico, usa pressprout docs bundle --source-dir SOURCE_DIR --source-commit SOFTWARE_COMMIT --output BUNDLE_FILE. Non sovrascrive un file esistente, richiede che il filesystem di destinazione supporti hard link e restituisce lo SHA-256 dei byte esatti. Un bundle già creato si verifica con pressprout docs validate --file BUNDLE_FILE. --file e --source-dir non si possono usare insieme; --source-commit vale soltanto per una directory di fonti. Non occorrono credenziali del database né accesso alla rete."
+        }
+      },
+      {
+        "id": "0f9d561a-137c-4a70-b509-78c1c79c61b6",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "La modalità draft ammette edizioni mancanti. Con --release-ready ogni argomento deve avere un’edizione approved in tutte le 30 lingue pubbliche dell’interfaccia incluse nella distribuzione. Il controllo legge gli stati dichiarati: non certifica la correttezza tecnica, una revisione umana o la qualità idiomatica. Mantieni distinti draft, technically-checked, language-reviewed e approved; verifica separatamente accuratezza tecnica e naturalezza linguistica. Una correzione incrementa docs_revision mentre software_release resta next o un identificatore stabile vMAJOR.MINOR.PATCH. Non spostare il tag software per correggere i documenti. Il bundle non contiene un proprio hash. Questi comandi non importano articoli, non creano menu e non avviano la pubblicazione; verifica del tag e provenienza delle revisioni sono controlli separati."
+        }
+      }
+    ]
+  }
+}

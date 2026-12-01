@@ -1,0 +1,71 @@
+{
+  "topic_id": "documentation.authoring",
+  "locale": "ro",
+  "title": "Redactarea documentației pentru versiune",
+  "facts_sha256": "8e9ba1ecc24da29a7451ae4ead7be956e1c7ed0ff1b2d2f4ad3afa94e665ac48",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "0a9d561a-137c-4a70-b509-78c1c79c61b1",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Porniți de la fapte verificate",
+          "level": 2
+        }
+      },
+      {
+        "id": "0a9d561a-137c-4a70-b509-78c1c79c61b2",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Depozitul core Pressprout deține documentația de versiune redactată de echipă. Un site web consumă ulterior un bundle; redactarea și împachetarea nu publică articole. În SOURCE_DIR păstrați catalog.json, câte un fișier facts pentru fiecare subiect și câte un JSON de ediție pentru fiecare pereche subiect-limbă. Catalogul declară explicit căile relative. Corpul fiecărei ediții este un document nativ pressprout.blocks, așa că titlurile, exemplele și ordinea paragrafelor pot urma felul firesc de a citi în română."
+        }
+      },
+      {
+        "id": "0a9d561a-137c-4a70-b509-78c1c79c61b3",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Înainte de redactare, verificați structura pachetului de fapte cu pressprout docs facts --file FACTS_FILE --topic TOPIC_ID. Scrieți independent fiecare versiune lingvistică pe baza faptelor confirmate, apoi verificați din nou afirmațiile față de sursă. După această comparație, copiați facts_sha256 în ediție drept pin. Dacă se schimbă faptele sau dovezile, pinul vechi devine invalid; asamblarea nu îl actualizează în mod tacit. topic_id comun leagă edițiile, fără să impună același număr de paragrafe ori aceeași ordine a titlurilor."
+        }
+      },
+      {
+        "id": "7322711a-d266-5b0b-a12d-bb8e1facbdf1",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Comanda verifică doar structura pachetului; verificați separat dovezile și legătura lor cu sursa."
+        }
+      },
+      {
+        "id": "0a9d561a-137c-4a70-b509-78c1c79c61b4",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Validare și generarea pachetului",
+          "level": 2
+        }
+      },
+      {
+        "id": "0a9d561a-137c-4a70-b509-78c1c79c61b5",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Validați sursele cu pressprout docs validate --source-dir SOURCE_DIR --source-commit SOFTWARE_COMMIT. SOFTWARE_COMMIT este exact valoarea de 40 de caractere hexazecimale mici, transmisă la build; aceste comenzi nu interoghează Git. Creați JSON canonic cu pressprout docs bundle --source-dir SOURCE_DIR --source-commit SOFTWARE_COMMIT --output BUNDLE_FILE. Un fișier existent nu este suprascris, sistemul de fișiere de ieșire trebuie să accepte hard links, iar chitanța identifică octeții exacți prin SHA-256. Verificați un bundle existent cu pressprout docs validate --file BUNDLE_FILE. --file și --source-dir se exclud reciproc; --source-commit se aplică numai unui director sursă. Nu sunt necesare date de acces la baza de date sau rețea."
+        }
+      },
+      {
+        "id": "0a9d561a-137c-4a70-b509-78c1c79c61b6",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Modul draft permite ediții lipsă. --release-ready cere o ediție approved pentru fiecare subiect în toate cele 30 de limbi publice ale interfeței livrate. Validatorul citește stările declarate, dar nu dovedește corectitudinea tehnică, revizuirea umană sau naturalețea limbii. Păstrați draft, technically-checked, language-reviewed și approved ca etape distincte și verificați separat fidelitatea tehnică și calitatea limbii. O corecție mărește docs_revision, în timp ce software_release rămâne next sau un identificator stabil vMAJOR.MINOR.PATCH. Nu mutați tagul software pentru a corecta documentația. Bundle-ul nu are hash propriu. Comenzile nu importă articole, nu creează meniuri și nu activează publicarea; verificarea tagului și evidența reviziilor se fac separat."
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "topic_id": "documentation.authoring",
+  "locale": "vi",
+  "title": "Soạn tài liệu phát hành",
+  "facts_sha256": "8e9ba1ecc24da29a7451ae4ead7be956e1c7ed0ff1b2d2f4ad3afa94e665ac48",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "9f9d561a-137c-4a70-b509-78c1c79c61b1",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Bắt đầu từ dữ kiện đã xác minh",
+          "level": 2
+        }
+      },
+      {
+        "id": "9f9d561a-137c-4a70-b509-78c1c79c61b2",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Kho core của Pressprout sở hữu phần tài liệu phát hành do nhóm biên soạn. Trang web nhận bundle ở bước sau; viết và đóng gói không đồng nghĩa với việc đăng bài. Trong SOURCE_DIR, đặt catalog.json, một tệp facts cho mỗi chủ đề và một JSON edition cho từng cặp chủ đề-ngôn ngữ. Catalog khai báo rõ các đường dẫn tương đối. Nội dung mỗi edition là tài liệu pressprout.blocks bản địa, nên cách đặt tiêu đề, chọn ví dụ và chia đoạn có thể phù hợp với lối đọc tiếng Việt."
+        }
+      },
+      {
+        "id": "9f9d561a-137c-4a70-b509-78c1c79c61b3",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Trước khi soạn, chạy pressprout docs facts --file FACTS_FILE --topic TOPIC_ID để kiểm tra cấu trúc gói dữ kiện. Viết riêng từng ngôn ngữ dựa trên điều đã xác nhận, rồi rà lại mọi nhận định với nguồn. Chỉ sau bước đối chiếu mới chép facts_sha256 làm pin cho edition. Nếu dữ kiện hoặc bằng chứng thay đổi, pin cũ không còn hợp lệ; bước lắp ráp không tự âm thầm đổi pin. topic_id chung liên kết nội dung cùng chủ đề, không buộc các ngôn ngữ có số đoạn hay thứ tự tiêu đề giống nhau."
+        }
+      },
+      {
+        "id": "1657fbb8-e826-5084-b785-e39cbea1cfb5",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Lệnh chỉ kiểm tra cấu trúc của gói; hãy tự đối chiếu bằng chứng với nguồn."
+        }
+      },
+      {
+        "id": "9f9d561a-137c-4a70-b509-78c1c79c61b4",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Kiểm tra rồi tạo gói",
+          "level": 2
+        }
+      },
+      {
+        "id": "9f9d561a-137c-4a70-b509-78c1c79c61b5",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Kiểm tra nguồn bằng pressprout docs validate --source-dir SOURCE_DIR --source-commit SOFTWARE_COMMIT. SOFTWARE_COMMIT là giá trị đúng 40 ký tự hex viết thường, được truyền lúc build; các lệnh không truy vấn Git. Tạo JSON chuẩn hóa bằng pressprout docs bundle --source-dir SOURCE_DIR --source-commit SOFTWARE_COMMIT --output BUNDLE_FILE. Tệp đích đã có sẽ không bị ghi đè; hệ thống tệp đầu ra phải hỗ trợ hard link và biên nhận ghi SHA-256 của đúng các byte được tạo. Kiểm tra bundle có sẵn bằng pressprout docs validate --file BUNDLE_FILE. --file và --source-dir loại trừ nhau, còn --source-commit chỉ áp dụng cho thư mục nguồn. Không cần thông tin đăng nhập cơ sở dữ liệu hay kết nối mạng."
+        }
+      },
+      {
+        "id": "9f9d561a-137c-4a70-b509-78c1c79c61b6",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Chế độ draft cho phép còn thiếu edition. Khi thêm --release-ready, mỗi chủ đề phải có edition approved ở đủ 30 ngôn ngữ giao diện công khai được phát hành. Trình kiểm tra chỉ đọc trạng thái đã khai báo; nó không chứng minh nội dung đúng về kỹ thuật, đã được người thật duyệt hay có ngôn ngữ tự nhiên. Theo dõi riêng draft, technically-checked, language-reviewed và approved; đánh giá độ chính xác kỹ thuật và chất lượng diễn đạt ở hai lượt riêng. Sửa tài liệu thì tăng docs_revision; software_release vẫn là next hoặc mã ổn định vMAJOR.MINOR.PATCH. Không chuyển tag phần mềm chỉ để sửa tài liệu. Bundle không chứa hash của chính nó. Các lệnh không nhập bài viết, tạo menu hay bật xuất bản; đối chiếu tag và lưu bằng chứng duyệt thuộc quy trình phát hành riêng."
+        }
+      }
+    ]
+  }
+}

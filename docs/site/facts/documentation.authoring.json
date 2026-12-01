@@ -1,0 +1,131 @@
+{
+  "format": "pressprout.documentation-facts",
+  "version": 1,
+  "topic_id": "documentation.authoring",
+  "facts": [
+    {
+      "id": "core-ownership",
+      "statement": "The Pressprout core repository owns authored release documentation. A website consumes a bundle; authoring and bundling do not publish website content.",
+      "evidence": [
+        {
+          "path": "docs/release-documentation.md",
+          "locator": "Release documentation bundles"
+        }
+      ]
+    },
+    {
+      "id": "source-files",
+      "statement": "A source directory contains catalog.json, one facts file per topic and one edition JSON file per topic and locale. The catalog explicitly names relative JSON paths. Edition bodies are native pressprout.blocks documents and may differ in structure across languages.",
+      "evidence": [
+        {
+          "path": "internal/docbundle/source.go",
+          "locator": "LoadSource"
+        },
+        {
+          "path": "internal/docbundle/bundle.go",
+          "locator": "Edition"
+        }
+      ]
+    },
+    {
+      "id": "facts-pin",
+      "statement": "Run pressprout docs facts --file FACTS_FILE --topic TOPIC_ID to validate the packet and obtain facts_sha256. Copy the pin into an edition after checking its prose against those facts. Changed facts or evidence invalidate old edition pins; assembly never silently repins them.",
+      "evidence": [
+        {
+          "path": "internal/app/documentation.go",
+          "locator": "documentationFactsCommand"
+        },
+        {
+          "path": "internal/docbundle/source.go",
+          "locator": "FactsFingerprint; LoadSource"
+        }
+      ]
+    },
+    {
+      "id": "assemble",
+      "statement": "Run pressprout docs validate --source-dir SOURCE_DIR --source-commit SOFTWARE_COMMIT to check sources. SOFTWARE_COMMIT must be an exact lowercase 40-hex software commit. It is supplied at build time, not stored in the catalog or facts packets. These commands record the declaration without querying Git.",
+      "evidence": [
+        {
+          "path": "internal/app/documentation.go",
+          "locator": "loadDocumentationInput"
+        },
+        {
+          "path": "internal/docbundle/source.go",
+          "locator": "LoadSource"
+        }
+      ]
+    },
+    {
+      "id": "bundle",
+      "statement": "Run pressprout docs bundle --source-dir SOURCE_DIR --source-commit SOFTWARE_COMMIT --output BUNDLE_FILE to produce canonical JSON. Existing output is never overwritten. The receipt identifies the exact output bytes with SHA-256. The output filesystem must support hard links.",
+      "evidence": [
+        {
+          "path": "internal/app/documentation.go",
+          "locator": "documentationCommand; saveDocumentationBundle"
+        }
+      ]
+    },
+    {
+      "id": "input-choice",
+      "statement": "Existing bundle files are checked with pressprout docs validate --file BUNDLE_FILE. --file and --source-dir are mutually exclusive; --source-commit applies only to a source directory. Validation and packaging do not require database credentials or network access.",
+      "evidence": [
+        {
+          "path": "internal/app/documentation.go",
+          "locator": "loadDocumentationInput; documentationCommand"
+        }
+      ]
+    },
+    {
+      "id": "release-gate",
+      "statement": "Add --release-ready to validate or bundle to require every topic in all 30 shipped public interface languages, each with status approved. Draft mode permits missing editions. Statuses and evidence are declarations: the CLI does not prove technical correctness, human review or native language quality.",
+      "evidence": [
+        {
+          "path": "internal/docbundle/bundle.go",
+          "locator": "Validate"
+        },
+        {
+          "path": "internal/app/documentation.go",
+          "locator": "documentationReceipt"
+        }
+      ]
+    },
+    {
+      "id": "review-workflow",
+      "statement": "Edition statuses are draft, technically-checked, language-reviewed and approved. Independently author each locale from verified facts and review technical fidelity and idiomatic language separately. Shared topic identity does not require matching paragraph counts or heading order.",
+      "evidence": [
+        {
+          "path": "internal/docbundle/bundle.go",
+          "locator": "Status; Edition"
+        },
+        {
+          "path": "docs/release-documentation.md",
+          "locator": "Version 1 format"
+        }
+      ]
+    },
+    {
+      "id": "corrections",
+      "statement": "software_release is next or a stable vMAJOR.MINOR.PATCH identifier. docs_revision is a separate positive integer for corrections. A documentation correction must not move the software release tag. The bundle has no self-hash.",
+      "evidence": [
+        {
+          "path": "internal/docbundle/bundle.go",
+          "locator": "Bundle; Validate; Fingerprint"
+        }
+      ]
+    },
+    {
+      "id": "boundaries",
+      "statement": "Sources are bounded regular JSON files with strict member validation. Links escaping the source directory, symbolic links, aliases and stale facts pins fail. The commands do not import articles, create menus or activate publication. Full source/tag and language-review provenance requires separate release checks.",
+      "evidence": [
+        {
+          "path": "internal/docbundle/source.go",
+          "locator": "sourceLoader; LoadSource"
+        },
+        {
+          "path": "docs/release-documentation.md",
+          "locator": "Artifact identity and release ownership"
+        }
+      ]
+    }
+  ]
+}

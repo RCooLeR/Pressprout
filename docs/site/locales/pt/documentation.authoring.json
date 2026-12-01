@@ -1,0 +1,71 @@
+{
+  "topic_id": "documentation.authoring",
+  "locale": "pt",
+  "title": "Preparar a documentação de lançamento",
+  "facts_sha256": "8e9ba1ecc24da29a7451ae4ead7be956e1c7ed0ff1b2d2f4ad3afa94e665ac48",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "fe9d561a-137c-4a70-b509-78c1c79c61b1",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "A fonte é o repositório core",
+          "level": 2
+        }
+      },
+      {
+        "id": "fe9d561a-137c-4a70-b509-78c1c79c61b2",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "O repositório core do Pressprout é responsável pelos textos da documentação de lançamento. Um site recebe um bundle depois; escrever e empacotar não publica artigos. Em SOURCE_DIR, mantenha catalog.json, um arquivo de fatos por tópico e um JSON de edição por tópico e idioma. O catálogo registra os caminhos relativos explicitamente. O corpo de cada edição é um documento nativo pressprout.blocks. Assim, a edição em português pode escolher seus próprios títulos, exemplos e sequência de parágrafos, sem imitar a organização de outra língua."
+        }
+      },
+      {
+        "id": "fe9d561a-137c-4a70-b509-78c1c79c61b3",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Antes de começar, execute pressprout docs facts --file FACTS_FILE --topic TOPIC_ID para verificar a estrutura do pacote. Redija a partir dos fatos confirmados e confira cada afirmação no final. Só então copie o facts_sha256 retornado como pin da edição. Uma alteração nos fatos ou nas evidências invalida pins antigos; a montagem não os atualiza silenciosamente. A identidade do tópico liga as versões linguísticas, mas não exige o mesmo número de parágrafos nem a mesma ordem de títulos."
+        }
+      },
+      {
+        "id": "841734ca-cc39-5852-8f1b-68158467d78b",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "O comando verifica apenas a estrutura do pacote; confira você mesmo as evidências e sua relação com a fonte."
+        }
+      },
+      {
+        "id": "fe9d561a-137c-4a70-b509-78c1c79c61b4",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Verificar e gerar o bundle",
+          "level": 2
+        }
+      },
+      {
+        "id": "fe9d561a-137c-4a70-b509-78c1c79c61b5",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Valide as fontes com pressprout docs validate --source-dir SOURCE_DIR --source-commit SOFTWARE_COMMIT. Esse commit precisa ter exatamente 40 caracteres hexadecimais minúsculos e é declarado no build; os comandos não consultam o Git. Para gerar JSON canônico, use pressprout docs bundle --source-dir SOURCE_DIR --source-commit SOFTWARE_COMMIT --output BUNDLE_FILE. Um destino existente não será sobrescrito, o sistema de arquivos precisa aceitar hard links e o recibo identifica por SHA-256 os bytes produzidos. Um bundle existente é validado com pressprout docs validate --file BUNDLE_FILE. --file e --source-dir são opções mutuamente exclusivas; --source-commit vale para diretórios de fontes. Não são necessárias credenciais do banco de dados nem conexão de rede."
+        }
+      },
+      {
+        "id": "fe9d561a-137c-4a70-b509-78c1c79c61b6",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "No modo draft, faltas de edição são permitidas. --release-ready exige uma edição approved para cada tópico em todos os 30 idiomas públicos de interface distribuídos. O verificador lê os estados declarados; não comprova correção técnica, revisão humana ou naturalidade do texto. Trate draft, technically-checked, language-reviewed e approved como etapas diferentes e avalie separadamente fidelidade técnica e qualidade linguística. Uma correção aumenta docs_revision; software_release continua next ou um identificador estável vMAJOR.MINOR.PATCH. Não mova a tag do software por causa de uma correção documental. O bundle não inclui o próprio hash. Os comandos não importam artigos, criam menus nem ativam publicação. Conferir a tag e registrar a proveniência das revisões são tarefas separadas."
+        }
+      }
+    ]
+  }
+}

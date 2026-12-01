@@ -1,0 +1,71 @@
+{
+  "topic_id": "documentation.authoring",
+  "locale": "tr",
+  "title": "Sürüm belgelerini hazırlama",
+  "facts_sha256": "8e9ba1ecc24da29a7451ae4ead7be956e1c7ed0ff1b2d2f4ad3afa94e665ac48",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "3f9d561a-137c-4a70-b509-78c1c79c61b1",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Doğrulanmış kaynakla başlayın",
+          "level": 2
+        }
+      },
+      {
+        "id": "3f9d561a-137c-4a70-b509-78c1c79c61b2",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Yazılı sürüm belgelerinin sahibi Pressprout core deposudur. Bir web sitesi paketi daha sonra tüketir; yazım ve paketleme site içeriğini yayımlamaz. SOURCE_DIR içinde catalog.json, her konu için bir facts dosyası ve konu-dil çifti başına bir edition JSON bulunur. Katalog göreli dosya yollarını açıkça bildirir. Her edition gövdesi yerel pressprout.blocks belgesidir. Başlıkları, örnekleri ve paragraf akışını Türkçe okurun ihtiyacına göre kurun; başka bir dildeki metnin yapısını taklit etmek gerekmez."
+        }
+      },
+      {
+        "id": "3f9d561a-137c-4a70-b509-78c1c79c61b3",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Yazmaya başlamadan pressprout docs facts --file FACTS_FILE --topic TOPIC_ID komutuyla bilgi paketinin yapısını denetleyin. Metni doğrulanmış bilgilere dayanarak bağımsız biçimde oluşturun ve sonrasında her iddiayı kaynakla karşılaştırın. Dönen facts_sha256 değerini bu kontrolden sonra edition pinine kopyalayın. Bilgiler veya kanıtlar değişirse eski pin geçersiz olur; assemble bunu sessizce yenilemez. Ortak topic_id aynı konudaki dilleri bağlar, paragraf sayısını ya da başlık sırasını eşitlemez."
+        }
+      },
+      {
+        "id": "2e0e7eca-804e-5eda-b63e-13b98c555ba1",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Komut yalnızca paketin yapısını denetler; kanıtları ve kaynakla ilişkisini kendiniz doğrulayın."
+        }
+      },
+      {
+        "id": "3f9d561a-137c-4a70-b509-78c1c79c61b4",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Kaynakları denetleyip paketlemek",
+          "level": 2
+        }
+      },
+      {
+        "id": "3f9d561a-137c-4a70-b509-78c1c79c61b5",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Kaynak dizinini pressprout docs validate --source-dir SOURCE_DIR --source-commit SOFTWARE_COMMIT ile denetleyin. SOFTWARE_COMMIT derleme sırasında verilen tam 40 küçük harfli hexadecimal karakterdir; bu komutlar Git sorgulamaz. Kanonik JSON üretmek için pressprout docs bundle --source-dir SOURCE_DIR --source-commit SOFTWARE_COMMIT --output BUNDLE_FILE çalıştırın. Var olan çıktı dosyası üzerine yazılmaz; çıktı dosya sisteminin hard link desteklemesi gerekir ve makbuz tam çıktı baytlarının SHA-256 değerini belirtir. Var olan bir paketi pressprout docs validate --file BUNDLE_FILE ile doğrulayın. --file ile --source-dir birlikte kullanılamaz; --source-commit yalnızca kaynak dizini içindir. Veritabanı kimlik bilgisi veya ağ bağlantısı gerekmez."
+        }
+      },
+      {
+        "id": "3f9d561a-137c-4a70-b509-78c1c79c61b6",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "draft kipinde bazı edition dosyaları eksik olabilir. --release-ready, her konunun gönderilen 30 açık arayüz dilinin tamamında approved edition sahibi olmasını şart koşar. Denetim, beyan edilen durumu okur; teknik doğruluğu, insan incelemesini ya da dilin doğallığını kanıtlamaz. draft, technically-checked, language-reviewed ve approved aşamalarını ayrı tutun; teknik sadakati ve dil kalitesini ayrı ayrı inceleyin. Düzeltme docs_revision değerini artırır; software_release next veya sabit vMAJOR.MINOR.PATCH tanımlayıcısı olarak kalır. Belge düzeltmesi için yazılım etiketini değiştirmeyin. Bundle kendi hash değerini içermez. Bu komutlar makale içe aktarmaz, menü oluşturmaz ve yayını etkinleştirmez; tag eşlemesi ve inceleme kanıtları ayrı sürüm kontrolleridir."
+        }
+      }
+    ]
+  }
+}

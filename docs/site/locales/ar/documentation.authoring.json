@@ -1,0 +1,71 @@
+{
+  "topic_id": "documentation.authoring",
+  "locale": "ar",
+  "title": "إعداد وثائق الإصدار",
+  "facts_sha256": "8e9ba1ecc24da29a7451ae4ead7be956e1c7ed0ff1b2d2f4ad3afa94e665ac48",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "af9d561a-137c-4a70-b509-78c1c79c61b1",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "البدء من حقائق موثقة",
+          "level": 2
+        }
+      },
+      {
+        "id": "af9d561a-137c-4a70-b509-78c1c79c61b2",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "مستودع Pressprout core هو الجهة المالكة لوثائق الإصدار التي يكتبها الفريق. يستهلك الموقع bundle لاحقاً؛ فالكتابة والتجميع لا ينشران المقالات. ضع في SOURCE_DIR الملف catalog.json، وملف facts لكل موضوع، وملف edition بصيغة JSON لكل زوج من موضوع ولغة. يسرد الكتالوج المسارات النسبية صراحةً. متن كل edition مستند أصلي بتنسيق pressprout.blocks، ويمكن ترتيب العناوين والأمثلة والفقرات بما يلائم قراءة العربية."
+        }
+      },
+      {
+        "id": "af9d561a-137c-4a70-b509-78c1c79c61b3",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "قبل الصياغة، تحقق من بنية حزمة الحقائق عبر pressprout docs facts --file FACTS_FILE --topic TOPIC_ID. اكتب كل نسخة لغوية مستقلة انطلاقاً مما تم التحقق منه، ثم قابل النص كاملاً بالمصدر. بعد هذه المراجعة، انسخ قيمة facts_sha256 لتكون pin في edition. يؤدي تغيير الحقائق أو الأدلة إلى بطلان pin القديم، ولا يجدد التجميع القيمة تلقائياً. يربط topic_id المشترك النسخ ذات الموضوع الواحد من دون فرض عدد فقرات أو ترتيب عناوين موحد."
+        }
+      },
+      {
+        "id": "354d3d0c-8a20-5fe9-9c56-968318108f88",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "يتحقق الأمر من بنية حزمة الحقائق فقط؛ راجع الأدلة ومطابقتها للمصدر بنفسك."
+        }
+      },
+      {
+        "id": "af9d561a-137c-4a70-b509-78c1c79c61b4",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "التحقق وإنشاء الحزمة",
+          "level": 2
+        }
+      },
+      {
+        "id": "af9d561a-137c-4a70-b509-78c1c79c61b5",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "تحقق من المصادر بالأمر pressprout docs validate --source-dir SOURCE_DIR --source-commit SOFTWARE_COMMIT. يجب أن تكون قيمة SOFTWARE_COMMIT أربعين خانة ست عشرية صغيرة بالضبط، وتُمرر وقت البناء؛ ولا تستعلم هذه الأوامر من Git. أنشئ JSON معيارياً باستخدام pressprout docs bundle --source-dir SOURCE_DIR --source-commit SOFTWARE_COMMIT --output BUNDLE_FILE. لا يُستبدل ملف موجود، ويجب أن يدعم نظام الملفات hard link. يحدد الإيصال بايتات الناتج الدقيقة بواسطة SHA-256. للتحقق من bundle موجود استخدم pressprout docs validate --file BUNDLE_FILE. الخياران --file و --source-dir متنافيان، وينطبق --source-commit على مجلد المصدر فقط. لا حاجة إلى بيانات اعتماد قاعدة بيانات أو اتصال بالشبكة."
+        }
+      },
+      {
+        "id": "af9d561a-137c-4a70-b509-78c1c79c61b6",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "يسمح وضع draft بغياب بعض النسخ. أما --release-ready فيشترط وجود edition بحالة approved لكل موضوع في اللغات الثلاثين لواجهة الاستخدام العامة المشمولة. يقرأ الفاحص الحالات المعلنة؛ ولا يثبت صحة المحتوى التقني أو حصوله على مراجعة بشرية أو جودة اللغة. تعامل مع draft وtechnically-checked وlanguage-reviewed وapproved كمراحل منفصلة، وراجع الدقة التقنية وسلامة العربية كلّاً على حدة. ترفع التصحيحات docs_revision بينما تبقى software_release هي next أو معرّفاً مستقراً بالشكل vMAJOR.MINOR.PATCH. لا تحرك وسم إصدار البرنامج بسبب تعديل توثيقي. لا يحتوي bundle على hash ذاتي. لا تستورد الأوامر المقالات ولا تنشئ القوائم ولا تفعّل النشر؛ مطابقة الوسم وإثبات المراجعة فحصان منفصلان."
+        }
+      }
+    ]
+  }
+}

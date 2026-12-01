@@ -1,0 +1,71 @@
+{
+  "topic_id": "documentation.authoring",
+  "locale": "nl",
+  "title": "Releasedocumentatie schrijven",
+  "facts_sha256": "8e9ba1ecc24da29a7451ae4ead7be956e1c7ed0ff1b2d2f4ad3afa94e665ac48",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "1f9d561a-137c-4a70-b509-78c1c79c61b1",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Schrijf vanuit de kernbron",
+          "level": 2
+        }
+      },
+      {
+        "id": "1f9d561a-137c-4a70-b509-78c1c79c61b2",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "De Pressprout-core-repository beheert de geschreven releasedocumentatie. Een website neemt later een bundle af; schrijven en bundelen publiceren geen artikelen. In SOURCE_DIR staan catalog.json, één facts-bestand per onderwerp en één editie-JSON per onderwerp en taal. De catalogus vermeldt de relatieve paden expliciet. Elke editie heeft een native pressprout.blocks-document als inhoud. Daardoor kunnen koppen, voorbeelden en alineaopbouw aansluiten op het Nederlands, zonder de vorm van een andere taal over te nemen."
+        }
+      },
+      {
+        "id": "1f9d561a-137c-4a70-b509-78c1c79c61b3",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Controleer eerst de structuur van het feitenpakket met pressprout docs facts --file FACTS_FILE --topic TOPIC_ID. Schrijf elke taaleditie zelfstandig op basis van die bevestigde feiten en leg de uiteindelijke tekst er opnieuw naast. Neem facts_sha256 als pin over nadat de inhoud is gecontroleerd. Veranderen feiten of bewijs, dan is de oude pin ongeldig; de assemblage vervangt die niet ongemerkt. De topic-identiteit koppelt edities, maar bepaalt niet hoeveel alinea’s ze hebben of in welke volgorde koppen staan."
+        }
+      },
+      {
+        "id": "2abb9465-a14e-5189-b61b-11e6eba7daf4",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "De opdracht controleert alleen de structuur van het pakket; controleer zelf het bewijs en de relatie met de bron."
+        }
+      },
+      {
+        "id": "1f9d561a-137c-4a70-b509-78c1c79c61b4",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Bronnen valideren en verpakken",
+          "level": 2
+        }
+      },
+      {
+        "id": "1f9d561a-137c-4a70-b509-78c1c79c61b5",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Valideer de bronbestanden met pressprout docs validate --source-dir SOURCE_DIR --source-commit SOFTWARE_COMMIT. SOFTWARE_COMMIT is exact 40 kleine hextekens lang en wordt bij het bouwen opgegeven; de opdrachten raadplegen Git niet. Maak canonieke JSON met pressprout docs bundle --source-dir SOURCE_DIR --source-commit SOFTWARE_COMMIT --output BUNDLE_FILE. Een bestaand doelbestand blijft staan, het uitvoerbestandssysteem moet hard links ondersteunen en het ontvangstbewijs identificeert de exacte bytes via SHA-256. Een bestaande bundle controleer je met pressprout docs validate --file BUNDLE_FILE. --file en --source-dir sluiten elkaar uit; --source-commit hoort alleen bij een bronmap. Databasegegevens en netwerktoegang zijn niet nodig."
+        }
+      },
+      {
+        "id": "1f9d561a-137c-4a70-b509-78c1c79c61b6",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "In draft-modus mogen edities ontbreken. --release-ready vereist voor elk onderwerp een approved editie in alle 30 meegeleverde openbare interfacetalen. De controle leest de opgegeven statussen en bewijst geen technische juistheid, menselijke beoordeling of natuurlijk taalgebruik. Houd draft, technically-checked, language-reviewed en approved als aparte stappen bij; beoordeel technische trouw en taal afzonderlijk. Een correctie verhoogt docs_revision; software_release blijft next of een stabiele vMAJOR.MINOR.PATCH-aanduiding. Verplaats de softwaretag niet voor een documentatiecorrectie. De bundle bevat geen eigen hash. De opdrachten importeren geen artikelen, maken geen menu’s en activeren geen publicatie. Tagcontrole en reviewherkomst horen bij afzonderlijke releasecontroles."
+        }
+      }
+    ]
+  }
+}
