@@ -2102,6 +2102,10 @@
     "Runs of sentences with the same opening: {count}.": "Rutas de frases con la misma apertura: {count}."
   },
   "features/mail/mail-messages": {
+    "Mailgun API": "Mailgun API",
+    "Mailgun region": "Región de Mailgun",
+    "Sending domain": "Dominio de envío",
+    "{key}: enter a Mailgun region, sending domain, and token file.": "{key}: introduce la región de Mailgun, el dominio de envío y el archivo del token.",
     "Postmark server ID": "ID del servidor de Postmark",
     "Required for event reporting; use the server that owns this token.": "Necesario para los informes de eventos; usa el servidor al que pertenece este token.",
     "{key}: enter a valid Postmark server ID.": "{key}: introduce un ID de servidor de Postmark válido.",

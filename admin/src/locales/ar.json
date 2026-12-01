@@ -2120,6 +2120,10 @@
     "Runs of sentences with the same opening: {count}.": "عدد القصص التي تتضمن نفس المبدأ: {count}."
   },
   "features/mail/mail-messages": {
+    "Mailgun API": "Mailgun API",
+    "Mailgun region": "منطقة Mailgun",
+    "Sending domain": "نطاق الإرسال",
+    "{key}: enter a Mailgun region, sending domain, and token file.": "{key}: أدخل منطقة Mailgun ونطاق الإرسال وملف الرمز.",
     "Postmark server ID": "معرّف خادم Postmark",
     "Required for event reporting; use the server that owns this token.": "مطلوب لتقارير الأحداث؛ استخدم الخادم الذي يملك هذا الرمز.",
     "{key}: enter a valid Postmark server ID.": "{key}: أدخل معرّف خادم Postmark صالحًا.",

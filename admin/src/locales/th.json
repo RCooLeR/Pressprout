@@ -2090,6 +2090,10 @@
     "Runs of sentences with the same opening: {count}.": "รอบของคําพูดที่มีการเปิดเดียวกัน: {count}"
   },
   "features/mail/mail-messages": {
+    "Mailgun API": "Mailgun API",
+    "Mailgun region": "ภูมิภาค Mailgun",
+    "Sending domain": "โดเมนสำหรับส่ง",
+    "{key}: enter a Mailgun region, sending domain, and token file.": "{key}: ระบุภูมิภาค Mailgun โดเมนสำหรับส่ง และไฟล์โทเค็น",
     "Postmark server ID": "รหัสเซิร์ฟเวอร์ Postmark",
     "Required for event reporting; use the server that owns this token.": "จำเป็นสำหรับรายงานเหตุการณ์ ให้ใช้เซิร์ฟเวอร์เจ้าของโทเคนนี้",
     "{key}: enter a valid Postmark server ID.": "{key}: ป้อนรหัสเซิร์ฟเวอร์ Postmark ที่ถูกต้อง",

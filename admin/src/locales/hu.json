@@ -2096,6 +2096,10 @@
     "Runs of sentences with the same opening: {count}.": "A mondatok száma ugyanolyan nyitással: {count}."
   },
   "features/mail/mail-messages": {
+    "Mailgun API": "Mailgun API",
+    "Mailgun region": "Mailgun-régió",
+    "Sending domain": "Küldési tartomány",
+    "{key}: enter a Mailgun region, sending domain, and token file.": "{key}: adja meg a Mailgun-régiót, a küldési tartományt és a tokenfájlt.",
     "Postmark server ID": "Postmark-kiszolgáló azonosítója",
     "Required for event reporting; use the server that owns this token.": "Az eseményjelentésekhez a tokenhez tartozó kiszolgáló szükséges.",
     "{key}: enter a valid Postmark server ID.": "{key}: adjon meg érvényes Postmark-kiszolgálóazonosítót.",

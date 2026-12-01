@@ -2096,6 +2096,10 @@
     "Runs of sentences with the same opening: {count}.": "تعداد کلمات با همان باز: {count}"
   },
   "features/mail/mail-messages": {
+    "Mailgun API": "Mailgun API",
+    "Mailgun region": "منطقهٔ Mailgun",
+    "Sending domain": "دامنهٔ ارسال",
+    "{key}: enter a Mailgun region, sending domain, and token file.": "{key}: منطقهٔ Mailgun، دامنهٔ ارسال و فایل توکن را وارد کنید.",
     "Postmark server ID": "شناسهٔ سرور Postmark",
     "Required for event reporting; use the server that owns this token.": "برای گزارش رویدادها لازم است؛ سرور مربوط به این رمز را وارد کنید.",
     "{key}: enter a valid Postmark server ID.": "{key}: یک شناسهٔ معتبر سرور Postmark وارد کنید.",

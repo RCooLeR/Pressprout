@@ -37,6 +37,7 @@ param(
     [switch]$UpgradePlanOnly,
     [switch]$PublicAggregateViewsOnly,
     [switch]$PostmarkGuardOnly,
+    [switch]$MailgunOnly,
     [switch]$ResponsiveImagesOnly,
     [ValidateSet('TestMediaReferenceDraftContract','TestInlineImageRevisionContract','TestEditorialMediaContract','TestMediaLibraryContract','TestTypeSettingsContract','TestAssistantMediaContract','TestImageDescriptionContract','TestArticleReferenceDraftContract','TestArticleReferenceListContract','TestImageGalleryStorageContract','TestArticleSummariesContract','TestWordPressPostTargetsContract','TestWordPressTermAssignmentsContract','TestWordPressEnsureTermContract','TestArticleRedirectContract','TestArticleRedirectRemovalContract','TestArticleRedirectImportCheckpointContract','TestNotFoundReportContract','TestArticleRedirectDestinationsContract','TestSchemaImportContract','TestIdentityContract','TestAccountExportContract','TestAccountErasureContract','TestUserTOTPContract','TestManagedSiteUserContract','TestEditorialWritingGuideContract','TestEditorialMCPContract','TestEditorialMCPArtworkContract','TestArticlePasswordContract','TestPasswordArticlePresentationContract','TestEditorialSEODraftContract','TestArticleSEOFocusContract','TestWordPressImportSEOFocusContract','TestSiteInstallationContract','TestReadingSettingsContract','TestPostsPageContract','TestSyndicationFeedContract','TestWordPressFeedReaderContract','TestWordPressFeedArchivePlan','TestScheduleContract','TestOutboxContract','TestPreviewContract','TestSEOContract','TestImageSitemapContract','TestMailContract','TestImageJobContract','TestRestoredMailContract','TestMailTemplateContract','TestDownloadContract','TestDownloadTermsContract','TestDownloadStatisticsContract','TestPublicCacheContract','TestPublicReadQueryBudget','TestPublicSemanticSearchIndexContract','TestThemeFieldContract','TestFlexibleLayoutProjectionContract','TestRevisionFieldEditContract','TestSearchExcerptContract','TestThemeArticleLinksContract','TestTranslationContract','TestModuleActionContract','TestModuleProjectionContract','TestModuleStateContract','TestModulePackageIdentityContract','TestModuleRegistryGraphContract','TestPublicCollectionContract','TestTaxonomyContract','TestPublicFormContract','TestFormReceiptReviewAndPromotionContract','TestCustomRolesContract','TestTrashContract','TestNavigationContract','TestNavigationTermContract','TestTaxonomyAliasContract','TestTaxonomyTranslationsContract','TestWordPressAttributionContract','TestPublicModuleBlocksContract','TestModuleFieldBatchContract','TestDiscussionStorageContract','TestDiscussionPolicyContract','TestDiscussionSubmissionContract','TestPublicDiscussionFeedStorageContract','TestEditorialTypeFilterContract','TestEditorialReviewContract','TestEditorialCalendarContract','TestEditorialCampaignContract','TestPublicationWindowContract','TestMediaRightsContract','TestEditorialMediaExpiryContract','TestEditorialMediaImpactContract','TestSignInLimitPruneContract','TestSecurityContract','TestReferenceUsageContract','TestQualityPolicyContract','TestContentQualityContract','TestContentQualityWorkContract','TestPinnedSectionsContract','TestSelectiveMediaReplacementContract','TestContentPromotionContract','TestContentPromotionFieldRolesContract','TestDownloadDeskContract','TestTypeFieldGroupsContract','TestEditorPreferencesContract','TestMediaReplacementVersionContract','TestMediaPickerThumbnailContract','TestAccountIdentityContract','TestAnalyticsContract','TestNotificationContract','TestMailRecipientSearchContract','TestMailRoutesReloadContract','TestSecurityEventsContract','TestBlockPatternContract','TestDownloadEditContract','TestTaxonomyDeletionSchedulesContract')]
     [string[]]$ServiceContract = @('TestMediaReferenceDraftContract','TestInlineImageRevisionContract','TestEditorialMediaContract','TestMediaLibraryContract','TestTypeSettingsContract','TestAssistantMediaContract','TestImageDescriptionContract','TestArticleReferenceDraftContract','TestArticleReferenceListContract','TestImageGalleryStorageContract','TestArticleSummariesContract','TestWordPressPostTargetsContract','TestWordPressTermAssignmentsContract','TestWordPressEnsureTermContract','TestArticleRedirectContract','TestArticleRedirectRemovalContract','TestArticleRedirectImportCheckpointContract','TestNotFoundReportContract','TestArticleRedirectDestinationsContract','TestSchemaImportContract','TestIdentityContract','TestAccountExportContract','TestAccountErasureContract','TestUserTOTPContract','TestManagedSiteUserContract','TestEditorialWritingGuideContract','TestEditorialMCPContract','TestEditorialMCPArtworkContract','TestArticlePasswordContract','TestPasswordArticlePresentationContract','TestEditorialSEODraftContract','TestArticleSEOFocusContract','TestWordPressImportSEOFocusContract','TestSiteInstallationContract','TestReadingSettingsContract','TestPostsPageContract','TestSyndicationFeedContract','TestWordPressFeedReaderContract','TestWordPressFeedArchivePlan','TestScheduleContract','TestOutboxContract','TestPreviewContract','TestSEOContract','TestImageSitemapContract','TestMailContract','TestImageJobContract','TestRestoredMailContract','TestMailTemplateContract','TestDownloadContract','TestDownloadTermsContract','TestDownloadStatisticsContract','TestPublicCacheContract','TestPublicReadQueryBudget','TestPublicSemanticSearchIndexContract','TestThemeFieldContract','TestFlexibleLayoutProjectionContract','TestRevisionFieldEditContract','TestSearchExcerptContract','TestThemeArticleLinksContract','TestTranslationContract','TestModuleActionContract','TestModuleProjectionContract','TestModuleStateContract','TestModulePackageIdentityContract','TestModuleRegistryGraphContract','TestPublicCollectionContract','TestTaxonomyContract','TestPublicFormContract','TestFormReceiptReviewAndPromotionContract','TestCustomRolesContract','TestTrashContract','TestNavigationContract','TestNavigationTermContract','TestTaxonomyAliasContract','TestTaxonomyTranslationsContract','TestWordPressAttributionContract','TestPublicModuleBlocksContract','TestModuleFieldBatchContract','TestDiscussionStorageContract','TestDiscussionPolicyContract','TestDiscussionSubmissionContract','TestPublicDiscussionFeedStorageContract','TestEditorialTypeFilterContract','TestEditorialReviewContract','TestEditorialCalendarContract','TestEditorialCampaignContract','TestPublicationWindowContract','TestMediaRightsContract','TestEditorialMediaExpiryContract','TestEditorialMediaImpactContract','TestSignInLimitPruneContract','TestSecurityContract','TestReferenceUsageContract','TestQualityPolicyContract','TestContentQualityContract','TestContentQualityWorkContract','TestPinnedSectionsContract','TestSelectiveMediaReplacementContract','TestContentPromotionContract','TestContentPromotionFieldRolesContract','TestDownloadDeskContract','TestTypeFieldGroupsContract','TestEditorPreferencesContract','TestMediaReplacementVersionContract','TestMediaPickerThumbnailContract','TestAccountIdentityContract','TestAnalyticsContract','TestNotificationContract','TestMailRecipientSearchContract','TestMailRoutesReloadContract','TestSecurityEventsContract','TestBlockPatternContract','TestDownloadEditContract','TestTaxonomyDeletionSchedulesContract')
@@ -95,6 +96,7 @@ if ($UpgradePlanOnly -and ($BackupOnly -or $DiscussionFeedOnly -or $AccountRecov
     throw '-UpgradePlanOnly uses isolated read-only storage and CLI contracts.'
 }
 if ($PostmarkGuardOnly -and -not $MailRoutesOnly) { throw '-PostmarkGuardOnly requires -MailRoutesOnly.' }
+if ($MailgunOnly -and (-not $MailRoutesOnly -or $PostmarkGuardOnly)) { throw '-MailgunOnly requires -MailRoutesOnly without -PostmarkGuardOnly.' }
 if ($ResponsiveImagesOnly) {
     foreach ($key in $PSBoundParameters.Keys) {
         if ($key -notin @('Engine','Line','ResponsiveImagesOnly','Verbose','Debug')) { throw '-ResponsiveImagesOnly runs only native placement and authoritative artifact restore contracts.' }
@@ -376,10 +378,10 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'Resource Tools test build failed.' }
         go test -c -o $downloadsBin ./internal/downloads
         if ($LASTEXITCODE -ne 0) { throw 'Downloads test build failed.' }
-        if ($Engine -contains 'postgres') {
-            go test -c -o $mailBin ./internal/mail
-            if ($LASTEXITCODE -ne 0) { throw 'Mail worker test build failed.' }
-        }
+    }
+    if ($fullRun -or $MailRoutesOnly) {
+        go test -c -o $mailBin ./internal/mail
+        if ($LASTEXITCODE -ne 0) { throw 'Mail worker test build failed.' }
     }
     if ($useCandidate) {
         if ($candidateRelease.Metadata -notmatch "(?m)^\s+build\s+GOARCH=$env:GOARCH\s*$") { throw 'The candidate binary does not match the Docker server architecture.' }
@@ -494,12 +496,12 @@ try {
                 if ($LASTEXITCODE -ne 0) { throw 'Could not copy Resource Tools test binary.' }
                 docker exec $containerID chmod 755 /tmp/resourcetools.test
                 if ($LASTEXITCODE -ne 0) { throw 'Could not prepare Resource Tools test binary.' }
-                if ($isPostgres) {
-                    docker cp $mailBin "${containerID}:/tmp/mail.test"
-                    if ($LASTEXITCODE -ne 0) { throw 'Could not copy mail worker test binary.' }
-                    docker exec $containerID chmod 755 /tmp/mail.test
-                    if ($LASTEXITCODE -ne 0) { throw 'Could not prepare mail worker test binary.' }
-                }
+            }
+            if ($fullRun -or $MailRoutesOnly) {
+                docker cp $mailBin "${containerID}:/tmp/mail.test"
+                if ($LASTEXITCODE -ne 0) { throw 'Could not copy mail worker test binary.' }
+                docker exec $containerID chmod 755 /tmp/mail.test
+                if ($LASTEXITCODE -ne 0) { throw 'Could not prepare mail worker test binary.' }
             }
             $deadline = [datetime]::UtcNow.AddMinutes(3)
             do {
@@ -575,6 +577,12 @@ try {
                 continue
             }
             if ($MailRoutesOnly) {
+                if ($MailgunOnly) {
+                    Invoke-ManagedDatabaseContract mail.test TestMailgunWorkerContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestMailgunReceiptContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestMailgunReceiptRestoreSource -RestoredTest TestMailgunReceiptRestored -Required
+                    continue
+                }
                 if ($PostmarkGuardOnly) {
                     Invoke-ManagedDatabaseContract storage.test TestPostmarkEventDowngradeGuards -Required
                     continue
@@ -584,6 +592,9 @@ try {
                 Invoke-ManagedDatabaseContract storage.test TestPostmarkEventContract -Required
                 Invoke-ManagedDatabaseContract storage.test TestPostmarkEventFactsAndExpiry -Required
                 Invoke-ManagedDatabaseContract storage.test TestPostmarkEventRestoreSource -RestoredTest TestPostmarkEventRestored -Required
+                Invoke-ManagedDatabaseContract mail.test TestMailgunWorkerContract -Required
+                Invoke-ManagedDatabaseContract storage.test TestMailgunReceiptContract -Required
+                Invoke-ManagedDatabaseContract storage.test TestMailgunReceiptRestoreSource -RestoredTest TestMailgunReceiptRestored -Required
                 Invoke-ManagedDatabaseContract storage.test TestMailReceiptContract -Required
                 Invoke-ManagedDatabaseContract storage.test TestMailReceiptFailures -Required
                 Invoke-ManagedDatabaseContract storage.test TestMailReceiptRestoreSource -RestoredTest TestMailReceiptRestored -Required
@@ -737,6 +748,9 @@ try {
                         Invoke-ManagedDatabaseContract storage.test TestPostmarkEventContract -Required
                         Invoke-ManagedDatabaseContract storage.test TestPostmarkEventFactsAndExpiry -Required
                         Invoke-ManagedDatabaseContract storage.test TestPostmarkEventRestoreSource -RestoredTest TestPostmarkEventRestored -Required
+                        Invoke-ManagedDatabaseContract mail.test TestMailgunWorkerContract -Required
+                        Invoke-ManagedDatabaseContract storage.test TestMailgunReceiptContract -Required
+                        Invoke-ManagedDatabaseContract storage.test TestMailgunReceiptRestoreSource -RestoredTest TestMailgunReceiptRestored -Required
                         Invoke-ManagedDatabaseContract storage.test TestMailReceiptContract -Required
                         Invoke-ManagedDatabaseContract storage.test TestMailReceiptFailures -Required
                         Invoke-ManagedDatabaseContract storage.test TestMailReceiptRestoreSource -RestoredTest TestMailReceiptRestored -Required

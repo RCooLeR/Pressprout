@@ -111,7 +111,7 @@ func validMailReceipt(receipt MailReceipt) bool {
 		}
 	}
 	switch receipt.Provider {
-	case "ses":
+	case "ses", "mailgun":
 		return true
 	case "postmark":
 		id, err := uuid.Parse(receipt.ID)

@@ -2096,6 +2096,10 @@
     "Runs of sentences with the same opening: {count}.": "Ringar av meningar med samma öppning: {count} ."
   },
   "features/mail/mail-messages": {
+    "Mailgun API": "Mailgun API",
+    "Mailgun region": "Mailgun-region",
+    "Sending domain": "Avsändardomän",
+    "{key}: enter a Mailgun region, sending domain, and token file.": "{key}: ange Mailgun-region, avsändardomän och tokenfil.",
     "Postmark server ID": "Postmark-server-ID",
     "Required for event reporting; use the server that owns this token.": "Krävs för händelserapporter; använd servern som äger token.",
     "{key}: enter a valid Postmark server ID.": "{key}: Ange ett giltigt Postmark-server-ID.",

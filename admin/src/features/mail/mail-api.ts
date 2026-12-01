@@ -17,7 +17,7 @@ export interface MailLogItem extends MailStatus, MailNotice {}
 export interface MailLogPage {items: MailLogItem[]; next?: string;}
 export interface MailAttempt {
   number: number; started_at: string; finished_at?: string;
-  outcome: MailState | "transient" | "started"; outcome_code?: string; connection_key?: string; provider?: "ses" | "postmark"; receipt_available?: boolean;
+  outcome: MailState | "transient" | "started"; outcome_code?: string; connection_key?: string; provider?: "ses" | "postmark" | "mailgun"; receipt_available?: boolean;
 }
 export interface PostmarkEventFact {attempt: number; kind: "delivery" | "bounce" | "complaint"; occurred_at: string; bounce_type?: number;}
 export interface MailDecision {decision_id?: string; resolution: Resolution; attempt: number; decided_at: string; actor_id?: string;}
@@ -57,9 +57,9 @@ export const saveMailSettings = (expectedVersion: number, sender: string, locale
 /** The site's routes document: version 0 without one. */
 export interface MailRoutes {version: number; document?: RoutesDocument; updated_at?: string; updated_by?: string;}
 export interface RoutesConnection {
-  transport?: "smtp" | "postmark" | "ses"; address?: string; mode?: "starttls" | "implicit" | "plain"; username?: string; password_file?: string;
+  transport?: "smtp" | "postmark" | "ses" | "mailgun"; address?: string; mode?: "starttls" | "implicit" | "plain"; username?: string; password_file?: string;
   allow_local_plaintext?: boolean; from_address?: string; match_return_path?: boolean; use_fallback?: boolean;
-  token_file?: string; message_stream?: string; event_server_id?: number; region?: string; configuration_set?: string;
+  token_file?: string; message_stream?: string; event_server_id?: number; region?: string; domain?: string; configuration_set?: string;
 }
 export interface RoutesDocument {
   version: 1; default: string; fallback?: string; connections: Record<string, RoutesConnection>; senders?: Record<string, string>;
@@ -99,7 +99,7 @@ export const sendTemplateTest = (notification: string, locale: string, text: Tem
 
 export interface ConnectionHealth {key: string; outcomes: Record<string, number>; last_attempt_at: string; last_outcome: string; last_code?: string;}
 export interface ConnectionReport {
-  key?: string; transport: "smtp" | "postmark" | "ses" | "other"; address?: string; security: string; authentication: boolean; credential_source?: "deployment";
+  key?: string; transport: "smtp" | "postmark" | "ses" | "mailgun" | "other"; address?: string; security: string; authentication: boolean; credential_source?: "deployment";
   from_address?: string; match_return_path?: boolean; message_stream?: string; fallback?: string;
 }
 export interface TransportReport {

@@ -105,3 +105,16 @@ test("Postmark source server ID survives route edits and rejects invalid values"
   draft.connections[0].eventServerID = "-1";
   assert.deepEqual(draftProblems(draft).map(problem => problem.code), ["event-server"]);
 });
+
+
+test("Mailgun routes preserve regional configuration and validate worker credential references", async () => {
+  const {draftFromDocument, documentFromDraft, draftProblems, credentialSet} = await load();
+  const document = {version:1, default:"primary", connections:{primary:{transport:"mailgun",region:"eu",domain:"example.test",token_file:"/run/secrets/mailgun"}}};
+  const draft = draftFromDocument(document);
+  assert.equal(draft.connections[0].transport, "mailgun");
+  assert.deepEqual(draftProblems(draft), []);
+  assert.equal(credentialSet(draft.connections[0]), true);
+  assert.deepEqual(documentFromDraft(draft), document);
+  draft.connections[0].region = "elsewhere";
+  assert.deepEqual(draftProblems(draft).map(problem => problem.code), ["mailgun"]);
+});

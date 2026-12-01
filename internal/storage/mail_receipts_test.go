@@ -17,6 +17,8 @@ func TestMailReceiptValidation(t *testing.T) {
 	}{
 		{MailReceipt{}, true},
 		{MailReceipt{Provider: "ses", ID: "Case-Sensitive-123"}, true},
+		{MailReceipt{Provider: "mailgun", ID: "<Case-Sensitive@example.test>"}, true},
+		{MailReceipt{Provider: "mailgun", ID: "invalid\nreceipt"}, false},
 		{MailReceipt{Provider: "postmark", ID: "d6eedb38-ee64-43c5-86c0-e6a604b3bcb2"}, true},
 		{MailReceipt{Provider: "ses", ID: " space"}, false},
 		{MailReceipt{Provider: "ses", ID: strings.Repeat("x", 257)}, false},

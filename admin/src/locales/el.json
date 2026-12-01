@@ -2096,6 +2096,10 @@
     "Runs of sentences with the same opening: {count}.": "Πληροφορίες για την ίδια έκδοση: {count}."
   },
   "features/mail/mail-messages": {
+    "Mailgun API": "Mailgun API",
+    "Mailgun region": "Περιοχή Mailgun",
+    "Sending domain": "Τομέας αποστολής",
+    "{key}: enter a Mailgun region, sending domain, and token file.": "{key}: εισαγάγετε περιοχή Mailgun, τομέα αποστολής και αρχείο διακριτικού.",
     "Postmark server ID": "Αναγνωριστικό διακομιστή Postmark",
     "Required for event reporting; use the server that owns this token.": "Απαιτείται για αναφορές συμβάντων· χρησιμοποιήστε τον διακομιστή αυτού του διακριτικού.",
     "{key}: enter a valid Postmark server ID.": "{key}: εισαγάγετε έγκυρο αναγνωριστικό διακομιστή Postmark.",
