@@ -15,6 +15,13 @@ var defaultSearchHTML string
 const searchEntryName = "search.html"
 const defaultSearchEntryName = "default-search.html"
 
+// SearchItem preserves the archive fields used by existing search templates and
+// adds the actual edition language for explicitly multilingual result lists.
+type SearchItem struct {
+	ArchiveItem
+	Locale, LanguageLabel string
+}
+
 // SearchPage contains the public results and localized controls prepared for a
 // search response. Links contain only canonical, public article targets.
 type SearchPage struct {
@@ -22,6 +29,8 @@ type SearchPage struct {
 	// hybrid. Hybrid marks ranked mode, which has a keyword link instead of
 	// a next page. Limit is the optional non-default form limit.
 	HybridAvailable, Hybrid                               bool
+	AllLanguagesAvailable, AllLanguages                   bool
+	AllLanguagesLabel, PartialLanguagesLabel              string
 	HybridLabel, HybridSummary, HybridFallback            string
 	KeywordURL, KeywordLabel                              string
 	Limit                                                 int
@@ -33,7 +42,7 @@ type SearchPage struct {
 	ErrorLabel                                    string
 	Submitted                                     bool
 	MaxQueryBytes                                 int
-	Items                                         []ArchiveItem
+	Items                                         []SearchItem
 	Navigation                                    []article.NavigationLink
 	Dates                                         article.SiteDates
 }
@@ -79,7 +88,7 @@ func smokeSearch(entry *template.Template, locale string, navigation bool) error
 		return fmt.Errorf("validate alternate search template %q: %w", entry.Name(), err)
 	}
 	page.AlternateLocale, page.AlternateURL, page.AlternateLabel = "", "", ""
-	page.Items = []ArchiveItem{{Title: "Sample title", URL: "/en/sample"}}
+	page.Items = []SearchItem{{ArchiveItem: ArchiveItem{Title: "Sample title", URL: "/en/sample"}}}
 	page.Next, page.NextLabel = "/en/search?q=Sample+query&after=cursor", "More results"
 	if navigation {
 		page.Navigation = navigationSample()
@@ -94,6 +103,9 @@ func smokeSearch(entry *template.Template, locale string, navigation bool) error
 		return fmt.Errorf("validate ranked search template %q: %w", entry.Name(), err)
 	}
 	page.HybridFallback = "Keyword results are shown while ranked search is unavailable."
+	page.AllLanguagesAvailable, page.AllLanguages = true, true
+	page.AllLanguagesLabel = "Include other site languages"
+	page.Items[0].Locale, page.Items[0].LanguageLabel = "uk", "Ukrainian"
 	if err := execute(io.Discard, entry, page.presentation()); err != nil {
 		return fmt.Errorf("validate ranked fallback search template %q: %w", entry.Name(), err)
 	}

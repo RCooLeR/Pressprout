@@ -35,6 +35,15 @@ type HybridSearch interface {
 	SearchHybrid(context.Context, storage.ArchiveQuery, string) ([]storage.PublishedItem, bool, error)
 }
 
+type languageSearchReader interface {
+	SearchLanguageLocales(context.Context, storage.ArchiveQuery) ([]string, error)
+	SearchPublishedLanguages(context.Context, storage.ArchiveQuery, string) ([]storage.SearchEdition, error)
+}
+
+type hybridLanguageSearch interface {
+	SearchLanguages(context.Context, storage.ArchiveQuery, string) ([]storage.SearchEdition, bool, bool, error)
+}
+
 // DefaultSearchPageSize also sets the candidate window for evaluating the
 // public reader's first page. Hybrid ranking depends on the requested limit.
 const DefaultSearchPageSize = archivePageSize
@@ -44,6 +53,7 @@ type searchRequest struct {
 	limit         int
 	after         *storage.ArchiveCursor
 	hybrid        bool
+	allLanguages  bool
 	subjectCursor bool
 }
 
@@ -94,11 +104,16 @@ func parseSearchQuery(raw string) (searchRequest, bool) {
 				return query, false
 			}
 			query.hybrid = true
+		case "scope":
+			if value != "all" {
+				return query, false
+			}
+			query.allLanguages = true
 		default:
 			return query, false
 		}
 	}
-	return query, query.after == nil || !query.hybrid && strings.TrimSpace(query.text) != ""
+	return query, query.after == nil || !query.hybrid && !query.allLanguages && strings.TrimSpace(query.text) != ""
 }
 
 func searchLabels(locale string) rendering.SearchPage {
@@ -170,6 +185,23 @@ func (h *publicHandler) serveSearch(ctx context.Context, w http.ResponseWriter, 
 		return true
 	}
 	page.Query = query.text
+	page.AllLanguages = query.allLanguages
+	languages, languageReader := h.search.(languageSearchReader)
+	if languageReader {
+		layout, err := h.languages(ctx)
+		if err != nil {
+			publicReadError(w, r, err)
+			return true
+		}
+		page.AllLanguagesAvailable = layout.Includes(locale) && len(layout.Locales) > 1
+		if page.AllLanguagesAvailable {
+			page.AllLanguagesLabel = publicText(locale, "Include other site languages")
+		}
+	}
+	if query.allLanguages && !languageReader {
+		publicError(w, r, http.StatusBadRequest)
+		return true
+	}
 	page.Submitted = strings.TrimSpace(query.text) != ""
 	page.Hybrid = query.hybrid && page.HybridAvailable
 	// Bookmarked ranked URLs remain usable on hosts that disable the optional
@@ -177,11 +209,17 @@ func (h *publicHandler) serveSearch(ctx context.Context, w http.ResponseWriter, 
 	if page.Submitted && query.hybrid && !page.HybridAvailable {
 		page.HybridFallback = searchFallbackLabel(locale)
 	}
-	if page.HybridAvailable && query.limit != DefaultSearchPageSize {
+	if (page.HybridAvailable || query.allLanguages) && query.limit != DefaultSearchPageSize {
 		page.Limit = query.limit
 	}
 	if page.Submitted && page.Hybrid {
 		page.KeywordURL = searchResultsURL(page.Action, query.text, query.limit, "", false)
+		if query.allLanguages {
+			page.KeywordURL += "&scope=all"
+		}
+	}
+	if query.allLanguages && page.Submitted {
+		return h.serveLanguageSearch(ctx, w, r, page, query, languages)
 	}
 	// HEAD does not need ranked results or the work required to produce them.
 	if page.Submitted && (!page.Hybrid || r.Method != http.MethodHead) {
@@ -222,7 +260,7 @@ func (h *publicHandler) serveSearch(ctx context.Context, w http.ResponseWriter, 
 				page.Next = searchResultsURL(page.Action, query.text, query.limit, cursor, false)
 			}
 		}
-		page.Items = archiveItems(h.origin, items)
+		page.Items = searchItems(h.origin, items, locale, false)
 		if query.after == nil {
 			h.countSearch(r, locale, query.text, len(items) == 0)
 		}
@@ -272,7 +310,7 @@ func (h *publicHandler) writeSearch(ctx context.Context, w http.ResponseWriter, 
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Content-Language", page.Locale)
-	if r.Method != http.MethodHead || !page.Hybrid {
+	if r.Method != http.MethodHead || !page.Hybrid && !page.AllLanguages {
 		w.Header().Set("Content-Length", strconv.Itoa(body.Len()))
 	}
 	w.WriteHeader(status)
