@@ -1,0 +1,5 @@
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self'; script-src 'self'; base-uri 'none'; form-action 'self'">
+<meta name="htmx-config" content='{"allowEval":false,"allowScriptTags":false,"selfRequestsOnly":true,"historyEnabled":false,"historyCacheSize":0,"ignoreTitle":true,"includeIndicatorStyles":false,"disableSelector":"*","disableInheritance":true}'>
+{{if .Head}}{{.Head}}{{else}}<title>{{.Content.Title}}</title>{{if .CanonicalURL}}<link rel="canonical" href="{{.CanonicalURL}}">{{end}}{{end}}{{if .Search}}<meta name="robots" content="noindex">{{end}}
+<link rel="stylesheet" href="{{asset "tokens"}}"><link rel="stylesheet" href="{{asset "signal-css"}}">
