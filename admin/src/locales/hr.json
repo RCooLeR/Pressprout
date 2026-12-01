@@ -645,7 +645,8 @@
     "None": "Nijedan",
     "Standard": "Standardna",
     "Large": "Veliki",
-    "An administrator can prepare this version in Media to show it in previews and published articles.": "Administrator može pripremiti ovu verziju u medijima kako bi je prikazao u predogledima i objavljenim člancima."
+    "An administrator can prepare this version in Media to show it in previews and published articles.": "Administrator može pripremiti ovu verziju u medijima kako bi je prikazao u predogledima i objavljenim člancima.",
+    "Choose a product for each reference block or remove the empty block.": "Odaberite proizvod za svaki referentni blok ili uklonite prazan blok."
   },
   "classic-body": {
     "Visual": "vizualno",
@@ -2012,7 +2013,9 @@
     "Delete": "Izbriši",
     "Delete pattern": "Uklonite pattern",
     "Delete “{title}”? Articles that used it keep their blocks.": "Sljedeći članakKako ukloniti “{title}”? Članci koji su ga koristili zadržavaju svoje blokade.",
-    "Save": "Spremi"
+    "Save": "Spremi",
+    "Product reference": "Referenca proizvoda",
+    "Select an approved product offer.": "Odaberite odobrenu ponudu proizvoda."
   },
   "features/editor/editor-messages": {
     "SEO": "SEO",
@@ -5956,5 +5959,15 @@
     "Public reading access and llms.txt do not grant training permission. This CMS records no separate training-permission setting.": "Javni pristup za čitanje i llms.txt ne daju dopuštenje za treniranje modela. Ovaj CMS ne bilježi zasebnu postavku takvog dopuštenja.",
     "Review crawler-specific robots rules for your policy. Crawler compliance has not been checked.": "Pregledajte pravila robots za pojedine pretraživače prema svojim pravilima. Poštovanje pravila nije provjereno.",
     "Markdown may omit presentation content. Canonical HTML remains the complete public view.": "Markdown može izostaviti elemente prikaza. Kanonski HTML ostaje potpuni javni prikaz."
+  },
+  "product-reference-picker": {
+    "Product reference": "Referenca proizvoda",
+    "Browse approved products": "Pregledaj odobrene proizvode",
+    "Product unavailable": "Proizvod nije dostupan",
+    "Reload product access": "Ponovno učitaj pristup proizvodima",
+    "No approved products on this page.": "Na ovoj stranici nema odobrenih proizvoda.",
+    "Product access changed. Your selection is preserved.": "Pristup proizvodima se promijenio. Vaš je odabir sačuvan.",
+    "Loading products…": "Učitavanje proizvoda…",
+    "More products": "Više proizvoda"
   }
 }

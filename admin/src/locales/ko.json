@@ -645,7 +645,8 @@
     "None": "없음",
     "Standard": "표준",
     "Large": "큰",
-    "An administrator can prepare this version in Media to show it in previews and published articles.": "관리자는 미디어에서 이 버전을 준비하여 미리보기 및 게시된 기사에서 표시할 수 있습니다.A administrator can prepare this version in Media to show it in previews and published articles."
+    "An administrator can prepare this version in Media to show it in previews and published articles.": "관리자는 미디어에서 이 버전을 준비하여 미리보기 및 게시된 기사에서 표시할 수 있습니다.A administrator can prepare this version in Media to show it in previews and published articles.",
+    "Choose a product for each reference block or remove the empty block.": "각 참조 블록의 상품을 선택하거나 빈 블록을 삭제하세요."
   },
   "classic-body": {
     "Visual": "시각적",
@@ -2000,7 +2001,9 @@
     "Delete": "삭제",
     "Delete pattern": "패턴을 제거",
     "Delete “{title}”? Articles that used it keep their blocks.": "‘{title}’에 해당되는 글 1건 그것을 사용한 기사는 그들의 블록을 유지합니다.",
-    "Save": "저장"
+    "Save": "저장",
+    "Product reference": "상품 참조",
+    "Select an approved product offer.": "승인된 상품 제안을 선택하세요."
   },
   "features/editor/editor-messages": {
     "SEO": "SEO",
@@ -5924,5 +5927,15 @@
     "Public reading access and llms.txt do not grant training permission. This CMS records no separate training-permission setting.": "공개 읽기 접근과 llms.txt는 모델 학습 권한을 부여하지 않습니다. 이 CMS는 해당 권한을 별도로 설정하거나 기록하지 않습니다.",
     "Review crawler-specific robots rules for your policy. Crawler compliance has not been checked.": "정책에 맞게 크롤러별 robots 규칙을 검토하세요. 크롤러의 준수 여부는 확인하지 않았습니다.",
     "Markdown may omit presentation content. Canonical HTML remains the complete public view.": "Markdown은 일부 표현 요소를 생략할 수 있습니다. 표준 HTML이 전체 공개 화면을 제공합니다."
+  },
+  "product-reference-picker": {
+    "Product reference": "상품 참조",
+    "Browse approved products": "승인된 상품 찾아보기",
+    "Product unavailable": "상품을 사용할 수 없음",
+    "Reload product access": "상품 접근 다시 불러오기",
+    "No approved products on this page.": "이 페이지에 승인된 상품이 없습니다.",
+    "Product access changed. Your selection is preserved.": "상품 접근 권한이 변경되었습니다. 선택 사항은 유지됩니다.",
+    "Loading products…": "상품 불러오는 중…",
+    "More products": "상품 더 보기"
   }
 }

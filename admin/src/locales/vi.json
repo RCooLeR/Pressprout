@@ -645,7 +645,8 @@
     "None": "Không có",
     "Standard": "Tiêu chuẩn",
     "Large": "lớn",
-    "An administrator can prepare this version in Media to show it in previews and published articles.": "Một quản trị viên có thể chuẩn bị phiên bản này trong Media để hiển thị nó trong xem trước và bài viết được xuất bản."
+    "An administrator can prepare this version in Media to show it in previews and published articles.": "Một quản trị viên có thể chuẩn bị phiên bản này trong Media để hiển thị nó trong xem trước và bài viết được xuất bản.",
+    "Choose a product for each reference block or remove the empty block.": "Chọn sản phẩm cho mỗi khối tham chiếu hoặc xóa khối trống."
   },
   "classic-body": {
     "Visual": "Hình ảnh",
@@ -2000,7 +2001,9 @@
     "Delete": "Xóa",
     "Delete pattern": "Xóa Pattern",
     "Delete “{title}”? Articles that used it keep their blocks.": "Đã có “{title}”? Các bài viết sử dụng nó giữ các khối của họ.",
-    "Save": "Lưu"
+    "Save": "Lưu",
+    "Product reference": "Tham chiếu sản phẩm",
+    "Select an approved product offer.": "Chọn một ưu đãi sản phẩm đã duyệt."
   },
   "features/editor/editor-messages": {
     "SEO": "SEO",
@@ -5924,5 +5927,15 @@
     "Public reading access and llms.txt do not grant training permission. This CMS records no separate training-permission setting.": "Quyền đọc công khai và llms.txt không cấp phép huấn luyện mô hình. CMS này không lưu cài đặt riêng cho quyền đó.",
     "Review crawler-specific robots rules for your policy. Crawler compliance has not been checked.": "Xem lại quy tắc robots cho từng trình thu thập theo chính sách của bạn. Chưa kiểm tra việc tuân thủ của trình thu thập.",
     "Markdown may omit presentation content. Canonical HTML remains the complete public view.": "Markdown có thể bỏ qua các thành phần trình bày. HTML chuẩn vẫn là giao diện công khai đầy đủ."
+  },
+  "product-reference-picker": {
+    "Product reference": "Tham chiếu sản phẩm",
+    "Browse approved products": "Duyệt sản phẩm đã duyệt",
+    "Product unavailable": "Sản phẩm không khả dụng",
+    "Reload product access": "Tải lại quyền truy cập sản phẩm",
+    "No approved products on this page.": "Không có sản phẩm đã duyệt trên trang này.",
+    "Product access changed. Your selection is preserved.": "Quyền truy cập sản phẩm đã thay đổi. Lựa chọn của bạn được giữ lại.",
+    "Loading products…": "Đang tải sản phẩm…",
+    "More products": "Thêm sản phẩm"
   }
 }

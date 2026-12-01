@@ -645,7 +645,8 @@
     "None": "هیچ‌کدام",
     "Standard": "استاندارد",
     "Large": "بزرگ",
-    "An administrator can prepare this version in Media to show it in previews and published articles.": "یک مدیر می تواند این نسخه را در رسانه ها آماده کند تا آن را در پیش بینی ها و مقالات منتشر شده نشان دهد."
+    "An administrator can prepare this version in Media to show it in previews and published articles.": "یک مدیر می تواند این نسخه را در رسانه ها آماده کند تا آن را در پیش بینی ها و مقالات منتشر شده نشان دهد.",
+    "Choose a product for each reference block or remove the empty block.": "برای هر بلوک ارجاع محصولی انتخاب کنید یا بلوک خالی را حذف کنید."
   },
   "classic-body": {
     "Visual": "بصری",
@@ -2006,7 +2007,9 @@
     "Delete": "حذف",
     "Delete pattern": "حذف پاترین",
     "Delete “{title}”? Articles that used it keep their blocks.": "آیا «{title}» را حذف کنید؟ مقاله هایی که از آن استفاده می کنند، بلوک خود را حفظ می کنند.",
-    "Save": "ذخیره"
+    "Save": "ذخیره",
+    "Product reference": "ارجاع محصول",
+    "Select an approved product offer.": "یک پیشنهاد محصول تأییدشده انتخاب کنید."
   },
   "features/editor/editor-messages": {
     "SEO": "SEO",
@@ -5940,5 +5943,15 @@
     "Public reading access and llms.txt do not grant training permission. This CMS records no separate training-permission setting.": "دسترسی عمومی برای خواندن و llms.txt مجوز آموزش مدل‌ها نیستند. این سامانه تنظیم جداگانه‌ای برای چنین مجوزی ثبت نمی‌کند.",
     "Review crawler-specific robots rules for your policy. Crawler compliance has not been checked.": "قواعد robots هر خزنده را متناسب با خط‌مشی خود بررسی کنید. رعایت قواعد از سوی خزنده‌ها بررسی نشده است.",
     "Markdown may omit presentation content. Canonical HTML remains the complete public view.": "Markdown ممکن است بخشی از نمایش را حذف کند. HTML مرجع همچنان نمایش عمومی کامل است."
+  },
+  "product-reference-picker": {
+    "Product reference": "ارجاع محصول",
+    "Browse approved products": "مرور محصولات تأییدشده",
+    "Product unavailable": "محصول در دسترس نیست",
+    "Reload product access": "بارگیری دوباره دسترسی محصولات",
+    "No approved products on this page.": "محصول تأییدشده‌ای در این صفحه نیست.",
+    "Product access changed. Your selection is preserved.": "دسترسی به محصولات تغییر کرد. انتخاب شما حفظ شده است.",
+    "Loading products…": "در حال بارگیری محصولات…",
+    "More products": "محصولات بیشتر"
   }
 }

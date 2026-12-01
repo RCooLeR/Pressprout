@@ -1,5 +1,6 @@
 import {defineMessages} from "./desk-language-packs";
 export const blockMessages = defineMessages("block-messages", [
+  "Choose a product for each reference block or remove the empty block.",
   "Add media",
   "Insert",
   "Inline image",

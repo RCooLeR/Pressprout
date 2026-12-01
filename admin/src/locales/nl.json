@@ -645,7 +645,8 @@
     "None": "Geen",
     "Standard": "standaard",
     "Large": "Grote",
-    "An administrator can prepare this version in Media to show it in previews and published articles.": "Een beheerder kan deze versie in Media voorbereiden om deze te tonen in voorbeelden en gepubliceerde artikelen."
+    "An administrator can prepare this version in Media to show it in previews and published articles.": "Een beheerder kan deze versie in Media voorbereiden om deze te tonen in voorbeelden en gepubliceerde artikelen.",
+    "Choose a product for each reference block or remove the empty block.": "Selecteer een product voor elk verwijzingsblok of verwijder het lege blok."
   },
   "classic-body": {
     "Visual": "visuele",
@@ -2006,7 +2007,9 @@
     "Delete": "Verwijderen",
     "Delete pattern": "Verwijder patroon",
     "Delete “{title}”? Articles that used it keep their blocks.": "Zie je “{title}”? Artikelen die het gebruikte houden hun blokken.",
-    "Save": "Opslaan"
+    "Save": "Opslaan",
+    "Product reference": "Productverwijzing",
+    "Select an approved product offer.": "Selecteer een goedgekeurd productaanbod."
   },
   "features/editor/editor-messages": {
     "SEO": "SEO",
@@ -5940,5 +5943,15 @@
     "Public reading access and llms.txt do not grant training permission. This CMS records no separate training-permission setting.": "Openbare leestoegang en llms.txt geven geen toestemming voor modeltraining. Dit CMS bewaart daarvoor geen afzonderlijke toestemmingsinstelling.",
     "Review crawler-specific robots rules for your policy. Crawler compliance has not been checked.": "Controleer de robots-regels per crawler volgens uw beleid. Naleving door crawlers is niet gecontroleerd.",
     "Markdown may omit presentation content. Canonical HTML remains the complete public view.": "Markdown kan weergave-elementen weglaten. De canonieke HTML blijft de volledige openbare weergave."
+  },
+  "product-reference-picker": {
+    "Product reference": "Productverwijzing",
+    "Browse approved products": "Goedgekeurde producten bekijken",
+    "Product unavailable": "Product niet beschikbaar",
+    "Reload product access": "Producttoegang opnieuw laden",
+    "No approved products on this page.": "Geen goedgekeurde producten op deze pagina.",
+    "Product access changed. Your selection is preserved.": "De producttoegang is gewijzigd. Je selectie blijft behouden.",
+    "Loading products…": "Producten laden…",
+    "More products": "Meer producten"
   }
 }

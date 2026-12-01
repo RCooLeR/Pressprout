@@ -645,7 +645,8 @@
     "None": "Ninguno",
     "Standard": "estándar",
     "Large": "Gran",
-    "An administrator can prepare this version in Media to show it in previews and published articles.": "Un administrador puede preparar esta versión en Media para mostrarla en previstas y artículos publicados."
+    "An administrator can prepare this version in Media to show it in previews and published articles.": "Un administrador puede preparar esta versión en Media para mostrarla en previstas y artículos publicados.",
+    "Choose a product for each reference block or remove the empty block.": "Selecciona un producto para cada bloque de referencia o elimina el bloque vacío."
   },
   "classic-body": {
     "Visual": "Visualidad",
@@ -2012,7 +2013,9 @@
     "Delete": "Eliminar",
     "Delete pattern": "Descargar Pattern",
     "Delete “{title}”? Articles that used it keep their blocks.": "¿Tienes un “{title}”? Los artículos que lo usan mantienen sus bloques.",
-    "Save": "Guardar"
+    "Save": "Guardar",
+    "Product reference": "Referencia de producto",
+    "Select an approved product offer.": "Selecciona una oferta de producto aprobada."
   },
   "features/editor/editor-messages": {
     "SEO": "SEO",
@@ -5956,5 +5959,15 @@
     "Public reading access and llms.txt do not grant training permission. This CMS records no separate training-permission setting.": "El acceso público de lectura y llms.txt no conceden permiso para entrenar modelos. Este CMS no guarda una opción independiente para ese permiso.",
     "Review crawler-specific robots rules for your policy. Crawler compliance has not been checked.": "Revise las reglas robots de cada rastreador según su política. No se ha comprobado su cumplimiento.",
     "Markdown may omit presentation content. Canonical HTML remains the complete public view.": "Markdown puede omitir elementos de presentación. El HTML canónico sigue siendo la vista pública completa."
+  },
+  "product-reference-picker": {
+    "Product reference": "Referencia de producto",
+    "Browse approved products": "Explorar productos aprobados",
+    "Product unavailable": "Producto no disponible",
+    "Reload product access": "Recargar acceso a productos",
+    "No approved products on this page.": "No hay productos aprobados en esta página.",
+    "Product access changed. Your selection is preserved.": "El acceso a productos ha cambiado. Se conserva tu selección.",
+    "Loading products…": "Cargando productos…",
+    "More products": "Más productos"
   }
 }

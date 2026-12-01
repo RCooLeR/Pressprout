@@ -645,7 +645,8 @@
     "None": "Hiçbiri",
     "Standard": "Standartı",
     "Large": "Büyük",
-    "An administrator can prepare this version in Media to show it in previews and published articles.": "Yönetici, bu sürümü Media'da hazırlayabilir ve önizleme ve yayınlanan makalelerde gösterebilir."
+    "An administrator can prepare this version in Media to show it in previews and published articles.": "Yönetici, bu sürümü Media'da hazırlayabilir ve önizleme ve yayınlanan makalelerde gösterebilir.",
+    "Choose a product for each reference block or remove the empty block.": "Her başvuru bloğu için ürün seçin veya boş bloğu kaldırın."
   },
   "classic-body": {
     "Visual": "Görsel",
@@ -2006,7 +2007,9 @@
     "Delete": "Sil",
     "Delete pattern": "Pattern Çıkartın",
     "Delete “{title}”? Articles that used it keep their blocks.": "“{title}” ile ilgili yorumlar var. Bunu kullanan yazılar bloklarını koruyor.",
-    "Save": "Kaydet"
+    "Save": "Kaydet",
+    "Product reference": "Ürün başvurusu",
+    "Select an approved product offer.": "Onaylı bir ürün teklifi seçin."
   },
   "features/editor/editor-messages": {
     "SEO": "SEO",
@@ -5940,5 +5943,15 @@
     "Public reading access and llms.txt do not grant training permission. This CMS records no separate training-permission setting.": "Herkese açık okuma erişimi ve llms.txt model eğitimi izni vermez. Bu CMS, böyle bir izin için ayrı bir ayar kaydetmez.",
     "Review crawler-specific robots rules for your policy. Crawler compliance has not been checked.": "Politikanıza göre her tarayıcının robots kurallarını inceleyin. Tarayıcıların kurallara uyumu denetlenmemiştir.",
     "Markdown may omit presentation content. Canonical HTML remains the complete public view.": "Markdown bazı sunum öğelerini atlayabilir. Kanonik HTML, herkese açık eksiksiz görünüm olmaya devam eder."
+  },
+  "product-reference-picker": {
+    "Product reference": "Ürün başvurusu",
+    "Browse approved products": "Onaylı ürünlere göz at",
+    "Product unavailable": "Ürün kullanılamıyor",
+    "Reload product access": "Ürün erişimini yeniden yükle",
+    "No approved products on this page.": "Bu sayfada onaylı ürün yok.",
+    "Product access changed. Your selection is preserved.": "Ürün erişimi değişti. Seçiminiz korundu.",
+    "Loading products…": "Ürünler yükleniyor…",
+    "More products": "Diğer ürünler"
   }
 }

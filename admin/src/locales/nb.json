@@ -645,7 +645,8 @@
     "None": "Ingen",
     "Standard": "Standard er",
     "Large": "Stor",
-    "An administrator can prepare this version in Media to show it in previews and published articles.": "En administrator kan forberede denne versjonen i Media for å vise den i forhåndsvisninger og publiserte artikler."
+    "An administrator can prepare this version in Media to show it in previews and published articles.": "En administrator kan forberede denne versjonen i Media for å vise den i forhåndsvisninger og publiserte artikler.",
+    "Choose a product for each reference block or remove the empty block.": "Velg et produkt for hver referanseblokk, eller fjern den tomme blokken."
   },
   "classic-body": {
     "Visual": "visuelt",
@@ -2006,7 +2007,9 @@
     "Delete": "Slett",
     "Delete pattern": "Fjernet mønster",
     "Delete “{title}”? Articles that used it keep their blocks.": "Fjern «{title}»? Artikler som brukte det beholder sine blokker.",
-    "Save": "Lagre"
+    "Save": "Lagre",
+    "Product reference": "Produktreferanse",
+    "Select an approved product offer.": "Velg et godkjent produkttilbud."
   },
   "features/editor/editor-messages": {
     "SEO": "SEO",
@@ -5940,5 +5943,15 @@
     "Public reading access and llms.txt do not grant training permission. This CMS records no separate training-permission setting.": "Offentlig lesetilgang og llms.txt gir ikke tillatelse til modelltrening. Dette CMS-et lagrer ingen egen innstilling for en slik tillatelse.",
     "Review crawler-specific robots rules for your policy. Crawler compliance has not been checked.": "Se gjennom robots-reglene for hver søkerobot etter din policy. Det er ikke kontrollert om søkerobotene følger reglene.",
     "Markdown may omit presentation content. Canonical HTML remains the complete public view.": "Markdown kan utelate presentasjonselementer. Kanonisk HTML er fortsatt den fullstendige offentlige visningen."
+  },
+  "product-reference-picker": {
+    "Product reference": "Produktreferanse",
+    "Browse approved products": "Bla gjennom godkjente produkter",
+    "Product unavailable": "Produktet er utilgjengelig",
+    "Reload product access": "Last inn produkttilgang på nytt",
+    "No approved products on this page.": "Ingen godkjente produkter på denne siden.",
+    "Product access changed. Your selection is preserved.": "Produkttilgangen er endret. Valget ditt er bevart.",
+    "Loading products…": "Laster produkter…",
+    "More products": "Flere produkter"
   }
 }

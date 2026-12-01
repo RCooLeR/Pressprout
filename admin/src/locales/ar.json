@@ -645,7 +645,8 @@
     "None": "لا شيء",
     "Standard": "المعايير",
     "Large": "الكبار",
-    "An administrator can prepare this version in Media to show it in previews and published articles.": "يمكن للمستخدم إعداد هذا الإصدار في وسائل الإعلام لتشغيلها في مشاهدات ومقالات نشر."
+    "An administrator can prepare this version in Media to show it in previews and published articles.": "يمكن للمستخدم إعداد هذا الإصدار في وسائل الإعلام لتشغيلها في مشاهدات ومقالات نشر.",
+    "Choose a product for each reference block or remove the empty block.": "اختر منتجًا لكل كتلة مرجعية أو احذف الكتلة الفارغة."
   },
   "classic-body": {
     "Visual": "النظريات",
@@ -2030,7 +2031,9 @@
     "Delete": "حذف",
     "Delete pattern": "إزالة النماذج",
     "Delete “{title}”? Articles that used it keep their blocks.": "ماذا عن “{title}”؟ المواد التي استخدمها يحافظ على مخزوناتها.",
-    "Save": "حفظ"
+    "Save": "حفظ",
+    "Product reference": "مرجع المنتج",
+    "Select an approved product offer.": "اختر عرض منتج معتمدًا."
   },
   "features/editor/editor-messages": {
     "SEO": "SEO",
@@ -6004,5 +6007,15 @@
     "Public reading access and llms.txt do not grant training permission. This CMS records no separate training-permission setting.": "لا يمنح الوصول العام للقراءة ولا ملف llms.txt إذنًا بتدريب النماذج. لا يسجّل هذا النظام إعدادًا منفصلًا لهذا الإذن.",
     "Review crawler-specific robots rules for your policy. Crawler compliance has not been checked.": "راجع قواعد robots الخاصة بكل برنامج زحف وفق سياستك. لم يُتحقّق من امتثال برامج الزحف.",
     "Markdown may omit presentation content. Canonical HTML remains the complete public view.": "قد يحذف Markdown بعض عناصر العرض. يظل HTML الأساسي هو العرض العام الكامل."
+  },
+  "product-reference-picker": {
+    "Product reference": "مرجع المنتج",
+    "Browse approved products": "تصفح المنتجات المعتمدة",
+    "Product unavailable": "المنتج غير متاح",
+    "Reload product access": "إعادة تحميل صلاحية المنتجات",
+    "No approved products on this page.": "لا توجد منتجات معتمدة في هذه الصفحة.",
+    "Product access changed. Your selection is preserved.": "تغيرت صلاحية المنتجات. تم الاحتفاظ باختيارك.",
+    "Loading products…": "جارٍ تحميل المنتجات…",
+    "More products": "مزيد من المنتجات"
   }
 }

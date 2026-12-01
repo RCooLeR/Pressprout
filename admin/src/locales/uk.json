@@ -631,7 +631,8 @@
     "Large": "Великий",
     "An administrator can prepare this version in Media to show it in previews and published articles.": "Адміністратор може підготувати цю версію в медіатеці для показу в попередньому перегляді й опублікованих статтях.",
     "Inline image": "Зображення в тексті",
-    "Resource": "Ресурс"
+    "Resource": "Ресурс",
+    "Choose a product for each reference block or remove the empty block.": "Виберіть товар для кожного блоку посилання або видаліть порожній блок."
   },
   "classic-body": {
     "Visual": "Візуально",
@@ -1713,7 +1714,9 @@
     "Delete": "Видалити",
     "Delete pattern": "Видалити паттерн",
     "Delete “{title}”? Articles that used it keep their blocks.": "Чи можна відмовитися від {title}? Статті, які використовували його, зберігають свої блоки.",
-    "Save": "Збереження"
+    "Save": "Збереження",
+    "Product reference": "Посилання на товар",
+    "Select an approved product offer.": "Виберіть схвалену пропозицію товару."
   },
   "features/editor/editor-messages": {
     "SEO": "SEO",
@@ -5972,5 +5975,15 @@
     "Public reading access and llms.txt do not grant training permission. This CMS records no separate training-permission setting.": "Публічний доступ для читання та llms.txt не надають дозволу на навчання моделей. Ця CMS не зберігає окремого налаштування такого дозволу.",
     "Review crawler-specific robots rules for your policy. Crawler compliance has not been checked.": "Перегляньте правила robots для конкретних роботів відповідно до своєї політики. Дотримання правил роботами не перевірялося.",
     "Markdown may omit presentation content. Canonical HTML remains the complete public view.": "Markdown може пропускати елементи оформлення. Повне публічне представлення залишається на канонічній HTML-сторінці."
+  },
+  "product-reference-picker": {
+    "Product reference": "Посилання на товар",
+    "Browse approved products": "Переглянути схвалені товари",
+    "Product unavailable": "Товар недоступний",
+    "Reload product access": "Оновити доступ до товарів",
+    "No approved products on this page.": "На цій сторінці немає схвалених товарів.",
+    "Product access changed. Your selection is preserved.": "Доступ до товарів змінився. Ваш вибір збережено.",
+    "Loading products…": "Завантаження товарів…",
+    "More products": "Більше товарів"
   }
 }

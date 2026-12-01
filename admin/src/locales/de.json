@@ -645,7 +645,8 @@
     "None": "Keine",
     "Standard": "Standard ist",
     "Large": "Großes",
-    "An administrator can prepare this version in Media to show it in previews and published articles.": "Ein Administrator kann diese Version in Media vorbereiten, um sie in Vorschau und veröffentlichten Artikeln anzuzeigen."
+    "An administrator can prepare this version in Media to show it in previews and published articles.": "Ein Administrator kann diese Version in Media vorbereiten, um sie in Vorschau und veröffentlichten Artikeln anzuzeigen.",
+    "Choose a product for each reference block or remove the empty block.": "Wählen Sie für jeden Verweisblock ein Produkt aus oder entfernen Sie den leeren Block."
   },
   "classic-body": {
     "Visual": "visuell",
@@ -2006,7 +2007,9 @@
     "Delete": "Löschen",
     "Delete pattern": "Pattern löschen",
     "Delete “{title}”? Articles that used it keep their blocks.": "Siehe auch „{title}“. Die Artikel, die es benutzt haben, behalten ihre Blöcke.",
-    "Save": "Speichern"
+    "Save": "Speichern",
+    "Product reference": "Produktverweis",
+    "Select an approved product offer.": "Wählen Sie ein freigegebenes Produktangebot."
   },
   "features/editor/editor-messages": {
     "SEO": "SEO",
@@ -5940,5 +5943,15 @@
     "Public reading access and llms.txt do not grant training permission. This CMS records no separate training-permission setting.": "Öffentlicher Lesezugriff und llms.txt erteilen keine Erlaubnis zum Modelltraining. Dieses CMS speichert dafür keine gesonderte Berechtigungseinstellung.",
     "Review crawler-specific robots rules for your policy. Crawler compliance has not been checked.": "Prüfen Sie die crawlerbezogenen robots-Regeln für Ihre Richtlinie. Die Einhaltung durch Crawler wurde nicht geprüft.",
     "Markdown may omit presentation content. Canonical HTML remains the complete public view.": "Markdown kann Darstellungselemente auslassen. Das kanonische HTML bleibt die vollständige öffentliche Ansicht."
+  },
+  "product-reference-picker": {
+    "Product reference": "Produktverweis",
+    "Browse approved products": "Freigegebene Produkte durchsuchen",
+    "Product unavailable": "Produkt nicht verfügbar",
+    "Reload product access": "Produktzugriff neu laden",
+    "No approved products on this page.": "Auf dieser Seite gibt es keine freigegebenen Produkte.",
+    "Product access changed. Your selection is preserved.": "Der Produktzugriff hat sich geändert. Ihre Auswahl bleibt erhalten.",
+    "Loading products…": "Produkte werden geladen…",
+    "More products": "Weitere Produkte"
   }
 }
