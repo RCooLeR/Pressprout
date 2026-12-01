@@ -1542,6 +1542,8 @@ Before releasing maintenance, `restore finish` checks the license history for ea
 
 ### Rehearse a binary upgrade
 
+Run the candidate's `upgrade plan --sha256` before changing the installation. It reads the core migration journal, inventories pending embedded SQL and compares compiled module identities/history without applying changes. A completed inspection still requires review and a backup/restore rehearsal. See the [upgrade and deployment procedure](docs/upgrades-and-deployment.md) for the supported matrix, maintenance window and recovery sequence.
+
 To rehearse an upgrade with a locally retained Linux Pressprout CLI, pass its exact path to the disposable storage harness. Use a binary that matches the Docker server's architecture and has Go build metadata. Run each line with the corresponding local database images already available.
 
 ```powershell
