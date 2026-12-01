@@ -19,7 +19,7 @@ func TestAggregateListingContract(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	registry := catalogFixtureRegistry(t, "0.1.0")
+	registry := catalogFixtureRegistry(t, "0.2.0")
 	must(s.MigrateModuleRegistry(ctx, registry))
 	must(s.UseModuleRegistry(registry))
 	var pkg extension.ModulePackage
