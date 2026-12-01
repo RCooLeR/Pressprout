@@ -1,0 +1,21 @@
+{
+  "signal.skip": "Skip to content",
+  "signal.navigation": "Main navigation",
+  "signal.dispatch": "Independent perspectives",
+  "signal.footer": "Follow the signal. Read the story.",
+  "signal.top": "Back to the top",
+  "signal.preview": "Results preview",
+  "signal.ready": "Results can update here without leaving this page.",
+  "signal.loading": "Loading results…",
+  "signal.success": "Preview updated. Open the results page to use its address.",
+  "signal.error": "The preview could not update. Current results are kept; try again or open the results page.",
+  "signal.cancelled": "Update cancelled. Current results are kept.",
+  "signal.cancel": "Cancel update",
+  "signal.full": "Open this results page",
+  "signal.entries": "In this edition",
+  "signal.results": "Search results",
+  "signal.archive": "The dispatch index",
+  "signal.find": "Follow a question",
+  "signal.story": "A closer report",
+  "signal.discussion": "Join the discussion"
+}
