@@ -2087,6 +2087,14 @@
     "Runs of sentences with the same opening: {count}.": "同一开头的句子: {count}。"
   },
   "features/mail/mail-messages": {
+    "Postmark server ID": "Postmark 服务器 ID",
+    "Required for event reporting; use the server that owns this token.": "事件报告需要此项；请使用该令牌所属的服务器。",
+    "{key}: enter a valid Postmark server ID.": "{key}：请输入有效的 Postmark 服务器 ID。",
+    "Provider reports": "服务商报告",
+    "Receiving server accepted the message": "接收服务器已接受邮件",
+    "Bounce reported": "已报告退信",
+    "Spam complaint reported": "已报告垃圾邮件投诉",
+    "Reports describe provider events and do not confirm inbox delivery.": "报告描述服务商事件，并不确认邮件已送达收件箱。",
     "Amazon SES API": "Amazon SES API",
     "AWS region": "AWS 区域",
     "SES configuration set": "SES 配置集",

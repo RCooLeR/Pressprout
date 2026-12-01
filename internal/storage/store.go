@@ -44,6 +44,7 @@ type Store struct {
 	projectionFields atomic.Pointer[projectionCatalog]
 	referenceBlocks  atomic.Pointer[extension.Registry]
 	mailSearchKey    atomic.Pointer[MailSearchKey]
+	postmarkEventKey atomic.Pointer[PostmarkEventKey]
 }
 
 type Option func(*Store)

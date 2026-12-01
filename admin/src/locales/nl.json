@@ -2093,6 +2093,14 @@
     "Runs of sentences with the same opening: {count}.": "Ronden van zinnen met dezelfde opening: {count} ."
   },
   "features/mail/mail-messages": {
+    "Postmark server ID": "Postmark-server-ID",
+    "Required for event reporting; use the server that owns this token.": "Vereist voor gebeurtenisrapporten; gebruik de server die bij deze token hoort.",
+    "{key}: enter a valid Postmark server ID.": "{key}: voer een geldige Postmark-server-ID in.",
+    "Provider reports": "Rapporten van de provider",
+    "Receiving server accepted the message": "De ontvangende server heeft het bericht geaccepteerd",
+    "Bounce reported": "Retourmelding ontvangen",
+    "Spam complaint reported": "Spamklacht gemeld",
+    "Reports describe provider events and do not confirm inbox delivery.": "De rapporten beschrijven gebeurtenissen bij de provider en bevestigen geen bezorging in de inbox.",
     "Amazon SES API": "Amazon SES API",
     "AWS region": "AWS-regio",
     "SES configuration set": "SES-configuratieset",

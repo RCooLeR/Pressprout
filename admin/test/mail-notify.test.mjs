@@ -95,3 +95,13 @@ test("SES connection round trips with deployment-managed credentials and validat
   const bad = {...emptyConnection("ses"), transport:"ses", region:"bad/region", configurationSet:"bad set"};
   assert.deepEqual(draftProblems({connections:[bad], defaultKey:"ses", fallback:"", senders:[]}).map(p => p.code), ["region", "configuration-set"]);
 });
+
+test("Postmark source server ID survives route edits and rejects invalid values", async () => {
+  const {draftFromDocument, documentFromDraft, draftProblems} = await load();
+  const document = {version:1, default:"postmark", connections:{postmark:{transport:"postmark",token_file:"/private/postmark-token",message_stream:"outbound",event_server_id:23}}};
+  const draft = draftFromDocument(document);
+  assert.deepEqual(documentFromDraft(draft), document);
+  assert.deepEqual(draftProblems(draft), []);
+  draft.connections[0].eventServerID = "-1";
+  assert.deepEqual(draftProblems(draft).map(problem => problem.code), ["event-server"]);
+});

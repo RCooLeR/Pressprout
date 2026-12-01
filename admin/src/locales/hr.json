@@ -2099,6 +2099,14 @@
     "Runs of sentences with the same opening: {count}.": "Prolazeći od rečenica s istim otvaranjem: {count} ."
   },
   "features/mail/mail-messages": {
+    "Postmark server ID": "ID Postmark poslužitelja",
+    "Required for event reporting; use the server that owns this token.": "Potreban za izvješća o događajima; upotrijebite poslužitelj kojem pripada ovaj token.",
+    "{key}: enter a valid Postmark server ID.": "{key}: unesite valjan ID Postmark poslužitelja.",
+    "Provider reports": "Izvješća pružatelja",
+    "Receiving server accepted the message": "Primateljev poslužitelj prihvatio je poruku",
+    "Bounce reported": "Prijavljen povrat poruke",
+    "Spam complaint reported": "Prijavljena pritužba na neželjenu poštu",
+    "Reports describe provider events and do not confirm inbox delivery.": "Izvješća opisuju događaje pružatelja i ne potvrđuju isporuku u pristiglu poštu.",
     "Amazon SES API": "Amazon SES API",
     "AWS region": "AWS regija",
     "SES configuration set": "SES skup konfiguracije",

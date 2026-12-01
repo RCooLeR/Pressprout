@@ -2093,6 +2093,14 @@
     "Runs of sentences with the same opening: {count}.": "Aynı başlangıç ile cümlelerin süreleri: {count} ."
   },
   "features/mail/mail-messages": {
+    "Postmark server ID": "Postmark sunucu kimliği",
+    "Required for event reporting; use the server that owns this token.": "Olay raporları için gereklidir; bu belirtecin ait olduğu sunucuyu kullanın.",
+    "{key}: enter a valid Postmark server ID.": "{key}: geçerli bir Postmark sunucu kimliği girin.",
+    "Provider reports": "Sağlayıcı raporları",
+    "Receiving server accepted the message": "Alıcı sunucu iletiyi kabul etti",
+    "Bounce reported": "Geri dönen ileti bildirildi",
+    "Spam complaint reported": "Spam şikâyeti bildirildi",
+    "Reports describe provider events and do not confirm inbox delivery.": "Raporlar sağlayıcı olaylarını açıklar; gelen kutusuna teslimi doğrulamaz.",
     "Amazon SES API": "Amazon SES API",
     "AWS region": "AWS bölgesi",
     "SES configuration set": "SES yapılandırma kümesi",

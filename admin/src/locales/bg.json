@@ -2093,6 +2093,14 @@
     "Runs of sentences with the same opening: {count}.": "Съвпадение за: Съвпадение за: {count}"
   },
   "features/mail/mail-messages": {
+    "Postmark server ID": "Идентификатор на сървъра в Postmark",
+    "Required for event reporting; use the server that owns this token.": "Нужен за отчитане на събития; използвайте сървъра, към който принадлежи токенът.",
+    "{key}: enter a valid Postmark server ID.": "{key}: въведете валиден идентификатор на сървър в Postmark.",
+    "Provider reports": "Отчети от доставчика",
+    "Receiving server accepted the message": "Получаващият сървър прие съобщението",
+    "Bounce reported": "Отчетено върнато съобщение",
+    "Spam complaint reported": "Отчетено оплакване за спам",
+    "Reports describe provider events and do not confirm inbox delivery.": "Отчетите описват събития при доставчика и не потвърждават доставка във входящата поща.",
     "Amazon SES API": "Amazon SES API",
     "AWS region": "Регион на AWS",
     "SES configuration set": "Конфигурационен набор на SES",

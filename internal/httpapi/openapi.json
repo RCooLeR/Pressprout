@@ -7566,6 +7566,7 @@
             "number":{"type":"integer","minimum":1},"started_at":{"type":"string","format":"date-time"},"finished_at":{"type":"string","format":"date-time"},
             "outcome":{"type":"string"},"outcome_code":{"type":"string"},"connection_key":{"type":"string","pattern":"^[a-z][a-z0-9_-]{0,31}$"},"provider":{"type":"string","enum":["ses","postmark"]},"receipt_available":{"type":"boolean","description":"A provider acceptance identifier is retained; this does not establish delivery."}
           }}},
+          "postmark_events":{"type":"array","maxItems":20,"description":"Reported provider events; receiving-server acceptance does not prove inbox delivery.","items":{"type":"object","required":["attempt","kind","occurred_at"],"properties":{"attempt":{"type":"integer","minimum":1},"kind":{"type":"string","enum":["delivery","bounce","complaint"]},"occurred_at":{"type":"string","format":"date-time"},"bounce_type":{"type":"integer"}}}},
           "decisions":{"type":"array","maxItems":20,"items":{"type":"object","required":["decision_id","attempt","resolution","decided_at"],"properties":{
             "decision_id":{"type":"string","format":"uuid"},"attempt":{"type":"integer","minimum":0},"resolution":{"$ref":"#/components/schemas/MailResolution"},
             "actor_id":{"type":"string","format":"uuid","description":"Account of a desk operator. Local CLI decisions omit the account."},
@@ -7598,7 +7599,7 @@
         "type":"object","required":["version"],
         "properties":{
           "version":{"type":"integer","format":"int64","minimum":0,"description":"The generation workers load; 0 without a document."},
-          "document":{"type":"object","description":"Routes settings: version 1, connections (smtp: address, mode, username, password_file, allow_local_plaintext, from_address, match_return_path, use_fallback; postmark: transport, token_file, message_stream, from_address, use_fallback; ses: transport, region, configuration_set, from_address, use_fallback), default, fallback, senders."},
+          "document":{"type":"object","description":"Routes settings: version 1, connections (smtp: address, mode, username, password_file, allow_local_plaintext, from_address, match_return_path, use_fallback; postmark: transport, token_file, message_stream, event_server_id, from_address, use_fallback; ses: transport, region, configuration_set, from_address, use_fallback), default, fallback, senders."},
           "updated_at":{"type":"string","format":"date-time"},"updated_by":{"type":"string","format":"uuid"}
         }
       },

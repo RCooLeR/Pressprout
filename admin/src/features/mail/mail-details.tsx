@@ -108,6 +108,13 @@ export function MailDetails({id, onBusy}: {id: string; onBusy: (busy: boolean) =
             <dt>{t("Kept until")}</dt><dd><DateTime value={detail.retain_until} locale={locale}/></dd>
           </dl>
         </PostBox>
+        {detail.postmark_events?.length ? <PostBox title={t("Provider reports")}>
+          <p>{t("Reports describe provider events and do not confirm inbox delivery.")}</p>
+          <ul>{detail.postmark_events.map((event, index) => <li key={`${event.attempt}-${event.kind}-${event.occurred_at}-${index}`}>
+            {t(event.kind === "delivery" ? "Receiving server accepted the message" : event.kind === "bounce" ? "Bounce reported" : "Spam complaint reported")}
+            {" · "}<DateTime value={event.occurred_at} locale={locale}/>{" · "}{t("Attempt {number}", {number: event.attempt})}
+          </li>)}</ul>
+        </PostBox> : null}
         <ListTable<MailAttempt> label={t("Delivery attempts")} rows={detail.history} rowKey={row => String(row.number)} labels={labels.listTable}
           empty={t("No delivery attempts yet.")}
           columns={[
