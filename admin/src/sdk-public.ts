@@ -78,6 +78,15 @@ export interface AggregateRecord {
   readonly privateData: unknown;
   readonly publicData: unknown;
 }
+export interface AggregateListItem {
+  readonly recordId: string;
+  readonly version: string;
+  readonly publicData: unknown;
+}
+export interface AggregateListPage {
+  readonly items: readonly AggregateListItem[];
+  readonly nextCursor?: string;
+}
 export interface CommandReceipt {
   readonly requestId: string;
   readonly recordId: string;
@@ -93,6 +102,7 @@ export interface CommandRequest {
   readonly payload: unknown;
 }
 export interface ViewClient {
+  list(aggregate: string, options?: { limit?: number; after?: string }, signal?: AbortSignal): Promise<AggregateListPage>;
   read(aggregate: string, recordId: string, signal?: AbortSignal): Promise<AggregateRecord>;
   run(command: string, request: CommandRequest, signal?: AbortSignal): Promise<CommandReceipt>;
 }

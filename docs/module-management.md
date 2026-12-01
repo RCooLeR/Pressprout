@@ -61,6 +61,7 @@ The public DTO contains product/variant IDs, SKU, currency, exponent and sale am
 Management uses the existing authenticated Desk origin, cookie session and CSRF checks. These endpoints require an active unrestricted `site.operate` grant; they are not bearer-token integration APIs.
 
 - `GET /api/v1/modules/aggregates/{aggregate-id}/{record-uuid}` reads a private operator record.
+- `GET /api/v1/modules/aggregates/{aggregate-id}?limit=10` lists at most ten identities and public projections for an unrestricted operator. Follow `next_cursor` as `after` to advance; an empty page may still have a next cursor. The cursor is bound to the session, site, actor, compiled package and activation, so restart after those change. Pagination is not a snapshot. Supplier costs and other private data are never returned by this list.
 - `POST /api/v1/modules/management/{command-id}` submits a change with `record_id`, `request_id`, `expected_version` and `payload`. The route supplies command identity. An unrecognized field or duplicate JSON member fails.
 
 Successful mutations return record/request IDs, version, purge status, command and the package that applied the change. They contain no record payload. Reads and mutation responses use `Cache-Control: no-store`. Diagnostics retain module identity, timing and outcome without payloads or supplier cost.

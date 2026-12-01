@@ -273,3 +273,53 @@ test("permission-denied widgets render no fallback value and SDK framework messa
     );
   }
 });
+
+test("aggregate listing advances empty pages only when requested and rejects private or malformed rows", async () => {
+  const prior = globalThis.fetch, calls = [];
+  const client = sdk.viewClient(extension, view, state, () => {}, () => {});
+  try {
+    globalThis.fetch = async (url, options) => {
+      calls.push({url, options});
+      if (url.endsWith("/modules/admin")) return response(catalog);
+      if (url.includes("after=")) return response({items:[{record_id:record,version:1,public_data:{currency:"UAH"}}]});
+      return response({items:[],next_cursor:"opaque_1"});
+    };
+    const first = await client.list(aggregate);
+    assert.equal(first.items.length, 0);
+    assert.equal(first.nextCursor, "opaque_1");
+    assert.equal(calls.length, 2);
+    const second = await client.list(aggregate, {after:first.nextCursor, limit:2});
+    assert.equal(second.items[0].recordId, record);
+    assert.equal(second.items[0].version, "1");
+    assert.equal(calls.length, 4);
+    globalThis.fetch = async (url) => url.endsWith("/modules/admin") ? response(catalog) : response({items:[{record_id:record,version:1,public_data:{},private_data:{cost:"991337"}}]});
+    await assert.rejects(client.list(aggregate), (error) => error.code === "invalid");
+    await assert.rejects(client.list(aggregate, {limit:11}), (error) => error.code === "invalid");
+  } finally { globalThis.fetch = prior; }
+});
+
+test("aggregate list snapshots cursor before asynchronous context refresh", async () => {
+  const prior = globalThis.fetch;
+  let release, requested;
+  const client = sdk.viewClient(extension, view, state, () => {}, () => {});
+  try {
+    globalThis.fetch = async (url) => {
+      if (url.endsWith("/modules/admin")) return await new Promise((resolve) => { release = () => resolve(response(catalog)); });
+      requested = url;
+      return response({items:[]});
+    };
+    const options = {limit:2, after:"original"};
+    const pending = client.list(aggregate, options);
+    options.after = "changed";
+    options.limit = 9;
+    release();
+    await pending;
+    assert.match(requested, /limit=2/);
+    assert.match(requested, /after=original/);
+  } finally { globalThis.fetch = prior; }
+});
+
+test("example commerce manifest passes runtime validation", async () => {
+  const {commerceManifest} = await import("../examples/commerce-manifest.mjs");
+  assert.doesNotThrow(() => sdk.validateOptions({manifest: commerceManifest({modules:[{package:owner}]})}));
+});

@@ -206,6 +206,35 @@ export function viewClient(
     "X-Pressprout-Module-Context": `${initial.siteId}/${initial.actorId}/${prior?.generation ?? "0"}`,
   };
   return {
+    list: (aggregate: string, options: { limit?: number; after?: string } = {}, signal?: AbortSignal) =>
+      call(async (scope) => {
+        const limit = options.limit ?? 10, after = options.after;
+        if (!Number.isInteger(limit) || limit < 1 || limit > 10 ||
+          (after !== undefined && (!/^[A-Za-z0-9_-]+$/.test(after) || after.length > 1024))) {
+          throw new ExtensionProblem("invalid");
+        }
+        await check(aggregate, false, scope);
+        const query = new URLSearchParams({limit: String(limit)});
+        if (after !== undefined) query.set("after", after);
+        const value = await boundedRequest(`/modules/aggregates/${encodeURIComponent(aggregate)}?${query}`, "GET", undefined, scope, headers);
+        if (!value || typeof value !== "object" || Array.isArray(value)) throw new ExtensionProblem("invalid");
+        const page = value as Record<string, unknown>;
+        if (Object.keys(page).some((key) => !["items", "next_cursor"].includes(key)) || !Array.isArray(page.items) || page.items.length > limit ||
+          (page.next_cursor !== undefined && (typeof page.next_cursor !== "string" || !/^[A-Za-z0-9_-]+$/.test(page.next_cursor) || page.next_cursor.length > 1024))) throw new ExtensionProblem("invalid");
+        const seen = new Set<string>();
+        const items = page.items.map((entry: unknown) => {
+          if (!entry || typeof entry !== "object" || Array.isArray(entry)) throw new ExtensionProblem("invalid");
+          const row = entry as Record<string, unknown>;
+          if (typeof row.record_id !== "string" || !canonicalUUID.test(row.record_id) || seen.has(row.record_id) ||
+            !row.public_data || typeof row.public_data !== "object" || Array.isArray(row.public_data) ||
+            Object.keys(row).some((key) => !["record_id", "version", "public_data"].includes(key))) throw new ExtensionProblem("invalid");
+          seen.add(row.record_id);
+          const version = exactVersion(row.version);
+          if (version === "0") throw new ExtensionProblem("invalid");
+          return {recordId: row.record_id, version, publicData: row.public_data};
+        });
+        return {items, ...(page.next_cursor === undefined ? {} : {nextCursor: page.next_cursor as string})};
+      }, signal),
     read: (aggregate: string, recordId: string, signal?: AbortSignal) =>
       call(async (scope) => {
         if (!canonicalUUID.test(recordId)) throw new ExtensionProblem("invalid");
