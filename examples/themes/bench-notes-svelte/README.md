@@ -4,7 +4,7 @@ Bench Notes is a workshop journal with a native material sheet and a small batch
 
 ## Build and prepared package
 
-The package identity is `pressprout.bench-notes-svelte@1.0.0`. Install only `theme/`; source, tests, the illustrative schema and npm tooling remain outside it. The manifest requires theme API `^1.0.0` and additive contracts including `content.fields`, `content.translations` and `navigation.render`.
+The package identity is `pressprout.bench-notes-svelte@1.1.0`. Install only `theme/`; source, tests, the illustrative schema and npm tooling remain outside it. The manifest requires theme API `^1.0.0` and additive contracts including `content.fields`, `content.translations`, `navigation.render` and `images.responsive`.
 
 From this example directory:
 
@@ -67,7 +67,7 @@ pressprout theme capabilities
 pressprout theme inspect --source ./theme --themes-dir /path/to/installed-themes
 pressprout theme install --source ./theme --themes-dir /path/to/installed-themes
 pressprout theme status --site-id SITE_UUID
-pressprout theme activate --site-id SITE_UUID --id pressprout.bench-notes-svelte --version 1.0.0 --expected-generation CURRENT_GENERATION --themes-dir /path/to/installed-themes
+pressprout theme activate --site-id SITE_UUID --id pressprout.bench-notes-svelte --version 1.1.0 --expected-generation CURRENT_GENERATION --themes-dir /path/to/installed-themes
 ```
 
 Use the site's ordinary database configuration for status/activation. Obtain only the current generation from status; the target version comes from the installed package. Installation alone does not select the theme, and stale activation generations are rejected.

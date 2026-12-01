@@ -53,7 +53,7 @@ disables managed theme switching and private draft previews.
 
 For production, install the prepared directory with `theme install`. Read the
 site's current generation using `theme status`, then activate package
-`pressprout.exhibit-bootstrap`, version `1.0.0`, with that expected generation.
+`pressprout.exhibit-bootstrap`, version `1.1.0`, with that expected generation.
 Changed release bytes require a new version. Keep the previous exact package for
 `theme rollback`. See [compatibility](../../../docs/theme-compatibility.md) and
 [prepared preview](../../../docs/prepared-theme-preview.md) for complete commands.
