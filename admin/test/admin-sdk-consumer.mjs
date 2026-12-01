@@ -27,7 +27,7 @@ export const exampleBackend = {
   modules: [{
     package: exampleOwner,
     aggregates: ["commerce.catalog.products"],
-    commands: [{ id: "commerce.catalog.save-product", aggregate: "commerce.catalog.products" }],
+    commands: ["save-product", "publish-offer", "withdraw-offer", "purge-product"].map(command => ({id: `commerce.catalog.${command}`, aggregate: "commerce.catalog.products"})),
   }],
 };
 
@@ -77,6 +77,8 @@ export async function packedConsumer(t, { backend = exampleBackend, directory } 
   await writeFile(join(resolved, "package-lock.json"), JSON.stringify(lock, null, 2));
   npm(["ci", "--offline", "--ignore-scripts", "--no-audit", "--no-fund"], resolved);
   await copyFile(join(adminRoot, "examples/commerce-desk.tsx"), join(resolved, "commerce.tsx"));
+  await copyFile(join(adminRoot, "examples/commerce-values.mjs"), join(resolved, "commerce-values.mjs"));
+  await copyFile(join(adminRoot, "examples/commerce-values.d.mts"), join(resolved, "commerce-values.d.mts"));
   for (const name of ["commerce-manifest.mjs", "commerce-manifest.d.mts"]) {
     await copyFile(join(adminRoot, "examples", name), join(resolved, name));
   }
