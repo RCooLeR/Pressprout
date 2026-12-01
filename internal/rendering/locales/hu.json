@@ -1,0 +1,32 @@
+{
+  "navigation.primary": "Fő navigáció",
+  "navigation.breadcrumbs": "Morzsanavigáció",
+  "article.languages": "Nyelv választása",
+  "discussion.title": "Hozzászólások",
+  "discussion.back": "Vissza a cikkhez",
+  "discussion.empty": "Még nincsenek közzétett hozzászólások.",
+  "discussion.feed": "Hozzászólások RSS-hírcsatornája",
+  "discussion.permalink": "A hozzászólás állandó hivatkozása",
+  "discussion.thread": "Összes hozzászólás",
+  "discussion.closed": "A hozzászólások lezárva.",
+  "discussion.more": "Régebbi hozzászólások",
+  "discussion.reply": "Válasz neki: {0}",
+  "discussion.author": "Ismeretlen szerző",
+  "discussion.pingback": "Pingback",
+  "discussion.trackback": "Trackback",
+  "discussion.leave-comment": "Hozzászólás írása",
+  "discussion.respond": "Válasz neki: {0}",
+  "discussion.display-name": "Megjelenített név",
+  "discussion.comment": "Hozzászólás",
+  "discussion.submit": "Küldés moderálásra",
+  "discussion.pending": "Köszönjük. A hozzászólásod moderálásra vár.",
+  "discussion.restart": "Vissza a hozzászólásokhoz",
+  "discussion.conflict": "Ez a beküldés ütközik egy korábbival. Térj vissza a hozzászólásokhoz az újrakezdéshez.",
+  "discussion.invalid": "Ellenőrizd a nevedet és a hozzászólást, vagy térj vissza egy megválaszolható hozzászólás kiválasztásához.",
+  "discussion.rate-limit": "Túl sok hozzászólást küldtek be. Próbáld újra később.",
+  "discussion.retry": "A hozzászólások átmenetileg nem érhetők el. Próbáld újra a küldést.",
+  "library.reading-time": {
+    "one": "{0} perc olvasás",
+    "other": "{0} perc olvasás"
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "account.password_reset": {
+    "subject": "Setze dein Pressprout-Passwort zurück",
+    "body": "Jemand hat das Zurücksetzen des Passworts für dein Pressprout-Konto angefordert. Öffne diesen Link innerhalb von 30 Minuten, um ein neues Passwort festzulegen.\n\n{{reset_link}}\n\nWenn du dies nicht angefordert hast, kannst du diese E-Mail ignorieren."
+  },
+  "account.password_changed": {
+    "subject": "Dein Pressprout-Passwort wurde geändert",
+    "body": "Dein Pressprout-Passwort wurde zurückgesetzt und deine bisherigen Sitzungen wurden abgemeldet. Wenn du diese Änderung nicht vorgenommen hast, wende dich an den Betreiber deiner Website."
+  },
+  "account.authenticator_reset": {
+    "subject": "Dein Pressprout-Authenticator wurde deaktiviert",
+    "body": "Ein Website-Administrator hat die Authenticator-App für dein Pressprout-Konto {{username}} deaktiviert und alle Sitzungen abgemeldet. Melde dich mit deinem Passwort an und richte dann in deinem Profil erneut einen Authenticator ein.\n\nWenn du dies nicht angefordert hast, wende dich an den Betreiber deiner Website."
+  },
+  "account.recovery_email_confirm": {
+    "subject": "Bestätige deine Pressprout-Wiederherstellungsadresse",
+    "body": "Jemand möchte diese Adresse zur Wiederherstellung eines Pressprout-Kontos verwenden. Öffne diesen Link innerhalb von {{expires_hours}} Stunden, um sie zu bestätigen.\n\n{{confirm_link}}\n\nWenn du dies nicht angefordert hast, kannst du diese E-Mail ignorieren. Die Adresse wird nicht verwendet."
+  },
+  "account.recovery_email_changed": {
+    "subject": "Deine Pressprout-Wiederherstellungsadresse wurde geändert",
+    "body": "Diese Adresse kann das Pressprout-Konto {{username}} nicht mehr wiederherstellen: Die Wiederherstellungsadresse wurde geändert oder entfernt. Links zum Zurücksetzen des Passworts werden nicht mehr hierher gesendet.\n\nWenn du diese Änderung nicht vorgenommen hast, wende dich an den Betreiber deiner Website."
+  },
+  "account.new_device_sign_in": {
+    "subject": "Neue Anmeldung bei deinem Pressprout-Konto",
+    "body": "Bei deinem Pressprout-Konto {{username}} wurde eine Anmeldung über einen bisher nicht verwendeten Browser festgestellt.\n\nZeit: {{signed_in_at}}\nAdresse: {{ip_address}}\nBrowser: {{browser}}\n\nWenn du das warst, musst du nichts tun. Andernfalls ändere jetzt dein Passwort, melde in deinem Profil die anderen Sitzungen ab und informiere den Betreiber deiner Website."
+  },
+  "review.requested": {
+    "subject": "Überprüfung angefordert: {{title}}",
+    "body": "{{requester}} hat um eine Überprüfung von „{{title}}“ ({{locale}}) gebeten.\n\nÖffne den Entwurf im Redaktionsbereich:\n{{review_link}}"
+  },
+  "content.published": {
+    "subject": "Veröffentlicht: {{title}}",
+    "body": "{{publisher}} hat deinen Artikel „{{title}}“ ({{locale}}) unter {{path}} veröffentlicht.\n\nÖffne ihn im Redaktionsbereich:\n{{article_link}}"
+  },
+  "site.user_created": {
+    "subject": "Neues Pressprout-Konto: {{username}}",
+    "body": "{{actor}} hat das Konto {{username}} mit der Rolle {{role}} hinzugefügt."
+  },
+  "site.role_changed": {
+    "subject": "Rolle für {{username}} geändert",
+    "body": "{{actor}} hat die Rolle von {{username}} von {{previous_role}} in {{role}} geändert. Die Sitzungen des Kontos wurden abgemeldet."
+  },
+  "site.authenticator_reset": {
+    "subject": "Authenticator für {{username}} deaktiviert",
+    "body": "{{actor}} hat die Authenticator-App von {{username}} deaktiviert und alle Sitzungen abgemeldet."
+  },
+  "form.submit": {
+    "subject": "Neue Formulareinsendung",
+    "body": "Eine neue Einsendung für {{form_title}} ist eingegangen. Beleg {{receipt_id}}"
+  },
+  "mail.test": {
+    "subject": "Pressprout-Testnachricht",
+    "body": "Diese Testnachricht wurde aus dem Redaktionsbereich gesendet, um die E-Mail-Zustellung zu prüfen. Es ist keine Aktion erforderlich.",
+    "prefix": "[Test]"
+  }
+}

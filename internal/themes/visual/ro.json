@@ -1,0 +1,9 @@
+{
+  "navigation.primary": "Navigare principală",
+  "discussion.title": "Discuție",
+  "library.reading-time": {
+    "one": "{0} minut de lectură",
+    "few": "{0} minute de lectură",
+    "other": "{0} de minute de lectură"
+  }
+}

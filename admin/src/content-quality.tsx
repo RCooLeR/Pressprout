@@ -2,6 +2,53 @@ import {useEffect, useRef, useState} from "react";
 import type {FormEvent} from "react";
 import {api, errorText} from "./api";
 import type {Article} from "./api";
+import {useMessages} from "./desk-language";
+import {defineMessages} from "./desk-language-packs";
+
+const screenMessages = defineMessages("content-quality#screen", [
+  "Queued for automatic check",
+  "Automatic check in progress",
+  "Automatic check will retry",
+  "Missing image alternative text",
+  "Broken internal link",
+  "Overdue editorial review",
+  "Translation needs an update",
+  "Public address differs from baseline",
+  "Needs recheck for revision {revision}",
+  "{count} links unchecked",
+  "Change assignment",
+  "Assignee",
+  "Unassigned",
+  "Current assignee",
+  "Save assignment",
+  "More assignees",
+  "Revision {revision} · {state}",
+  "Finding state",
+  "Open",
+  "Resolved",
+  "All",
+  "Finding locale",
+  "All accessible locales",
+  "Quality rule",
+  "All rules",
+  "Assigned to me",
+  "Refresh findings",
+  "Loading quality findings…",
+  "No quality findings match.",
+  "Occurrence",
+  "Checked revision {checked_revision}",
+  "Owner:",
+  "Open article",
+  "More findings",
+  "Content quality",
+  "Quality findings",
+  "Quality findings for this draft",
+  "Draft findings",
+  "Saved draft revision {draft_revision}",
+  "Check saved draft",
+  "Save the draft before checking it.",
+  "Revision {revision} checked · {created} new · {reopened} reopened · {resolved} resolved",
+]);
 
 const rules = {
   missing_alt:"Missing image alternative text",
@@ -9,7 +56,7 @@ const rules = {
   overdue_review:"Overdue editorial review",
   stale_translation:"Translation needs an update",
   url_baseline:"Public address differs from baseline",
-};
+} as const;
 
 interface Finding {
   id: string; content_id: string; title: string; locale: string; rule: keyof typeof rules; path?: string;
@@ -24,11 +71,12 @@ const recheckState = {
   queued: "Queued for automatic check",
   checking: "Automatic check in progress",
   retry: "Automatic check will retry",
-};
+} as const;
 interface Receipt {revision: number; created: number; retained: number; reopened: number; resolved: number; unchecked_links: number;}
 const emptyPage = {items: []};
 
 function Assignment({finding, saved}: {finding: Finding; saved: () => void}) {
+  const t = useMessages(screenMessages);
   const [choices, setChoices] = useState<Page<Assignee>>();
   const [selection, setSelection] = useState(finding.assignee_id ?? "");
   const [busy, setBusy] = useState(false);
@@ -55,22 +103,23 @@ function Assignment({finding, saved}: {finding: Finding; saved: () => void}) {
   }
 
   return <details className="ps-finding-assignment" onToggle={event=>{if (event.currentTarget.open && !choices && !busy) void load();}}>
-    <summary>Change assignment</summary>
+    <summary>{t("Change assignment")}</summary>
     {problem && <p role="alert" className="ps-notice">{problem}</p>}
     {choices && <form onSubmit={event=>void save(event)} className="ps-form-row ps-finding-assignment-form">
-      <label>Assignee<select value={selection} disabled={busy} onChange={event=>setSelection(event.target.value)}>
-        <option value="">Unassigned</option>
+      <label>{t("Assignee")}<select value={selection} disabled={busy} onChange={event=>setSelection(event.target.value)}>
+        <option value="">{t("Unassigned")}</option>
         {finding.assignee_id && !choices.items.some(choice=>choice.id===finding.assignee_id) &&
-          <option value={finding.assignee_id}>{finding.assignee_username ?? "Current assignee"}</option>}
+          <option value={finding.assignee_id}>{finding.assignee_username ?? t("Current assignee")}</option>}
         {choices.items.map(choice=><option key={choice.id} value={choice.id}>{choice.username}</option>)}
       </select></label>
-      <button type="submit" disabled={busy || selection===(finding.assignee_id ?? "")}>Save assignment</button>
-      {choices.next && <button type="button" disabled={busy} onClick={()=>void load(choices.next)}>More assignees</button>}
+      <button type="submit" disabled={busy || selection===(finding.assignee_id ?? "")}>{t("Save assignment")}</button>
+      {choices.next && <button type="button" disabled={busy} onClick={()=>void load(choices.next)}>{t("More assignees")}</button>}
     </form>}
   </details>;
 }
 
 function Findings({endpoint, refresh, openArticle}: {endpoint: string; refresh: number; openArticle?: (id: string) => void}) {
+  const t = useMessages(screenMessages);
   const [state, setState] = useState("open");
   const [rule, setRule] = useState("");
   const [locale, setLocale] = useState("");
@@ -111,44 +160,44 @@ function Findings({endpoint, refresh, openArticle}: {endpoint: string; refresh: 
   }
 
   return <div className="ps-finding-query">
-    {page.recheck && <p className="ps-workflow-status" role="status">Revision {page.recheck.revision} · {recheckState[page.recheck.state]}</p>}
+    {page.recheck && <p className="ps-workflow-status" role="status">{t("Revision {revision} · {state}", {revision: page.recheck.revision, state: t(recheckState[page.recheck.state])})}</p>}
     <div className="ps-form-row ps-finding-filters">
-      <label>Finding state<select value={state} disabled={busy} onChange={event=>setState(event.target.value)}>
-        <option value="open">Open</option><option value="resolved">Resolved</option><option value="">All</option>
+      <label>{t("Finding state")}<select value={state} disabled={busy} onChange={event=>setState(event.target.value)}>
+        <option value="open">{t("Open")}</option><option value="resolved">{t("Resolved")}</option><option value="">{t("All")}</option>
       </select></label>
-      {openArticle && <label>Finding locale<input value={locale} maxLength={35}
-        onChange={event=>setLocale(event.target.value)} placeholder="All accessible locales" /></label>}
-      <label>Quality rule<select value={rule} disabled={busy} onChange={event=>setRule(event.target.value)}>
-        <option value="">All rules</option>
-        {Object.entries(rules).map(([value,label])=><option key={value} value={value}>{label}</option>)}
+      {openArticle && <label>{t("Finding locale")}<input value={locale} maxLength={35}
+        onChange={event=>setLocale(event.target.value)} placeholder={t("All accessible locales")} /></label>}
+      <label>{t("Quality rule")}<select value={rule} disabled={busy} onChange={event=>setRule(event.target.value)}>
+        <option value="">{t("All rules")}</option>
+        {Object.entries(rules).map(([value,label])=><option key={value} value={value}>{t(label)}</option>)}
       </select></label>
-      <label className="ps-finding-assigned"><input type="checkbox" checked={assigned} disabled={busy} onChange={event=>setAssigned(event.target.checked)} /> Assigned to me</label>
-      <button type="button" disabled={busy} onClick={()=>setReload(value=>value+1)}>Refresh findings</button>
+      <label className="ps-finding-assigned"><input type="checkbox" checked={assigned} disabled={busy} onChange={event=>setAssigned(event.target.checked)} /> {t("Assigned to me")}</label>
+      <button type="button" disabled={busy} onClick={()=>setReload(value=>value+1)}>{t("Refresh findings")}</button>
     </div>
     {problem && <p role="alert" className="ps-notice">{problem}</p>}
-    {busy && <p role="status">Loading quality findings…</p>}
-    {!busy && !problem && !page.items.length && <p>No quality findings match.</p>}
+    {busy && <p role="status">{t("Loading quality findings…")}</p>}
+    {!busy && !problem && !page.items.length && <p>{t("No quality findings match.")}</p>}
     {!!page.items.length && <ul className="ps-record-list ps-finding-list">{page.items.map(finding=><li key={finding.id+":"+finding.version}>
-      <div className="ps-finding-heading"><strong>{rules[finding.rule] ?? finding.rule}</strong>
-        <span className="ps-finding-state">{finding.state==="open" ? "Open" : "Resolved"}</span></div>
+      <div className="ps-finding-heading"><strong>{rules[finding.rule] ? t(rules[finding.rule]) : finding.rule}</strong>
+        <span className="ps-finding-state">{finding.state==="open" ? t("Open") : t("Resolved")}</span></div>
       {openArticle && <p>{finding.title} · {finding.locale}</p>}
       {finding.path && <p><code>{finding.path}</code></p>}
       {!finding.path && finding.occurrence!=="article" && finding.occurrence!=="translation" &&
-        <p className="ps-muted">Occurrence <code>{finding.occurrence}</code></p>}
-      <div className="ps-finding-meta"><p>Checked revision {finding.checked_revision}
-        {finding.checked_revision!==finding.current_revision && ` · Needs recheck for revision ${finding.current_revision}`}</p>
-        <p>Owner: <strong>{finding.assignee_username ?? "Unassigned"}</strong></p></div>
-      {openArticle && <button type="button" onClick={()=>openArticle(finding.content_id)}>Open article</button>}
+        <p className="ps-muted">{t("Occurrence")} <code>{finding.occurrence}</code></p>}
+      <div className="ps-finding-meta"><p>{t("Checked revision {checked_revision}", {checked_revision: finding.checked_revision})}{finding.checked_revision!==finding.current_revision && " · " + t("Needs recheck for revision {revision}", {revision: finding.current_revision})}</p>
+        <p>{t("Owner:")} <strong>{finding.assignee_username ?? t("Unassigned")}</strong></p></div>
+      {openArticle && <button type="button" onClick={()=>openArticle(finding.content_id)}>{t("Open article")}</button>}
       {finding.can_assign && <Assignment finding={finding} saved={()=>setReload(value=>value+1)}/>}
     </li>)}</ul>}
-    {page.next && <button type="button" disabled={busy} onClick={()=>void more()}>More findings</button>}
+    {page.next && <button type="button" disabled={busy} onClick={()=>void more()}>{t("More findings")}</button>}
   </div>;
 }
 
 export function ContentQualityDesk({open}: {open: (id: string) => void}) {
+  const t = useMessages(screenMessages);
   return <main className="ps-main ps-types" id="main">
-    <h1>Content quality</h1>
-    <section className="ps-panel" aria-label="Quality findings">
+    <h1>{t("Content quality")}</h1>
+    <section className="ps-panel" aria-label={t("Quality findings")}>
       <Findings endpoint="/quality" refresh={0} openArticle={open}/>
     </section>
   </main>;
@@ -157,6 +206,7 @@ export function ContentQualityDesk({open}: {open: (id: string) => void}) {
 export function ArticleQuality({article, canEdit, blocked, initiallyOpen}: {
   article: Article; canEdit: boolean; blocked: boolean; initiallyOpen: boolean;
 }) {
+  const t = useMessages(screenMessages);
   const [open, setOpen] = useState(initiallyOpen);
   const [receipt, setReceipt] = useState<Receipt>();
   const [problem, setProblem] = useState("");
@@ -173,15 +223,14 @@ export function ArticleQuality({article, canEdit, blocked, initiallyOpen}: {
     finally {setBusy(false);}
   }
 
-  return <details className="ps-article-findings" aria-label="Quality findings for this draft" open={open} onToggle={event=>setOpen(event.currentTarget.open)}>
-    <summary>Draft findings</summary>
-    <div className="ps-workflow-toolbar"><p className="ps-workflow-status"><strong>Saved draft revision {String(article.draft_revision)}</strong></p>
-      {canEdit && <button type="button" disabled={busy || blocked} onClick={()=>void check()}>Check saved draft</button>}
+  return <details className="ps-article-findings" aria-label={t("Quality findings for this draft")} open={open} onToggle={event=>setOpen(event.currentTarget.open)}>
+    <summary>{t("Draft findings")}</summary>
+    <div className="ps-workflow-toolbar"><p className="ps-workflow-status"><strong>{t("Saved draft revision {draft_revision}", {draft_revision: String(article.draft_revision)})}</strong></p>
+      {canEdit && <button type="button" disabled={busy || blocked} onClick={()=>void check()}>{t("Check saved draft")}</button>}
     </div>
-    {canEdit && blocked && <p className="ps-muted">Save the draft before checking it.</p>}
+    {canEdit && blocked && <p className="ps-muted">{t("Save the draft before checking it.")}</p>}
     {problem && <p role="alert" className="ps-notice">{problem}</p>}
-    {receipt?.revision===article.draft_revision && <p className="ps-workflow-receipt" role="status">Revision {receipt.revision} checked · {receipt.created} new · {receipt.reopened} reopened · {receipt.resolved} resolved
-      {receipt.unchecked_links>0 && ` · ${receipt.unchecked_links} links unchecked`}</p>}
+    {receipt?.revision===article.draft_revision && <p className="ps-workflow-receipt" role="status">{t("Revision {revision} checked · {created} new · {reopened} reopened · {resolved} resolved", {revision: receipt.revision, created: receipt.created, reopened: receipt.reopened, resolved: receipt.resolved})}{receipt.unchecked_links>0 && " · " + t("{count} links unchecked", {count: receipt.unchecked_links})}</p>}
     {open && <Findings endpoint={endpoint} refresh={article.version+refresh}/>}
   </details>;
 }

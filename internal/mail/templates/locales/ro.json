@@ -1,0 +1,55 @@
+{
+  "account.password_reset": {
+    "subject": "Resetați parola Pressprout",
+    "body": "Cineva a solicitat resetarea parolei contului dvs. Pressprout. Deschideți acest link în cel mult 30 de minute pentru a alege o parolă nouă.\n\n{{reset_link}}\n\nDacă nu ați solicitat resetarea, puteți ignora acest e-mail."
+  },
+  "account.password_changed": {
+    "subject": "Parola dvs. Pressprout a fost schimbată",
+    "body": "Parola dvs. Pressprout a fost resetată, iar sesiunile anterioare au fost deconectate. Dacă nu ați făcut această modificare, contactați administratorul site-ului."
+  },
+  "account.authenticator_reset": {
+    "subject": "Aplicația dvs. de autentificare Pressprout a fost dezactivată",
+    "body": "Un administrator al site-ului a dezactivat aplicația de autentificare pentru contul dvs. Pressprout {{username}} și a deconectat toate sesiunile acestuia. Conectați-vă cu parola, apoi configurați din nou o aplicație de autentificare în profil.\n\nDacă nu ați solicitat acest lucru, contactați administratorul site-ului."
+  },
+  "account.recovery_email_confirm": {
+    "subject": "Confirmați adresa de recuperare Pressprout",
+    "body": "Cineva a cerut să folosească această adresă pentru recuperarea unui cont Pressprout. Deschideți acest link în cel mult {{expires_hours}} ore pentru a o confirma.\n\n{{confirm_link}}\n\nDacă nu ați solicitat acest lucru, puteți ignora acest e-mail. Adresa nu va fi folosită."
+  },
+  "account.recovery_email_changed": {
+    "subject": "Adresa dvs. de recuperare Pressprout s-a schimbat",
+    "body": "Această adresă nu mai poate recupera contul Pressprout {{username}}: adresa de recuperare a contului a fost schimbată sau eliminată. Linkurile de resetare a parolei nu vor mai fi trimise aici.\n\nDacă nu ați făcut această modificare, contactați administratorul site-ului."
+  },
+  "account.new_device_sign_in": {
+    "subject": "Conectare nouă la contul dvs. Pressprout",
+    "body": "Contul dvs. Pressprout {{username}} s-a conectat dintr-un browser care nu a mai fost folosit anterior.\n\nOra: {{signed_in_at}}\nAdresa: {{ip_address}}\nBrowser: {{browser}}\n\nDacă ați fost dvs., nu trebuie să faceți nimic. În caz contrar, schimbați parola acum, deconectați celelalte sesiuni din profil și anunțați administratorul site-ului."
+  },
+  "review.requested": {
+    "subject": "Revizuire solicitată: {{title}}",
+    "body": "{{requester}} a solicitat o revizuire pentru „{{title}}” ({{locale}}).\n\nDeschideți ciorna în panoul editorial:\n{{review_link}}"
+  },
+  "content.published": {
+    "subject": "Publicat: {{title}}",
+    "body": "{{publisher}} a publicat articolul dvs. „{{title}}” ({{locale}}) la {{path}}.\n\nDeschideți-l în panoul editorial:\n{{article_link}}"
+  },
+  "site.user_created": {
+    "subject": "Cont Pressprout nou: {{username}}",
+    "body": "{{actor}} a adăugat contul {{username}} cu rolul {{role}}."
+  },
+  "site.role_changed": {
+    "subject": "Rol schimbat pentru {{username}}",
+    "body": "{{actor}} a schimbat rolul lui {{username}} din {{previous_role}} în {{role}}. Sesiunile contului au fost deconectate."
+  },
+  "site.authenticator_reset": {
+    "subject": "Aplicație de autentificare dezactivată pentru {{username}}",
+    "body": "{{actor}} a dezactivat aplicația de autentificare a lui {{username}} și a deconectat toate sesiunile acestuia."
+  },
+  "form.submit": {
+    "subject": "Trimitere nouă prin formular",
+    "body": "S-a primit o trimitere nouă pentru {{form_title}}. Confirmare {{receipt_id}}"
+  },
+  "mail.test": {
+    "subject": "Mesaj de test Pressprout",
+    "body": "Acest mesaj de test a fost trimis din panoul editorial pentru a verifica livrarea e-mailurilor. Nu este necesară nicio acțiune.",
+    "prefix": "[Test]"
+  }
+}

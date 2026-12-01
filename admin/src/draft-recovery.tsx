@@ -1,6 +1,16 @@
+import {useDeskLanguage, useMessages} from "./desk-language";
+import {defineMessages} from "./desk-language-packs";
 import {useEffect, useRef, useState} from "react";
 import {isFreshRecovery, loadRecoveryCopies, newRecoveryID, removeRecoveryCopies, writeRecoveryCopy} from "./draft-recovery-store";
 import type {RecoveryCopy} from "./draft-recovery-store";
+
+const messages = defineMessages("draft-recovery", [
+  "Recover unsaved edits",
+  "These copies are stored in this browser for seven days. Recover a copy to review it in the editor.",
+  "The server version has changed since this copy was made.",
+  "Recover edits",
+  "Discard copy"
+]);
 
 type Snapshot = Omit<RecoveryCopy, "id" | "account" | "scope" | "saved" | "bytes">;
 
@@ -96,16 +106,18 @@ export function DraftRecovery({copies, version, blocked, onRecover, onDiscard}: 
   copies: RecoveryCopy[]; version: string; blocked: boolean;
   onRecover: (copy: RecoveryCopy) => void; onDiscard: (copyID: string) => void;
 }) {
+  const t = useMessages(messages);
+  const {locale} = useDeskLanguage();
   if (!copies.length) return null;
   return <section className="ps-notice" aria-labelledby="draft-recovery">
-    <h2 id="draft-recovery">Recover unsaved edits</h2>
-    <p>These copies are stored in this browser for seven days. Recover a copy to review it in the editor.</p>
+    <h2 id="draft-recovery">{t("Recover unsaved edits")}</h2>
+    <p>{t("These copies are stored in this browser for seven days. Recover a copy to review it in the editor.")}</p>
     <ul>{copies.map(copy => <li key={copy.id}>
-      <span>{copy.locale && `${copy.locale} · `}<time dateTime={new Date(copy.saved).toISOString()}>{new Date(copy.saved).toLocaleString()}</time></span>
-      {copy.version !== version && <p>The server version has changed since this copy was made.</p>}
+      <span>{copy.locale && `${copy.locale} · `}<time dateTime={new Date(copy.saved).toISOString()}>{new Date(copy.saved).toLocaleString(locale)}</time></span>
+      {copy.version !== version && <p>{t("The server version has changed since this copy was made.")}</p>}
       <div className="ps-actions">
-        <button type="button" disabled={blocked} onClick={() => onRecover(copy)}>Recover edits</button>
-        <button type="button" disabled={blocked} onClick={() => onDiscard(copy.id)}>Discard copy</button>
+        <button type="button" disabled={blocked} onClick={() => onRecover(copy)}>{t("Recover edits")}</button>
+        <button type="button" disabled={blocked} onClick={() => onDiscard(copy.id)}>{t("Discard copy")}</button>
       </div>
     </li>)}</ul>
   </section>;

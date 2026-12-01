@@ -257,6 +257,24 @@ Keep helpers small and deterministic. Do not expose arbitrary SQL, unrestricted 
 
 The engine escapes ordinary values contextually. Do not offer a general `safeHTML` escape hatch to content editors. Imported HTML goes through a reviewed sanitizer, and URL attributes follow an explicit scheme policy. Installing a theme grants its author control over the literal HTML and scripts delivered to visitors. Go assumes this author is trusted. [template security model](https://pkg.go.dev/html/template#hdr-Security_Model) and [bluemonday sanitizer](https://github.com/microcosm-cc/bluemonday).
 
+#### Article language choices
+
+Single-article templates and their partials can read `.Content.Translations`. Each choice provides its language tag (`.Locale`), native name (`.Label`), destination (`.URL`), destination language (`.TargetLocale`) and current-page flag (`.Current`). The theme owns the markup. For example, a theme can put these links in its header.
+
+```html
+{{if gt (len .Content.Translations) 1}}
+<nav aria-label="{{.Content.TranslationsLabel}}">
+  {{range .Content.Translations}}
+    {{if .URL}}<a href="{{.URL}}" hreflang="{{.TargetLocale}}"{{if .Current}} aria-current="page"{{end}}><bdi lang="{{.Locale}}">{{.Label}}</bdi></a>
+    {{else}}<bdi lang="{{.Locale}}">{{.Label}}</bdi>{{end}}
+    {{with .Note}}({{.}}){{end}}
+  {{end}}
+</nav>
+{{end}}
+```
+
+Published editions link directly to their canonical URLs. An optional content fallback adds the reader languages configured for the host. For a missing translation, `.Note` describes the fallback in the article's language, or explains that the translation is unavailable. An unavailable choice has an empty URL. Older themes that explicitly link to `.Content.LanguagePickerURL` can continue using the standalone chooser.
+
 ### Theme messages
 
 Keep interface messages in `locales/<tag>.json`, using canonical BCP 47 tags such as `en`, `uk` and `uk-UA`. A theme manifest can set `default_locale`. A child inherits its parent's default unless it supplies one. Without either setting, the default is `en`. For each key the helper checks the requested locale and its BCP 47 parents, then the default locale and its parents, then `und` if supplied. Within the same locale a child replaces an individual message and inherits the remaining parent messages.

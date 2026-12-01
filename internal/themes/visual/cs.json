@@ -1,0 +1,10 @@
+{
+  "navigation.primary": "Hlavní navigace",
+  "discussion.title": "Diskuse",
+  "library.reading-time": {
+    "one": "{0} minuta čtení",
+    "few": "{0} minuty čtení",
+    "many": "{0} minuty čtení",
+    "other": "{0} minut čtení"
+  }
+}

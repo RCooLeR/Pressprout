@@ -1,0 +1,55 @@
+{
+  "account.password_reset": {
+    "subject": "Réinitialisez votre mot de passe Pressprout",
+    "body": "Une réinitialisation du mot de passe de votre compte Pressprout a été demandée. Ouvrez ce lien dans les 30 minutes pour choisir un nouveau mot de passe.\n\n{{reset_link}}\n\nSi vous n'êtes pas à l'origine de cette demande, vous pouvez ignorer cet e-mail."
+  },
+  "account.password_changed": {
+    "subject": "Votre mot de passe Pressprout a été modifié",
+    "body": "Votre mot de passe Pressprout a été réinitialisé et vos sessions précédentes ont été fermées. Si vous n'avez pas effectué cette modification, contactez le responsable de votre site."
+  },
+  "account.authenticator_reset": {
+    "subject": "Votre application d'authentification Pressprout a été désactivée",
+    "body": "Un administrateur du site a désactivé l'application d'authentification de votre compte Pressprout {{username}} et fermé toutes ses sessions. Connectez-vous avec votre mot de passe, puis configurez à nouveau une application d'authentification dans votre profil.\n\nSi vous n'avez pas demandé cela, contactez le responsable de votre site."
+  },
+  "account.recovery_email_confirm": {
+    "subject": "Confirmez votre adresse de récupération Pressprout",
+    "body": "Quelqu'un a demandé à utiliser cette adresse pour récupérer un compte Pressprout. Ouvrez ce lien dans les {{expires_hours}} heures pour la confirmer.\n\n{{confirm_link}}\n\nSi vous n'avez pas demandé cela, vous pouvez ignorer cet e-mail. L'adresse ne sera pas utilisée."
+  },
+  "account.recovery_email_changed": {
+    "subject": "Votre adresse de récupération Pressprout a changé",
+    "body": "Cette adresse ne permet plus de récupérer le compte Pressprout {{username}} : l'adresse de récupération a été modifiée ou supprimée. Les liens de réinitialisation du mot de passe ne seront plus envoyés ici.\n\nSi vous n'avez pas effectué cette modification, contactez le responsable de votre site."
+  },
+  "account.new_device_sign_in": {
+    "subject": "Nouvelle connexion à votre compte Pressprout",
+    "body": "Une connexion à votre compte Pressprout {{username}} a été effectuée depuis un navigateur jamais utilisé auparavant.\n\nHeure : {{signed_in_at}}\nAdresse : {{ip_address}}\nNavigateur : {{browser}}\n\nS'il s'agit de vous, vous n'avez rien à faire. Sinon, changez votre mot de passe dès maintenant, fermez vos autres sessions dans votre profil et prévenez le responsable de votre site."
+  },
+  "review.requested": {
+    "subject": "Relecture demandée : {{title}}",
+    "body": "{{requester}} a demandé une relecture de « {{title}} » ({{locale}}).\n\nOuvrez le brouillon dans l'espace de rédaction :\n{{review_link}}"
+  },
+  "content.published": {
+    "subject": "Publié : {{title}}",
+    "body": "{{publisher}} a publié votre article « {{title}} » ({{locale}}) à l'adresse {{path}}.\n\nOuvrez-le dans l'espace de rédaction :\n{{article_link}}"
+  },
+  "site.user_created": {
+    "subject": "Nouveau compte Pressprout : {{username}}",
+    "body": "{{actor}} a ajouté le compte {{username}} avec le rôle {{role}}."
+  },
+  "site.role_changed": {
+    "subject": "Rôle modifié pour {{username}}",
+    "body": "{{actor}} a modifié le rôle de {{username}} de {{previous_role}} à {{role}}. Les sessions du compte ont été fermées."
+  },
+  "site.authenticator_reset": {
+    "subject": "Application d'authentification désactivée pour {{username}}",
+    "body": "{{actor}} a désactivé l'application d'authentification de {{username}} et fermé toutes ses sessions."
+  },
+  "form.submit": {
+    "subject": "Nouvelle réponse au formulaire",
+    "body": "Une nouvelle réponse a été reçue pour {{form_title}}. Reçu {{receipt_id}}"
+  },
+  "mail.test": {
+    "subject": "Message de test Pressprout",
+    "body": "Ce message de test a été envoyé depuis l'espace de rédaction pour vérifier la distribution des e-mails. Aucune action n'est nécessaire.",
+    "prefix": "[Test]"
+  }
+}

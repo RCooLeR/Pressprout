@@ -1,0 +1,55 @@
+{
+  "account.password_reset": {
+    "subject": "Pressproutのパスワードをリセット",
+    "body": "Pressproutアカウントのパスワードリセットがリクエストされました。30分以内に次のリンクを開き、新しいパスワードを設定してください。\n\n{{reset_link}}\n\n心当たりがない場合は、このメールを無視してください。"
+  },
+  "account.password_changed": {
+    "subject": "Pressproutのパスワードが変更されました",
+    "body": "Pressproutのパスワードがリセットされ、以前のセッションはログアウトされました。ご自身で変更していない場合は、サイト運営者に連絡してください。"
+  },
+  "account.authenticator_reset": {
+    "subject": "Pressproutの認証アプリが無効になりました",
+    "body": "サイト管理者がPressproutアカウント {{username}} の認証アプリを無効にし、すべてのセッションをログアウトしました。パスワードでログインし、プロフィールで認証アプリを再設定してください。\n\nご自身で依頼していない場合は、サイト運営者に連絡してください。"
+  },
+  "account.recovery_email_confirm": {
+    "subject": "Pressproutの復旧用メールアドレスを確認",
+    "body": "このアドレスをPressproutアカウントの復旧に使用するリクエストがありました。{{expires_hours}}時間以内に次のリンクを開いて確認してください。\n\n{{confirm_link}}\n\n心当たりがない場合は、このメールを無視してください。このアドレスは使用されません。"
+  },
+  "account.recovery_email_changed": {
+    "subject": "Pressproutの復旧用メールアドレスが変更されました",
+    "body": "このアドレスはPressproutアカウント {{username}} の復旧に使用できなくなりました。復旧用メールアドレスが変更または削除されたためです。パスワードリセットのリンクは、今後このアドレスには送信されません。\n\nご自身で変更していない場合は、サイト運営者に連絡してください。"
+  },
+  "account.new_device_sign_in": {
+    "subject": "Pressproutアカウントへの新しいログイン",
+    "body": "これまで使用されていないブラウザーから、Pressproutアカウント {{username}} へのログインがありました。\n\n日時: {{signed_in_at}}\nアドレス: {{ip_address}}\nブラウザー: {{browser}}\n\nご自身の操作であれば、何もする必要はありません。心当たりがない場合は、すぐにパスワードを変更し、プロフィールで他のセッションをログアウトして、サイト運営者に連絡してください。"
+  },
+  "review.requested": {
+    "subject": "レビュー依頼: {{title}}",
+    "body": "{{requester}} が「{{title}}」({{locale}}) のレビューを依頼しました。\n\n編集画面で下書きを開く:\n{{review_link}}"
+  },
+  "content.published": {
+    "subject": "公開されました: {{title}}",
+    "body": "{{publisher}} があなたの記事「{{title}}」({{locale}}) を {{path}} で公開しました。\n\n編集画面で開く:\n{{article_link}}"
+  },
+  "site.user_created": {
+    "subject": "新しいPressproutアカウント: {{username}}",
+    "body": "{{actor}} が役割 {{role}} のアカウント {{username}} を追加しました。"
+  },
+  "site.role_changed": {
+    "subject": "{{username}} の役割が変更されました",
+    "body": "{{actor}} が {{username}} の役割を {{previous_role}} から {{role}} に変更しました。アカウントのセッションはログアウトされました。"
+  },
+  "site.authenticator_reset": {
+    "subject": "{{username}} の認証アプリが無効になりました",
+    "body": "{{actor}} が {{username}} の認証アプリを無効にし、すべてのセッションをログアウトしました。"
+  },
+  "form.submit": {
+    "subject": "フォームへの新しい送信",
+    "body": "{{form_title}} への新しい送信を受け付けました。受付番号: {{receipt_id}}"
+  },
+  "mail.test": {
+    "subject": "Pressproutテストメール",
+    "body": "メールが届くことを確認するため、編集画面からこのテストメールを送信しました。対応は不要です。",
+    "prefix": "[テスト]"
+  }
+}

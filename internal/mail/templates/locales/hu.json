@@ -1,0 +1,55 @@
+{
+  "account.password_reset": {
+    "subject": "Állítsa vissza Pressprout-jelszavát",
+    "body": "Valaki a Pressprout-fiókja jelszavának visszaállítását kérte. Nyissa meg ezt a hivatkozást 30 percen belül, és válasszon új jelszót.\n\n{{reset_link}}\n\nHa nem Ön kérte a visszaállítást, figyelmen kívül hagyhatja ezt az e-mailt."
+  },
+  "account.password_changed": {
+    "subject": "Megváltozott a Pressprout-jelszava",
+    "body": "A Pressprout-jelszavát visszaállították, és korábbi munkameneteit kijelentkeztették. Ha nem Ön végezte ezt a módosítást, forduljon a webhely üzemeltetőjéhez."
+  },
+  "account.authenticator_reset": {
+    "subject": "Kikapcsolták a Pressprout-hitelesítőjét",
+    "body": "A webhely egyik rendszergazdája kikapcsolta a(z) {{username}} Pressprout-fiókja hitelesítő alkalmazását, és kijelentkeztette az összes munkamenetét. Jelentkezzen be a jelszavával, majd állítson be újra egy hitelesítőt a profiljában.\n\nHa nem Ön kérte ezt, forduljon a webhely üzemeltetőjéhez."
+  },
+  "account.recovery_email_confirm": {
+    "subject": "Erősítse meg Pressprout-helyreállítási címét",
+    "body": "Valaki ezt a címet szeretné használni egy Pressprout-fiók helyreállításához. A megerősítéshez nyissa meg ezt a hivatkozást {{expires_hours}} órán belül.\n\n{{confirm_link}}\n\nHa nem Ön kérte ezt, figyelmen kívül hagyhatja ezt az e-mailt. A címet nem fogjuk használni."
+  },
+  "account.recovery_email_changed": {
+    "subject": "Megváltozott a Pressprout-helyreállítási címe",
+    "body": "Ez a cím már nem használható a(z) {{username}} Pressprout-fiók helyreállítására: a fiók helyreállítási címét módosították vagy eltávolították. A jelszó-visszaállítási hivatkozásokat többé nem küldjük ide.\n\nHa nem Ön végezte ezt a módosítást, forduljon a webhely üzemeltetőjéhez."
+  },
+  "account.new_device_sign_in": {
+    "subject": "Új bejelentkezés a Pressprout-fiókjába",
+    "body": "A(z) {{username}} Pressprout-fiókjába egy korábban nem használt böngészőből jelentkeztek be.\n\nIdőpont: {{signed_in_at}}\nCím: {{ip_address}}\nBöngésző: {{browser}}\n\nHa Ön volt az, nincs teendője. Ellenkező esetben azonnal változtassa meg a jelszavát, jelentkeztesse ki a többi munkamenetet a profiljában, és értesítse a webhely üzemeltetőjét."
+  },
+  "review.requested": {
+    "subject": "Ellenőrzést kértek: {{title}}",
+    "body": "{{requester}} a(z) „{{title}}” ({{locale}}) ellenőrzését kérte.\n\nNyissa meg a piszkozatot a szerkesztőfelületen:\n{{review_link}}"
+  },
+  "content.published": {
+    "subject": "Közzétéve: {{title}}",
+    "body": "{{publisher}} közzétette a(z) „{{title}}” ({{locale}}) című cikkét itt: {{path}}.\n\nNyissa meg a szerkesztőfelületen:\n{{article_link}}"
+  },
+  "site.user_created": {
+    "subject": "Új Pressprout-fiók: {{username}}",
+    "body": "{{actor}} hozzáadta a(z) {{username}} fiókot {{role}} szerepkörrel."
+  },
+  "site.role_changed": {
+    "subject": "Megváltozott {{username}} szerepköre",
+    "body": "{{actor}} módosította {{username}} szerepkörét {{previous_role}} értékről {{role}} értékre. A fiók munkameneteit kijelentkeztették."
+  },
+  "site.authenticator_reset": {
+    "subject": "Kikapcsolták {{username}} hitelesítőjét",
+    "body": "{{actor}} kikapcsolta {{username}} hitelesítő alkalmazását, és kijelentkeztette az összes munkamenetét."
+  },
+  "form.submit": {
+    "subject": "Új űrlapbeküldés",
+    "body": "Új beküldés érkezett a(z) {{form_title}} űrlaphoz. Visszaigazolás: {{receipt_id}}"
+  },
+  "mail.test": {
+    "subject": "Pressprout-tesztüzenet",
+    "body": "Ezt a tesztüzenetet a szerkesztőfelületről küldték az e-mail-kézbesítés ellenőrzésére. Nincs teendője.",
+    "prefix": "[Teszt]"
+  }
+}

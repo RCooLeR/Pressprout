@@ -1,3 +1,5 @@
+import {useDeskLanguage, useMessages} from "./desk-language";
+import {defineMessages} from "./desk-language-packs";
 import {useEffect, useMemo, useState} from "react";
 import type {FormEvent} from "react";
 import {api, errorText} from "./api";
@@ -6,8 +8,41 @@ import {ReferencePicker} from "./reference-picker";
 import {chooseInstant, ScheduleOccurrence} from "./scheduling";
 import {localScheduleInstants, scheduleOffset} from "./scheduling-time";
 
+const messages = defineMessages("editorial-campaigns", [
+  "Publication campaigns",
+  "Plan campaign",
+  "Load more campaigns",
+  "Proposed",
+  "Ends",
+  "Authorize and schedule campaign",
+  "Campaign name",
+  "Propose campaign",
+  "Cancel campaign plan",
+  "Campaign action",
+  "Revision",
+  "Publication path",
+  "Visibility",
+  "Public",
+  "Private",
+  "Remove campaign article",
+  "Live revision",
+  "Publication campaign desk",
+  "Campaign proposal",
+  "Campaign article",
+  "Add campaign article",
+  "Due time occurrence",
+  "Untitled article",
+  "Authorized",
+  "Publish",
+  "Replace live revision",
+  "Withdraw",
+  "Choose a future time for every action and select the occurrence when a local time repeats.",
+  "Due at ({timezone})",
+  "Campaign authorized",
+]);
+
 type Action = "publish" | "replace" | "withdraw";
-const labels = {publish:"Publish", replace:"Replace live revision", withdraw:"Withdraw"};
+const labels = {publish:"Publish", replace:"Replace live revision", withdraw:"Withdraw"} as const;
 const endpoint = "/editorial-campaigns";
 const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 const maxMembers = 20;
@@ -38,9 +73,11 @@ interface Page {items: Summary[]; next?: string}
 export function EditorialCampaigns({onOpen, onAuthorized, canEdit, canPublish}: {
   onOpen: (id: string) => void; onAuthorized: () => void; canEdit: boolean; canPublish: boolean;
 }) {
+  const t = useMessages(messages);
+  const {locale} = useDeskLanguage();
   const [open, setOpen] = useState(false);
-  return <details className="ps-panel" onToggle={event => setOpen(event.currentTarget.open)}>
-    <summary>Publication campaigns</summary>
+  return <details lang={locale} className="ps-panel" onToggle={event => setOpen(event.currentTarget.open)}>
+    <summary>{t("Publication campaigns")}</summary>
     {open && <CampaignDesk onOpen={onOpen} onAuthorized={onAuthorized} canEdit={canEdit} canPublish={canPublish}/>}
   </details>;
 }
@@ -48,6 +85,8 @@ export function EditorialCampaigns({onOpen, onAuthorized, canEdit, canPublish}: 
 function CampaignDesk({onOpen, onAuthorized, canEdit, canPublish}: {
   onOpen: (id: string) => void; onAuthorized: () => void; canEdit: boolean; canPublish: boolean;
 }) {
+  const t = useMessages(messages);
+  const {locale} = useDeskLanguage();
   const [page, setPage] = useState<Page>({items:[]});
   const [selected, setSelected] = useState<Campaign>();
   const [editing, setEditing] = useState(false);
@@ -76,46 +115,48 @@ function CampaignDesk({onOpen, onAuthorized, canEdit, canPublish}: {
     setRefresh(value => value + 1);
     onAuthorized();
   });
-  return <section aria-label="Publication campaign desk">
+  return <section aria-label={t("Publication campaign desk")}>
     {canEdit && !editing && <button type="button" onClick={() => {setSelected(undefined); setEditing(true); setProblem("");}}>
-      Plan campaign
+      {t("Plan campaign")}
     </button>}
     {editing && <CampaignProposal cancel={() => setEditing(false)} saved={result => {
       setSelected(result); setEditing(false); setRefresh(value => value + 1);
     }}/>}
     <ul className="ps-list">{page.items.map(item => <li key={item.campaign_id}>
       <button type="button" disabled={busy} onClick={() => void show(item.campaign_id)}>{item.title}</button>
-      {" · "}{item.authorized_at ? "Authorized" : "Proposed"}
+      {" · "}{item.authorized_at ? t("Authorized") : t("Proposed")}
     </li>)}</ul>
     {page.next && <button type="button" disabled={busy} onClick={() => void load(async () => {
       const next = await api<Page>(`${endpoint}?after=${page.next}`);
       setPage({items:[...page.items, ...next.items], next:next.next});
-    })}>Load more campaigns</button>}
-    {problem && <p role="alert" className="ps-notice">{problem}</p>}
-    {selected && <section aria-label="Campaign proposal" className="ps-panel">
+    })}>{t("Load more campaigns")}</button>}
+    {problem && <p role="alert" className="ps-notice">{problem === "Choose a future time for every action and select the occurrence when a local time repeats." ? t(problem) : <span lang="en">{problem}</span>}</p>}
+    {selected && <section aria-label={t("Campaign proposal")} className="ps-panel">
       <h2>{selected.title}</h2>
-      <p>Proposed <time dateTime={selected.proposed_at}>{new Date(selected.proposed_at).toLocaleString()}</time></p>
-      {selected.authorized_at && <p role="status">Campaign authorized · <time dateTime={selected.authorized_at}>
-        {new Date(selected.authorized_at).toLocaleString()}</time></p>}
+      <p>{t("Proposed")} <time dateTime={selected.proposed_at}>{new Date(selected.proposed_at).toLocaleString(locale)}</time></p>
+      {selected.authorized_at && <p role="status">{t("Campaign authorized")} <time dateTime={selected.authorized_at}>
+        {new Date(selected.authorized_at).toLocaleString(locale)}</time></p>}
       <ul className="ps-list">{selected.members.map(member => <li key={member.content_id}>
-        <button type="button" className="ps-quiet" onClick={() => onOpen(member.content_id)}>{member.title || "Untitled article"}</button>
-        {" · "}{member.locale} · Revision {String(member.revision)} · {labels[member.action]}
-        <p><time dateTime={member.due_at}>{displayInstant(member.due_at, member.timezone)}</time>{member.path && <> · <code>{member.path}</code></>}
-          {member.visibility && <> · {member.visibility}</>}</p>
-        {member.end_at && <p>Ends <time dateTime={member.end_at}>{displayInstant(member.end_at, member.timezone)}</time></p>}
+        <button type="button" className="ps-quiet" lang={member.title ? member.locale : locale} dir="auto" onClick={() => onOpen(member.content_id)}>{member.title || t("Untitled article")}</button>
+        {" · "}{member.locale} · {t("Revision")} {String(member.revision)} · {t(labels[member.action])}
+        <p><time dateTime={member.due_at}>{displayInstant(member.due_at, member.timezone, locale)}</time>{member.path && <> · <code>{member.path}</code></>}
+          {member.visibility && <> · {member.visibility === "public" ? t("Public") : member.visibility === "private" ? t("Private") : member.visibility}</>}</p>
+        {member.end_at && <p>{t("Ends")} <time dateTime={member.end_at}>{displayInstant(member.end_at, member.timezone, locale)}</time></p>}
       </li>)}</ul>
       {canPublish && !selected.authorized_at && <button type="button" className="ps-primary" disabled={busy}
-        onClick={() => void authorize(selected.campaign_id)}>Authorize and schedule campaign</button>}
+        onClick={() => void authorize(selected.campaign_id)}>{t("Authorize and schedule campaign")}</button>}
     </section>}
   </section>;
 }
 
-function displayInstant(value: string, zone: string) {
+function displayInstant(value: string, zone: string, locale: string) {
   const date = new Date(value);
-  return `${new Intl.DateTimeFormat(undefined, {dateStyle:"medium", timeStyle:"short", timeZone:zone}).format(date)} ${scheduleOffset(date, zone)} (${zone})`;
+  return `${new Intl.DateTimeFormat(locale, {dateStyle:"medium", timeStyle:"short", timeZone:zone}).format(date)} ${scheduleOffset(date, zone)} (${zone})`;
 }
 
 function CampaignProposal({cancel, saved}: {cancel: () => void; saved: (result: Campaign) => void}) {
+  const t = useMessages(messages);
+  const {locale} = useDeskLanguage();
   const [title, setTitle] = useState("");
   const [rows, setRows] = useState<ProposalRow[]>([]);
   const [id, setID] = useState(() => crypto.randomUUID() as string);
@@ -157,17 +198,17 @@ function CampaignProposal({cancel, saved}: {cancel: () => void; saved: (result: 
     finally { setBusy(false); }
   };
   return <form className="ps-panel" onSubmit={event => void submit(event)}>
-    <label>Campaign name<input required maxLength={255} value={title} disabled={busy} onChange={event => {setTitle(event.target.value); changed();}}/></label>
+    <label>{t("Campaign name")}<input required maxLength={255} value={title} disabled={busy} onChange={event => {setTitle(event.target.value); changed();}}/></label>
     {rows.map(row => <CampaignActionFields key={row.article.content_id} row={row} disabled={busy} change={updated => {
       setRows(previous => previous.map(item => item.article.content_id === updated.article.content_id ? updated : item)); changed();
     }} remove={() => {setRows(previous => previous.filter(item => item.article.content_id !== row.article.content_id)); changed();}}/>)}
-    {rows.length < maxMembers && <ReferencePicker kind="article" label="Campaign article" value="" disabled={busy} autoOpen={false}
-      loading={false} loadFailed={false} chooseLabel="Add campaign article" selectedIDs={new Set(rows.map(row => row.article.content_id))}
+    {rows.length < maxMembers && <ReferencePicker kind="article" label={t("Campaign article")} value="" disabled={busy} autoOpen={false}
+      loading={false} loadFailed={false} chooseLabel={t("Add campaign article")} selectedIDs={new Set(rows.map(row => row.article.content_id))}
       onChange={id => void add(id)}/>}
-    {problem && <p className="ps-notice" role="alert">{problem}</p>}
+    {problem && <p className="ps-notice" role="alert">{problem === "Choose a future time for every action and select the occurrence when a local time repeats." ? t(problem) : <span lang="en">{problem}</span>}</p>}
     <div className="ps-actions">
-      <button type="submit" className="ps-primary" disabled={busy || rows.length < 2}>Propose campaign</button>
-      <button type="button" disabled={busy} onClick={cancel}>Cancel campaign plan</button>
+      <button type="submit" className="ps-primary" disabled={busy || rows.length < 2}>{t("Propose campaign")}</button>
+      <button type="button" disabled={busy} onClick={cancel}>{t("Cancel campaign plan")}</button>
     </div>
   </form>;
 }
@@ -175,26 +216,28 @@ function CampaignProposal({cancel, saved}: {cancel: () => void; saved: (result: 
 function CampaignActionFields({row, disabled, change, remove}: {
   row: ProposalRow; disabled: boolean; change: (updated: ProposalRow) => void; remove: () => void;
 }) {
+  const t = useMessages(messages);
+  const {locale} = useDeskLanguage();
   const instants = useMemo(() => localScheduleInstants(row.due), [row.due]);
   const withdraw = row.action === "withdraw";
   return <fieldset disabled={disabled}>
-    <legend>{row.article.title || "Untitled article"} · {row.article.locale}</legend>
-    {row.article.published_revision ? <label>Campaign action<select aria-label="Campaign action" value={row.action}
+    <legend><span lang={row.article.title ? row.article.locale : locale} dir="auto">{row.article.title || t("Untitled article")}</span> · {row.article.locale}</legend>
+    {row.article.published_revision ? <label>{t("Campaign action")}<select aria-label={t("Campaign action")} value={row.action}
       onChange={event => change({...row, action:event.target.value as Action})}>
-      <option value="replace">{labels.replace}</option><option value="withdraw">{labels.withdraw}</option>
-    </select></label> : <p>{labels.publish}</p>}
-    {withdraw ? <p>Live revision {String(row.article.published_revision)}</p> : <>
-      <label>Revision<input type="number" required min={1} max={row.article.draft_revision} value={row.revision || ""}
+      <option value="replace">{t(labels.replace)}</option><option value="withdraw">{t(labels.withdraw)}</option>
+    </select></label> : <p>{t(labels.publish)}</p>}
+    {withdraw ? <p>{t("Live revision")} {String(row.article.published_revision)}</p> : <>
+      <label>{t("Revision")}<input type="number" required min={1} max={row.article.draft_revision} value={row.revision || ""}
         onChange={event => change({...row, revision:Number(event.target.value)})}/></label>
-      <label>Publication path<input required value={row.path} onChange={event => change({...row, path:event.target.value})}/></label>
-      <label>Visibility<select aria-label="Visibility" value={row.visibility} onChange={event => change({...row, visibility:event.target.value})}>
-        <option value="public">Public</option><option value="private">Private</option>
+      <label>{t("Publication path")}<input required value={row.path} onChange={event => change({...row, path:event.target.value})}/></label>
+      <label>{t("Visibility")}<select aria-label={t("Visibility")} value={row.visibility} onChange={event => change({...row, visibility:event.target.value})}>
+        <option value="public">{t("Public")}</option><option value="private">{t("Private")}</option>
       </select></label>
     </>}
-    <label>Due at ({timezone})<input type="datetime-local" required value={row.due}
+    <label>{t("Due at ({timezone})", {timezone})}<input type="datetime-local" required value={row.due}
       onChange={event => change({...row, due:event.target.value, occurrence:""})}/></label>
-    <ScheduleOccurrence label="Due time occurrence" instants={instants} value={row.occurrence} disabled={disabled}
+    <ScheduleOccurrence label={t("Due time occurrence")} instants={instants} value={row.occurrence} disabled={disabled}
       onChange={occurrence => change({...row, occurrence})}/>
-    <button type="button" onClick={remove}>Remove campaign article</button>
+    <button type="button" onClick={remove}>{t("Remove campaign article")}</button>
   </fieldset>;
 }

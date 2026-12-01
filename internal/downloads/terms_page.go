@@ -27,8 +27,8 @@ func downloadTermsMessages(locale string) termsMessages {
 	}
 }
 
-var downloadTermsPage = template.Must(template.New("terms").Parse(`<!doctype html>
-<html lang="{{.Locale}}">
+var downloadTermsPage = template.Must(template.New("terms").Funcs(template.FuncMap{"rtl": i18n.RTL}).Parse(`<!doctype html>
+<html lang="{{.Locale}}"{{if rtl .Locale}} dir="rtl"{{end}}>
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{.Messages.Title}}</title></head>
 <body><main>
 <h1>{{.Messages.Title}}</h1>

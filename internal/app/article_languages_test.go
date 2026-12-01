@@ -69,7 +69,8 @@ func TestArticleLanguageFallbackHTTPContract(t *testing.T) {
 	}
 	h := serve(host, "en")
 	page := request(h, "GET", "/en/note", 200).Body.String()
-	if !strings.Contains(page, "/en/note"+selector) || strings.Contains(page, `hreflang="uk"`) || strings.Contains(page, `hreflang="fr"`) {
+	if !strings.Contains(page, "<summary>Choose a language</summary>") || !strings.Contains(page, "/en/note"+selector+"=uk") ||
+		strings.Contains(page, selector+`"`) || strings.Contains(page, `hreflang="uk"`) || strings.Contains(page, `hreflang="fr"`) {
 		t.Fatal("language picker or published-only alternate links incorrect")
 	}
 	if body := request(serve(host, ""), "GET", "/en/note", 200).Body.String(); strings.Contains(body, selector) {
@@ -104,6 +105,9 @@ func TestArticleLanguageFallbackHTTPContract(t *testing.T) {
 	request(serve(host, "fr"), "GET", "/en/note"+selector+"=uk", 404)
 	ukPath := "/uk/" + url.PathEscape("нотатки")
 	publish(uk, ukPath, "public")
+	if body := request(h, "GET", "/en/note", 200).Body.String(); !strings.Contains(body, `href="`+origin+ukPath+`" hreflang="uk"`) {
+		t.Fatal("publishing a translation did not refresh the inline choice")
+	}
 	target("/en/note", "uk", ukPath)
 	target(ukPath, "en", "/en/note")
 	status, err := writer.ContentStatus(ctx, site, uk.ContentID)

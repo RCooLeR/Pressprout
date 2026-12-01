@@ -34,7 +34,7 @@ func serveCommand(output io.Writer) *cli.Command {
 			&cli.StringFlag{Name: "aegrail-gate-state", Usage: "Enable Aegrail Gate using this private state file (requires aegrailgate build tag)"},
 			&cli.StringFlag{Name: "public-origin", Usage: "Public origin used for host matching and canonical URLs", Value: "http://localhost:8080", Sources: cli.EnvVars("PRESSPROUT_PUBLIC_ORIGIN")},
 			&cli.StringFlag{Name: "search-fallback-locale", Usage: "Offer a link to search this language when another edition returns no articles", Sources: cli.EnvVars("PRESSPROUT_SEARCH_FALLBACK_LOCALE")},
-			&cli.StringFlag{Name: "content-fallback-locale", Usage: "Enable the article language picker and select a fallback published edition", Sources: cli.EnvVars("PRESSPROUT_CONTENT_FALLBACK_LOCALE")},
+			&cli.StringFlag{Name: "content-fallback-locale", Usage: "Offer this published edition for missing article translations", Sources: cli.EnvVars("PRESSPROUT_CONTENT_FALLBACK_LOCALE")},
 			&cli.StringFlag{Name: "listen", Usage: "Public HTTP listen address", Value: "127.0.0.1:8080", Sources: cli.EnvVars("PRESSPROUT_LISTEN")},
 			&cli.StringFlag{Name: "ops-listen", Usage: "Operations HTTP listen address", Value: "127.0.0.1:8081", Sources: cli.EnvVars("PRESSPROUT_OPS_LISTEN")},
 			&cli.StringSliceFlag{Name: "trusted-proxy", Usage: "Proxy address or CIDR trusted to append X-Forwarded-For, repeat for each proxy network", Sources: cli.EnvVars("PRESSPROUT_TRUSTED_PROXIES")},

@@ -1,5 +1,45 @@
 import {useEffect, useState} from "react";
 import {api, APIError, errorText} from "./api";
+import {useDeskLanguage, useMessages} from "./desk-language";
+import {defineMessages} from "./desk-language-packs";
+
+const screenMessages = defineMessages("discussion#screen", [
+  "Discussion",
+  "Visitor comments",
+  "Closed",
+  "Open",
+  "Save discussion policy",
+  "Loading discussion policy…",
+  "Retry discussion policy",
+  "Discussion status filter",
+  "All statuses",
+  "Loading discussion…",
+  "Retry discussion",
+  "No discussion on this page.",
+  "Previous discussion page",
+  "Next discussion page",
+  "Unknown author",
+  "Reply to",
+  "Thread root",
+  "Update discussion status",
+  "Pending",
+  "Approved",
+  "Spam",
+  "Trash",
+  "Post trashed in WordPress",
+  "Comment",
+  "Pingback",
+  "Trackback",
+  "Moderation status for {author}",
+  "Discussion policy saved.",
+  "Discussion policy changed. Check the current setting and save again.",
+  "Discussion status updated.",
+  "This comment changed while you were reviewing it. Check the current status before trying again.",
+]);
+
+type DiscussionNotice = {text: keyof typeof screenMessages; error?: boolean; source?: false} |
+  {text: string; error: true; source: true};
+
 
 const statusLabels = {
   pending: "Pending", approved: "Approved", spam: "Spam", trash: "Trash", post_trashed: "Post trashed in WordPress",
@@ -18,9 +58,10 @@ interface DiscussionPage {items: DiscussionComment[]; next?: string;}
 interface DiscussionPolicy {comments_open: boolean; version: number;}
 
 export function Discussion({articleID}: {articleID: string}) {
+  const t = useMessages(screenMessages);
   const [expanded, setExpanded] = useState(false);
   return <details onToggle={event => setExpanded(event.currentTarget.open)}>
-    <summary>Discussion</summary>
+    <summary>{t("Discussion")}</summary>
     {expanded && <div key={articleID}>
       <DiscussionPolicyEditor articleID={articleID} />
       <DiscussionModeration articleID={articleID} />
@@ -29,11 +70,12 @@ export function Discussion({articleID}: {articleID: string}) {
 }
 
 function DiscussionPolicyEditor({articleID}: {articleID: string}) {
+  const t = useMessages(screenMessages);
   const [policy, setPolicy] = useState<DiscussionPolicy>();
   const [open, setOpen] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [loadError, setLoadError] = useState("");
-  const [notice, setNotice] = useState<{text: string; error?: boolean}>();
+  const [notice, setNotice] = useState<DiscussionNotice>();
   const [saving, setSaving] = useState(false);
   const path = `/content/${articleID}/discussion/policy`;
 
@@ -68,7 +110,7 @@ function DiscussionPolicyEditor({articleID}: {articleID: string}) {
         setNotice({text: "Discussion policy changed. Check the current setting and save again.", error: true});
         reload();
       } else {
-        setNotice({text: errorText(error), error: true});
+        setNotice({text: errorText(error), error: true, source: true});
       }
     } finally {
       setSaving(false);
@@ -80,26 +122,28 @@ function DiscussionPolicyEditor({articleID}: {articleID: string}) {
       event.preventDefault();
       void save();
     }}>
-      <label>Visitor comments<select aria-label="Visitor comments" value={open ? "open" : "closed"} disabled={saving}
+      <label>{t("Visitor comments")}<select aria-label={t("Visitor comments")} value={open ? "open" : "closed"} disabled={saving}
         onChange={event => setOpen(event.target.value === "open")}>
-        <option value="closed">Closed</option>
-        <option value="open">Open</option>
+        <option value="closed">{t("Closed")}</option>
+        <option value="open">{t("Open")}</option>
       </select></label>
-      <button type="submit" disabled={saving}>Save discussion policy</button>
+      <button type="submit" disabled={saving}>{t("Save discussion policy")}</button>
     </form>}
-    {notice && <p className="ps-notice" role={notice.error ? "alert" : "status"}>{notice.text}</p>}
-    {!policy && !loadError && <p className="ps-muted" role="status">Loading discussion policy…</p>}
-    {loadError && <div role="alert"><p>{loadError}</p><button type="button" onClick={reload}>Retry discussion policy</button></div>}
+    {notice && <p className="ps-notice" role={notice.error ? "alert" : "status"}>
+      {notice.source ? <span lang="en">{notice.text}</span> : t(notice.text)}</p>}
+    {!policy && !loadError && <p className="ps-muted" role="status">{t("Loading discussion policy…")}</p>}
+    {loadError && <div role="alert"><p>{loadError}</p><button type="button" onClick={reload}>{t("Retry discussion policy")}</button></div>}
   </>;
 }
 
 function DiscussionModeration({articleID}: {articleID: string}) {
+  const t = useMessages(screenMessages);
   const [status, setStatus] = useState<Status | "">("");
   const [cursors, setCursors] = useState<string[]>([]);
   const [attempt, setAttempt] = useState(0);
   const [page, setPage] = useState<DiscussionPage>();
   const [loadError, setLoadError] = useState("");
-  const [notice, setNotice] = useState<{text: string; error?: boolean}>();
+  const [notice, setNotice] = useState<DiscussionNotice>();
   const [saving, setSaving] = useState(false);
   const base = `/content/${articleID}/discussion`;
   const after = cursors.at(-1);
@@ -144,7 +188,7 @@ function DiscussionModeration({articleID}: {articleID: string}) {
         setNotice({text: "This comment changed while you were reviewing it. Check the current status before trying again.", error: true});
         refresh();
       } else {
-        setNotice({text: errorText(error), error: true});
+        setNotice({text: errorText(error), error: true, source: true});
       }
     } finally {
       setSaving(false);
@@ -152,19 +196,20 @@ function DiscussionModeration({articleID}: {articleID: string}) {
   };
 
   return <>
-    <label className="ps-discussion-filter">Discussion status filter<select aria-label="Discussion status filter" value={status} disabled={saving} onChange={event => {
+    <label className="ps-discussion-filter">{t("Discussion status filter")}<select aria-label={t("Discussion status filter")} value={status} disabled={saving} onChange={event => {
       clearPage();
       setStatus(event.target.value as Status | "");
       setCursors([]);
       setNotice(undefined);
     }}>
-      <option value="">All statuses</option>
-      {Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+      <option value="">{t("All statuses")}</option>
+      {Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}
     </select></label>
-    {notice && <p className="ps-notice" role={notice.error ? "alert" : "status"}>{notice.text}</p>}
-    {loading && <p className="ps-muted" role="status">Loading discussion…</p>}
-    {loadError && <div role="alert"><p>{loadError}</p><button type="button" onClick={refresh}>Retry discussion</button></div>}
-    {page && page.items.length === 0 && <p className="ps-muted">No discussion on this page.</p>}
+    {notice && <p className="ps-notice" role={notice.error ? "alert" : "status"}>
+      {notice.source ? <span lang="en">{notice.text}</span> : t(notice.text)}</p>}
+    {loading && <p className="ps-muted" role="status">{t("Loading discussion…")}</p>}
+    {loadError && <div role="alert"><p>{loadError}</p><button type="button" onClick={refresh}>{t("Retry discussion")}</button></div>}
+    {page && page.items.length === 0 && <p className="ps-muted">{t("No discussion on this page.")}</p>}
     {page && page.items.length > 0 && <ul className="ps-discussion">
       {page.items.map(item => <DiscussionEntry key={`${item.id}:${item.version}`} item={item} saving={saving} moderate={moderate} />)}
     </ul>}
@@ -172,11 +217,11 @@ function DiscussionModeration({articleID}: {articleID: string}) {
       {after && <button type="button" disabled={saving || loading} onClick={() => {
         clearPage();
         setCursors(previous => previous.slice(0, -1));
-      }}>Previous discussion page</button>}
+      }}>{t("Previous discussion page")}</button>}
       {next && <button type="button" disabled={saving} onClick={() => {
         clearPage();
         setCursors(previous => [...previous, next]);
-      }}>Next discussion page</button>}
+      }}>{t("Next discussion page")}</button>}
     </div>
   </>;
 }
@@ -185,24 +230,26 @@ function DiscussionEntry({item, saving, moderate}: {
   item: DiscussionComment; saving: boolean;
   moderate: (item: DiscussionComment, status: ModerationStatus) => Promise<void>;
 }) {
+  const t = useMessages(screenMessages);
   const [next, setNext] = useState(item.status);
-  const author = item.author_name || "Unknown author";
-  const statusLabel = `Moderation status for ${author}`;
+  const {locale} = useDeskLanguage();
+  const author = item.author_name || t("Unknown author");
+  const statusLabel = t("Moderation status for {author}", {author});
   return <li className="ps-panel">
-    <p><strong>{author}</strong> · {kindLabels[item.kind]} · {statusLabels[item.status]} ·{" "}
-      <time dateTime={item.created_at}>{new Date(item.created_at).toLocaleString()}</time></p>
-    <p className="ps-muted">{item.parent_id ? <>Reply to {item.parent_author_name ? `${item.parent_author_name} · ` : ""}<code>{item.parent_id}</code></> : "Thread root"}</p>
-    <p className="ps-discussion-body">{item.body}</p>
+    <p><strong dir="auto">{author}</strong> · {t(kindLabels[item.kind])} · {t(statusLabels[item.status])} ·{" "}
+      <time dateTime={item.created_at}>{new Date(item.created_at).toLocaleString(locale)}</time></p>
+    <p className="ps-muted">{item.parent_id ? <>{t("Reply to")} {item.parent_author_name ? `${item.parent_author_name} · ` : ""}<code>{item.parent_id}</code></> : t("Thread root")}</p>
+    <p className="ps-discussion-body" dir="auto">{item.body}</p>
     <form onSubmit={event => {
       event.preventDefault();
       if (next !== "post_trashed" && next !== item.status && !saving) void moderate(item, next);
     }}>
       <label>{statusLabel}<select aria-label={statusLabel} value={next} disabled={saving}
         onChange={event => setNext(event.target.value as Status)}>
-        {item.status === "post_trashed" && <option value="post_trashed" disabled>{statusLabels.post_trashed}</option>}
-        {moderationStatuses.map(value => <option key={value} value={value}>{statusLabels[value]}</option>)}
+        {item.status === "post_trashed" && <option value="post_trashed" disabled>{t(statusLabels.post_trashed)}</option>}
+        {moderationStatuses.map(value => <option key={value} value={value}>{t(statusLabels[value])}</option>)}
       </select></label>
-      <button type="submit" disabled={saving || next === item.status}>Update discussion status</button>
+      <button type="submit" disabled={saving || next === item.status}>{t("Update discussion status")}</button>
     </form>
   </li>;
 }

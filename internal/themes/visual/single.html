@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="{{.Locale}}">
+<html lang="{{.Locale}}"{{if rtl .Locale}} dir="rtl"{{end}}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -15,6 +15,14 @@
   {{template "visual-primary-navigation" .}}
 @@end@@
   <main>
+    {{if gt (len .Content.Translations) 1}}<details class="article-languages">
+      <summary>{{.Content.TranslationsLabel}}</summary>
+      <ul>{{range .Content.Translations}}<li>
+        {{if .Current}}<bdi lang="{{.Locale}}" aria-current="page">{{.Label}}</bdi>
+        {{else if .URL}}<a href="{{.URL}}" hreflang="{{.TargetLocale}}"><bdi lang="{{.Locale}}">{{.Label}}</bdi></a>
+        {{else}}<bdi lang="{{.Locale}}">{{.Label}}</bdi>{{end}}{{with .Note}} ({{.}}){{end}}
+      </li>{{end}}</ul>
+    </details>{{end}}
 @@block:breadcrumbs@@
     {{renderBreadcrumbs .Breadcrumbs .Locale}}
 @@end@@

@@ -1,0 +1,8 @@
+{
+  "navigation.primary": "Fő navigáció",
+  "discussion.title": "Hozzászólások",
+  "library.reading-time": {
+    "one": "{0} perc olvasás",
+    "other": "{0} perc olvasás"
+  }
+}

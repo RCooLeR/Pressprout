@@ -17,7 +17,7 @@ import (
 var defaultFlexibleHTML string
 
 const flexibleDocument = `<!doctype html>
-<html lang="{{.Row.Locale}}">
+<html lang="{{.Row.Locale}}"{{if rtl .Row.Locale}} dir="rtl"{{end}}>
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{.Row.Label}}</title>%s</head>
 <body><main>{{if .Render}}{{template %q .Row}}{{end}}</main></body>
 </html>`
@@ -55,6 +55,7 @@ type flexiblePage struct {
 func compileFlexibleEntries(partials sharedPartials, funcs template.FuncMap, budget *int) (map[string]*template.Template, *template.Template, error) {
 	const builtin = "default-flexible"
 	fallback, err := template.New(builtin).Funcs(template.FuncMap{
+		"rtl":            i18n.RTL,
 		"renderField":    renderField,
 		"flexibleValue":  flexibleValue,
 		"flexibleFields": orderedFlexibleFields,

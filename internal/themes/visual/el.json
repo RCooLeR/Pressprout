@@ -1,0 +1,8 @@
+{
+  "navigation.primary": "Κύρια πλοήγηση",
+  "discussion.title": "Συζήτηση",
+  "library.reading-time": {
+    "one": "{0} λεπτό ανάγνωσης",
+    "other": "{0} λεπτά ανάγνωσης"
+  }
+}

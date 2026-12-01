@@ -13,7 +13,7 @@ Pressprout is a Go CMS for publishing multilingual sites. One executable serves 
 
 ## AI integration
 
-The publishing desk includes an optional editorial assistant with English and Ukrainian controls. Use a local Ollama model for writing and SEO, a configured image worker for generation, or connect an external LLM client through the Model Context Protocol (MCP).
+The publishing desk includes an optional editorial assistant that uses the selected interface language. Use a local Ollama model for writing and SEO, a configured image worker for generation, or connect an external LLM client through the Model Context Protocol (MCP).
 
 | Task | Integration to enable | What the editor can do |
 | --- | --- | --- |
@@ -209,7 +209,13 @@ Use `--public-origin`, `--listen` and `--ops-listen` on `serve` to change the or
 
 ### Open the publishing desk
 
-The desk supports English and Ukrainian for sign-in, account recovery, article search, native and rich-text editing, content type registration, schema editing and import, custom-field controls, AI tools, search and social metadata, publication and scheduling. The Polish pack covers sign-in and recovery, navigation, and routine article editing and publication. Tools outside its coverage display English. Under **Interface language**, choose a language (English, Українська and Polski ship today) or **Browser default**, which takes the first of the browser's languages the desk has a catalog for. The browser remembers an explicit choice for this admin site across tabs. You can switch while editing and keep your unsaved work. Schema-defined field labels and choices use the site's wording. Some operational screens, including SMTP administration, use English.
+The publishing desk, built-in public pages and email templates ship with 30 interface languages.
+
+Arabic, Bulgarian, Chinese (Simplified), Croatian, Czech, Danish, Dutch, English, Finnish, French, German, Greek, Hebrew, Hungarian, Indonesian, Italian, Japanese, Korean, Norwegian Bokmål, Persian, Polish, Portuguese, Romanian, Slovak, Spanish, Swedish, Thai, Turkish, Ukrainian and Vietnamese.
+
+Choose **Interface language** on the sign-in screen or in the desk. **Browser default** uses the first supported language in the browser's preferences. An explicit choice is remembered across tabs on the same admin origin. Switching keeps unsaved edits in place. Arabic, Hebrew and Persian use right-to-left layouts. Some specialized tools and diagnostic details can still display English.
+
+Set reader languages separately under **Settings → Reading**. Public pages use the language of their edition. Article text, custom schema labels and theme overrides use the wording supplied by the site.
 
 #### Translate the desk
 
@@ -226,7 +232,7 @@ Translations live in `admin/src/locales/<tag>.json`, one file per BCP 47 tag (`u
 {"features/content/trash-messages": {"Delete permanently": "Видалити назавжди", "{count} articles removed.": {"one": "Вилучено {count} статтю.", "few": "Вилучено {count} статті.", "many": "Вилучено {count} статей.", "other": "Вилучено {count} статті."}}}
 ```
 
-To add a language, add its catalog file and run `npm run build` in `admin/`: the build lists the catalogs in `admin/src/desk-locales.json`, and the language appears under **Interface language**, named in its own language. A message a catalog does not translate falls back from a regional catalog to its language (`pt-BR` to `pt`) and then to English. The desk loads only the catalogs of the language in use. `npm test` checks that every translation names a message a catalog defines.
+To add a language, add its catalog file and run `npm run build` in `admin/`: the build lists the catalogs in `admin/src/desk-locales.json`, and the language appears under **Interface language**, named in its own language. A message a catalog does not translate falls back from a regional catalog to its language (`pt-BR` to `pt`) and then to English. The desk loads only the catalogs of the language in use. `npm test` checks message coverage, placeholders and plural forms for the bundled languages.
 
 Branches written before this layout kept Ukrainian values and a `pl` object inside each catalog. After merging one, run `node scripts/convert-catalogs.mjs` in `admin/`: it converts those catalogs and merges their texts into the locale files.
 
@@ -1284,7 +1290,9 @@ Start `pressprout serve` with the same search profile, open the localized archiv
 
 For a site with more complete coverage in one language, set `PRESSPROUT_SEARCH_FALLBACK_LOCALE=en` or pass `serve --search-fallback-locale en`. On an empty first page, a reader can follow a link to search that edition of the same site. The link preserves the original question, including a question written in another language, and the selected search mode. Leaving the setting empty disables the link.
 
-For articles, choose the reader languages in **Reading settings** and set `serve --content-fallback-locale en` or `PRESSPROUT_CONTENT_FALLBACK_LOCALE=en` on each serving instance. Include the fallback language among the host's reader languages. The built-in article template offers **Choose a language**. A custom single-article template can link to `{{with .Content.LanguagePickerURL}}<a href="{{.}}">Choose a language</a>{{end}}`. Each choice opens the canonical published translation when available. The picker identifies choices that will open the fallback language and marks a choice unavailable if neither edition is public and indexable. A new publication or withdrawal affects the next selection. Search engines receive alternate links only for actual editions.
+On articles with published translations, the built-in theme opens **Choose a language** on the article itself. Selecting a language takes the reader to that edition's canonical address. Custom themes receive the language choices in `.Content.Translations` and control how and where to show them. [Article language choices for theme authors](docs/themes-and-modules.md#article-language-choices)
+
+To offer a fallback for missing translations, choose the reader languages in **Reading settings** and set `serve --content-fallback-locale en` or `PRESSPROUT_CONTENT_FALLBACK_LOCALE=en` on each serving instance. Include the fallback language among the host's reader languages. The choices identify which language will open and mark an edition unavailable when neither it nor the fallback is public and indexable.
 
 Use `--search-max-distance` to tune which semantic matches qualify. The default cosine distance is 0.64. A lower value accepts fewer passages. Test representative questions in each supported language and also try questions the site cannot answer. [Bilingual calibration](docs/roadmap.md#hybrid-reader-search)
 

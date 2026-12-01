@@ -1,4 +1,8 @@
 {
+  "form.submit": {
+    "subject": "Nowe zgłoszenie z formularza",
+    "body": "Otrzymano nowe zgłoszenie z formularza {{form_title}}. Potwierdzenie {{receipt_id}}"
+  },
   "account.authenticator_reset": {
     "subject": "Aplikacja uwierzytelniająca w Pressprout została wyłączona",
     "body": "Administrator witryny wyłączył aplikację uwierzytelniającą dla Twojego konta {{username}} w Pressprout i zakończył wszystkie jego sesje. Zaloguj się hasłem, a następnie ponownie skonfiguruj aplikację w swoim profilu.\n\nJeśli ta zmiana nie pochodzi od Ciebie, skontaktuj się z administratorem witryny."

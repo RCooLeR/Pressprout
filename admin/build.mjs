@@ -28,6 +28,7 @@ const result = await build({
   }})],
   external: ["/admin/*"],
   format: "esm",
+  charset: "utf8",
   splitting: true,
   minify: true,
   target: "es2022",

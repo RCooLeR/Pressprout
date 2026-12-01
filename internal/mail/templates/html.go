@@ -4,6 +4,8 @@ import (
 	"html"
 	"regexp"
 	"strings"
+
+	"pressprout/internal/i18n"
 )
 
 var (
@@ -23,7 +25,11 @@ func HTML(text, locale string) string {
 	} else {
 		b.WriteString("en")
 	}
-	b.WriteString(`"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>` +
+	b.WriteString(`"`)
+	if ValidLocale(locale) && i18n.RTL(locale) {
+		b.WriteString(` dir="rtl"`)
+	}
+	b.WriteString(`><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>` +
 		`<body style="margin:0;padding:24px;background:#ffffff;color:#1d2b22;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.6">`)
 	for _, paragraph := range paragraphBreak.Split(strings.Trim(NormalizeBody(text), "\n"), -1) {
 		b.WriteString(`<p style="margin:0 0 14px">`)

@@ -1,0 +1,8 @@
+{
+  "navigation.primary": "Основна навигация",
+  "discussion.title": "Обсъждане",
+  "library.reading-time": {
+    "one": "{0} минута за четене",
+    "other": "{0} минути за четене"
+  }
+}

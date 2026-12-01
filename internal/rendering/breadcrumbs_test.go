@@ -74,7 +74,7 @@ func TestBreadcrumbsSelectedThemeEntry(t *testing.T) {
 		t.Fatal("a declared layout should opt in through reachable nested partials")
 	}
 	var body strings.Builder
-	page := Page{LayoutKey: "brief", Locale: "pl", Title: "Article", Breadcrumbs: []seo.Breadcrumb{{Name: "Article"}}}
+	page := Page{LayoutKey: "brief", Locale: "sw", Title: "Article", Breadcrumbs: []seo.Breadcrumb{{Name: "Article"}}}
 	if err := renderer.Render(&body, page); err != nil {
 		t.Fatal(err)
 	}

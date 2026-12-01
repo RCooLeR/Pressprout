@@ -150,10 +150,10 @@ function EditorPreview({document, onChange, label, locale, mode, readOnly = fals
   // while the preview is visible, including while the editor module loads.
   const preview = open && Surface && !readOnly ? null
     : empty ? <span className="rich-editor-placeholder">{t(readOnly ? "Empty" : "Enter text")}</span>
-    : structured ? <div lang={locale || undefined}>{document.content?.map((block, index) =>
+    : structured ? <div lang={locale || undefined} dir="auto">{document.content?.map((block, index) =>
       <Fragment key={index}>{previewBlock(block)}</Fragment>)}</div>
     : document.content?.map((paragraph, index) =>
-      <span className="rich-editor-preview-line" key={index} lang={locale || undefined}>
+      <span className="rich-editor-preview-line" key={index} lang={locale || undefined} dir="auto">
         {paragraph.content?.map((run, runIndex) => <span key={runIndex}>{previewRun(run)}</span>)}
       </span>);
 

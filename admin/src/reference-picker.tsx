@@ -170,12 +170,10 @@ export function ReferencePicker({kind, label, value, summary, disabled, required
   const toggle = useRef<HTMLButtonElement>(null);
   const choose = !disabled && (open || (!!required && !value));
   const selection = summary ?? (loading && picked?.id === value ? picked : undefined);
-  const singular = kind === "article" ? "article" : `${kind} version`;
-  const plural = kind === "article" ? "articles" : `${kind} versions`;
-  const capitalized = singular[0].toUpperCase() + singular.slice(1);
-  const article = kind === "file" ? "a" : "an";
+  const byKind = (article: keyof typeof imagePickerMessages, image: keyof typeof imagePickerMessages, file: keyof typeof imagePickerMessages) =>
+    t(kind === "article" ? article : imagePicker ? image : file);
   const maxBytes = kind === "article" ? 256 : 255;
-  const requiredMessage = missingMessage ?? (imagePicker ? t("Choose an image version.") : `Choose ${article} ${singular}.`);
+  const requiredMessage = missingMessage ?? byKind("Choose an article.", "Choose an image version.", "Choose a file version.");
   const resultLabelCounts = useMemo(() => {
     const counts = new Map<string, number>();
     for (const item of results?.items ?? []) {
@@ -240,32 +238,32 @@ export function ReferencePicker({kind, label, value, summary, disabled, required
   }
   const optionLabel = (option: ReferenceOption) => {
     const media = option.media;
-    if (!imagePicker || locale === "en" || !media) return option.label;
+    if (locale === "en" || !media) return option.label;
     return t("{name} · {type} · {bytes} bytes · Version {id}", {name:media.name, type:media.detected_type,
       bytes:new Intl.NumberFormat(locale).format(media.bytes), id:media.version_id});
   };
-  const unavailable = loading ? (imagePicker ? t("Loading image version…") : `Loading ${singular}…`)
-    : loadFailed ? (imagePicker ? t("Could not load image version details") : `Could not load ${singular} details`)
-      : imagePicker ? t("Image version unavailable") : `${capitalized} unavailable`;
-  return <div className="ps-reference-picker" role="group" lang={imagePicker ? locale : undefined} aria-label={label}>
+  const unavailable = loading ? byKind("Loading article…", "Loading image version…", "Loading file version…")
+    : loadFailed ? byKind("Could not load article details", "Could not load image version details", "Could not load file version details")
+    : byKind("Article unavailable", "Image version unavailable", "File version unavailable");
+  return <div className="ps-reference-picker" role="group" lang={locale} aria-label={label}>
     <p className="ps-reference-selection">{value ? selection ? optionLabel(selection)
       : <>{unavailable} · <code>{value}</code></>
-      : imagePicker ? t("No image version selected") : `No ${singular} selected`}</p>
+      : byKind("No article selected", "No image version selected", "No file version selected")}</p>
     <div className="ps-reference-actions">
     {imagePreview && imagePicker && selection?.media && <button type="button" aria-expanded={previewID===value} onClick={() => setPreviewID(previewID===value ? "" : value)}>{t(previewID===value ? "Hide preview" : "Preview image")}</button>}
     {!disabled && !choose && <button type="button" ref={toggle} onClick={() => {
       setOpen(true);
       requestAnimationFrame(() => input.current?.focus());
-    }}>{chooseLabel ?? (imagePicker ? t(value ? "Replace image version" : "Choose image version")
-      : value ? `Replace ${singular}` : `Choose ${singular}`)}</button>}
+    }}>{chooseLabel ?? (value ? byKind("Replace article", "Replace image version", "Replace file version")
+      : byKind("Choose article", "Choose image version", "Choose file version"))}</button>}
     {!disabled && value && !required && <button type="button" onClick={() => {close(); setPicked(undefined); onChange();}}>
-      {imagePicker ? t("Clear image version") : `Clear ${singular}`}
+      {byKind("Clear article", "Clear image version", "Clear file version")}
     </button>}
     </div>
     {imagePreview && imagePicker && selection?.media && previewID===value && <MediaPreview key={value} version={selection.media}/>}
     {choose && <div className="ps-reference-search">
-      <label htmlFor={searchID}>{imagePicker ? t("Search image versions") : `Search ${plural}`}</label>
-      <input id={searchID} type="search" ref={input} value={query} placeholder={kind === "article" ? undefined : imagePicker ? t("Filename prefix") : "Filename prefix"}
+      <label htmlFor={searchID}>{byKind("Search articles", "Search image versions", "Search file versions")}</label>
+      <input id={searchID} type="search" ref={input} value={query} placeholder={kind === "article" ? undefined : t("Filename prefix")}
         onChange={event => {
         active.current?.abort();
         setQuery(event.target.value);
@@ -280,15 +278,14 @@ export function ReferencePicker({kind, label, value, summary, disabled, required
             void search(query);
           }
         }}/>
-      <button type="button" disabled={busy} onClick={() => void search(query)}>{imagePicker ? t("Search") : "Search"}</button>
-      {(value || !required) && <button type="button" onClick={onCancel ?? close}>{imagePicker ? t("Cancel") : "Cancel"}</button>}
-      {busy && <p role="status">{imagePicker ? t("Searching image versions…") : `Searching ${plural}…`}</p>}
-      {error && <p role="alert" lang={imagePicker ? "en" : undefined}>{error}</p>}
-      {tooLong && <p role="alert">{imagePicker ? t("Search text must be at most {limit} UTF-8 bytes.", {limit:maxBytes})
-        : `Search text must be at most ${maxBytes} UTF-8 bytes.`}</p>}
-      {results && (results.items.length === 0 ? <p role="status">{imagePicker
-        ? t(publishedOnly ? "No matching public image versions." : "No matching image versions.")
-        : `No matching ${publishedOnly ? "public " : ""}${plural}.`}</p> : <ul className="ps-reference-results">
+      <button type="button" disabled={busy} onClick={() => void search(query)}>{t("Search")}</button>
+      {(value || !required) && <button type="button" onClick={onCancel ?? close}>{t("Cancel")}</button>}
+      {busy && <p role="status">{byKind("Searching articles…", "Searching image versions…", "Searching file versions…")}</p>}
+      {error && <p role="alert" lang="en">{error}</p>}
+      {tooLong && <p role="alert">{t("Search text must be at most {limit} UTF-8 bytes.", {limit:maxBytes})}</p>}
+      {results && (results.items.length === 0 ? <p role="status">{publishedOnly
+        ? byKind("No matching public articles.", "No matching public image versions.", "No matching public file versions.")
+        : byKind("No matching articles.", "No matching image versions.", "No matching file versions.")}</p> : <ul className="ps-reference-results">
         {results.items.map(item => {
           const label = optionLabel(item);
           return <li key={item.id}>
@@ -296,13 +293,13 @@ export function ReferencePicker({kind, label, value, summary, disabled, required
               setPicked(item);
               onChange(item.id);
               close();
-            }}>{imagePicker ? t("Select image version {label}", {label})
-              : `Select ${kind === "article" ? "" : `${singular} `}${label}${kind === "article" && (resultLabelCounts.get(label) ?? 0) > 1 ? ` · ${item.id}` : ""}`}</button>
+            }}>{t(kind === "article" ? "Select {label}" : imagePicker ? "Select image version {label}" : "Select file version {label}", {label})}
+              {kind === "article" && (resultLabelCounts.get(label) ?? 0) > 1 && " · " + item.id}</button>
           </li>;
         })}
       </ul>)}
       {results?.next && <button type="button" disabled={busy} onClick={() => void search(submitted, results.next)}>
-        {imagePicker ? t("More image versions") : `More ${plural}`}
+        {byKind("More articles", "More image versions", "More file versions")}
       </button>}
     </div>}
   </div>;

@@ -1,0 +1,31 @@
+{
+  "navigation.primary": "주 탐색",
+  "navigation.breadcrumbs": "탐색 경로",
+  "article.languages": "언어 선택",
+  "discussion.title": "토론",
+  "discussion.back": "글로 돌아가기",
+  "discussion.empty": "아직 게시된 댓글이 없습니다.",
+  "discussion.feed": "토론 RSS 피드",
+  "discussion.permalink": "댓글 고유 링크",
+  "discussion.thread": "모든 댓글",
+  "discussion.closed": "토론이 닫혔습니다.",
+  "discussion.more": "이전 댓글",
+  "discussion.reply": "{0}님에게 답글",
+  "discussion.author": "알 수 없는 작성자",
+  "discussion.pingback": "핑백",
+  "discussion.trackback": "트랙백",
+  "discussion.leave-comment": "댓글 남기기",
+  "discussion.respond": "{0}님에게 답글",
+  "discussion.display-name": "표시 이름",
+  "discussion.comment": "댓글",
+  "discussion.submit": "검토 요청",
+  "discussion.pending": "감사합니다. 댓글이 검토를 기다리고 있습니다.",
+  "discussion.restart": "토론으로 돌아가기",
+  "discussion.conflict": "이 제출이 이전 제출과 충돌합니다. 토론으로 돌아가 다시 시작하세요.",
+  "discussion.invalid": "표시 이름과 댓글을 확인하거나 토론으로 돌아가 답글을 달 수 있는 댓글을 선택하세요.",
+  "discussion.rate-limit": "너무 많은 댓글이 제출되었습니다. 나중에 다시 시도하세요.",
+  "discussion.retry": "토론을 일시적으로 이용할 수 없습니다. 다시 제출하세요.",
+  "library.reading-time": {
+    "other": "읽는 데 {0}분"
+  }
+}

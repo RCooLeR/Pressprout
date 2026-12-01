@@ -70,7 +70,8 @@
     "Password-protected download": "Завантаження захищено паролем",
     "Package password": "Пароль пакета",
     "Unlock download": "Розблокувати завантаження",
-    "The package password did not match.": "Пароль пакета не підійшов."
+    "The package password did not match.": "Пароль пакета не підійшов.",
+    "What is new in this version": "Що нового в цій версії"
   },
   "dates": {
     "January": "січень",

@@ -1,0 +1,32 @@
+{
+  "navigation.primary": "Huvudnavigering",
+  "navigation.breadcrumbs": "Brödsmulor",
+  "article.languages": "Välj språk",
+  "discussion.title": "Diskussion",
+  "discussion.back": "Tillbaka till artikeln",
+  "discussion.empty": "Inga publicerade kommentarer ännu.",
+  "discussion.feed": "Diskussionens RSS-flöde",
+  "discussion.permalink": "Permalänk till kommentaren",
+  "discussion.thread": "Alla kommentarer",
+  "discussion.closed": "Diskussionen är stängd.",
+  "discussion.more": "Äldre kommentarer",
+  "discussion.reply": "Svara {0}",
+  "discussion.author": "Okänd författare",
+  "discussion.pingback": "Pingback",
+  "discussion.trackback": "Trackback",
+  "discussion.leave-comment": "Lämna en kommentar",
+  "discussion.respond": "Svara {0}",
+  "discussion.display-name": "Visningsnamn",
+  "discussion.comment": "Kommentar",
+  "discussion.submit": "Skicka för granskning",
+  "discussion.pending": "Tack. Din kommentar väntar på granskning.",
+  "discussion.restart": "Tillbaka till diskussionen",
+  "discussion.conflict": "Den här inlämningen står i konflikt med en tidigare. Gå tillbaka till diskussionen för att börja om.",
+  "discussion.invalid": "Kontrollera ditt visningsnamn och din kommentar, eller gå tillbaka till diskussionen för att välja en kommentar att svara på.",
+  "discussion.rate-limit": "För många kommentarer har skickats. Försök igen senare.",
+  "discussion.retry": "Diskussionen är tillfälligt otillgänglig. Försök skicka igen.",
+  "library.reading-time": {
+    "one": "{0} minuts läsning",
+    "other": "{0} minuters läsning"
+  }
+}

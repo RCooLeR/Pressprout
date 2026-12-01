@@ -1,0 +1,55 @@
+{
+  "account.password_reset": {
+    "subject": "איפוס הסיסמה שלך ב־Pressprout",
+    "body": "התקבלה בקשה לאיפוס הסיסמה של חשבון Pressprout שלך. יש לפתוח את הקישור הזה בתוך 30 דקות כדי לבחור סיסמה חדשה.\n\n{{reset_link}}\n\nאם לא ביקשת לאפס את הסיסמה, אפשר להתעלם מהודעה זו."
+  },
+  "account.password_changed": {
+    "subject": "הסיסמה שלך ב־Pressprout שונתה",
+    "body": "הסיסמה שלך ב־Pressprout אופסה וכל החיבורים הקודמים שלך נותקו. אם לא ביצעת את השינוי הזה, יש לפנות לאחראי האתר."
+  },
+  "account.authenticator_reset": {
+    "subject": "אפליקציית האימות שלך ב־Pressprout הושבתה",
+    "body": "מנהל האתר השבית את אפליקציית האימות של חשבון Pressprout שלך {{username}} וניתק את כל החיבורים שלו. יש להתחבר עם הסיסמה ולהגדיר שוב אפליקציית אימות בפרופיל שלך.\n\nאם לא ביקשת זאת, יש לפנות לאחראי האתר."
+  },
+  "account.recovery_email_confirm": {
+    "subject": "אישור כתובת השחזור שלך ב־Pressprout",
+    "body": "התקבלה בקשה להשתמש בכתובת זו לשחזור חשבון Pressprout. יש לפתוח את הקישור הזה בתוך {{expires_hours}} שעות כדי לאשר אותה.\n\n{{confirm_link}}\n\nאם לא ביקשת זאת, אפשר להתעלם מהודעה זו. לא ייעשה שימוש בכתובת."
+  },
+  "account.recovery_email_changed": {
+    "subject": "כתובת השחזור שלך ב־Pressprout השתנתה",
+    "body": "כתובת זו אינה משמשת עוד לשחזור חשבון Pressprout ‏{{username}}: כתובת השחזור של החשבון שונתה או הוסרה. קישורים לאיפוס הסיסמה לא יישלחו לכאן עוד.\n\nאם לא ביצעת את השינוי הזה, יש לפנות לאחראי האתר."
+  },
+  "account.new_device_sign_in": {
+    "subject": "התחברות חדשה לחשבון Pressprout שלך",
+    "body": "בוצעה התחברות לחשבון Pressprout שלך {{username}} מדפדפן שלא היה בשימוש בחשבון קודם לכן.\n\nזמן: {{signed_in_at}}\nכתובת: {{ip_address}}\nדפדפן: {{browser}}\n\nאם זו הייתה ההתחברות שלך, אין צורך לעשות דבר. אחרת, יש לשנות את הסיסמה עכשיו, לנתק את החיבורים האחרים בפרופיל שלך ולהודיע לאחראי האתר."
+  },
+  "review.requested": {
+    "subject": "בקשה לסקירה: {{title}}",
+    "body": "{{requester}} ביקש סקירה של ״{{title}}״ ({{locale}}).\n\nפתיחת הטיוטה בלוח העריכה:\n{{review_link}}"
+  },
+  "content.published": {
+    "subject": "פורסם: {{title}}",
+    "body": "{{publisher}} פרסם את המאמר שלך ״{{title}}״ ({{locale}}) בכתובת {{path}}.\n\nפתיחתו בלוח העריכה:\n{{article_link}}"
+  },
+  "site.user_created": {
+    "subject": "חשבון Pressprout חדש: {{username}}",
+    "body": "{{actor}} הוסיף את החשבון {{username}} עם התפקיד {{role}}."
+  },
+  "site.role_changed": {
+    "subject": "התפקיד של {{username}} השתנה",
+    "body": "{{actor}} שינה את התפקיד של {{username}} מ־{{previous_role}} ל־{{role}}. החיבורים של החשבון נותקו."
+  },
+  "site.authenticator_reset": {
+    "subject": "אפליקציית האימות של {{username}} הושבתה",
+    "body": "{{actor}} השבית את אפליקציית האימות של {{username}} וניתק את כל החיבורים שלו."
+  },
+  "form.submit": {
+    "subject": "שליחה חדשה בטופס",
+    "body": "התקבלה שליחה חדשה עבור {{form_title}}. אישור קבלה {{receipt_id}}"
+  },
+  "mail.test": {
+    "subject": "הודעת בדיקה של Pressprout",
+    "body": "הודעת בדיקה זו נשלחה מלוח העריכה כדי לבדוק את מסירת הדואר. אין צורך בפעולה כלשהי.",
+    "prefix": "[בדיקה]"
+  }
+}

@@ -6,13 +6,10 @@ import type {DeskLocale} from "./desk-language-packs";
 export type {DeskLocale} from "./desk-language-packs";
 const preferenceKey = "pressprout.desk.language";
 
-// A catalog translates the last message only while its language covers part of the desk.
-const coverageNote = "Sign-in, navigation and basic editing are available in this language. Other tools may show English text.";
 const languageMessages = defineMessages("desk-language", [
   "Pressprout Admin",
   "Interface language",
   "Browser default",
-  "Sign-in, navigation and basic editing are available in this language. Other tools may show English text.",
 ]);
 
 function browserLocale(): DeskLocale {
@@ -62,6 +59,7 @@ export function DeskLanguageProvider({children}: {children: ReactNode}) {
 
   useLayoutEffect(() => {
     document.documentElement.lang = locale;
+    document.documentElement.dir = ["Arab", "Hebr"].includes(new Intl.Locale(locale).maximize().script ?? "") ? "rtl" : "ltr";
     document.title = translateMessage(locale, languageMessages, "Pressprout Admin");
   }, [locale]);
 
@@ -114,18 +112,16 @@ export function useMessages<C extends MessageCatalog>(catalog: C) {
 }
 
 export function DeskLanguageSelect() {
-  const {locale, preference, setLocale} = useDeskLanguage();
+  const {preference, setLocale} = useDeskLanguage();
   const t = useMessages(languageMessages);
   const id = useId();
-  const coverage = catalogTranslation(locale, languageMessages, coverageNote);
   return <div className="ps-desk-language" data-desk-language-control>
     <label htmlFor={id}>{t("Interface language")}</label>
-    <select id={id} aria-describedby={coverage ? id+"-coverage" : undefined} value={preference ?? "auto"} onChange={event => {
+    <select id={id} value={preference ?? "auto"} onChange={event => {
       setLocale(pickDeskLocale([event.currentTarget.value]) ?? null);
     }}>
       <option value="auto">{t("Browser default")}</option>
       {deskLocales.map(language=><option key={language} value={language} lang={language}>{languageName(language)}</option>)}
     </select>
-    {coverage && <small id={id+"-coverage"} className="ps-muted">{coverage}</small>}
   </div>;
 }

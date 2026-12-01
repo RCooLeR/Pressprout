@@ -1,0 +1,33 @@
+{
+  "navigation.primary": "Navigation principale",
+  "navigation.breadcrumbs": "Fil d’Ariane",
+  "article.languages": "Choisir une langue",
+  "discussion.title": "Discussion",
+  "discussion.back": "Retour à l’article",
+  "discussion.empty": "Aucun commentaire publié pour le moment.",
+  "discussion.feed": "Flux RSS de la discussion",
+  "discussion.permalink": "Lien permanent du commentaire",
+  "discussion.thread": "Tous les commentaires",
+  "discussion.closed": "La discussion est fermée.",
+  "discussion.more": "Commentaires précédents",
+  "discussion.reply": "Répondre à {0}",
+  "discussion.author": "Auteur inconnu",
+  "discussion.pingback": "Pingback",
+  "discussion.trackback": "Rétrolien",
+  "discussion.leave-comment": "Laisser un commentaire",
+  "discussion.respond": "Répondre à {0}",
+  "discussion.display-name": "Nom affiché",
+  "discussion.comment": "Commentaire",
+  "discussion.submit": "Soumettre à la modération",
+  "discussion.pending": "Merci. Votre commentaire est en attente de modération.",
+  "discussion.restart": "Retour à la discussion",
+  "discussion.conflict": "Cet envoi entre en conflit avec un précédent. Revenez à la discussion pour recommencer.",
+  "discussion.invalid": "Vérifiez votre nom et votre commentaire, ou revenez à la discussion pour choisir un commentaire auquel répondre.",
+  "discussion.rate-limit": "Trop de commentaires ont été envoyés. Réessayez plus tard.",
+  "discussion.retry": "La discussion est temporairement indisponible. Réessayez l’envoi.",
+  "library.reading-time": {
+    "one": "{0} minute de lecture",
+    "many": "{0} minutes de lecture",
+    "other": "{0} minutes de lecture"
+  }
+}

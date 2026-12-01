@@ -1,0 +1,55 @@
+{
+  "account.password_reset": {
+    "subject": "Atur ulang kata sandi Pressprout Anda",
+    "body": "Seseorang meminta pengaturan ulang kata sandi untuk akun Pressprout Anda. Buka tautan ini dalam 30 menit untuk memilih kata sandi baru.\n\n{{reset_link}}\n\nJika Anda tidak memintanya, Anda dapat mengabaikan email ini."
+  },
+  "account.password_changed": {
+    "subject": "Kata sandi Pressprout Anda telah diubah",
+    "body": "Kata sandi Pressprout Anda telah diatur ulang dan semua sesi sebelumnya telah dikeluarkan. Jika Anda tidak melakukan perubahan ini, hubungi pengelola situs Anda."
+  },
+  "account.authenticator_reset": {
+    "subject": "Autentikator Pressprout Anda telah dinonaktifkan",
+    "body": "Administrator situs menonaktifkan aplikasi autentikator untuk akun Pressprout {{username}} Anda dan mengeluarkan semua sesinya. Masuk dengan kata sandi Anda, lalu siapkan kembali autentikator di profil Anda.\n\nJika Anda tidak memintanya, hubungi pengelola situs Anda."
+  },
+  "account.recovery_email_confirm": {
+    "subject": "Konfirmasikan alamat pemulihan Pressprout Anda",
+    "body": "Seseorang meminta agar alamat ini digunakan untuk memulihkan akun Pressprout. Buka tautan ini dalam {{expires_hours}} jam untuk mengonfirmasinya.\n\n{{confirm_link}}\n\nJika Anda tidak memintanya, Anda dapat mengabaikan email ini. Alamat ini tidak akan digunakan."
+  },
+  "account.recovery_email_changed": {
+    "subject": "Alamat pemulihan Pressprout Anda berubah",
+    "body": "Alamat ini tidak lagi dapat memulihkan akun Pressprout {{username}}: alamat pemulihan akun telah diubah atau dihapus. Tautan pengaturan ulang kata sandi tidak akan dikirim ke sini lagi.\n\nJika Anda tidak melakukan perubahan ini, hubungi pengelola situs Anda."
+  },
+  "account.new_device_sign_in": {
+    "subject": "Login baru ke akun Pressprout Anda",
+    "body": "Akun Pressprout {{username}} Anda digunakan untuk masuk dari peramban yang belum pernah digunakan sebelumnya.\n\nWaktu: {{signed_in_at}}\nAlamat: {{ip_address}}\nPeramban: {{browser}}\n\nJika ini Anda, tidak ada yang perlu dilakukan. Jika bukan, segera ubah kata sandi, keluarkan sesi lain di profil Anda, dan beri tahu pengelola situs Anda."
+  },
+  "review.requested": {
+    "subject": "Peninjauan diminta: {{title}}",
+    "body": "{{requester}} meminta peninjauan untuk “{{title}}” ({{locale}}).\n\nBuka draf di panel redaksi:\n{{review_link}}"
+  },
+  "content.published": {
+    "subject": "Diterbitkan: {{title}}",
+    "body": "{{publisher}} menerbitkan artikel Anda “{{title}}” ({{locale}}) di {{path}}.\n\nBuka di panel redaksi:\n{{article_link}}"
+  },
+  "site.user_created": {
+    "subject": "Akun Pressprout baru: {{username}}",
+    "body": "{{actor}} menambahkan akun {{username}} dengan peran {{role}}."
+  },
+  "site.role_changed": {
+    "subject": "Peran {{username}} diubah",
+    "body": "{{actor}} mengubah peran {{username}} dari {{previous_role}} menjadi {{role}}. Semua sesi akun telah dikeluarkan."
+  },
+  "site.authenticator_reset": {
+    "subject": "Autentikator {{username}} dinonaktifkan",
+    "body": "{{actor}} menonaktifkan aplikasi autentikator {{username}} dan mengeluarkan semua sesinya."
+  },
+  "form.submit": {
+    "subject": "Kiriman formulir baru",
+    "body": "Kiriman baru diterima untuk {{form_title}}. Tanda terima {{receipt_id}}"
+  },
+  "mail.test": {
+    "subject": "Pesan uji Pressprout",
+    "body": "Pesan uji ini dikirim dari panel redaksi untuk memeriksa pengiriman email. Tidak diperlukan tindakan apa pun.",
+    "prefix": "[Uji]"
+  }
+}

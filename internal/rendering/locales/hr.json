@@ -1,0 +1,33 @@
+{
+  "navigation.primary": "Glavna navigacija",
+  "navigation.breadcrumbs": "Navigacijska putanja",
+  "article.languages": "Odaberite jezik",
+  "discussion.title": "Rasprava",
+  "discussion.back": "Povratak na članak",
+  "discussion.empty": "Još nema objavljenih komentara.",
+  "discussion.feed": "RSS kanal rasprave",
+  "discussion.permalink": "Trajna poveznica na komentar",
+  "discussion.thread": "Svi komentari",
+  "discussion.closed": "Rasprava je zatvorena.",
+  "discussion.more": "Stariji komentari",
+  "discussion.reply": "Odgovori korisniku {0}",
+  "discussion.author": "Nepoznat autor",
+  "discussion.pingback": "Pingback",
+  "discussion.trackback": "Trackback",
+  "discussion.leave-comment": "Ostavite komentar",
+  "discussion.respond": "Odgovori korisniku {0}",
+  "discussion.display-name": "Prikazano ime",
+  "discussion.comment": "Komentar",
+  "discussion.submit": "Pošalji na odobrenje",
+  "discussion.pending": "Hvala. Vaš komentar čeka odobrenje.",
+  "discussion.restart": "Povratak na raspravu",
+  "discussion.conflict": "Ovo je slanje u sukobu s prethodnim. Vratite se na raspravu da biste počeli iznova.",
+  "discussion.invalid": "Provjerite ime i komentar ili se vratite na raspravu da biste odabrali dostupan komentar za odgovor.",
+  "discussion.rate-limit": "Poslano je previše komentara. Pokušajte ponovno kasnije.",
+  "discussion.retry": "Rasprava je privremeno nedostupna. Pokušajte ponovno poslati.",
+  "library.reading-time": {
+    "one": "{0} minuta čitanja",
+    "few": "{0} minute čitanja",
+    "other": "{0} minuta čitanja"
+  }
+}

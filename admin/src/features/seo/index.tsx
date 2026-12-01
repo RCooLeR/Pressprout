@@ -19,7 +19,7 @@ export const seoFeature = defineDeskFeature({
       render: ({session, types, location, setDirty, setBusy}) => <SEOSettings session={session} types={types}
         tab={seoTab(location.query.get("tab"))} onDirty={setDirty} onBusy={setBusy}/>},
     {id: "seo-drafts", path: "seo/drafts", aliases: ["seo"], title: deskMessage(workspaceMessages, "SEO drafts"),
-      visible: session => session.can_edit, untranslated: true,
+      visible: session => session.can_edit,
       render: ({session, types, articles, setDirty, setBusy}) => <SEODrafts types={types} session={session} onOpen={id => articles.open(id)}
         onDirty={setDirty} onBusy={setBusy}/>},
   ],

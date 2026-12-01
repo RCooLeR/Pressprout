@@ -477,13 +477,25 @@ func (h *publicHandler) renderPage(ctx context.Context, page storage.PublicPage,
 			alternates = append(alternates, seo.Alternate{Locale: alternate.Locale, URL: link.String()})
 		}
 	}
-	if len(alternates) > 1 {
-		// The default language's edition, served at the unprefixed address, is the fallback for
-		// readers whose language has none.
-		layout, err := h.languages(ctx)
+	var layout storage.LanguageLayout
+	if len(alternates) > 1 || h.articleLanguages != nil && !override.NoIndex {
+		var err error
+		layout, err = h.languages(ctx)
 		if err != nil {
 			return representation{}, err
 		}
+	}
+	var translations []rendering.ArticleTranslation
+	if !override.NoIndex {
+		var err error
+		translations, err = h.articleTranslations(ctx, page, canonical, alternates, layout)
+		if err != nil {
+			return representation{}, err
+		}
+	}
+	if len(alternates) > 1 {
+		// The default language's edition, served at the unprefixed address, is the fallback for
+		// readers whose language has none.
 		for _, alternate := range alternates {
 			if alternate.Locale == layout.Default {
 				alternates = append(alternates, seo.Alternate{Locale: "x-default", URL: alternate.URL})
@@ -577,6 +589,8 @@ func (h *publicHandler) renderPage(ctx context.Context, page storage.PublicPage,
 		FeaturedImageURL:   featuredPath,
 		DiscussionURL:      discussionURL,
 		LanguagePickerURL:  languagesURL,
+		TranslationsLabel:  publicText(page.Locale, "Choose a language"),
+		Translations:       translations,
 		FeaturedImageWidth: page.FeaturedImageWidth, FeaturedImageHeight: page.FeaturedImageHeight,
 		ContentID: page.ContentID, LayoutKey: page.LayoutKey, Navigation: page.Navigation, PublishedAt: page.PublishedAt,
 		Title: page.Title, Locale: page.Locale, CanonicalURL: canonical,

@@ -1,0 +1,32 @@
+{
+  "navigation.primary": "Hovednavigation",
+  "navigation.breadcrumbs": "Brødkrummesti",
+  "article.languages": "Vælg sprog",
+  "discussion.title": "Diskussion",
+  "discussion.back": "Tilbage til artiklen",
+  "discussion.empty": "Ingen offentliggjorte kommentarer endnu.",
+  "discussion.feed": "Diskussionens RSS-feed",
+  "discussion.permalink": "Permanent link til kommentaren",
+  "discussion.thread": "Alle kommentarer",
+  "discussion.closed": "Diskussionen er lukket.",
+  "discussion.more": "Ældre kommentarer",
+  "discussion.reply": "Svar {0}",
+  "discussion.author": "Ukendt forfatter",
+  "discussion.pingback": "Pingback",
+  "discussion.trackback": "Trackback",
+  "discussion.leave-comment": "Skriv en kommentar",
+  "discussion.respond": "Svar {0}",
+  "discussion.display-name": "Vist navn",
+  "discussion.comment": "Kommentar",
+  "discussion.submit": "Send til godkendelse",
+  "discussion.pending": "Tak. Din kommentar afventer godkendelse.",
+  "discussion.restart": "Tilbage til diskussionen",
+  "discussion.conflict": "Denne indsendelse er i konflikt med en tidligere. Gå tilbage til diskussionen for at starte forfra.",
+  "discussion.invalid": "Kontrollér dit navn og din kommentar, eller gå tilbage til diskussionen for at vælge en tilgængelig kommentar at svare på.",
+  "discussion.rate-limit": "Der er indsendt for mange kommentarer. Prøv igen senere.",
+  "discussion.retry": "Diskussionen er midlertidigt utilgængelig. Prøv at sende igen.",
+  "library.reading-time": {
+    "one": "{0} minuts læsning",
+    "other": "{0} minutters læsning"
+  }
+}

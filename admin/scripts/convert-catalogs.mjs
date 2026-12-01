@@ -495,8 +495,8 @@ function mergeNamespace(translations, namespace, keys, perLocale, append = false
 // ---------------------------------------------------------------------------------------------
 // Verification for npm test and the integrator.
 
-/** Old-style catalogs, unknown namespaces and messages a locale file translates that no catalog defines. */
-export function verify() {
+/** English messages declared by the desk, including the source forms of counted messages. */
+export function sourceMessages() {
   const {files, sources, catalogs} = analyze();
   const findings = [];
   const defined = new Map();
@@ -509,7 +509,7 @@ export function verify() {
         findings.push(`${path}: an old-style catalog${item.variable ? " (" + item.variable + ")" : ""}; run node scripts/convert-catalogs.mjs`);
         continue;
       }
-      const keys = defined.get(item.namespace) ?? new Set();
+      const keys = defined.get(item.namespace) ?? new Map();
       if (item.kind === "converted") {
         if (declared.has(item.namespace)) findings.push(`${path}: namespace ${item.namespace} is defined twice`);
         declared.add(item.namespace);
@@ -520,11 +520,11 @@ export function verify() {
           for (let i = skipTrivia(text, open + 1); i < close; i = skipTrivia(text, i)) {
             if (text[i] === ",") { i++; continue; }
             const literal = readString(text, i);
-            if (literal) { keys.add(literal.value); i = literal.end; continue; }
+            if (literal) { keys.set(literal.value, literal.value); i = literal.end; continue; }
             const name = /^[\w$]+/.exec(text.slice(i))?.[0];
             if (!name) { findings.push(`${path}: ${item.namespace} lists a key that is neither text nor a constant`); break; }
             const entry = {keyName: name};
-            try { resolveKeys(text, {entries: [entry]}); keys.add(entry.key); }
+            try { resolveKeys(text, {entries: [entry]}); keys.set(entry.key, entry.key); }
             catch { findings.push(`${path}: ${item.namespace} lists ${name}, which is not a string constant of this file`); }
             i += name.length;
           }
@@ -533,11 +533,19 @@ export function verify() {
         const open = skipTrivia(text, text.indexOf(",", item.start) + 1);
         const forms = parseObject(text, open);
         const other = forms.entries.find(entry => entry.key === "other");
-        if (other?.value.kind === "string") keys.add(other.value.value);
+        if (other?.value.kind === "string") {
+          keys.set(other.value.value, Object.fromEntries(forms.entries.map(entry => [entry.key, entry.value.value])));
+        }
       }
       defined.set(item.namespace, keys);
     }
   }
+  return {defined, findings};
+}
+
+/** Old-style catalogs, unknown namespaces and messages a locale file translates that no catalog defines. */
+export function verify() {
+  const {defined, findings} = sourceMessages();
   const locales = readLocaleFiles();
   for (const [tag, {data}] of locales) {
     if (Intl.getCanonicalLocales(tag)[0] !== tag) findings.push(`src/locales/${tag}.json is not named by a canonical BCP 47 tag`);

@@ -49,7 +49,7 @@ export const settingsFeature = defineDeskFeature({
     {id: "backups", path: "tools/backups", title: deskMessage(toolsMessages, "Backups"), visible: session => session.can_operate,
       render: () => <BackupsScreen/>},
     {id: "diagnostics", path: "tools/diagnostics", title: deskMessage(workspaceMessages, "Diagnostics"), visible: session => session.can_operate,
-      keepsArticle: true, untranslated: true,
+      keepsArticle: true,
       // Publication event links from before desk addresses pointed at /admin/?publication_event=.
       claimsIndex: (query, session) => session.can_operate && Boolean(query.get("publication_event")),
       render: () => <Diagnostics/>},

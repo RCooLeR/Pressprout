@@ -1,0 +1,33 @@
+{
+  "navigation.primary": "Navegación principal",
+  "navigation.breadcrumbs": "Ruta de navegación",
+  "article.languages": "Elegir un idioma",
+  "discussion.title": "Debate",
+  "discussion.back": "Volver al artículo",
+  "discussion.empty": "Aún no hay comentarios publicados.",
+  "discussion.feed": "Canal RSS del debate",
+  "discussion.permalink": "Enlace permanente del comentario",
+  "discussion.thread": "Todos los comentarios",
+  "discussion.closed": "El debate está cerrado.",
+  "discussion.more": "Comentarios anteriores",
+  "discussion.reply": "Responder a {0}",
+  "discussion.author": "Autor desconocido",
+  "discussion.pingback": "Pingback",
+  "discussion.trackback": "Trackback",
+  "discussion.leave-comment": "Dejar un comentario",
+  "discussion.respond": "Responder a {0}",
+  "discussion.display-name": "Nombre público",
+  "discussion.comment": "Comentario",
+  "discussion.submit": "Enviar para moderación",
+  "discussion.pending": "Gracias. Tu comentario está pendiente de moderación.",
+  "discussion.restart": "Volver al debate",
+  "discussion.conflict": "Este envío entra en conflicto con uno anterior. Vuelve al debate para empezar de nuevo.",
+  "discussion.invalid": "Comprueba tu nombre y comentario, o vuelve al debate para elegir un comentario disponible al que responder.",
+  "discussion.rate-limit": "Se han enviado demasiados comentarios. Inténtalo más tarde.",
+  "discussion.retry": "El debate no está disponible temporalmente. Intenta enviarlo de nuevo.",
+  "library.reading-time": {
+    "one": "{0} minuto de lectura",
+    "many": "{0} minutos de lectura",
+    "other": "{0} minutos de lectura"
+  }
+}
