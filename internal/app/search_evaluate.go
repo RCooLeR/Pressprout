@@ -2,6 +2,8 @@ package app
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -40,24 +42,33 @@ type searchModeSummary struct {
 }
 
 type searchComparison struct {
-	Keyword       searchModeSummary `json:"keyword"`
-	PairedKeyword searchModeSummary `json:"paired_keyword"`
-	Hybrid        searchModeSummary `json:"hybrid"`
-	Fallbacks     int               `json:"fallbacks"`
+	Keyword               searchModeSummary `json:"keyword"`
+	PairedKeyword         searchModeSummary `json:"paired_keyword"`
+	Hybrid                searchModeSummary `json:"hybrid"`
+	Fallbacks             int               `json:"fallbacks"`
+	PartialLanguages      int               `json:"partial_languages"`
+	CompletePairedKeyword searchModeSummary `json:"complete_paired_keyword"`
+	CompleteHybrid        searchModeSummary `json:"complete_hybrid"`
 }
 
 type searchEvaluationReport struct {
 	SiteID           uuid.UUID                   `json:"site_id"`
 	HostID           uuid.UUID                   `json:"host_id"`
+	RuntimeEpoch     uuid.UUID                   `json:"runtime_epoch"`
+	JudgmentsSHA256  string                      `json:"judgments_sha256"`
+	StartedAt        time.Time                   `json:"started_at"`
+	FinishedAt       time.Time                   `json:"finished_at"`
 	Cutoff           int                         `json:"cutoff"`
 	VectorConfigured bool                        `json:"vector_configured"`
 	VectorEngine     string                      `json:"vector_engine,omitempty"`
 	ModelDigest      string                      `json:"model_digest,omitempty"`
+	ProfileID        string                      `json:"profile_id,omitempty"`
 	Dimensions       int                         `json:"dimensions,omitempty"`
 	MaxDistance      *float64                    `json:"max_distance,omitempty"`
 	Cases            []evaluatedSearchCase       `json:"cases"`
 	Summary          searchComparison            `json:"summary"`
 	Locales          map[string]searchComparison `json:"locales"`
+	Scopes           map[string]searchComparison `json:"scopes"`
 }
 
 func runSearchEvaluation(ctx context.Context, c *cli.Command, output io.Writer) error {
@@ -69,7 +80,8 @@ func runSearchEvaluation(ctx context.Context, c *cli.Command, output io.Writer) 
 		return errors.New("could not open search judgment file")
 	}
 	defer file.Close()
-	judgments, err := semantic.ReadSearchJudgments(file)
+	digest := sha256.New()
+	judgments, err := semantic.ReadSearchJudgments(io.TeeReader(file, digest))
 	if err != nil {
 		return err
 	}
@@ -93,12 +105,17 @@ func runSearchEvaluation(ctx context.Context, c *cli.Command, output io.Writer) 
 	if err != nil {
 		return err
 	}
+	if search == nil && c.Bool("require-complete-vectors") {
+		return errors.New("complete vector evaluation requires a configured vector profile")
+	}
 	report := searchEvaluationReport{SiteID: site, HostID: host, Cutoff: semantic.SearchEvaluationLimit,
-		VectorConfigured: index != nil, Locales: make(map[string]searchComparison)}
+		RuntimeEpoch: epoch, JudgmentsSHA256: hex.EncodeToString(digest.Sum(nil)), StartedAt: time.Now().UTC(),
+		VectorConfigured: index != nil, Locales: make(map[string]searchComparison), Scopes: make(map[string]searchComparison)}
 	if index != nil {
 		defer index.Close()
 		distance := c.Float64("search-max-distance")
 		report.VectorEngine, report.ModelDigest = c.String("search-vector-engine"), c.String("search-model-digest")
+		report.ProfileID = search.ProfileInfo().ID
 		report.Dimensions, report.MaxDistance = searchDimensions(c), &distance
 	}
 	locales := make(map[string][]evaluatedSearchCase)
@@ -148,6 +165,11 @@ func runSearchEvaluation(ctx context.Context, c *cli.Command, output io.Writer) 
 			obs.PartialLanguages = partial
 			row.Ranked = &obs
 		}
+		if c.Bool("require-complete-vectors") {
+			if err := requireCompleteVectorCase(row); err != nil {
+				return err
+			}
+		}
 		report.Cases = append(report.Cases, row)
 		locales[judgment.Locale] = append(locales[judgment.Locale], row)
 	}
@@ -157,7 +179,39 @@ func runSearchEvaluation(ctx context.Context, c *cli.Command, output io.Writer) 
 	for locale, cases := range locales {
 		report.Locales[locale] = compareSearchCases(cases)
 	}
+	report.Scopes = compareSearchScopes(report.Cases)
+	currentEpoch, err := store.RuntimeEpoch(ctx)
+	if err != nil {
+		return errors.New("could not verify search evaluation runtime epoch")
+	}
+	if currentEpoch != epoch {
+		return errors.New("runtime epoch changed during search evaluation; rerun against the restored installation")
+	}
+	report.FinishedAt = time.Now().UTC()
 	return json.NewEncoder(output).Encode(report)
+}
+
+func requireCompleteVectorCase(row evaluatedSearchCase) error {
+	if row.Ranked == nil || row.Ranked.Mode != "hybrid" || row.Ranked.PartialLanguages {
+		return fmt.Errorf("complete vector coverage unavailable at search judgment %d", row.Number)
+	}
+	return nil
+}
+
+func compareSearchScopes(cases []evaluatedSearchCase) map[string]searchComparison {
+	groups := make(map[string][]evaluatedSearchCase)
+	for _, row := range cases {
+		key := "same_language"
+		if row.Scope == "all" {
+			key = "all_languages"
+		}
+		groups[key] = append(groups[key], row)
+	}
+	result := make(map[string]searchComparison, len(groups))
+	for key, rows := range groups {
+		result[key] = compareSearchCases(rows)
+	}
+	return result
 }
 
 func evaluationReadError(ctx context.Context, number int, mode string) error {
@@ -177,11 +231,15 @@ func observeSearch(mode string, judgment semantic.SearchJudgment, items []storag
 
 func compareSearchCases(cases []evaluatedSearchCase) searchComparison {
 	var all, paired, hybrid []searchObservation
+	var completePaired, completeHybrid []searchObservation
 	var result searchComparison
 	for _, row := range cases {
 		all = append(all, row.Keyword)
 		if row.Ranked == nil {
 			continue
+		}
+		if row.Ranked.PartialLanguages {
+			result.PartialLanguages++
 		}
 		if row.Ranked.Mode == "keyword_fallback" {
 			result.Fallbacks++
@@ -191,10 +249,16 @@ func compareSearchCases(cases []evaluatedSearchCase) searchComparison {
 		// A partial outage in one language could otherwise skew the baseline.
 		paired = append(paired, row.Keyword)
 		hybrid = append(hybrid, *row.Ranked)
+		if !row.Ranked.PartialLanguages {
+			completePaired = append(completePaired, row.Keyword)
+			completeHybrid = append(completeHybrid, *row.Ranked)
+		}
 	}
 	result.Keyword = summarizeSearchMode(all)
 	result.PairedKeyword = summarizeSearchMode(paired)
 	result.Hybrid = summarizeSearchMode(hybrid)
+	result.CompletePairedKeyword = summarizeSearchMode(completePaired)
+	result.CompleteHybrid = summarizeSearchMode(completeHybrid)
 	return result
 }
 
