@@ -1,14 +1,12 @@
 package semantic
 
 import (
-	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"math"
 	"net"
 	"net/http"
@@ -17,6 +15,8 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/RCooLeR/kit/httpclient"
 )
 
 const (
@@ -37,7 +37,7 @@ type Encoder struct {
 	origin, model, digest, profile string
 	queryPrefix, passagePrefix     string
 	dimensions                     int
-	client                         *http.Client
+	transport                      http.RoundTripper
 }
 
 // DefaultDimensions selects the existing Qwen3 default or EmbeddingGemma's native width.
@@ -92,10 +92,7 @@ func NewEncoder(origin, model, digest string, dimensions int) (*Encoder, error) 
 	}
 	fingerprint := sha256.Sum256([]byte(profile))
 	return &Encoder{origin: u.String(), model: model, digest: digest, dimensions: dimensions, profile: hex.EncodeToString(fingerprint[:]),
-		queryPrefix: query, passagePrefix: passage,
-		client: &http.Client{Transport: transport, Timeout: 30 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error {
-			return http.ErrUseLastResponse
-		}}}, nil
+		queryPrefix: query, passagePrefix: passage, transport: transport}, nil
 }
 
 func (e *Encoder) Profile() string { return e.profile }
@@ -204,29 +201,35 @@ func (e *Encoder) checkDigest(ctx context.Context) error {
 }
 
 func (e *Encoder) read(ctx context.Context, method, path string, payload []byte, limit int64, out any) error {
-	request, err := http.NewRequestWithContext(ctx, method, e.origin+path, bytes.NewReader(payload))
+	origin, err := url.Parse(e.origin)
 	if err != nil {
 		return errors.New("could not prepare semantic encoder request")
 	}
-	if payload != nil {
-		request.Header.Set("Content-Type", "application/json")
+	client, err := httpclient.New(httpclient.Options{
+		Transport: e.transport, Timeout: 30 * time.Second, MaxRequestBytes: 512 << 10, MaxResponseBytes: limit,
+		Destination: func(target *url.URL) bool { return target.Scheme == origin.Scheme && target.Host == origin.Host },
+	})
+	if err != nil {
+		return errors.New("could not prepare semantic encoder request")
 	}
-	response, err := e.client.Do(request)
+	header := make(http.Header)
+	if payload != nil {
+		header.Set("Content-Type", "application/json")
+	}
+	response, err := client.Do(ctx, httpclient.Request{Method: method, URL: e.origin + path, Header: header, Body: payload})
+	if response.StatusCode != 0 && response.StatusCode != http.StatusOK {
+		return errors.New("semantic encoder rejected request")
+	}
 	if err != nil {
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
+		if response.StatusCode != 0 {
+			return errors.New("invalid semantic encoder response")
+		}
 		return errors.New("semantic encoder request failed")
 	}
-	defer response.Body.Close()
-	if response.StatusCode != http.StatusOK {
-		return errors.New("semantic encoder rejected request")
-	}
-	raw, err := io.ReadAll(io.LimitReader(response.Body, limit+1))
-	if err != nil || int64(len(raw)) > limit || json.Unmarshal(raw, out) != nil {
-		if ctx.Err() != nil {
-			return ctx.Err()
-		}
+	if json.Unmarshal(response.Body, out) != nil {
 		return errors.New("invalid semantic encoder response")
 	}
 	return nil
