@@ -1,0 +1,608 @@
+{
+  "topic_id": "projects.structure",
+  "locale": "pl",
+  "title": "Struktura projektu Pressprout",
+  "facts_sha256": "78b469174ce983c75fd1c94722462e8b01fa475f94598781a8112332959298cc",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "0e17f45d-f826-421f-97a0-a5db1f2e5236",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Wybór uruchomienia",
+          "level": 2
+        }
+      },
+      {
+        "id": "9be7ddbc-1b7e-427c-8176-27d8cac7fbbe",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Dla witryny korzystającej z wbudowanych funkcji i przygotowanych motywów użyj standardowego pliku wykonywalnego Pressprout. Dodatkowe zaufane handlery Go umieść w małym programie witryny: importuje "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout/pkg/host",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " i przekazuje jawne funkcje rejestracji modułów do "
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.Run",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Program uruchamia zwykłe CLI, serwer i worker; nie trzeba zmieniać rdzenia."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "51375977-b75f-40a7-acdf-fc51eae68d62",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Katalogi witryny",
+          "level": 2
+        }
+      },
+      {
+        "id": "4a5407ac-e44b-44b7-8e7e-709551ce8602",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Zalecane są "
+                  },
+                  {
+                    "type": "text",
+                    "text": "cmd/site/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " dla programu, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "modules/<module-name>/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " dla źródeł zaufanych modułów, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "themes/<theme-name>/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " dla frontendu i pakietu motywu w "
+                  },
+                  {
+                    "type": "text",
+                    "text": "themes/<theme-name>/theme/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "config/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " dla przykładów bez sekretów oraz "
+                  },
+                  {
+                    "type": "text",
+                    "text": "deploy/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " dla konfiguracji wdrożenia należącej do operatora. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "go.mod",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " i "
+                  },
+                  {
+                    "type": "text",
+                    "text": "go.sum",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " pozostaw w katalogu głównym modułu Go, a manifest i dokładny lockfile w każdym projekcie frontendowym. To wskazówka organizacyjna, nie układ automatycznie skanowany ani tworzony przez Pressprout."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "698605b2-175f-4bb6-afea-d3a6182b3f30",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Publiczne SDK i zaufanie",
+          "level": 2
+        }
+      },
+      {
+        "id": "af4e1d88-74f3-440a-87d1-e715b109b5c2",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Moduły importują "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout/pkg/extension",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", osadzają "
+                  },
+                  {
+                    "type": "text",
+                    "text": "module.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " i zadeklarowane migracje oraz jawnie rejestrują handlery przez builder. Używaj publicznych pakietów, nie "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout/internal",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Moduły Go działają z uprawnieniami procesu hosta; deklaracje capabilities nie sandboxują natywnego kodu. Zmiana skompilowanego zachowania Go wymaga ponownego zbudowania i uruchomienia programu."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "182c26e5-8551-4b09-8aa2-5142804828aa",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Lokalna zależność od rdzenia",
+          "level": 2
+        }
+      },
+      {
+        "id": "23b66a8e-eaa4-40a4-a992-67e14661ef1a",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Przykład niezależnej witryny korzysta z "
+                  },
+                  {
+                    "type": "text",
+                    "text": "go mod init example.org/my-site",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " i "
+                  },
+                  {
+                    "type": "text",
+                    "text": "go mod edit -require=pressprout@v0.0.0 -replace=pressprout=/path/to/Pressprout",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; zastąp ścieżkę prawdziwym checkoutem. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "v0.0.0",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " to lokalny placeholder, nie wydanie. Ścieżka modułu "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " nie wskazuje publicznej dystrybucji do pobrania, więc usunięcie replace nie umożliwi pobrania. Użyj wersji Go zadeklarowanej w checkoutcie rdzenia. Podmiana czyta bieżące pliki, także niezatwierdzone zmiany."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "fef475cd-c8f0-41fd-908f-50ed7bb36332",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Pakiet motywu",
+          "level": 2
+        }
+      },
+      {
+        "id": "b1e18022-9751-47ae-9ee1-768f4bdb1055",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Źródła i narzędzia frontendu trzymaj poza ograniczonym pakietem przygotowanego motywu. Pakiet zawiera "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", szablony, partials, opcjonalne wiadomości motywu i zadeklarowane zasoby buildu. Zainstaluj go w przepływie motywów, a dokładne ID i wersję aktywuj osobno; każda nowa wersja to niezmienny pakiet. Przykłady używają React, Vue, Bootstrap z jQuery, Svelte i HTMX, zachowując natywną treść renderowaną po stronie serwera oraz wybór języka. Przeglądarka nie wymaga osobnej mapy tłumaczeń artykułów."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "fa1327ae-0628-49e3-b373-8e368b6cf332",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Własny panel operatora",
+          "level": 2
+        }
+      },
+      {
+        "id": "1081d45e-4dfb-41e4-a711-2f5e1ebef2b1",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Własny interfejs operatora korzysta z publicznego admin SDK i niezależnie budowanego pakietu należącego do wdrożenia. Niestandardowy host może pobrać migawkę osadzonych plików przez "
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.LoadAdminBundle",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " i przekazać ją do "
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.RunWithOptions",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.DescribeAdminModules",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " opisuje skompilowany kontrakt modułów tego buildu. Zwykłe "
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.Run",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " zachowuje standardowy Desk. To kontrolowana integracja na etapie buildu, a nie upload JavaScriptu przez redaktora w czasie działania."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "b99cb81c-8e85-489c-a94f-b9d6880cddad",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Stan witryny i weryfikacja dostawy",
+          "level": 2
+        }
+      },
+      {
+        "id": "d0f4683e-5ff6-48ea-b1fb-86148f44f78b",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Kontrola wersji nie zawiera pełnego stanu działającej witryny. Zachowaj SQL, prywatne media i obiekty, dokładny zestaw zainstalowanych motywów oraz osobno chronione sekrety i konfigurację wdrożenia. Źródła dokumentacji wydań rdzenia znajdują się w "
+                  },
+                  {
+                    "type": "text",
+                    "text": "docs/site",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; witryna importuje jawnie sprawdzony pakiet jako natywne wersje robocze. Zwykły start nie importuje dokumentacji, nie zasiewa treści i nie aktywuje motywu."
+                  },
+                  {
+                    "type": "text",
+                    "text": " Nową instalację przygotuj poleceniem "
+                  },
+                  {
+                    "type": "text",
+                    "text": "site init",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Niezależny przykład testuje się i buduje wyłącznie z publicznymi importami rdzenia, a następnie uruchamia "
+                  },
+                  {
+                    "type": "text",
+                    "text": "module check",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "module list",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " oraz "
+                  },
+                  {
+                    "type": "text",
+                    "text": "version --sha256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Dowodzą one lokalnego kontraktu przykładu, nie publicznej dystrybucji ani pełnego wdrożenia. Zapisz dokładne identyfikatory źródeł "
+                  },
+                  {
+                    "type": "text",
+                    "text": "witryny, rdzenia i kit"
+                  },
+                  {
+                    "type": "text",
+                    "text": ", dirty state, spis modułów, lockfile’y frontendów, toolchain, identyfikatory motywów i checksum pliku wykonywalnego. Digest manifestu nie identyfikuje całego kodu handlerów; checksum identyfikuje binarium. Lokalny replace wymaga osobno zidentyfikowanej migawki źródeł. Standardowy build pomija Aegrail; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "go mod tidy",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " bada także jego opcjonalne źródło build-tag i wymaga oddzielnie rozwiązanej zależności."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

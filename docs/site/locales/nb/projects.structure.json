@@ -1,0 +1,608 @@
+{
+  "topic_id": "projects.structure",
+  "locale": "nb",
+  "title": "Strukturen i et Pressprout-prosjekt",
+  "facts_sha256": "78b469174ce983c75fd1c94722462e8b01fa475f94598781a8112332959298cc",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "ba0c7e65-feae-4126-8aed-f665e3c7bc80",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Velg vertskjøring",
+          "level": 2
+        }
+      },
+      {
+        "id": "814cdab9-8c3b-43b8-8bd8-ee59ab9b6f0f",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Bruk standardprogrammet fra Pressprout når nettstedet trenger innebygd funksjonalitet og klargjorte temaer. For flere betrodde Go-handlere kan nettstedet ha et lite eget program som importerer "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout/pkg/host",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " og sender eksplisitte modulregistreringer til "
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.Run",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Binærfilen kjører vanlig CLI, server og worker uten endringer i Pressprout-kjernen."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "6a6c7fd9-b6d2-4a41-9ed8-8cab6f1c62d0",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Mapper for nettstedet",
+          "level": 2
+        }
+      },
+      {
+        "id": "791b0b8b-b60b-4d90-8843-8ff442b198c7",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "En anbefalt struktur er "
+                  },
+                  {
+                    "type": "text",
+                    "text": "cmd/site/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for programmet, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "modules/<module-name>/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for betrodde moduler, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "themes/<theme-name>/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for frontend-kilde med den klargjorte temapakken i "
+                  },
+                  {
+                    "type": "text",
+                    "text": "themes/<theme-name>/theme/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "config/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for eksempler uten hemmeligheter og "
+                  },
+                  {
+                    "type": "text",
+                    "text": "deploy/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for operatøreid utrullingskonfigurasjon. Behold "
+                  },
+                  {
+                    "type": "text",
+                    "text": "go.mod",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " og "
+                  },
+                  {
+                    "type": "text",
+                    "text": "go.sum",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " i Go-modulroten, og hvert frontends manifest og nøyaktige lockfile. Dette er en anbefaling, ikke mapper Pressprout skanner eller oppretter automatisk."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "ae163b68-2df0-4dc3-9d18-30b1da27a7cf",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Offentlig SDK og tillitsgrense",
+          "level": 2
+        }
+      },
+      {
+        "id": "e25b0263-4d6e-4ee8-b7e5-d013b5a06e87",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Nettstedmoduler importerer "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout/pkg/extension",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", bygger inn "
+                  },
+                  {
+                    "type": "text",
+                    "text": "module.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " og deklarerte migreringer og registrerer handlere uttrykkelig gjennom builderen. Bruk offentlige pakker, ikke "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout/internal",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Go-moduler kjører med vertens prosessrettigheter; capability-erklæringer sandboxer ikke native-kode. Endret kompilert Go-atferd krever ny bygging og omstart."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "2c844135-64f3-49a6-8157-9fe80dc0b5ab",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Lokal avhengighet til kjernen",
+          "level": 2
+        }
+      },
+      {
+        "id": "df05d6c3-c9b8-4306-8a51-1e79c865f3bc",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Eksempelet på separat nettsted bruker "
+                  },
+                  {
+                    "type": "text",
+                    "text": "go mod init example.org/my-site",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " og "
+                  },
+                  {
+                    "type": "text",
+                    "text": "go mod edit -require=pressprout@v0.0.0 -replace=pressprout=/path/to/Pressprout",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; bytt ut stien med den faktiske checkout-plasseringen. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "v0.0.0",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " er en lokal plassholder, ikke en publisert versjon. Modulstien "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " viser ikke til en offentlig distribusjon som kan lastes ned, så det blir ikke mulig ved å fjerne replace. Bruk Go-versjonen fra kjerne-checkouten. Erstatningen leser gjeldende filer, også endringer som ikke er commitet."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "fea74aaf-07a4-4edc-80c9-5c41fe27e6ce",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Tema og operatørflate",
+          "level": 2
+        }
+      },
+      {
+        "id": "3e0da7e2-eb03-42eb-b292-fc275a263ca0",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Hold frontend-kilde og verktøy utenfor den klargjorte, avgrensede temapakken. Den inneholder "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", templates, partials, valgfrie temameldinger og deklarerte bygde ressurser. Installer gjennom temaflyten, og aktiver nøyaktig ID og versjon separat; hver versjon er en ny, uforanderlig pakke. Eksemplene bruker React, Vue, Bootstrap med jQuery, Svelte og HTMX, og beholder native servergjengitt innhold og språkvalg. Nettleseratferden trenger ikke et eget kart over artikkeloversettelser."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Et eget operatørgrensesnitt bruker det offentlige admin SDK-et og en selvstendig bygd bundle som eies av utrullingen. En custom host kan ta snapshot av innebygd resultat med "
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.LoadAdminBundle",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " og sende det til "
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.RunWithOptions",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.DescribeAdminModules",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " beskriver den kompilerte modulkontakten for bygget. Vanlig "
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.Run",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " beholder standard-Desk. Dette er en kontrollert integrasjon ved bygging, ikke JavaScript-opplasting fra en redaktør under kjøring."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "c9be21ab-191a-4bd6-b1f3-7fe24a69cfc8",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Kilde og nettstedets tilstand",
+          "level": 2
+        }
+      },
+      {
+        "id": "14d7bd54-bf9e-42d4-84ae-9174fe0765cb",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Versjonskontroll inneholder ikke hele tilstanden til et nettsted i drift. Bevar SQL, private medier og objekter, nøyaktig installert temautvalg samt separat beskyttede utrullingshemmeligheter og -innstillinger. Kilden til kjernens utgivelsesdokumentasjon ligger i "
+                  },
+                  {
+                    "type": "text",
+                    "text": "docs/site",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; et nettsted importerer en uttrykkelig kontrollert bundle som native utkast. Vanlig oppstart importerer ikke dokumentasjon, fyller ikke startinnhold og aktiverer ikke tema."
+                  },
+                  {
+                    "type": "text",
+                    "text": " Bruk denne kommandoen for en ny installasjon: "
+                  },
+                  {
+                    "type": "text",
+                    "text": "site init",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "67ab6868-0d0d-4c2b-b11b-097a76bc9966",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Kontroll og sporbarhet",
+          "level": 2
+        }
+      },
+      {
+        "id": "072fd81a-b1ad-4a87-ae7b-1e7cf7416e94",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Eksempelet på separat nettsted testes og bygges bare med offentlige kjerneimporter, og kjører deretter "
+                  },
+                  {
+                    "type": "text",
+                    "text": "module check",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "module list",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " og "
+                  },
+                  {
+                    "type": "text",
+                    "text": "version --sha256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Dette bekrefter eksempelets lokale forbrukerkontrakt, ikke en publisert distribusjon eller full utrulling. Registrer nøyaktige kildeidentiteter for nettsted/kjerne/kit, dirty state, moduloversikt, frontend-låser, toolchain, temaidentiteter og sjekksum for programmet. Manifest-digesten identifiserer ikke all handlerkode; binærsjekksummen identifiserer programmet. Lokal erstatning krever et eget identifisert kildesnapshot. Normal bygging utelater Aegrail; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "go mod tidy",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " undersøker også den valgfrie build-tag-kilden og krever at avhengigheten løses separat."
+                  },
+                  {
+                    "type": "text",
+                    "text": "nettsted, kjerne og kit"
+                  },
+                  {
+                    "type": "text",
+                    "text": ")"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

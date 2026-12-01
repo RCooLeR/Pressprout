@@ -1,0 +1,612 @@
+{
+  "topic_id": "projects.structure",
+  "locale": "en",
+  "title": "Pressprout project structure",
+  "facts_sha256": "78b469174ce983c75fd1c94722462e8b01fa475f94598781a8112332959298cc",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "2887ea4b-8b6a-4085-81ed-ec66e35ee9ea",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Choose host and organize the site",
+          "level": 2
+        }
+      },
+      {
+        "id": "a907d263-2055-400f-820e-3e14b122154d",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Use the stock Pressprout executable for built-in behavior and prepared themes. If the site needs trusted Go handlers, give it a small executable that imports "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout/pkg/host",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and passes explicit module-registration functions to "
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.Run",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". It runs the usual CLI, server, and worker; Pressprout core stays untouched."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A recommended layout is "
+                  },
+                  {
+                    "type": "text",
+                    "text": "cmd/site/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for the executable, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "modules/<module-name>/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for trusted module source, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "themes/<theme-name>/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for frontend source and a prepared-theme subfolder, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "config/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for non-secret examples, and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "deploy/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for operator-owned deployment settings. Keep "
+                  },
+                  {
+                    "type": "text",
+                    "text": "go.mod",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "go.sum",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " at the Go module root and retain each frontend manifest and exact lockfile. This folder layout is recommended, not enforced; Pressprout does not scan these directories."
+                  },
+                  {
+                    "type": "text",
+                    "text": " In this suggested layout, the prepared theme package belongs at "
+                  },
+                  {
+                    "type": "text",
+                    "text": "themes/<theme-name>/theme/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "80a5957b-70a1-4802-8add-259a0123811b",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Use the public SDK safely",
+          "level": 2
+        }
+      },
+      {
+        "id": "f05dca61-0c56-4ed0-91ca-3b77713c9d85",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Site modules import "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout/pkg/extension",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", embed "
+                  },
+                  {
+                    "type": "text",
+                    "text": "module.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and declared migrations, and explicitly register handlers through the builder. Use public packages, never "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout/internal",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Go modules run with host-process privileges; capability declarations do not sandbox native code. Changes to compiled Go behavior require rebuilding and restarting the executable."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0c52e1f0-6956-4c7a-bf81-658a8b5773c6",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Develop against a local core checkout",
+          "level": 2
+        }
+      },
+      {
+        "id": "294baf5e-feef-4eb4-8bc5-40b6dcea326d",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "The separate-site example uses "
+                  },
+                  {
+                    "type": "text",
+                    "text": "go mod init example.org/my-site",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "go mod edit -require=pressprout@v0.0.0 -replace=pressprout=/path/to/Pressprout",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Substitute the real checkout path. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "v0.0.0",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " is a local placeholder, not a published release. Module path "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " does not identify a fetchable public distribution, so removing replace does not make the recipe downloadable. Use the Go version declared by core. The replacement reads current files, including uncommitted changes."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "f1ea45cf-ecbb-4661-a0b2-39d4e8b82ef4",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Build a bounded theme package",
+          "level": 2
+        }
+      },
+      {
+        "id": "d71d5d3d-c5b7-4397-824b-88224c2d298f",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Keep frontend source and tooling separate from the prepared theme package. It contains "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", templates, partials, optional theme messages, and declared built assets. Install through the theme workflow, then activate the exact ID and version separately; each new version is immutable. Examples use React, Vue, Bootstrap with jQuery, Svelte, and HTMX while keeping native server-rendered content and language choices. Browser behavior needs no separate article-translation map."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "864c7743-52e3-4334-abe9-2ae4c197143a",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Build a custom operator desk",
+          "level": 2
+        }
+      },
+      {
+        "id": "e12154a5-0646-4ffe-b070-80c16705ab8c",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A custom operator interface uses the public admin SDK and a deployment-owned, independently built bundle. A custom host can snapshot embedded output with "
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.LoadAdminBundle",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and pass it to "
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.RunWithOptions",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.DescribeAdminModules",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " describes that build's compiled module contract. Ordinary "
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.Run",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " keeps the stock Desk. This is reviewed build-time integration, not runtime JavaScript upload by an editor."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "8f65b2d2-ed1f-4406-995f-d70e113edece",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Keep source separate from site state",
+          "level": 2
+        }
+      },
+      {
+        "id": "31689d35-43ff-45c2-85c2-910d2024274b",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Version control does not hold a running site's complete state. Preserve SQL, private media and objects, the exact installed-theme closure, and separately protected deployment secrets and configuration. Core release-documentation sources live in "
+                  },
+                  {
+                    "type": "text",
+                    "text": "docs/site",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; a consuming site imports an explicit checked bundle as native drafts. Normal startup does not import docs, seed content, or activate a theme."
+                  },
+                  {
+                    "type": "text",
+                    "text": " To initialize a new installation, run "
+                  },
+                  {
+                    "type": "text",
+                    "text": "site init",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0a99a9bb-e7eb-467f-8e5f-b1fcae19da0d",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Verify and record provenance",
+          "level": 2
+        }
+      },
+      {
+        "id": "32159b6e-4019-4ecd-8914-8d8323cfb00d",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "The independent-site example tests and builds with public core imports only, then runs "
+                  },
+                  {
+                    "type": "text",
+                    "text": "module check",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "module list",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "version --sha256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". These prove its local consumer contract, not a published distribution or full deployment. Record exact "
+                  },
+                  {
+                    "type": "text",
+                    "text": "site, core, and kit"
+                  },
+                  {
+                    "type": "text",
+                    "text": " source identities, dirty state, module inventory, frontend locks, toolchain, theme identities, and executable checksum. A manifest digest does not identify all handler code; the binary checksum identifies the executable. A local replacement needs a separately identified source snapshot. The normal build excludes optional Aegrail; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "go mod tidy",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " also examines its optional build-tag source and needs that dependency resolved separately."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,600 @@
+{
+  "topic_id": "projects.structure",
+  "locale": "pt",
+  "title": "Estrutura de um projeto Pressprout",
+  "facts_sha256": "78b469174ce983c75fd1c94722462e8b01fa475f94598781a8112332959298cc",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "834ba442-2599-4437-a527-1da9c6806c00",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Escolher o host",
+          "level": 2
+        }
+      },
+      {
+        "id": "9b898b98-1f2f-4855-a84a-928700a66da6",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Use o executável padrão do Pressprout para sites que precisam do comportamento integrado e dos temas preparados. Para adicionar handlers Go confiáveis, crie um pequeno executável do site que importe "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout/pkg/host",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " e passe funções explícitas de registo de módulos a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.Run",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". O binário executa a CLI habitual, o servidor e o worker, sem alterar o núcleo."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "2521c263-1f52-4046-b6fb-c0411b69ed32",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Pastas do site",
+          "level": 2
+        }
+      },
+      {
+        "id": "d0cbb7c4-5397-4c52-9754-d9fdfb0d59c4",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Uma organização recomendada usa "
+                  },
+                  {
+                    "type": "text",
+                    "text": "cmd/site/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " para o executável, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "modules/<module-name>/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " para o código dos módulos confiáveis, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "themes/<theme-name>/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " para o frontend e o tema preparado em "
+                  },
+                  {
+                    "type": "text",
+                    "text": "themes/<theme-name>/theme/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "config/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " para exemplos sem segredos e "
+                  },
+                  {
+                    "type": "text",
+                    "text": "deploy/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " para a configuração de implementação gerida pelo operador. Mantenha "
+                  },
+                  {
+                    "type": "text",
+                    "text": "go.mod",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " e "
+                  },
+                  {
+                    "type": "text",
+                    "text": "go.sum",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " na raiz do módulo Go e o manifesto e lockfile exatos em cada frontend. É uma recomendação, não uma estrutura que o Pressprout descubra ou inicialize automaticamente."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "d4460554-7717-4ccd-8e8b-a3460d77bf49",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "SDK público e confiança",
+          "level": 2
+        }
+      },
+      {
+        "id": "3a40ad1d-dee9-4750-b35d-df7188a06ad8",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Os módulos importam "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout/pkg/extension",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", incorporam "
+                  },
+                  {
+                    "type": "text",
+                    "text": "module.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " e migrações declaradas e registam os handlers explicitamente pelo builder. Use pacotes públicos, não "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout/internal",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Módulos Go executam com os privilégios do processo host; declarações de capacidades não isolam código nativo. Alterações ao comportamento Go compilado exigem reconstrução e reinício do executável."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "ab9b7fd9-4c88-446b-be29-aa077d05b565",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Dependência local do núcleo",
+          "level": 2
+        }
+      },
+      {
+        "id": "b8cbef52-cca0-4cee-9d09-ea109bdb8f5f",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "O exemplo de site independente usa "
+                  },
+                  {
+                    "type": "text",
+                    "text": "go mod init example.org/my-site",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " e "
+                  },
+                  {
+                    "type": "text",
+                    "text": "go mod edit -require=pressprout@v0.0.0 -replace=pressprout=/path/to/Pressprout",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; substitua o caminho pela localização real do checkout. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "v0.0.0",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " é um marcador local, não uma versão publicada. O module path "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " não identifica uma distribuição pública transferível; remover replace não torna a receita descarregável. Use a versão de Go indicada pelo checkout do núcleo. A substituição lê os ficheiros atuais, incluindo alterações não confirmadas."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "50fc2136-f658-4b3d-8c18-663f08ea54a2",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Pacote de tema delimitado",
+          "level": 2
+        }
+      },
+      {
+        "id": "97b399af-ad51-428c-a778-d0de466e0629",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Mantenha a origem frontend e as ferramentas fora do pacote preparado e delimitado do tema. Inclui "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", templates, partials, mensagens opcionais e recursos compilados declarados. Instale-o pelo fluxo de temas e active separadamente o ID e a versão exatos; cada versão nova é um pacote imutável. Os exemplos usam React, Vue, Bootstrap com jQuery, Svelte e HTMX, mantendo conteúdo nativo renderizado no servidor e opções de idioma. O comportamento no browser dispensa um mapa separado de traduções de artigos."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "cbb20e8b-8ef1-44c5-8ee8-ab2fe9b3080f",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Interface de administração própria",
+          "level": 2
+        }
+      },
+      {
+        "id": "ba5bbd97-fb29-482b-b3cb-387bae68232a",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Uma interface do operador personalizada usa o admin SDK público e um bundle independente, construído e gerido pela implementação. Um host próprio pode obter uma cópia do resultado incorporado com "
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.LoadAdminBundle",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " e passá-la a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.RunWithOptions",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.DescribeAdminModules",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " descreve o contrato de módulos compilado nesse build. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.Run",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " mantém o Desk padrão. É uma integração revista durante a compilação, não um carregamento de JavaScript por um editor em execução."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "816be46f-c101-4fc1-9cf7-f8b2c0925af8",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Estado do site e prova de origem",
+          "level": 2
+        }
+      },
+      {
+        "id": "e91c881b-5de8-485a-b5a4-cba1f76f859d",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "O controlo de versões não contém todo o estado de um site ativo. Preserve SQL, media e objetos privados, o conjunto exato de temas instalados e segredos e configuração de implementação protegidos à parte. As fontes da documentação de lançamento do núcleo estão em "
+                  },
+                  {
+                    "type": "text",
+                    "text": "docs/site",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; o site consumidor importa um bundle verificado explicitamente como rascunhos nativos. O arranque normal não importa documentação, não cria conteúdo inicial nem activa temas."
+                  },
+                  {
+                    "type": "text",
+                    "text": " Para iniciar uma instalação nova, execute "
+                  },
+                  {
+                    "type": "text",
+                    "text": "site init",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "O exemplo independente é testado e compilado apenas com imports públicos do núcleo; depois executa "
+                  },
+                  {
+                    "type": "text",
+                    "text": "module check",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "module list",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " e "
+                  },
+                  {
+                    "type": "text",
+                    "text": "version --sha256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Isto comprova o contrato local do exemplo, não uma distribuição publicada ou uma implementação completa. Registe identidades exatas das fontes do site, núcleo e kit, estado dirty, inventário de módulos, locks frontend, toolchain, IDs de temas e checksum do executável. O digest do manifesto não identifica todos os handlers; o checksum identifica o binário. Um replace local exige snapshot de origem identificado à parte. O build normal exclui Aegrail opcional; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "go mod tidy",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " examina também a respetiva origem com build tag e requer a dependência resolvida separadamente."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

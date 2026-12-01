@@ -1,0 +1,600 @@
+{
+  "topic_id": "projects.structure",
+  "locale": "hu",
+  "title": "Pressprout projektfelépítése",
+  "facts_sha256": "78b469174ce983c75fd1c94722462e8b01fa475f94598781a8112332959298cc",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "6690b457-7122-4747-a13b-67335d924d88",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "A host kiválasztása",
+          "level": 2
+        }
+      },
+      {
+        "id": "abec7836-c80c-4d3f-a61b-cb737316b1e7",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Beépített működéshez és előkészített témákhoz használja a Pressprout alapértelmezett futtatható fájlját. További megbízható Go-kezelőkhöz készítsen saját kis programot, amely importálja a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout/pkg/host",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " csomagot, és kifejezetten átadja a modulregisztráló függvényeket a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.Run",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " számára. Ez futtatja a szokásos CLI-t, szervert és workert, a Pressprout mag módosítása nélkül."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "ce5a6c36-2188-4837-88d3-c35a6cd89020",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "A webhely saját könyvtárai",
+          "level": 2
+        }
+      },
+      {
+        "id": "aa3a8500-a558-4747-becf-c2e382e9dbd4",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Javasolt a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "cmd/site/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " a programhoz, a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "modules/<module-name>/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " a megbízható modulok forrásához, a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "themes/<theme-name>/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " a frontendhez és a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "themes/<theme-name>/theme/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " az előkészített témacsomaghoz, a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "config/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " a titok nélküli példákhoz, valamint a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "deploy/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " az üzemeltető által kezelt telepítési beállításokhoz. A "
+                  },
+                  {
+                    "type": "text",
+                    "text": "go.mod",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " és "
+                  },
+                  {
+                    "type": "text",
+                    "text": "go.sum",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " maradjon a Go-modul gyökerében; minden frontend őrizze meg a manifestjét és a pontos lockfile-ját. Ez szervezési javaslat, a Pressprout nem vizsgálja és nem hozza létre automatikusan ezeket a könyvtárakat."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "1f79d255-8015-4674-b7a7-db14fdd0a40f",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Modulok integrálása és helyi fejlesztés",
+          "level": 2
+        }
+      },
+      {
+        "id": "624c6b24-617f-4163-a204-0fc9b803e919",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A webhelymodulok importálják a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout/pkg/extension",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " csomagot, beágyazzák a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "module.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " fájlt és a deklarált migrációkat, majd a builderen keresztül kifejezetten regisztrálják a kezelőket. Nyilvános csomagokat használjon, ne "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout/internal",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " elemeket. A Go-modulok a host folyamat jogosultságaival futnak; a képességdeklarációk nem sandboxolják a natív kódot. A fordított Go-viselkedés változása új buildet és újraindítást igényel."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Az önálló webhely példája a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "go mod init example.org/my-site",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " és a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "go mod edit -require=pressprout@v0.0.0 -replace=pressprout=/path/to/Pressprout",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " parancsokat használja; cserélje az útvonalat a tényleges checkoutra. A "
+                  },
+                  {
+                    "type": "text",
+                    "text": "v0.0.0",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " helyi helyőrző, nem közzétett kiadás. A jelenlegi "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " modulútvonal nem letölthető nyilvános terjesztést jelöl, ezért a replace eltávolítása nem teszi letölthetővé a leírást. A core checkoutban deklarált Go-verziót használja. A csere a jelenlegi fájlokat olvassa, a commitolatlan módosításokat is."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "d3d07541-96f0-44ec-800a-d54ed3c7102a",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Témacsomag",
+          "level": 2
+        }
+      },
+      {
+        "id": "fe1fd4fd-fa15-430d-8394-b31f76b8ba5d",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A frontend forrását és eszközeit tartsa külön az előkészített, korlátozott témacsomagtól. A csomag tartalma: "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", sablonok, partials, opcionális témaszövegek és deklarált buildelt assetek. Telepítse a témamunkafolyamattal, majd külön aktiválja a pontos ID-t és verziót; minden új verzió új, megváltoztathatatlan csomag. A példák Reactet, Vue-t, jQueryvel használt Bootstrapet, Svelte-et és HTMX-et mutatnak be, miközben megmarad a szerveroldali natív tartalom és a nyelvválasztás. A böngésző működéséhez nem kell külön cikktérkép a fordításokról."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "e1cd9937-39c7-433b-bf9f-43f914f78e03",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Egyedi kezelői felület",
+          "level": 2
+        }
+      },
+      {
+        "id": "eac22179-d3ef-4f52-adbc-9bf198bb48e6",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Az egyedi kezelői felület a nyilvános admin SDK-t és a telepítés által birtokolt, külön lefordított bundle-t használja. A custom host a beágyazott kimenet pillanatképét a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.LoadAdminBundle",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " függvénnyel készítheti el, majd a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.RunWithOptions",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " számára adhatja át; a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.DescribeAdminModules",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " az adott build fordított modulszerződését írja le. A szokásos "
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.Run",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " megtartja az alap Desk felületet. Ez buildidőben felülvizsgált integráció, nem szerkesztői JavaScript-feltöltés futás közben."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "10197693-7403-4ee7-896f-238ec5ab5845",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Forrás és webhelyállapot",
+          "level": 2
+        }
+      },
+      {
+        "id": "479eb281-fe95-44d0-9924-ddf855fafb52",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A verziókezelés nem őrzi meg a futó webhely teljes állapotát. Tartsa meg az SQL-t, a privát médiát és objektumokat, a telepített témák pontos lezárását, valamint külön védje a telepítési titkokat és konfigurációt. A core kiadási dokumentáció forrása a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "docs/site",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; a felhasználó webhely kifejezetten ellenőrzött bundle-t importál natív piszkozatokként. A szokásos indulás nem importál dokumentációt, nem tölt be kezdő tartalmat és nem aktivál témát."
+                  },
+                  {
+                    "type": "text",
+                    "text": " Új telepítés indításához futtassa ezt: "
+                  },
+                  {
+                    "type": "text",
+                    "text": "site init",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0128ca72-b165-46cd-b39e-716eb1d96860",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Ellenőrzés és eredet",
+          "level": 2
+        }
+      },
+      {
+        "id": "183c9f9a-c69c-48ea-8594-4f7e51653faf",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Az önálló webhely példája kizárólag nyilvános core importokkal tesztel és buildel, majd futtatja a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "module check",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "module list",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " és "
+                  },
+                  {
+                    "type": "text",
+                    "text": "version --sha256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " parancsokat. Ezek a példa helyi fogyasztói szerződését igazolják, nem közzétett terjesztést vagy teljes telepítést. Rögzítse a webhely, mag és kit pontos forrásazonosítóit, a dirty állapotot, a moduljegyzéket, frontend lockokat, toolchaint, témaazonosítókat és a futtatható fájl checksumját. A modulmanifest digestje nem azonosít minden kezelőkódot; a bináris checksum a futtatható fájlt azonosítja. Helyi cseréhez külön azonosított forrás-pillanatkép kell. A szokásos build kihagyja az opcionális Aegrail integrációt; a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "go mod tidy",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " annak opcionális build tag forrását is vizsgálja, ezért külön feloldott függőség kell."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

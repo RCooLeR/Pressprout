@@ -1,0 +1,608 @@
+{
+  "topic_id": "projects.structure",
+  "locale": "sk",
+  "title": "Štruktúra projektu Pressprout",
+  "facts_sha256": "78b469174ce983c75fd1c94722462e8b01fa475f94598781a8112332959298cc",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "f6e3c492-4cb5-441d-a7d4-aae56f23bebb",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Vyberte spustenie hostiteľa",
+          "level": 2
+        }
+      },
+      {
+        "id": "ed85d837-b889-4186-aafa-305029e07f4c",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Pre web s integrovanými funkciami a pripravenými témami použite štandardný spustiteľný súbor Pressprout. Ďalšie dôveryhodné Go handlery patria do malého vlastného programu, ktorý importuje "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout/pkg/host",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " a odovzdá explicitné registračné funkcie do "
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.Run",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Výsledok spustí bežné CLI, server aj worker bez úpravy jadra."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "938fe5e2-ae81-4a1c-95ba-671ef2d03665",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Adresáre webu",
+          "level": 2
+        }
+      },
+      {
+        "id": "57c11975-69fa-4fb2-b2d7-3bec285449c7",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Odporúčané sú "
+                  },
+                  {
+                    "type": "text",
+                    "text": "cmd/site/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " pre program, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "modules/<module-name>/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " pre zdroje dôveryhodných modulov, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "themes/<theme-name>/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " pre frontend a pripravený balík témy v "
+                  },
+                  {
+                    "type": "text",
+                    "text": "themes/<theme-name>/theme/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "config/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " pre príklady bez tajomstiev a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "deploy/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " pre konfiguráciu nasadenia spravovanú prevádzkovateľom. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "go.mod",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "go.sum",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ponechajte v koreňovom adresári Go modulu; každý frontend si ponechá manifest a presný lockfile. Je to odporúčanie, nie adresáre, ktoré Pressprout automaticky prehľadáva či vytvára."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "724cd88d-05c0-49bf-b312-9a8b2505c8d2",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Verejné SDK a dôvera",
+          "level": 2
+        }
+      },
+      {
+        "id": "c6a34b1a-d99e-409f-bcbb-a80895cffe17",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Moduly importujú "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout/pkg/extension",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", vkladajú "
+                  },
+                  {
+                    "type": "text",
+                    "text": "module.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " a deklarované migrácie a handlery registrujú výslovne cez builder. Používajte verejné balíky, nie "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout/internal",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Go moduly bežia s oprávneniami procesu hostiteľa; deklarácie schopností nesandboxujú natívny kód. Zmena kompilovaného správania Go vyžaduje nové zostavenie a reštart."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "14a0b034-6e93-4425-b5c6-002aff4a35ea",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Lokálna závislosť od jadra",
+          "level": 2
+        }
+      },
+      {
+        "id": "8dbdedba-1735-4295-8521-c13ad443e7dd",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Príklad samostatného webu používa "
+                  },
+                  {
+                    "type": "text",
+                    "text": "go mod init example.org/my-site",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "go mod edit -require=pressprout@v0.0.0 -replace=pressprout=/path/to/Pressprout",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; cestu nahraďte skutočným checkoutom. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "v0.0.0",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " je lokálna zástupná hodnota, nie vydaná verzia. Cesta modulu "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " neoznačuje verejnú distribúciu na stiahnutie, preto odstránenie replace recept na stiahnutie nezmení. Použite verziu Go z checkoutu jadra. Náhrada číta aktuálne súbory vrátane necommitnutých zmien."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "a338d7ec-c564-4578-80d6-c5d47f748887",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Pripravený balík témy",
+          "level": 2
+        }
+      },
+      {
+        "id": "05de7b7c-93c0-4bda-9a73-7726268b19c9",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Zdrojový kód frontendu a nástroje držte mimo ohraničeného pripraveného balíka témy. Obsahuje "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", šablóny, partials, voliteľné správy témy a deklarované zostavené assety. Nainštalujte ho postupom pre témy a samostatne aktivujte presné ID a verziu; každá verzia je nový nemenný balík. Príklady používajú React, Vue, Bootstrap s jQuery, Svelte a HTMX a zachovávajú natívny obsah vykresľovaný na serveri i jazykové voľby. Správanie v prehliadači nepotrebuje osobitnú mapu prekladov článkov."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "fd362315-d092-4d58-8314-bf37728973b2",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Vlastné rozhranie operátora",
+          "level": 2
+        }
+      },
+      {
+        "id": "6016a8e1-8bd4-4681-8130-89b6d35884bf",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Vlastné rozhranie používa verejné admin SDK a nezávisle zostavený balík spravovaný pri nasadení. Vlastný hostiteľ môže načítať snímku vloženého výstupu pomocou "
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.LoadAdminBundle",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " a odovzdať ju do "
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.RunWithOptions",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.DescribeAdminModules",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " opisuje kompilovanú zmluvu modulov pre daný build. Bežné "
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.Run",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " zachová štandardný Desk. Ide o kontrolovanú integráciu pri zostavení, nie nahrávanie JavaScriptu editorom počas prevádzky."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "51236591-96a7-4195-93dd-4b89c750aea6",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Stav webu a overenie dodávky",
+          "level": 2
+        }
+      },
+      {
+        "id": "cd245aa5-4c25-4717-8ac1-28b99486d8b2",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Správa zdrojového kódu neobsahuje celý stav bežiaceho webu. Uchovajte SQL, súkromné médiá a objekty, presnú zostavu nainštalovaných tém a osobitne chránené tajomstvá a konfiguráciu nasadenia. Zdroj dokumentácie vydaní jadra je v "
+                  },
+                  {
+                    "type": "text",
+                    "text": "docs/site",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; používajúci web importuje výslovne overený balík ako natívne koncepty. Bežné spustenie dokumentáciu neimportuje, nevkladá počiatočný obsah ani neaktivuje tému."
+                  },
+                  {
+                    "type": "text",
+                    "text": " Novú inštaláciu vytvoríte príkazom "
+                  },
+                  {
+                    "type": "text",
+                    "text": "site init",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Príklad nezávislého webu sa testuje a zostavuje len s verejnými importmi jadra, potom spustí "
+                  },
+                  {
+                    "type": "text",
+                    "text": "module check",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "module list",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "version --sha256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Overujú lokálnu zmluvu príkladu, nie publikovanú distribúciu ani úplné nasadenie. Zaznamenajte presné identity zdrojov webu/jadra/kitu, stav zmien, inventár modulov, frontendové zámky, toolchain, identity tém a checksum programu. Digest manifestu neidentifikuje všetok kód handlerov; checksum identifikuje binárny súbor. Lokálna náhrada potrebuje samostatne identifikovanú snímku zdroja. Bežný build vynecháva Aegrail; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "go mod tidy",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " preskúma aj jeho voliteľný build-tag zdroj a potrebuje samostatne vyriešenú závislosť."
+                  },
+                  {
+                    "type": "text",
+                    "text": "webu, jadra a kit"
+                  },
+                  {
+                    "type": "text",
+                    "text": ")"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

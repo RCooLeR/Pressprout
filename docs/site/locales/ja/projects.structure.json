@@ -1,0 +1,643 @@
+{
+  "topic_id": "projects.structure",
+  "locale": "ja",
+  "title": "Pressprout プロジェクトの構成",
+  "facts_sha256": "78b469174ce983c75fd1c94722462e8b01fa475f94598781a8112332959298cc",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "0c248a0e-7941-43bc-9481-d40a95143131",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "実行方法を選ぶ",
+          "level": 2
+        }
+      },
+      {
+        "id": "8bf0bf61-528c-4695-b257-7e7f4ec70e5d",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "組み込み機能と準備済みテーマを使うサイトには、Pressprout 標準の実行ファイルを使います。信頼できる Go の処理を追加する場合は、サイト専用の小さな実行ファイルを作り、"
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout/pkg/host",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " を読み込んで、モジュール登録関数を明示的に "
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.Run",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " に渡します。生成したプログラムは通常のコマンドライン、サーバー、バックグラウンド処理を実行します。Pressprout のコアを変更する必要はありません。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "1da78faa-e22f-4bbe-a81a-c9b9d506330e",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "サイト側のディレクトリ",
+          "level": 2
+        }
+      },
+      {
+        "id": "30921d5a-e51e-4fdb-bf77-29d10c6d1fad",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "推奨する配置は、実行ファイル用の "
+                  },
+                  {
+                    "type": "text",
+                    "text": "cmd/site/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "、信頼するモジュールのソース用の "
+                  },
+                  {
+                    "type": "text",
+                    "text": "modules/<module-name>/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "、フロントエンドのソース用の "
+                  },
+                  {
+                    "type": "text",
+                    "text": "themes/<theme-name>/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "、機密情報を含まない例用の "
+                  },
+                  {
+                    "type": "text",
+                    "text": "config/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "、運用者が管理する配備設定用の "
+                  },
+                  {
+                    "type": "text",
+                    "text": "deploy/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " です。準備済みテーマは "
+                  },
+                  {
+                    "type": "text",
+                    "text": "themes/<theme-name>/theme/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " に置きます。"
+                  },
+                  {
+                    "type": "text",
+                    "text": "go.mod",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " と "
+                  },
+                  {
+                    "type": "text",
+                    "text": "go.sum",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " は Go モジュールのルートに置き、各フロントエンドでは依存関係の一覧と正確な lockfile を保ちます。この配置は推奨であり、Pressprout が走査したり強制したりするものではありません。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "4799be70-a9ea-41e7-9026-7334d76fc75b",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "公開 SDK と信頼境界",
+          "level": 2
+        }
+      },
+      {
+        "id": "6ea069ca-17d1-4417-894d-40fa9cce765f",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "サイトのモジュールは "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout/pkg/extension",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " を読み込み、"
+                  },
+                  {
+                    "type": "text",
+                    "text": "module.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " と、そこで宣言したデータベース移行処理を組み込み、ハンドラーをビルダー経由で明示的に登録します。"
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout/internal",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ではなく公開パッケージを使います。Go モジュールはホストプロセスと同じ権限で動きます。機能を宣言しても、ネイティブコードは隔離されません。コンパイル済みの Go の動作を変えたら、実行ファイルを作り直して再起動します。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "8d045090-9a21-491c-a29a-8d3fd4722a66",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "ローカルでコアを参照する",
+          "level": 2
+        }
+      },
+      {
+        "id": "d395118a-70d7-4758-b6be-d99f035f2c7e",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "独立したサイトの例では "
+                  },
+                  {
+                    "type": "text",
+                    "text": "go mod init example.org/my-site",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " と "
+                  },
+                  {
+                    "type": "text",
+                    "text": "go mod edit -require=pressprout@v0.0.0 -replace=pressprout=/path/to/Pressprout",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " を使います。パスは実際の作業ツリーに置き換えてください。"
+                  },
+                  {
+                    "type": "text",
+                    "text": "v0.0.0",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " はローカル用の仮の値で、公開リリースではありません。現在のモジュール名 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " は取得できる公開配布物を指さないため、replace を外してもダウンロード可能にはなりません。コアが指定する Go バージョンを使います。replace は未コミットの変更も含む現在のファイルを読みます。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "5aca7f66-4b7a-42d4-8506-e6796f96b3b3",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "テーマと管理画面を組み立てる",
+          "level": 2
+        }
+      },
+      {
+        "id": "24ae0b3c-52a1-40d0-80e1-97e060cfc247",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "独自の管理画面では、公開 admin SDK と、配備環境側で別途ビルドして管理する JavaScript 一式を使います。独自のホストは "
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.LoadAdminBundle",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " で埋め込み出力のコピーを取得し、"
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.RunWithOptions",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " に渡せます。"
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.DescribeAdminModules",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " は、そのビルドに組み込まれたモジュールの仕様を示します。通常の "
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.Run",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " では標準 Desk が使われます。これはビルド時に確認する統合であり、運用中に編集者が JavaScript をアップロードする仕組みではありません。"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "独自の管理画面には、公開 admin SDK と、配備側で別途 build して管理する JavaScript 一式を使います。独自 host は "
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.LoadAdminBundle",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " で埋め込み出力の写しを取得し、"
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.RunWithOptions",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " に渡せます。"
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.DescribeAdminModules",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " は、その build に組み込まれた module の仕様を示します。通常の "
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.Run",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " では標準 Desk が使われます。これは build 時に確認する統合であり、運用中に編集者が JavaScript を upload する仕組みではありません。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "a0088686-b818-48c8-8265-4d57ea9e1835",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "ソースと稼働状態",
+          "level": 2
+        }
+      },
+      {
+        "id": "c4afb313-4611-4e0a-9dca-845b3e161931",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "ソース管理だけでは、稼働中のサイトの状態をすべて保てません。SQL、非公開のメディアやオブジェクト、インストール済みテーマの正確な構成を保管し、配備用の秘密情報や設定は別に保護します。コアのリリース文書のソースは "
+                  },
+                  {
+                    "type": "text",
+                    "text": "docs/site",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " にあります。利用するサイトでは、確認済みの文書一式を Pressprout の下書きとして取り込みます。通常の起動で文書を取り込んだり、初期コンテンツを登録したり、テーマを有効化したりすることはありません。新規インストールを初期化するには "
+                  },
+                  {
+                    "type": "text",
+                    "text": "site init",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " を実行します。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "4d7c0387-8719-4dbd-9f82-ac1955b13752",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "検証と出所の記録",
+          "level": 2
+        }
+      },
+      {
+        "id": "9d7cadcb-f21b-4391-b478-9dbb47276fef",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "独立サイトの例では、公開コアパッケージだけを使ってテストとビルドを行い、続けて "
+                  },
+                  {
+                    "type": "text",
+                    "text": "module check",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "、"
+                  },
+                  {
+                    "type": "text",
+                    "text": "module list",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "、"
+                  },
+                  {
+                    "type": "text",
+                    "text": "version --sha256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " を実行します。確認できるのは、例が手元のコアと連携できることです。公開配布物や本番環境全体の準備が整ったことまでは示しません。引き渡し時には、"
+                  },
+                  {
+                    "type": "text",
+                    "text": "サイト、コア、kit"
+                  },
+                  {
+                    "type": "text",
+                    "text": " の正確なソース識別情報、未コミット変更の有無、モジュール一覧、フロントエンドの依存関係ロックファイル、使用した開発ツール、テーマの ID と版、実行ファイルのチェックサムを記録します。manifest のハッシュは全ハンドラーのコードまでは特定しませんが、実行ファイルのチェックサムはそのバイナリを特定します。ローカルで置き換える場合は、別途識別したソース一式が必要です。通常のビルドには任意の Aegrail 統合は含まれません。"
+                  },
+                  {
+                    "type": "text",
+                    "text": "go mod tidy",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " は ビルドタグが付いた任意のソースも調べるため、その依存関係は別途解決する必要があります。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}
