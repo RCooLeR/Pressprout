@@ -1368,6 +1368,29 @@ go test ./internal/semantic -run '^TestLocalEmbeddingProfile$' -count=1 -timeout
 
 The default encoder origin is `http://127.0.0.1:11434`; `PRESSPROUT_TEST_EMBEDDING_ORIGIN` may select another loopback origin. The test is skipped during ordinary offline checks. Its tiny corpus proves encoder compatibility and basic cross-language discrimination; it does not test the SQL index, publication filtering, public HTTP latency, all 30 languages, or site relevance. Use the judged `search evaluate` workflow for those acceptance decisions. The prompt and dimension contract follows the [EmbeddingGemma model card](https://huggingface.co/google/embeddinggemma-300m).
 
+A second opt-in contract, `TestLocalEmbeddingPublicSearch` in `internal/app`,
+joins the installed encoder to native publication, a disposable pgvector index,
+and public HTTP search. It uses questions in all 30 interface languages against
+three synthetic English articles. It checks explicit cross-language selection,
+saved profile enable/disable, partial versus complete language indexes, private
+and draft exclusion, withdrawal without reindexing, Arabic RTL and the strict
+CLI evaluation report. Its permissive distance of 2 checks ranking and wiring;
+it is not a recommended production threshold or a representative relevance benchmark.
+
+Provision two separate empty, disposable databases first, installing the
+`vector` extension in the PostgreSQL secondary. Set `PRESSPROUT_TEST_LIVE_SEARCH=1`,
+`PRESSPROUT_TEST_DISPOSABLE=1`, `PRESSPROUT_TEST_ENGINE`, `PRESSPROUT_TEST_DSN`,
+`PRESSPROUT_TEST_DATABASE`, `PRESSPROUT_TEST_SEMANTIC_DSN` and
+`PRESSPROUT_TEST_VECTOR_DATABASE`, plus the same model, digest and optional
+loopback encoder origin shown above. Each database name must independently match
+`ps_` followed by 32 lowercase hexadecimal characters; both DSNs must use
+`127.0.0.1`. The test migrates and writes only these explicit fixtures. The caller
+owns their creation and removal; do not use existing site or index databases.
+
+```sh
+go test ./internal/app -run '^TestLocalEmbeddingPublicSearch$' -count=1 -timeout 11m -v
+```
+
 ### Deliver private downloads and mail
 
 Set `PRESSPROUT_SITE_ID` to the site UUID and `PRESSPROUT_PRIVATE_FILES_DIR` to a private persistent directory shared by the CLI and serving instances. Set `PRESSPROUT_DOWNLOAD_GRANT_KEY_FILE` to a private file containing 32–256 bytes of key material. The import and package receipts supply the identifiers used in subsequent commands.
