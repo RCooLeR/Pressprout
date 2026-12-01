@@ -2,41 +2,34 @@ import { useState } from "react";
 import { AdminWidget, mountDesk, newID } from "pressprout-admin/sdk";
 import type { AdminViewProps, BackendManifest, DeskOptions, TextWidgetProps } from "pressprout-admin/sdk";
 
-import { aggregate, command, commerceManifest, viewID, widgetID } from "./commerce-manifest.mjs";
+import { privateProduct, publicSummary } from "./commerce-values.mjs";
+import type { OfferMetadata, Product, ProductKind, Variant } from "./commerce-values.mjs";
+
+import {
+  aggregate,
+  command,
+  publishCommand,
+  withdrawCommand,
+  purgeCommand,
+  commerceManifest,
+  viewID,
+  widgetID,
+} from "./commerce-manifest.mjs";
 export { commerceManifest } from "./commerce-manifest.mjs";
 
-interface Variant {
-  id: string;
-  sku: string;
-  sale_amount_minor: string;
-  private_supplier_cost_minor?: string;
-}
-interface Product {
-  id: string;
-  currency: string;
-  exponent: number;
-  variants: Variant[];
-}
 interface Draft {
   recordId: string;
   version: string;
   product: Product;
+  offer: OfferMetadata;
+  legacy: boolean;
 }
 
-function publicSummary(value: unknown): {currency: string; skus: string[]; remaining: number} | undefined {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
-  const product = value as Record<string, unknown>;
-  if (typeof product.currency !== "string" || !/^[A-Z]{3}$/.test(product.currency) ||
-      !Array.isArray(product.variants) || product.variants.length > 100) return undefined;
-  const skus: string[] = [];
-  for (const variant of product.variants.slice(0, 3)) {
-    if (!variant || typeof variant !== "object" || Array.isArray(variant)) return undefined;
-    const sku = (variant as Record<string, unknown>).sku;
-    if (typeof sku !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(sku)) return undefined;
-    skus.push(sku);
-  }
-  return {currency: product.currency, skus, remaining: product.variants.length - skus.length};
-}
+const unpublished: OfferMetadata = {
+  state: "unpublished",
+  offer_revision: "0",
+  source_aggregate_version: "0",
+};
 
 function MinorUnits(props: TextWidgetProps) {
   return (
@@ -58,15 +51,28 @@ function MinorUnits(props: TextWidgetProps) {
 }
 
 function ProductInspector(props: AdminViewProps) {
-  const draft = props.draft.value as Draft | null;
+  const memory = props.draft.value as Partial<Draft> | null;
+  const draft = memory?.product && Array.isArray(memory.product.variants) &&
+      typeof memory.recordId === "string" && typeof memory.version === "string"
+    ? memory as Draft
+    : null;
+  const offer = draft?.offer ?? unpublished;
+  const [unconfirmed, setUnconfirmed] = useState(false);
   const [recordID, setRecordID] = useState(draft?.recordId ?? ""),
     [busy, setBusy] = useState(false),
     [problem, setProblem] = useState("");
-  const [products, setProducts] = useState<readonly {recordId: string; version: string; publicData: unknown}[]>([]),
+  const [products, setProducts] = useState<readonly { recordId: string; version: string; publicData: unknown }[]>([]),
     [nextCursor, setNextCursor] = useState<string | undefined>(),
     [listed, setListed] = useState(false);
   const replace = (product: Product) =>
-    props.draft.replace({ ...draft, recordId: product.id, version: draft?.version ?? "0", product });
+    props.draft.replace({
+      ...draft,
+      recordId: product.id,
+      version: draft?.version ?? "0",
+      product,
+      offer,
+      legacy: draft?.legacy ?? false,
+    });
   const updateVariant = (index: number, field: keyof Variant, value: string) => {
     if (!draft) return;
     const variants = draft.product.variants.map((variant, at) =>
@@ -90,7 +96,7 @@ function ProductInspector(props: AdminViewProps) {
   };
   const browse = (after?: string) =>
     run(async () => {
-      const page = await props.client.list(aggregate, after ? {after} : {});
+      const page = await props.client.list(aggregate, after ? { after } : {});
       setProducts(page.items);
       setNextCursor(page.nextCursor);
       setListed(true);
@@ -99,18 +105,60 @@ function ProductInspector(props: AdminViewProps) {
     run(async () => {
       if (props.draft.dirty && !window.confirm(props.t("replace"))) return;
       const row = await props.client.read(aggregate, recordID);
-      props.draft.replace({ recordId: row.recordId, version: row.version, product: row.privateData }, { dirty: false });
+      const decoded = privateProduct(row.privateData, row.recordId);
+      props.draft.replace({
+        recordId: row.recordId,
+        version: row.version,
+        ...decoded,
+      }, { dirty: false });
+      setUnconfirmed(false);
     });
-  const save = () =>
+  const execute = (operation: string) =>
     run(async () => {
-      if (!draft) return;
-      const receipt = await props.client.run(command, {
-        recordId: draft.recordId,
-        requestId: newID(),
-        expectedVersion: draft.version,
-        payload: draft.product,
-      });
-      props.draft.replace({ ...draft, version: receipt.version }, { dirty: false });
+      if (!draft || unconfirmed) return;
+      if (operation !== command && props.draft.dirty) return;
+      if (operation === withdrawCommand && !window.confirm(props.t("withdraw-confirm"))) return;
+      if (operation === purgeCommand && !window.confirm(props.t("purge-confirm"))) return;
+      try {
+        const receipt = await props.client.run(operation, {
+          recordId: draft.recordId,
+          requestId: newID(),
+          expectedVersion: draft.version,
+          payload: operation === command ? draft.product : {},
+        });
+        if (operation === purgeCommand) {
+          props.draft.replace(null, { dirty: false });
+          setRecordID("");
+        } else {
+          let nextOffer = offer;
+          if (operation === publishCommand) {
+            nextOffer = {
+              state: "published",
+              offer_revision: String(BigInt(offer.offer_revision) + 1n),
+              source_aggregate_version: draft.version,
+            };
+          } else if (operation === withdrawCommand) {
+            nextOffer = {
+              ...offer,
+              state: "withdrawn",
+              offer_revision: String(BigInt(offer.offer_revision) + 1n),
+            };
+          }
+          props.draft.replace({
+            ...draft,
+            version: receipt.version,
+            offer: nextOffer,
+            legacy: false,
+          }, { dirty: false });
+        }
+        setProducts([]);
+        setListed(false);
+      } catch (error) {
+        // A transport failure can follow a committed command. Keep the local
+        // draft and require a fresh read before another publication attempt.
+        setUnconfirmed(true);
+        throw error;
+      }
     });
   return (
     <section aria-label={props.t("catalog")} dir={props.direction}>
@@ -122,7 +170,7 @@ function ProductInspector(props: AdminViewProps) {
           return <li key={item.recordId}>
             <button type="button" disabled={busy} onClick={() => setRecordID(item.recordId)}>{item.recordId}</button>
             {" - "}{props.t("version")}: {item.version}
-            {summary && <> {" - "}{summary.currency}{summary.skus.length > 0 && <>: {summary.skus.join(", ")}</>}
+            {summary && <> {" - "}{props.t(`offer-${summary.state}`)} {summary.currency}{summary.skus.length > 0 && <>: {summary.skus.join(", ")}</>}
               {summary.remaining > 0 && <> ({summary.remaining} {props.t("more-variants")})</>}</>}
           </li>;
         })}</ul>}
@@ -143,10 +191,19 @@ function ProductInspector(props: AdminViewProps) {
           if (props.draft.dirty && !window.confirm(props.t("replace"))) return;
           const id = newID();
           setRecordID(id);
+          setUnconfirmed(false);
           props.draft.replace({
             recordId: id,
             version: "0",
-            product: { id, currency: "UAH", exponent: 2, variants: [{ id: newID(), sku: "", sale_amount_minor: "0" }] },
+            product: {
+              id,
+              kind: "",
+              currency: "UAH",
+              exponent: 2,
+              variants: [{ id: newID(), sku: "", sale_amount_minor: "0" }],
+            },
+            offer: { ...unpublished },
+            legacy: false,
           });
         }}
       >
@@ -157,14 +214,32 @@ function ProductInspector(props: AdminViewProps) {
         <form
           onSubmit={(event) => {
             event.preventDefault();
-            void save();
+            void execute(command);
           }}
         >
           <p>
             {props.t("version")}: <output>{draft.version}</output> -{" "}
             <span role="status">{props.draft.dirty ? props.t("unsaved") : props.t("saved")}</span>
           </p>
+          <p>{props.t("loaded-product")}: <code>{draft.recordId}</code></p>
+          <p>
+            {props.t(`offer-${offer.state}`)} · {props.t("offer-revision")}: <output>{offer.offer_revision}</output>
+            {" · "}{props.t("offer-source")}: <output>{offer.source_aggregate_version}</output>
+          </p>
+          <p>{props.t("draft-boundary")}</p>
+          {draft.legacy && <p>{props.t("legacy")}</p>}
+          {unconfirmed && <p role="status">{props.t("reload-required")}</p>}
           <fieldset disabled={busy || props.readOnly}>
+            <label htmlFor="catalog-kind">{props.t("kind")}</label>
+            <select
+              id="catalog-kind"
+              value={draft.product.kind ?? ""}
+              onChange={(event) => replace({ ...draft.product, kind: event.target.value as ProductKind })}
+            >
+              <option value="">{props.t("unclassified")}</option>
+              <option value="digital">{props.t("digital")}</option>
+              <option value="physical">{props.t("physical")}</option>
+            </select>
             <label htmlFor="catalog-currency">{props.t("currency")}</label>
             <input
               id="catalog-currency"
@@ -197,6 +272,7 @@ function ProductInspector(props: AdminViewProps) {
                   id={`catalog-sku-${index}`}
                   required
                   maxLength={64}
+                  pattern="[A-Za-z0-9][A-Za-z0-9._-]{0,63}"
                   value={variant.sku}
                   onChange={(event) => updateVariant(index, "sku", event.target.value)}
                 />
@@ -230,7 +306,28 @@ function ProductInspector(props: AdminViewProps) {
             >
               {props.t("add")}
             </button>
-            <button type="submit" disabled={!props.draft.dirty}>{props.t("save")}</button>
+            <button type="submit" disabled={!props.draft.dirty || unconfirmed}>{props.t("save")}</button>
+            <button
+              type="button"
+              disabled={props.draft.dirty || unconfirmed || draft.version === "0" || !draft.product.kind}
+              onClick={() => void execute(publishCommand)}
+            >
+              {props.t("publish")}
+            </button>
+            <button
+              type="button"
+              disabled={props.draft.dirty || unconfirmed || offer.state !== "published"}
+              onClick={() => void execute(withdrawCommand)}
+            >
+              {props.t("withdraw")}
+            </button>
+            <button
+              type="button"
+              disabled={props.draft.dirty || unconfirmed || draft.version === "0" || offer.state === "published"}
+              onClick={() => void execute(purgeCommand)}
+            >
+              {props.t("purge")}
+            </button>
           </fieldset>
         </form>
       )}

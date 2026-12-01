@@ -1,6 +1,6 @@
 # Trusted admin extensions
 
-Pressprout can embed a deployment-owned React desk with additional module views and scalar widgets. This foundation includes a working `commerce.catalog` product inspector. It does not connect widgets to native content field schemas, publish products, provide a catalog listing, enforce global SKU uniqueness, or implement stock and payments.
+Pressprout can embed a deployment-owned React desk with additional module views and scalar widgets. This includes a working `commerce.catalog` product inspector with bounded operator listing, private draft saves, and explicit offer publication, withdrawal and purge. See the [catalog offer workflow](../modules/commerce/catalog/README.md). It does not connect widgets to native content field schemas, enforce global SKU uniqueness, or implement stock and payments.
 
 The compiled Go module and its admin assets belong to the site executable. There is no JavaScript upload endpoint, script URL registration, or runtime package installer. Trusted JavaScript runs with the signed-in operator's browser privileges; neither this SDK nor trusted Go modules are a sandbox. Backend permissions remain authoritative.
 
@@ -56,7 +56,7 @@ The helper uses the registry's real package identities. Their digest covers the 
 
 ## Build a commerce desk
 
-Copy the owned example files [commerce-desk.tsx](../admin/examples/commerce-desk.tsx), [commerce-manifest.mjs](../admin/examples/commerce-manifest.mjs), and its [declaration](../admin/examples/commerce-manifest.d.mts) into the independent frontend. The metadata module is shared between its Node build and browser entry, without loading the application into Node.
+Copy the owned example files [commerce-desk.tsx](../admin/examples/commerce-desk.tsx), [commerce-manifest.mjs](../admin/examples/commerce-manifest.mjs), its [declaration](../admin/examples/commerce-manifest.d.mts), [commerce-values.mjs](../admin/examples/commerce-values.mjs), and its [declaration](../admin/examples/commerce-values.d.mts) into the independent frontend. The metadata module is shared between its Node build and browser entry, without loading the application into Node.
 
 An entry can use the public package and the local example:
 
@@ -136,7 +136,7 @@ Module installation and activation remain explicit native lifecycle operations. 
 
 IDs use the owning module namespace, for example `commerce.catalog.product-inspector`. Version 1 widgets support controlled `text` and `boolean` values inside extension views. They receive desk locale, optional content locale, direction, access, readonly/disabled/busy state, required/invalid state, accessible element IDs, and a bounded validity callback. Implementations must use those IDs and provide keyboard access. Read-denied and hidden widgets receive no renderer or fallback. Missing, incompatible, or failed renderers show the authorized value readonly. Host guards prevent readonly callbacks from changing it. Validity is scoped to widget identity, including stale asynchronous reports.
 
-Views receive localized messages, navigation through the native leave guard, a `busy` flag, a bounded busy lease, a scoped draft, and the module client. Declare exact aggregate and management IDs; string prefixes do not authorize operations. Native content field definitions do not gain a widget property in this slice. The commerce example's own labels are English; module authors own their view translations. Framework availability, timeout, conflict, and preserved-draft messages use all 30 desk languages.
+Views receive localized messages, navigation through the native leave guard, a `busy` flag, a bounded busy lease, a scoped draft, and the module client. Declare exact aggregate and management IDs; string prefixes do not authorize operations. Native content field definitions do not gain a widget property in this slice. The commerce example supplies English, Ukrainian and Arabic labels, with the host’s normal fallback for other desk languages; module authors own their view translations. Framework availability, timeout, conflict, and preserved-draft messages use all 30 desk languages.
 
 The client uses same-origin cookie authentication and existing CSRF protections. It sends exact package plus site/actor/activation-generation preconditions. These are mandatory in the SDK and optional for existing legacy clients; they never grant permission. The server checks principal identity and live module authority again under native SQL locks, including receipt replay. A catalog response alone is insufficient authority.
 
