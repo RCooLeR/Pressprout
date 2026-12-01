@@ -1,17 +1,16 @@
 package app
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"net/http"
 	"net/url"
 	"strings"
 	"time"
 
+	"github.com/RCooLeR/kit/searchconsole"
 	"github.com/google/uuid"
 	"github.com/urfave/cli/v3"
 	"pressprout/internal/origin"
@@ -99,59 +98,19 @@ func newSearchConsoleReport(public url.URL, item storage.PublishedItem, start, e
 }
 
 func readSearchConsoleQueries(ctx context.Context, transport http.RoundTripper, token string, limit int, report *searchConsoleReport) error {
-	// A URL-prefix property plus an exact canonical-page filter keeps the
-	// report within one publication, including on multilingual sites.
-	pageFilter := []map[string]string{{"dimension": "page", "operator": "equals", "expression": report.Page}}
-	params := map[string]any{
-		"startDate": report.StartDate, "endDate": report.EndDate, "dimensions": []string{"query"},
-		"rowLimit": limit, "type": "web", "dataState": "final", "aggregationType": "byPage",
-		"dimensionFilterGroups": []map[string]any{{"filters": pageFilter}},
-	}
-	body, err := json.Marshal(params)
+	client, err := searchconsole.New(searchconsole.Options{AccessToken: token, Timeout: 20 * time.Second, Transport: transport})
 	if err != nil {
 		return err
 	}
-	endpoint := "https://www.googleapis.com/webmasters/v3/sites/" + url.QueryEscape(report.Property) + "/searchAnalytics/query"
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(body))
+	rows, err := client.QueryPage(ctx, searchconsole.PageQuery{
+		Property: report.Property, Page: report.Page, StartDate: report.StartDate, EndDate: report.EndDate, Limit: limit,
+	})
 	if err != nil {
 		return err
 	}
-	req.Header.Set("Authorization", "Bearer "+token)
-	req.Header.Set("Content-Type", "application/json")
-	client := &http.Client{Transport: transport, Timeout: 20 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	resp, err := client.Do(req)
-	if err != nil {
-		if ctx.Err() != nil {
-			return ctx.Err()
-		}
-		return errors.New("could not reach Google Search Console")
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("Google Search Console returned HTTP %d", resp.StatusCode)
-	}
-	const maxResponse = 16 << 20
-	raw, err := io.ReadAll(io.LimitReader(resp.Body, maxResponse+1))
-	if err != nil || len(raw) > maxResponse {
-		return errors.New("unable to read the Search Console report")
-	}
-	var result struct {
-		Aggregation string `json:"responseAggregationType"`
-		Rows        []struct {
-			Keys                               []string `json:"keys"`
-			Clicks, Impressions, CTR, Position *float64
-		} `json:"rows"`
-	}
-	if json.Unmarshal(raw, &result) != nil || len(result.Rows) > limit || result.Aggregation != "byPage" {
-		return errors.New("invalid page report from Google Search Console")
-	}
-	queries := make([]searchConsoleRow, 0, len(result.Rows))
-	for _, row := range result.Rows {
-		if len(row.Keys) != 1 || row.Keys[0] == "" || row.Clicks == nil || row.Impressions == nil || row.CTR == nil || row.Position == nil ||
-			*row.Clicks < 0 || *row.Impressions < 0 || *row.CTR < 0 || *row.CTR > 1 || *row.Position < 0 {
-			return errors.New("invalid query metrics from Google Search Console")
-		}
-		queries = append(queries, searchConsoleRow{row.Keys[0], *row.Clicks, *row.Impressions, *row.CTR, *row.Position})
+	queries := make([]searchConsoleRow, 0, len(rows))
+	for _, row := range rows {
+		queries = append(queries, searchConsoleRow{row.Query, row.Clicks, row.Impressions, row.CTR, row.Position})
 	}
 	report.Queries = queries
 	return nil
