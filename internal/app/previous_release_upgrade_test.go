@@ -309,6 +309,24 @@ func TestPreviousReleaseUpgradeContract(t *testing.T) {
 		}
 		rejectLegacyInit()
 	}
+	// Retained releases may publish the default locale at / or below its tag.
+	// Capture their actual routes before migration rather than imposing today's
+	// demo convention on an older installation.
+	priorPaths := make(map[uuid.UUID]string, 2)
+	for _, id := range []uuid.UUID{en, uk} {
+		query := "SELECT canonical_path FROM published_items WHERE site_id=? AND host_id=? AND content_id=?"
+		args := []any{demoType.SiteID[:], host[:], id[:]}
+		if engine == storage.PostgreSQL {
+			query = "SELECT canonical_path FROM published_items WHERE site_id=$1 AND host_id=$2 AND content_id=$3"
+			args = []any{demoType.SiteID.String(), host.String(), id.String()}
+		}
+		var route string
+		must(db.QueryRowContext(ctx, query, args...).Scan(&route))
+		if route == "" || !strings.HasPrefix(route, "/") {
+			t.Fatal("retained demo publication has no absolute route")
+		}
+		priorPaths[id] = route
+	}
 	run(current, "migrate")
 	run(current, "check")
 	to := state()
@@ -417,8 +435,8 @@ func TestPreviousReleaseUpgradeContract(t *testing.T) {
 		path, locale, siblingLocale, liveTitle string
 		draftRevision, version                 int64
 	}{
-		{en, uk, "/en/resources/field-guide", "en", "uk", history[0].title, englishDraftRevision, englishDraftRevision + 1},
-		{uk, en, "/uk/resources/polovyi-dovidnyk", "uk", "en", history[len(history)-1].title, 1, 2},
+		{en, uk, priorPaths[en], "en", "uk", history[0].title, englishDraftRevision, englishDraftRevision + 1},
+		{uk, en, priorPaths[uk], "uk", "en", history[len(history)-1].title, 1, 2},
 	} {
 		status, err := store.ContentStatus(ctx, demoType.SiteID, expected.id)
 		must(err)
