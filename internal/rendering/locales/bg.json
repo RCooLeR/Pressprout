@@ -1,0 +1,32 @@
+{
+  "navigation.primary": "Основна навигация",
+  "navigation.breadcrumbs": "Навигационна пътека",
+  "article.languages": "Избор на език",
+  "discussion.title": "Обсъждане",
+  "discussion.back": "Назад към статията",
+  "discussion.empty": "Все още няма публикувани коментари.",
+  "discussion.feed": "RSS емисия на обсъждането",
+  "discussion.permalink": "Постоянна връзка към коментара",
+  "discussion.thread": "Всички коментари",
+  "discussion.closed": "Обсъждането е затворено.",
+  "discussion.more": "По-стари коментари",
+  "discussion.reply": "Отговор до {0}",
+  "discussion.author": "Неизвестен автор",
+  "discussion.pingback": "Pingback",
+  "discussion.trackback": "Trackback",
+  "discussion.leave-comment": "Оставете коментар",
+  "discussion.respond": "Отговор до {0}",
+  "discussion.display-name": "Показвано име",
+  "discussion.comment": "Коментар",
+  "discussion.submit": "Изпращане за одобрение",
+  "discussion.pending": "Благодарим. Коментарът ви очаква одобрение.",
+  "discussion.restart": "Назад към обсъждането",
+  "discussion.conflict": "Това изпращане е в конфликт с предишно. Върнете се към обсъждането, за да започнете отново.",
+  "discussion.invalid": "Проверете името и коментара си или се върнете към обсъждането, за да изберете наличен коментар за отговор.",
+  "discussion.rate-limit": "Изпратени са твърде много коментари. Опитайте по-късно.",
+  "discussion.retry": "Обсъждането временно не е достъпно. Опитайте да изпратите отново.",
+  "library.reading-time": {
+    "one": "{0} минута за четене",
+    "other": "{0} минути за четене"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "navigation.primary": "ניווט ראשי",
+  "navigation.breadcrumbs": "נתיב ניווט",
+  "article.languages": "בחירת שפה",
+  "discussion.title": "דיון",
+  "discussion.back": "חזרה למאמר",
+  "discussion.empty": "עדיין אין תגובות שפורסמו.",
+  "discussion.feed": "הזנת RSS של הדיון",
+  "discussion.permalink": "קישור קבוע לתגובה",
+  "discussion.thread": "כל התגובות",
+  "discussion.closed": "הדיון סגור.",
+  "discussion.more": "תגובות קודמות",
+  "discussion.reply": "תגובה ל־{0}",
+  "discussion.author": "מחבר לא ידוע",
+  "discussion.pingback": "פינגבק",
+  "discussion.trackback": "טראקבק",
+  "discussion.leave-comment": "כתיבת תגובה",
+  "discussion.respond": "תגובה ל־{0}",
+  "discussion.display-name": "שם תצוגה",
+  "discussion.comment": "תגובה",
+  "discussion.submit": "שליחה לבדיקה",
+  "discussion.pending": "תודה. התגובה שלך ממתינה לבדיקה.",
+  "discussion.restart": "חזרה לדיון",
+  "discussion.conflict": "השליחה הזו מתנגשת בשליחה קודמת. יש לחזור לדיון כדי להתחיל מחדש.",
+  "discussion.invalid": "יש לבדוק את שם התצוגה והתגובה, או לחזור לדיון ולבחור תגובה זמינה למענה.",
+  "discussion.rate-limit": "נשלחו יותר מדי תגובות. יש לנסות שוב מאוחר יותר.",
+  "discussion.retry": "הדיון אינו זמין כרגע. יש לנסות לשלוח שוב.",
+  "library.reading-time": {
+    "one": "זמן קריאה: {0} דקה",
+    "two": "זמן קריאה: {0} דקות",
+    "other": "זמן קריאה: {0} דקות"
+  }
+}

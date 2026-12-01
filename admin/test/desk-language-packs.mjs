@@ -14,10 +14,10 @@ test("bundled Desk languages resolve region tags and use locale plural rules", a
   const {pickDeskLocale,deskPlural,definePlural,fillDeskMessage,loadDeskLocale,displayedArticleCount,fieldCount} = await import(
     "data:text/javascript;base64,"+Buffer.from(outputFiles[0].text).toString("base64"));
   await Promise.all(["pl", "uk"].map(loadDeskLocale));
-  assert.equal(pickDeskLocale(["invalid_tag","fr-CA","PL-pl"]),"pl");
+  assert.equal(pickDeskLocale(["invalid_tag","sw-KE","PL-pl"]),"pl");
   assert.equal(pickDeskLocale(["uk-UA","pl-PL"]),"uk");
   assert.equal(pickDeskLocale(["en-GB"]),"en");
-  assert.equal(pickDeskLocale(["fr-CA"]),undefined);
+  assert.equal(pickDeskLocale(["sw-KE"]),undefined);
   assert.equal(displayedArticleCount("pl",1),"Wyświetlono 1 artykuł");
   assert.equal(displayedArticleCount("pl",2),"Wyświetlono 2 artykuły");
   assert.equal(displayedArticleCount("pl",5),"Wyświetlono 5 artykułów");
@@ -41,9 +41,15 @@ test("desk languages come from the catalog files and fall back from region to la
   assert.deepEqual([...desk.deskLocales], ["en", ...files]);
   assert.deepEqual(desk.deskFallbackChain("uk"), ["uk", "en"]);
   assert.deepEqual(desk.deskFallbackChain("uk-UA"), ["uk", "en"]);
-  assert.deepEqual(desk.deskFallbackChain("fr-CA"), ["en"]);
+  assert.deepEqual(desk.deskFallbackChain("fr-CA"), ["fr", "en"]);
   assert.equal(desk.pickDeskLocale(["uk-Cyrl-UA"]), "uk");
-  assert.equal(desk.pickDeskLocale(["zh-TW", "pl"]), "pl");
+  assert.equal(desk.pickDeskLocale(["zh-TW", "pl"]), "zh");
+  assert.equal(desk.pickDeskLocale(["fr-CA"]), "fr");
+  assert.equal(desk.pickDeskLocale(["ar-EG"]), "ar");
+  assert.equal(desk.pickDeskLocale(["ru-RU", "es-MX"]), "es");
+  assert.equal(desk.pickDeskLocale(["ru"]), undefined);
+  assert.equal(desk.pickDeskLocale(["fa-IR"]), "fa");
+  assert.equal(desk.pickDeskLocale(["he-IL"]), "he");
   assert.equal(desk.deskLocaleReady("en"), true);
   assert.equal(desk.deskLocaleReady("uk"), false);
   await desk.loadDeskLocale("uk");

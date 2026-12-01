@@ -176,7 +176,7 @@ function Literal({label, value, integer, locale, disabled, update}: {
   };
   return <label>{label}{integer
     ? <input ref={refreshProblem} value={text} disabled={disabled} onChange={e => change(e.target)} />
-    : <textarea ref={refreshProblem} lang={locale || undefined} className="ps-code" value={text} disabled={disabled} onChange={e => change(e.target)} />}</label>;
+    : <textarea ref={refreshProblem} lang={locale || undefined} dir="ltr" className="ps-code" value={text} disabled={disabled} onChange={e => change(e.target)} />}</label>;
 }
 
 interface LayoutOption {field: Field; count: number; visible: boolean; editable: boolean;}
@@ -310,12 +310,12 @@ export function FieldsEditor({fields, restricted, restrictedStructure, reference
           loading={!!id && entry === undefined} loadFailed={entry === "failed"}
           onChange={next => replace(v.value_id, {state: next ? "scalar" : "null", reference_value: next})}/>;
       }
-      return <div lang="en" style={{display:"contents"}}><ReferencePicker key={`${referenceScope}:${f.reference_editor}`} kind={f.reference_editor}
+      return <ReferencePicker key={`${referenceScope}:${f.reference_editor}`} kind={f.reference_editor}
         label={label} value={value} summary={typeof entry === "object" ? entry : undefined}
         disabled={disabled} required={f.required}
         autoOpen={newReferenceOccurrence?.scope === referenceScope && newReferenceOccurrence.id === v.value_id}
         loading={!!id && entry === undefined} loadFailed={entry === "failed"}
-        onChange={next => replace(v.value_id, {state: next ? "scalar" : "null", reference_value: next})}/></div>;
+        onChange={next => replace(v.value_id, {state: next ? "scalar" : "null", reference_value: next})}/>;
     }
     if (v.state === "null") return <p>{label} · {t("Null")}</p>;
     const choices = f.choices;
@@ -346,11 +346,11 @@ export function FieldsEditor({fields, restricted, restrictedStructure, reference
     if (f.kind === "text" && f.text_editor === "code") return <label>{label}
       <CodeField label={label} value={String(v[key] ?? "")} locale={locale} disabled={disabled} onChange={change}/></label>;
     if (f.kind === "text" && f.text_editor) return <label>{label}
-      <textarea lang={locale || undefined} className={f.text_editor==="textarea" ? undefined : "ps-code"} rows={5} disabled={disabled}
+      <textarea lang={locale || undefined} dir={f.text_editor === "textarea" ? "auto" : "ltr"} className={f.text_editor==="textarea" ? undefined : "ps-code"} rows={5} disabled={disabled}
         value={String(v[key] ?? "")} onChange={event=>change(event.target.value)}/></label>;
     if (f.kind === "boolean") return <label className="ps-checkbox"><input type="checkbox" checked={v[key]===true} onChange={e=>change(e.target.checked)} disabled={disabled}/>{label}</label>;
     if (f.kind === "instant") return <InstantField label={label} value={String(v[key] ?? "")} disabled={disabled} onChange={change}/>;
-    return <><label>{label}<input lang={f.kind === "text" ? locale || undefined : undefined} type={f.kind==="date"?"date":"text"} value={String(v[key]??"")} disabled={disabled}
+    return <><label>{label}<input dir={f.kind === "text" ? "auto" : undefined} lang={f.kind === "text" ? locale || undefined : undefined} type={f.kind==="date"?"date":"text"} value={String(v[key]??"")} disabled={disabled}
       required={f.kind!=="text"} onChange={e=>change(e.target.value)} /></label>
       {f.kind==="price" && <label>{t("Currency")}<input value={String(v.currency??"")} pattern="[A-Z]{3}" maxLength={3} required disabled={disabled}
         onChange={e=>replace(v.value_id,{currency:e.target.value.toUpperCase()})}/></label>}</>;
@@ -434,13 +434,13 @@ export function FieldsEditor({fields, restricted, restrictedStructure, reference
               onChange={next => {
                 const target = referenceID(next ?? "");
                 if (target && (target === id || !selectedIDs.has(target))) replace(row.value_id, {reference_value: target});
-              }}/> : <div lang="en" style={{display:"contents"}}><ReferencePicker key={referenceScope} kind={kind} label={itemLabel} value={String(row.reference_value ?? "")}
+              }}/> : <ReferencePicker key={referenceScope} kind={kind} label={itemLabel} value={String(row.reference_value ?? "")}
               summary={typeof entry === "object" ? entry : undefined} disabled={disabled} required autoOpen={false}
               loading={!!id && entry === undefined} loadFailed={entry === "failed"} selectedIDs={selectedIDs}
               onChange={next => {
                 const target = referenceID(next ?? "");
                 if (target && (target === id || !selectedIDs.has(target))) replace(row.value_id, {reference_value: target});
-              }}/></div>}
+              }}/>}
             {!disabled && <div className="ps-actions">
               <button type="button" aria-label={fillFieldMessage(t("Move {item} up"), {item:itemLabel})} disabled={index === 0} onClick={() => move(-1)}>{t("Move up")}</button>
               <button type="button" aria-label={fillFieldMessage(t("Move {item} down"), {item:itemLabel})} disabled={index === selected.length - 1} onClick={() => move(1)}>{t("Move down")}</button>
@@ -459,9 +459,9 @@ export function FieldsEditor({fields, restricted, restrictedStructure, reference
           {/* Keeps a gallery below its minimum from saving; the add button explains why. */}
           <input className="visually-hidden" tabIndex={-1} aria-hidden="true" value={needsSelections ? "" : "ok"} required onChange={() => undefined}
             ref={control => control?.setCustomValidity(needsSelections ? missingMessage : "")}/>
-        </> : <div lang="en" style={{display:"contents"}}><ReferencePicker key={referenceScope} kind={kind} label={addLabel} value=""
+        </> : <ReferencePicker key={referenceScope} kind={kind} label={addLabel} value=""
           disabled={false} required={needsSelections} autoOpen={false} loading={false} loadFailed={false}
-          chooseLabel={addLabel} missingMessage={missingMessage} selectedIDs={selectedIDs} onChange={append}/></div>)}
+          chooseLabel={addLabel} missingMessage={missingMessage} selectedIDs={selectedIDs} onChange={append}/>)}
         {!minimum && (empty
           ? <button type="button" onClick={() => remove(empty.value_id)}>{fillFieldMessage(t("Remove {label} clear"), {label})}</button>
           : <button type="button" disabled={!rows.length && values.length >= maxFieldValues} onClick={clear}>{fillFieldMessage(t("Clear {label}"), {label})}</button>)}

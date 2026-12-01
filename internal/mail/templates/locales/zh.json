@@ -1,0 +1,55 @@
+{
+  "account.password_reset": {
+    "subject": "重置您的 Pressprout 密码",
+    "body": "有人请求重置您的 Pressprout 账户密码。请在 30 分钟内打开此链接，设置新密码。\n\n{{reset_link}}\n\n如果您没有请求重置，可以忽略此邮件。"
+  },
+  "account.password_changed": {
+    "subject": "您的 Pressprout 密码已更改",
+    "body": "您的 Pressprout 密码已重置，之前的会话已全部退出。如果这不是您本人操作，请联系网站运营者。"
+  },
+  "account.authenticator_reset": {
+    "subject": "您的 Pressprout 身份验证器已停用",
+    "body": "网站管理员已停用您的 Pressprout 账户 {{username}} 的身份验证器应用，并退出了该账户的所有会话。请使用密码登录，然后在个人资料中重新设置身份验证器。\n\n如果您没有提出此请求，请联系网站运营者。"
+  },
+  "account.recovery_email_confirm": {
+    "subject": "确认您的 Pressprout 恢复邮箱地址",
+    "body": "有人请求使用此邮箱地址恢复一个 Pressprout 账户。请在 {{expires_hours}} 小时内打开此链接进行确认。\n\n{{confirm_link}}\n\n如果您没有提出此请求，可以忽略此邮件。此地址将不会被使用。"
+  },
+  "account.recovery_email_changed": {
+    "subject": "您的 Pressprout 恢复邮箱地址已更改",
+    "body": "此地址已无法用于恢复 Pressprout 账户 {{username}}：该账户的恢复邮箱地址已被更改或移除。密码重置链接将不再发送至此地址。\n\n如果这不是您本人操作，请联系网站运营者。"
+  },
+  "account.new_device_sign_in": {
+    "subject": "您的 Pressprout 账户有新的登录",
+    "body": "您的 Pressprout 账户 {{username}} 从之前未使用过的浏览器登录了。\n\n时间：{{signed_in_at}}\n地址：{{ip_address}}\n浏览器：{{browser}}\n\n如果是您本人操作，则无需处理。否则，请立即更改密码，在个人资料中退出其他会话，并通知网站运营者。"
+  },
+  "review.requested": {
+    "subject": "审核请求：{{title}}",
+    "body": "{{requester}} 请求审核《{{title}}》（{{locale}}）。\n\n在编辑面板中打开草稿：\n{{review_link}}"
+  },
+  "content.published": {
+    "subject": "已发布：{{title}}",
+    "body": "{{publisher}} 已将您的文章《{{title}}》（{{locale}}）发布于 {{path}}。\n\n在编辑面板中打开：\n{{article_link}}"
+  },
+  "site.user_created": {
+    "subject": "新的 Pressprout 账户：{{username}}",
+    "body": "{{actor}} 添加了账户 {{username}}，角色为 {{role}}。"
+  },
+  "site.role_changed": {
+    "subject": "{{username}} 的角色已更改",
+    "body": "{{actor}} 已将 {{username}} 的角色从 {{previous_role}} 更改为 {{role}}。该账户的会话已全部退出。"
+  },
+  "site.authenticator_reset": {
+    "subject": "{{username}} 的身份验证器已停用",
+    "body": "{{actor}} 已停用 {{username}} 的身份验证器应用，并退出了该账户的所有会话。"
+  },
+  "form.submit": {
+    "subject": "新的表单提交",
+    "body": "收到 {{form_title}} 的新提交。回执编号：{{receipt_id}}"
+  },
+  "mail.test": {
+    "subject": "Pressprout 测试邮件",
+    "body": "这封测试邮件由编辑面板发送，用于检查邮件投递情况。无需采取任何操作。",
+    "prefix": "[测试]"
+  }
+}

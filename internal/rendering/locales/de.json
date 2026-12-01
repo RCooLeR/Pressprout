@@ -1,0 +1,32 @@
+{
+  "navigation.primary": "Hauptnavigation",
+  "navigation.breadcrumbs": "Brotkrümelnavigation",
+  "article.languages": "Sprache wählen",
+  "discussion.title": "Diskussion",
+  "discussion.back": "Zurück zum Artikel",
+  "discussion.empty": "Noch keine veröffentlichten Kommentare.",
+  "discussion.feed": "RSS-Feed der Diskussion",
+  "discussion.permalink": "Permanenter Link zum Kommentar",
+  "discussion.thread": "Alle Kommentare",
+  "discussion.closed": "Die Diskussion ist geschlossen.",
+  "discussion.more": "Ältere Kommentare",
+  "discussion.reply": "{0} antworten",
+  "discussion.author": "Unbekannter Autor",
+  "discussion.pingback": "Pingback",
+  "discussion.trackback": "Trackback",
+  "discussion.leave-comment": "Kommentar hinterlassen",
+  "discussion.respond": "{0} antworten",
+  "discussion.display-name": "Anzeigename",
+  "discussion.comment": "Kommentar",
+  "discussion.submit": "Zur Moderation einreichen",
+  "discussion.pending": "Danke. Dein Kommentar wartet auf Freigabe.",
+  "discussion.restart": "Zurück zur Diskussion",
+  "discussion.conflict": "Diese Übermittlung steht im Konflikt mit einer früheren. Kehre zur Diskussion zurück, um neu zu beginnen.",
+  "discussion.invalid": "Prüfe deinen Anzeigenamen und Kommentar oder kehre zur Diskussion zurück, um einen verfügbaren Kommentar zum Antworten auszuwählen.",
+  "discussion.rate-limit": "Es wurden zu viele Kommentare eingereicht. Versuche es später erneut.",
+  "discussion.retry": "Die Diskussion ist vorübergehend nicht verfügbar. Versuche es erneut.",
+  "library.reading-time": {
+    "one": "{0} Minute Lesezeit",
+    "other": "{0} Minuten Lesezeit"
+  }
+}

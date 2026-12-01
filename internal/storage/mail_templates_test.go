@@ -113,8 +113,8 @@ func TestMailTemplateContract(t *testing.T) {
 	if subject, _, version := notification(ukForm.Key); subject != "Нова заявка: Запит насіння" || version != "form.submit.site-v1" {
 		t.Fatalf("uk form notification: %q %q", subject, version)
 	}
-	if subject, body, version := notification(deForm.Key); subject != "New form submission" || version != "public-form.v1" ||
-		!strings.HasPrefix(body, "A new submission was received for Saatgut. Receipt ") {
+	if subject, body, version := notification(deForm.Key); subject != "Neue Formulareinsendung" || version != "public-form.v1" ||
+		!strings.HasPrefix(body, "Eine neue Einsendung für Saatgut ist eingegangen. Beleg ") {
 		t.Fatalf("de form notification: %q %q %q", subject, body, version)
 	}
 

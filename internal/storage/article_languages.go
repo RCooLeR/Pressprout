@@ -18,7 +18,8 @@ type ArticleLanguages struct {
 	Editions []LanguageAlternate
 }
 
-// PublicArticleLanguages runs only when a reader opens the language picker.
+// PublicArticleLanguages resolves explicit language requests and supplies the
+// configured subset when a translation group exceeds the SEO alternate limit.
 // Source eligibility, destination eligibility and host settings come from one
 // snapshot. No editorial route, draft title or unselected body is read.
 func (s *Store) PublicArticleLanguages(ctx context.Context, site, host uuid.UUID, escapedPath string) (ArticleLanguages, error) {

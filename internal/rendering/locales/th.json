@@ -1,0 +1,31 @@
+{
+  "navigation.primary": "การนำทางหลัก",
+  "navigation.breadcrumbs": "เส้นทางนำทาง",
+  "article.languages": "เลือกภาษา",
+  "discussion.title": "การสนทนา",
+  "discussion.back": "กลับไปที่บทความ",
+  "discussion.empty": "ยังไม่มีความคิดเห็นที่เผยแพร่",
+  "discussion.feed": "ฟีด RSS ของการสนทนา",
+  "discussion.permalink": "ลิงก์ถาวรของความคิดเห็น",
+  "discussion.thread": "ความคิดเห็นทั้งหมด",
+  "discussion.closed": "ปิดการสนทนาแล้ว",
+  "discussion.more": "ความคิดเห็นเก่า",
+  "discussion.reply": "ตอบกลับ {0}",
+  "discussion.author": "ไม่ทราบผู้เขียน",
+  "discussion.pingback": "พิงแบ็ก",
+  "discussion.trackback": "แทร็กแบ็ก",
+  "discussion.leave-comment": "แสดงความคิดเห็น",
+  "discussion.respond": "ตอบกลับ {0}",
+  "discussion.display-name": "ชื่อที่แสดง",
+  "discussion.comment": "ความคิดเห็น",
+  "discussion.submit": "ส่งเพื่อตรวจสอบ",
+  "discussion.pending": "ขอบคุณ ความคิดเห็นของคุณกำลังรอการตรวจสอบ",
+  "discussion.restart": "กลับไปที่การสนทนา",
+  "discussion.conflict": "การส่งนี้ขัดแย้งกับการส่งก่อนหน้า กลับไปที่การสนทนาเพื่อเริ่มใหม่",
+  "discussion.invalid": "ตรวจสอบชื่อที่แสดงและความคิดเห็น หรือกลับไปที่การสนทนาเพื่อเลือกความคิดเห็นที่ตอบกลับได้",
+  "discussion.rate-limit": "ส่งความคิดเห็นมากเกินไป โปรดลองอีกครั้งในภายหลัง",
+  "discussion.retry": "การสนทนาไม่พร้อมใช้งานชั่วคราว โปรดลองส่งอีกครั้ง",
+  "library.reading-time": {
+    "other": "ใช้เวลาอ่าน {0} นาที"
+  }
+}

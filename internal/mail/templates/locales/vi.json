@@ -1,0 +1,55 @@
+{
+  "account.password_reset": {
+    "subject": "Đặt lại mật khẩu Pressprout",
+    "body": "Có người đã yêu cầu đặt lại mật khẩu cho tài khoản Pressprout của bạn. Mở liên kết này trong vòng 30 phút để chọn mật khẩu mới.\n\n{{reset_link}}\n\nNếu bạn không yêu cầu, bạn có thể bỏ qua email này."
+  },
+  "account.password_changed": {
+    "subject": "Mật khẩu Pressprout của bạn đã thay đổi",
+    "body": "Mật khẩu Pressprout của bạn đã được đặt lại và các phiên trước đó đã bị đăng xuất. Nếu bạn không thực hiện thay đổi này, hãy liên hệ người quản lý trang web."
+  },
+  "account.authenticator_reset": {
+    "subject": "Ứng dụng xác thực Pressprout của bạn đã bị tắt",
+    "body": "Quản trị viên trang web đã tắt ứng dụng xác thực cho tài khoản Pressprout {{username}} của bạn và đăng xuất tất cả các phiên. Hãy đăng nhập bằng mật khẩu, rồi thiết lập lại ứng dụng xác thực trong hồ sơ của bạn.\n\nNếu bạn không yêu cầu việc này, hãy liên hệ người quản lý trang web."
+  },
+  "account.recovery_email_confirm": {
+    "subject": "Xác nhận địa chỉ khôi phục Pressprout",
+    "body": "Có người yêu cầu dùng địa chỉ này để khôi phục một tài khoản Pressprout. Mở liên kết này trong vòng {{expires_hours}} giờ để xác nhận.\n\n{{confirm_link}}\n\nNếu bạn không yêu cầu việc này, bạn có thể bỏ qua email này. Địa chỉ sẽ không được sử dụng."
+  },
+  "account.recovery_email_changed": {
+    "subject": "Địa chỉ khôi phục Pressprout của bạn đã thay đổi",
+    "body": "Địa chỉ này không còn dùng để khôi phục tài khoản Pressprout {{username}}: địa chỉ khôi phục của tài khoản đã bị thay đổi hoặc xóa. Các liên kết đặt lại mật khẩu sẽ không còn được gửi đến đây.\n\nNếu bạn không thực hiện thay đổi này, hãy liên hệ người quản lý trang web."
+  },
+  "account.new_device_sign_in": {
+    "subject": "Lần đăng nhập mới vào tài khoản Pressprout",
+    "body": "Tài khoản Pressprout {{username}} của bạn đã đăng nhập từ một trình duyệt chưa từng được sử dụng trước đây.\n\nThời gian: {{signed_in_at}}\nĐịa chỉ: {{ip_address}}\nTrình duyệt: {{browser}}\n\nNếu đó là bạn, không cần làm gì. Nếu không, hãy đổi mật khẩu ngay, đăng xuất các phiên khác trong hồ sơ và báo cho người quản lý trang web."
+  },
+  "review.requested": {
+    "subject": "Yêu cầu duyệt: {{title}}",
+    "body": "{{requester}} đã yêu cầu duyệt “{{title}}” ({{locale}}).\n\nMở bản nháp trong bàn biên tập:\n{{review_link}}"
+  },
+  "content.published": {
+    "subject": "Đã xuất bản: {{title}}",
+    "body": "{{publisher}} đã xuất bản bài viết “{{title}}” ({{locale}}) của bạn tại {{path}}.\n\nMở bài viết trong bàn biên tập:\n{{article_link}}"
+  },
+  "site.user_created": {
+    "subject": "Tài khoản Pressprout mới: {{username}}",
+    "body": "{{actor}} đã thêm tài khoản {{username}} với vai trò {{role}}."
+  },
+  "site.role_changed": {
+    "subject": "Vai trò của {{username}} đã thay đổi",
+    "body": "{{actor}} đã đổi vai trò của {{username}} từ {{previous_role}} sang {{role}}. Các phiên của tài khoản đã bị đăng xuất."
+  },
+  "site.authenticator_reset": {
+    "subject": "Ứng dụng xác thực của {{username}} đã bị tắt",
+    "body": "{{actor}} đã tắt ứng dụng xác thực của {{username}} và đăng xuất tất cả các phiên."
+  },
+  "form.submit": {
+    "subject": "Có lượt gửi biểu mẫu mới",
+    "body": "Đã nhận được lượt gửi mới cho {{form_title}}. Mã biên nhận {{receipt_id}}"
+  },
+  "mail.test": {
+    "subject": "Thư thử nghiệm Pressprout",
+    "body": "Thư thử nghiệm này được gửi từ bàn biên tập để kiểm tra việc chuyển thư. Bạn không cần thực hiện hành động nào.",
+    "prefix": "[Thử nghiệm]"
+  }
+}

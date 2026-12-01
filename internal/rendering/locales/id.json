@@ -1,0 +1,31 @@
+{
+  "navigation.primary": "Navigasi utama",
+  "navigation.breadcrumbs": "Jejak navigasi",
+  "article.languages": "Pilih bahasa",
+  "discussion.title": "Diskusi",
+  "discussion.back": "Kembali ke artikel",
+  "discussion.empty": "Belum ada komentar yang diterbitkan.",
+  "discussion.feed": "Umpan RSS diskusi",
+  "discussion.permalink": "Tautan permanen komentar",
+  "discussion.thread": "Semua komentar",
+  "discussion.closed": "Diskusi ditutup.",
+  "discussion.more": "Komentar terdahulu",
+  "discussion.reply": "Balas {0}",
+  "discussion.author": "Penulis tidak dikenal",
+  "discussion.pingback": "Pingback",
+  "discussion.trackback": "Trackback",
+  "discussion.leave-comment": "Tinggalkan komentar",
+  "discussion.respond": "Balas {0}",
+  "discussion.display-name": "Nama tampilan",
+  "discussion.comment": "Komentar",
+  "discussion.submit": "Kirim untuk moderasi",
+  "discussion.pending": "Terima kasih. Komentar Anda menunggu moderasi.",
+  "discussion.restart": "Kembali ke diskusi",
+  "discussion.conflict": "Kiriman ini bertentangan dengan kiriman sebelumnya. Kembali ke diskusi untuk memulai lagi.",
+  "discussion.invalid": "Periksa nama tampilan dan komentar Anda, atau kembali ke diskusi untuk memilih komentar yang dapat dibalas.",
+  "discussion.rate-limit": "Terlalu banyak komentar telah dikirim. Coba lagi nanti.",
+  "discussion.retry": "Diskusi sementara tidak tersedia. Coba kirim lagi.",
+  "library.reading-time": {
+    "other": "Waktu baca {0} menit"
+  }
+}

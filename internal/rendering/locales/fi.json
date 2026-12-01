@@ -1,0 +1,32 @@
+{
+  "navigation.primary": "Päänavigointi",
+  "navigation.breadcrumbs": "Murupolku",
+  "article.languages": "Valitse kieli",
+  "discussion.title": "Keskustelu",
+  "discussion.back": "Takaisin artikkeliin",
+  "discussion.empty": "Ei vielä julkaistuja kommentteja.",
+  "discussion.feed": "Keskustelun RSS-syöte",
+  "discussion.permalink": "Kommentin pysyvä linkki",
+  "discussion.thread": "Kaikki kommentit",
+  "discussion.closed": "Keskustelu on suljettu.",
+  "discussion.more": "Vanhemmat kommentit",
+  "discussion.reply": "Vastaa käyttäjälle {0}",
+  "discussion.author": "Tuntematon kirjoittaja",
+  "discussion.pingback": "Pingback",
+  "discussion.trackback": "Trackback",
+  "discussion.leave-comment": "Jätä kommentti",
+  "discussion.respond": "Vastaa käyttäjälle {0}",
+  "discussion.display-name": "Näyttönimi",
+  "discussion.comment": "Kommentti",
+  "discussion.submit": "Lähetä tarkistettavaksi",
+  "discussion.pending": "Kiitos. Kommenttisi odottaa tarkistusta.",
+  "discussion.restart": "Takaisin keskusteluun",
+  "discussion.conflict": "Tämä lähetys on ristiriidassa aiemman kanssa. Palaa keskusteluun aloittaaksesi uudelleen.",
+  "discussion.invalid": "Tarkista näyttönimesi ja kommenttisi tai palaa keskusteluun valitsemaan kommentti, johon voi vastata.",
+  "discussion.rate-limit": "Kommentteja on lähetetty liikaa. Yritä myöhemmin uudelleen.",
+  "discussion.retry": "Keskustelu ei ole tilapäisesti käytettävissä. Yritä lähettää uudelleen.",
+  "library.reading-time": {
+    "one": "{0} minuutin lukuaika",
+    "other": "{0} minuutin lukuaika"
+  }
+}

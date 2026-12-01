@@ -12,7 +12,7 @@ export const contentFeature = defineDeskFeature({
     {id: articlesScreen, path: "articles", aliases: [""], prefix: true, title: deskMessage(workspaceMessages, "Articles"),
       visible: () => true, keepsArticle: true, render: () => <ArticlesScreen/>},
     {id: "packages", path: "packages", title: deskMessage(workspaceMessages, "Content packages"), visible: session => session.can_edit,
-      untranslated: true, render: ({types, articles}) => <ContentPromotionDesk types={types} onOpen={id => articles.open(id)}/>},
+      render: ({types, articles}) => <ContentPromotionDesk types={types} onOpen={id => articles.open(id)}/>},
     {id: "trash", path: "trash", title: deskMessage(workspaceMessages, "Trash"), visible: session => session.can_publish,
       render: context => <Trash context={context}/>},
   ],

@@ -11,6 +11,8 @@ func TestFormatDate(t *testing.T) {
 		{"Y-m-d", "en", "2026-11-01"},
 		{"F j, Y", "en", "November 1, 2026"},
 		{"jS M y", "en", "1st Nov 26"},
+		{"jS M y", "en-GB", "1st Nov 26"},
+		{"jS F Y", "fa", "1 نوامبر 2026"},
 		{"j F Y", "uk", "1 листопада 2026"},
 		{"F Y", "uk", "листопад 2026"},
 		{"l, d.m.Y", "pl", "niedziela, 01.11.2026"},

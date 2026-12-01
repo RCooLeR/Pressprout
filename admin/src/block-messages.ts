@@ -2,6 +2,8 @@ import {defineMessages} from "./desk-language-packs";
 export const blockMessages = defineMessages("block-messages", [
   "Add media",
   "Insert",
+  "Inline image",
+  "Resource",
   "Structured editor",
   "Writing canvas",
   "Flexible row",

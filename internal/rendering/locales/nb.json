@@ -1,0 +1,32 @@
+{
+  "navigation.primary": "Hovednavigasjon",
+  "navigation.breadcrumbs": "Brødsmulesti",
+  "article.languages": "Velg språk",
+  "discussion.title": "Diskusjon",
+  "discussion.back": "Tilbake til artikkelen",
+  "discussion.empty": "Ingen publiserte kommentarer ennå.",
+  "discussion.feed": "RSS-strøm for diskusjonen",
+  "discussion.permalink": "Permanent lenke til kommentaren",
+  "discussion.thread": "Alle kommentarer",
+  "discussion.closed": "Diskusjonen er stengt.",
+  "discussion.more": "Eldre kommentarer",
+  "discussion.reply": "Svar til {0}",
+  "discussion.author": "Ukjent forfatter",
+  "discussion.pingback": "Pingback",
+  "discussion.trackback": "Trackback",
+  "discussion.leave-comment": "Legg igjen en kommentar",
+  "discussion.respond": "Svar til {0}",
+  "discussion.display-name": "Visningsnavn",
+  "discussion.comment": "Kommentar",
+  "discussion.submit": "Send til godkjenning",
+  "discussion.pending": "Takk. Kommentaren din venter på godkjenning.",
+  "discussion.restart": "Tilbake til diskusjonen",
+  "discussion.conflict": "Denne innsendingen er i konflikt med en tidligere. Gå tilbake til diskusjonen for å begynne på nytt.",
+  "discussion.invalid": "Kontroller navnet og kommentaren din, eller gå tilbake til diskusjonen for å velge en tilgjengelig kommentar å svare på.",
+  "discussion.rate-limit": "For mange kommentarer er sendt inn. Prøv igjen senere.",
+  "discussion.retry": "Diskusjonen er midlertidig utilgjengelig. Prøv å sende på nytt.",
+  "library.reading-time": {
+    "one": "{0} minutts lesing",
+    "other": "{0} minutters lesing"
+  }
+}

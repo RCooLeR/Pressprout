@@ -35,7 +35,7 @@
   .ps-users-code { max-width: 9rem; letter-spacing: .12em; }
   .ps-users-role { max-width: 20rem; }
   .ps-users-you { color: var(--ps-muted); }
-  .ps-users-notes { margin: .25rem 0 0; padding-left: 1.25rem; }
+  .ps-users-notes { margin: .25rem 0 0; padding-inline-start: 1.25rem; }
 
   .ps-users-stack {
     display: flex;
@@ -112,7 +112,7 @@
   }
 
   .ps-users-history {
-    ol { margin: .5rem 0 0; padding-left: 1.25rem; }
+    ol { margin: .5rem 0 0; padding-inline-start: 1.25rem; }
     li + li { margin-top: .5rem; }
   }
 
@@ -137,7 +137,7 @@
     th, td {
       padding: .6rem .75rem;
       border-top: 1px solid var(--ps-border);
-      text-align: left;
+      text-align: start;
       vertical-align: middle;
     }
     thead th {
@@ -174,7 +174,7 @@
   .ps-users-matrix-role { white-space: nowrap; }
   .ps-users-tag {
     display: inline-block;
-    margin-left: .3rem;
+    margin-inline-start: .3rem;
     padding: 0 .4rem;
     border: 1px solid var(--ps-border);
     border-radius: 999px;
@@ -227,7 +227,7 @@
     flex-direction: column;
     gap: .35rem;
     min-width: 11rem;
-    text-align: left;
+    text-align: start;
     label { margin: 0; }
   }
 
@@ -268,7 +268,7 @@
     max-width: 48rem;
     padding: .75rem 1rem;
     border: 1px solid var(--ps-border);
-    border-left: 3px solid var(--ps-green);
+    border-inline-start: 3px solid var(--ps-green);
     border-radius: 6px;
     background: var(--ps-paper);
     p { margin: 0; }
@@ -286,7 +286,7 @@
   .ps-users-address { font-weight: 600; overflow-wrap: anywhere; }
   .ps-users-pending {
     padding: .4rem .6rem;
-    border-left: 3px solid var(--ps-notice-border);
+    border-inline-start: 3px solid var(--ps-notice-border);
     background: var(--ps-notice-bg);
     color: var(--ps-notice-ink);
     overflow-wrap: anywhere;

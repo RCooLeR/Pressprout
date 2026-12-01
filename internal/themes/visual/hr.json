@@ -1,0 +1,9 @@
+{
+  "navigation.primary": "Glavna navigacija",
+  "discussion.title": "Rasprava",
+  "library.reading-time": {
+    "one": "{0} minuta čitanja",
+    "few": "{0} minute čitanja",
+    "other": "{0} minuta čitanja"
+  }
+}

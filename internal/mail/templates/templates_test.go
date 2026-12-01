@@ -1,10 +1,71 @@
 package templates
 
 import (
+	"maps"
 	"slices"
 	"strings"
 	"testing"
 )
+
+func TestBuiltInCatalogsCoverEveryNotification(t *testing.T) {
+	want := strings.Fields("en ar bg cs da de el es fa fi fr he hr hu id it ja ko nb nl pl pt ro sk sv th tr uk vi zh")
+	if got := Locales(); !slices.Equal(got, want) {
+		t.Fatalf("catalog locales %v, want %v", got, want)
+	}
+	placeholders := func(text string) map[string]int {
+		used := map[string]int{}
+		for _, piece := range parse(text) {
+			if piece.variable != "" {
+				used[piece.variable]++
+			}
+		}
+		return used
+	}
+	for _, locale := range want {
+		t.Run(locale, func(t *testing.T) {
+			if locale != "en" && len(builtInTranslations[locale]) != len(catalog)+1 {
+				t.Fatalf("catalog has %d entries, want %d", len(builtInTranslations[locale]), len(catalog)+1)
+			}
+			for _, n := range Notifications() {
+				text, ok := n.BuiltIn(locale)
+				if !ok {
+					t.Fatalf("missing %s", n.Key)
+				}
+				if problems := n.Validate(text); len(problems) != 0 {
+					t.Fatalf("%s invalid: %+v", n.Key, problems)
+				}
+				if !maps.Equal(placeholders(text.Subject), placeholders(n.english.Subject)) ||
+					!maps.Equal(placeholders(text.Body), placeholders(n.english.Body)) {
+					t.Fatalf("%s placeholders differ from English", n.Key)
+				}
+				if locale != "en" && (text.Subject == n.english.Subject || text.Body == n.english.Body) {
+					t.Fatalf("%s contains untranslated text", n.Key)
+				}
+				resolved := n.Resolve(locale+"-ZZ", nil)
+				if resolved.Locale != locale || resolved.Text != text || resolved.Site {
+					t.Fatalf("%s regional fallback: %+v", n.Key, resolved)
+				}
+				subject, body := n.Render(text, n.Samples())
+				if subject == "" || body == "" || strings.Contains(subject+body, "{{") {
+					t.Fatalf("%s did not render all placeholders", n.Key)
+				}
+			}
+			prefix, subject, body := testMessage(locale)
+			if prefix == "" || subject == "" || body == "" {
+				t.Fatal("incomplete transport test message")
+			}
+			if locale != "en" && (subject == englishTest.subject || body == englishTest.body) {
+				t.Fatal("untranslated transport test message")
+			}
+			if got := TransportTest(locale + "-ZZ"); got != (Text{Subject: subject, Body: body}) {
+				t.Fatalf("regional transport test: %+v", got)
+			}
+			if got := TestSubject(locale+"-ZZ", "Sample"); got != prefix+" Sample" {
+				t.Fatalf("regional test prefix: %q", got)
+			}
+		})
+	}
+}
 
 func TestBuiltInTextsKeepTheReleasedMessages(t *testing.T) {
 	reset, _ := Lookup(PasswordReset)
@@ -21,7 +82,7 @@ func TestBuiltInTextsKeepTheReleasedMessages(t *testing.T) {
 		}
 	}
 	form, _ := Lookup(FormSubmission)
-	resolved := form.Resolve("uk", nil)
+	resolved := form.Resolve("sw", nil)
 	subject, body := form.Render(resolved.Text, map[string]string{"form_title": "Seeds", "receipt_id": "r-1"})
 	if resolved.TemplateVersion != "public-form.v1" || resolved.Locale != "en" || subject != "New form submission" ||
 		body != "A new submission was received for Seeds. Receipt r-1" {
@@ -50,7 +111,8 @@ func TestResolvePrefersTheSiteTextPerCandidate(t *testing.T) {
 		{"de", "Site de", "de", "account.password_changed.site-v2"},
 		{"de-AT", "Site de", "de", "account.password_changed.site-v2"},
 		{"uk", "Пароль Pressprout змінено", "uk", "account.password_changed.v1"},
-		{"fr", "Site en", "en", "account.password_changed.site-v4"},
+		{"fr", "Votre mot de passe Pressprout a été modifié", "fr", "account.password_changed.v1"},
+		{"sw", "Site en", "en", "account.password_changed.site-v4"},
 	} {
 		got := changed.Resolve(test.locale, stored)
 		if got.Subject != test.subject || got.Locale != test.locale2 || got.TemplateVersion != test.version {
@@ -158,5 +220,13 @@ func TestEveryNotificationNamesItsAudience(t *testing.T) {
 	optional := Optional()
 	if len(optional) != 3 || optional[0].Key != NewDeviceSignIn || optional[1].Key != ReviewRequested || optional[2].Key != ContentPublished {
 		t.Fatalf("optional notifications: %+v", optional)
+	}
+}
+
+func TestHTMLDirection(t *testing.T) {
+	for _, locale := range []string{"ar", "fa-IR", "he"} {
+		if got := HTML("Message", locale); !strings.Contains(got, `<html lang="`+locale+`" dir="rtl">`) {
+			t.Errorf("%s mail lacks RTL direction: %s", locale, got)
+		}
 	}
 }

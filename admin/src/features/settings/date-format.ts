@@ -44,8 +44,8 @@ function namesFor(locale: string): Names {
       // 1 November 2026 is a Sunday.
       const days = Array.from({length: 7}, (_, index) => new Date(Date.UTC(2026, 10, 1 + index)));
       const format = (dates: Date[], options: Intl.DateTimeFormatOptions) =>
-        dates.map(date => new Intl.DateTimeFormat(locale, {timeZone: "UTC", ...options}).format(date));
-      const genitive = months.map(date => new Intl.DateTimeFormat(locale, {timeZone: "UTC", day: "numeric", month: "long"})
+        dates.map(date => new Intl.DateTimeFormat(locale, {calendar: "gregory", timeZone: "UTC", ...options}).format(date));
+      const genitive = months.map(date => new Intl.DateTimeFormat(locale, {calendar: "gregory", timeZone: "UTC", day: "numeric", month: "long"})
         .formatToParts(date).find(part => part.type === "month")?.value ?? "");
       names = {months: format(months, {month: "long"}), genitive, shortMonths: format(months, {month: "short"}),
         days: format(days, {weekday: "long"}), shortDays: format(days, {weekday: "short"})};

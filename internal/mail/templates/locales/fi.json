@@ -1,0 +1,55 @@
+{
+  "account.password_reset": {
+    "subject": "Palauta Pressprout-salasanasi",
+    "body": "Joku pyysi Pressprout-tilisi salasanan palauttamista. Avaa tämä linkki 30 minuutin kuluessa ja valitse uusi salasana.\n\n{{reset_link}}\n\nJos et pyytänyt palautusta, voit jättää tämän sähköpostin huomiotta."
+  },
+  "account.password_changed": {
+    "subject": "Pressprout-salasanasi on vaihdettu",
+    "body": "Pressprout-salasanasi on palautettu ja aiemmat istuntosi on kirjattu ulos. Jos et tehnyt tätä muutosta, ota yhteyttä sivuston ylläpitäjään."
+  },
+  "account.authenticator_reset": {
+    "subject": "Pressprout-todennussovelluksesi on poistettu käytöstä",
+    "body": "Sivuston ylläpitäjä poisti Pressprout-tilisi {{username}} todennussovelluksen käytöstä ja kirjasi kaikki sen istunnot ulos. Kirjaudu sisään salasanallasi ja määritä sitten todennussovellus uudelleen profiilissasi.\n\nJos et pyytänyt tätä, ota yhteyttä sivuston ylläpitäjään."
+  },
+  "account.recovery_email_confirm": {
+    "subject": "Vahvista Pressprout-palautusosoitteesi",
+    "body": "Joku pyysi tämän osoitteen käyttämistä Pressprout-tilin palauttamiseen. Vahvista osoite avaamalla tämä linkki {{expires_hours}} tunnin kuluessa.\n\n{{confirm_link}}\n\nJos et pyytänyt tätä, voit jättää tämän sähköpostin huomiotta. Osoitetta ei käytetä."
+  },
+  "account.recovery_email_changed": {
+    "subject": "Pressprout-palautusosoitteesi on muuttunut",
+    "body": "Tätä osoitetta ei voi enää käyttää Pressprout-tilin {{username}} palauttamiseen: tilin palautusosoite on muutettu tai poistettu. Salasanan palautuslinkkejä ei enää lähetetä tänne.\n\nJos et tehnyt tätä muutosta, ota yhteyttä sivuston ylläpitäjään."
+  },
+  "account.new_device_sign_in": {
+    "subject": "Uusi kirjautuminen Pressprout-tilillesi",
+    "body": "Pressprout-tilillesi {{username}} kirjauduttiin selaimella, jota ei ole käytetty aiemmin.\n\nAika: {{signed_in_at}}\nOsoite: {{ip_address}}\nSelain: {{browser}}\n\nJos se olit sinä, sinun ei tarvitse tehdä mitään. Muussa tapauksessa vaihda salasanasi nyt, kirjaa muut istuntosi ulos profiilissasi ja ilmoita sivuston ylläpitäjälle."
+  },
+  "review.requested": {
+    "subject": "Tarkistuspyyntö: {{title}}",
+    "body": "{{requester}} pyysi tekstin ”{{title}}” ({{locale}}) tarkistamista.\n\nAvaa luonnos toimituspaneelissa:\n{{review_link}}"
+  },
+  "content.published": {
+    "subject": "Julkaistu: {{title}}",
+    "body": "{{publisher}} julkaisi artikkelisi ”{{title}}” ({{locale}}) osoitteessa {{path}}.\n\nAvaa se toimituspaneelissa:\n{{article_link}}"
+  },
+  "site.user_created": {
+    "subject": "Uusi Pressprout-tili: {{username}}",
+    "body": "{{actor}} lisäsi tilin {{username}} roolilla {{role}}."
+  },
+  "site.role_changed": {
+    "subject": "Tilin {{username}} rooli muuttui",
+    "body": "{{actor}} muutti tilin {{username}} roolin arvosta {{previous_role}} arvoon {{role}}. Tilin istunnot kirjattiin ulos."
+  },
+  "site.authenticator_reset": {
+    "subject": "Tilin {{username}} todennussovellus poistettiin käytöstä",
+    "body": "{{actor}} poisti tilin {{username}} todennussovelluksen käytöstä ja kirjasi kaikki sen istunnot ulos."
+  },
+  "form.submit": {
+    "subject": "Uusi lomakelähetys",
+    "body": "Lomakkeelle {{form_title}} on vastaanotettu uusi lähetys. Kuitti {{receipt_id}}"
+  },
+  "mail.test": {
+    "subject": "Pressprout-testiviesti",
+    "body": "Tämä testiviesti lähetettiin toimituspaneelista sähköpostin toimituksen tarkistamiseksi. Toimia ei tarvita.",
+    "prefix": "[Testi]"
+  }
+}

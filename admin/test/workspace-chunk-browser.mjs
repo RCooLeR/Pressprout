@@ -85,6 +85,19 @@ test("the built desk defers the workspace until authentication", {timeout:30_000
     await page.goto(desk);
     await page.getByRole("button", {name:"Sign in", exact:true}).waitFor();
     await report(page, "Sign-in");
+    const localized = await browser.newPage({locale:"ja-JP"});
+    await localized.goto(desk);
+    await localized.getByRole("button", {name:"ログイン", exact:true}).waitFor();
+    const localeModules = async () => (await readModules(localized)).flatMap(({path}) => {
+      const match = /^\/admin\/chunks\/([a-z]{2})-[A-Z0-9]{8}\.js$/.exec(path);
+      return match ? [match[1]] : [];
+    });
+    assert.deepEqual(await localeModules(), ["ja"]);
+    await localized.getByRole("combobox", {name:"表示言語"}).selectOption("ar");
+    await localized.getByRole("button", {name:"تسجيل الدخول", exact:true}).waitFor();
+    assert.equal(await localized.locator("html").getAttribute("dir"), "rtl");
+    assert.deepEqual(await localeModules(), ["ar", "ja"]);
+    await localized.close();
     const reset = await browser.newPage({locale:"en-US"});
     await reset.goto(desk + "#reset-password=" + "A".repeat(43));
     await reset.getByRole("textbox", {name:"Username", exact:true}).waitFor({state:"hidden"});

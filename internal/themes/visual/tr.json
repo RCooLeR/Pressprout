@@ -1,0 +1,8 @@
+{
+  "navigation.primary": "Ana gezinme",
+  "discussion.title": "Tartışma",
+  "library.reading-time": {
+    "one": "{0} dakikalık okuma",
+    "other": "{0} dakikalık okuma"
+  }
+}

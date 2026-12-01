@@ -57,6 +57,13 @@ func renderBlocks(blocks []block) (template.HTML, error) {
 	return template.HTML(html.String()), nil
 }
 
+// ArticleTranslation is a reader's choice on an article. URL is empty when no
+// edition can be opened. TargetLocale names the edition the link will open.
+type ArticleTranslation struct {
+	Locale, Label, URL, TargetLocale, Note string
+	Current                                bool
+}
+
 // Page carries the presentation inputs for a single resolved public revision.
 type Page struct {
 	PreparedBlocks                          []article.Block
@@ -65,6 +72,8 @@ type Page struct {
 	FeaturedImageURL                        string
 	DiscussionURL                           string
 	LanguagePickerURL                       string
+	TranslationsLabel                       string
+	Translations                            []ArticleTranslation
 	ContentID                               uuid.UUID
 	LayoutKey                               string
 	Title                                   string
@@ -111,6 +120,8 @@ type content struct {
 	FeaturedImageURL                        string
 	DiscussionURL                           string
 	LanguagePickerURL                       string
+	TranslationsLabel                       string
+	Translations                            []ArticleTranslation
 	Title                                   string
 	TypeKey                                 string
 	Excerpt                                 string
@@ -200,6 +211,8 @@ func (r *Renderer) Render(w io.Writer, page Page) error {
 			FeaturedImageURL:   page.FeaturedImageURL,
 			DiscussionURL:      page.DiscussionURL,
 			LanguagePickerURL:  page.LanguagePickerURL,
+			TranslationsLabel:  page.TranslationsLabel,
+			Translations:       page.Translations,
 			FeaturedImageWidth: page.FeaturedImageWidth, FeaturedImageHeight: page.FeaturedImageHeight,
 			Title:        page.Title,
 			PublishedAt:  page.PublishedAt.UTC(),

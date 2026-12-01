@@ -1,0 +1,55 @@
+{
+  "account.password_reset": {
+    "subject": "Stel je Pressprout-wachtwoord opnieuw in",
+    "body": "Iemand heeft gevraagd het wachtwoord van je Pressprout-account opnieuw in te stellen. Open deze link binnen 30 minuten om een nieuw wachtwoord te kiezen.\n\n{{reset_link}}\n\nAls je dit niet hebt aangevraagd, kun je deze e-mail negeren."
+  },
+  "account.password_changed": {
+    "subject": "Je Pressprout-wachtwoord is gewijzigd",
+    "body": "Je Pressprout-wachtwoord is opnieuw ingesteld en je eerdere sessies zijn afgemeld. Neem contact op met je sitebeheerder als je deze wijziging niet hebt uitgevoerd."
+  },
+  "account.authenticator_reset": {
+    "subject": "Je Pressprout-authenticator is uitgeschakeld",
+    "body": "Een sitebeheerder heeft de authenticator-app voor je Pressprout-account {{username}} uitgeschakeld en alle sessies afgemeld. Meld je aan met je wachtwoord en stel daarna in je profiel opnieuw een authenticator in.\n\nNeem contact op met je sitebeheerder als je hier niet om hebt gevraagd."
+  },
+  "account.recovery_email_confirm": {
+    "subject": "Bevestig je Pressprout-hersteladres",
+    "body": "Iemand heeft gevraagd dit adres te gebruiken om een Pressprout-account te herstellen. Open deze link binnen {{expires_hours}} uur om het te bevestigen.\n\n{{confirm_link}}\n\nAls je hier niet om hebt gevraagd, kun je deze e-mail negeren. Het adres wordt niet gebruikt."
+  },
+  "account.recovery_email_changed": {
+    "subject": "Je Pressprout-hersteladres is gewijzigd",
+    "body": "Met dit adres kan het Pressprout-account {{username}} niet meer worden hersteld: het hersteladres is gewijzigd of verwijderd. Links om het wachtwoord opnieuw in te stellen worden niet meer hiernaartoe gestuurd.\n\nNeem contact op met je sitebeheerder als je deze wijziging niet hebt uitgevoerd."
+  },
+  "account.new_device_sign_in": {
+    "subject": "Nieuwe aanmelding bij je Pressprout-account",
+    "body": "Er is aangemeld bij je Pressprout-account {{username}} via een browser die nog niet eerder is gebruikt.\n\nTijd: {{signed_in_at}}\nAdres: {{ip_address}}\nBrowser: {{browser}}\n\nAls jij dit was, hoef je niets te doen. Wijzig anders nu je wachtwoord, meld de andere sessies af in je profiel en informeer je sitebeheerder."
+  },
+  "review.requested": {
+    "subject": "Beoordeling gevraagd: {{title}}",
+    "body": "{{requester}} heeft om een beoordeling van ‘{{title}}’ ({{locale}}) gevraagd.\n\nOpen het concept in het redactiepanel:\n{{review_link}}"
+  },
+  "content.published": {
+    "subject": "Gepubliceerd: {{title}}",
+    "body": "{{publisher}} heeft je artikel ‘{{title}}’ ({{locale}}) gepubliceerd op {{path}}.\n\nOpen het in het redactiepanel:\n{{article_link}}"
+  },
+  "site.user_created": {
+    "subject": "Nieuw Pressprout-account: {{username}}",
+    "body": "{{actor}} heeft het account {{username}} toegevoegd met de rol {{role}}."
+  },
+  "site.role_changed": {
+    "subject": "Rol voor {{username}} gewijzigd",
+    "body": "{{actor}} heeft de rol van {{username}} gewijzigd van {{previous_role}} naar {{role}}. De sessies van het account zijn afgemeld."
+  },
+  "site.authenticator_reset": {
+    "subject": "Authenticator voor {{username}} uitgeschakeld",
+    "body": "{{actor}} heeft de authenticator-app van {{username}} uitgeschakeld en alle sessies afgemeld."
+  },
+  "form.submit": {
+    "subject": "Nieuwe formulierinzending",
+    "body": "Er is een nieuwe inzending ontvangen voor {{form_title}}. Ontvangstbewijs {{receipt_id}}"
+  },
+  "mail.test": {
+    "subject": "Pressprout-testbericht",
+    "body": "Dit testbericht is vanuit het redactiepanel verzonden om de e-mailbezorging te controleren. Je hoeft niets te doen.",
+    "prefix": "[Test]"
+  }
+}

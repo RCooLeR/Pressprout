@@ -1,0 +1,8 @@
+{
+  "navigation.primary": "Päänavigointi",
+  "discussion.title": "Keskustelu",
+  "library.reading-time": {
+    "one": "{0} minuutin lukuaika",
+    "other": "{0} minuutin lukuaika"
+  }
+}

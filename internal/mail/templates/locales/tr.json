@@ -1,0 +1,55 @@
+{
+  "account.password_reset": {
+    "subject": "Pressprout parolanızı sıfırlayın",
+    "body": "Birisi Pressprout hesabınız için parola sıfırlama isteğinde bulundu. Yeni bir parola seçmek için bu bağlantıyı 30 dakika içinde açın.\n\n{{reset_link}}\n\nSıfırlama isteğinde bulunmadıysanız bu e-postayı yok sayabilirsiniz."
+  },
+  "account.password_changed": {
+    "subject": "Pressprout parolanız değiştirildi",
+    "body": "Pressprout parolanız sıfırlandı ve önceki oturumlarınız kapatıldı. Bu değişikliği siz yapmadıysanız site yöneticinize başvurun."
+  },
+  "account.authenticator_reset": {
+    "subject": "Pressprout kimlik doğrulayıcınız kapatıldı",
+    "body": "Bir site yöneticisi {{username}} Pressprout hesabınızın kimlik doğrulama uygulamasını kapattı ve tüm oturumlarını sonlandırdı. Parolanızla giriş yapın, ardından profilinizde yeniden bir kimlik doğrulayıcı kurun.\n\nBunu siz istemediyseniz site yöneticinize başvurun."
+  },
+  "account.recovery_email_confirm": {
+    "subject": "Pressprout kurtarma adresinizi doğrulayın",
+    "body": "Birisi bu adresi bir Pressprout hesabını kurtarmak için kullanmak istedi. Adresi doğrulamak için bu bağlantıyı {{expires_hours}} saat içinde açın.\n\n{{confirm_link}}\n\nBunu siz istemediyseniz bu e-postayı yok sayabilirsiniz. Adres kullanılmayacaktır."
+  },
+  "account.recovery_email_changed": {
+    "subject": "Pressprout kurtarma adresiniz değişti",
+    "body": "Bu adres artık {{username}} Pressprout hesabını kurtaramaz: hesabın kurtarma adresi değiştirildi veya kaldırıldı. Parola sıfırlama bağlantıları artık buraya gönderilmeyecektir.\n\nBu değişikliği siz yapmadıysanız site yöneticinize başvurun."
+  },
+  "account.new_device_sign_in": {
+    "subject": "Pressprout hesabınıza yeni giriş",
+    "body": "{{username}} Pressprout hesabınıza daha önce kullanılmamış bir tarayıcıdan giriş yapıldı.\n\nZaman: {{signed_in_at}}\nAdres: {{ip_address}}\nTarayıcı: {{browser}}\n\nBu sizseniz hiçbir şey yapmanız gerekmez. Değilseniz hemen parolanızı değiştirin, profilinizden diğer oturumlarınızı kapatın ve site yöneticinize haber verin."
+  },
+  "review.requested": {
+    "subject": "İnceleme istendi: {{title}}",
+    "body": "{{requester}}, “{{title}}” ({{locale}}) için inceleme istedi.\n\nTaslağı yayın panelinde açın:\n{{review_link}}"
+  },
+  "content.published": {
+    "subject": "Yayımlandı: {{title}}",
+    "body": "{{publisher}}, “{{title}}” ({{locale}}) başlıklı makalenizi {{path}} adresinde yayımladı.\n\nYayın panelinde açın:\n{{article_link}}"
+  },
+  "site.user_created": {
+    "subject": "Yeni Pressprout hesabı: {{username}}",
+    "body": "{{actor}}, {{username}} hesabını {{role}} rolüyle ekledi."
+  },
+  "site.role_changed": {
+    "subject": "{{username}} için rol değiştirildi",
+    "body": "{{actor}}, {{username}} hesabının rolünü {{previous_role}} yerine {{role}} olarak değiştirdi. Hesabın oturumları kapatıldı."
+  },
+  "site.authenticator_reset": {
+    "subject": "{{username}} için kimlik doğrulayıcı kapatıldı",
+    "body": "{{actor}}, {{username}} hesabının kimlik doğrulama uygulamasını kapattı ve tüm oturumlarını sonlandırdı."
+  },
+  "form.submit": {
+    "subject": "Yeni form gönderimi",
+    "body": "{{form_title}} için yeni bir gönderim alındı. Alındı numarası: {{receipt_id}}"
+  },
+  "mail.test": {
+    "subject": "Pressprout test iletisi",
+    "body": "Bu test iletisi, e-posta teslimini kontrol etmek için yayın panelinden gönderildi. İşlem yapmanız gerekmez.",
+    "prefix": "[Test]"
+  }
+}

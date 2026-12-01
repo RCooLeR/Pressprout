@@ -1,0 +1,32 @@
+{
+  "navigation.primary": "پیمایش اصلی",
+  "navigation.breadcrumbs": "مسیر راهنما",
+  "article.languages": "انتخاب زبان",
+  "discussion.title": "گفت‌وگو",
+  "discussion.back": "بازگشت به مقاله",
+  "discussion.empty": "هنوز دیدگاهی منتشر نشده است.",
+  "discussion.feed": "خوراک RSS گفت‌وگو",
+  "discussion.permalink": "پیوند پایدار دیدگاه",
+  "discussion.thread": "همهٔ دیدگاه‌ها",
+  "discussion.closed": "گفت‌وگو بسته شده است.",
+  "discussion.more": "دیدگاه‌های قدیمی‌تر",
+  "discussion.reply": "پاسخ به {0}",
+  "discussion.author": "نویسندهٔ ناشناس",
+  "discussion.pingback": "بازتاب",
+  "discussion.trackback": "بازتاب پیوند",
+  "discussion.leave-comment": "نوشتن دیدگاه",
+  "discussion.respond": "پاسخ به {0}",
+  "discussion.display-name": "نام نمایشی",
+  "discussion.comment": "دیدگاه",
+  "discussion.submit": "ارسال برای بررسی",
+  "discussion.pending": "سپاسگزاریم. دیدگاه شما در انتظار بررسی است.",
+  "discussion.restart": "بازگشت به گفت‌وگو",
+  "discussion.conflict": "این ارسال با ارسال قبلی تداخل دارد. برای شروع دوباره به گفت‌وگو برگردید.",
+  "discussion.invalid": "نام نمایشی و دیدگاه خود را بررسی کنید یا برای انتخاب دیدگاهی که امکان پاسخ دارد به گفت‌وگو برگردید.",
+  "discussion.rate-limit": "دیدگاه‌های زیادی ارسال شده است. بعداً دوباره تلاش کنید.",
+  "discussion.retry": "گفت‌وگو موقتاً در دسترس نیست. دوباره ارسال کنید.",
+  "library.reading-time": {
+    "one": "{0} دقیقه برای مطالعه",
+    "other": "{0} دقیقه برای مطالعه"
+  }
+}

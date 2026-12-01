@@ -1,5 +1,43 @@
 import {useEffect, useRef, useState} from "react";
 import {api, APIError, errorText} from "./api";
+import {useDeskLanguage, useMessages} from "./desk-language";
+import {defineMessages} from "./desk-language-packs";
+
+const screenMessages = defineMessages("publication-events#screen", [
+  "Publication event not found.",
+  "Publication events",
+  "Publication event ID",
+  "Look up event",
+  "Loading publication event…",
+  "Event ID",
+  "Event",
+  "Article ID",
+  "Revision",
+  "Publication generation",
+  "Occurred at",
+  "Refresh event",
+  "Permalink",
+  "No worker deliveries recorded.",
+  "Worker deliveries",
+  "Consumer",
+  "State",
+  "Attempts",
+  "Delivery time",
+  "Failure reason",
+  "Recorded time",
+  "Load more deliveries",
+  "View publication event",
+  "Enter a publication event UUID.",
+  "Next eligible attempt",
+  "Lease expires",
+  "Completion recorded",
+  "Failure recorded",
+  "Ready",
+  "Leased",
+  "Completed",
+  "Failed",
+]);
+
 
 interface Delivery {
   consumer: string;
@@ -24,8 +62,9 @@ function eventURL(id: string) {
   return `/admin/tools/diagnostics?publication_event=${encodeURIComponent(id)}`;
 }
 
-export function PublicationEventLink({id, label = "View publication event"}: {id: string; label?: string}) {
-  return <a href={eventURL(id)}>{label}</a>;
+export function PublicationEventLink({id, label}: {id: string; label?: string}) {
+  const t = useMessages(screenMessages);
+  return <a href={eventURL(id)}>{label ?? t("View publication event")}</a>;
 }
 
 export function publicationEventFromURL() {
@@ -45,17 +84,20 @@ export function replacePublicationEventInURL(id?: string) {
 }
 
 function Timestamp({value}: {value: string}) {
-  return <time dateTime={value}>{new Date(value).toLocaleString()}</time>;
+  const {locale} = useDeskLanguage();
+  return <time dateTime={value}>{new Date(value).toLocaleString(locale)}</time>;
 }
 
-const deliveryTimestampLabels: Record<string, string> = {
+const deliveryTimestampLabels = {
   ready: "Next eligible attempt",
   leased: "Lease expires",
   completed: "Completion recorded",
   failed: "Failure recorded",
-};
+} as const;
+const deliveryStateLabels = {ready: "Ready", leased: "Leased", completed: "Completed", failed: "Failed"} as const;
 
 export function PublicationEvents() {
+  const t = useMessages(screenMessages);
   const [initialID] = useState(publicationEventFromURL);
   const [input, setInput] = useState(initialID);
   const [event, setEvent] = useState<PublicationEvent>();
@@ -69,7 +111,7 @@ export function PublicationEvents() {
       pending.current = null;
       setEvent(undefined);
       setBusy(false);
-      setProblem("Enter a publication event UUID.");
+      setProblem(t("Enter a publication event UUID."));
       return;
     }
     const request = new AbortController();
@@ -89,7 +131,7 @@ export function PublicationEvents() {
     } catch (error) {
       if (request.signal.aborted) return;
       if (error instanceof APIError && [401, 403, 404].includes(error.status)) setEvent(undefined);
-      setProblem(error instanceof APIError && error.status === 404 ? "Publication event not found." : errorText(error));
+      setProblem(error instanceof APIError && error.status === 404 ? t("Publication event not found.") : errorText(error));
     } finally {
       if (!request.signal.aborted) {
         pending.current = null;
@@ -104,38 +146,40 @@ export function PublicationEvents() {
   }, [initialID]);
 
   return <section className="ps-panel ps-publication-events" aria-labelledby="publication-events">
-    <h2 id="publication-events">Publication events</h2>
+    <h2 id="publication-events">{t("Publication events")}</h2>
     <form className="ps-lookup-form" onSubmit={submission => { submission.preventDefault(); void load(input.trim()); }}>
-      <label>Publication event ID<input type="text" required value={input}
+      <label>{t("Publication event ID")}<input type="text" required value={input}
         autoCapitalize="none" spellCheck={false} onChange={change => setInput(change.target.value)}/></label>
-      <button type="submit">Look up event</button>
+      <button type="submit">{t("Look up event")}</button>
     </form>
-    {busy && <p role="status">Loading publication event…</p>}
+    {busy && <p role="status">{t("Loading publication event…")}</p>}
     {problem && <p role="alert" className="ps-notice">{problem}</p>}
     {event && <>
       <dl>
-        <div><dt>Event ID</dt><dd><code>{event.event_id}</code></dd></div>
-        <div><dt>Event</dt><dd><code>{event.event_name}</code></dd></div>
-        <div><dt>Article ID</dt><dd><code>{event.content_id}</code></dd></div>
-        <div><dt>Revision</dt><dd>{String(event.revision)}</dd></div>
-        <div><dt>Publication generation</dt><dd>{String(event.publication_generation)}</dd></div>
-        <div><dt>Occurred at</dt><dd><Timestamp value={event.occurred_at}/></dd></div>
+        <div><dt>{t("Event ID")}</dt><dd><code>{event.event_id}</code></dd></div>
+        <div><dt>{t("Event")}</dt><dd><code>{event.event_name}</code></dd></div>
+        <div><dt>{t("Article ID")}</dt><dd><code>{event.content_id}</code></dd></div>
+        <div><dt>{t("Revision")}</dt><dd>{String(event.revision)}</dd></div>
+        <div><dt>{t("Publication generation")}</dt><dd>{String(event.publication_generation)}</dd></div>
+        <div><dt>{t("Occurred at")}</dt><dd><Timestamp value={event.occurred_at}/></dd></div>
       </dl>
       <div className="ps-actions">
-        <button type="button" disabled={busy} onClick={() => void load(event.event_id, undefined, true)}>Refresh event</button>
-        <a href={eventURL(event.event_id)}>Permalink</a>
+        <button type="button" disabled={busy} onClick={() => void load(event.event_id, undefined, true)}>{t("Refresh event")}</button>
+        <a href={eventURL(event.event_id)}>{t("Permalink")}</a>
       </div>
-      {event.deliveries.length === 0 ? <p>No worker deliveries recorded.</p> :
-        <div className="ps-publication-deliveries" role="region" aria-label="Worker deliveries" tabIndex={0}><table><caption>Worker deliveries</caption>
-          <thead><tr><th>Consumer</th><th>State</th><th>Attempts</th><th>Delivery time</th><th>Failure reason</th></tr></thead>
+      {event.deliveries.length === 0 ? <p>{t("No worker deliveries recorded.")}</p> :
+        <div className="ps-publication-deliveries" role="region" aria-label={t("Worker deliveries")} tabIndex={0}><table><caption>{t("Worker deliveries")}</caption>
+          <thead><tr><th>{t("Consumer")}</th><th>{t("State")}</th><th>{t("Attempts")}</th><th>{t("Delivery time")}</th><th>{t("Failure reason")}</th></tr></thead>
           <tbody>{event.deliveries.map(delivery => <tr key={delivery.consumer}>
-            <td><code>{delivery.consumer}</code></td><td>{delivery.state}</td><td>{delivery.attempts}</td>
-            <td>{deliveryTimestampLabels[delivery.state] ?? "Recorded time"} <Timestamp value={delivery.available_at}/></td>
-            <td>{delivery.failure_reason || "—"}</td>
+            <td><code>{delivery.consumer}</code></td><td>{Object.hasOwn(deliveryStateLabels, delivery.state)
+              ? t(deliveryStateLabels[delivery.state as keyof typeof deliveryStateLabels]) : <code>{delivery.state}</code>}</td><td>{delivery.attempts}</td>
+            <td>{Object.hasOwn(deliveryTimestampLabels, delivery.state)
+              ? t(deliveryTimestampLabels[delivery.state as keyof typeof deliveryTimestampLabels]) : t("Recorded time")} <Timestamp value={delivery.available_at}/></td>
+            <td>{delivery.failure_reason ? <code>{delivery.failure_reason}</code> : "—"}</td>
           </tr>)}</tbody>
         </table></div>}
       {event.next_after && <button type="button" disabled={busy}
-        onClick={() => void load(event.event_id, event.next_after)}>Load more deliveries</button>}
+        onClick={() => void load(event.event_id, event.next_after)}>{t("Load more deliveries")}</button>}
     </>}
   </section>;
 }

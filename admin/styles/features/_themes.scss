@@ -195,7 +195,7 @@ $themes-phone: 760px;
   .ps-theme-tag {
     position: absolute;
     top: .6rem;
-    left: .6rem;
+    inset-inline-start: .6rem;
     max-width: calc(100% - 1.2rem);
     overflow: hidden;
     padding: .1rem .55rem;

@@ -212,7 +212,7 @@ func validArticleReaderCookie(gate storage.ArticlePasswordGate, value string, no
 		hmac.Equal(raw[24:], articleReaderMAC(gate, raw[:24]))
 }
 
-var passwordForm = template.Must(template.New("article-password").Parse(`<!doctype html><html lang="{{.Lang}}"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{.Title}}</title><main><h1>{{.Title}}</h1>{{if .Wrong}}<p role="alert">{{.Incorrect}}</p>{{end}}<form method="post" action="{{.Action}}"><label for="article-password">{{.Label}}</label> <input type="password" name="password" id="article-password" autocomplete="current-password" required> <button type="submit">{{.Submit}}</button></form></main></html>`))
+var passwordForm = template.Must(template.New("article-password").Funcs(template.FuncMap{"rtl": i18n.RTL}).Parse(`<!doctype html><html lang="{{.Lang}}"{{if rtl .Lang}} dir="rtl"{{end}}><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{.Title}}</title><main><h1>{{.Title}}</h1>{{if .Wrong}}<p role="alert">{{.Incorrect}}</p>{{end}}<form method="post" action="{{.Action}}"><label for="article-password">{{.Label}}</label> <input type="password" name="password" id="article-password" autocomplete="current-password" required> <button type="submit">{{.Submit}}</button></form></main></html>`))
 
 func writePasswordForm(w http.ResponseWriter, r *http.Request, locale, action string, wrong bool) {
 	// The unlock endpoint checks the browser's Origin header. A no-referrer

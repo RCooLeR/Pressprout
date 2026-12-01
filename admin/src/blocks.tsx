@@ -618,7 +618,7 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
     switch (kind) {
       case "heading":
         content = <div className={`ps-heading-canvas ps-heading-level-${level}`}>
-          {plainHeading && <textarea lang={locale || undefined} aria-label={t("Heading text")} value={str(attrs?.text)} rows={1} disabled={disabled}
+          {plainHeading && <textarea lang={locale || undefined} dir="auto" aria-label={t("Heading text")} value={str(attrs?.text)} rows={1} disabled={disabled}
             onChange={event => replace({...attrs, text:event.target.value})}/>}
           {richHeading && <RichTextEditor locale={locale} label="Heading text" mode="heading" value={attrs} readOnly={disabled}
             onChange={document => replace({...attrs, document})} />}
@@ -639,7 +639,7 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
         content = visualParagraph
           ? <NativeTextBlock block={block} paragraph locale={locale} disabled={disabled} defer={blocks.length > 24}
             change={next => update(blocks.map((entry, offset) => index === offset ? next : entry))}/>
-          : <textarea lang={locale || undefined} aria-label={t("Paragraph text")} value={str(attrs?.text)} rows={3} disabled={disabled} onChange={event => replace({...attrs, text:event.target.value})}/>;
+          : <textarea lang={locale || undefined} dir="auto" aria-label={t("Paragraph text")} value={str(attrs?.text)} rows={3} disabled={disabled} onChange={event => replace({...attrs, text:event.target.value})}/>;
         break;
       case "rich-text":
       case "quote":
@@ -658,13 +658,13 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
       case "image": {
         const imageVersion = str(attrs?.version_id), imageID = referenceID(imageVersion), summary = images.lookup(imageID);
         const media = typeof summary === "object" ? summary.media : undefined;
-        const fallback = <div lang="en" style={{display:"contents"}}><ReferencePicker key={referenceScope} kind="image" label="Inline image" value={imageVersion}
+        const fallback = <ReferencePicker key={referenceScope} kind="image" label={t("Inline image")} value={imageVersion}
           summary={typeof summary === "object" ? summary : undefined} disabled={disabled} required
           autoOpen={!!blockID && newImage === blockID} loading={!!imageID && summary === undefined} loadFailed={summary === "failed"}
           onChange={version => {
             setNewImage("");
             replace({...attrs, version_id: version, alt: str(attrs?.alt), caption: str(attrs?.caption)});
-          }} /></div>;
+          }} />;
         content = <figure className="ps-image-canvas">
           {!session ? fallback : imageID ? <>
             <button type="button" className="ps-image-preview" disabled={disabled} aria-label={b("Replace image: {name}", {name: media?.name ?? imageVersion})}
@@ -677,7 +677,7 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
             <span>{b("Choose an image from the media library.")}</span>
             <button type="button" className="btn btn-sm" disabled={disabled} onClick={() => setPicking({kind: "replace", id: blockID})}>{b("Choose image")}</button>
           </div>}
-          {str(attrs?.caption) && <figcaption lang={locale || undefined}>{str(attrs?.caption)}</figcaption>}
+          {str(attrs?.caption) && <figcaption lang={locale || undefined} dir="auto">{str(attrs?.caption)}</figcaption>}
           {typeof summary === "object" && summary.inlinePrepared === false &&
             <p className="ps-muted">{t("An administrator can prepare this version in Media to show it in previews and published articles.")}</p>}
         </figure>;
@@ -685,25 +685,25 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
           <BlockIcon name="replace"/><span>{b(imageID ? "Replace" : "Choose image")}</span></button>;
         settings = <div role="group" aria-label={b("Image settings")} className="ps-image-settings">
           {session && <button type="button" className="btn btn-sm" disabled={disabled} onClick={() => setPicking({kind: "replace", id: blockID})}>{b(imageID ? "Replace image" : "Choose image")}</button>}
-          <label>{t("Alt text")}<input value={str(attrs?.alt)} lang={locale || undefined} disabled={disabled || attrs?.decorative === true}
+          <label>{t("Alt text")}<input value={str(attrs?.alt)} lang={locale || undefined} dir="auto" disabled={disabled || attrs?.decorative === true}
             onChange={event => replace({...attrs, alt: event.target.value})} /></label>
           <label className="ps-checkbox"><input type="checkbox" checked={attrs?.decorative === true} disabled={disabled || !!str(attrs?.alt)}
             onChange={event => replace({...attrs, decorative: event.target.checked})} /> {t("Decorative image")}</label>
-          <label>{t("Caption")}<textarea rows={2} value={str(attrs?.caption)} lang={locale || undefined} disabled={disabled}
+          <label>{t("Caption")}<textarea rows={2} value={str(attrs?.caption)} lang={locale || undefined} dir="auto" disabled={disabled}
             onChange={event => replace({...attrs, caption: event.target.value})} /></label>
         </div>;
         break;
       }
       case "resource": {
         const resource = str(attrs?.content_id), resourceID = referenceID(resource), resourceDetails = resources.lookup(resourceID);
-        content = <div lang="en" style={{display:"contents"}}><ReferencePicker key={JSON.stringify([referenceScope, locale])} kind="article" label="Resource" value={resource}
+        content = <ReferencePicker key={JSON.stringify([referenceScope, locale])} kind="article" label={t("Resource")} value={resource}
           articleFilter={{typeKey:"resource", locale}}
           summary={typeof resourceDetails === "object" ? resourceDetails : undefined} disabled={disabled || !locale.trim()} required
           autoOpen={false} loading={!!resourceID && resourceDetails === undefined} loadFailed={resourceDetails === "failed"}
           chooseLabel="Replace resource" missingMessage="Choose a resource or remove this summary block."
-          onChange={content_id => replace({...attrs, content_id})} /></div>;
+          onChange={content_id => replace({...attrs, content_id})} />;
         settings = <>
-          <label>{t("Custom link text (optional)")}<input value={str(attrs?.label)} lang={locale || undefined} disabled={disabled}
+          <label>{t("Custom link text (optional)")}<input value={str(attrs?.label)} lang={locale || undefined} dir="auto" disabled={disabled}
             onChange={event => {
               const next = {...attrs};
               if (event.target.value) next.label = event.target.value;
@@ -715,7 +715,7 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
         break;
       }
       case "section":
-        content = <div lang="en" style={{display:"contents"}}><SectionControl key={locale} locale={locale} pinned={readSectionPin(attrs)} disabled={disabled}
+        content = <SectionControl key={locale} locale={locale} pinned={readSectionPin(attrs)} disabled={disabled}
           link={pin => replace({...pin})} copy={copied => {
             const current = latestDocument.current;
             const currentBlocks = bodyBlocks(current);
@@ -728,7 +728,7 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
             next.splice(position, 1, ...copied.blocks);
             const listIDs = [...registeredLists(current), ...(copied.list_blocks ?? [])];
             change(writeJSON({...current, blocks:next, list_blocks:listIDs.length ? listIDs : undefined}, true));
-          }}/></div>;
+          }}/>;
         break;
       case "field-row": {
         const referencedRow = rowChoices.get(readFieldRow(attrs));
@@ -838,7 +838,7 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
     </div>
     {(!blocks || showJSON) ? <>
       {!blocks && !problem && <p className="ps-muted">{t("This document format is not supported by the visual editor. You can edit its JSON.")}</p>}
-      <textarea lang={locale || undefined} aria-label={t("Article body JSON")} className="ps-code" value={value} disabled={disabled} onChange={event => change(event.target.value)} />
+      <textarea lang={locale || undefined} dir="ltr" aria-label={t("Article body JSON")} className="ps-code" value={value} disabled={disabled} onChange={event => change(event.target.value)} />
       {problem && <p className="ps-muted">{t("Fix the JSON to return to the visual editor.")}</p>}
     </> : <>
       {classicMode && canvasModel ? <>
@@ -928,7 +928,7 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
       {!sectionOnly && <details className="ps-body-excerpt" open={excerptOpen} onToggle={event=>setExcerptOpen(event.currentTarget.open)} onInvalid={event=>{event.currentTarget.open=true;setExcerptOpen(true);}}>
         <summary>{t("Excerpt (optional)")}</summary>
         <label className="visually-hidden" htmlFor={excerptID}>{t("Excerpt (optional)")}</label>
-        <textarea id={excerptID} lang={locale || undefined} rows={3} value={str(doc?.excerpt)} disabled={disabled}
+        <textarea id={excerptID} lang={locale || undefined} dir="auto" rows={3} value={str(doc?.excerpt)} disabled={disabled}
           aria-describedby={`${excerptID}-help`} ref={field => {
             if (!field) return;
             const value = field.value;

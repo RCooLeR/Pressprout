@@ -1,0 +1,31 @@
+{
+  "navigation.primary": "Điều hướng chính",
+  "navigation.breadcrumbs": "Đường dẫn điều hướng",
+  "article.languages": "Chọn ngôn ngữ",
+  "discussion.title": "Thảo luận",
+  "discussion.back": "Quay lại bài viết",
+  "discussion.empty": "Chưa có bình luận nào được đăng.",
+  "discussion.feed": "Nguồn RSS thảo luận",
+  "discussion.permalink": "Liên kết cố định của bình luận",
+  "discussion.thread": "Tất cả bình luận",
+  "discussion.closed": "Thảo luận đã đóng.",
+  "discussion.more": "Bình luận cũ hơn",
+  "discussion.reply": "Trả lời {0}",
+  "discussion.author": "Tác giả không rõ",
+  "discussion.pingback": "Pingback",
+  "discussion.trackback": "Trackback",
+  "discussion.leave-comment": "Để lại bình luận",
+  "discussion.respond": "Trả lời {0}",
+  "discussion.display-name": "Tên hiển thị",
+  "discussion.comment": "Bình luận",
+  "discussion.submit": "Gửi để kiểm duyệt",
+  "discussion.pending": "Cảm ơn bạn. Bình luận của bạn đang chờ kiểm duyệt.",
+  "discussion.restart": "Quay lại thảo luận",
+  "discussion.conflict": "Lần gửi này xung đột với lần gửi trước. Hãy quay lại thảo luận để bắt đầu lại.",
+  "discussion.invalid": "Kiểm tra tên hiển thị và bình luận, hoặc quay lại thảo luận để chọn bình luận có thể trả lời.",
+  "discussion.rate-limit": "Đã gửi quá nhiều bình luận. Vui lòng thử lại sau.",
+  "discussion.retry": "Thảo luận tạm thời không khả dụng. Vui lòng gửi lại.",
+  "library.reading-time": {
+    "other": "Đọc trong {0} phút"
+  }
+}

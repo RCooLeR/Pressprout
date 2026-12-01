@@ -1,5 +1,17 @@
 import {useEffect, useState} from "react";
 import {api} from "./api";
+import {useMessages} from "./desk-language";
+import {defineMessages} from "./desk-language-packs";
+
+const screenMessages = defineMessages("module-overrides#screen", [
+  "Loading module fields…",
+  "Could not load module fields.",
+  "Retry module fields",
+  "Calculated fields",
+  "Leave a field blank to use the automatically calculated value.",
+  "Automatic",
+]);
+
 
 interface ModuleField {
   id: string;
@@ -33,18 +45,19 @@ export function ModuleOverrides({catalog, saved, edits, disabled, change}: {
   catalog: ReturnType<typeof useModuleFields>; saved?: Record<string, number>; edits: Record<string, string>;
   disabled: boolean; change: (id: string, value: string) => void;
 }) {
-  if (catalog.items === undefined) return <p className="ps-muted" role="status">Loading module fields…</p>;
+  const t = useMessages(screenMessages);
+  if (catalog.items === undefined) return <p className="ps-muted" role="status">{t("Loading module fields…")}</p>;
   if (catalog.items === null) return <div className="ps-actions">
-    <p className="ps-muted" role="status">Could not load module fields.</p>
-    <button type="button" onClick={catalog.retry} disabled={disabled}>Retry module fields</button>
+    <p className="ps-muted" role="status">{t("Could not load module fields.")}</p>
+    <button type="button" onClick={catalog.retry} disabled={disabled}>{t("Retry module fields")}</button>
   </div>;
   if (!catalog.items.length) return null;
   return <section className="ps-metabox ps-calculated-fields" aria-labelledby="article-module-overrides">
-    <h2 id="article-module-overrides">Calculated fields</h2>
-    <p id="article-module-automatic" className="ps-muted">Leave a field blank to use the automatically calculated value.</p>
-    {catalog.items.map(({id, label}) => <label key={id}>{label}
+    <h2 id="article-module-overrides">{t("Calculated fields")}</h2>
+    <p id="article-module-automatic" className="ps-muted">{t("Leave a field blank to use the automatically calculated value.")}</p>
+    {catalog.items.map(({id, label}) => <label key={id}><span dir="auto">{label}</span>
       <input type="number" min={1} max={1000000} step={1} aria-describedby="article-module-automatic"
-        placeholder="Automatic" disabled={disabled} value={edits[id] ?? saved?.[id] ?? ""}
+        placeholder={t("Automatic")} disabled={disabled} value={edits[id] ?? saved?.[id] ?? ""}
         onChange={event => change(id, event.target.value)} />
     </label>)}
   </section>;

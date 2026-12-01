@@ -1,0 +1,9 @@
+{
+  "navigation.primary": "ניווט ראשי",
+  "discussion.title": "דיון",
+  "library.reading-time": {
+    "one": "זמן קריאה: {0} דקה",
+    "two": "זמן קריאה: {0} דקות",
+    "other": "זמן קריאה: {0} דקות"
+  }
+}

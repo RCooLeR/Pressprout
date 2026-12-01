@@ -1,0 +1,55 @@
+{
+  "account.password_reset": {
+    "subject": "إعادة تعيين كلمة مرور Pressprout",
+    "body": "طلب شخص ما إعادة تعيين كلمة المرور لحسابك في Pressprout. افتح هذا الرابط خلال 30 دقيقة لاختيار كلمة مرور جديدة.\n\n{{reset_link}}\n\nإذا لم تطلب إعادة التعيين، فيمكنك تجاهل هذا البريد الإلكتروني."
+  },
+  "account.password_changed": {
+    "subject": "تم تغيير كلمة مرور Pressprout",
+    "body": "تمت إعادة تعيين كلمة مرور حسابك في Pressprout وتسجيل الخروج من جلساتك السابقة. إذا لم تُجرِ هذا التغيير، فتواصل مع مسؤول الموقع."
+  },
+  "account.authenticator_reset": {
+    "subject": "تم إيقاف تطبيق المصادقة في Pressprout",
+    "body": "أوقف أحد مسؤولي الموقع تطبيق المصادقة لحسابك {{username}} في Pressprout وسجّل الخروج من جميع جلساته. سجّل الدخول بكلمة المرور، ثم أعِد إعداد تطبيق المصادقة في ملفك الشخصي.\n\nإذا لم تطلب ذلك، فتواصل مع مسؤول الموقع."
+  },
+  "account.recovery_email_confirm": {
+    "subject": "تأكيد عنوان استرداد حساب Pressprout",
+    "body": "طلب شخص ما استخدام هذا العنوان لاسترداد حساب في Pressprout. افتح هذا الرابط خلال {{expires_hours}} ساعة لتأكيده.\n\n{{confirm_link}}\n\nإذا لم تطلب ذلك، فيمكنك تجاهل هذا البريد الإلكتروني. لن يُستخدم العنوان."
+  },
+  "account.recovery_email_changed": {
+    "subject": "تم تغيير عنوان استرداد حساب Pressprout",
+    "body": "لم يعد هذا العنوان يُستخدم لاسترداد حساب Pressprout ‏{{username}}: فقد تم تغيير عنوان الاسترداد أو إزالته. لن تُرسل روابط إعادة تعيين كلمة المرور إلى هنا بعد الآن.\n\nإذا لم تُجرِ هذا التغيير، فتواصل مع مسؤول الموقع."
+  },
+  "account.new_device_sign_in": {
+    "subject": "تسجيل دخول جديد إلى حسابك في Pressprout",
+    "body": "تم تسجيل الدخول إلى حسابك {{username}} في Pressprout من متصفح لم يُستخدم من قبل.\n\nالوقت: {{signed_in_at}}\nالعنوان: {{ip_address}}\nالمتصفح: {{browser}}\n\nإذا كنت أنت من سجّل الدخول، فلا يلزمك فعل شيء. وإلا، فغيّر كلمة مرورك الآن وسجّل الخروج من جلساتك الأخرى في ملفك الشخصي وأبلغ مسؤول الموقع."
+  },
+  "review.requested": {
+    "subject": "طلب مراجعة: {{title}}",
+    "body": "طلب {{requester}} مراجعة «{{title}}» ({{locale}}).\n\nافتح المسودة في لوحة التحرير:\n{{review_link}}"
+  },
+  "content.published": {
+    "subject": "تم النشر: {{title}}",
+    "body": "نشر {{publisher}} مقالك «{{title}}» ({{locale}}) في {{path}}.\n\nافتحه في لوحة التحرير:\n{{article_link}}"
+  },
+  "site.user_created": {
+    "subject": "حساب Pressprout جديد: {{username}}",
+    "body": "أضاف {{actor}} الحساب {{username}} بالدور {{role}}."
+  },
+  "site.role_changed": {
+    "subject": "تم تغيير دور {{username}}",
+    "body": "غيّر {{actor}} دور {{username}} من {{previous_role}} إلى {{role}}. تم تسجيل الخروج من جلسات الحساب."
+  },
+  "site.authenticator_reset": {
+    "subject": "تم إيقاف تطبيق المصادقة لحساب {{username}}",
+    "body": "أوقف {{actor}} تطبيق المصادقة لحساب {{username}} وسجّل الخروج من جميع جلساته."
+  },
+  "form.submit": {
+    "subject": "إرسال نموذج جديد",
+    "body": "تم استلام إرسال جديد للنموذج {{form_title}}. الإيصال {{receipt_id}}"
+  },
+  "mail.test": {
+    "subject": "رسالة اختبار من Pressprout",
+    "body": "أُرسلت رسالة الاختبار هذه من لوحة التحرير للتحقق من تسليم البريد الإلكتروني. لا يلزم اتخاذ أي إجراء.",
+    "prefix": "[اختبار]"
+  }
+}

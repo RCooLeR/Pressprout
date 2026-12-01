@@ -1,9 +1,64 @@
 import {useEffect, useRef, useState} from "react";
 import {ScreenHeader} from "@rcooler/react-admin";
 import {api, APIError, errorText} from "./api";
-import {useMessages} from "./desk-language";
+import {useDeskLanguage, useMessages} from "./desk-language";
 import {PublicationEventLink, PublicationEvents} from "./publication-events";
 import {defineMessages} from "./desk-language-packs";
+
+const screenMessages = defineMessages("diagnostics#screen", [
+  "Module block render calls: {count}.",
+  "Calls outside the group limit: {count}.",
+  "Module block renders",
+  "Module",
+  "Block",
+  "Version",
+  "Calls",
+  "Failures",
+  "Total time",
+  "Longest call",
+  "Instrumented SQL calls: {count}.",
+  "Timeline shows {length} of {sqlCalls} calls.",
+  "Repeated SQL shapes",
+  "Operation",
+  "Fingerprint",
+  "Storage operations",
+  "Duration",
+  "Route fingerprint",
+  "Outcome",
+  "Template",
+  "Template candidates in lookup order",
+  "Theme inheritance, child first",
+  "Shared templates referenced by this entry",
+  "Page locale",
+  "Message catalog fallback order",
+  "Template execution",
+  "This request reused rendered HTML.",
+  "Revision",
+  "Module blocks omitted",
+  "Publication generation",
+  "Publication event",
+  "Module projection generation",
+  "Theme generation",
+  "Navigation menu",
+  "Navigation generation",
+  "Render time",
+  "Open trace JSON",
+  "Trace live page",
+  "Tracing live page…",
+  "Live page trace captured.",
+  "Live page trace · {cache} · {duration}",
+  "Loading trace…",
+  "This trace is no longer available on this instance. Refresh to see current samples.",
+  "Retry trace",
+  "Loading request traces…",
+  "Sampling is disabled. Set {variable} when starting the server.",
+  "No sampled requests on this instance yet.",
+  "Request diagnostics",
+  "Publication events from the site's database, and request traces sampled by this server instance.",
+  "Request traces",
+  "Refresh",
+]);
+
 
 interface BlockRender {
   module: string; block: string; version: number; calls: number; failures: number;
@@ -140,6 +195,7 @@ function useAssistantTraceLabel(trace: TraceSummary) {
 }
 
 function BlockRenderDetails({trace}: {trace: Trace}) {
+  const t = useMessages(screenMessages);
   const calls = trace.block_render_calls ?? 0;
   if (calls === 0) return null;
 
@@ -147,77 +203,79 @@ function BlockRenderDetails({trace}: {trace: Trace}) {
   const renders = [...(trace.block_renders ?? [])].sort((a, b) => b.max_duration_us - a.max_duration_us);
   const ungroupedCalls = trace.ungrouped_block_render_calls ?? 0;
   return <>
-    <p>{calls} module block render {calls === 1 ? "call" : "calls"}.
-      {ungroupedCalls > 0 && <> {ungroupedCalls} {ungroupedCalls === 1 ? "call" : "calls"} fell outside the group limit.</>}
+    <p>{t("Module block render calls: {count}.", {count: calls})}
+      {ungroupedCalls > 0 && <> {t("Calls outside the group limit: {count}.", {count: ungroupedCalls})}</>}
     </p>
-    {renders.length > 0 && <table><caption>Module block renders</caption>
-      <thead><tr><th>Module</th><th>Block</th><th>Version</th><th>Calls</th><th>Failures</th><th>Total time</th>
-        <th aria-sort="descending">Longest call</th></tr></thead><tbody>
+    {renders.length > 0 && <table><caption>{t("Module block renders")}</caption>
+      <thead><tr><th>{t("Module")}</th><th>{t("Block")}</th><th>{t("Version")}</th><th>{t("Calls")}</th><th>{t("Failures")}</th><th>{t("Total time")}</th>
+        <th aria-sort="descending">{t("Longest call")}</th></tr></thead><tbody>
         {renders.map(render => <tr key={`${render.module}:${render.block}:${render.version}`}>
           <td><code>{render.module}</code></td><td><code>{render.block}</code></td><td>{render.version}</td>
           <td>{render.calls}</td><td>{render.failures}</td>
-          <td>{render.duration_us} µs</td><td>{render.max_duration_us} µs</td>
+          <td>{duration(render.duration_us)}</td><td>{duration(render.max_duration_us)}</td>
         </tr>)}
       </tbody></table>}
   </>;
 }
 
 function SQLDetails({trace}: {trace: Trace}) {
+  const t = useMessages(screenMessages);
   const operations = trace.operations ?? [];
   const sqlCalls = trace.sql_calls ?? operations.length;
   const omittedCalls = sqlCalls - operations.length;
   const ungroupedCalls = trace.ungrouped_sql_calls ?? 0;
   return <>
-    {sqlCalls > 0 && <p>{sqlCalls} instrumented SQL {sqlCalls === 1 ? "call" : "calls"}.
-      {omittedCalls > 0 && <> Timeline shows {operations.length} of {sqlCalls} calls.</>}
-      {ungroupedCalls > 0 && <> {ungroupedCalls} {ungroupedCalls === 1 ? "call" : "calls"} fell outside the group limit.</>}
+    {sqlCalls > 0 && <p>{t("Instrumented SQL calls: {count}.", {count: sqlCalls})}
+      {omittedCalls > 0 && <> {t("Timeline shows {length} of {sqlCalls} calls.", {length: operations.length, sqlCalls})}</>}
+      {ungroupedCalls > 0 && <> {t("Calls outside the group limit: {count}.", {count: ungroupedCalls})}</>}
     </p>}
-    {!!trace.repeated_sql?.length && <table><caption>Repeated SQL shapes</caption>
-      <thead><tr><th>Operation</th><th>Fingerprint</th><th>Calls</th><th>Total time</th></tr></thead><tbody>
+    {!!trace.repeated_sql?.length && <table><caption>{t("Repeated SQL shapes")}</caption>
+      <thead><tr><th>{t("Operation")}</th><th>{t("Fingerprint")}</th><th>{t("Calls")}</th><th>{t("Total time")}</th></tr></thead><tbody>
         {trace.repeated_sql.map(shape=><tr key={`${shape.name}:${shape.fingerprint}`}>
           <td>{shape.name}</td><td><code>{shape.fingerprint}</code></td><td>{shape.calls}</td><td>{duration(shape.duration_us)}</td>
         </tr>)}
       </tbody></table>}
-    {!!operations.length && <table><caption>Storage operations</caption>
-      <thead><tr><th>Operation</th><th>Fingerprint</th><th>Duration</th></tr></thead><tbody>
+    {!!operations.length && <table><caption>{t("Storage operations")}</caption>
+      <thead><tr><th>{t("Operation")}</th><th>{t("Fingerprint")}</th><th>{t("Duration")}</th></tr></thead><tbody>
         {operations.map((op,index)=><tr key={index}><td>{op.name}</td><td><code>{op.fingerprint}</code></td><td>{duration(op.duration_us)}</td></tr>)}
       </tbody></table>}
   </>;
 }
 
 function TraceDetails({trace}: {trace: Trace}) {
+  const t = useMessages(screenMessages);
   const assistant = useAssistantTraceLabel(trace);
   const module = useModuleTraceLabel(trace);
   return <>
-    <dl><div><dt>Route fingerprint</dt><dd><code>{trace.route_fingerprint}</code></dd></div>
-      <div><dt>{assistant?.outcomeLabel ?? module?.outcomeLabel ?? "Outcome"}</dt><dd>{assistant?.outcome ?? module?.outcome ?? trace.outcome}</dd></div>
-      {trace.template && <><div><dt>Template</dt><dd><code>{trace.template_source || trace.template}</code></dd></div></>}
+    <dl><div><dt>{t("Route fingerprint")}</dt><dd><code>{trace.route_fingerprint}</code></dd></div>
+      <div><dt>{assistant?.outcomeLabel ?? module?.outcomeLabel ?? t("Outcome")}</dt><dd>{assistant?.outcome ?? module?.outcome ?? trace.outcome}</dd></div>
+      {trace.template && <><div><dt>{t("Template")}</dt><dd><code>{trace.template_source || trace.template}</code></dd></div></>}
       {trace.template_lookup && <>
-        <div><dt>Template candidates in lookup order</dt><dd><ol>{trace.template_lookup.candidates.map(name =>
+        <div><dt>{t("Template candidates in lookup order")}</dt><dd><ol>{trace.template_lookup.candidates.map(name =>
           <li key={name}><code>{name}</code></li>)}</ol></dd></div>
-        {!!trace.template_lookup.packages?.length && <><div><dt>Theme inheritance, child first</dt>
+        {!!trace.template_lookup.packages?.length && <><div><dt>{t("Theme inheritance, child first")}</dt>
           <dd><ol>{trace.template_lookup.packages.map(name => <li key={name}><code>{name}</code></li>)}</ol></dd></div></>}
-        {!!trace.template_lookup.dependencies?.length && <><div><dt>Shared templates referenced by this entry</dt>
+        {!!trace.template_lookup.dependencies?.length && <><div><dt>{t("Shared templates referenced by this entry")}</dt>
           <dd><ul>{trace.template_lookup.dependencies.map(name => <li key={name}><code>{name}</code></li>)}</ul></dd></div></>}
-        {trace.template_lookup.locale && <><div><dt>Page locale</dt><dd>{trace.template_lookup.locale}</dd></div></>}
-        {!!trace.template_lookup.catalogs?.length && <><div><dt>Message catalog fallback order</dt>
+        {trace.template_lookup.locale && <><div><dt>{t("Page locale")}</dt><dd>{trace.template_lookup.locale}</dd></div></>}
+        {!!trace.template_lookup.catalogs?.length && <><div><dt>{t("Message catalog fallback order")}</dt>
           <dd><ol>{trace.template_lookup.catalogs.map(locale => <li key={locale}><code>{locale}</code></li>)}</ol></dd></div></>}
       </>}
       {trace.template && !trace.template_lookup && (trace.cache === "hit" || trace.cache === "coalesced") &&
-        <><div><dt>Template execution</dt><dd>This request reused rendered HTML.</dd></div></>}
-      {!!trace.revision && <><div><dt>Revision</dt><dd>{trace.revision}</dd></div></>}
-      {!!trace.omitted_module_blocks && <><div><dt>Module blocks omitted</dt><dd>{trace.omitted_module_blocks}</dd></div></>}
-      {!!trace.publication_generation && <><div><dt>Publication generation</dt><dd>{trace.publication_generation}</dd></div></>}
-      {trace.publication_event_id && <><div><dt>Publication event</dt><dd><PublicationEventLink id={trace.publication_event_id}/></dd></div></>}
-      {!!trace.module_projection_generation && <><div><dt>Module projection generation</dt><dd>{String(trace.module_projection_generation)}</dd></div></>}
-      {!!trace.theme_generation && <><div><dt>Theme generation</dt><dd>{trace.theme_generation}</dd></div></>}
+        <><div><dt>{t("Template execution")}</dt><dd>{t("This request reused rendered HTML.")}</dd></div></>}
+      {!!trace.revision && <><div><dt>{t("Revision")}</dt><dd>{trace.revision}</dd></div></>}
+      {!!trace.omitted_module_blocks && <><div><dt>{t("Module blocks omitted")}</dt><dd>{trace.omitted_module_blocks}</dd></div></>}
+      {!!trace.publication_generation && <><div><dt>{t("Publication generation")}</dt><dd>{trace.publication_generation}</dd></div></>}
+      {trace.publication_event_id && <><div><dt>{t("Publication event")}</dt><dd><PublicationEventLink id={trace.publication_event_id}/></dd></div></>}
+      {!!trace.module_projection_generation && <><div><dt>{t("Module projection generation")}</dt><dd>{String(trace.module_projection_generation)}</dd></div></>}
+      {!!trace.theme_generation && <><div><dt>{t("Theme generation")}</dt><dd>{trace.theme_generation}</dd></div></>}
       {trace.navigation_key && trace.navigation_generation !== undefined && <>
-        <div><dt>Navigation menu</dt><dd><code>{trace.navigation_key}</code></dd></div>
-        <div><dt>Navigation generation</dt><dd>{String(trace.navigation_generation)}</dd></div>
+        <div><dt>{t("Navigation menu")}</dt><dd><code>{trace.navigation_key}</code></dd></div>
+        <div><dt>{t("Navigation generation")}</dt><dd>{String(trace.navigation_generation)}</dd></div>
       </>}
-      {!!trace.render_us && <><div><dt>Render time</dt><dd>{duration(trace.render_us)}</dd></div></>}
+      {!!trace.render_us && <><div><dt>{t("Render time")}</dt><dd>{duration(trace.render_us)}</dd></div></>}
     </dl>
-    <p><a href={`/api/v1/diagnostics/${encodeURIComponent(trace.id)}`}>Open trace JSON</a></p>
+    <p><a href={`/api/v1/diagnostics/${encodeURIComponent(trace.id)}`}>{t("Open trace JSON")}</a></p>
     <ProviderHTTPDetails trace={trace}/>
     <ModuleHookDetails hook={trace.module_hook}/>
     <BlockRenderDetails trace={trace}/>
@@ -229,6 +287,7 @@ type DetailState = {status: "idle" | "loading" | "unavailable"} |
   {status: "ready"; trace: Trace} | {status: "error"; message: string};
 
 export function ArticleDiagnostic({id}: {id: string}) {
+  const t = useMessages(screenMessages);
   const [detail, setDetail] = useState<DetailState>({status: "idle"});
   const pending = useRef<AbortController>(null);
   useEffect(() => () => pending.current?.abort(), []);
@@ -249,13 +308,13 @@ export function ArticleDiagnostic({id}: {id: string}) {
   }
 
   return <div className="ps-trace">
-    <button type="button" onClick={() => void traceArticle()} disabled={detail.status === "loading"}>Trace live page</button>
-    {detail.status === "loading" && <p role="status">Tracing live page…</p>}
+    <button type="button" onClick={() => void traceArticle()} disabled={detail.status === "loading"}>{t("Trace live page")}</button>
+    {detail.status === "loading" && <p role="status">{t("Tracing live page…")}</p>}
     {detail.status === "error" && <p role="alert" className="ps-notice">{detail.message}</p>}
     {detail.status === "ready" && <>
-      <p role="status">Live page trace captured.</p>
+      <p role="status">{t("Live page trace captured.")}</p>
       <details open>
-        <summary>Live page trace · {detail.trace.cache} · {duration(detail.trace.duration_us)}</summary>
+        <summary>{t("Live page trace · {cache} · {duration}", {cache: detail.trace.cache, duration: duration(detail.trace.duration_us)})}</summary>
         <TraceDetails trace={detail.trace}/>
       </details>
     </>}
@@ -263,6 +322,8 @@ export function ArticleDiagnostic({id}: {id: string}) {
 }
 
 function TracePanel({sample, onAccessError}: {sample: TraceSummary; onAccessError: (message: string) => void}) {
+  const t = useMessages(screenMessages);
+  const {locale} = useDeskLanguage();
   const assistant = useAssistantTraceLabel(sample);
   const module = useModuleTraceLabel(sample);
   const [detail, setDetail] = useState<DetailState>({status: "idle"});
@@ -294,18 +355,19 @@ function TracePanel({sample, onAccessError}: {sample: TraceSummary; onAccessErro
   return <details className="ps-panel ps-trace" data-trace-id={sample.id} onToggle={event => {
     if (event.currentTarget.open && detail.status === "idle") void load();
   }}>
-    <summary>{new Date(sample.started_at).toLocaleTimeString()} · {assistant?.action ?? module?.action ?? sample.method} · {assistant?.outcome ?? module?.outcome ?? (sample.cache || sample.outcome)} · {duration(sample.duration_us)}</summary>
-    {detail.status === "loading" && <p role="status">Loading trace…</p>}
-    {detail.status === "unavailable" && <p role="status">This trace is no longer available on this instance. Refresh to see current samples.</p>}
+    <summary>{new Date(sample.started_at).toLocaleTimeString(locale)} · {assistant?.action ?? module?.action ?? sample.method} · {assistant?.outcome ?? module?.outcome ?? (sample.cache || sample.outcome)} · {duration(sample.duration_us)}</summary>
+    {detail.status === "loading" && <p role="status">{t("Loading trace…")}</p>}
+    {detail.status === "unavailable" && <p role="status">{t("This trace is no longer available on this instance. Refresh to see current samples.")}</p>}
     {detail.status === "error" && <>
       <p role="alert" className="ps-notice">{detail.message}</p>
-      <button type="button" onClick={() => void load()}>Retry trace</button>
+      <button type="button" onClick={() => void load()}>{t("Retry trace")}</button>
     </>}
     {detail.status === "ready" && <TraceDetails trace={detail.trace}/>}
   </details>;
 }
 
 function TraceSamples() {
+  const t = useMessages(screenMessages);
   const [samples, setSamples] = useState<Samples>();
   const [error, setError] = useState("");
   useEffect(() => {
@@ -323,22 +385,23 @@ function TraceSamples() {
   }
 
   if (error) return <p role="alert" className="ps-notice">{error}</p>;
-  if (!samples) return <p role="status">Loading request traces…</p>;
-  if (!samples.enabled) return <p>Sampling is disabled. Set <code>PRESSPROUT_TRACE_EVERY</code> when starting the server.</p>;
-  if (samples.items.length === 0) return <p>No sampled requests on this instance yet.</p>;
+  if (!samples) return <p role="status">{t("Loading request traces…")}</p>;
+  if (!samples.enabled) return <p>{t("Sampling is disabled. Set {variable} when starting the server.", {variable: "PRESSPROUT_TRACE_EVERY"})}</p>;
+  if (samples.items.length === 0) return <p>{t("No sampled requests on this instance yet.")}</p>;
   return samples.items.map(sample => <TracePanel key={sample.id} sample={sample} onAccessError={loseAccess}/>);
 }
 
 export function Diagnostics() {
+  const t = useMessages(screenMessages);
   const [refresh, setRefresh] = useState(0);
   return <main id="main" className="ps-main ps-tools-screen ps-diagnostics">
-    <ScreenHeader title="Request diagnostics">
-      <p className="ps-screen-lead">Publication events from the site's database, and request traces sampled by this server instance.</p>
+    <ScreenHeader title={t("Request diagnostics")}>
+      <p className="ps-screen-lead">{t("Publication events from the site's database, and request traces sampled by this server instance.")}</p>
     </ScreenHeader>
     <PublicationEvents/>
     <section className="ps-panel" aria-labelledby="request-traces-heading">
-      <div className="ps-context-heading"><h2 id="request-traces-heading">Request traces</h2>
-        <button type="button" onClick={() => setRefresh(n => n+1)}>Refresh</button>
+      <div className="ps-context-heading"><h2 id="request-traces-heading">{t("Request traces")}</h2>
+        <button type="button" onClick={() => setRefresh(n => n+1)}>{t("Refresh")}</button>
       </div>
       <TraceSamples key={refresh}/>
     </section>

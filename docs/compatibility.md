@@ -28,7 +28,7 @@ Track a supported feature against an upstream product and edition, a concrete us
 
 ## Feature ledger
 
-Chrome on PostgreSQL 19 opened the packaged Desk in Polish from a `pl-PL` browser preference. The editor switched among English, Ukrainian and Polish while retaining unsaved text, checked Polish counts for one, two and five items, and published an English article at its English URL. A second tab followed the explicit preference. The Polish pack covers account access, navigation and routine editing. [Desk language selection](../README.md#run-the-bilingual-demo)
+Chrome on PostgreSQL 19 opened the packaged Desk in Polish from a `pl-PL` browser preference. The editor switched among English, Ukrainian and Polish while retaining unsaved text, checked Polish counts for one, two and five items, and published an English article at its English URL. A second tab followed the explicit preference. [Desk language selection](../README.md#open-the-publishing-desk)
 
 The operator diagnostics contract on PostgreSQL 17 invoked a registered Desk action and read its sampled timing and result through the authenticated list and detail endpoints. A disabled module and a translator without access produced no hook sample. Chrome also exercised the English and Ukrainian timing panel using a simulated timeout. [Module lifecycle contract](../internal/app/module_lifecycle_integration_test.go) · [Operator workflow](../README.md#inspect-request-diagnostics)
 

@@ -1,0 +1,31 @@
+{
+  "navigation.primary": "主导航",
+  "navigation.breadcrumbs": "面包屑导航",
+  "article.languages": "选择语言",
+  "discussion.title": "讨论",
+  "discussion.back": "返回文章",
+  "discussion.empty": "暂无已发布的评论。",
+  "discussion.feed": "讨论 RSS 订阅",
+  "discussion.permalink": "评论永久链接",
+  "discussion.thread": "所有评论",
+  "discussion.closed": "讨论已关闭。",
+  "discussion.more": "较早的评论",
+  "discussion.reply": "回复 {0}",
+  "discussion.author": "未知作者",
+  "discussion.pingback": "引用通知",
+  "discussion.trackback": "引用通告",
+  "discussion.leave-comment": "发表评论",
+  "discussion.respond": "回复 {0}",
+  "discussion.display-name": "显示名称",
+  "discussion.comment": "评论",
+  "discussion.submit": "提交审核",
+  "discussion.pending": "谢谢。您的评论正在等待审核。",
+  "discussion.restart": "返回讨论",
+  "discussion.conflict": "本次提交与之前的提交冲突。请返回讨论重新开始。",
+  "discussion.invalid": "请检查显示名称和评论，或返回讨论选择可回复的评论。",
+  "discussion.rate-limit": "提交的评论过多。请稍后重试。",
+  "discussion.retry": "讨论暂时不可用。请重新提交。",
+  "library.reading-time": {
+    "other": "阅读需 {0} 分钟"
+  }
+}

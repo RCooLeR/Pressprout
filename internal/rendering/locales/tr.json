@@ -1,0 +1,32 @@
+{
+  "navigation.primary": "Ana gezinme",
+  "navigation.breadcrumbs": "Gezinme yolu",
+  "article.languages": "Dil seçin",
+  "discussion.title": "Tartışma",
+  "discussion.back": "Makaleye dön",
+  "discussion.empty": "Henüz yayımlanmış yorum yok.",
+  "discussion.feed": "Tartışma RSS akışı",
+  "discussion.permalink": "Yorumun kalıcı bağlantısı",
+  "discussion.thread": "Tüm yorumlar",
+  "discussion.closed": "Tartışma kapalı.",
+  "discussion.more": "Eski yorumlar",
+  "discussion.reply": "{0} için yanıtla",
+  "discussion.author": "Bilinmeyen yazar",
+  "discussion.pingback": "Pingback",
+  "discussion.trackback": "Trackback",
+  "discussion.leave-comment": "Yorum bırak",
+  "discussion.respond": "{0} için yanıtla",
+  "discussion.display-name": "Görünen ad",
+  "discussion.comment": "Yorum",
+  "discussion.submit": "Onay için gönder",
+  "discussion.pending": "Teşekkürler. Yorumunuz onay bekliyor.",
+  "discussion.restart": "Tartışmaya dön",
+  "discussion.conflict": "Bu gönderim önceki bir gönderimle çakışıyor. Yeniden başlamak için tartışmaya dönün.",
+  "discussion.invalid": "Görünen adınızı ve yorumunuzu kontrol edin veya yanıtlanabilecek bir yorum seçmek için tartışmaya dönün.",
+  "discussion.rate-limit": "Çok fazla yorum gönderildi. Daha sonra tekrar deneyin.",
+  "discussion.retry": "Tartışma geçici olarak kullanılamıyor. Yeniden göndermeyi deneyin.",
+  "library.reading-time": {
+    "one": "{0} dakikalık okuma",
+    "other": "{0} dakikalık okuma"
+  }
+}

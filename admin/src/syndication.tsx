@@ -2,6 +2,59 @@ import {useState} from "react";
 import {api, APIError, errorText, parseJSON} from "./api";
 import {TransferMappingFields} from "./transfer-mappings";
 import type {TransferDependency, TransferMappings} from "./transfer-mappings";
+import {useMessages} from "./desk-language";
+import {defineMessages} from "./desk-language-packs";
+
+const screenMessages = defineMessages("syndication#screen", [
+  "Signed syndication",
+  "No signed subscription.",
+  "Source site",
+  "Source edition",
+  "Trusted fingerprint",
+  "Subscription",
+  "Accepted generation",
+  "Latest proposal",
+  "Preview proposal",
+  "Decline proposal",
+  "Accept revocation",
+  "Detach signed subscription",
+  "Receive a proposal",
+  "Connect a trusted source",
+  "Signed proposal",
+  "Site {source_site_id} · Edition {source_content_id} · {source_locale} · {kind} · Generation {generation}",
+  "Receive signed proposal",
+  "Trusted source fingerprint",
+  "Preview subscription",
+  "Draft changes",
+  "Choice for {path}",
+  "Use preview rules",
+  "Keep local",
+  "Accept source",
+  "Accept into draft",
+  "Connect signed edition",
+  "The signed proposal is too large.",
+  "Choose a version 1 Pressprout signed proposal.",
+  "Draft revision {revision} is ready for local review.",
+  "Signed proposal received.",
+  "Source revocation accepted. The local edition is retained.",
+  "Edition detached. The local edition is retained.",
+  "Detach this edition from future signed proposals?",
+  "Source changed",
+  "Local changed",
+  "Active",
+  "Detached",
+  "Revoked",
+  "Pending",
+  "Accepted",
+  "Declined",
+  "Superseded",
+  "Update",
+  "Revocation",
+  "Unchanged",
+  "Same content",
+  "Conflict",
+]);
+
 
 interface SignedUpdate {
   format: string; version: number; key_id: string; source_site_id: string; source_content_id: string;
@@ -17,10 +70,19 @@ interface Plan {fingerprint: string; entries: {conflicts?: string[]; changes?: C
 interface Result {subscription?: Subscription; plan?: Plan; draft?: {revision: number};}
 
 const updateLimit = (16 << 20) + (1 << 20);
+const syndicationLabels = {
+  active: "Active", detached: "Detached", revoked: "Revoked", pending: "Pending",
+  accepted: "Accepted", declined: "Declined", superseded: "Superseded",
+  update: "Update", revocation: "Revocation", unchanged: "Unchanged",
+  local: "Keep local", source: "Accept source", same: "Same content", conflict: "Conflict",
+} as const;
 
 export function ArticleSyndication({id, locale, disabled, canEdit, onChanged}: {
   id: string; locale: string; disabled: boolean; canEdit: boolean; onChanged: () => Promise<void>;
 }) {
+  const t = useMessages(screenMessages);
+  const displayState = (value: string) => Object.hasOwn(syndicationLabels, value)
+    ? t(syndicationLabels[value as keyof typeof syndicationLabels]) : value;
   const [subscription, setSubscription] = useState<Subscription | null>();
   const [update, setUpdate] = useState<SignedUpdate>();
   const [key, setKey] = useState("");
@@ -51,13 +113,13 @@ export function ArticleSyndication({id, locale, disabled, canEdit, onChanged}: {
     setUpdate(undefined); setPlan(undefined); setChoices({});
     setMappings(undefined);
     if (!file) return;
-    if (file.size > updateLimit) throw new Error("The signed proposal is too large.");
+    if (file.size > updateLimit) throw new Error(t("The signed proposal is too large."));
     const value = parseJSON(await file.text()) as SignedUpdate | null;
     if (value?.format !== "pressprout.syndication" || value.version !== 1 ||
       typeof value.key_id !== "string" || typeof value.source_site_id !== "string" ||
       typeof value.source_content_id !== "string" || typeof value.source_locale !== "string" ||
       !["update", "revocation"].includes(value.kind)) {
-      throw new Error("Choose a version 1 Pressprout signed proposal.");
+      throw new Error(t("Choose a version 1 Pressprout signed proposal."));
     }
     setUpdate(value);
   };
@@ -81,10 +143,10 @@ export function ArticleSyndication({id, locale, disabled, canEdit, onChanged}: {
       setChoices({});
       setMappings(undefined);
       await onChanged();
-      setNotice(`Draft revision ${result.draft.revision} is ready for local review.`);
-    } else if (operation === "receive") setNotice("Signed proposal received.");
-    else if (operation === "accept") setNotice("Source revocation accepted. The local edition is retained.");
-    else if (operation === "detach") setNotice("Edition detached. The local edition is retained.");
+      setNotice(t("Draft revision {revision} is ready for local review.", {revision: result.draft.revision}));
+    } else if (operation === "receive") setNotice(t("Signed proposal received."));
+    else if (operation === "accept") setNotice(t("Source revocation accepted. The local edition is retained."));
+    else if (operation === "detach") setNotice(t("Edition detached. The local edition is retained."));
     setPlan(operation.startsWith("preview") ? result.plan : undefined);
   };
   const pending = subscription?.proposal_state === "pending";
@@ -93,66 +155,66 @@ export function ArticleSyndication({id, locale, disabled, canEdit, onChanged}: {
   const review = plan?.entries[0];
 
   return <details onToggle={event => { if (event.currentTarget.open) void run(load); }}>
-    <summary>Signed syndication</summary>
+    <summary>{t("Signed syndication")}</summary>
     {problem && <p role="alert">{problem}</p>}
     {notice && <p role="status">{notice}</p>}
-    {subscription === null && <p>No signed subscription.</p>}
+    {subscription === null && <p>{t("No signed subscription.")}</p>}
     {subscription && <>
       <dl>
-        <dt>Source site</dt><dd>{subscription.source_site_id}</dd>
-        <dt>Source edition</dt><dd>{subscription.source_content_id} · {subscription.source_locale}</dd>
-        <dt>Trusted fingerprint</dt><dd>{subscription.key_id}</dd>
-        <dt>Subscription</dt><dd>{subscription.state}</dd>
-        <dt>Accepted generation</dt><dd>{String(subscription.accepted_generation)}</dd>
-        <dt>Latest proposal</dt><dd>{subscription.proposal_kind} · {String(subscription.latest_generation)} · {subscription.proposal_state}</dd>
+        <dt>{t("Source site")}</dt><dd><code>{subscription.source_site_id}</code></dd>
+        <dt>{t("Source edition")}</dt><dd><code>{subscription.source_content_id}</code> · <bdi>{subscription.source_locale}</bdi></dd>
+        <dt>{t("Trusted fingerprint")}</dt><dd><code>{subscription.key_id}</code></dd>
+        <dt>{t("Subscription")}</dt><dd>{displayState(subscription.state)}</dd>
+        <dt>{t("Accepted generation")}</dt><dd>{String(subscription.accepted_generation)}</dd>
+        <dt>{t("Latest proposal")}</dt><dd>{displayState(subscription.proposal_kind)} · {String(subscription.latest_generation)} · {displayState(subscription.proposal_state)}</dd>
       </dl>
       {subscription.state !== "detached" && canEdit && <div className="ps-actions">
-        {pending && !revocation && <button type="button" disabled={blocked} onClick={() => void run(() => act("preview"))}>Preview proposal</button>}
-        {pending && <button type="button" disabled={blocked} onClick={() => void run(() => act("decline"))}>Decline proposal</button>}
-        {pending && revocation && <button type="button" disabled={blocked} onClick={() => void run(() => act("accept"))}>Accept revocation</button>}
+        {pending && !revocation && <button type="button" disabled={blocked} onClick={() => void run(() => act("preview"))}>{t("Preview proposal")}</button>}
+        {pending && <button type="button" disabled={blocked} onClick={() => void run(() => act("decline"))}>{t("Decline proposal")}</button>}
+        {pending && revocation && <button type="button" disabled={blocked} onClick={() => void run(() => act("accept"))}>{t("Accept revocation")}</button>}
         <button type="button" disabled={blocked} onClick={() => {
-          if (window.confirm("Detach this edition from future signed proposals?")) void run(() => act("detach"));
-        }}>Detach signed subscription</button>
+          if (window.confirm(t("Detach this edition from future signed proposals?"))) void run(() => act("detach"));
+        }}>{t("Detach signed subscription")}</button>
       </div>}
     </>}
     {canEdit && subscription !== undefined && subscription?.state !== "detached" && <fieldset disabled={blocked}>
-      <legend>{subscription ? "Receive a proposal" : "Connect a trusted source"}</legend>
-      <label>Signed proposal<input type="file" accept=".json,application/json" onChange={event => {
+      <legend>{subscription ? t("Receive a proposal") : t("Connect a trusted source")}</legend>
+      <label>{t("Signed proposal")}<input type="file" accept=".json,application/json" onChange={event => {
         const file = event.target.files?.[0]; void run(() => open(file));
       }}/></label>
-      {update && <p>Site {update.source_site_id} · Edition {update.source_content_id} · {update.source_locale} · {update.kind} · Generation {String(update.generation)}</p>}
+      {update && <p>{t("Site {source_site_id} · Edition {source_content_id} · {source_locale} · {kind} · Generation {generation}", {source_site_id: update.source_site_id, source_content_id: update.source_content_id, source_locale: update.source_locale, kind: displayState(update.kind), generation: String(update.generation)})}</p>}
       {subscription ? <>
-        <button type="button" disabled={!update} onClick={() => void run(() => act("receive"))}>Receive signed proposal</button>
+        <button type="button" disabled={!update} onClick={() => void run(() => act("receive"))}>{t("Receive signed proposal")}</button>
       </> : <>
-        <label>Trusted source fingerprint<input value={key} maxLength={64} onChange={event => {
+        <label>{t("Trusted source fingerprint")}<input value={key} maxLength={64} onChange={event => {
           setKey(event.target.value); setPlan(undefined);
         }}/></label>
         <button type="button" disabled={!update || update.kind !== "update" || !/^[a-f0-9]{64}$/.test(key.trim())}
-          onClick={() => void run(() => act("preview-consent"))}>Preview subscription</button>
+          onClick={() => void run(() => act("preview-consent"))}>{t("Preview subscription")}</button>
       </>}
     </fieldset>}
     {review && <fieldset disabled={blocked}>
-      <legend>Draft changes</legend>
-      {review.action && <p>{review.action}</p>}
+      <legend>{t("Draft changes")}</legend>
+      {review.action && <p>{displayState(review.action)}</p>}
       <TransferMappingFields dependencies={review.dependencies} mappings={mappings} scope={id} locale={locale} disabled={blocked} onChange={next => {
         setMappings(next);
         setPlan({...plan!, fingerprint: ""});
       }}/>
-      {review.conflicts?.map(conflict => <p key={conflict} role="alert">{conflict}</p>)}
+      {review.conflicts?.map(conflict => <p key={conflict} role="alert"><code>{conflict}</code></p>)}
       {review.changes?.map(change => <div key={change.path}>
-        <p>{change.path} · {[change.source_changed && "Source changed", change.local_changed && "Local changed", change.resolution].filter(Boolean).join(" · ")}</p>
-        {change.source_changed && <label>Choice for {change.path}<select value={choices[change.path] ?? ""} onChange={event => {
+        <p><code>{change.path}</code> · {[change.source_changed && t("Source changed"), change.local_changed && t("Local changed"), displayState(change.resolution)].filter(Boolean).join(" · ")}</p>
+        {change.source_changed && <label>{t("Choice for {path}", {path: change.path})}<select value={choices[change.path] ?? ""} onChange={event => {
           const next = {...choices};
           if (event.target.value) next[change.path] = event.target.value;
           else delete next[change.path];
           setChoices(next);
           setPlan({...plan!, fingerprint: ""});
         }}>
-          <option value="">Use preview rules</option><option value="local">Keep local</option><option value="source">Accept source</option>
+          <option value="">{t("Use preview rules")}</option><option value="local">{t("Keep local")}</option><option value="source">{t("Accept source")}</option>
         </select></label>}
       </div>)}
       <button type="button" disabled={!plan?.fingerprint || !!review.conflicts?.length} onClick={() =>
-        void run(() => act(subscription ? "accept" : "consent"))}>{subscription ? "Accept into draft" : "Connect signed edition"}</button>
+        void run(() => act(subscription ? "accept" : "consent"))}>{subscription ? t("Accept into draft") : t("Connect signed edition")}</button>
     </fieldset>}
   </details>;
 }

@@ -208,7 +208,7 @@
   .ps-skip {
     position: absolute;
     top: -3rem;
-    left: 1rem;
+    inset-inline-start: 1rem;
     background: var(--ps-paper);
     padding: .3rem .5rem;
     z-index: 2;
@@ -232,7 +232,7 @@
   .ps-sidebar {
     flex: 0 0 clamp(15rem, 24%, 21rem);
     padding: 1.3rem 1rem;
-    border-right: 1px solid var(--ps-border);
+    border-inline-end: 1px solid var(--ps-border);
     background: var(--ps-rail);
     min-width: 0;
   }
@@ -256,7 +256,7 @@
     flex-direction: column;
     align-items: flex-start;
     gap: .1rem;
-    text-align: left;
+    text-align: start;
     padding: .75rem;
     width: 100%;
     border-color: var(--ps-border);
@@ -369,7 +369,7 @@
     }
 
     .ps-sidebar {
-      border-right: 0;
+      border-inline-end: 0;
       border-bottom: 1px solid var(--ps-border);
     }
 

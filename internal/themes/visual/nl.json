@@ -1,0 +1,8 @@
+{
+  "navigation.primary": "Hoofdnavigatie",
+  "discussion.title": "Discussie",
+  "library.reading-time": {
+    "one": "{0} minuut leestijd",
+    "other": "{0} minuten leestijd"
+  }
+}

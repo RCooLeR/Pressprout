@@ -1,7 +1,6 @@
 import {defineMessages} from "../../desk-language-packs";
 
-// Texts of the SEO section: menu, dashboard and SEO settings. SEO drafts keeps its English texts
-// (untranslated screen) and its menu title in the workspace catalog.
+// Text for the SEO menu, dashboard and settings. SEO drafts declares its own screen messages.
 export const seoMessages = defineMessages("features/seo/seo-messages", [
   "SEO",
   "Dashboard",

@@ -149,7 +149,7 @@
   .ps-tile-check {
     position: absolute;
     top: .35rem;
-    right: .35rem;
+    inset-inline-end: .35rem;
     display: grid;
     place-items: center;
     width: 1.5rem;

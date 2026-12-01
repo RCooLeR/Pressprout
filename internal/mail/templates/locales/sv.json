@@ -1,0 +1,55 @@
+{
+  "account.password_reset": {
+    "subject": "Återställ ditt Pressprout-lösenord",
+    "body": "Någon har begärt att lösenordet för ditt Pressprout-konto ska återställas. Öppna den här länken inom 30 minuter för att välja ett nytt lösenord.\n\n{{reset_link}}\n\nOm du inte begärde återställningen kan du ignorera det här mejlet."
+  },
+  "account.password_changed": {
+    "subject": "Ditt Pressprout-lösenord har ändrats",
+    "body": "Ditt Pressprout-lösenord har återställts och dina tidigare sessioner har loggats ut. Kontakta webbplatsens ansvariga om du inte gjorde ändringen."
+  },
+  "account.authenticator_reset": {
+    "subject": "Din Pressprout-autentiseringsapp har stängts av",
+    "body": "En webbplatsadministratör stängde av autentiseringsappen för ditt Pressprout-konto {{username}} och loggade ut alla dess sessioner. Logga in med ditt lösenord och konfigurera sedan en autentiseringsapp igen i din profil.\n\nKontakta webbplatsens ansvariga om du inte bad om detta."
+  },
+  "account.recovery_email_confirm": {
+    "subject": "Bekräfta din återställningsadress för Pressprout",
+    "body": "Någon har bett att få använda den här adressen för att återställa ett Pressprout-konto. Öppna länken inom {{expires_hours}} timmar för att bekräfta adressen.\n\n{{confirm_link}}\n\nOm du inte bad om detta kan du ignorera mejlet. Adressen kommer inte att användas."
+  },
+  "account.recovery_email_changed": {
+    "subject": "Din återställningsadress för Pressprout har ändrats",
+    "body": "Den här adressen kan inte längre återställa Pressprout-kontot {{username}}: kontots återställningsadress har ändrats eller tagits bort. Länkar för att återställa lösenordet kommer inte längre att skickas hit.\n\nKontakta webbplatsens ansvariga om du inte gjorde ändringen."
+  },
+  "account.new_device_sign_in": {
+    "subject": "Ny inloggning på ditt Pressprout-konto",
+    "body": "Ditt Pressprout-konto {{username}} har loggat in från en webbläsare som inte har använts tidigare.\n\nTid: {{signed_in_at}}\nAdress: {{ip_address}}\nWebbläsare: {{browser}}\n\nOm det var du behöver du inte göra något. Annars bör du byta lösenord nu, logga ut dina andra sessioner i profilen och meddela webbplatsens ansvariga."
+  },
+  "review.requested": {
+    "subject": "Granskning begärd: {{title}}",
+    "body": "{{requester}} har bett om en granskning av ”{{title}}” ({{locale}}).\n\nÖppna utkastet i redaktionspanelen:\n{{review_link}}"
+  },
+  "content.published": {
+    "subject": "Publicerad: {{title}}",
+    "body": "{{publisher}} har publicerat din artikel ”{{title}}” ({{locale}}) på {{path}}.\n\nÖppna den i redaktionspanelen:\n{{article_link}}"
+  },
+  "site.user_created": {
+    "subject": "Nytt Pressprout-konto: {{username}}",
+    "body": "{{actor}} lade till kontot {{username}} med rollen {{role}}."
+  },
+  "site.role_changed": {
+    "subject": "Roll ändrad för {{username}}",
+    "body": "{{actor}} ändrade rollen för {{username}} från {{previous_role}} till {{role}}. Kontots sessioner har loggats ut."
+  },
+  "site.authenticator_reset": {
+    "subject": "Autentiseringsapp avstängd för {{username}}",
+    "body": "{{actor}} stängde av autentiseringsappen för {{username}} och loggade ut alla dess sessioner."
+  },
+  "form.submit": {
+    "subject": "Ny formulärinlämning",
+    "body": "En ny inlämning har tagits emot för {{form_title}}. Kvitto {{receipt_id}}"
+  },
+  "mail.test": {
+    "subject": "Testmeddelande från Pressprout",
+    "body": "Det här testmeddelandet skickades från redaktionspanelen för att kontrollera e-postleveransen. Du behöver inte göra något.",
+    "prefix": "[Test]"
+  }
+}

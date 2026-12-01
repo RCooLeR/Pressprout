@@ -1,0 +1,10 @@
+{
+  "navigation.primary": "Hlavná navigácia",
+  "discussion.title": "Diskusia",
+  "library.reading-time": {
+    "one": "{0} minúta čítania",
+    "few": "{0} minúty čítania",
+    "many": "{0} minúty čítania",
+    "other": "{0} minút čítania"
+  }
+}

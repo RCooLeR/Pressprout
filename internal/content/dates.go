@@ -34,7 +34,7 @@ type SiteDates struct {
 	DateFormat, TimeFormat string
 	// WeekStart is the first day of a calendar week: 0 Sunday to 6 Saturday.
 	WeekStart int
-	// Locale chooses month and weekday names (Ukrainian, Polish or English).
+	// Locale chooses the language of month and weekday names.
 	Locale   string
 	location *time.Location
 }
@@ -275,6 +275,8 @@ func dateNamesFor(locale string) dateNames {
 	}
 	names := englishDateNames
 	if i18n.Public.Has(locale, "dates", "January") {
+		tag, _ := i18n.ParseLocale(locale)
+		base, _, _ := tag.Raw()
 		translate := func(namespace string, english []string) []string {
 			out := make([]string, len(english))
 			for index, name := range english {
@@ -283,7 +285,7 @@ func dateNamesFor(locale string) dateNames {
 			return out
 		}
 		names = dateNames{months: translate("dates", englishDateNames.months), shortMonths: translate("dates.short", englishDateNames.shortMonths),
-			days: translate("dates", englishDateNames.days), shortDays: translate("dates.short", englishDateNames.shortDays)}
+			days: translate("dates", englishDateNames.days), shortDays: translate("dates.short", englishDateNames.shortDays), english: base.String() == "en"}
 		if i18n.Public.Has(locale, "dates.genitive", "January") {
 			names.monthsGenitive = translate("dates.genitive", englishDateNames.months)
 		}

@@ -290,3 +290,19 @@ func writeTheme(t *testing.T, files map[string]string) string {
 	}
 	return dir
 }
+
+func TestDefaultPageDirection(t *testing.T) {
+	renderer, err := Load("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, locale := range []string{"ar", "fa", "he"} {
+		var page bytes.Buffer
+		if err := renderer.Render(&page, Page{Locale: locale, Title: "Title"}); err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(page.String(), `<html lang="`+locale+`" dir="rtl">`) {
+			t.Errorf("%s page lacks RTL document direction", locale)
+		}
+	}
+}

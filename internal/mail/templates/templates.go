@@ -197,8 +197,6 @@ var catalog = []Notification{
 			{Name: "form_title", Sample: "Seed library request"},
 			{Name: "receipt_id", Sample: "019ac000-0000-7000-8000-00000000f0f0"},
 		},
-		// Form notifications were English for every form language until sites
-		// could store their own text; other languages fall back to it.
 		english: Text{"New form submission", "A new submission was received for {{form_title}}. Receipt {{receipt_id}}"},
 	},
 }

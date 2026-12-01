@@ -1,0 +1,31 @@
+{
+  "navigation.primary": "メインナビゲーション",
+  "navigation.breadcrumbs": "パンくずリスト",
+  "article.languages": "言語を選択",
+  "discussion.title": "ディスカッション",
+  "discussion.back": "記事に戻る",
+  "discussion.empty": "公開されたコメントはまだありません。",
+  "discussion.feed": "ディスカッションのRSSフィード",
+  "discussion.permalink": "コメントの固定リンク",
+  "discussion.thread": "すべてのコメント",
+  "discussion.closed": "ディスカッションは終了しました。",
+  "discussion.more": "以前のコメント",
+  "discussion.reply": "{0}に返信",
+  "discussion.author": "不明な投稿者",
+  "discussion.pingback": "ピンバック",
+  "discussion.trackback": "トラックバック",
+  "discussion.leave-comment": "コメントを投稿",
+  "discussion.respond": "{0}に返信",
+  "discussion.display-name": "表示名",
+  "discussion.comment": "コメント",
+  "discussion.submit": "承認を依頼して送信",
+  "discussion.pending": "ありがとうございます。コメントは承認待ちです。",
+  "discussion.restart": "ディスカッションに戻る",
+  "discussion.conflict": "この送信は以前の送信と競合しています。ディスカッションに戻ってやり直してください。",
+  "discussion.invalid": "表示名とコメントを確認するか、ディスカッションに戻って返信可能なコメントを選んでください。",
+  "discussion.rate-limit": "コメントの送信が多すぎます。しばらくしてからお試しください。",
+  "discussion.retry": "ディスカッションは一時的に利用できません。もう一度送信してください。",
+  "library.reading-time": {
+    "other": "読了まで{0}分"
+  }
+}

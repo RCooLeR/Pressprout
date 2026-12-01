@@ -1,0 +1,33 @@
+{
+  "navigation.primary": "Navigare principală",
+  "navigation.breadcrumbs": "Cale de navigare",
+  "article.languages": "Alege o limbă",
+  "discussion.title": "Discuție",
+  "discussion.back": "Înapoi la articol",
+  "discussion.empty": "Nu există încă comentarii publicate.",
+  "discussion.feed": "Flux RSS al discuției",
+  "discussion.permalink": "Legătură permanentă la comentariu",
+  "discussion.thread": "Toate comentariile",
+  "discussion.closed": "Discuția este închisă.",
+  "discussion.more": "Comentarii mai vechi",
+  "discussion.reply": "Răspunde lui {0}",
+  "discussion.author": "Autor necunoscut",
+  "discussion.pingback": "Pingback",
+  "discussion.trackback": "Trackback",
+  "discussion.leave-comment": "Lasă un comentariu",
+  "discussion.respond": "Răspunde lui {0}",
+  "discussion.display-name": "Nume afișat",
+  "discussion.comment": "Comentariu",
+  "discussion.submit": "Trimite spre moderare",
+  "discussion.pending": "Mulțumim. Comentariul tău așteaptă moderarea.",
+  "discussion.restart": "Înapoi la discuție",
+  "discussion.conflict": "Această trimitere intră în conflict cu una anterioară. Revino la discuție pentru a începe din nou.",
+  "discussion.invalid": "Verifică numele și comentariul sau revino la discuție pentru a alege un comentariu disponibil la care să răspunzi.",
+  "discussion.rate-limit": "Au fost trimise prea multe comentarii. Încearcă mai târziu.",
+  "discussion.retry": "Discuția este temporar indisponibilă. Încearcă să trimiți din nou.",
+  "library.reading-time": {
+    "one": "{0} minut de lectură",
+    "few": "{0} minute de lectură",
+    "other": "{0} de minute de lectură"
+  }
+}

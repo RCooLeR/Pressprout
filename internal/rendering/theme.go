@@ -330,6 +330,7 @@ func readEntry(root *os.Root, name string) (string, error) {
 
 func themeFuncs(assets map[string]string, builtinBundle *i18n.Bundle) template.FuncMap {
 	return template.FuncMap{
+		"rtl":          i18n.RTL,
 		"renderBlocks": renderBlocks,
 		"renderField":  renderField,
 		"flexibleRow":  flexibleRow,
@@ -361,6 +362,12 @@ func compile(name, source string, funcs template.FuncMap, partials sharedPartial
 		CanonicalURL: "https://example.com/en/sample",
 		Dates:        article.SiteDates{},
 		Content: content{
+			TranslationsLabel: "Choose a language",
+			Translations: []ArticleTranslation{
+				{Locale: "en", Label: "English", URL: "https://example.com/en/sample", TargetLocale: "en", Current: true},
+				{Locale: "uk", Label: "Українська", URL: "https://example.com/uk/sample", TargetLocale: "uk"},
+				{Locale: "pl", Label: "Polski", Note: "Translation unavailable"},
+			},
 			Title:       "Sample title",
 			PublishedAt: time.Date(2026, time.January, 1, 12, 0, 0, 0, time.UTC),
 			TypeKey:     "sample",

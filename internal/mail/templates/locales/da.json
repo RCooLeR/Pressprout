@@ -1,0 +1,55 @@
+{
+  "account.password_reset": {
+    "subject": "Nulstil din Pressprout-adgangskode",
+    "body": "Nogen har anmodet om at nulstille adgangskoden til din Pressprout-konto. Åbn dette link inden for 30 minutter for at vælge en ny adgangskode.\n\n{{reset_link}}\n\nHvis du ikke har anmodet om nulstillingen, kan du ignorere denne e-mail."
+  },
+  "account.password_changed": {
+    "subject": "Din Pressprout-adgangskode er ændret",
+    "body": "Din Pressprout-adgangskode er nulstillet, og dine tidligere sessioner er logget ud. Kontakt den ansvarlige for dit websted, hvis du ikke foretog ændringen."
+  },
+  "account.authenticator_reset": {
+    "subject": "Din Pressprout-godkendelsesapp er slået fra",
+    "body": "En webstedsadministrator har slået godkendelsesappen fra for din Pressprout-konto {{username}} og logget alle dens sessioner ud. Log ind med din adgangskode, og opsæt derefter en godkendelsesapp igen i din profil.\n\nKontakt den ansvarlige for dit websted, hvis du ikke bad om dette."
+  },
+  "account.recovery_email_confirm": {
+    "subject": "Bekræft din gendannelsesadresse til Pressprout",
+    "body": "Nogen har bedt om at bruge denne adresse til at gendanne en Pressprout-konto. Åbn dette link inden for {{expires_hours}} timer for at bekræfte adressen.\n\n{{confirm_link}}\n\nHvis du ikke bad om dette, kan du ignorere denne e-mail. Adressen vil ikke blive brugt."
+  },
+  "account.recovery_email_changed": {
+    "subject": "Din gendannelsesadresse til Pressprout er ændret",
+    "body": "Denne adresse kan ikke længere gendanne Pressprout-kontoen {{username}}: kontoens gendannelsesadresse er ændret eller fjernet. Links til nulstilling af adgangskoden vil ikke længere blive sendt hertil.\n\nKontakt den ansvarlige for dit websted, hvis du ikke foretog ændringen."
+  },
+  "account.new_device_sign_in": {
+    "subject": "Nyt login på din Pressprout-konto",
+    "body": "Der er logget ind på din Pressprout-konto {{username}} fra en browser, der ikke er blevet brugt før.\n\nTid: {{signed_in_at}}\nAdresse: {{ip_address}}\nBrowser: {{browser}}\n\nHvis det var dig, behøver du ikke gøre noget. Ellers skal du ændre din adgangskode nu, logge dine andre sessioner ud i din profil og give den ansvarlige for dit websted besked."
+  },
+  "review.requested": {
+    "subject": "Gennemgang ønskes: {{title}}",
+    "body": "{{requester}} har bedt om en gennemgang af »{{title}}« ({{locale}}).\n\nÅbn kladden i redaktionspanelet:\n{{review_link}}"
+  },
+  "content.published": {
+    "subject": "Udgivet: {{title}}",
+    "body": "{{publisher}} har udgivet din artikel »{{title}}« ({{locale}}) på {{path}}.\n\nÅbn den i redaktionspanelet:\n{{article_link}}"
+  },
+  "site.user_created": {
+    "subject": "Ny Pressprout-konto: {{username}}",
+    "body": "{{actor}} har tilføjet kontoen {{username}} med rollen {{role}}."
+  },
+  "site.role_changed": {
+    "subject": "Rolle ændret for {{username}}",
+    "body": "{{actor}} har ændret rollen for {{username}} fra {{previous_role}} til {{role}}. Kontoens sessioner er logget ud."
+  },
+  "site.authenticator_reset": {
+    "subject": "Godkendelsesapp slået fra for {{username}}",
+    "body": "{{actor}} har slået godkendelsesappen fra for {{username}} og logget alle dens sessioner ud."
+  },
+  "form.submit": {
+    "subject": "Ny formularindsendelse",
+    "body": "Der er modtaget en ny indsendelse for {{form_title}}. Kvittering {{receipt_id}}"
+  },
+  "mail.test": {
+    "subject": "Pressprout-testbesked",
+    "body": "Denne testbesked blev sendt fra redaktionspanelet for at kontrollere e-mailleveringen. Du behøver ikke gøre noget.",
+    "prefix": "[Test]"
+  }
+}

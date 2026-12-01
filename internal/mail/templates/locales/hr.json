@@ -1,0 +1,55 @@
+{
+  "account.password_reset": {
+    "subject": "Ponovno postavite lozinku za Pressprout",
+    "body": "Netko je zatražio ponovno postavljanje lozinke za vaš račun Pressprout. Otvorite ovu poveznicu u roku od 30 minuta kako biste odabrali novu lozinku.\n\n{{reset_link}}\n\nAko niste zatražili ponovno postavljanje, možete zanemariti ovu poruku."
+  },
+  "account.password_changed": {
+    "subject": "Vaša lozinka za Pressprout je promijenjena",
+    "body": "Vaša lozinka za Pressprout ponovno je postavljena, a prethodne su sesije odjavljene. Ako niste napravili ovu promjenu, obratite se voditelju web-mjesta."
+  },
+  "account.authenticator_reset": {
+    "subject": "Vaša aplikacija za autentifikaciju u Pressproutu je isključena",
+    "body": "Administrator web-mjesta isključio je aplikaciju za autentifikaciju za vaš račun Pressprout {{username}} i odjavio sve njegove sesije. Prijavite se lozinkom pa ponovno postavite aplikaciju za autentifikaciju u svom profilu.\n\nAko to niste zatražili, obratite se voditelju web-mjesta."
+  },
+  "account.recovery_email_confirm": {
+    "subject": "Potvrdite adresu za oporavak računa Pressprout",
+    "body": "Netko je zatražio korištenje ove adrese za oporavak računa Pressprout. Otvorite ovu poveznicu u roku od {{expires_hours}} sati kako biste je potvrdili.\n\n{{confirm_link}}\n\nAko to niste zatražili, možete zanemariti ovu poruku. Adresa se neće koristiti."
+  },
+  "account.recovery_email_changed": {
+    "subject": "Vaša adresa za oporavak računa Pressprout je promijenjena",
+    "body": "Ova adresa više ne služi za oporavak računa Pressprout {{username}}: adresa za oporavak promijenjena je ili uklonjena. Poveznice za ponovno postavljanje lozinke više se neće slati ovamo.\n\nAko niste napravili ovu promjenu, obratite se voditelju web-mjesta."
+  },
+  "account.new_device_sign_in": {
+    "subject": "Nova prijava na vaš račun Pressprout",
+    "body": "Na vaš račun Pressprout {{username}} netko se prijavio iz preglednika koji prije nije korišten.\n\nVrijeme: {{signed_in_at}}\nAdresa: {{ip_address}}\nPreglednik: {{browser}}\n\nAko ste to bili vi, ne trebate ništa učiniti. U suprotnom odmah promijenite lozinku, odjavite ostale sesije u svom profilu i obavijestite voditelja web-mjesta."
+  },
+  "review.requested": {
+    "subject": "Zatražen pregled: {{title}}",
+    "body": "{{requester}} je zatražio pregled članka „{{title}}” ({{locale}}).\n\nOtvorite skicu u uredničkoj ploči:\n{{review_link}}"
+  },
+  "content.published": {
+    "subject": "Objavljeno: {{title}}",
+    "body": "{{publisher}} je objavio vaš članak „{{title}}” ({{locale}}) na {{path}}.\n\nOtvorite ga u uredničkoj ploči:\n{{article_link}}"
+  },
+  "site.user_created": {
+    "subject": "Novi račun Pressprout: {{username}}",
+    "body": "{{actor}} je dodao račun {{username}} s ulogom {{role}}."
+  },
+  "site.role_changed": {
+    "subject": "Promijenjena uloga za {{username}}",
+    "body": "{{actor}} je promijenio ulogu računa {{username}} iz {{previous_role}} u {{role}}. Sesije računa su odjavljene."
+  },
+  "site.authenticator_reset": {
+    "subject": "Aplikacija za autentifikaciju računa {{username}} je isključena",
+    "body": "{{actor}} je isključio aplikaciju za autentifikaciju računa {{username}} i odjavio sve njegove sesije."
+  },
+  "form.submit": {
+    "subject": "Nova predaja obrasca",
+    "body": "Primljena je nova predaja za {{form_title}}. Potvrda {{receipt_id}}"
+  },
+  "mail.test": {
+    "subject": "Probna poruka Pressprout",
+    "body": "Ova probna poruka poslana je iz uredničke ploče radi provjere dostave e-pošte. Nije potrebno ništa učiniti.",
+    "prefix": "[Test]"
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "account.password_reset": {
+    "subject": "Obnovte heslo k účtu Pressprout",
+    "body": "Někdo požádal o obnovení hesla k vašemu účtu Pressprout. Otevřete tento odkaz do 30 minut a zvolte si nové heslo.\n\n{{reset_link}}\n\nPokud jste o obnovení nežádali, můžete tento e-mail ignorovat."
+  },
+  "account.password_changed": {
+    "subject": "Vaše heslo k účtu Pressprout bylo změněno",
+    "body": "Vaše heslo k účtu Pressprout bylo obnoveno a předchozí relace byly odhlášeny. Pokud jste tuto změnu neprovedli, kontaktujte provozovatele webu."
+  },
+  "account.authenticator_reset": {
+    "subject": "Váš autentizátor v Pressprout byl vypnut",
+    "body": "Správce webu vypnul ověřovací aplikaci pro váš účet Pressprout {{username}} a odhlásil všechny jeho relace. Přihlaste se heslem a pak si v profilu znovu nastavte autentizátor.\n\nPokud jste o to nežádali, kontaktujte provozovatele webu."
+  },
+  "account.recovery_email_confirm": {
+    "subject": "Potvrďte adresu pro obnovení účtu Pressprout",
+    "body": "Někdo požádal o použití této adresy k obnovení účtu Pressprout. Pro potvrzení otevřete tento odkaz do {{expires_hours}} hodin.\n\n{{confirm_link}}\n\nPokud jste o to nežádali, můžete tento e-mail ignorovat. Adresa nebude použita."
+  },
+  "account.recovery_email_changed": {
+    "subject": "Vaše adresa pro obnovení účtu Pressprout se změnila",
+    "body": "Tato adresa již neslouží k obnovení účtu Pressprout {{username}}: adresa pro obnovení byla změněna nebo odstraněna. Odkazy k obnovení hesla se sem již nebudou posílat.\n\nPokud jste tuto změnu neprovedli, kontaktujte provozovatele webu."
+  },
+  "account.new_device_sign_in": {
+    "subject": "Nové přihlášení k vašemu účtu Pressprout",
+    "body": "K vašemu účtu Pressprout {{username}} se někdo přihlásil z dosud nepoužitého prohlížeče.\n\nČas: {{signed_in_at}}\nAdresa: {{ip_address}}\nProhlížeč: {{browser}}\n\nPokud jste to byli vy, nemusíte nic dělat. Jinak si ihned změňte heslo, odhlaste ostatní relace ve svém profilu a informujte provozovatele webu."
+  },
+  "review.requested": {
+    "subject": "Žádost o kontrolu: {{title}}",
+    "body": "{{requester}} požádal(a) o kontrolu „{{title}}“ ({{locale}}).\n\nOtevřete koncept v redakčním panelu:\n{{review_link}}"
+  },
+  "content.published": {
+    "subject": "Publikováno: {{title}}",
+    "body": "{{publisher}} publikoval(a) váš článek „{{title}}“ ({{locale}}) na {{path}}.\n\nOtevřete jej v redakčním panelu:\n{{article_link}}"
+  },
+  "site.user_created": {
+    "subject": "Nový účet Pressprout: {{username}}",
+    "body": "{{actor}} přidal(a) účet {{username}} s rolí {{role}}."
+  },
+  "site.role_changed": {
+    "subject": "Změna role účtu {{username}}",
+    "body": "{{actor}} změnil(a) roli účtu {{username}} z {{previous_role}} na {{role}}. Relace účtu byly odhlášeny."
+  },
+  "site.authenticator_reset": {
+    "subject": "Autentizátor účtu {{username}} byl vypnut",
+    "body": "{{actor}} vypnul(a) ověřovací aplikaci účtu {{username}} a odhlásil(a) všechny jeho relace."
+  },
+  "form.submit": {
+    "subject": "Nové odeslání formuláře",
+    "body": "Bylo přijato nové odeslání formuláře {{form_title}}. Potvrzení {{receipt_id}}"
+  },
+  "mail.test": {
+    "subject": "Zkušební zpráva Pressprout",
+    "body": "Tato zkušební zpráva byla odeslána z redakčního panelu pro ověření doručování e-mailů. Není třeba nic dělat.",
+    "prefix": "[Test]"
+  }
+}

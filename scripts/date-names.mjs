@@ -22,8 +22,8 @@ const shortDays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const monthDates = months.map((_, index) => new Date(Date.UTC(2026, index, 15)));
 // 1 November 2026 is a Sunday.
 const dayDates = days.map((_, index) => new Date(Date.UTC(2026, 10, 1 + index)));
-const format = (dates, options) => dates.map(date => new Intl.DateTimeFormat(tag, {timeZone: "UTC", ...options}).format(date));
-const genitive = monthDates.map(date => new Intl.DateTimeFormat(tag, {timeZone: "UTC", day: "numeric", month: "long"})
+const format = (dates, options) => dates.map(date => new Intl.DateTimeFormat(tag, {calendar: "gregory", timeZone: "UTC", ...options}).format(date));
+const genitive = monthDates.map(date => new Intl.DateTimeFormat(tag, {calendar: "gregory", timeZone: "UTC", day: "numeric", month: "long"})
   .formatToParts(date).find(part => part.type === "month")?.value);
 const zip = (keys, values) => Object.fromEntries(keys.map((key, index) => [key, values[index]]));
 

@@ -1,6 +1,30 @@
 import {useEffect, useState} from "react";
 import {api, errorText} from "./api";
 import type {Article} from "./api";
+import {useMessages} from "./desk-language";
+import {defineMessages} from "./desk-language-packs";
+
+const screenMessages = defineMessages("sections#screen", [
+  "Linked revision {revision}",
+  "Close section chooser",
+  "Choose reusable section",
+  "Detach section",
+  "Saved section",
+  "Choose a section",
+  "Untitled section",
+  "Revision {revision}",
+  "Approved",
+  "No sections are available in this locale.",
+  "Link to saved revision",
+  "Copy section blocks",
+  "Load more sections",
+  "Loading reusable section…",
+  "Checking section approval…",
+  "This revision is approved for public reuse.",
+  "Approve this revision before publishing articles that link to it.",
+  "Approve for public reuse",
+]);
+
 
 export const reusableSectionType = "reusable-section";
 
@@ -14,6 +38,7 @@ interface SectionBody {blocks: unknown[]; list_blocks?: string[]}
 export function SectionControl({locale, pinned, disabled, link, copy}: {
   locale: string; pinned?: SectionPin; disabled: boolean; link: (pin: SectionPin) => void; copy?: (body: SectionBody) => void;
 }) {
+  const t = useMessages(screenMessages);
   const [open, setOpen] = useState(false);
   const [after, setAfter] = useState("");
   const [page, setPage] = useState<SectionChoices>({items:[]});
@@ -45,33 +70,34 @@ export function SectionControl({locale, pinned, disabled, link, copy}: {
     finally { setPending(false); }
   };
   return <>
-    {pinned && <p>Linked revision {String(pinned.revision)} · <code>{pinned.section_id}</code></p>}
+    {pinned && <p>{t("Linked revision {revision}", {revision: String(pinned.revision)})} · <code dir="ltr">{pinned.section_id}</code></p>}
     <div className="ps-actions">
       <button type="button" disabled={disabled || !locale.trim()} onClick={() => {
         setOpen(!open); setAfter(""); setPage({items:[]}); setChosen(""); setProblem("");
-      }}>{open ? "Close section chooser" : "Choose reusable section"}</button>
-      {pinned && copy && <button type="button" disabled={disabled || pending || !locale.trim()} onClick={() => void detach(pinned)}>Detach section</button>}
+      }}>{open ? t("Close section chooser") : t("Choose reusable section")}</button>
+      {pinned && copy && <button type="button" disabled={disabled || pending || !locale.trim()} onClick={() => void detach(pinned)}>{t("Detach section")}</button>}
     </div>
     {open && <>
-      <label>Saved section<select aria-label="Saved section" value={chosen} disabled={disabled || pending} onChange={event => setChosen(event.target.value)}>
-        <option value="">Choose a section</option>
+      <label>{t("Saved section")}<select aria-label={t("Saved section")} value={chosen} disabled={disabled || pending} onChange={event => setChosen(event.target.value)}>
+        <option value="">{t("Choose a section")}</option>
         {page.items.map(item => <option key={item.content_id} value={item.content_id}>
-          {item.title || "Untitled section"} · Revision {String(item.revision)}{item.approved ? " · Approved" : ""}
+          {item.title || t("Untitled section")} · {t("Revision {revision}", {revision: String(item.revision)})}{item.approved && <> · {t("Approved")}</>}
         </option>)}
       </select></label>
-      {!pending && !problem && !page.items.length && <p role="status">No sections are available in this locale.</p>}
+      {!pending && !problem && !page.items.length && <p role="status">{t("No sections are available in this locale.")}</p>}
       <div className="ps-actions">
-        <button type="button" disabled={disabled || pending || !pin} onClick={() => {if (pin) {link(pin); setOpen(false);}}}>Link to saved revision</button>
-        {copy && <button type="button" disabled={disabled || pending || !pin} onClick={() => {if (pin) void detach(pin);}}>Copy section blocks</button>}
-        {page.next && <button type="button" disabled={pending} onClick={() => setAfter(page.next ?? "")}>Load more sections</button>}
+        <button type="button" disabled={disabled || pending || !pin} onClick={() => {if (pin) {link(pin); setOpen(false);}}}>{t("Link to saved revision")}</button>
+        {copy && <button type="button" disabled={disabled || pending || !pin} onClick={() => {if (pin) void detach(pin);}}>{t("Copy section blocks")}</button>}
+        {page.next && <button type="button" disabled={pending} onClick={() => setAfter(page.next ?? "")}>{t("Load more sections")}</button>}
       </div>
     </>}
-    {pending && <p role="status">Loading reusable section…</p>}
+    {pending && <p role="status">{t("Loading reusable section…")}</p>}
     {problem && <p role="alert">{problem}</p>}
   </>;
 }
 
 export function SectionApproval({article, allowed, blocked}: {article: Article; allowed: boolean; blocked: boolean}) {
+  const t = useMessages(screenMessages);
   const [approved, setApproved] = useState<boolean>();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
@@ -92,9 +118,9 @@ export function SectionApproval({article, allowed, blocked}: {article: Article; 
     finally {setBusy(false);}
   };
   return <div>
-    <p role="status">{approved === undefined ? "Checking section approval…" : approved
-      ? "This revision is approved for public reuse." : "Approve this revision before publishing articles that link to it."}</p>
-    {allowed && !approved && <button type="button" disabled={blocked || busy || approved === undefined} onClick={() => void approve()}>Approve for public reuse</button>}
+    <p role="status">{approved === undefined ? t("Checking section approval…") : approved
+      ? t("This revision is approved for public reuse.") : t("Approve this revision before publishing articles that link to it.")}</p>
+    {allowed && !approved && <button type="button" disabled={blocked || busy || approved === undefined} onClick={() => void approve()}>{t("Approve for public reuse")}</button>}
     {problem && <p role="alert">{problem}</p>}
   </div>;
 }

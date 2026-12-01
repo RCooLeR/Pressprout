@@ -87,7 +87,7 @@ func TestVisualDesignInstallation(t *testing.T) {
 	}
 }
 
-func TestVisualDesignDefaultReleaseCompatibility(t *testing.T) {
+func TestVisualDesignCurrentReleaseDeterminism(t *testing.T) {
 	repository, err := Open(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
@@ -97,20 +97,20 @@ func TestVisualDesignDefaultReleaseCompatibility(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := Reference{ID: VisualThemeID(site), Version: "618664310.939727248.906890264", Digest: "6f047118e8f9b911e9a75a3ab07479d1723ce17676d2ff1f86fa6fe432c24099"}
+	want := Reference{ID: VisualThemeID(site), Version: "673039655.322038375.635663016", Digest: "36b56ddd202b5f1dde76860bdcea4289677237bacb61f45d7bf82c7fd006594d"}
 	if release.Reference != want {
-		t.Fatalf("default compiled release changed: %+v", release.Reference)
+		t.Fatalf("current compiled release changed: %+v", release.Reference)
 	}
 	defaults := DefaultVisualDesign()
 	defaults.Templates = &VisualTemplates{Article: articleBlockOrder, Archive: archiveBlockOrder, Header: headerBlockOrder}
 	defaults.Parts = &VisualParts{HeaderCopy: map[string]string{"en": " "}, Menu: &VisualMenu{Key: "primary", Placement: "header"}}
 	repeated, err := repository.InstallVisual(site, defaults)
 	if err != nil || repeated.Reference != want {
-		t.Fatalf("explicit defaults changed the old release: %+v %v", repeated.Reference, err)
+		t.Fatalf("explicit defaults changed the current release: %+v %v", repeated.Reference, err)
 	}
 	reopened, err := repository.VisualDesign(site, want)
 	if err != nil || !reopened.Equal(DefaultVisualDesign()) {
-		t.Fatalf("old design no longer opens without layout overrides: %+v %v", reopened, err)
+		t.Fatalf("current design no longer opens without layout overrides: %+v %v", reopened, err)
 	}
 }
 
@@ -385,5 +385,74 @@ func TestVisualDesignRenderedHeaderModesAndArchive(t *testing.T) {
 				t.Fatalf("archive rendered the wrong header mode: %s", body)
 			}
 		})
+	}
+}
+
+// Persisted packages are independent of the compiler's current templates and
+// catalogs. This small older-style release deliberately has no RTL helper.
+func TestVisualDesignPersistedReleaseSurvivesCompilerChanges(t *testing.T) {
+	dir := t.TempDir()
+	repository, err := Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	site := uuid.MustParse("019b0500-0000-7000-8000-000000000001")
+	legacy := map[string][]byte{
+		"theme.json":            []byte(`{"id":"` + VisualThemeID(site) + `","version":"1.0.0","theme_api":"1.0.0","default_locale":"en","visual_design":{"accent":"#596b48","surface":"#faf8f2","text":"#262920","width":"reading","font":"sans","header":"title-tagline"}}`),
+		"templates/single.html": []byte(`<!doctype html><html lang="{{.Locale}}"><title>{{.Content.Title}}</title><main>Previous release: {{.Content.Title}}</main></html>`),
+	}
+	previous, err := repository.installPackage(legacy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	oldReference := previous.Reference
+	assertPrevious := func(repository *Repository) string {
+		t.Helper()
+		validated, err := repository.Validate(oldReference)
+		if err != nil || validated.Reference != oldReference {
+			t.Fatalf("persisted release reference changed: %+v %v", validated.Reference, err)
+		}
+		design, err := repository.VisualDesign(site, oldReference)
+		if err != nil || !design.Equal(DefaultVisualDesign()) {
+			t.Fatalf("persisted design changed: %+v %v", design, err)
+		}
+		renderer, err := repository.Load(oldReference)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var rendered bytes.Buffer
+		if err := renderer.Render(&rendered, rendering.Page{Locale: "ar", Title: "Article"}); err != nil {
+			t.Fatal(err)
+		}
+		return rendered.String()
+	}
+	before := assertPrevious(repository)
+	if !strings.Contains(before, `Previous release: Article`) || strings.Contains(before, `dir="rtl"`) {
+		t.Fatalf("invalid legacy rendering: %s", before)
+	}
+	current, err := repository.InstallVisual(site, DefaultVisualDesign())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if current.Reference == oldReference {
+		t.Fatal("new compiler replaced the previous reference")
+	}
+	reopened, err := Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if after := assertPrevious(reopened); after != before {
+		t.Fatalf("compiler changed persisted rendering: before %s, after %s", before, after)
+	}
+	renderer, err := reopened.Load(current.Reference)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rendered bytes.Buffer
+	if err := renderer.Render(&rendered, rendering.Page{Locale: "ar", Title: "Article"}); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(rendered.String(), `<html lang="ar" dir="rtl">`) {
+		t.Fatalf("new release lacks RTL direction: %s", rendered.String())
 	}
 }

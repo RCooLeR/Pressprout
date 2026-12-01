@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"pressprout/internal/rendering"
 	"pressprout/internal/storage"
 )
 
@@ -25,6 +26,74 @@ func (*cachedReaderFixture) LanguageLayout(context.Context, uuid.UUID, uuid.UUID
 type latestHomeFixture struct {
 	homepageFixture
 	list func(storage.ArchiveQuery) ([]storage.PublishedItem, error)
+}
+
+type articleLanguageFixture struct {
+	lookupPublicFunc
+	bounded storage.ArticleLanguages
+}
+
+func (f articleLanguageFixture) PublicArticleLanguages(context.Context, uuid.UUID, uuid.UUID, string) (storage.ArticleLanguages, error) {
+	return f.bounded, nil
+}
+
+func TestArticleLanguageThemeChoices(t *testing.T) {
+	const origin = "https://public.example:8443"
+	editions := []storage.LanguageAlternate{{Locale: "en", Path: "/note"}, {Locale: "uk", Path: "/uk/dopys"}}
+	page := storage.PublicPage{PublishedArticle: storage.PublishedArticle{PublishedItem: storage.PublishedItem{
+		Title: "A note", Locale: "en", Path: "/note", Revision: 1}, Body: []byte("[]")}, TypeKey: "article", Alternates: editions}
+	reader := articleLanguageFixture{lookupPublicFunc: func(context.Context, uuid.UUID, uuid.UUID, string) (storage.PublicPage, error) { return page, nil },
+		bounded: storage.ArticleLanguages{Current: "en", Locales: testLanguages.Locales, Editions: editions}}
+	builtin, err := rendering.Load("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	custom, err := rendering.LoadEntries(map[string]string{"single.html": `<nav aria-label="{{.Content.TranslationsLabel}}">{{range .Content.Translations}}<span data-locale="{{.Locale}}" data-current="{{.Current}}" data-target="{{.TargetLocale}}" data-url="{{.URL}}">{{.Label}} {{.Note}}</span>{{end}}</nav>`}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	render := func(theme *rendering.Renderer, fallback string) string {
+		t.Helper()
+		h, err := NewPublicWithThemes(uuid.New(), uuid.New(), origin, reader,
+			func(context.Context) (*rendering.Renderer, error) { return theme, nil }, PublicPageOptions{ContentFallbackLocale: fallback})
+		if err != nil {
+			t.Fatal(err)
+		}
+		w := publicRequest(h, http.MethodGet, page.Path, http.Header{"Accept-Language": {"fr"}})
+		if w.Code != http.StatusOK {
+			t.Fatalf("render status %d: %s", w.Code, w.Body.String())
+		}
+		return w.Body.String()
+	}
+	html := render(builtin, "")
+	if !strings.Contains(html, `<summary>Choose a language</summary>`) || !strings.Contains(html, `href="`+origin+`/uk/dopys" hreflang="uk"`) || strings.Contains(html, articleLanguageParam) {
+		t.Fatalf("built-in theme did not offer published editions in place: %s", html)
+	}
+	for _, alternates := range [][]storage.LanguageAlternate{editions, nil} {
+		page.Alternates = alternates // Large groups omit the SEO list.
+		html = render(custom, "en")
+		for _, want := range []string{`<nav aria-label="Choose a language">`, `data-locale="en" data-current="true"`,
+			`data-target="uk" data-url="` + origin + `/uk/dopys"`, `data-locale="pl" data-current="false" data-target="en" data-url="` + origin + `/note?_pressprout_language=pl"`, "Opens in English"} {
+			if !strings.Contains(html, want) {
+				t.Fatalf("custom theme missing %q: %s", want, html)
+			}
+		}
+		if strings.Contains(html, "<details") {
+			t.Fatal("CMS inserted a built-in control into the custom theme")
+		}
+	}
+	page.Alternates = editions
+	if html := render(custom, "pl"); !strings.Contains(html, `data-locale="pl" data-current="false" data-target="" data-url=""`) || !strings.Contains(html, "Translation unavailable") {
+		t.Fatalf("missing edition has an unexpected target: %s", html)
+	}
+	page.NoIndex = true
+	if html := render(builtin, "en"); strings.Contains(html, "<details") {
+		t.Fatal("noindex article exposed language choices")
+	}
+	page.NoIndex, page.Alternates = false, editions[:1]
+	if html := render(builtin, ""); strings.Contains(html, "<details") {
+		t.Fatal("single edition displayed a switcher")
+	}
 }
 
 func (f *latestHomeFixture) ListPublished(_ context.Context, q storage.ArchiveQuery) ([]storage.PublishedItem, error) {

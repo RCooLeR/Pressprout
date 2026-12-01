@@ -47,7 +47,7 @@ var submitScript []byte
 
 var scriptPath = fmt.Sprintf("%s_submit-%x.js", PathPrefix, sha256.Sum256(submitScript))
 
-var pageTemplate = template.Must(template.New("public form").Parse(pageSource))
+var pageTemplate = template.Must(template.New("public form").Funcs(template.FuncMap{"rtl": i18n.RTL}).Parse(pageSource))
 
 type Store interface {
 	PublicForm(context.Context, uuid.UUID, string) (storage.PublicForm, error)

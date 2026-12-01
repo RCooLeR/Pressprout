@@ -1,7 +1,69 @@
+import {useDeskLanguage, useMessages} from "./desk-language";
+import {defineMessages} from "./desk-language-packs";
 import {useEffect, useMemo, useRef, useState} from "react";
 import {api, errorText, writeJSON} from "./api";
 import type {Article, WordPressAttribution} from "./api";
 import {referenceID, useReferenceSummaries} from "./reference-picker";
+
+const messages = defineMessages("history", [
+  "Revision history",
+  "None",
+  "Loading image…",
+  "Could not load image details",
+  "Image unavailable",
+  "Untitled article",
+  "Revision {revision} · {title} · {date}",
+  "Selected revision",
+  "Compare with saved draft",
+  "Saved draft",
+  "Could not load revision history.",
+  "Retry revision history",
+  "Loading revision history…",
+  "Select a revision",
+  "Compare against",
+  "Older revisions",
+  "Loading selected revision…",
+  "Loading comparison revision…",
+  "Could not load selected revision.",
+  "Retry selected revision",
+  "Could not load comparison revision.",
+  "Retry comparison revision",
+  "Selected title",
+  "Comparison title",
+  "Saved draft title",
+  "Selected mapped author ID",
+  "Comparison mapped author ID",
+  "Saved draft mapped author ID",
+  "Unmapped",
+  "Selected WordPress publication date",
+  "Comparison WordPress publication date",
+  "Saved draft WordPress publication date",
+  "Unavailable",
+  "Selected slug",
+  "Comparison slug",
+  "Saved draft slug",
+  "Selected layout",
+  "Comparison layout",
+  "Saved draft layout",
+  "Selected featured image",
+  "Comparison featured image",
+  "Saved draft featured image",
+  "Selected schema version",
+  "Comparison schema version",
+  "Saved schema version",
+  "Retry revision image details",
+  "Article body",
+  "Custom field values",
+  "Module projection overrides",
+  "Restore revision {revision} as new draft",
+  "Matches comparison revision",
+  "Matches saved draft",
+  "Changed",
+  "Comparison revision",
+  "{label}, selected revision",
+  "{label}, comparison revision",
+  "{label}, saved draft"
+]);
 
 interface RevisionSummary {
   revision: number;
@@ -30,9 +92,10 @@ interface HistoryProps {
 }
 
 export function History(props: HistoryProps) {
+  const t = useMessages(messages);
   const [expanded, setExpanded] = useState(false);
   return <details onToggle={event => setExpanded(event.currentTarget.open)}>
-    <summary>Revision history</summary>
+    <summary>{t("Revision history")}</summary>
     {expanded && <RevisionComparison key={props.article.content_id} {...props} />}
   </details>;
 }
@@ -59,6 +122,8 @@ export function useRevision(base: string, revision?: number) {
 }
 
 function RevisionComparison({article, blocked, canRestore, layoutName, referenceScope, restore}: HistoryProps) {
+  const t = useMessages(messages);
+  const {locale} = useDeskLanguage();
   const [page, setPage] = useState<RevisionPage>({items: []});
   const [selected, setSelected] = useState<RevisionSummary>();
   const [compared, setCompared] = useState<RevisionSummary>();
@@ -74,11 +139,11 @@ function RevisionComparison({article, blocked, canRestore, layoutName, reference
   const comparedImage = referenceID(comparison?.featured_image_version_id ?? "");
   const media = useReferenceSummaries("media", referenceScope, [selectedImage, comparedImage]);
   const imageName = (id: string) => {
-    if (!id) return "None";
+    if (!id) return t("None");
     const summary = media.lookup(id);
     if (typeof summary === "object") return summary.label;
-    if (summary === undefined) return "Loading image…";
-    return <>{summary === "failed" ? "Could not load image details" : "Image unavailable"} · <code>{id}</code></>;
+    if (summary === undefined) return t("Loading image…");
+    return <>{summary === "failed" ? t("Could not load image details") : t("Image unavailable")} · <code>{id}</code></>;
   };
 
   async function load(cursor?: number) {
@@ -105,82 +170,82 @@ function RevisionComparison({article, blocked, canRestore, layoutName, reference
   const revisions = new Map(page.items.map(item => [String(item.revision), item]));
   for (const item of [selected, compared]) if (item && !revisions.has(String(item.revision))) revisions.set(String(item.revision), item);
   const options = [...revisions].map(([id, item]) => <option key={id} value={id}>
-    Revision {id} · {item.title || "Untitled article"} · {new Date(item.created_at).toLocaleString()}
+    {t("Revision {revision} · {title} · {date}", {revision: id, title: item.title || t("Untitled article"), date: new Date(item.created_at).toLocaleString(locale)})}
   </option>);
-  const firstLabel = compared ? "Selected revision" : "Compare with saved draft";
-  const secondLabel = compared ? "Comparison" : "Saved draft";
+  const firstLabel = compared ? t("Selected revision") : t("Compare with saved draft");
   const restoreTargets = compared && !sameSelection ? [first.detail, second.detail] : [first.detail];
   return <>
       {pageError && <div className="ps-notice">
-        <p role="alert">{pageError}</p>
-        <button type="button" onClick={() => void load(page.next)}>Retry revision history</button>
+        <p role="alert">{t("Could not load revision history.")} <span lang="en">{pageError}</span></p>
+        <button type="button" onClick={() => void load(page.next)}>{t("Retry revision history")}</button>
       </div>}
-      {loadingPage && <p role="status">Loading revision history…</p>}
+      {loadingPage && <p role="status">{t("Loading revision history…")}</p>}
       <div className="ps-revision-selectors"><label>{firstLabel}<select aria-label={firstLabel} value={selected ? String(selected.revision) : ""}
         onChange={event => setSelected(revisions.get(event.target.value))}>
-        <option value="">Select a revision</option>{options}
+        <option value="">{t("Select a revision")}</option>{options}
       </select></label>
-      <label>Compare against<select aria-label="Compare against" value={compared ? String(compared.revision) : ""}
+      <label>{t("Compare against")}<select aria-label={t("Compare against")} value={compared ? String(compared.revision) : ""}
         onChange={event => setCompared(revisions.get(event.target.value))}>
-        <option value="">Saved draft</option>{options}
+        <option value="">{t("Saved draft")}</option>{options}
       </select></label>
       {page.next !== undefined && !pageError &&
-        <button type="button" disabled={loadingPage} onClick={() => void load(page.next)}>Older revisions</button>}
+        <button type="button" disabled={loadingPage} onClick={() => void load(page.next)}>{t("Older revisions")}</button>}
       </div>
-      {first.loading && <p role="status">Loading selected revision…</p>}
-      {second.loading && <p role="status">Loading comparison revision…</p>}
+      {first.loading && <p role="status">{t("Loading selected revision…")}</p>}
+      {second.loading && <p role="status">{t("Loading comparison revision…")}</p>}
       {first.error && <div className="ps-notice">
-        <p role="alert">{first.error}</p>
-        <button type="button" onClick={first.retry}>Retry selected revision</button>
+        <p role="alert">{t("Could not load selected revision.")} <span lang="en">{first.error}</span></p>
+        <button type="button" onClick={first.retry}>{t("Retry selected revision")}</button>
       </div>}
       {second.error && <div className="ps-notice">
-        <p role="alert">Could not load comparison revision. {second.error}</p>
-        <button type="button" onClick={second.retry}>Retry comparison revision</button>
+        <p role="alert">{t("Could not load comparison revision.")} <span lang="en">{second.error}</span></p>
+        <button type="button" onClick={second.retry}>{t("Retry comparison revision")}</button>
       </div>}
       {first.detail && comparison && <div>
         <dl>
-          <div><dt>Selected title</dt><dd>{first.detail.title || "Untitled article"}</dd></div>
-          <div><dt>{secondLabel} title</dt><dd>{comparison.title || "Untitled article"}</dd></div>
+          <div><dt>{t("Selected title")}</dt><dd>{first.detail.title || t("Untitled article")}</dd></div>
+          <div><dt>{t(compared ? "Comparison title" : "Saved draft title")}</dt><dd>{comparison.title || t("Untitled article")}</dd></div>
           {(first.detail.wordpress_attribution?.author_id || comparison.wordpress_attribution?.author_id) && <>
-            <div><dt>Selected mapped author ID</dt><dd>{first.detail.wordpress_attribution?.author_id ?? "Unmapped"}</dd></div>
-            <div><dt>{secondLabel} mapped author ID</dt><dd>{comparison.wordpress_attribution?.author_id ?? "Unmapped"}</dd></div>
+            <div><dt>{t("Selected mapped author ID")}</dt><dd>{first.detail.wordpress_attribution?.author_id ?? t("Unmapped")}</dd></div>
+            <div><dt>{t(compared ? "Comparison mapped author ID" : "Saved draft mapped author ID")}</dt><dd>{comparison.wordpress_attribution?.author_id ?? t("Unmapped")}</dd></div>
           </>}
           {(first.detail.wordpress_attribution?.published_at || comparison.wordpress_attribution?.published_at) && <>
-            <div><dt>Selected WordPress publication date</dt><dd>{first.detail.wordpress_attribution?.published_at ?? "Unavailable"}</dd></div>
-            <div><dt>{secondLabel} WordPress publication date</dt><dd>{comparison.wordpress_attribution?.published_at ?? "Unavailable"}</dd></div>
+            <div><dt>{t("Selected WordPress publication date")}</dt><dd>{first.detail.wordpress_attribution?.published_at ?? t("Unavailable")}</dd></div>
+            <div><dt>{t(compared ? "Comparison WordPress publication date" : "Saved draft WordPress publication date")}</dt><dd>{comparison.wordpress_attribution?.published_at ?? t("Unavailable")}</dd></div>
           </>}
-          <div><dt>Selected slug</dt><dd>{first.detail.slug || "None"}</dd></div>
-          <div><dt>{secondLabel} slug</dt><dd>{comparison.slug || "None"}</dd></div>
-          <div><dt>Selected layout</dt><dd>{layoutName(first.detail.layout_key)}</dd></div>
-          <div><dt>{secondLabel} layout</dt><dd>{layoutName(comparison.layout_key)}</dd></div>
-          <div><dt>Selected featured image</dt><dd>{imageName(selectedImage)}</dd></div>
-          <div><dt>{secondLabel} featured image</dt><dd>{imageName(comparedImage)}</dd></div>
-          <div><dt>Selected schema version</dt><dd>{String(first.detail.schema_version)}</dd></div>
-          <div><dt>{compared ? "Comparison schema version" : "Saved schema version"}</dt><dd>{String(comparison.schema_version)}</dd></div>
+          <div><dt>{t("Selected slug")}</dt><dd>{first.detail.slug || t("None")}</dd></div>
+          <div><dt>{t(compared ? "Comparison slug" : "Saved draft slug")}</dt><dd>{comparison.slug || t("None")}</dd></div>
+          <div><dt>{t("Selected layout")}</dt><dd>{layoutName(first.detail.layout_key)}</dd></div>
+          <div><dt>{t(compared ? "Comparison layout" : "Saved draft layout")}</dt><dd>{layoutName(comparison.layout_key)}</dd></div>
+          <div><dt>{t("Selected featured image")}</dt><dd>{imageName(selectedImage)}</dd></div>
+          <div><dt>{t(compared ? "Comparison featured image" : "Saved draft featured image")}</dt><dd>{imageName(comparedImage)}</dd></div>
+          <div><dt>{t("Selected schema version")}</dt><dd>{String(first.detail.schema_version)}</dd></div>
+          <div><dt>{compared ? t("Comparison schema version") : t("Saved schema version")}</dt><dd>{String(comparison.schema_version)}</dd></div>
         </dl>
-        {media.failed && <button type="button" onClick={media.retry}>Retry revision image details</button>}
-        <CompareJSON label="Article body" earlier={first.detail.body} other={comparison.body} historical={!!compared} />
-        <CompareJSON label="Custom field values" earlier={first.detail.values ?? []} other={comparison.values ?? []} historical={!!compared} />
-        {(first.detail.module_overrides || comparison.module_overrides) && <CompareJSON label="Module projection overrides"
+        {media.failed && <button type="button" onClick={media.retry}>{t("Retry revision image details")}</button>}
+        <CompareJSON label={t("Article body")} earlier={first.detail.body} other={comparison.body} historical={!!compared} />
+        <CompareJSON label={t("Custom field values")} earlier={first.detail.values ?? []} other={comparison.values ?? []} historical={!!compared} />
+        {(first.detail.module_overrides || comparison.module_overrides) && <CompareJSON label={t("Module projection overrides")}
           earlier={first.detail.module_overrides ?? {}} other={comparison.module_overrides ?? {}} historical={!!compared} />}
         {canRestore && restoreTargets.map(detail => detail && String(detail.revision) !== String(article.draft_revision) &&
           <button type="button" key={String(detail.revision)} disabled={blocked} onClick={() => restore(detail.revision)}>
-            Restore revision {String(detail.revision)} as new draft
+            {t("Restore revision {revision} as new draft", {revision: String(detail.revision)})}
           </button>)}
       </div>}
   </>;
 }
 
 function CompareJSON({label, earlier, other, historical}: {label: string; earlier: unknown; other: unknown; historical: boolean}) {
+  const t = useMessages(messages);
   const [open, setOpen] = useState(false);
   const matches = useMemo(() => sameJSON(earlier, other), [earlier, other]);
   const earlierText = useMemo(() => open ? writeJSON(earlier, true) : "", [open, earlier]);
   const otherText = useMemo(() => open ? writeJSON(other, true) : "", [open, other]);
   return <details onToggle={event => setOpen(event.currentTarget.open)}>
-    <summary>{label} · {matches ? (historical ? "Matches comparison revision" : "Matches saved draft") : "Changed"}</summary>
+    <summary>{label} · {matches ? (historical ? t("Matches comparison revision") : t("Matches saved draft")) : t("Changed")}</summary>
     {open && <div className="ps-form-row">
-      <label>Selected revision<textarea aria-label={`${label}, selected revision`} className="ps-code" readOnly value={earlierText} /></label>
-      <label>{historical ? "Comparison revision" : "Saved draft"}<textarea aria-label={`${label}, ${historical ? "comparison revision" : "saved draft"}`} className="ps-code" readOnly value={otherText} /></label>
+      <label>{t("Selected revision")}<textarea aria-label={t("{label}, selected revision", {label})} className="ps-code" lang="en" dir="ltr" readOnly value={earlierText} /></label>
+      <label>{historical ? t("Comparison revision") : t("Saved draft")}<textarea aria-label={t(historical ? "{label}, comparison revision" : "{label}, saved draft", {label})} className="ps-code" lang="en" dir="ltr" readOnly value={otherText} /></label>
     </div>}
   </details>;
 }

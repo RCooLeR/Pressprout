@@ -124,6 +124,7 @@ export function RichEditorSurface(props: RichEditorSurfaceProps) {
       editorProps: {
         attributes: {
           role: "textbox",
+          dir: "auto",
           "data-placeholder": t("Enter text"),
           "aria-multiline": "true",
           "aria-label": initial.label,

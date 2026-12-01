@@ -1,0 +1,32 @@
+{
+  "navigation.primary": "Κύρια πλοήγηση",
+  "navigation.breadcrumbs": "Διαδρομή πλοήγησης",
+  "article.languages": "Επιλογή γλώσσας",
+  "discussion.title": "Συζήτηση",
+  "discussion.back": "Επιστροφή στο άρθρο",
+  "discussion.empty": "Δεν υπάρχουν ακόμη δημοσιευμένα σχόλια.",
+  "discussion.feed": "Ροή RSS συζήτησης",
+  "discussion.permalink": "Μόνιμος σύνδεσμος σχολίου",
+  "discussion.thread": "Όλα τα σχόλια",
+  "discussion.closed": "Η συζήτηση έχει κλείσει.",
+  "discussion.more": "Παλαιότερα σχόλια",
+  "discussion.reply": "Απάντηση στον χρήστη {0}",
+  "discussion.author": "Άγνωστος συντάκτης",
+  "discussion.pingback": "Pingback",
+  "discussion.trackback": "Trackback",
+  "discussion.leave-comment": "Αφήστε ένα σχόλιο",
+  "discussion.respond": "Απάντηση στον χρήστη {0}",
+  "discussion.display-name": "Εμφανιζόμενο όνομα",
+  "discussion.comment": "Σχόλιο",
+  "discussion.submit": "Υποβολή για έλεγχο",
+  "discussion.pending": "Ευχαριστούμε. Το σχόλιό σας αναμένει έλεγχο.",
+  "discussion.restart": "Επιστροφή στη συζήτηση",
+  "discussion.conflict": "Αυτή η υποβολή συγκρούεται με προηγούμενη. Επιστρέψτε στη συζήτηση για να ξεκινήσετε ξανά.",
+  "discussion.invalid": "Ελέγξτε το όνομα και το σχόλιό σας ή επιστρέψτε στη συζήτηση για να επιλέξετε διαθέσιμο σχόλιο για απάντηση.",
+  "discussion.rate-limit": "Έχουν υποβληθεί πάρα πολλά σχόλια. Δοκιμάστε αργότερα.",
+  "discussion.retry": "Η συζήτηση δεν είναι προσωρινά διαθέσιμη. Δοκιμάστε ξανά την υποβολή.",
+  "library.reading-time": {
+    "one": "{0} λεπτό ανάγνωσης",
+    "other": "{0} λεπτά ανάγνωσης"
+  }
+}

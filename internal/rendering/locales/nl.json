@@ -1,0 +1,32 @@
+{
+  "navigation.primary": "Hoofdnavigatie",
+  "navigation.breadcrumbs": "Broodkruimelpad",
+  "article.languages": "Kies een taal",
+  "discussion.title": "Discussie",
+  "discussion.back": "Terug naar artikel",
+  "discussion.empty": "Er zijn nog geen gepubliceerde reacties.",
+  "discussion.feed": "RSS-feed van de discussie",
+  "discussion.permalink": "Permanente link naar reactie",
+  "discussion.thread": "Alle reacties",
+  "discussion.closed": "De discussie is gesloten.",
+  "discussion.more": "Oudere reacties",
+  "discussion.reply": "Antwoord op {0}",
+  "discussion.author": "Onbekende auteur",
+  "discussion.pingback": "Pingback",
+  "discussion.trackback": "Trackback",
+  "discussion.leave-comment": "Plaats een reactie",
+  "discussion.respond": "Antwoord op {0}",
+  "discussion.display-name": "Weergavenaam",
+  "discussion.comment": "Reactie",
+  "discussion.submit": "Versturen ter moderatie",
+  "discussion.pending": "Bedankt. Je reactie wacht op moderatie.",
+  "discussion.restart": "Terug naar discussie",
+  "discussion.conflict": "Deze inzending is in strijd met een eerdere. Ga terug naar de discussie om opnieuw te beginnen.",
+  "discussion.invalid": "Controleer je naam en reactie, of ga terug naar de discussie om een beschikbare reactie te kiezen om op te antwoorden.",
+  "discussion.rate-limit": "Er zijn te veel reacties verstuurd. Probeer het later opnieuw.",
+  "discussion.retry": "De discussie is tijdelijk niet beschikbaar. Probeer opnieuw te versturen.",
+  "library.reading-time": {
+    "one": "{0} minuut leestijd",
+    "other": "{0} minuten leestijd"
+  }
+}

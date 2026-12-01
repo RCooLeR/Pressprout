@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import {readFile} from "node:fs/promises";
 import {fileURLToPath} from "node:url";
 import {build} from "esbuild";
 import {deskSassPlugin} from "../styles.mjs";
@@ -7,6 +8,11 @@ import {chromium} from "playwright";
 import {menuEntry, openMenuEntry, reloadDesk} from "./desk-menu.mjs";
 
 test("the publishing desk switches interface language without changing the current draft or grants", {timeout:60_000}, async () => {
+  const ukrainian = JSON.parse(await readFile(new URL("../src/locales/uk.json", import.meta.url), "utf8"));
+  const campaignText = key => ukrainian["editorial-campaigns"][key];
+  const reviewText = key => ukrainian["editorial-review"][key];
+  assert.notEqual(campaignText("Publication campaigns"), "Publication campaigns");
+  assert.notEqual(reviewText("Editorial reviews"), "Editorial reviews");
   const {outputFiles} = await build({
     entryPoints:[fileURLToPath(new URL("../src/main.tsx", import.meta.url))],
     bundle:true, platform:"browser", format:"esm", write:false, jsx:"automatic",
@@ -120,6 +126,14 @@ test("the publishing desk switches interface language without changing the curre
     await title.fill("Оновлені новини");
     await paragraph.fill("Оновлений абзац.");
     assert.equal(await title.getAttribute("lang"), "uk");
+    const languageSelect = translator.locator(".ps-desk-language select");
+    await languageSelect.selectOption("ar");
+    await translator.locator('html[lang="ar"][dir="rtl"]').waitFor();
+    const draftTitle = translator.locator(".ps-article-title textarea[lang=uk]");
+    assert.equal(await draftTitle.inputValue(), "Оновлені новини");
+    assert.equal(await draftTitle.evaluate(element => getComputedStyle(element).direction), "ltr");
+    await languageSelect.selectOption("uk");
+    await translator.locator('html[lang="uk"][dir="ltr"]').waitFor();
     assert.equal(await field(translator, "Мова матеріалу").count(), 0);
     await button(translator, "Усі статті").click();
     await field(translator, "Пошук статей").fill("Новини");
@@ -176,7 +190,22 @@ test("the publishing desk switches interface language without changing the curre
     await button(translator, "Усі статті").click();
     await status(translator, "Показано 1 статтю").waitFor();
 
-    const publisher = await openDesk("publisher", "fr-FR", {width:320, height:860});
+    // Browser preferences, explicit language selection and Browser default all
+    // update the document direction, including returning from RTL to LTR.
+    for (const locale of ["ar-EG", "fa-IR", "he-IL"]) {
+      const rtlDesk = await openDesk("publisher", locale, {width:320, height:860});
+      await rtlDesk.locator('html[dir="rtl"]').waitFor();
+      assert.equal(await language(rtlDesk), new Intl.Locale(locale).language);
+      const choice = rtlDesk.locator(".ps-desk-language select");
+      await choice.selectOption("en");
+      await rtlDesk.locator('html[lang="en"][dir="ltr"]').waitFor();
+      await choice.selectOption("auto");
+      await rtlDesk.locator('html[dir="rtl"]').waitFor();
+      assert.equal(await language(rtlDesk), new Intl.Locale(locale).language);
+      await rtlDesk.context().close();
+    }
+
+    const publisher = await openDesk("publisher", "sw-KE", {width:320, height:860});
     await status(publisher, "Showing 5 articles").waitFor();
     assert.equal(await language(publisher), "en");
     await selectLanguage(publisher, "Interface language").selectOption("uk");
@@ -255,10 +284,16 @@ test("the publishing desk switches interface language without changing the curre
     assert.equal(query.get("locale"), "en");
     assert.equal(query.get("from"), "2026-11-01");
     assert.equal(query.get("through"), "2026-11-02");
-    const campaigns = publisher.getByText("Publication campaigns", {exact:true});
-    assert.equal(await campaigns.evaluate(summary => summary.closest("[lang]").lang), "en");
+    const campaigns = publisher.getByText(campaignText("Publication campaigns"), {exact:true});
+    assert.equal(await campaigns.evaluate(summary => summary.closest("[lang]").lang), "uk");
+    await campaigns.click();
+    await button(publisher, campaignText("Plan campaign")).click();
+    await field(publisher, campaignText("Campaign name")).fill("Autumn publication");
+    const campaignReads = reads("/api/v1/editorial-campaigns").length;
     await selectLanguage(publisher, "Мова інтерфейсу").selectOption("en");
     await publisher.getByRole("heading", {name:"Editorial calendar", exact:true}).waitFor();
+    assert.equal(await field(publisher, "Campaign name").inputValue(), "Autumn publication");
+    assert.equal(reads("/api/v1/editorial-campaigns").length, campaignReads);
     assert.equal(await field(publisher, "Time zone").inputValue(), "Europe/Kyiv");
     assert.equal(await field(publisher, "Locale").inputValue(), "en");
     assert.equal(await field(publisher, "From").inputValue(), "2026-11-01");
@@ -266,14 +301,24 @@ test("the publishing desk switches interface language without changing the curre
     assert.equal(await calendarArticle.getAttribute("lang"), "en");
     assert.equal(reads(calendarPath).length, 2);
     await selectLanguage(publisher, "Interface language").selectOption("uk");
+    assert.equal(await field(publisher, campaignText("Campaign name")).inputValue(), "Autumn publication");
     assert.equal(await field(publisher, "Часовий пояс").inputValue(), "Europe/Kyiv");
     assert.equal(reads(calendarPath).length, 2);
 
     await button(publisher, "Меню").click();
     await openMenuEntry(publisher, "Рецензування");
-    const pane = publisher.getByRole("heading", {name:"Editorial reviews", exact:true});
+    const pane = publisher.getByRole("heading", {name:reviewText("Editorial reviews"), exact:true});
     await pane.waitFor();
-    assert.equal(await pane.evaluate(heading => heading.closest("[lang]").lang), "en");
+    assert.equal(await pane.evaluate(heading => heading.closest("[lang]").lang), "uk");
+    await publisher.getByText(reviewText("No reviews match these filters."), {exact:true}).waitFor();
+    await field(publisher, reviewText("Assigned to me")).check();
+    await publisher.getByText(reviewText("No reviews match these filters."), {exact:true}).waitFor();
+    const reviewReads = reads("/api/v1/reviews").length;
+    await selectLanguage(publisher, "Мова інтерфейсу").selectOption("en");
+    await publisher.getByRole("heading", {name:"Editorial reviews", exact:true}).waitFor();
+    assert.equal(await field(publisher, "Assigned to me").isChecked(), true);
+    assert.equal(reads("/api/v1/reviews").length, reviewReads);
+    await selectLanguage(publisher, "Interface language").selectOption("uk");
     assert.equal(await language(publisher), "uk");
     assert.deepEqual(pageErrors, []);
   } catch (error) {
