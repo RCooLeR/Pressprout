@@ -38,6 +38,7 @@ func Run(ctx context.Context, args []string, output io.Writer, register ...func(
 		},
 		Commands: []*cli.Command{
 			versionCommand(output),
+			documentationCommand(output),
 			serveCommand(output),
 			siteCommand(output),
 			networkCommand(output),
