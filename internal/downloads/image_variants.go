@@ -1,0 +1,240 @@
+package downloads
+
+import (
+	"container/list"
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"os"
+	"sync"
+	"time"
+
+	"github.com/RCooLeR/kit/imagevariant"
+	"pressprout/internal/storage"
+)
+
+const (
+	variantSourceBytes  = 8 << 20
+	variantOutputBytes  = 8 << 20
+	variantCacheBytes   = 32 << 20
+	variantCacheEntries = 128
+	variantFlights      = 16
+	variantWaiters      = 32
+	variantDeadline     = 5 * time.Second
+)
+
+var errVariantBusy = errors.New("approved image variant capacity is busy")
+var errVariantFailed = errors.New("approved image variant processing failed")
+
+type variantKey struct {
+	Source storage.FeaturedRendition
+	Recipe imagevariant.Recipe
+	Policy string
+}
+type variantCached struct {
+	key    variantKey
+	result imagevariant.Result
+}
+type variantFlight struct {
+	generation context.Context
+	done       chan struct{}
+	cancel     context.CancelFunc
+	waiters    int
+	result     imagevariant.Result
+	err        error
+}
+type variantProcessor func(context.Context, string, storage.FeaturedRendition, imagevariant.Recipe) (imagevariant.Result, error)
+
+// This cache owns only reproducible public derivatives, never approvals. Failed
+// results are not retained. Every HTTP request checks live placement first.
+type approvedImageVariants struct {
+	mu         sync.Mutex
+	cache      map[variantKey]*list.Element
+	lru        *list.List
+	bytes      int
+	flights    map[variantKey]*variantFlight
+	waiters    int
+	gate       chan struct{}
+	maxBytes   int
+	maxEntries int
+	maxFlights int
+	maxWaiters int
+	deadline   time.Duration
+	process    variantProcessor
+}
+
+func newApprovedImageVariants() *approvedImageVariants {
+	return &approvedImageVariants{cache: map[variantKey]*list.Element{}, lru: list.New(), flights: map[variantKey]*variantFlight{}, gate: featuredDecodes, maxBytes: variantCacheBytes, maxEntries: variantCacheEntries, maxFlights: variantFlights, maxWaiters: variantWaiters, deadline: variantDeadline, process: processApprovedVariant}
+}
+
+var publicImageVariants = newApprovedImageVariants()
+
+func validVariantSource(source storage.FeaturedRendition) bool {
+	return source.Size > 0 && source.Size <= variantSourceBytes && source.Width > 0 && source.Width <= 1280 && source.Height > 0 && source.Height <= 1280 && len(source.Checksum) == 64
+}
+
+func processApprovedVariant(ctx context.Context, dir string, source storage.FeaturedRendition, recipe imagevariant.Recipe) (imagevariant.Result, error) {
+	var zero imagevariant.Result
+	if err := ctx.Err(); err != nil {
+		return zero, err
+	}
+	if !validVariantSource(source) {
+		return zero, ErrBlobCorrupt
+	}
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return zero, err
+	}
+	defer root.Close()
+	input, err := openBlob(root, source.Checksum, source.Size)
+	if err != nil {
+		return zero, err
+	}
+	defer input.Close()
+	return imagevariant.Transform(ctx, input, imagevariant.Source{SHA256: source.Checksum, Size: source.Size, Width: source.Width, Height: source.Height}, recipe, imagevariant.Limits{MaxInputBytes: variantSourceBytes, MaxPixels: 1280 * 1280, MaxOutputBytes: variantOutputBytes})
+}
+
+func (c *approvedImageVariants) get(ctx context.Context, dir string, source storage.FeaturedRendition, recipe imagevariant.Recipe) (imagevariant.Result, bool, error) {
+	var zero imagevariant.Result
+	if !validVariantSource(source) {
+		return zero, false, ErrBlobCorrupt
+	}
+	key := variantKey{source, recipe, imagevariant.Policy}
+	waited := false
+	for {
+		if err := ctx.Err(); err != nil {
+			return zero, waited, err
+		}
+		c.mu.Lock()
+		if entry := c.cache[key]; entry != nil {
+			c.lru.MoveToFront(entry)
+			result := entry.Value.(variantCached).result
+			c.mu.Unlock()
+			if err := ctx.Err(); err != nil {
+				return zero, waited, err
+			}
+			return result, waited, nil
+		}
+		if c.waiters >= c.maxWaiters {
+			c.mu.Unlock()
+			return zero, waited, errVariantBusy
+		}
+		flight := c.flights[key]
+		if flight != nil && flight.generation.Err() != nil {
+			// An abandoned synchronous decoder still owns its slot until it returns.
+			// New callers wait for its cleanup, then get a fresh generation; they do
+			// not inherit another request's cancellation or spawn untracked work.
+			c.waiters++
+			c.mu.Unlock()
+			waited = true
+			select {
+			case <-ctx.Done():
+			case <-flight.done:
+			}
+			c.mu.Lock()
+			c.waiters--
+			c.mu.Unlock()
+			if err := ctx.Err(); err != nil {
+				return zero, waited, err
+			}
+			continue
+		}
+		if flight == nil {
+			if len(c.flights) >= c.maxFlights {
+				c.mu.Unlock()
+				return zero, waited, errVariantBusy
+			}
+			generation, cancel := context.WithTimeout(context.Background(), c.deadline)
+			flight = &variantFlight{generation: generation, done: make(chan struct{}), cancel: cancel}
+			c.flights[key] = flight
+			go c.generate(generation, key, flight, dir)
+		}
+		flight.waiters++
+		c.waiters++
+		c.mu.Unlock()
+		waited = true
+		select {
+		case <-ctx.Done():
+			c.mu.Lock()
+			flight.waiters--
+			c.waiters--
+			if flight.waiters == 0 {
+				flight.cancel()
+			}
+			c.mu.Unlock()
+			return zero, waited, ctx.Err()
+		case <-flight.done:
+			c.mu.Lock()
+			flight.waiters--
+			c.waiters--
+			result, err := flight.result, flight.err
+			c.mu.Unlock()
+			if err := ctx.Err(); err != nil {
+				return zero, waited, err
+			}
+			return result, waited, err
+		}
+	}
+}
+
+func (c *approvedImageVariants) generate(ctx context.Context, key variantKey, flight *variantFlight, dir string) {
+	var result imagevariant.Result
+	err := errVariantFailed
+	admitted := false
+	defer func() {
+		if recover() != nil {
+			result = imagevariant.Result{}
+			err = errVariantFailed
+		}
+		if ctx.Err() != nil {
+			result = imagevariant.Result{}
+			err = ctx.Err()
+		}
+		if err != nil {
+			result = imagevariant.Result{}
+		}
+		c.mu.Lock()
+		if err == nil && flight.waiters > 0 && len(result.JPEG) > 0 && len(result.JPEG) <= c.maxBytes && len(result.JPEG) <= variantOutputBytes {
+			for c.lru.Len() >= c.maxEntries || c.bytes+len(result.JPEG) > c.maxBytes {
+				last := c.lru.Back()
+				cached := last.Value.(variantCached)
+				delete(c.cache, cached.key)
+				c.bytes -= len(cached.result.JPEG)
+				c.lru.Remove(last)
+			}
+			entry := c.lru.PushFront(variantCached{key, result})
+			c.cache[key] = entry
+			c.bytes += len(result.JPEG)
+		}
+		flight.result, flight.err = result, err
+		delete(c.flights, key)
+		close(flight.done)
+		c.mu.Unlock()
+		flight.cancel()
+		if admitted {
+			<-c.gate
+		}
+	}()
+	select {
+	case c.gate <- struct{}{}:
+		admitted = true
+	case <-ctx.Done():
+		err = ctx.Err()
+		return
+	}
+	result, err = c.process(ctx, dir, key.Source, key.Recipe)
+	if err == nil {
+		dimensions, fitErr := imagevariant.Fit(key.Source.Width, key.Source.Height, key.Recipe)
+		if fitErr != nil || len(result.JPEG) == 0 || len(result.JPEG) > variantOutputBytes || result.Width != dimensions.Width || result.Height != dimensions.Height {
+			result = imagevariant.Result{}
+			err = errVariantFailed
+		} else {
+			digest := sha256.Sum256(result.JPEG)
+			if result.SHA256 != hex.EncodeToString(digest[:]) {
+				result = imagevariant.Result{}
+				err = errVariantFailed
+			}
+		}
+	}
+}

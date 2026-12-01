@@ -1,0 +1,60 @@
+# Responsive approved images
+
+Pressprout can derive smaller JPEGs on demand from an operator-approved public rendition. It uses the approved, oriented pixels; it does not expose or transform the private original through these routes.
+
+## Presets
+
+| Name | Maximum width | Maximum height | JPEG quality |
+| --- | --- | --- | --- |
+| small | 320 | 1280 | 82 |
+| medium | 640 | 1280 | 82 |
+| large | 960 | 1280 | 82 |
+
+Each recipe contains the image without cropping or upscaling and reports its actual dimensions. Portrait images can reach the height bound before the width bound. JPEG is the only output format; Accept does not select WebP or AVIF. A fresh JPEG encode strips source metadata and is lossy.
+
+The existing approval process still accepts its supported JPEG, PNG, GIF and WebP inputs, applies orientation, strips metadata and produces a public JPEG with a maximum edge of 1280. Presets operate on that JPEG. Inline and gallery approval remains separate from featured and site-SEO approval.
+
+For example, a 1280 × 640 approved cover has 320 × 160, 640 × 320 and 960 × 480 variants. A 100 × 50 image has no smaller advertised candidate. Candidate lists include the existing approved URL as the final width and omit duplicate widths.
+
+## URLs and authority
+
+Article placement URLs append the preset below the immutable version:
+
+~~~text
+/_media/featured/{article-id}/{version-id}/small.jpg
+/_media/inline/{article-id}/{version-id}/medium.jpg
+/_media/gallery/{article-id}/{version-id}/large.jpg
+/_media/site/{version-id}/small.jpg
+~~~
+
+The existing version.jpg URL is unchanged. Only these named presets exist. Queries, arbitrary dimensions, source URLs and other formats are rejected. GET and HEAD are supported; one byte range is supported, while multipart ranges return 416.
+
+Every request, including a warm hit, HEAD, range and If-None-Match, runs the native placement lookup. Article images require the current public publication, matching site/host/version and the applicable retained/current field policy. A site image must still be selected by current SEO settings. Removing approval or selection takes effect on the next request. Private previews and password-protected placements do not gain public candidates.
+
+After generation or waiting for another generation, the route repeats the native lookup and compares the exact approved source metadata. Withdrawal returns 404. Source changes or unavailable processing return 503 without image bytes or a reusable validator. The route never falls back to the original.
+
+Successful responses have image/jpeg, nosniff, public, no-cache, must-revalidate and an ETag derived from the encoded variant bytes. X-Pressprout-Image-Width, -Height and -Preset describe the actual result. Conditional requests must reach the application to revalidate authority; an upstream cache must preserve this behavior.
+
+## Themes and the public content API
+
+Native inline/gallery image values provide .Variants and .SrcSet methods alongside .URL, .Width and .Height. A featured image provides .Content.FeaturedImageVariants and .Content.FeaturedImageSrcSet. Candidates have .Preset, .URL, .Width and .Height. A theme must supply an appropriate sizes attribute for its layout.
+
+~~~html
+{{with .Content.FeaturedImageURL}}
+<img src="{{.}}"{{with $.Content.FeaturedImageSrcSet}} srcset="{{.}}" sizes="(max-width: 42rem) 100vw, 42rem"{{end}} alt="" width="{{$.Content.FeaturedImageWidth}}" height="{{$.Content.FeaturedImageHeight}}">
+{{end}}
+~~~
+
+The baseline templates add responsive candidates automatically. Independently packaged themes can declare images.responsive in requires when they need these methods. The theme API version remains 1.0.0.
+
+The anonymous public content API adds optional variants and srcset to approved native image DTOs. Candidate URLs use the configured public origin. Image projection remains disabled on nodes without public file delivery. Preview URLs and external URLs are not interpreted as native placements, even when they resemble a media route. Supplying dimensions or a URL to a helper is presentation metadata, not an approval grant.
+
+## Resource limits, failures and recovery
+
+Variants use a process-local LRU with at most 128 entries and 32 MiB of encoded bytes. Its identity includes the exact approved source checksum, size and dimensions, processor policy and all recipe fields. At most 16 distinct generations and 32 waiting requests are admitted. A separate 32-request admission also bounds responses retaining encoded bytes after eviction.
+
+Generation shares the existing two decode slots with approval and private-preview preparation. A generation has its own five-second deadline; one request cancelling does not cancel other waiters. Once the last waiter leaves, the generation is cancelled. Go's synchronous decoder and scaler cannot be interrupted mid-computation, so the slot stays owned until they return. Request waits are bounded; socket write deadlines depend on the host response-writer/server support.
+
+Input and output are each limited to 8 MiB, and approved dimensions to 1280 × 1280. Before a warm hit or 304, the exact approved blob must still exist as a regular file with the recorded size. New generation also verifies its complete digest and JPEG dimensions before decoding.
+
+There is no persisted variant cache, failed-result cache, background retry or new database table. A failed or overloaded request returns 503; a later request can try again. Restarting drops derivatives and regenerates them when requested. Operators must back up and restore the existing authoritative SQL approval/publication state and private blob store. The normal artifact verifier checks the approved rendition blobs. Restored variants need no cache files, and a warm cache cannot hide a missing restored source.
