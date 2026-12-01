@@ -1,0 +1,243 @@
+package app
+
+import (
+	"context"
+	"encoding/json"
+	"math"
+	"net/http"
+	"net/http/httptest"
+	"net/netip"
+	"net/url"
+	"strings"
+	"testing"
+
+	"github.com/google/uuid"
+	"pressprout/internal/httpserver"
+	"pressprout/internal/ipaccess"
+	"pressprout/internal/storage"
+)
+
+type contentAPIGate struct {
+	calls int
+	deny  bool
+}
+
+func (g *contentAPIGate) Admin(string) http.Handler { return http.NotFoundHandler() }
+func (g *contentAPIGate) Middleware(_ string, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		g.calls++
+		if g.deny {
+			w.WriteHeader(403)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func TestPublicContentAPIContract(t *testing.T) {
+	engine, dsn := ManagedTestDatabase(t)
+	ctx := t.Context()
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	must(storage.Migrate(ctx, engine, dsn))
+	store, err := storage.Open(ctx, engine, dsn)
+	must(err)
+	defer store.Close()
+	writer, err := storage.Open(ctx, engine, dsn)
+	must(err)
+	defer writer.Close()
+	site, host, kind, actor, publicField, privateField := uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	integerField := uuid.New()
+	maximum := int64(math.MaxInt64)
+	definition := storage.TypeDefinition{SiteID: site, TypeID: kind, Namespace: "Library", Key: "Guide", Label: "Guide", Fields: []storage.FieldDefinition{{ID: publicField, Key: "subtitle", Kind: "text", Public: true}, {ID: privateField, Key: "secret", Kind: "text"}, {ID: integerField, Key: "exact_integer", Kind: "integer", Public: true}}}
+	must(store.ProvisionType(ctx, definition))
+	publicValue, privateValue := "Public field", "PRIVATE-API-FIELD"
+	values := []storage.FieldValue{{ID: uuid.New(), FieldID: publicField, Kind: "text", State: "scalar", Text: &publicValue}, {ID: uuid.New(), FieldID: privateField, Kind: "text", State: "scalar", Ordinal: 1, Text: &privateValue}}
+	values = append(values, storage.FieldValue{ID: uuid.New(), FieldID: integerField, Kind: "integer", State: "scalar", Ordinal: 2, Integer: &maximum})
+	settings, err := store.ReadingSettings(ctx, site, host)
+	must(err)
+	settings.Locales = []storage.HomepageLocale{{Locale: "en"}, {Locale: "uk"}, {Locale: "ar"}}
+	_, err = store.SetReadingSettings(ctx, site, host, 0, settings)
+	must(err)
+	publish := func(path, visibility string) storage.Snapshot {
+		t.Helper()
+		body := `{"format":"pressprout.blocks","version":1,"blocks":[{"id":"` + uuid.NewString() + `","type":"core.paragraph","version":1,"attrs":{"text":"Public paragraph"}}]}`
+		locale := "en"
+		if strings.HasPrefix(path, "/uk/") {
+			locale = "uk"
+		}
+		if strings.HasPrefix(path, "/ar/") {
+			locale = "ar"
+		}
+		draft, err := store.CreateDraft(ctx, storage.CreateDraftInput{SiteID: site, TypeID: kind, OwnerID: actor, EditorID: actor, Locale: locale, Title: "Public guide", Slug: uuid.NewString(), Body: json.RawMessage(body), Values: values})
+		must(err)
+		_, err = store.Publish(ctx, storage.PublishInput{PublicationChange: storage.PublicationChange{SiteID: site, ContentID: draft.ContentID, ActorID: actor, ExpectedVersion: draft.Version}, HostID: host, Revision: draft.Revision, Path: path, Visibility: visibility})
+		must(err)
+		return draft
+	}
+	first := publish("/first", "public")
+	_ = publish("/second", "public")
+	_ = publish("/private", "private")
+	ukDraft := publish("/uk/Україна", "public")
+	_ = publish("/ar/العربية", "public")
+	gate := &contentAPIGate{}
+	guard := ipaccess.New(func(context.Context) ([]ipaccess.Rule, error) {
+		return []ipaccess.Rule{{ID: uuid.New(), Prefix: netip.MustParsePrefix("192.0.2.0/24")}}, nil
+	})
+	must(guard.Refresh(ctx))
+	config := siteConfig{public: "https://public.example", themesDir: t.TempDir(), publicContentAPI: true, gate: gate, ipAccess: guard, clientAddr: func(r *http.Request) netip.Addr { addr, _ := netip.ParseAddrPort(r.RemoteAddr); return addr.Addr() }}
+	handler, err := siteHandler(ctx, site, host, store, config)
+	must(err)
+	request := func(h http.Handler, method, path, tag, peer string, want int) *httptest.ResponseRecorder {
+		t.Helper()
+		req := httptest.NewRequest(method, config.public+httpserver.ContentAPIPath+path, nil)
+		req.RemoteAddr = peer
+		if tag != "" {
+			req.Header.Set("If-None-Match", tag)
+		}
+		req.Header.Set("Cookie", "__Host-pressprout=ignored; article-unlock=ignored")
+		out := httptest.NewRecorder()
+		h.ServeHTTP(out, req)
+		if out.Code != want {
+			t.Fatalf("%s %s = %d: %s", method, path, out.Code, out.Body)
+		}
+		return out
+	}
+	const allowed = "198.51.100.10:1234"
+	response := request(handler, "GET", "/content/resolve?path=%2Ffirst", "", allowed, 200)
+	body, tag := response.Body.String(), response.Header().Get("ETag")
+	if !strings.Contains(body, "Public paragraph") || !strings.Contains(body, "Public field") || strings.Contains(body, privateValue) || strings.Contains(body, "schema_version") || tag == "" || response.Header().Get("Access-Control-Allow-Origin") != "" {
+		t.Fatal("public detail projection or response boundary failed")
+	}
+	if !strings.Contains(body, `"kind":"integer","state":"scalar","value":"9223372036854775807"`) {
+		t.Fatal("MaxInt64 field was not an exact decimal string")
+	}
+	for _, locale := range []string{"uk", "ar"} {
+		list := request(handler, "GET", "/content?locale="+locale, "", allowed, 200)
+		var links struct {
+			Items []struct {
+				DetailURL string `json:"detail_url"`
+			} `json:"items"`
+		}
+		must(json.Unmarshal(list.Body.Bytes(), &links))
+		if len(links.Items) != 1 {
+			t.Fatal("localized publication missing")
+		}
+		link, err := url.Parse(links.Items[0].DetailURL)
+		must(err)
+		request(handler, "GET", strings.TrimPrefix(link.RequestURI(), httpserver.ContentAPIPath), "", allowed, 200)
+	}
+	ukStatus, err := writer.ContentStatus(ctx, site, ukDraft.ContentID)
+	must(err)
+	_, err = writer.Publish(ctx, storage.PublishInput{PublicationChange: storage.PublicationChange{SiteID: site, ContentID: ukDraft.ContentID, ActorID: actor, ExpectedVersion: ukStatus.Version}, HostID: host, Revision: ukDraft.Revision, Path: "/uk/Нова", Visibility: "public"})
+	must(err)
+	oldPath := (&url.URL{Path: "/uk/Україна"}).EscapedPath()
+	alias := request(handler, "GET", "/content/resolve?"+url.Values{"path": {oldPath}}.Encode(), "", allowed, 308)
+	aliasTarget, err := url.Parse(alias.Header().Get("Location"))
+	must(err)
+	if !strings.HasPrefix(aliasTarget.Path, httpserver.ContentAPIPath+"/") {
+		t.Fatal("retained alias redirected out of JSON API")
+	}
+	request(handler, "GET", strings.TrimPrefix(aliasTarget.RequestURI(), httpserver.ContentAPIPath), "", allowed, 200)
+	request(handler, "GET", "/content/resolve?path=%2Fbad%2525path", "", allowed, 400)
+	head := request(handler, "HEAD", "/content/resolve?path=%2Ffirst", "", allowed, 200)
+	if head.Body.Len() != 0 || head.Header().Get("ETag") != tag || head.Header().Get("Content-Length") != response.Header().Get("Content-Length") {
+		t.Fatal("HEAD representation differs")
+	}
+	request(handler, "GET", "/content/resolve?path=%2Ffirst", tag, allowed, 304)
+	request(handler, "GET", "/content/resolve?path=%2Fprivate", "", allowed, 404)
+	listing := request(handler, "GET", "/content?locale=en&type=Library%2FGuide&limit=1", "", allowed, 200)
+	var page struct {
+		Items []struct {
+			ID uuid.UUID `json:"id"`
+		} `json:"items"`
+		Next string `json:"next_cursor"`
+	}
+	must(json.Unmarshal(listing.Body.Bytes(), &page))
+	if len(page.Items) != 1 || page.Next == "" {
+		t.Fatal("first keyset page missing")
+	}
+	second := request(handler, "GET", "/content?locale=en&type=Library%2FGuide&limit=1&after="+url.QueryEscape(page.Next), "", allowed, 200)
+	var next struct {
+		Items []struct {
+			ID uuid.UUID `json:"id"`
+		} `json:"items"`
+		Next string `json:"next_cursor"`
+	}
+	must(json.Unmarshal(second.Body.Bytes(), &next))
+	if len(next.Items) != 1 || next.Next != "" || next.Items[0].ID == page.Items[0].ID {
+		t.Fatal("keyset skipped or duplicated public publication")
+	}
+	request(handler, "GET", "/content?locale=uk&type=Library%2FGuide&after="+url.QueryEscape(page.Next), "", allowed, 400)
+	request(handler, "GET", "/content?locale=en&release=latest", "", allowed, 400)
+	request(handler, "GET", "/locales", "", allowed, 200)
+	wrongHost := httptest.NewRequest("GET", "https://other.example"+httpserver.ContentAPIPath+"/locales", nil)
+	wrongHost.RemoteAddr = allowed
+	wrong := httptest.NewRecorder()
+	handler.ServeHTTP(wrong, wrongHost)
+	if wrong.Code != 404 {
+		t.Fatal("public API accepted another origin")
+	}
+	types := request(handler, "GET", "/types?locale=en", "", allowed, 200)
+	if !strings.Contains(types.Body.String(), `"namespace":"Library"`) {
+		t.Fatal("public type metadata missing")
+	}
+	spec := request(handler, "GET", "/openapi.json", "", allowed, 200)
+	var document struct {
+		Paths map[string]json.RawMessage `json:"paths"`
+	}
+	must(json.Unmarshal(spec.Body.Bytes(), &document))
+	if len(document.Paths) != 5 {
+		t.Fatal("public OpenAPI route inventory incomplete")
+	}
+	count := gate.calls
+	request(handler, "GET", "/locales", "", "192.0.2.3:1234", 403)
+	if gate.calls != count+1 {
+		t.Fatal("public API bypassed Gate")
+	}
+	gate.deny = true
+	request(handler, "GET", "/locales", "", allowed, 403)
+	gate.deny = false
+	config.publicContentAPI = false
+	disabled, err := siteHandler(ctx, site, host, store, config)
+	must(err)
+	request(disabled, "GET", "/locales", "", allowed, 404)
+	config.publicContentAPI = true
+	config.admin = "https://public.example"
+	shared, err := siteHandler(ctx, site, host, store, config)
+	must(err)
+	request(shared, "GET", "/locales", "", allowed, 200)
+	editorial := httptest.NewRecorder()
+	shared.ServeHTTP(editorial, httptest.NewRequest("GET", config.public+"/api/v1/content", nil))
+	if editorial.Code != 401 {
+		t.Fatal("public API weakened editorial authentication")
+	}
+	definition.Fields[0].Public = false
+	definition.Fields[1].Public = true
+	_, err = writer.UpdateTypeSchema(ctx, definition, 1)
+	must(err)
+	revoked := request(handler, "GET", "/content/resolve?path=%2Ffirst", tag, allowed, 200)
+	if revoked.Header().Get("ETag") == tag || strings.Contains(revoked.Body.String(), "Public field") || strings.Contains(revoked.Body.String(), privateValue) {
+		t.Fatal("current/retained policy did not revoke old field response")
+	}
+	status, err := writer.ContentStatus(ctx, site, first.ContentID)
+	must(err)
+	_, err = writer.Publish(ctx, storage.PublishInput{PublicationChange: storage.PublicationChange{SiteID: site, ContentID: first.ContentID, ActorID: actor, ExpectedVersion: status.Version}, HostID: host, Revision: first.Revision, Path: "/first", Visibility: "private"})
+	must(err)
+	request(handler, "GET", "/content/resolve?path=%2Ffirst", tag, allowed, 404)
+	status, err = writer.ContentStatus(ctx, site, first.ContentID)
+	must(err)
+	_, err = writer.Publish(ctx, storage.PublishInput{PublicationChange: storage.PublicationChange{SiteID: site, ContentID: first.ContentID, ActorID: actor, ExpectedVersion: status.Version}, HostID: host, Revision: first.Revision, Path: "/first", Visibility: "public"})
+	must(err)
+	status, err = writer.ContentStatus(ctx, site, first.ContentID)
+	must(err)
+	must(writer.Unpublish(ctx, storage.PublicationChange{SiteID: site, ContentID: first.ContentID, ActorID: actor, ExpectedVersion: status.Version}))
+	gone := request(handler, "GET", "/content/resolve?path=%2Ffirst", tag, allowed, 404)
+	if gone.Header().Get("ETag") != "" || gone.Header().Get("Cache-Control") != "no-store" {
+		t.Fatal("withdrawn content returned old validator")
+	}
+}

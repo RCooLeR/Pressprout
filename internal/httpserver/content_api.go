@@ -1,0 +1,318 @@
+package httpserver
+
+import (
+	"bytes"
+	"context"
+	"crypto/sha256"
+	_ "embed"
+	"encoding/base64"
+	"encoding/json"
+	jsonv2 "encoding/json/v2"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+	"pressprout/internal/storage"
+)
+
+const ContentAPIPath = "/_pressprout/api/v1"
+const maxContentAPIBytes = 16 << 20
+
+//go:embed content_api_openapi.json
+var contentAPIOpenAPI []byte
+
+type ContentAPIReader interface {
+	RuntimeEpoch(context.Context) (uuid.UUID, error)
+	PublicContentLocales(context.Context, uuid.UUID, uuid.UUID) (storage.LanguageLayout, error)
+	ListPublicContentTypes(context.Context, storage.PublicContentQuery, uuid.UUID) ([]storage.PublicContentType, error)
+	ListPublicContent(context.Context, storage.PublicContentQuery) ([]storage.PublicContentSummary, error)
+	ReadPublicContent(context.Context, uuid.UUID, uuid.UUID, string) (storage.PublicRenderGate, storage.PublicPage, error)
+}
+
+// ContentAPI is an anonymous public projection. Editorial sessions and article
+// unlock cookies do not grant any additional access through this handler.
+type ContentAPI struct {
+	site, host uuid.UUID
+	origin     url.URL
+	reader     ContentAPIReader
+	images     bool
+	epoch      string
+}
+
+func NewContentAPI(site, host uuid.UUID, origin string, reader ContentAPIReader, images bool, epoch string) (*ContentAPI, error) {
+	parsed, err := ParseOrigin(origin)
+	if err != nil || site == uuid.Nil || host == uuid.Nil || reader == nil {
+		return nil, storage.ErrInvalid
+	}
+	return &ContentAPI{site: site, host: host, origin: *parsed, reader: reader, images: images, epoch: epoch}, nil
+}
+
+type contentAPICursor struct {
+	Version     int       `json:"v"`
+	Scope       string    `json:"s"`
+	ID          uuid.UUID `json:"id"`
+	PublishedAt time.Time `json:"at,omitzero"`
+}
+
+func (a *ContentAPI) cursorScope(kind string, q storage.PublicContentQuery) string {
+	identity, _ := json.Marshal([]string{a.site.String(), a.host.String(), kind, q.Locale, q.Namespace, q.TypeKey})
+	return fmt.Sprintf("%x", sha256.Sum256(identity))
+}
+func (a *ContentAPI) cursor(kind string, q storage.PublicContentQuery, id uuid.UUID, at time.Time) string {
+	raw, _ := json.Marshal(contentAPICursor{Version: 1, Scope: a.cursorScope(kind, q), ID: id, PublishedAt: at.UTC()})
+	return base64.RawURLEncoding.EncodeToString(raw)
+}
+func (a *ContentAPI) readCursor(token, kind string, q storage.PublicContentQuery) (contentAPICursor, error) {
+	var cursor contentAPICursor
+	if len(token) > 512 {
+		return cursor, storage.ErrInvalid
+	}
+	raw, err := base64.RawURLEncoding.Strict().DecodeString(token)
+	if err != nil || jsonv2.Unmarshal(raw, &cursor, jsonv2.RejectUnknownMembers(true)) != nil || cursor.Version != 1 || cursor.ID == uuid.Nil || cursor.Scope != a.cursorScope(kind, q) {
+		return cursor, storage.ErrInvalid
+	}
+	if kind == "types" && !cursor.PublishedAt.IsZero() {
+		return cursor, storage.ErrInvalid
+	}
+	if kind == "content" && !(storage.ArchiveCursor{PublishedAt: cursor.PublishedAt, ContentID: cursor.ID}).Valid() {
+		return cursor, storage.ErrInvalid
+	}
+	return cursor, nil
+}
+
+func (a *ContentAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("X-Robots-Tag", "noindex")
+	if !matchesAuthority(r.Host, a.origin.Host) || (r.URL.Host != "" && !matchesAuthority(r.URL.Host, a.origin.Host)) {
+		a.problem(w, r, 404)
+		return
+	}
+	path := r.URL.EscapedPath()
+	if r.URL.RawPath != "" && r.URL.RawPath != path {
+		a.problem(w, r, 400)
+		return
+	}
+	if !strings.HasPrefix(path, ContentAPIPath+"/") {
+		a.problem(w, r, 404)
+		return
+	}
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		w.Header().Set("Allow", "GET, HEAD")
+		a.problem(w, r, 405)
+		return
+	}
+	kind := strings.TrimPrefix(path, ContentAPIPath+"/")
+	if kind != "locales" && kind != "types" && kind != "content" && kind != "content/resolve" && kind != "openapi.json" {
+		a.problem(w, r, 404)
+		return
+	}
+	values, err := url.ParseQuery(r.URL.RawQuery)
+	if err != nil || r.URL.ForceQuery || len(r.URL.RawQuery) > 4096 {
+		a.problem(w, r, 400)
+		return
+	}
+	for key, v := range values {
+		allowed := kind == "content/resolve" && key == "path" || (kind == "types" || kind == "content") && (key == "locale" || key == "limit" || key == "after" || kind == "content" && key == "type")
+		if !allowed || len(v) != 1 || v[0] == "" {
+			a.problem(w, r, 400)
+			return
+		}
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), publicLookupTimeout)
+	defer cancel()
+	epoch, err := a.reader.RuntimeEpoch(ctx)
+	if err != nil {
+		a.failure(w, r, err)
+		return
+	}
+	if kind == "openapi.json" {
+		a.write(w, r, contentAPIOpenAPI, "", epoch)
+		return
+	}
+	if kind == "locales" {
+		layout, err := a.reader.PublicContentLocales(ctx, a.site, a.host)
+		if err != nil {
+			a.failure(w, r, err)
+			return
+		}
+		a.send(w, r, struct {
+			Default string   `json:"default_locale"`
+			Locales []string `json:"locales"`
+		}{layout.Default, layout.Locales}, "", epoch)
+		return
+	}
+	if kind == "content/resolve" {
+		target := values.Get("path")
+		if !strings.HasPrefix(target, "/") || strings.HasPrefix(target, "//") || len(target) > 1536 || strings.ContainsAny(target, "?#\\") {
+			a.problem(w, r, 400)
+			return
+		}
+		gate, page, err := a.reader.ReadPublicContent(ctx, a.site, a.host, target)
+		if err != nil {
+			a.failure(w, r, err)
+			return
+		}
+		canonical := (&url.URL{Path: page.Path}).EscapedPath()
+		if gate.Redirect || canonical != target {
+			status := gate.RedirectStatus
+			if !storage.ValidArticleRedirectStatus(status) {
+				status = http.StatusPermanentRedirect
+			}
+			w.Header().Set("Location", a.detailURL(page.Path))
+			w.WriteHeader(status)
+			return
+		}
+		a.send(w, r, a.detail(page), page.Locale, epoch)
+		return
+	}
+	limit := 20
+	if value := values.Get("limit"); value != "" {
+		limit, err = strconv.Atoi(value)
+		if err != nil || strconv.Itoa(limit) != value || limit < 1 || limit > 50 {
+			a.problem(w, r, 400)
+			return
+		}
+	}
+	locale := values.Get("locale")
+	canonical, err := storage.CanonicalLocale(locale)
+	if err != nil || canonical != locale {
+		a.problem(w, r, 400)
+		return
+	}
+	q := storage.PublicContentQuery{SiteID: a.site, HostID: a.host, Locale: locale, Limit: limit + 1}
+	if selector := values.Get("type"); selector != "" {
+		var ok bool
+		q.Namespace, q.TypeKey, ok = strings.Cut(selector, "/")
+		if !ok || strings.Contains(q.TypeKey, "/") {
+			a.problem(w, r, 400)
+			return
+		}
+		q.Namespace, err = url.PathUnescape(q.Namespace)
+		if err != nil {
+			a.problem(w, r, 400)
+			return
+		}
+		q.TypeKey, err = url.PathUnescape(q.TypeKey)
+		if err != nil {
+			a.problem(w, r, 400)
+			return
+		}
+	}
+	var cursor contentAPICursor
+	if after := values.Get("after"); after != "" {
+		cursor, err = a.readCursor(after, kind, q)
+		if err != nil {
+			a.problem(w, r, 400)
+			return
+		}
+	}
+	if kind == "types" {
+		rows, err := a.reader.ListPublicContentTypes(ctx, q, cursor.ID)
+		if err != nil {
+			a.failure(w, r, err)
+			return
+		}
+		result := struct {
+			Items []contentAPIType `json:"items"`
+			Next  string           `json:"next_cursor,omitempty"`
+		}{Items: make([]contentAPIType, 0, min(limit, len(rows)))}
+		if len(rows) > limit {
+			rows = rows[:limit]
+			result.Next = a.cursor(kind, q, rows[len(rows)-1].ID, time.Time{})
+		}
+		for _, row := range rows {
+			result.Items = append(result.Items, apiType(row.Namespace, row.Key, row.Label))
+		}
+		a.send(w, r, result, locale, epoch)
+		return
+	}
+	if cursor.ID != uuid.Nil {
+		q.After = &storage.ArchiveCursor{ContentID: cursor.ID, PublishedAt: cursor.PublishedAt}
+	}
+	rows, err := a.reader.ListPublicContent(ctx, q)
+	if err != nil {
+		a.failure(w, r, err)
+		return
+	}
+	result := struct {
+		Items []contentAPIItem `json:"items"`
+		Next  string           `json:"next_cursor,omitempty"`
+	}{Items: make([]contentAPIItem, 0, min(limit, len(rows)))}
+	if len(rows) > limit {
+		rows = rows[:limit]
+		last := rows[len(rows)-1]
+		result.Next = a.cursor(kind, q, last.ContentID, last.PublishedAt)
+	}
+	for _, row := range rows {
+		result.Items = append(result.Items, a.summary(row.PublishedItem, apiType(row.Type.Namespace, row.Type.Key, row.Type.Label)))
+	}
+	a.send(w, r, result, locale, epoch)
+}
+
+type contentAPIBuffer struct{ buffer bytes.Buffer }
+
+func (b *contentAPIBuffer) Len() int      { return b.buffer.Len() }
+func (b *contentAPIBuffer) Bytes() []byte { return b.buffer.Bytes() }
+
+func (b *contentAPIBuffer) Write(p []byte) (int, error) {
+	if len(p) > maxContentAPIBytes-b.Len() {
+		return 0, errors.New("public content response exceeds byte limit")
+	}
+	return b.buffer.Write(p)
+}
+func (a *ContentAPI) send(w http.ResponseWriter, r *http.Request, data any, locale string, epoch uuid.UUID) {
+	var out contentAPIBuffer
+	if err := jsonv2.MarshalWrite(&out, data, jsonv2.Deterministic(true)); err != nil {
+		a.problem(w, r, 503)
+		return
+	}
+	a.write(w, r, out.Bytes(), locale, epoch)
+}
+func (a *ContentAPI) write(w http.ResponseWriter, r *http.Request, body []byte, locale string, epoch uuid.UUID) {
+	digest := sha256.New()
+	fmt.Fprintf(digest, "public-content-v1/%s/%s/%s/%s\n", a.origin.String(), a.epoch, epoch, locale)
+	digest.Write(body)
+	tag := fmt.Sprintf(`"%x"`, digest.Sum(nil))
+	w.Header().Set("Cache-Control", "no-cache")
+	w.Header().Set("ETag", tag)
+	if locale != "" {
+		w.Header().Set("Content-Language", locale)
+	}
+	if matchesETag(r.Header.Values("If-None-Match"), tag) {
+		w.WriteHeader(http.StatusNotModified)
+		return
+	}
+	w.Header().Set("Content-Length", strconv.Itoa(len(body)))
+	w.WriteHeader(200)
+	if r.Method == http.MethodGet {
+		_, _ = w.Write(body)
+	}
+}
+func (a *ContentAPI) failure(w http.ResponseWriter, r *http.Request, err error) {
+	code := 503
+	if errors.Is(err, storage.ErrInvalid) {
+		code = 400
+	} else if errors.Is(err, storage.ErrNotFound) {
+		code = 404
+	}
+	a.problem(w, r, code)
+}
+func (a *ContentAPI) problem(w http.ResponseWriter, r *http.Request, code int) {
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Content-Type", "application/problem+json; charset=utf-8")
+	w.Header().Del("ETag")
+	w.WriteHeader(code)
+	if r.Method == http.MethodGet {
+		_ = json.NewEncoder(w).Encode(struct {
+			Status int    `json:"status"`
+			Title  string `json:"title"`
+		}{code, http.StatusText(code)})
+	}
+}

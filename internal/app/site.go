@@ -51,6 +51,7 @@ type siteConfig struct {
 	contentFallbackLocale                                                 string
 	newsPublicationName                                                   string
 	externalEditorial                                                     bool
+	publicContentAPI                                                      bool
 	public, admin, preview, themeDir, themesDir, privateFiles, cacheEpoch string
 	downloadMirror                                                        *downloads.S3Mirror
 	traceEvery                                                            uint64
@@ -180,8 +181,21 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		gallery = downloads.GalleryHandler(siteID, hostID, store, c.privateFiles)
 		siteImages = downloads.SiteImageHandler(siteID, store, c.privateFiles)
 	}
+	var publicContent http.Handler = http.NotFoundHandler()
+	if c.publicContentAPI {
+		publicContent, err = httpserver.NewContentAPI(siteID, hostID, c.public, store, c.privateFiles != "", c.cacheEpoch)
+		if err != nil {
+			return nil, err
+		}
+	}
 	public := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		path := r.URL.EscapedPath()
+		if path == httpserver.ContentAPIPath || strings.HasPrefix(path, httpserver.ContentAPIPath+"/") {
+			w.Header().Set("Cache-Control", "no-store")
+			w.Header().Set("X-Robots-Tag", "noindex")
+			publicContent.ServeHTTP(w, r)
+			return
+		}
 		if c.wordpressCommentFeeds && wordpressCommentFeedAlias(r.URL) {
 			w.Header().Set("Cache-Control", "no-store")
 			if r.Method != http.MethodGet && r.Method != http.MethodHead {
