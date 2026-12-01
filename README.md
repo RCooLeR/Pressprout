@@ -1424,6 +1424,8 @@ go run ./cmd/pressprout mail test --simulate --from editor@example.org --to oper
 
 For multiple SMTP, Postmark or Amazon SES connections, set `PRESSPROUT_SMTP_ROUTES_FILE` to a local JSON file, or pass `--smtp-routes-file` to `mail test`, `mail drain` or `worker`. Remove the individual SMTP settings from that process's environment. Use the same configuration on each mail worker for the site. A running worker loads it at startup. Restart workers after changing the file or rotating a credential.
 
+The [mail provider support matrix](docs/mail-providers.md) distinguishes SMTP connectivity, native APIs, credentials, acceptance receipts, event intake and suppression. Gmail/Microsoft OAuth and other native provider adapters are not yet implemented.
+
 ```json
 {
   "version": 1,
