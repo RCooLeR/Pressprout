@@ -26,7 +26,7 @@
 {{end}}
 {{define "article-inline-runs" -}}
   {{range $link, $runs := linkRuns . -}}
-    {{if $link.Href}}<a href="{{$link.Href}}"{{if $link.Target}} target="{{$link.Target}}"{{end}}{{if $link.Rel}} rel="{{$link.Rel}}"{{end}}>{{end -}}
+    {{if $link.Href}}<a href="{{$link.Href}}"{{if $link.Target}} target="{{$link.Target}}"{{end}}{{if $link.Rel}} rel="{{$link.Rel}}"{{end}}{{if $link.Current}} aria-current="page"{{end}}>{{end -}}
     {{range $runs}}{{template "rich-text-run" .}}{{end -}}
     {{if $link.Href}}</a>{{end -}}
   {{end -}}
@@ -35,6 +35,7 @@
   {{if .Break -}}
     <br>
   {{- else -}}
+    {{if .Language}}<span lang="{{.Language}}">{{end -}}
     {{if .Bold}}<strong>{{end -}}
     {{if .Italic}}<em>{{end -}}
     {{if .Strike}}<s>{{end -}}
@@ -46,5 +47,6 @@
     {{if .Strike}}</s>{{end -}}
     {{if .Italic}}</em>{{end -}}
     {{if .Bold}}</strong>{{end -}}
+    {{if .Language}}</span>{{end -}}
   {{end -}}
 {{end}}

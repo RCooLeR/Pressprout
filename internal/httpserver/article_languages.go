@@ -1,23 +1,29 @@
 package httpserver
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"html/template"
 	"net/http"
 	"net/url"
 	"slices"
+	"strings"
 
 	"github.com/google/uuid"
 	"golang.org/x/text/language"
 	"golang.org/x/text/language/display"
+	"pressprout/internal/content"
 	"pressprout/internal/i18n"
 	"pressprout/internal/rendering"
 	"pressprout/internal/seo"
 	"pressprout/internal/storage"
 )
 
-const articleLanguageParam = "_pressprout_language"
+const (
+	articleLanguageParam = "_pressprout_language"
+	languageChoiceListID = "pressprout-language-choices"
+)
 
 type articleLanguageReader interface {
 	PublicArticleLanguages(context.Context, uuid.UUID, uuid.UUID, string) (storage.ArticleLanguages, error)
@@ -90,6 +96,13 @@ func (h *publicHandler) articleTranslations(ctx context.Context, page storage.Pu
 	return articleLanguageChoices(page.Locale, page.Locale, h.contentFallbackLocale, canonical+"?"+articleLanguageParam, locales, paths), nil
 }
 
+var languagePickerHead = template.Must(template.New("language chooser head").Parse(`<title>{{.}}</title><meta name="robots" content="noindex, follow">`))
+
+type languagePickerPage struct {
+	Locale, Title string
+	Choices       []rendering.ArticleTranslation
+}
+
 func (h *publicHandler) serveArticleLanguage(ctx context.Context, w http.ResponseWriter, r *http.Request, path string) {
 	w.Header().Set("X-Robots-Tag", "noindex, follow")
 	params, err := url.ParseQuery(r.URL.RawQuery)
@@ -149,14 +162,81 @@ func (h *publicHandler) serveArticleLanguage(ctx context.Context, w http.Respons
 		w.WriteHeader(http.StatusFound)
 		return
 	}
+	pickerPage := func(locale string) languagePickerPage {
+		return languagePickerPage{
+			Locale: locale, Title: publicText(locale, "Choose a language"),
+			Choices: articleLanguageChoices(locale, result.Current, fallback, "?"+articleLanguageParam, result.Locales, paths),
+		}
+	}
+	if canonical := paths[result.Current]; canonical != "" {
+		if body := h.themedLanguagePicker(ctx, pickerPage(result.Current), canonical+"?"+articleLanguageParam); body != nil {
+			writeCollection(w, r, result.Current, "text/html; charset=utf-8", body)
+			return
+		}
+	}
 	ui := i18n.NegotiateLocale(r.Header.Values("Accept-Language"), i18n.Public.Locales(), "en")
-	data := struct {
-		Locale, Title string
-		Choices       []rendering.ArticleTranslation
-	}{ui, publicText(ui, "Choose a language"), articleLanguageChoices(ui, result.Current, fallback, "?"+articleLanguageParam, result.Locales, paths)}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Content-Language", ui)
 	if r.Method != http.MethodHead {
-		_ = languagePicker.Execute(w, data)
+		_ = languagePicker.Execute(w, pickerPage(ui))
 	}
+}
+
+// The chooser is system content. Use the theme's generic article entry and
+// public branding without loading either edition's article body or fields.
+func (h *publicHandler) themedLanguagePicker(ctx context.Context, data languagePickerPage, address string) []byte {
+	theme, err := h.theme(ctx)
+	if err != nil || theme == nil {
+		return nil
+	}
+	entry := theme.ArticleTemplateName(uuid.Nil, "", "")
+	if strings.HasPrefix(theme.TemplateSource(entry), "builtin/") {
+		return nil
+	}
+	navigation, err := h.navigation.links(ctx, data.Locale, theme.NavigationMenu(entry))
+	if err != nil {
+		return nil
+	}
+	dates, err := h.navigation.dates(ctx)
+	if err != nil {
+		return nil
+	}
+	var profile storage.SiteProfile
+	if reader, ok := h.lookup.(searchProfileReader); ok {
+		profile, err = reader.PublicSiteProfile(ctx, h.siteID, h.hostID, data.Locale)
+		if err != nil {
+			return nil
+		}
+	}
+	var head, body bytes.Buffer
+	if err := languagePickerHead.Execute(&head, data.Title); err != nil {
+		return nil
+	}
+	err = theme.Render(&body, rendering.Page{
+		Locale: data.Locale, Title: data.Title, CanonicalURL: address, Head: template.HTML(head.String()),
+		Navigation: navigation, Dates: dates, SiteTitle: profile.SiteTitle, Tagline: profile.Tagline,
+		PreparedBlocks: []content.Block{data.languageList()},
+	})
+	// Older themes that omit body blocks cannot show the chooser. Keep the
+	// standalone page available when the theme fails or drops the chooser.
+	if err != nil || !bytes.Contains(body.Bytes(), []byte(`id="`+languageChoiceListID+`"`)) {
+		return nil
+	}
+	return body.Bytes()
+}
+
+func (data languagePickerPage) languageList() content.Block {
+	list := content.List{ID: languageChoiceListID}
+	for _, choice := range data.Choices {
+		runs := []content.Run{{Text: choice.Label, Href: choice.URL, Language: choice.Locale, Current: choice.Current}}
+		switch {
+		case choice.TargetLocale != "" && choice.TargetLocale != choice.Locale:
+			runs = append(runs, content.Run{Text: " (" + publicText(data.Locale, "Opens in") + " "},
+				content.Run{Text: display.Self.Name(language.Make(choice.TargetLocale)), Language: choice.TargetLocale}, content.Run{Text: ")"})
+		case choice.URL == "":
+			runs = append(runs, content.Run{Text: " (" + choice.Note + ")"})
+		}
+		list.Items = append(list.Items, content.ListItem{ID: languageChoiceListID + "-" + choice.Locale, Runs: runs})
+	}
+	return content.Block{Type: "list", List: &list}
 }
