@@ -86,4 +86,4 @@ There is no new schema or persisted view cache. Native SQL backups contain the e
 
 ## Compatibility
 
-The host extension API is now 1.2.0. Existing compatible caret ranges remain valid, and unchanged module manifests/migrations keep their package identities. An exact 1.1.0 pin is not silently widened: its owner must review and release a compatible manifest. Adding this declaration changes a module's package identity and requires a new module release. Existing module activation and migration rules still apply.
+Public aggregate presentation was introduced in extension API 1.2.0; the current host is 1.3.0. Existing compatible caret ranges remain valid, and unchanged module manifests/migrations keep their package identities. An exact 1.1.0 or 1.2.0 pin is not silently widened: its owner must review and release a compatible manifest. Adding this declaration changes a module's package identity and requires a new module release. Existing module activation and migration rules still apply.

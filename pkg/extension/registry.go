@@ -62,12 +62,13 @@ type registration struct {
 
 // Handlers binds hooks to the IDs in a module manifest.
 type Handlers struct {
-	Actions          map[string]Action
-	Consumers        map[string]Consumer
-	Renderers        map[string]BlockRenderer
-	Management       map[string]ManagementCommand
-	Aggregates       map[string]AggregateValidator
-	PublicAggregates map[string]PublicAggregatePresenter
+	Actions              map[string]Action
+	Consumers            map[string]Consumer
+	Renderers            map[string]BlockRenderer
+	Management           map[string]ManagementCommand
+	Aggregates           map[string]AggregateValidator
+	PublicAggregates     map[string]PublicAggregatePresenter
+	ManagementReferences map[string]ManagementReferenceSelector
 }
 
 // Builder collects registrations before validating and freezing a graph.
@@ -111,9 +112,10 @@ func (b *Builder) ModuleWithHandlers(files fs.FS, handlers Handlers) error {
 	}
 	b.registered[manifest.ID] = registration{manifest: manifest, handlers: Handlers{
 		Actions: maps.Clone(handlers.Actions), Consumers: maps.Clone(handlers.Consumers), Renderers: maps.Clone(handlers.Renderers),
-		Management:       maps.Clone(handlers.Management),
-		Aggregates:       maps.Clone(handlers.Aggregates),
-		PublicAggregates: maps.Clone(handlers.PublicAggregates),
+		Management:           maps.Clone(handlers.Management),
+		Aggregates:           maps.Clone(handlers.Aggregates),
+		PublicAggregates:     maps.Clone(handlers.PublicAggregates),
+		ManagementReferences: maps.Clone(handlers.ManagementReferences),
 	}, migration: migration}
 	return nil
 }
@@ -193,7 +195,7 @@ func validateManifest(m Manifest, handlers Handlers) error {
 			return errors.New("management requires extension API 1.1.0 or newer")
 		}
 	}
-	return validateManagement(m, handlers.Management, handlers.Aggregates, capabilities, seen)
+	return validateManagement(m, handlers.Management, handlers.Aggregates, handlers.ManagementReferences, capabilities, seen)
 }
 
 // Registry contains validated immutable declarations and bounded hook bindings.
@@ -272,7 +274,7 @@ func (b *Builder) Build() (*Registry, error) {
 						break
 					}
 				}
-				registry.management[spec.ID] = managementHandler{binding: ManagementBinding{Owner: module.ID, Spec: spec, Aggregate: aggregate}, run: b.registered[module.ID].handlers.Management[spec.ID]}
+				registry.management[spec.ID] = managementHandler{binding: ManagementBinding{Owner: module.ID, Spec: cloneManagementSpec(spec), Aggregate: aggregate}, run: b.registered[module.ID].handlers.Management[spec.ID], references: b.registered[module.ID].handlers.ManagementReferences[spec.ID]}
 			}
 			if plan := b.registered[module.ID].migration; len(plan.Steps) != 0 {
 				registry.migrations = append(registry.migrations, plan)
@@ -381,6 +383,9 @@ func cloneManifest(m Manifest) Manifest {
 	}
 	m.Aggregates = slices.Clone(m.Aggregates)
 	m.Management = slices.Clone(m.Management)
+	for index := range m.Management {
+		m.Management[index] = cloneManagementSpec(m.Management[index])
+	}
 	m.Consumers = slices.Clone(m.Consumers)
 	for i := range m.Consumers {
 		m.Consumers[i] = cloneConsumer(m.Consumers[i])

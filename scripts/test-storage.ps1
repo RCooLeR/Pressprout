@@ -27,6 +27,7 @@ param(
     [switch]$SearchSettingsOnly,
     [switch]$DocumentationImportOnly,
     [switch]$ModuleManagementOnly,
+    [switch]$CommerceQuotesOnly,
     [switch]$AdminExtensionOnly,
     [switch]$RemoteMCPOnly,
     [switch]$SearchLanguagesOnly,
@@ -105,7 +106,12 @@ if ($PublicAggregateViewsOnly) {
         if ($key -notin @('Engine','Line','PublicAggregateViewsOnly','Verbose','Debug')) { throw '-PublicAggregateViewsOnly uses isolated native public view and restore contracts.' }
     }
 }
-$fullRun = -not $RemoteMCPOnly -and -not $PublicAggregateViewsOnly -and -not $ResponsiveImagesOnly -and -not $ThemeExamplesOnly -and -not $CrawlerReadinessOnly -and -not $UpgradePlanOnly -and -not $AdminExtensionOnly -and $ScaleItems -eq 0 -and -not $BackupOnly -and -not $DiscussionFeedOnly -and -not $AccountRecoveryOnly -and -not $ThemeManagementOnly -and -not $NetworkOnly -and -not $SearchSettingsOnly -and -not $DocumentationImportOnly -and -not $SearchLanguagesOnly -and -not $ModuleManagementOnly -and -not $PublicContentOnly -and -not $MailRoutesOnly -and -not $PublicDocumentationOnly -and -not $previousReleaseOnly
+if ($CommerceQuotesOnly) {
+    foreach ($key in $PSBoundParameters.Keys) {
+        if ($key -notin @('Engine','Line','CommerceQuotesOnly','Verbose','Debug')) { throw '-CommerceQuotesOnly uses isolated immutable quote and opposite-dependency contracts.' }
+    }
+}
+$fullRun = -not $CommerceQuotesOnly -and -not $RemoteMCPOnly -and -not $PublicAggregateViewsOnly -and -not $ResponsiveImagesOnly -and -not $ThemeExamplesOnly -and -not $CrawlerReadinessOnly -and -not $UpgradePlanOnly -and -not $AdminExtensionOnly -and $ScaleItems -eq 0 -and -not $BackupOnly -and -not $DiscussionFeedOnly -and -not $AccountRecoveryOnly -and -not $ThemeManagementOnly -and -not $NetworkOnly -and -not $SearchSettingsOnly -and -not $DocumentationImportOnly -and -not $SearchLanguagesOnly -and -not $ModuleManagementOnly -and -not $PublicContentOnly -and -not $MailRoutesOnly -and -not $PublicDocumentationOnly -and -not $previousReleaseOnly
 if ($useCandidate -and -not ($fullRun -or $previousReleaseOnly)) {
     throw '-CandidateReleaseBinary requires a functional run with worker restart or an upgrade rehearsal.'
 }
@@ -433,7 +439,7 @@ try {
         }
         try {
             Write-Host "Starting disposable $imageName"
-            if ($ResponsiveImagesOnly -or $PublicAggregateViewsOnly -or $ThemeExamplesOnly -or $CrawlerReadinessOnly -or $previousReleaseOnly -or $SearchSettingsOnly -or $DocumentationImportOnly -or $SearchLanguagesOnly -or $PublicContentOnly -or $MailRoutesOnly -or $PublicDocumentationOnly -or $ModuleManagementOnly -or $AdminExtensionOnly -or $RemoteMCPOnly -or $UpgradePlanOnly) { $imageArgs += @('--pull','never') }
+            if ($CommerceQuotesOnly -or $ResponsiveImagesOnly -or $PublicAggregateViewsOnly -or $ThemeExamplesOnly -or $CrawlerReadinessOnly -or $previousReleaseOnly -or $SearchSettingsOnly -or $DocumentationImportOnly -or $SearchLanguagesOnly -or $PublicContentOnly -or $MailRoutesOnly -or $PublicDocumentationOnly -or $ModuleManagementOnly -or $AdminExtensionOnly -or $RemoteMCPOnly -or $UpgradePlanOnly) { $imageArgs += @('--pull','never') }
             $containerID = docker run --rm --detach --network none @imageArgs $imageName
             if ($LASTEXITCODE -ne 0 -or $containerID -notmatch '^[a-f0-9]{64}$') { throw "Could not launch $imageName." }
             if (-not $ThemeExamplesOnly -and -not $CrawlerReadinessOnly -and -not $BackupOnly -and -not $previousReleaseOnly) {
@@ -660,6 +666,11 @@ try {
                 Invoke-ManagedDatabaseContract app.test TestModuleManagementCLIHTTPContract -Required
                 continue
             }
+            if ($CommerceQuotesOnly) {
+                Invoke-ManagedDatabaseContract storage.test TestCommerceQuoteContract -RestoredTest TestCommerceQuoteRestored -Required
+                Invoke-ManagedDatabaseContract storage.test TestManagementPublicLockOrderContract -Required
+                continue
+            }
             if ($ModuleManagementOnly) {
                 Invoke-ManagedDatabaseContract storage.test TestModuleAdminContextContract -Required
                 Invoke-ManagedDatabaseContract storage.test TestCatalogOfferLegacyUpgradeContract -RestoredTest TestCatalogOfferLegacyRestored -Required
@@ -840,6 +851,8 @@ try {
                     Invoke-ManagedDatabaseContract storage.test TestCatalogOfferLegacyUpgradeContract -RestoredTest TestCatalogOfferLegacyRestored -Required
                     Invoke-ManagedDatabaseContract storage.test TestModuleManagementContract -Required
                     Invoke-ManagedDatabaseContract app.test TestModuleManagementCLIHTTPContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestCommerceQuoteContract -RestoredTest TestCommerceQuoteRestored -Required
+                    Invoke-ManagedDatabaseContract storage.test TestManagementPublicLockOrderContract -Required
 
                     Invoke-ManagedDatabaseContract httpapi.test TestFormSubmissionHTTPContract -Required
                     Invoke-ManagedDatabaseContract app.test TestFormNotificationCLIAndHTTPContract -Required
