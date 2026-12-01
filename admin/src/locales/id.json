@@ -2090,6 +2090,9 @@
     "Runs of sentences with the same opening: {count}.": "Rangkaian kalimat dengan pembukaan yang sama: {count}."
   },
   "features/mail/mail-messages": {
+    "SendGrid API": "SendGrid API",
+    "SendGrid region": "Wilayah SendGrid",
+    "{key}: enter a SendGrid region and token file.": "{key}: masukkan wilayah SendGrid dan berkas token.",
     "Mailgun API": "Mailgun API",
     "Mailgun region": "Wilayah Mailgun",
     "Sending domain": "Domain pengiriman",

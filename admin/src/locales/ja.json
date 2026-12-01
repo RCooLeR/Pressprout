@@ -2090,6 +2090,9 @@
     "Runs of sentences with the same opening: {count}.": "同じ開口を持つ文の走行:{count}。"
   },
   "features/mail/mail-messages": {
+    "SendGrid API": "SendGrid API",
+    "SendGrid region": "SendGrid のリージョン",
+    "{key}: enter a SendGrid region and token file.": "{key}: SendGrid のリージョンとトークンファイルを入力してください。",
     "Mailgun API": "Mailgun API",
     "Mailgun region": "Mailgun のリージョン",
     "Sending domain": "送信ドメイン",

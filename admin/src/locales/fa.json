@@ -2096,6 +2096,9 @@
     "Runs of sentences with the same opening: {count}.": "تعداد کلمات با همان باز: {count}"
   },
   "features/mail/mail-messages": {
+    "SendGrid API": "SendGrid API",
+    "SendGrid region": "منطقهٔ SendGrid",
+    "{key}: enter a SendGrid region and token file.": "{key}: منطقهٔ SendGrid و فایل توکن را وارد کنید.",
     "Mailgun API": "Mailgun API",
     "Mailgun region": "منطقهٔ Mailgun",
     "Sending domain": "دامنهٔ ارسال",

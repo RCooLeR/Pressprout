@@ -467,3 +467,25 @@ test("Mailgun route editor saves a regional connection", {timeout:90_000}, async
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });
+
+
+test("SendGrid route editor saves a regional connection", {timeout:90_000}, async () => {
+  const browser = await launch();
+  try {
+    const {page, state, errors} = await openDesk(browser, {siteRoutes:true});
+    await page.goto(origin + "/admin/tools/mail/transport");
+    await page.getByRole("button", {name:"Add connection", exact:true}).click();
+    const form = page.getByRole("form", {name:"New connection"});
+    await form.getByLabel("Name", {exact:true}).fill("sendgrid");
+    await form.getByRole("radio", {name:"SendGrid API"}).check();
+    await form.getByLabel("SendGrid region").selectOption("eu");
+    await form.getByLabel("Token file").fill("/run/secrets/sendgrid");
+    await form.getByRole("button", {name:"Keep connection"}).click();
+    await page.getByRole("button", {name:"Save routes", exact:true}).click();
+    await page.getByText("Mail routes saved. Workers reload them within a few seconds.", {exact:true}).waitFor();
+    assert.deepEqual(state.routes.document.connections.sendgrid, {
+      transport:"sendgrid", region:"eu", token_file:"/run/secrets/sendgrid",
+    });
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});

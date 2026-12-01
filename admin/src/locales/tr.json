@@ -2096,6 +2096,9 @@
     "Runs of sentences with the same opening: {count}.": "Aynı başlangıç ile cümlelerin süreleri: {count} ."
   },
   "features/mail/mail-messages": {
+    "SendGrid API": "SendGrid API",
+    "SendGrid region": "SendGrid bölgesi",
+    "{key}: enter a SendGrid region and token file.": "{key}: SendGrid bölgesini ve belirteç dosyasını girin.",
     "Mailgun API": "Mailgun API",
     "Mailgun region": "Mailgun bölgesi",
     "Sending domain": "Gönderim alan adı",

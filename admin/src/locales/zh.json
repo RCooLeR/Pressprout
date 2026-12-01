@@ -2090,6 +2090,9 @@
     "Runs of sentences with the same opening: {count}.": "同一开头的句子: {count}。"
   },
   "features/mail/mail-messages": {
+    "SendGrid API": "SendGrid API",
+    "SendGrid region": "SendGrid 区域",
+    "{key}: enter a SendGrid region and token file.": "{key}：请输入 SendGrid 区域和令牌文件。",
     "Mailgun API": "Mailgun API",
     "Mailgun region": "Mailgun 区域",
     "Sending domain": "发送域名",

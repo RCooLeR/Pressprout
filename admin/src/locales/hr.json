@@ -2102,6 +2102,9 @@
     "Runs of sentences with the same opening: {count}.": "Prolazeći od rečenica s istim otvaranjem: {count} ."
   },
   "features/mail/mail-messages": {
+    "SendGrid API": "SendGrid API",
+    "SendGrid region": "Regija SendGrida",
+    "{key}: enter a SendGrid region and token file.": "{key}: unesite regiju SendGrida i datoteku tokena.",
     "Mailgun API": "Mailgun API",
     "Mailgun region": "Regija Mailguna",
     "Sending domain": "Domena za slanje",

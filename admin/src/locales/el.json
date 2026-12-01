@@ -2096,6 +2096,9 @@
     "Runs of sentences with the same opening: {count}.": "Πληροφορίες για την ίδια έκδοση: {count}."
   },
   "features/mail/mail-messages": {
+    "SendGrid API": "SendGrid API",
+    "SendGrid region": "Περιοχή SendGrid",
+    "{key}: enter a SendGrid region and token file.": "{key}: εισαγάγετε περιοχή SendGrid και αρχείο διακριτικού.",
     "Mailgun API": "Mailgun API",
     "Mailgun region": "Περιοχή Mailgun",
     "Sending domain": "Τομέας αποστολής",

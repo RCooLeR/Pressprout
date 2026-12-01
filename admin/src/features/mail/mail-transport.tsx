@@ -34,7 +34,7 @@ export function workersDisagree(workers: WorkerReport[], since: number): boolean
 }
 
 const securityLabels: Record<string, Message> = {starttls: "STARTTLS", implicit: "Implicit TLS", plain: "Plaintext (loopback only)", https: "HTTPS"};
-const transportLabels: Record<string, Message> = {smtp: "SMTP", postmark: "Postmark API", ses: "Amazon SES API", mailgun: "Mailgun API", other: "Other"};
+const transportLabels: Record<string, Message> = {smtp: "SMTP", postmark: "Postmark API", ses: "Amazon SES API", mailgun: "Mailgun API", sendgrid: "SendGrid API", other: "Other"};
 
 // Tools › Mail › Transport: what the delivery workers report about their configuration, the
 // queue, each connection's recent outcomes, and a test message to the operator's own address.

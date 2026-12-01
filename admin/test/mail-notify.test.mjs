@@ -118,3 +118,16 @@ test("Mailgun routes preserve regional configuration and validate worker credent
   draft.connections[0].region = "elsewhere";
   assert.deepEqual(draftProblems(draft).map(problem => problem.code), ["mailgun"]);
 });
+
+
+test("SendGrid routes preserve the region and worker credential reference", async () => {
+  const {draftFromDocument, documentFromDraft, draftProblems, credentialSet} = await load();
+  const document = {version:1, default:"primary", connections:{primary:{transport:"sendgrid",region:"eu",token_file:"/run/secrets/sendgrid"}}};
+  const draft = draftFromDocument(document);
+  assert.equal(draft.connections[0].transport, "sendgrid");
+  assert.deepEqual(draftProblems(draft), []);
+  assert.equal(credentialSet(draft.connections[0]), true);
+  assert.deepEqual(documentFromDraft(draft), document);
+  draft.connections[0].region = "au";
+  assert.deepEqual(draftProblems(draft).map(problem => problem.code), ["sendgrid"]);
+});

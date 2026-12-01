@@ -4,7 +4,7 @@ import type {RoutesConnection, RoutesDocument} from "./mail-api";
 // of a worker's routes file; credentials are only references to files on each worker host, so
 // the desk never holds a password or token. Pure functions, unit tested.
 
-export type Transport = "smtp" | "postmark" | "ses" | "mailgun";
+export type Transport = "smtp" | "postmark" | "ses" | "mailgun" | "sendgrid";
 export type SMTPMode = "starttls" | "implicit" | "plain";
 
 export interface ConnectionDraft {
@@ -19,7 +19,7 @@ export interface RoutesDraft {connections: ConnectionDraft[]; defaultKey: string
 export type RoutesProblem =
   | {code: "no-connection"} | {code: "key"; key: string} | {code: "duplicate-key"; key: string} | {code: "default"}
   | {code: "fallback"} | {code: "address"; key: string} | {code: "credentials"; key: string} | {code: "absolute"; key: string}
-  | {code: "mailgun"; key: string} | {code: "event-server"; key: string} | {code: "region"; key: string} | {code: "configuration-set"; key: string} | {code: "token"; key: string} | {code: "plain"; key: string} | {code: "use-fallback"; key: string}
+  | {code: "sendgrid"; key: string} | {code: "mailgun"; key: string} | {code: "event-server"; key: string} | {code: "region"; key: string} | {code: "configuration-set"; key: string} | {code: "token"; key: string} | {code: "plain"; key: string} | {code: "use-fallback"; key: string}
   | {code: "sender"; sender: string} | {code: "sender-connection"; sender: string};
 
 export const connectionKey = /^[a-z][a-z0-9_-]{0,31}$/;
@@ -32,7 +32,7 @@ export function emptyConnection(key = ""): ConnectionDraft {
 export function draftFromDocument(document?: RoutesDocument): RoutesDraft {
   if (!document) return {connections: [], defaultKey: "", fallback: "", senders: []};
   const connections = Object.entries(document.connections ?? {}).map(([key, c]): ConnectionDraft => ({
-    key, transport: c.transport === "postmark" ? "postmark" : c.transport === "ses" ? "ses" : c.transport === "mailgun" ? "mailgun" : "smtp", address: c.address ?? "", mode: c.mode ?? "starttls",
+    key, transport: c.transport === "postmark" ? "postmark" : c.transport === "ses" ? "ses" : c.transport === "mailgun" ? "mailgun" : c.transport === "sendgrid" ? "sendgrid" : "smtp", address: c.address ?? "", mode: c.mode ?? "starttls",
     username: c.username ?? "", passwordFile: c.password_file ?? "", allowLocalPlaintext: Boolean(c.allow_local_plaintext),
     tokenFile: c.token_file ?? "", messageStream: c.message_stream ?? "", eventServerID: c.event_server_id === undefined ? "" : String(c.event_server_id), region: c.region ?? "", domain: c.domain ?? "", configurationSet: c.configuration_set ?? "", fromAddress: c.from_address ?? "",
     matchReturnPath: Boolean(c.match_return_path), useFallback: Boolean(c.use_fallback),
@@ -47,7 +47,11 @@ export function documentFromDraft(draft: RoutesDraft): RoutesDocument {
   const connections: Record<string, RoutesConnection> = {};
   for (const c of draft.connections) {
     const out: RoutesConnection = {};
-    if (c.transport === "mailgun") {
+    if (c.transport === "sendgrid") {
+      out.transport = "sendgrid";
+      out.region = c.region.trim();
+      if (c.tokenFile.trim()) out.token_file = c.tokenFile.trim();
+    } else if (c.transport === "mailgun") {
       out.transport = "mailgun";
       out.region = c.region.trim();
       out.domain = c.domain.trim();
@@ -98,7 +102,10 @@ export function draftProblems(draft: RoutesDraft): RoutesProblem[] {
     if (!connectionKey.test(key)) problems.push({code: "key", key});
     else if (keys.has(key)) problems.push({code: "duplicate-key", key});
     keys.add(key);
-    if (c.transport === "mailgun") {
+    if (c.transport === "sendgrid") {
+      if (!["us", "eu"].includes(c.region.trim()) || !c.tokenFile.trim()) problems.push({code: "sendgrid", key});
+      else if (!absoluteReference(c.tokenFile.trim())) problems.push({code: "absolute", key});
+    } else if (c.transport === "mailgun") {
       if (!["us", "eu", "au"].includes(c.region.trim()) ||
           !/^(?=.{1,253}$)[a-z0-9]+(?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9]+(?:[a-z0-9-]*[a-z0-9])?)*$/.test(c.domain.trim()) ||
           !c.tokenFile.trim()) problems.push({code: "mailgun", key});
@@ -130,5 +137,5 @@ export function draftProblems(draft: RoutesDraft): RoutesProblem[] {
 
 /** Whether the document references a credential file for the connection: "set" or "not set". */
 export function credentialSet(c: ConnectionDraft): boolean {
-  return (c.transport === "postmark" || c.transport === "mailgun") ? Boolean(c.tokenFile.trim()) : Boolean(c.passwordFile.trim());
+  return (c.transport === "postmark" || c.transport === "mailgun" || c.transport === "sendgrid") ? Boolean(c.tokenFile.trim()) : Boolean(c.passwordFile.trim());
 }

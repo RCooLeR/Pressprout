@@ -2090,6 +2090,9 @@
     "Runs of sentences with the same opening: {count}.": "Các câu có cùng một mở: {count} ."
   },
   "features/mail/mail-messages": {
+    "SendGrid API": "SendGrid API",
+    "SendGrid region": "Vùng SendGrid",
+    "{key}: enter a SendGrid region and token file.": "{key}: nhập vùng SendGrid và tệp mã thông báo.",
     "Mailgun API": "Mailgun API",
     "Mailgun region": "Vùng Mailgun",
     "Sending domain": "Tên miền gửi",

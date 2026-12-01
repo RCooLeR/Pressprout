@@ -2096,6 +2096,9 @@
     "Runs of sentences with the same opening: {count}.": "Sananlaskujen sarjat, joissa on sama avaus: {count}."
   },
   "features/mail/mail-messages": {
+    "SendGrid API": "SendGrid API",
+    "SendGrid region": "SendGrid-alue",
+    "{key}: enter a SendGrid region and token file.": "{key}: anna SendGrid-alue ja tunnistetiedosto.",
     "Mailgun API": "Mailgun API",
     "Mailgun region": "Mailgun-alue",
     "Sending domain": "Lähetysverkkotunnus",

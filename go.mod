@@ -3,7 +3,7 @@ module pressprout
 go 1.27.4
 
 require (
-	github.com/RCooLeR/kit v0.0.0-20261201192927-44b4261ebb82
+	github.com/RCooLeR/kit v0.0.0-20261201202641-824a86938ed2
 	github.com/aws/aws-sdk-go-v2 v1.48.1
 	github.com/aws/aws-sdk-go-v2/config v1.33.21
 	github.com/aws/aws-sdk-go-v2/service/sesv2 v1.80.0

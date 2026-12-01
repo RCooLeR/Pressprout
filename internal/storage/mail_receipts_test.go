@@ -18,6 +18,8 @@ func TestMailReceiptValidation(t *testing.T) {
 		{MailReceipt{}, true},
 		{MailReceipt{Provider: "ses", ID: "Case-Sensitive-123"}, true},
 		{MailReceipt{Provider: "mailgun", ID: "<Case-Sensitive@example.test>"}, true},
+		{MailReceipt{Provider: "sendgrid", ID: "Case-Sensitive-ID"}, true},
+		{MailReceipt{Provider: "sendgrid", ID: "bad id"}, false},
 		{MailReceipt{Provider: "mailgun", ID: "invalid\nreceipt"}, false},
 		{MailReceipt{Provider: "postmark", ID: "d6eedb38-ee64-43c5-86c0-e6a604b3bcb2"}, true},
 		{MailReceipt{Provider: "ses", ID: " space"}, false},

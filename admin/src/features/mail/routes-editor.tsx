@@ -22,6 +22,7 @@ function problemText(problem: RoutesProblem): {message: Message; values?: Record
   case "address": return {message: "{key}: enter the SMTP host and port, such as smtp.example.org:587.", values: {key: problem.key}};
   case "credentials": return {message: "{key}: enter both a username and a password file, or neither.", values: {key: problem.key}};
   case "absolute": return {message: "{key}: credential files are absolute paths on the worker host, such as /run/secrets/smtp-password.", values: {key: problem.key}};
+  case "sendgrid": return {message: "{key}: enter a SendGrid region and token file.", values: {key: problem.key}};
   case "mailgun": return {message: "{key}: enter a Mailgun region, sending domain, and token file.", values: {key: problem.key}};
   case "event-server": return {message: "{key}: enter a valid Postmark server ID.", values: {key: problem.key}};
   case "region": return {message: "{key}: enter an AWS region, such as us-east-1.", values: {key: problem.key}};
@@ -173,9 +174,9 @@ export function RoutesEditor({workers, onDirty, onBusy, onSaved}: {
       columns={[
         {key: "name", header: t("Connection"), primary: true, render: c => <>
           <span className="ps-mail-title"><code lang="en">{c.key}</code>{c.key === draft.defaultKey && <> · {t("Default")}</>}{c.key === draft.fallback && <> · {t("Fallback")}</>}</span>
-          <code className="ps-mail-id" lang="en">{c.transport === "postmark" ? "api.postmarkapp.com" : c.transport === "ses" ? c.region : c.transport === "mailgun" ? c.domain : c.address}</code>
+          <code className="ps-mail-id" lang="en">{c.transport === "postmark" ? "api.postmarkapp.com" : c.transport === "ses" ? c.region : c.transport === "mailgun" ? c.domain : c.transport === "sendgrid" ? c.region : c.address}</code>
         </>},
-        {key: "transport", header: t("Transport"), render: c => c.transport === "postmark" ? t("Postmark API") : c.transport === "ses" ? t("Amazon SES API") : c.transport === "mailgun" ? t("Mailgun API") : t("SMTP")},
+        {key: "transport", header: t("Transport"), render: c => c.transport === "postmark" ? t("Postmark API") : c.transport === "ses" ? t("Amazon SES API") : c.transport === "mailgun" ? t("Mailgun API") : c.transport === "sendgrid" ? t("SendGrid API") : t("SMTP")},
         {key: "credentials", header: t("Credentials"), render: c => <>{c.transport === "ses" ? t("Worker managed") : credentialSet(c) ? t("Set") : t("Not set")}
           {credentialSet(c) && workerAuth(c.key) === false && <> · {t("not loaded by the worker")}</>}</>},
         {key: "sender", header: t("Sender override"), render: c => c.fromAddress ? <code lang="en">{c.fromAddress}</code> : t("None")},
@@ -239,8 +240,8 @@ function ConnectionForm({connection, keys, onSave, onCancel}: {
         {control => <input {...control} className="form-control" lang="en" spellCheck={false} maxLength={32} value={value.key} onChange={event => set({key: event.target.value})}/>}
       </FormTableRow>
       <FormTableRow label={t("Transport")} group>
-        {() => <>{(["smtp", "postmark", "ses", "mailgun"] as const satisfies readonly Transport[]).map(transport => <label key={transport} className="ps-mail-check">
-          <input type="radio" name={`${id}-transport`} checked={value.transport === transport} onChange={() => set({transport})}/> {transport === "smtp" ? t("SMTP") : transport === "ses" ? t("Amazon SES API") : transport === "mailgun" ? t("Mailgun API") : t("Postmark API")}
+        {() => <>{(["smtp", "postmark", "ses", "mailgun", "sendgrid"] as const satisfies readonly Transport[]).map(transport => <label key={transport} className="ps-mail-check">
+          <input type="radio" name={`${id}-transport`} checked={value.transport === transport} onChange={() => set({transport})}/> {transport === "smtp" ? t("SMTP") : transport === "ses" ? t("Amazon SES API") : transport === "mailgun" ? t("Mailgun API") : transport === "sendgrid" ? t("SendGrid API") : t("Postmark API")}
         </label>)}</>}
       </FormTableRow>
       {smtp ? <>
@@ -264,6 +265,16 @@ function ConnectionForm({connection, keys, onSave, onCancel}: {
         <FormTableRow label={t("Password file")} description={t("Absolute path of the file that holds the password on each worker host.")}>
           {control => <input {...control} className="form-control" lang="en" spellCheck={false} autoComplete="off" placeholder="/run/secrets/smtp-password"
             value={value.passwordFile} onChange={event => set({passwordFile: event.target.value})}/>}
+        </FormTableRow>
+      </> : value.transport === "sendgrid" ? <>
+        <FormTableRow label={t("SendGrid region")}>
+          {control => <select {...control} className="form-select" value={value.region} onChange={event => set({region: event.target.value})}>
+            <option value=""></option><option value="us">US</option><option value="eu">EU</option>
+          </select>}
+        </FormTableRow>
+        <FormTableRow label={t("Token file")}>
+          {control => <input {...control} className="form-control" lang="en" spellCheck={false} autoComplete="off" placeholder="/run/secrets/sendgrid-token"
+            value={value.tokenFile} onChange={event => set({tokenFile: event.target.value})}/>}
         </FormTableRow>
       </> : value.transport === "mailgun" ? <>
         <FormTableRow label={t("Mailgun region")}>
