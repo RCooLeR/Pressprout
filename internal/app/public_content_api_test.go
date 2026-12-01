@@ -191,7 +191,7 @@ func TestPublicContentAPIContract(t *testing.T) {
 		Paths map[string]json.RawMessage `json:"paths"`
 	}
 	must(json.Unmarshal(spec.Body.Bytes(), &document))
-	if len(document.Paths) != 5 {
+	if len(document.Paths) != 7 {
 		t.Fatal("public OpenAPI route inventory incomplete")
 	}
 	count := gate.calls

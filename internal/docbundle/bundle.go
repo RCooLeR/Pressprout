@@ -103,6 +103,14 @@ func Decode(raw []byte) (Bundle, error) {
 	return bundle, nil
 }
 
+// ValidSoftwareRelease recognizes the existing stable release or development identity.
+func ValidSoftwareRelease(value string) bool {
+	return value == "next" || strings.HasPrefix(value, "v") && apiversion.Valid(strings.TrimPrefix(value, "v"))
+}
+
+// ValidTopicID recognizes a bounded portable documentation topic identity.
+func ValidTopicID(value string) bool { return len(value) <= 96 && topicPattern.MatchString(value) }
+
 // Validate checks portable data, facts pins and declared review status. ReleaseReady
 // requires every topic in every currently shipped language to be declared approved.
 // Neither mode independently verifies the truth of facts or the quality of prose.
@@ -113,7 +121,7 @@ func Validate(bundle Bundle, mode Mode) error {
 	if bundle.Format != Format || bundle.Version != Version {
 		return errors.New("expected a version 1 pressprout.documentation bundle")
 	}
-	if bundle.SoftwareRelease != "next" && (!strings.HasPrefix(bundle.SoftwareRelease, "v") || !apiversion.Valid(strings.TrimPrefix(bundle.SoftwareRelease, "v"))) {
+	if !ValidSoftwareRelease(bundle.SoftwareRelease) {
 		return errors.New("software_release must be next or a stable vMAJOR.MINOR.PATCH release")
 	}
 	if bundle.DocsRevision < 1 || !commitPattern.MatchString(bundle.SourceCommit) {
@@ -139,7 +147,7 @@ func Validate(bundle Bundle, mode Mode) error {
 	}
 	topics := make(map[string]string, len(bundle.Topics))
 	for _, topic := range bundle.Topics {
-		if len(topic.ID) > 96 || !topicPattern.MatchString(topic.ID) || !digestPattern.MatchString(topic.FactsSHA256) || topics[topic.ID] != "" {
+		if !ValidTopicID(topic.ID) || !digestPattern.MatchString(topic.FactsSHA256) || topics[topic.ID] != "" {
 			return fmt.Errorf("invalid or repeated documentation topic %q or facts digest", topic.ID)
 		}
 		topics[topic.ID] = topic.FactsSHA256

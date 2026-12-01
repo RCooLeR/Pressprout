@@ -3,7 +3,7 @@
   "info": {
     "title": "Pressprout public content API",
     "version": "1.0.0",
-    "description": "Opt in with serve --public-content-api or PRESSPROUT_PUBLIC_CONTENT_API. This anonymous API is served only on the configured public origin through the public Gate and IP rules. Cookies and authorization do not expand eligibility. CORS is not enabled. Only current canonical public publications in configured reader locales qualify. Core presentation DTOs omit editorial fields, raw revisions, original media, and private module attributes. No documentation release filter or implicit release merging is supported. Every conditional request reads current eligibility before returning 304; Cache-Control is no-cache and errors use no-store. Responses are bounded at 16 MiB."
+    "description": "Opt in with serve --public-content-api or PRESSPROUT_PUBLIC_CONTENT_API. This anonymous API is served only on the configured public origin through the public Gate and IP rules. Cookies and authorization do not expand eligibility. CORS is not enabled. Only current canonical public publications in configured reader locales qualify. Core presentation DTOs omit editorial fields, raw revisions, original media, and private module attributes. Exact software_release and topic_id selectors use existing native importer bindings. Releases are not implicitly merged, latest is not inferred, and mutable import correction metadata is not publication provenance. Every conditional request reads current eligibility before returning 304; Cache-Control is no-cache and errors use no-store. Responses are bounded at 16 MiB."
   },
   "servers": [
     {
@@ -448,6 +448,25 @@
               "maxLength": 512
             },
             "description": "Opaque next_cursor bound to site, host, endpoint, locale and type. Pages are fresh snapshots."
+          },
+          {
+            "name": "software_release",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact importer-bound software identity. Applied before LIMIT. No inferred latest alias."
+          },
+          {
+            "name": "topic_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 96
+            },
+            "description": "Exact bound topic; requires software_release."
           }
         ],
         "responses": {
@@ -581,6 +600,25 @@
               "maxLength": 512
             },
             "description": "Opaque next_cursor bound to site, host, endpoint, locale and type. Pages are fresh snapshots."
+          },
+          {
+            "name": "software_release",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact importer-bound software identity. Applied before LIMIT. No inferred latest alias."
+          },
+          {
+            "name": "topic_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 96
+            },
+            "description": "Exact bound topic; requires software_release."
           }
         ],
         "responses": {
@@ -906,6 +944,454 @@
             "description": "Representation headers."
           }
         }
+      }
+    },
+    "/documentation/releases": {
+      "get": {
+        "operationId": "listPublicDocumentationReleases",
+        "summary": "Discover public documentation releases in ascending lexical order",
+        "parameters": [
+          {
+            "name": "locale",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact canonical locale configured in this public host's Reading settings."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 512
+            },
+            "description": "Opaque next_cursor bound to site, host, endpoint, locale and type. Pages are fresh snapshots."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current anonymous public projection.",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Strong validator for the freshly read representation and restore epoch."
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Language": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Length": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentationReleasePage"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "The current representation matches If-None-Match.",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Strong validator for the freshly read representation and restore epoch."
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Language": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Length": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unknown, duplicate or invalid query/cursor.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Disabled, unknown route, unconfigured language or unavailable public publication.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Only GET and HEAD are supported."
+          },
+          "503": {
+            "description": "Unavailable primary store, restore maintenance or response exceeding 16 MiB. No partial JSON is returned."
+          }
+        },
+        "description": "Only configured-locale canonical public editions count. Order is lexical, not semantic-version precedence. next is development content; no latest is inferred."
+      },
+      "head": {
+        "operationId": "listPublicDocumentationReleasesHeaders",
+        "summary": "Discover public documentation releases in ascending lexical order",
+        "parameters": [
+          {
+            "name": "locale",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact canonical locale configured in this public host's Reading settings."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 512
+            },
+            "description": "Opaque next_cursor bound to site, host, endpoint, locale and type. Pages are fresh snapshots."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current anonymous public projection.",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Strong validator for the freshly read representation and restore epoch."
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Language": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Length": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "The current representation matches If-None-Match.",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Strong validator for the freshly read representation and restore epoch."
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Language": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Length": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unknown, duplicate or invalid query/cursor."
+          },
+          "404": {
+            "description": "Disabled, unknown route, unconfigured language or unavailable public publication."
+          },
+          "405": {
+            "description": "Only GET and HEAD are supported."
+          },
+          "503": {
+            "description": "Unavailable primary store, restore maintenance or response exceeding 16 MiB. No partial JSON is returned."
+          }
+        },
+        "description": "Only configured-locale canonical public editions count. Order is lexical, not semantic-version precedence. next is development content; no latest is inferred."
+      }
+    },
+    "/documentation/resolve": {
+      "get": {
+        "operationId": "resolvePublicDocumentation",
+        "summary": "Resolve a public software release/topic/locale identity",
+        "parameters": [
+          {
+            "name": "software_release",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "topic_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 96
+            }
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current anonymous public projection.",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Strong validator for the freshly read representation and restore epoch."
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Language": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Length": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Detail"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "The current representation matches If-None-Match.",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Strong validator for the freshly read representation and restore epoch."
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Language": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Length": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unknown, duplicate or invalid query/cursor.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Disabled, unknown route, unconfigured language or unavailable public publication.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Only GET and HEAD are supported."
+          },
+          "503": {
+            "description": "Unavailable primary store, restore maintenance or response exceeding 16 MiB. No partial JSON is returned."
+          }
+        },
+        "description": "Returns the current public DTO directly, including the actual canonical URL. A route move does not redirect this logical identity. Import corrections do not change the selected publication. Mutable docs revisions, bundle and facts digests are never exposed as publication provenance."
+      },
+      "head": {
+        "operationId": "resolvePublicDocumentationHeaders",
+        "summary": "Resolve a public software release/topic/locale identity",
+        "parameters": [
+          {
+            "name": "software_release",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "topic_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 96
+            }
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current anonymous public projection.",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Strong validator for the freshly read representation and restore epoch."
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Language": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Length": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "The current representation matches If-None-Match.",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Strong validator for the freshly read representation and restore epoch."
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Language": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Length": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unknown, duplicate or invalid query/cursor."
+          },
+          "404": {
+            "description": "Disabled, unknown route, unconfigured language or unavailable public publication."
+          },
+          "405": {
+            "description": "Only GET and HEAD are supported."
+          },
+          "503": {
+            "description": "Unavailable primary store, restore maintenance or response exceeding 16 MiB. No partial JSON is returned."
+          }
+        },
+        "description": "Returns the current public DTO directly, including the actual canonical URL. A route move does not redirect this logical identity. Import corrections do not change the selected publication. Mutable docs revisions, bundle and facts digests are never exposed as publication provenance."
       }
     }
   },
@@ -1361,6 +1847,9 @@
           "updated_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "documentation": {
+            "$ref": "#/components/schemas/DocumentationIdentity"
           }
         }
       },
@@ -1477,6 +1966,67 @@
           },
           "posts_page": {
             "type": "boolean"
+          },
+          "documentation": {
+            "$ref": "#/components/schemas/DocumentationIdentity"
+          }
+        }
+      },
+      "DocumentationIdentity": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "software_release",
+          "topic_id",
+          "development"
+        ],
+        "properties": {
+          "software_release": {
+            "type": "string",
+            "description": "Exact bound software identity: next or stable vMAJOR.MINOR.PATCH."
+          },
+          "topic_id": {
+            "type": "string",
+            "maxLength": 96
+          },
+          "development": {
+            "type": "boolean",
+            "description": "True only for deliberately published next documentation."
+          }
+        }
+      },
+      "DocumentationRelease": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "software_release",
+          "development"
+        ],
+        "properties": {
+          "software_release": {
+            "type": "string"
+          },
+          "development": {
+            "type": "boolean"
+          }
+        }
+      },
+      "DocumentationReleasePage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DocumentationRelease"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "maxLength": 512
           }
         }
       }
