@@ -92,14 +92,45 @@ type MailClaim struct {
 	ConnectionKey string     `json:"-"`
 }
 
+// MailReceipt is an internal provider acknowledgement, never returned as raw API data.
+type MailReceipt struct {
+	Provider string `json:"-"`
+	ID       string `json:"-"`
+}
+
+func validMailReceipt(receipt MailReceipt) bool {
+	if receipt.Provider == "" && receipt.ID == "" {
+		return true
+	}
+	if len(receipt.ID) == 0 || len(receipt.ID) > 256 {
+		return false
+	}
+	for _, c := range receipt.ID {
+		if c < 0x21 || c > 0x7e {
+			return false
+		}
+	}
+	switch receipt.Provider {
+	case "ses":
+		return true
+	case "postmark":
+		id, err := uuid.Parse(receipt.ID)
+		return err == nil && id != uuid.Nil && id.String() == receipt.ID
+	default:
+		return false
+	}
+}
+
 // MailAttempt is a redacted durable outcome for one transport attempt.
 type MailAttempt struct {
-	Number        int        `json:"number"`
-	StartedAt     time.Time  `json:"started_at"`
-	FinishedAt    *time.Time `json:"finished_at,omitempty"`
-	Outcome       string     `json:"outcome"`
-	Code          string     `json:"outcome_code,omitempty"`
-	ConnectionKey string     `json:"connection_key,omitempty"`
+	Number           int        `json:"number"`
+	StartedAt        time.Time  `json:"started_at"`
+	FinishedAt       *time.Time `json:"finished_at,omitempty"`
+	Outcome          string     `json:"outcome"`
+	Code             string     `json:"outcome_code,omitempty"`
+	ConnectionKey    string     `json:"connection_key,omitempty"`
+	Provider         string     `json:"provider,omitempty"`
+	ReceiptAvailable bool       `json:"receipt_available,omitempty"`
 }
 
 type mailRecord struct {
@@ -421,6 +452,15 @@ func (s *Store) BeginMailSubmission(ctx context.Context, claim MailClaim) error 
 
 // FinishMail applies a definitive transport result or a recorded uncertainty.
 func (s *Store) FinishMail(ctx context.Context, claim MailClaim, outcome, code string) (MailStatus, error) {
+	return s.FinishMailWithReceipt(ctx, claim, outcome, code, MailReceipt{})
+}
+
+// FinishMailWithReceipt atomically records a validated acceptance receipt with the attempt.
+// A receipt is private correlation data and may only accompany an accepted outcome.
+func (s *Store) FinishMailWithReceipt(ctx context.Context, claim MailClaim, outcome, code string, receipt MailReceipt) (MailStatus, error) {
+	if !validMailReceipt(receipt) || (receipt.Provider != "" && outcome != "accepted") {
+		return MailStatus{}, ErrInvalid
+	}
 	if (outcome != "accepted" && outcome != "failed" && outcome != "transient" && outcome != "unknown") ||
 		len(code) > 32 || !outboxKey.MatchString(code) {
 		return MailStatus{}, ErrInvalid
@@ -430,7 +470,25 @@ func (s *Store) FinishMail(ctx context.Context, claim MailClaim, outcome, code s
 			return ErrConflict
 		}
 		s.resolveMail(m, outcome, code, now)
-		return s.finishMailAttempt(ctx, tx, *m, outcome, now)
+		if err := s.finishMailAttempt(ctx, tx, *m, outcome, now); err != nil {
+			return err
+		}
+		if receipt.Provider != "" {
+			result, err := tx.ExecContext(ctx, s.bind(`UPDATE mail_attempts SET provider=?,provider_receipt=? WHERE site_id=? AND mail_id=? AND attempt=?`),
+				receipt.Provider, receipt.ID, s.id(m.Intent.SiteID), s.id(m.ID), m.Attempts)
+			if err != nil {
+				return err
+			}
+			count, err := result.RowsAffected()
+			if err != nil {
+				return err
+			}
+			if count != 1 {
+				return ErrConflict
+			}
+			return nil
+		}
+		return nil
 	})
 }
 

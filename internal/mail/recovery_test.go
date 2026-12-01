@@ -111,7 +111,7 @@ func TestRecoveryMailRejectsBeforeDialing(t *testing.T) {
 			t.Fatal("unreadable recovery mail reached the submission marker")
 			return nil
 		})
-		if err != nil || result != (outcome{test.state, test.code}) {
+		if err != nil || result != (outcome{state: test.state, code: test.code}) {
 			t.Fatalf("unexpected recovery delivery result %+v, %v", result, err)
 		}
 	}
@@ -152,7 +152,7 @@ func TestSMTPDeliversAuthenticatedRecoveryBody(t *testing.T) {
 		marker.Store(true)
 		return nil
 	})
-	if err != nil || result != (outcome{"accepted", "smtp_250"}) {
+	if err != nil || result != (outcome{state: "accepted", code: "smtp_250"}) {
 		t.Fatalf("recovery delivery result %+v, %v", result, err)
 	}
 	if err = <-server; err != nil {

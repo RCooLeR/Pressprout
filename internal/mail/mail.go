@@ -74,7 +74,10 @@ func NewSMTP(config SMTPConfig) (*SMTP, error) {
 	return &SMTP{config: config, host: host}, nil
 }
 
-type outcome struct{ state, code string }
+type outcome struct {
+	state, code string
+	receipt     storage.MailReceipt
+}
 
 // Delivery runs one durable delivery attempt.
 type Delivery interface {
@@ -140,7 +143,7 @@ func deliverMail(ctx context.Context, store *storage.Store, claim storage.MailCl
 	if err != nil {
 		return storage.MailStatus{}, err
 	}
-	return store.FinishMail(ctx, claim, result.state, result.code)
+	return store.FinishMailWithReceipt(ctx, claim, result.state, result.code, result.receipt)
 }
 
 var errRecoveryInactive = errors.New("password recovery mail is no longer active")
@@ -171,7 +174,7 @@ func (s *SMTP) send(ctx context.Context, claim storage.MailClaim, beforeSubmit f
 	defer stop()
 	if deadline, ok := ctx.Deadline(); ok {
 		if err = conn.SetDeadline(deadline); err != nil {
-			return outcome{"transient", "smtp_connect"}, nil
+			return outcome{state: "transient", code: "smtp_connect"}, nil
 		}
 	}
 	client, err := smtp.NewClient(conn, s.host)
@@ -180,7 +183,7 @@ func (s *SMTP) send(ctx context.Context, claim storage.MailClaim, beforeSubmit f
 	}
 	if s.config.Mode == "starttls" {
 		if supported, _ := client.Extension("STARTTLS"); !supported {
-			return outcome{"failed", "smtp_tls_required"}, nil
+			return outcome{state: "failed", code: "smtp_tls_required"}, nil
 		}
 		if err = client.StartTLS(tlsConfig); err != nil {
 			return smtpFailure(err, "smtp_tls", false), nil
@@ -188,7 +191,7 @@ func (s *SMTP) send(ctx context.Context, claim storage.MailClaim, beforeSubmit f
 	}
 	if s.config.Username != "" {
 		if _, tlsActive := client.TLSConnectionState(); !tlsActive {
-			return outcome{"failed", "smtp_tls_required"}, nil
+			return outcome{state: "failed", code: "smtp_tls_required"}, nil
 		}
 		if err = client.Auth(smtp.PlainAuth("", s.config.Username, s.config.Password, s.host)); err != nil {
 			return smtpFailure(err, "smtp_auth", false), nil
@@ -214,7 +217,7 @@ func (s *SMTP) send(ctx context.Context, claim storage.MailClaim, beforeSubmit f
 		return smtpFailure(err, "smtp_data", false), nil
 	}
 	if err = writeMessage(data, claim, headerFrom); err != nil {
-		return outcome{"transient", "smtp_write"}, nil
+		return outcome{state: "transient", code: "smtp_write"}, nil
 	}
 	// Closing DATA emits the terminating dot. Persist the boundary first so a
 	// timeout, database disconnect or crash can never trigger an unsafe retry.
@@ -224,29 +227,29 @@ func (s *SMTP) send(ctx context.Context, claim storage.MailClaim, beforeSubmit f
 	if err = data.Close(); err != nil {
 		return smtpFailure(err, "smtp_ack_lost", true), nil
 	}
-	return outcome{"accepted", "smtp_250"}, nil
+	return outcome{state: "accepted", code: "smtp_250"}, nil
 }
 
 func smtpFailure(err error, fallback string, submitted bool) outcome {
 	var certificateError *tls.CertificateVerificationError
 	if errors.As(err, &certificateError) {
-		return outcome{"failed", "smtp_certificate"}
+		return outcome{state: "failed", code: "smtp_certificate"}
 	}
 	var response *textproto.Error
 	if errors.As(err, &response) {
 		switch response.Code / 100 {
 		case 4:
-			return outcome{"transient", fmt.Sprintf("smtp_%d", response.Code)}
+			return outcome{state: "transient", code: fmt.Sprintf("smtp_%d", response.Code)}
 		case 5:
-			return outcome{"failed", fmt.Sprintf("smtp_%d", response.Code)}
+			return outcome{state: "failed", code: fmt.Sprintf("smtp_%d", response.Code)}
 		}
 	}
 	if submitted {
 		// A missing or malformed final reply cannot confirm either receipt
 		// or rejection, even when the socket reports a write failure.
-		return outcome{"unknown", fallback}
+		return outcome{state: "unknown", code: fallback}
 	}
-	return outcome{"transient", fallback}
+	return outcome{state: "transient", code: fallback}
 }
 
 // writeMessage sends the plain text and an HTML part built from the same
@@ -291,12 +294,12 @@ func deliveryBody(intent storage.MailIntent, key *RecoveryKey) (string, outcome)
 	if sealedAction(intent.Action) {
 		body, err := key.open(intent)
 		if err != nil {
-			return "", outcome{"transient", "recovery_key_unavailable"}
+			return "", outcome{state: "transient", code: "recovery_key_unavailable"}
 		}
 		return body, outcome{}
 	}
 	if strings.HasPrefix(intent.Body, recoveryEnvelope) {
-		return "", outcome{"failed", "recovery_envelope_mismatch"}
+		return "", outcome{state: "failed", code: "recovery_envelope_mismatch"}
 	}
 	return intent.Body, outcome{}
 }

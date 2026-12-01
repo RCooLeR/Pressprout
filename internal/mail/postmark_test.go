@@ -29,18 +29,18 @@ func TestPostmarkResponseOutcomes(t *testing.T) {
 		body   string
 		want   outcome
 	}{
-		{"accepted", 200, `{"ErrorCode":0,"MessageID":"d6eedb38-ee64-43c5-86c0-e6a604b3bcb2","Message":"private text"}`, outcome{"accepted", "postmark_200"}},
-		{"missing receipt", 200, `{"ErrorCode":0}`, outcome{"unknown", "postmark_unconfirmed"}},
-		{"duplicate code", 200, `{"ErrorCode":1,"ErrorCode":0,"MessageID":"d6eedb38-ee64-43c5-86c0-e6a604b3bcb2"}`, outcome{"unknown", "postmark_unconfirmed"}},
-		{"large response", 200, strings.Repeat(" ", maxPostmarkReply+1), outcome{"unknown", "postmark_unconfirmed"}},
-		{"recipient denied", 422, `{"ErrorCode":406,"Message":"private recipient"}`, outcome{"failed", "postmark_api_406"}},
-		{"bad data", 422, "private response", outcome{"failed", "postmark_422"}},
-		{"bad credentials", 401, "private response", outcome{"failed", "postmark_401"}},
-		{"too many requests", 429, "private response", outcome{"transient", "postmark_429"}},
-		{"maintenance", 503, `{"ErrorCode":100}`, outcome{"transient", "postmark_maintenance"}},
-		{"ambiguous server failure", 500, `{"ErrorCode":101}`, outcome{"unknown", "postmark_unconfirmed"}},
-		{"intermediary unavailable", 503, "private response", outcome{"unknown", "postmark_unconfirmed"}},
-		{"intermediary timeout", 504, "private response", outcome{"unknown", "postmark_unconfirmed"}},
+		{"accepted", 200, `{"ErrorCode":0,"MessageID":"d6eedb38-ee64-43c5-86c0-e6a604b3bcb2","Message":"private text"}`, outcome{state: "accepted", code: "postmark_200", receipt: storage.MailReceipt{Provider: "postmark", ID: "d6eedb38-ee64-43c5-86c0-e6a604b3bcb2"}}},
+		{"missing receipt", 200, `{"ErrorCode":0}`, outcome{state: "unknown", code: "postmark_unconfirmed"}},
+		{"duplicate code", 200, `{"ErrorCode":1,"ErrorCode":0,"MessageID":"d6eedb38-ee64-43c5-86c0-e6a604b3bcb2"}`, outcome{state: "unknown", code: "postmark_unconfirmed"}},
+		{"large response", 200, strings.Repeat(" ", maxPostmarkReply+1), outcome{state: "unknown", code: "postmark_unconfirmed"}},
+		{"recipient denied", 422, `{"ErrorCode":406,"Message":"private recipient"}`, outcome{state: "failed", code: "postmark_api_406"}},
+		{"bad data", 422, "private response", outcome{state: "failed", code: "postmark_422"}},
+		{"bad credentials", 401, "private response", outcome{state: "failed", code: "postmark_401"}},
+		{"too many requests", 429, "private response", outcome{state: "transient", code: "postmark_429"}},
+		{"maintenance", 503, `{"ErrorCode":100}`, outcome{state: "transient", code: "postmark_maintenance"}},
+		{"ambiguous server failure", 500, `{"ErrorCode":101}`, outcome{state: "unknown", code: "postmark_unconfirmed"}},
+		{"intermediary unavailable", 503, "private response", outcome{state: "unknown", code: "postmark_unconfirmed"}},
+		{"intermediary timeout", 504, "private response", outcome{state: "unknown", code: "postmark_unconfirmed"}},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			response := &http.Response{StatusCode: test.status, Body: io.NopCloser(strings.NewReader(test.body))}
@@ -85,12 +85,12 @@ func TestPostmarkTransportTLSAndRecoveryBody(t *testing.T) {
 	}))
 	usePostmarkFixture(transport, server)
 	if got, err := transport.send(t.Context(), claim, func(context.Context) error { prepared.Store(true); return nil }); err != nil ||
-		got != (outcome{"unknown", "postmark_unconfirmed"}) || requests.Load() != 1 {
+		got != (outcome{state: "unknown", code: "postmark_unconfirmed"}) || requests.Load() != 1 {
 		t.Fatalf("redirect received %+v, %v", got, err)
 	}
 	transport.recoveryKey = nil
 	if got, err := transport.send(t.Context(), claim, func(context.Context) error { t.Fatal("submitted without key"); return nil }); err != nil ||
-		got != (outcome{"transient", "recovery_key_unavailable"}) || requests.Load() != 1 {
+		got != (outcome{state: "transient", code: "recovery_key_unavailable"}) || requests.Load() != 1 {
 		t.Fatalf("missing key received %+v, %v", got, err)
 	}
 }

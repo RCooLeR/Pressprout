@@ -55,7 +55,7 @@ func TestSESRoutesAndSubmission(t *testing.T) {
 	transport.client = client
 	claim := storage.MailClaim{Intent: storage.MailIntent{SiteID: uuid.New(), From: "original@example.test", To: "recipient@example.test", Subject: "subject", Body: "text"}}
 	result, err := transport.send(t.Context(), claim, func(context.Context) error { before = true; return nil })
-	if err != nil || result != (outcome{"accepted", "ses_accepted"}) || calls != 1 {
+	if err != nil || result != (outcome{state: "accepted", code: "ses_accepted", receipt: storage.MailReceipt{Provider: "ses", ID: "ses-receipt"}}) || calls != 1 {
 		t.Fatalf("result=%+v err=%v calls=%d", result, err, calls)
 	}
 	report := Describe(routes, false)
@@ -79,7 +79,7 @@ func TestSESInvalidRoutesAndCredentialFailure(t *testing.T) {
 		return aws.Config{}, errors.New("private credential data")
 	}}
 	result, err := transport.send(t.Context(), storage.MailClaim{Intent: storage.MailIntent{From: "from@example.test", To: "to@example.test", Subject: "subject", Body: "body"}}, func(context.Context) error { t.Fatal("submitted with invalid config"); return nil })
-	if err != nil || result != (outcome{"transient", "ses_configuration"}) {
+	if err != nil || result != (outcome{state: "transient", code: "ses_configuration"}) {
 		t.Fatalf("result=%+v err=%v", result, err)
 	}
 }

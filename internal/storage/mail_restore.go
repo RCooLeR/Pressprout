@@ -127,5 +127,27 @@ func (s *Store) VerifyMailState(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	if err := s.verifyMailReceipts(ctx); err != nil {
+		return err
+	}
 	return s.VerifyMailFailureAlerts(ctx)
+}
+
+func (s *Store) verifyMailReceipts(ctx context.Context) error {
+	rows, err := s.db.QueryContext(ctx, `SELECT provider,provider_receipt,outcome FROM mail_attempts WHERE provider IS NOT NULL OR provider_receipt IS NOT NULL`)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var provider, id sql.NullString
+		var outcome string
+		if err := rows.Scan(&provider, &id, &outcome); err != nil {
+			return err
+		}
+		if !provider.Valid || !id.Valid || provider.String == "" || id.String == "" || outcome != "accepted" || !validMailReceipt(MailReceipt{Provider: provider.String, ID: id.String}) {
+			return errors.New("mail delivery history contains invalid provider receipts")
+		}
+	}
+	return rows.Err()
 }
