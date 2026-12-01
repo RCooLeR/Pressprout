@@ -772,6 +772,12 @@ pressprout seo search-console --public-origin https://news.example \
 
 The JSON report identifies the article and its current canonical URL, followed by Google's top query rows with clicks, impressions, click-through rate and average position. A former article path resolves to the current URL. The command requests finalized web-search data when invoked. Search Console can return fewer rows than the specified limit. [Search Analytics API](https://developers.google.com/webmaster-tools/v1/searchanalytics/query)
 
+Each report uses one bounded 20-second request with redirects disabled. Responses
+are limited to 16 MiB and 1,000 rows; malformed or ambiguous data produces an error
+instead of a partial report. This command supports root URL-prefix properties
+and a deployment-supplied access token. It does not connect a Google account,
+refresh tokens, submit URLs for indexing or install browser tracking.
+
 To exclude a translation's images from discovery, set `noimageindex` in its crawler settings and publish that revision. The article can still appear in the ordinary sitemap. To withdraw access to a particular rendition, change its media approval. [Publication and crawler controls](docs/publishing.md#routes-seo-and-cache-correctness)
 
 ### Import a WordPress export
