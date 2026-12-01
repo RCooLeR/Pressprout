@@ -86,6 +86,7 @@ func searchCommand(output io.Writer) *cli.Command {
 	}
 	evaluate := &cli.Command{Name: "evaluate", Usage: "Compare the public reader's first five matches with editorial judgments",
 		Flags: append(searchFlags(), installedSiteFlag(), publicationHostFlag(),
+			&cli.BoolFlag{Name: "require-complete-vectors", Usage: "Fail without a report if any query uses keyword fallback or incomplete language indexes"},
 			&cli.StringFlag{Name: "judgments-file", Required: true, Usage: "JSON file of queries, locales and relevant public article paths"}),
 		Action: func(ctx context.Context, c *cli.Command) error { return runSearchEvaluation(ctx, c, output) },
 	}
