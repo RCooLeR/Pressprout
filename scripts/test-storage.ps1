@@ -24,6 +24,7 @@ param(
     [switch]$ThemeManagementOnly,
     [switch]$NetworkOnly,
     [switch]$SearchSettingsOnly,
+    [switch]$DocumentationImportOnly,
     [switch]$SearchLanguagesOnly,
     [ValidateSet('TestMediaReferenceDraftContract','TestInlineImageRevisionContract','TestEditorialMediaContract','TestMediaLibraryContract','TestTypeSettingsContract','TestAssistantMediaContract','TestImageDescriptionContract','TestArticleReferenceDraftContract','TestArticleReferenceListContract','TestImageGalleryStorageContract','TestArticleSummariesContract','TestWordPressPostTargetsContract','TestWordPressTermAssignmentsContract','TestWordPressEnsureTermContract','TestArticleRedirectContract','TestArticleRedirectRemovalContract','TestArticleRedirectImportCheckpointContract','TestNotFoundReportContract','TestArticleRedirectDestinationsContract','TestSchemaImportContract','TestIdentityContract','TestAccountExportContract','TestAccountErasureContract','TestUserTOTPContract','TestManagedSiteUserContract','TestEditorialWritingGuideContract','TestEditorialMCPContract','TestEditorialMCPArtworkContract','TestArticlePasswordContract','TestPasswordArticlePresentationContract','TestEditorialSEODraftContract','TestArticleSEOFocusContract','TestWordPressImportSEOFocusContract','TestSiteInstallationContract','TestReadingSettingsContract','TestPostsPageContract','TestSyndicationFeedContract','TestWordPressFeedReaderContract','TestWordPressFeedArchivePlan','TestScheduleContract','TestOutboxContract','TestPreviewContract','TestSEOContract','TestImageSitemapContract','TestMailContract','TestImageJobContract','TestRestoredMailContract','TestMailTemplateContract','TestDownloadContract','TestDownloadTermsContract','TestDownloadStatisticsContract','TestPublicCacheContract','TestPublicReadQueryBudget','TestPublicSemanticSearchIndexContract','TestThemeFieldContract','TestFlexibleLayoutProjectionContract','TestRevisionFieldEditContract','TestSearchExcerptContract','TestThemeArticleLinksContract','TestTranslationContract','TestModuleActionContract','TestModuleProjectionContract','TestModuleStateContract','TestModulePackageIdentityContract','TestModuleRegistryGraphContract','TestPublicCollectionContract','TestTaxonomyContract','TestPublicFormContract','TestFormReceiptReviewAndPromotionContract','TestCustomRolesContract','TestTrashContract','TestNavigationContract','TestNavigationTermContract','TestTaxonomyAliasContract','TestTaxonomyTranslationsContract','TestWordPressAttributionContract','TestPublicModuleBlocksContract','TestModuleFieldBatchContract','TestDiscussionStorageContract','TestDiscussionPolicyContract','TestDiscussionSubmissionContract','TestPublicDiscussionFeedStorageContract','TestEditorialTypeFilterContract','TestEditorialReviewContract','TestEditorialCalendarContract','TestEditorialCampaignContract','TestPublicationWindowContract','TestMediaRightsContract','TestEditorialMediaExpiryContract','TestEditorialMediaImpactContract','TestSignInLimitPruneContract','TestSecurityContract','TestReferenceUsageContract','TestQualityPolicyContract','TestContentQualityContract','TestContentQualityWorkContract','TestPinnedSectionsContract','TestSelectiveMediaReplacementContract','TestContentPromotionContract','TestContentPromotionFieldRolesContract','TestDownloadDeskContract','TestTypeFieldGroupsContract','TestEditorPreferencesContract','TestMediaReplacementVersionContract','TestMediaPickerThumbnailContract','TestAccountIdentityContract','TestAnalyticsContract','TestNotificationContract','TestMailRecipientSearchContract','TestSecurityEventsContract','TestBlockPatternContract','TestDownloadEditContract','TestTaxonomyDeletionSchedulesContract')]
     [string[]]$ServiceContract = @('TestMediaReferenceDraftContract','TestInlineImageRevisionContract','TestEditorialMediaContract','TestMediaLibraryContract','TestTypeSettingsContract','TestAssistantMediaContract','TestImageDescriptionContract','TestArticleReferenceDraftContract','TestArticleReferenceListContract','TestImageGalleryStorageContract','TestArticleSummariesContract','TestWordPressPostTargetsContract','TestWordPressTermAssignmentsContract','TestWordPressEnsureTermContract','TestArticleRedirectContract','TestArticleRedirectRemovalContract','TestArticleRedirectImportCheckpointContract','TestNotFoundReportContract','TestArticleRedirectDestinationsContract','TestSchemaImportContract','TestIdentityContract','TestAccountExportContract','TestAccountErasureContract','TestUserTOTPContract','TestManagedSiteUserContract','TestEditorialWritingGuideContract','TestEditorialMCPContract','TestEditorialMCPArtworkContract','TestArticlePasswordContract','TestPasswordArticlePresentationContract','TestEditorialSEODraftContract','TestArticleSEOFocusContract','TestWordPressImportSEOFocusContract','TestSiteInstallationContract','TestReadingSettingsContract','TestPostsPageContract','TestSyndicationFeedContract','TestWordPressFeedReaderContract','TestWordPressFeedArchivePlan','TestScheduleContract','TestOutboxContract','TestPreviewContract','TestSEOContract','TestImageSitemapContract','TestMailContract','TestImageJobContract','TestRestoredMailContract','TestMailTemplateContract','TestDownloadContract','TestDownloadTermsContract','TestDownloadStatisticsContract','TestPublicCacheContract','TestPublicReadQueryBudget','TestPublicSemanticSearchIndexContract','TestThemeFieldContract','TestFlexibleLayoutProjectionContract','TestRevisionFieldEditContract','TestSearchExcerptContract','TestThemeArticleLinksContract','TestTranslationContract','TestModuleActionContract','TestModuleProjectionContract','TestModuleStateContract','TestModulePackageIdentityContract','TestModuleRegistryGraphContract','TestPublicCollectionContract','TestTaxonomyContract','TestPublicFormContract','TestFormReceiptReviewAndPromotionContract','TestCustomRolesContract','TestTrashContract','TestNavigationContract','TestNavigationTermContract','TestTaxonomyAliasContract','TestTaxonomyTranslationsContract','TestWordPressAttributionContract','TestPublicModuleBlocksContract','TestModuleFieldBatchContract','TestDiscussionStorageContract','TestDiscussionPolicyContract','TestDiscussionSubmissionContract','TestPublicDiscussionFeedStorageContract','TestEditorialTypeFilterContract','TestEditorialReviewContract','TestEditorialCalendarContract','TestEditorialCampaignContract','TestPublicationWindowContract','TestMediaRightsContract','TestEditorialMediaExpiryContract','TestEditorialMediaImpactContract','TestSignInLimitPruneContract','TestSecurityContract','TestReferenceUsageContract','TestQualityPolicyContract','TestContentQualityContract','TestContentQualityWorkContract','TestPinnedSectionsContract','TestSelectiveMediaReplacementContract','TestContentPromotionContract','TestContentPromotionFieldRolesContract','TestDownloadDeskContract','TestTypeFieldGroupsContract','TestEditorPreferencesContract','TestMediaReplacementVersionContract','TestMediaPickerThumbnailContract','TestAccountIdentityContract','TestAnalyticsContract','TestNotificationContract','TestMailRecipientSearchContract','TestSecurityEventsContract','TestBlockPatternContract','TestDownloadEditContract','TestTaxonomyDeletionSchedulesContract')
@@ -60,10 +61,13 @@ if ($NetworkOnly -and ($BackupOnly -or $DiscussionFeedOnly -or $AccountRecoveryO
 if ($SearchSettingsOnly -and ($BackupOnly -or $DiscussionFeedOnly -or $AccountRecoveryOnly -or $ThemeManagementOnly -or $NetworkOnly -or $RestoredOnly -or $previousReleaseOnly -or $useCandidate -or $ScaleItems -gt 0)) {
     throw '-SearchSettingsOnly uses its own storage, HTTP, upgrade and native restore contracts.'
 }
-if ($SearchLanguagesOnly -and ($BackupOnly -or $DiscussionFeedOnly -or $AccountRecoveryOnly -or $ThemeManagementOnly -or $NetworkOnly -or $SearchSettingsOnly -or $RestoredOnly -or $previousReleaseOnly -or $useCandidate -or $ScaleItems -gt 0)) {
+if ($DocumentationImportOnly -and ($BackupOnly -or $DiscussionFeedOnly -or $AccountRecoveryOnly -or $ThemeManagementOnly -or $NetworkOnly -or $SearchSettingsOnly -or $SearchLanguagesOnly -or $RestoredOnly -or $previousReleaseOnly -or $useCandidate -or $ScaleItems -gt 0)) {
+    throw '-DocumentationImportOnly uses its own CLI, storage, upgrade and native restore contracts.'
+}
+if ($SearchLanguagesOnly -and ($BackupOnly -or $DiscussionFeedOnly -or $AccountRecoveryOnly -or $ThemeManagementOnly -or $NetworkOnly -or $SearchSettingsOnly -or $DocumentationImportOnly -or $RestoredOnly -or $previousReleaseOnly -or $useCandidate -or $ScaleItems -gt 0)) {
     throw '-SearchLanguagesOnly uses isolated primary, HTTP and evaluation contracts.'
 }
-$fullRun = $ScaleItems -eq 0 -and -not $BackupOnly -and -not $DiscussionFeedOnly -and -not $AccountRecoveryOnly -and -not $ThemeManagementOnly -and -not $NetworkOnly -and -not $SearchSettingsOnly -and -not $SearchLanguagesOnly -and -not $previousReleaseOnly
+$fullRun = $ScaleItems -eq 0 -and -not $BackupOnly -and -not $DiscussionFeedOnly -and -not $AccountRecoveryOnly -and -not $ThemeManagementOnly -and -not $NetworkOnly -and -not $SearchSettingsOnly -and -not $DocumentationImportOnly -and -not $SearchLanguagesOnly -and -not $previousReleaseOnly
 if ($useCandidate -and -not ($fullRun -or $previousReleaseOnly)) {
     throw '-CandidateReleaseBinary requires a functional run with worker restart or an upgrade rehearsal.'
 }
@@ -353,7 +357,7 @@ try {
         }
         try {
             Write-Host "Starting disposable $imageName"
-            if ($previousReleaseOnly -or $SearchSettingsOnly -or $SearchLanguagesOnly) { $imageArgs += @('--pull','never') }
+            if ($previousReleaseOnly -or $SearchSettingsOnly -or $DocumentationImportOnly -or $SearchLanguagesOnly) { $imageArgs += @('--pull','never') }
             $containerID = docker run --rm --detach --network none @imageArgs $imageName
             if ($LASTEXITCODE -ne 0 -or $containerID -notmatch '^[a-f0-9]{64}$') { throw "Could not launch $imageName." }
             if (-not $BackupOnly -and -not $previousReleaseOnly) {
@@ -486,6 +490,20 @@ try {
                 Invoke-ManagedDatabaseContract app.test TestSearchLanguagesEvaluationContract -Required
                 continue
             }
+            if ($DocumentationImportOnly) {
+                Invoke-ManagedDatabaseContract app.test TestDocumentationImportCLIContract -Required
+                $env:PRESSPROUT_TEST_DSN = $dsnBase + $fixtureDB + $dsnSuffix
+                $env:PRESSPROUT_TEST_DATABASE = $fixtureDB
+                Invoke-ContractBinary storage.test TestDocumentationImportContract -RequireAll
+                docker exec $containerID sh -ec $restore
+                if ($LASTEXITCODE -ne 0) { throw "Documentation import native dump or restore failed for $imageName." }
+                $env:PRESSPROUT_TEST_DSN = $dsnBase + 'pressprout_restore' + $dsnSuffix
+                $env:PRESSPROUT_TEST_DATABASE = 'pressprout_restore'
+                $env:PRESSPROUT_TEST_RESTORED = '1'
+                Invoke-ContractBinary storage.test TestDocumentationImportRestored -RequireAll
+                $env:PRESSPROUT_TEST_RESTORED = $null
+                continue
+            }
             if ($SearchSettingsOnly) {
                 Invoke-ManagedDatabaseContract httpapi.test TestSearchSettingsHTTPContract -Required
                 $env:PRESSPROUT_TEST_DSN = $dsnBase + $fixtureDB + $dsnSuffix
@@ -591,6 +609,9 @@ try {
                     Invoke-ManagedDatabaseContract httpapi.test TestSearchLanguagesHTTPContract -Required
                     Invoke-ManagedDatabaseContract app.test TestSearchLanguagesEvaluationContract -Required
 
+                    # Documentation drafts and command registration own independent fixtures.
+                    Invoke-ManagedDatabaseContract storage.test TestDocumentationImportContract -Required
+                    Invoke-ManagedDatabaseContract app.test TestDocumentationImportCLIContract -Required
 
                     Invoke-ManagedDatabaseContract httpapi.test TestFormSubmissionHTTPContract -Required
                     Invoke-ManagedDatabaseContract app.test TestFormNotificationCLIAndHTTPContract -Required

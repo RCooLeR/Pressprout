@@ -185,6 +185,12 @@ func (d mysqlMigrationDriver) Run(reader io.Reader) error {
 	// for certain, so its own migration checks it independently.
 	marker, _, _ := strings.Cut(script, "\n")
 	switch strings.TrimSpace(marker) {
+	case "-- require_empty_documentation_import_releases":
+		return d.dropEmptyManagedTable("documentation_import_releases", "retained documentation imports require a verified pre-update backup")
+	case "-- require_empty_documentation_import_editions":
+		return d.dropEmptyManagedTable("documentation_import_editions", "retained documentation imports require a verified pre-update backup")
+	case "-- require_empty_documentation_import_receipts":
+		return d.dropEmptyManagedTable("documentation_import_receipts", "retained documentation imports require a verified pre-update backup")
 	case "-- discard_excerpt_search_projections":
 		// Clear incompatible postings and v178 readiness together before the
 		// atomic ALTER. Repeating this step after an interrupted down is safe.

@@ -2,7 +2,7 @@
 
 Pressprout can validate and package release documentation without a database or running site. A bundle contains a topic inventory and independently authored language editions. Software release, documentation revision and source commit are separate fields so a documentation correction can describe the same software release.
 
-The core repository owns the release documentation sources. A consuming site such as pressprout.org will import the resulting artifact. The commands below validate and package either one bundle-shaped JSON file or a directory of independently authored topic editions. They do not import content, create menus or publish articles.
+The core repository owns the release documentation sources. A consuming site such as pressprout.org imports the resulting artifact. Validation and packaging work offline; `docs plan` and `docs apply` use an installed database to reconcile one topic's native drafts. Publication remains an editorial action.
 
 ## Validate and package
 
@@ -177,4 +177,56 @@ Verification only reads the local repository; it does not fetch, create or move 
 
 Release preparation still needs to verify the source commit against the intended tag, validate facts and executable examples, gather technical and language reviews, and record provenance. An approved JSON status alone cannot do those things. Correct an older release with a new documentation revision and artifact digest; do not move its software tag.
 
-The future importer must preserve local editorial changes, map portable identities into an installation, keep documentation separate from marketing content, and stage reviewable publication. That importer and the complete 30-language authored corpus are not provided by these two commands.
+## Import a topic as native drafts
+
+Upgrade the destination to schema 266 before importing. Choose an existing destination content type and an active site operator account with unrestricted site and editorial access. The type must accept a new article without required custom-field values and must use the ordinary translated field policy. Shared, copy-once and excluded translation policies are rejected by this importer. Provision that type through the normal schema workflow first.
+
+Use one canonical bundle for the complete documentation revision. The release binding records its digest, destination type and software commit. Import topics separately, using the same bundle. Importing a subset of languages does not make a smaller artifact equivalent to the original revision.
+
+~~~sh
+pressprout --engine postgres --dsn-file destination.dsn docs plan \
+  --site-id "$SITE_ID" --actor-id "$OPERATOR_ID" --type-id "$DOCS_TYPE_ID" \
+  --file documentation-bundle.json --topic get-started.first-article
+~~~
+
+The JSON plan lists each selected edition's content ID, `create`, `update`, `unchanged` or `blocked` action, current revision/version, changes, local overrides and conflicts. It returns a `plan_sha256` bound to the bundle, destination, actor, choices and observed native state. Planning does not reserve IDs or save drafts.
+
+Omitting `--locale` selects every supplied edition of that topic. Repeat it to choose a subset, for example `--locale en --locale uk`. An explicitly requested edition must exist. `--layout` chooses the initial layout for new articles; subsequent imports preserve each article's current layout. The site ID can be omitted when the installed identity selects the site unambiguously.
+
+Review the plan, then apply with the exact same input flags and a new request UUID:
+
+~~~sh
+pressprout --engine postgres --dsn-file destination.dsn docs apply \
+  --site-id "$SITE_ID" --actor-id "$OPERATOR_ID" --type-id "$DOCS_TYPE_ID" \
+  --file documentation-bundle.json --topic get-started.first-article \
+  --plan-sha256 "$PLAN_SHA256" --request-id "$REQUEST_ID"
+~~~
+
+Each topic batch is atomic: its selected drafts, source baselines and successful receipt commit together. An interrupted transaction leaves none of those partial changes. Retry an uncertain result with the same request ID and exact inputs to retrieve the committed receipt. Reusing that ID for different inputs fails. Permission is rechecked even on a receipt replay. A changed plan requires another review and a new request ID.
+
+An edition's destination identity is derived from the installation, software release, topic and locale. Imports do not adopt an existing article by title or slug. Editions of one topic and release share a native translation group; different releases keep separate groups. The initial slug is derived from release and topic, and can subsequently be edited in the Desk. A later import preserves slug, layout, custom fields and the currently published revision while reconciling draft title/body. It does not assign routes, publish, change menus or change Reading settings. Literal links in the source remain literal links; portable topic-link and asset resolution are not part of this format.
+
+### Resolve source and Desk edits
+
+Reconciliation compares the incoming source, the last imported source and the current draft. Source-only changes can update the draft. Local-only edits remain local. Overlapping edits return conflicts instead of overwriting the draft. Native block IDs allow independent changes to different blocks to merge; changing those IDs changes the merge identity.
+
+A choices file records an explicit decision for a path returned by the plan:
+
+~~~json
+{
+  "en": {"title": "local"},
+  "uk": {"body": "source"}
+}
+~~~
+
+Pass `--choices-file choices.json` to both a new plan and its apply. `local` retains the Desk value; `source` accepts the incoming value, including explicitly resetting a local edit to unchanged source. Whole-body choices replace or retain the whole body. Other paths can address body order, metadata or individual block IDs. Unknown or inapplicable choices fail. Local overrides remain recorded for later corrections.
+
+Advance `docs_revision` when changing a bundle for the same software release. A lower revision is rejected, as is a different digest at the same revision. Stable releases also reject a changed software source commit. The `next` stream can advance its software commit with a new documentation revision. Source declarations and review statuses are validated, but importing does not prove a tag or approve language quality; use release verification and editorial review separately.
+
+### Recovery and retained identity
+
+Native backups include release bindings, source baselines, override paths and request receipts. Restore checks their shape and native content/translation identities. Schemas 264–266 create the release, edition and receipt tables in separate atomic DDL steps. Downgrading refuses to discard retained import history; recover a verified pre-update backup with its matching binary instead.
+
+Purging an imported article clears retained source title/body and override payloads in the purge transaction. A tombstone reserves the identity so a subsequent import cannot silently recreate that article. Restore rejects a purged binding that retains source content or whose article has reappeared. Importing another release creates distinct identities and does not resurrect the old release.
+
+The checked-in 30-language authoring pilot remains a draft topic, not the complete product documentation. Release navigation, portable links/assets, coordinated publication and the complete reviewed corpus remain separate work.

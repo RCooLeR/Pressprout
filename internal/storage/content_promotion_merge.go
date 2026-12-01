@@ -10,12 +10,15 @@ import (
 )
 
 type contentPromotionMerge struct {
-	choices   map[string]string
-	used      map[string]bool
-	inherited map[string]bool
-	overrides []string
-	changes   []ContentPromotionChange
-	conflicts []string
+	// Documentation can explicitly reset a Desk-only edit to unchanged source.
+	// Existing content promotion keeps this opt-in disabled.
+	allowLocalReset bool
+	choices         map[string]string
+	used            map[string]bool
+	inherited       map[string]bool
+	overrides       []string
+	changes         []ContentPromotionChange
+	conflicts       []string
 }
 
 func (merge *contentPromotionMerge) choose(path string, old, incoming, local json.RawMessage) json.RawMessage {
@@ -26,6 +29,9 @@ func (merge *contentPromotionMerge) choose(path string, old, incoming, local jso
 	resolution := "local"
 	result := local
 	switch {
+	case merge.allowLocalReset && localChanged && merge.choices[path] == "source":
+		merge.used[path] = true
+		resolution, result = "source", incoming
 	case sourceChanged && merge.choices[path] == "local":
 		merge.used[path] = true
 	case sourceChanged && merge.choices[path] == "source":

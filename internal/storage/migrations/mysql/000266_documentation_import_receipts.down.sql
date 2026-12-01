@@ -1,0 +1,2 @@
+-- require_empty_documentation_import_receipts
+DROP TABLE documentation_import_receipts;
