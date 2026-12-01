@@ -5882,5 +5882,13 @@
     "The writing guide changed. Refresh and review it before choosing it again.": "書くガイドが変わりました。再選する前にリフレッシュしてレビューしてください。",
     "Access changed. Refresh the writing guide to check whether you can still use it.": "アクセス変更書き込みガイドを更新して、まだ使用できるかどうかを確認します。",
     "The server returned an invalid writing guide.": "サーバーが無効な書き込みガイドを返しました。"
+  },
+  "admin-extensions": {
+    "This extension view is unavailable.": "この拡張機能の画面は利用できません。",
+    "Your unsaved draft remains in this tab.": "未保存の下書きはこのタブ内に保持されます。",
+    "Refresh extension availability": "拡張機能の利用状況を更新",
+    "The operation did not complete. Review your preserved draft before trying again.": "処理が完了しませんでした。保持された下書きを確認してから、もう一度お試しください。",
+    "The operation timed out. Your draft was preserved. Try again when ready.": "処理がタイムアウトしました。下書きは保持されています。準備ができたら、もう一度お試しください。",
+    "This record changed. Your draft was preserved. Review it before trying again.": "このレコードは変更されています。下書きは保持されています。確認してから、もう一度お試しください。"
   }
 }

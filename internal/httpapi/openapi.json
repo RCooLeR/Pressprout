@@ -1453,8 +1453,114 @@
         }
       }
     },
+    "/modules/admin": {
+      "get": {
+        "operationId": "listAdminModuleBindings",
+        "summary": "Read active exact module package bindings for the authenticated unrestricted operator",
+        "responses": {
+          "200": {
+            "description": "Bounded no-store metadata. String activation generation is a precondition, never authority.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "site_id",
+                    "user_id",
+                    "modules"
+                  ],
+                  "properties": {
+                    "site_id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "user_id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "modules": {
+                      "type": "array",
+                      "maxItems": 128,
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "package",
+                          "generation",
+                          "aggregates",
+                          "commands"
+                        ],
+                        "properties": {
+                          "package": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "ID",
+                              "Version",
+                              "Digest"
+                            ],
+                            "properties": {
+                              "ID": {
+                                "type": "string"
+                              },
+                              "Version": {
+                                "type": "string"
+                              },
+                              "Digest": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "generation": {
+                            "type": "string",
+                            "pattern": "^[1-9][0-9]{0,18}$"
+                          },
+                          "aggregates": {
+                            "type": "array",
+                            "maxItems": 8,
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "commands": {
+                            "type": "array",
+                            "maxItems": 32,
+                            "items": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "required": [
+                                "id",
+                                "aggregate"
+                              ],
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "aggregate": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/modules/aggregates/{aggregate}/{record}": {
       "parameters": [
+        {"name":"X-Pressprout-Module-Package","in":"header","required":false,"description":"Optional for legacy clients; mandatory in the SDK. Exact ID@Version#Digest client precondition, never authorization.","schema":{"type":"string","maxLength":160}},
+        {"name":"X-Pressprout-Module-Context","in":"header","required":false,"description":"Optional for legacy clients; mandatory in the SDK with the package header. Canonical site UUID/actor UUID/activation generation. Identity and SQL activation are checked again.","schema":{"type":"string","maxLength":96}},
         {"name":"aggregate","in":"path","required":true,"schema":{"type":"string"}},
         {"name":"record","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}
       ],
@@ -1468,7 +1574,7 @@
       }
     },
     "/modules/management/{id}": {
-      "parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string"}}],
+      "parameters":[{"name":"X-Pressprout-Module-Package","in":"header","required":false,"description":"Optional for legacy clients; mandatory in the SDK. Exact ID@Version#Digest client precondition, never authorization.","schema":{"type":"string","maxLength":160}},{"name":"X-Pressprout-Module-Context","in":"header","required":false,"description":"Optional for legacy clients; mandatory in the SDK with the package header. Canonical site UUID/actor UUID/activation generation. Identity and SQL activation are checked again.","schema":{"type":"string","maxLength":96}},{"name":"id","in":"path","required":true,"schema":{"type":"string"}}],
       "post": {
         "operationId":"runModuleManagementCommand",
         "summary":"Atomically change one owned module aggregate as an unrestricted site operator",

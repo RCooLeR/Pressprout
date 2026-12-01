@@ -5898,5 +5898,13 @@
     "The writing guide changed. Refresh and review it before choosing it again.": "راهنمای نوشتن تغییر کرد. تازه سازی و بررسی آن قبل از انتخاب آن دوباره.",
     "Access changed. Refresh the writing guide to check whether you can still use it.": "دسترسی تغییر کرده است. راهنمای نوشتن را تازه سازی کنید تا ببینید آیا هنوز هم می توانید از آن استفاده کنید.",
     "The server returned an invalid writing guide.": "سرور یک راهنمای نوشتن غیرفعال را بازگرداند."
+  },
+  "admin-extensions": {
+    "This extension view is unavailable.": "این نمای افزونه در دسترس نیست.",
+    "Your unsaved draft remains in this tab.": "پیش‌نویس ذخیره‌نشدهٔ شما در همین زبانه باقی می‌ماند.",
+    "Refresh extension availability": "تازه‌سازی وضعیت دسترسی افزونه",
+    "The operation did not complete. Review your preserved draft before trying again.": "عملیات کامل نشد. پیش از تلاش دوباره، پیش‌نویس حفظ‌شدهٔ خود را بررسی کنید.",
+    "The operation timed out. Your draft was preserved. Try again when ready.": "مهلت عملیات به پایان رسید. پیش‌نویس شما حفظ شد. هر زمان آماده بودید دوباره تلاش کنید.",
+    "This record changed. Your draft was preserved. Review it before trying again.": "این رکورد تغییر کرده است. پیش‌نویس شما حفظ شد. پیش از تلاش دوباره آن را بررسی کنید."
   }
 }
