@@ -1,12 +1,13 @@
 {
   "id": "pressprout.bench-notes-svelte",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "theme_api": "^1.0.0",
   "name": "Bench Notes",
   "author": "Pressprout",
   "description": "Workshop stories with native material sheets and an optional local batch planner.",
   "default_locale": "en",
   "requires": [
+    "images.responsive",
     "content.fields",
     "content.translations",
     "design.tokens",

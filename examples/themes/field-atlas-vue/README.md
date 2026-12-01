@@ -4,7 +4,7 @@ Field Atlas is an independently built discovery theme for Pressprout. A field-in
 
 ## Package and build
 
-The prepared installable package is `theme/`. It includes entry templates, shared partials, EN/UK/AR message catalogs and declared built assets. Authoring source and npm tooling stay outside that directory. The package identity is `pressprout.field-atlas-vue@1.0.0`; edits intended for installation need a new release version. It requires theme API `^1.0.0` plus the additive contracts declared in `theme/theme.json`, including `navigation.render`.
+The prepared installable package is `theme/`. It includes entry templates, shared partials, EN/UK/AR message catalogs and declared built assets. Authoring source and npm tooling stay outside that directory. The package identity is `pressprout.field-atlas-vue@1.1.0`; edits intended for installation need a new release version. It requires theme API `^1.0.0` plus the additive contracts declared in `theme/theme.json`, including `navigation.render` and `images.responsive`.
 
 The checked-in prepared assets are ready for inspection and installation. To rebuild from this example directory:
 
@@ -26,7 +26,7 @@ pressprout theme capabilities
 pressprout theme inspect --source ./theme --themes-dir /path/to/installed-themes
 pressprout theme install --source ./theme --themes-dir /path/to/installed-themes
 pressprout theme status --site-id SITE_UUID
-pressprout theme activate --site-id SITE_UUID --id pressprout.field-atlas-vue --version 1.0.0 --expected-generation CURRENT_GENERATION --themes-dir /path/to/installed-themes
+pressprout theme activate --site-id SITE_UUID --id pressprout.field-atlas-vue --version 1.1.0 --expected-generation CURRENT_GENERATION --themes-dir /path/to/installed-themes
 ```
 
 The final two commands use the site's normal database configuration. Take only `CURRENT_GENERATION` from status; the target version comes from the installed package. Installation alone does not activate the theme. Activation rejects a stale generation.

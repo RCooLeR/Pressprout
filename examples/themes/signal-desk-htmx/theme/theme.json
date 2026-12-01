@@ -1,12 +1,13 @@
 {
   "id": "pressprout.signal-desk-htmx",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "theme_api": "^1.0.0",
   "name": "Signal Desk",
   "author": "Pressprout",
   "description": "An editorial dispatch desk with native public navigation and an optional bounded results preview.",
   "default_locale": "en",
   "requires": [
+    "images.responsive",
     "content.translations",
     "design.tokens",
     "navigation.locations",

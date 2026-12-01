@@ -49,7 +49,7 @@ does not change the site's installed theme selection.
 
 For an ordinary deployment, install `theme/` with `theme install`, obtain the
 site's current generation from `theme status`, then activate
-`pressprout.reading-room-react` version `1.0.0` with `theme activate`. Give changed
+`pressprout.reading-room-react` version `1.1.0` with `theme activate`. Give changed
 release bytes a new version before installing. Keep the previous exact package
 for `theme rollback`; activation and rollback do not change content or the binary.
 See [theme compatibility](../../../docs/theme-compatibility.md) and
