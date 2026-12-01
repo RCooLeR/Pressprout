@@ -645,7 +645,8 @@
     "None": "Inga",
     "Standard": "Standard är",
     "Large": "Stora",
-    "An administrator can prepare this version in Media to show it in previews and published articles.": "En administratör kan förbereda denna version i Media för att visa den i förhandsvisningar och publicerade artiklar."
+    "An administrator can prepare this version in Media to show it in previews and published articles.": "En administratör kan förbereda denna version i Media för att visa den i förhandsvisningar och publicerade artiklar.",
+    "Choose a product for each reference block or remove the empty block.": "Välj en produkt för varje referensblock eller ta bort det tomma blocket."
   },
   "classic-body": {
     "Visual": "Visuell",
@@ -2006,7 +2007,9 @@
     "Delete": "Radera",
     "Delete pattern": "Ta bort mönster",
     "Delete “{title}”? Articles that used it keep their blocks.": "Har du läst ”{title}”? Artiklar som använde den behåller sina block.",
-    "Save": "Spara"
+    "Save": "Spara",
+    "Product reference": "Produktreferens",
+    "Select an approved product offer.": "Välj ett godkänt produkterbjudande."
   },
   "features/editor/editor-messages": {
     "SEO": "SEO",
@@ -5968,5 +5971,15 @@
     "No connections found.": "Inga anslutningar hittades.",
     "Page": "Sida",
     "The request could not be completed.": "Begäran kunde inte slutföras."
+  },
+  "product-reference-picker": {
+    "Product reference": "Produktreferens",
+    "Browse approved products": "Bläddra bland godkända produkter",
+    "Product unavailable": "Produkten är inte tillgänglig",
+    "Reload product access": "Läs in produktåtkomst igen",
+    "No approved products on this page.": "Inga godkända produkter på denna sida.",
+    "Product access changed. Your selection is preserved.": "Produktåtkomsten har ändrats. Ditt val är bevarat.",
+    "Loading products…": "Läser in produkter…",
+    "More products": "Fler produkter"
   }
 }

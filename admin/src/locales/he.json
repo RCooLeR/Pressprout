@@ -645,7 +645,8 @@
     "None": "ללא",
     "Standard": "סטנדרטי",
     "Large": "גדול",
-    "An administrator can prepare this version in Media to show it in previews and published articles.": "מנהל מערכת יכול להכין את הגרסה הזו ב-Media כדי להציג אותה בתצוגות קדומות ובתגובות שפורסמו."
+    "An administrator can prepare this version in Media to show it in previews and published articles.": "מנהל מערכת יכול להכין את הגרסה הזו ב-Media כדי להציג אותה בתצוגות קדומות ובתגובות שפורסמו.",
+    "Choose a product for each reference block or remove the empty block.": "יש לבחור מוצר לכל בלוק הפניה או להסיר את הבלוק הריק."
   },
   "classic-body": {
     "Visual": "חזון",
@@ -2012,7 +2013,9 @@
     "Delete": "מחיקה",
     "Delete pattern": "מורידים את הפטנט",
     "Delete “{title}”? Articles that used it keep their blocks.": "תגיות קשורות {title} המאמרים שהשתמשו בהם שומרים על הבלוקים שלהם.",
-    "Save": "שמירה"
+    "Save": "שמירה",
+    "Product reference": "הפניה למוצר",
+    "Select an approved product offer.": "יש לבחור הצעת מוצר מאושרת."
   },
   "features/editor/editor-messages": {
     "SEO": "SEO",
@@ -5984,5 +5987,15 @@
     "No connections found.": "לא נמצאו חיבורים.",
     "Page": "עמוד",
     "The request could not be completed.": "לא ניתן להשלים את הבקשה."
+  },
+  "product-reference-picker": {
+    "Product reference": "הפניה למוצר",
+    "Browse approved products": "עיון במוצרים מאושרים",
+    "Product unavailable": "המוצר אינו זמין",
+    "Reload product access": "טעינה מחדש של הגישה למוצרים",
+    "No approved products on this page.": "אין מוצרים מאושרים בדף זה.",
+    "Product access changed. Your selection is preserved.": "הגישה למוצרים השתנתה. הבחירה שלך נשמרת.",
+    "Loading products…": "טוען מוצרים…",
+    "More products": "מוצרים נוספים"
   }
 }

@@ -15,12 +15,12 @@ export function object(value: unknown): ObjectValue | undefined {
 const str = (value: unknown) => typeof value === "string" ? value : "";
 
 /** What a block is on the canvas. "extension" covers every block the desk only preserves. */
-export type BlockKind = "paragraph" | "rich-text" | "quote" | "heading" | "list" | "image" | "resource" | "section" |
+export type BlockKind = "paragraph" | "rich-text" | "quote" | "heading" | "list" | "image" | "resource" | "product" | "section" |
   "field-row" | "source" | "extension";
 
 /** Blocks the inserter offers. */
 export type InsertableBlock = "paragraph" | "heading" | "quote" | "rich-text" | "bulleted-list" | "numbered-list" | "image" |
-  "resource" | "section" | "field-row";
+  "resource" | "product" | "section" | "field-row";
 
 export type TransformTarget = "paragraph" | "heading" | "quote" | "bulleted-list" | "numbered-list";
 
@@ -29,7 +29,7 @@ export interface ListValue {ordered: boolean; start?: number | string; reversed?
 
 export const kindLabels: Record<BlockKind, BlockEditorMessage> = {
   "paragraph": "Paragraph", "rich-text": "Rich text", "quote": "Quotation", "heading": "Heading", "list": "List",
-  "image": "Image", "resource": "Resource summary", "section": "Reusable section", "field-row": "Flexible row",
+  "image": "Image", "resource": "Resource summary", "product": "Product reference", "section": "Reusable section", "field-row": "Flexible row",
   "source": "WordPress source", "extension": "Extension block",
 };
 
@@ -59,6 +59,7 @@ export const inserterItems: readonly InserterItem[] = [
   {key: "rich-text", label: "Rich text", description: "Several paragraphs with formatting in one block.", category: "text", keywords: ["text", "formatted", "paragraphs"]},
   {key: "image", label: "Image", description: "Insert an image from the media library.", category: "media", keywords: ["picture", "photo", "media", "img"]},
   {key: "resource", label: "Resource summary", description: "Link a published resource with its summary.", category: "content", keywords: ["resource", "download", "link", "card"]},
+  {key: "product", label: "Product reference", description: "Select an approved product offer.", category: "content", keywords: ["product", "commerce", "offer", "sku"]},
   {key: "section", label: "Reusable section", description: "Show a saved revision of a reusable section.", category: "content", keywords: ["section", "pattern", "synced", "reusable"]},
   {key: "field-row", label: "Flexible row", description: "Place a flexible content row from the custom fields.", category: "content", keywords: ["row", "field", "layout", "flexible"]},
 ];
@@ -101,6 +102,7 @@ export function newBlock(kind: InsertableBlock, makeID: () => string, row?: {fie
     case "numbered-list":
       return single({id, type: "core.list", version: 1, attrs: newListValue(kind === "numbered-list", [{id: makeID(), content: []}])}, {lists: [id]});
     case "image": return single({id, type: "core.image", version: 1, attrs: {version_id: "", alt: "", caption: ""}});
+    case "product": return single({id, type: "commerce.product", version: 1, attrs: {product_id: ""}});
     case "resource": return single({id, type: "library.resource-summary", version: 1, attrs: {content_id: ""}});
     case "section": return single({id, type: "core.section", version: 1, attrs: {}});
     case "field-row": return single({id, type: "core.field-row", version: 1, attrs: {...row}}, {fieldRows: [id]});
@@ -231,6 +233,7 @@ export function blockText(block: ObjectValue, kind: BlockKind, list?: ListValue)
   const attrs = object(block.attrs);
   if (kind === "image") return str(attrs?.caption) || str(attrs?.alt);
   if (kind === "resource") return str(attrs?.label);
+  if (kind === "product") return str(attrs?.product_id);
   const paragraphs = blockParagraphs(block, kind, list);
   return paragraphs ? paragraphs.map(runsText).join("\n") : "";
 }

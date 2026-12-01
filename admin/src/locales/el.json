@@ -645,7 +645,8 @@
     "None": "Κανένα",
     "Standard": "ΣΤΑΔΙΟ",
     "Large": "Μεγάλη",
-    "An administrator can prepare this version in Media to show it in previews and published articles.": "Ένας διαχειριστής μπορεί να προετοιμάσει αυτή την έκδοση στα Μέσα για να την εμφανίσει σε προβολές και δημοσιευμένα άρθρα."
+    "An administrator can prepare this version in Media to show it in previews and published articles.": "Ένας διαχειριστής μπορεί να προετοιμάσει αυτή την έκδοση στα Μέσα για να την εμφανίσει σε προβολές και δημοσιευμένα άρθρα.",
+    "Choose a product for each reference block or remove the empty block.": "Επιλέξτε προϊόν για κάθε μπλοκ αναφοράς ή αφαιρέστε το κενό μπλοκ."
   },
   "classic-body": {
     "Visual": "οπτική",
@@ -2006,7 +2007,9 @@
     "Delete": "Διαγραφή",
     "Delete pattern": "Σβήστε το μοτίβο",
     "Delete “{title}”? Articles that used it keep their blocks.": "«Καταργήστε το {title}» Τα άρθρα που το χρησιμοποιούσαν κρατούν τα μπλοκ τους.",
-    "Save": "Αποθήκευση"
+    "Save": "Αποθήκευση",
+    "Product reference": "Αναφορά προϊόντος",
+    "Select an approved product offer.": "Επιλέξτε μια εγκεκριμένη προσφορά προϊόντος."
   },
   "features/editor/editor-messages": {
     "SEO": "SEO",
@@ -5968,5 +5971,15 @@
     "No connections found.": "Δεν βρέθηκαν συνδέσεις.",
     "Page": "Σελίδα",
     "The request could not be completed.": "Δεν ήταν δυνατή η ολοκλήρωση του αιτήματος."
+  },
+  "product-reference-picker": {
+    "Product reference": "Αναφορά προϊόντος",
+    "Browse approved products": "Περιήγηση στα εγκεκριμένα προϊόντα",
+    "Product unavailable": "Το προϊόν δεν είναι διαθέσιμο",
+    "Reload product access": "Επαναφόρτωση πρόσβασης προϊόντων",
+    "No approved products on this page.": "Δεν υπάρχουν εγκεκριμένα προϊόντα σε αυτή τη σελίδα.",
+    "Product access changed. Your selection is preserved.": "Η πρόσβαση στα προϊόντα άλλαξε. Η επιλογή σας διατηρείται.",
+    "Loading products…": "Φόρτωση προϊόντων…",
+    "More products": "Περισσότερα προϊόντα"
   }
 }
