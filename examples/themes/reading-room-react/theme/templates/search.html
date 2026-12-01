@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="{{.Locale}}"{{if rtl .Locale}} dir="rtl"{{end}}><head>{{template "partials/head.html" .}}</head><body>
+{{template "partials/header.html" .}}<main id="main" tabindex="-1" class="search-page">
+{{with .Search}}
+  <p class="eyebrow">{{t $.Locale "reading.collection"}}</p><h1>{{.Title}}</h1>
+  <form role="search" action="{{.Action}}" method="get" class="search-form">
+    <label for="reading-query">{{.QueryLabel}}</label><div class="search-input"><input id="reading-query" type="search" name="q" maxlength="{{.MaxQueryBytes}}" value="{{.Query}}"><button type="submit">{{.SubmitLabel}}</button></div>
+    {{if .AllLanguagesAvailable}}<label class="search-option"><input type="checkbox" name="scope" value="all"{{if .AllLanguages}} checked{{end}}> {{.AllLanguagesLabel}}</label>{{end}}
+    {{if .HybridAvailable}}<label class="search-option"><input type="checkbox" name="mode" value="hybrid"{{if .Hybrid}} checked{{end}}> {{.HybridLabel}}</label>{{end}}
+    {{if .Limit}}<input type="hidden" name="limit" value="{{.Limit}}">{{end}}
+  </form>
+  {{if .ErrorLabel}}<p role="alert">{{.ErrorLabel}}</p>{{end}}
+  {{if .HybridFallback}}<p role="status">{{.HybridFallback}}</p>{{end}}
+  {{if .HybridSummary}}<p>{{.HybridSummary}}</p>{{end}}
+  {{if .PartialLanguagesLabel}}<p role="status">{{.PartialLanguagesLabel}}</p>{{end}}
+  {{if .Items}}<ol class="search-results">{{range .Items}}<li>
+    {{with .LanguageLabel}}<p class="eyebrow">{{.}}</p>{{end}}
+    <div{{if .Locale}} lang="{{.Locale}}"{{if rtl .Locale}} dir="rtl"{{else}} dir="ltr"{{end}}{{end}}><h2><a href="{{.URL}}"{{with .Locale}} hreflang="{{.}}"{{end}}>{{.Title}}</a></h2>{{with .Excerpt}}<p>{{.}}</p>{{end}}</div>
+  </li>{{end}}</ol>{{else if .Submitted}}<p class="empty-state">{{.EmptyLabel}}</p>{{end}}
+  {{if and .AlternateURL (or .AllLanguages (not .Items))}}<p><a hreflang="{{.AlternateLocale}}" href="{{.AlternateURL}}">{{.AlternateLabel}}</a></p>{{end}}
+  {{if .Next}}<a class="next-page" rel="next" href="{{.Next}}">{{.NextLabel}}</a>{{end}}
+  {{if .KeywordURL}}<p><a href="{{.KeywordURL}}">{{.KeywordLabel}}</a></p>{{end}}
+  <p><a href="{{.Archive}}">{{.ArchiveLabel}}</a></p>
+{{end}}</main>{{template "partials/footer.html" .}}</body></html>

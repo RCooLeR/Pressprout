@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="{{.Locale}}"{{if rtl .Locale}} dir="rtl"{{end}}><head>{{template "partials/head.html" .}}</head><body>
+{{template "partials/header.html" .}}
+<main id="main" tabindex="-1" class="collection">
+{{with .Archive}}
+  <header class="collection-header"><p class="eyebrow">{{t $.Locale "reading.collection"}}</p><h1>{{.Title}}</h1>{{with .Description}}<p class="article-dek">{{.}}</p>{{end}}
+    {{if .SearchURL}}<a href="{{.SearchURL}}">{{.SearchLabel}} <span aria-hidden="true">↗</span></a>{{end}}
+    {{if .Translations}}<nav aria-label="{{.TranslationsLabel}}"><ul class="inline-languages">{{range .Translations}}<li><a href="{{.URL}}" hreflang="{{.Locale}}" lang="{{.Locale}}">{{.Label}}</a></li>{{end}}</ul></nav>{{end}}
+  </header>
+  {{if .Items}}<ol class="article-grid">{{range .Items}}<li><article class="article-card">
+    <h2><a href="{{.URL}}">{{.Title}}</a></h2>{{with .Excerpt}}<p>{{.}}</p>{{end}}
+    {{if not .PublishedAt.IsZero}}<time datetime="{{.PublishedAt.Format "2006-01-02T15:04:05Z07:00"}}">{{$.Dates.Date .PublishedAt}}</time>{{end}}
+  </article></li>{{end}}</ol>{{else}}<p class="empty-state">{{.EmptyLabel}}</p>{{end}}
+  {{if .Next}}<a class="next-page" href="{{.Next}}" rel="next">{{.NextLabel}} <span aria-hidden="true">→</span></a>{{end}}
+{{end}}</main>{{template "partials/footer.html" .}}</body></html>

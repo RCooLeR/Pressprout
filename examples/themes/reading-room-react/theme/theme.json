@@ -1,0 +1,15 @@
+{
+  "id": "pressprout.reading-room-react", "version": "1.0.0", "theme_api": "^1.0.0",
+  "name": "Reading Room", "author": "Pressprout",
+  "description": "An editorial reading room with native multilingual articles and optional React reading controls.",
+  "default_locale": "en",
+  "requires": ["content.fields", "content.translations", "design.tokens", "navigation.locations", "navigation.render"],
+  "entrypoints": ["single", "archive", "search", "404"],
+  "navigation_locations": {"primary": "Primary navigation"},
+  "navigation": {"single.html": "primary", "archive.html": "primary", "search.html": "primary"},
+  "assets": {"reading-css": "assets/reading.css", "reading-tools": "assets/reading-tools.js"},
+  "tokens": {
+    "accent": {"type": "color", "label": "Editorial accent", "value": "#a53720"},
+    "measure": {"type": "length", "label": "Article measure", "value": "44rem"}
+  }
+}
