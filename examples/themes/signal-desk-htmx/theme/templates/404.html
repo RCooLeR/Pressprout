@@ -1,0 +1,2 @@
+<!doctype html>
+<html lang="{{.Locale}}"{{if rtl .Locale}} dir="rtl"{{end}}><head>{{template "partials/head.html" .}}</head><body>{{template "partials/header.html" .}}<main id="main" tabindex="-1" class="missing-page"><p class="section-label">404 / {{t .Locale "signal.dispatch"}}</p><h1>{{.NotFound.Title}}</h1></main>{{template "partials/footer.html" .}}</body></html>
