@@ -600,6 +600,8 @@ try {
                 continue
             }
             if ($ModuleManagementOnly) {
+                Invoke-ManagedDatabaseContract storage.test TestModuleAdminContextContract -Required
+                Invoke-ManagedDatabaseContract storage.test TestCatalogOfferLegacyUpgradeContract -RestoredTest TestCatalogOfferLegacyRestored -Required
                 Invoke-ManagedDatabaseContract storage.test TestAggregateListingContract -Required
                 Invoke-ManagedDatabaseContract app.test TestModuleManagementCLIHTTPContract -Required
                 $env:PRESSPROUT_TEST_DSN = $dsnBase + $fixtureDB + $dsnSuffix
@@ -766,6 +768,7 @@ try {
                     # Optional commerce proves authorized owned module transactions.
                     Invoke-ManagedDatabaseContract storage.test TestAggregateListingContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestModuleAdminContextContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestCatalogOfferLegacyUpgradeContract -RestoredTest TestCatalogOfferLegacyRestored -Required
                     Invoke-ManagedDatabaseContract storage.test TestModuleManagementContract -Required
                     Invoke-ManagedDatabaseContract app.test TestModuleManagementCLIHTTPContract -Required
 

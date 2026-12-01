@@ -17,13 +17,14 @@ go build -o commerce-site ./examples/commerce-site
 
 Use the normal `site init` workflow for a fresh installation. Migration creates module-owned tables and registers their exact package identity. Enabling the module remains an explicit operator action.
 
-The pilot stores one product and 1–100 variants per aggregate. Product and variant UUIDs are stable operational identities, separate from localized native descriptions. SKU uniqueness is exact and case-sensitive within that product; there is no global catalog SKU index yet.
+Catalog 0.2.0 requires extension API 1.2.0 and stores one product draft and 1–100 variants per aggregate. Its separately approved offer remains unchanged by private draft edits. See the [catalog offer workflow and upgrade contract](../modules/commerce/catalog/README.md). Product and variant UUIDs are stable operational identities, separate from localized native descriptions. SKU uniqueness is exact and case-sensitive within that product; there is no global catalog SKU index yet.
 
 Each product requires a three-letter uppercase currency code and an explicit exponent from 0 through 4. Each variant requires an explicit sale amount; omission and null fail, while an explicitly supplied zero is valid. These are explicit merchant data, independent of interface language; this slice checks their shape rather than supplying a currency, tax or pricing catalog. Amounts are nonnegative signed 64-bit minor-unit integers encoded as canonical decimal strings. No arithmetic passes through browser floating point.
 
 ```json
 {
   "id": "019b0d00-0000-7000-8000-000000000001",
+  "kind": "digital",
   "currency": "EUR",
   "exponent": 2,
   "variants": [
@@ -52,9 +53,11 @@ Save that private payload in an operator-controlled file. Use the existing unres
 
 An omitted `--site-id` uses the installed site receipt. Read returns private operator data and its explicit public DTO. For a correction, use the version from that read and a new request UUID. Retrying the identical successful request returns the original metadata receipt, including after a compatible package upgrade. Reusing that UUID for another payload, record, version or actor fails.
 
-`commerce.catalog.purge-product` accepts `{}` at the current expected version. Purge clears both payload columns and retains a versioned identity tombstone plus metadata receipts. That product UUID cannot be recreated. Older backup snapshots retain the state they captured.
+`commerce.catalog.publish-offer` accepts `{}` at the saved draft’s current expected version and explicitly approves its classified (`digital` or `physical`) product, prices and variants. `commerce.catalog.withdraw-offer` accepts `{}` to remove that public offer. Both increment the exact decimal-string offer revision; publication identifies the pre-command saved source version. Draft saves preserve the existing public envelope byte for byte.
 
-The public DTO contains product/variant IDs, SKU, currency, exponent and sale amount. Supplier cost is excluded by a separate Go type. The validator recomputes that DTO and rejects extra private fields or disagreement with private product data during writes, authorized reads and backup verification. There is no public raw-aggregate endpoint. Native product description/publication linkage and storefront projection consumption belong to the next catalog slice.
+`commerce.catalog.purge-product` accepts `{}` at the current expected version after withdrawal or before first publication. Purge clears both payload columns and retains a versioned identity tombstone plus metadata receipts. That product UUID cannot be recreated. Older backup snapshots retain the state they captured.
+
+The public envelope declares `unpublished`, `published` or `withdrawn`. Only a published envelope contains approved product/variant IDs, kind, SKU, currency, exponent and sale amount. Supplier cost is excluded by a separate Go type. The validator derives this projection from the retained approved source, independently of the current private draft, during writes, authorized reads and backup verification. Existing flat 0.1 records remain unchanged and private until explicitly classified, saved and published. Native `commerce.product` leaves reference only the stable `product_id`; article publication and the host’s typed public projection still gate public presentation. There is no public raw-aggregate endpoint.
 
 ## HTTP management
 
