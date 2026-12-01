@@ -39,8 +39,9 @@ import (
 )
 
 type siteConfig struct {
-	gate     siteGate
-	gatePeer func(*http.Request) string
+	watchTheme bool
+	gate       siteGate
+	gatePeer   func(*http.Request) string
 	// ipAccess enforces the site's own IP lists; clientAddr resolves the client behind trusted proxies.
 	ipAccess *ipaccess.Guard
 	// securityEvents records refused requests; nil records none.
@@ -102,6 +103,9 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 	if err != nil {
 		return nil, err
 	}
+	if c.watchTheme && c.themeDir == "" {
+		return nil, errors.New("watch-theme requires theme-dir")
+	}
 	base, err := rendering.Load(c.themeDir)
 	if err != nil {
 		return nil, fmt.Errorf("load theme: %w", err)
@@ -110,10 +114,15 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 	blocks := modules.NewBlockPresenter(registry, store, siteID, hostID)
 	var traces *diagnostics.Store
 	currentTheme := func(context.Context) (*rendering.Renderer, error) { return base, nil }
+	if c.watchTheme {
+		currentTheme = newLocalThemeWatch(c.themeDir, base).theme
+	}
 	selected := &activeTheme{store: store, site: siteID, repo: repo, fallback: base}
 	passwordTheme := selected.renderReference
 	if c.themeDir != "" {
-		passwordTheme = func(context.Context, *storage.ThemeReference) (*rendering.Renderer, error) { return base, nil }
+		passwordTheme = func(ctx context.Context, _ *storage.ThemeReference) (*rendering.Renderer, error) {
+			return currentTheme(ctx)
+		}
 	}
 	if c.admin != "" && c.traceEvery > 0 {
 		traces = diagnostics.NewStore(c.traceCapacity, c.traceRetention)
