@@ -3614,6 +3614,28 @@
     "The default language is served at /. Every other language is served at /<code>/.": "Az alapértelmezett nyelvet a /. Minden más nyelvet a /<code>/.",
     "Served at {path}": "{path} Szállás"
   },
+  "features/settings/search-messages": {
+    "Search settings": "Keresési beállítások",
+    "Search mode": "Keresési mód",
+    "Use server configuration": "Kiszolgálóbeállítások használata",
+    "Keyword only": "Csak kulcsszavak",
+    "Ranked search": "Keresés relevancia szerint",
+    "Embedding profile": "Beágyazási profil",
+    "Unavailable profile": "Nem elérhető profil",
+    "No embedding profile is configured on this server.": "Ezen a kiszolgálón nincs beállítva beágyazási profil.",
+    "Current search": "Jelenlegi keresés",
+    "Keyword search": "Kulcsszavas keresés",
+    "The selected profile is no longer available. Choose the server's current profile or use keyword search.": "A kiválasztott profil már nem érhető el. Válassza a kiszolgáló jelenlegi profilját vagy a kulcsszavas keresést.",
+    "The index is not ready. Readers receive keyword results until indexing completes.": "Az index még nem áll készen. Az indexelés befejezéséig az olvasók kulcsszavas találatokat kapnak.",
+    "The vector index is unavailable. Readers receive keyword results.": "A vektorindex nem érhető el. Az olvasók kulcsszavas találatokat kapnak.",
+    "The index is ready. Model failures and busy requests still use keyword results.": "Az index készen áll. Modellhiba vagy túlterheltség esetén továbbra is kulcsszavas találatok jelennek meg.",
+    "Keyword search is enabled for this host.": "A kulcsszavas keresés engedélyezett ezen a gazdagépen.",
+    "Index readiness": "Az index állapota",
+    "Ready": "Kész",
+    "Not ready": "Nem kész",
+    "Changes apply on every server. Connection credentials and installed models are managed by the server operator.": "A módosítások minden kiszolgálón érvényesek. A kapcsolódási adatokat és a telepített modelleket a kiszolgáló üzemeltetője kezeli.",
+    "Desired mode: {mode}": "Kívánt mód: {mode}"
+  },
   "features/settings/settings-messages": {
     "General": "tábornok",
     "General settings": "Általános beállítások",

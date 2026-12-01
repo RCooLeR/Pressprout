@@ -3614,6 +3614,28 @@
     "The default language is served at /. Every other language is served at /<code>/.": "Standardspråket serveras på /. Alla andra språk serveras på /<code>/.",
     "Served at {path}": "Hållbarhet {path}"
   },
+  "features/settings/search-messages": {
+    "Search settings": "Sökinställningar",
+    "Search mode": "Sökläge",
+    "Use server configuration": "Använd serverns konfiguration",
+    "Keyword only": "Endast nyckelord",
+    "Ranked search": "Sökning efter relevans",
+    "Embedding profile": "Inbäddningsprofil",
+    "Unavailable profile": "Profilen är inte tillgänglig",
+    "No embedding profile is configured on this server.": "Ingen inbäddningsprofil har konfigurerats på den här servern.",
+    "Current search": "Aktuell sökning",
+    "Keyword search": "Nyckelordssökning",
+    "The selected profile is no longer available. Choose the server's current profile or use keyword search.": "Den valda profilen är inte längre tillgänglig. Välj serverns aktuella profil eller använd nyckelordssökning.",
+    "The index is not ready. Readers receive keyword results until indexing completes.": "Indexet är inte klart. Läsarna får nyckelordsresultat tills indexeringen är färdig.",
+    "The vector index is unavailable. Readers receive keyword results.": "Vektorindexet är inte tillgängligt. Läsarna får nyckelordsresultat.",
+    "The index is ready. Model failures and busy requests still use keyword results.": "Indexet är klart. Vid modellfel eller hög belastning används fortfarande nyckelordsresultat.",
+    "Keyword search is enabled for this host.": "Nyckelordssökning är aktiverad för den här värden.",
+    "Index readiness": "Indexstatus",
+    "Ready": "Klart",
+    "Not ready": "Inte klart",
+    "Changes apply on every server. Connection credentials and installed models are managed by the server operator.": "Ändringarna gäller på alla servrar. Anslutningsuppgifter och installerade modeller hanteras av serveroperatören.",
+    "Desired mode: {mode}": "Önskat läge: {mode}"
+  },
   "features/settings/settings-messages": {
     "General": "Generalen",
     "General settings": "Allmänna inställningar",

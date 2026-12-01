@@ -3604,6 +3604,28 @@
     "The default language is served at /. Every other language is served at /<code>/.": "Ngôn ngữ mặc định được phục vụ tại /. Tất cả các ngôn ngữ khác được phục vụ tại /<code>/.",
     "Served at {path}": "Đã được sử dụng {path}"
   },
+  "features/settings/search-messages": {
+    "Search settings": "Cài đặt tìm kiếm",
+    "Search mode": "Chế độ tìm kiếm",
+    "Use server configuration": "Dùng cấu hình máy chủ",
+    "Keyword only": "Chỉ từ khóa",
+    "Ranked search": "Tìm kiếm theo độ liên quan",
+    "Embedding profile": "Hồ sơ nhúng",
+    "Unavailable profile": "Hồ sơ không khả dụng",
+    "No embedding profile is configured on this server.": "Chưa có hồ sơ nhúng nào được cấu hình trên máy chủ này.",
+    "Current search": "Tìm kiếm hiện tại",
+    "Keyword search": "Tìm kiếm từ khóa",
+    "The selected profile is no longer available. Choose the server's current profile or use keyword search.": "Hồ sơ đã chọn không còn khả dụng. Hãy chọn hồ sơ hiện tại của máy chủ hoặc dùng tìm kiếm từ khóa.",
+    "The index is not ready. Readers receive keyword results until indexing completes.": "Chỉ mục chưa sẵn sàng. Người đọc nhận kết quả từ khóa cho đến khi hoàn tất lập chỉ mục.",
+    "The vector index is unavailable. Readers receive keyword results.": "Chỉ mục vectơ không khả dụng. Người đọc nhận kết quả từ khóa.",
+    "The index is ready. Model failures and busy requests still use keyword results.": "Chỉ mục đã sẵn sàng. Khi mô hình gặp lỗi hoặc hệ thống bận, kết quả từ khóa vẫn được dùng.",
+    "Keyword search is enabled for this host.": "Tìm kiếm từ khóa đã được bật cho máy chủ này.",
+    "Index readiness": "Trạng thái chỉ mục",
+    "Ready": "Sẵn sàng",
+    "Not ready": "Chưa sẵn sàng",
+    "Changes apply on every server. Connection credentials and installed models are managed by the server operator.": "Thay đổi áp dụng trên mọi máy chủ. Thông tin xác thực kết nối và mô hình đã cài đặt do người vận hành máy chủ quản lý.",
+    "Desired mode: {mode}": "Chế độ mong muốn: {mode}"
+  },
   "features/settings/settings-messages": {
     "General": "tướng",
     "General settings": "Settings tổng quát",

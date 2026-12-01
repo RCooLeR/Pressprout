@@ -154,6 +154,12 @@ func (h *publicHandler) serveSearch(ctx context.Context, w http.ResponseWriter, 
 	}
 	page.Action, page.Archive = collectionURL(h.origin, locale, kind), collectionURL(h.origin, locale, "archive")
 	page.HybridAvailable = h.hybridSearch != nil
+	if policy, ok := h.hybridSearch.(interface {
+		HybridEnabled(context.Context, uuid.UUID, uuid.UUID) (bool, error)
+	}); ok {
+		enabled, err := policy.HybridEnabled(ctx, h.siteID, h.hostID)
+		page.HybridAvailable = err == nil && enabled
+	}
 	if !page.HybridAvailable {
 		page.HybridLabel, page.KeywordLabel = "", ""
 	}

@@ -31,6 +31,7 @@ import (
 	"pressprout/internal/modules"
 	"pressprout/internal/preview"
 	"pressprout/internal/rendering"
+	"pressprout/internal/semantic"
 	"pressprout/internal/storage"
 	"pressprout/internal/themes"
 )
@@ -82,6 +83,7 @@ type API struct {
 	assistantRoles       map[access.Role]bool
 	assistantSlots       chan struct{}
 	externalEditorial    bool
+	search               *semantic.Search
 	recoveryKey          *mail.RecoveryKey
 	recoveryFrom         string
 	mailFrom             string
@@ -109,6 +111,7 @@ type Config struct {
 	TextAssistant             TextAssistant
 	AssistantRoles            []string
 	ExternalEditorial         bool
+	Search                    *semantic.Search
 	RecoveryKey               *mail.RecoveryKey
 	RecoveryFrom              string
 	Federation                FederatedProvider
@@ -156,6 +159,7 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 		textAssistant: c.TextAssistant, draftComposer: composer, blockProposer: inserter, mediaRecommender: media, assistantRoles: roles, assistantSlots: make(chan struct{}, 2), imageGeneration: c.ImageGeneration,
 		cookie: "__Host-pressprout", preview: c.Previews, traces: c.Traces, traceEvery: c.TraceEvery, backupDir: c.BackupDir, prefixRedirects: c.PatternRedirects, modules: c.Modules, privateFilesDir: c.PrivateFilesDir, currentTheme: c.CurrentTheme, publicHandler: c.PublicHandler, mux: mux}
 	api.securityAdmin, api.ipAccess = c.SecurityAdmin, c.IPAccess
+	api.search = c.Search
 	api.observeSecurityEvents(c.SecurityEvents)
 	api.registerSecurity()
 	api.importJobs = c.ImportJobs
@@ -398,6 +402,8 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.mux.HandleFunc("PUT /api/v1/site/discussion", api.auth(api.discussionSettings))
 	api.mux.HandleFunc("GET /api/v1/site/general", api.auth(api.siteGeneral))
 	api.mux.HandleFunc("PUT /api/v1/site/general", api.auth(api.siteGeneral))
+	api.mux.HandleFunc("GET /api/v1/site/search", api.auth(api.searchSettings))
+	api.mux.HandleFunc("PUT /api/v1/site/search", api.auth(api.searchSettings))
 	api.mux.HandleFunc("GET /api/v1/navigation/{locale}/{key}", api.auth(api.navigation))
 	api.mux.HandleFunc("PUT /api/v1/navigation/{locale}/{key}", api.auth(api.navigation))
 	api.mux.HandleFunc("DELETE /api/v1/navigation/{locale}/{key}", api.auth(api.deleteNavigation))

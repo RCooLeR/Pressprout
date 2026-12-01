@@ -3614,6 +3614,28 @@
     "The default language is served at /. Every other language is served at /<code>/.": "Езикът по подразбиране се обслужва на /. Всички останали езици се обслужват на /<code>/.",
     "Served at {path}": "Почивка на {path}"
   },
+  "features/settings/search-messages": {
+    "Search settings": "Настройки на търсенето",
+    "Search mode": "Режим на търсене",
+    "Use server configuration": "Използване на конфигурацията на сървъра",
+    "Keyword only": "Само ключови думи",
+    "Ranked search": "Търсене по релевантност",
+    "Embedding profile": "Профил за векторизация",
+    "Unavailable profile": "Недостъпен профил",
+    "No embedding profile is configured on this server.": "На този сървър няма конфигуриран профил за векторизация.",
+    "Current search": "Текущо търсене",
+    "Keyword search": "Търсене по ключови думи",
+    "The selected profile is no longer available. Choose the server's current profile or use keyword search.": "Избраният профил вече не е достъпен. Изберете текущия профил на сървъра или търсене по ключови думи.",
+    "The index is not ready. Readers receive keyword results until indexing completes.": "Индексът не е готов. Читателите получават резултати по ключови думи до края на индексирането.",
+    "The vector index is unavailable. Readers receive keyword results.": "Векторният индекс не е достъпен. Читателите получават резултати по ключови думи.",
+    "The index is ready. Model failures and busy requests still use keyword results.": "Индексът е готов. При грешки в модела или заети заявки се използват резултати по ключови думи.",
+    "Keyword search is enabled for this host.": "Търсенето по ключови думи е включено за този хост.",
+    "Index readiness": "Готовност на индекса",
+    "Ready": "Готов",
+    "Not ready": "Не е готов",
+    "Changes apply on every server. Connection credentials and installed models are managed by the server operator.": "Промените важат за всички сървъри. Данните за връзка и инсталираните модели се управляват от оператора на сървъра.",
+    "Desired mode: {mode}": "Желан режим: {mode}"
+  },
   "features/settings/settings-messages": {
     "General": "Генералът",
     "General settings": "Общи настройки",

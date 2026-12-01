@@ -3624,6 +3624,28 @@
     "The default language is served at /. Every other language is served at /<code>/.": "El idioma predeterminado se sirve en /. Todos los otros idiomas se sirven en /<code>/.",
     "Served at {path}": "En el {path}"
   },
+  "features/settings/search-messages": {
+    "Search settings": "Ajustes de búsqueda",
+    "Search mode": "Modo de búsqueda",
+    "Use server configuration": "Usar la configuración del servidor",
+    "Keyword only": "Solo palabras clave",
+    "Ranked search": "Búsqueda por relevancia",
+    "Embedding profile": "Perfil de embeddings",
+    "Unavailable profile": "Perfil no disponible",
+    "No embedding profile is configured on this server.": "No hay ningún perfil de embeddings configurado en este servidor.",
+    "Current search": "Búsqueda actual",
+    "Keyword search": "Búsqueda por palabras clave",
+    "The selected profile is no longer available. Choose the server's current profile or use keyword search.": "El perfil seleccionado ya no está disponible. Elija el perfil actual del servidor o use la búsqueda por palabras clave.",
+    "The index is not ready. Readers receive keyword results until indexing completes.": "El índice no está listo. Los lectores reciben resultados por palabras clave hasta que termine la indexación.",
+    "The vector index is unavailable. Readers receive keyword results.": "El índice vectorial no está disponible. Los lectores reciben resultados por palabras clave.",
+    "The index is ready. Model failures and busy requests still use keyword results.": "El índice está listo. Si el modelo falla o el servicio está ocupado, se usan resultados por palabras clave.",
+    "Keyword search is enabled for this host.": "La búsqueda por palabras clave está activada para este host.",
+    "Index readiness": "Estado del índice",
+    "Ready": "Listo",
+    "Not ready": "No está listo",
+    "Changes apply on every server. Connection credentials and installed models are managed by the server operator.": "Los cambios se aplican en todos los servidores. El operador del servidor administra las credenciales de conexión y los modelos instalados.",
+    "Desired mode: {mode}": "Modo deseado: {mode}"
+  },
   "features/settings/settings-messages": {
     "General": "El general",
     "General settings": "Sesión General",

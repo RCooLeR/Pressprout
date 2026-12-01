@@ -65,12 +65,21 @@ func (s *Search) SearchHybrid(ctx context.Context, q storage.ArchiveQuery, text 
 	if locale, err := storage.CanonicalLocale(q.Locale); err != nil || q.Locale != locale {
 		return nil, false, storage.ErrInvalid
 	}
+	enabled, policyErr := s.HybridEnabled(ctx, q.SiteID, q.HostID)
+	if policyErr != nil || !enabled {
+		items, err := s.store.SearchPublished(ctx, q, text)
+		return items, false, err
+	}
 	// Look up the authoritative selections after the potentially slow sidecar
 	// call. A publication may have been withdrawn while the model was running.
 	limit := min(100, max(25, q.Limit*2))
 	vectors, available := s.candidates(ctx, s.scope(q.SiteID, q.HostID, q.Locale), text, limit)
 	if err := ctx.Err(); err != nil {
 		return nil, false, err
+	}
+	// A host can disable the profile while the encoder is running.
+	if enabled, err := s.HybridEnabled(ctx, q.SiteID, q.HostID); err != nil || !enabled {
+		available = false
 	}
 	if !available {
 		items, err := s.store.SearchPublished(ctx, q, text)

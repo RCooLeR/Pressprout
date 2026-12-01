@@ -3275,6 +3275,28 @@
     "The default language is served at /. Every other language is served at /<code>/.": "Мова за замовчуванням подається на /. Всі інші мови подаються на /<code>/.",
     "Served at {path}": "Послуги {path}"
   },
+  "features/settings/search-messages": {
+    "Search settings": "Налаштування пошуку",
+    "Search mode": "Режим пошуку",
+    "Use server configuration": "Використовувати конфігурацію сервера",
+    "Keyword only": "Лише ключові слова",
+    "Ranked search": "Пошук за релевантністю",
+    "Embedding profile": "Профіль векторизації",
+    "Unavailable profile": "Недоступний профіль",
+    "No embedding profile is configured on this server.": "На цьому сервері не налаштовано профіль векторизації.",
+    "Current search": "Поточний пошук",
+    "Keyword search": "Пошук за ключовими словами",
+    "The selected profile is no longer available. Choose the server's current profile or use keyword search.": "Вибраний профіль більше недоступний. Виберіть поточний профіль сервера або скористайтеся пошуком за ключовими словами.",
+    "The index is not ready. Readers receive keyword results until indexing completes.": "Індекс ще не готовий. До завершення індексації читачі отримують результати за ключовими словами.",
+    "The vector index is unavailable. Readers receive keyword results.": "Векторний індекс недоступний. Читачі отримують результати за ключовими словами.",
+    "The index is ready. Model failures and busy requests still use keyword results.": "Індекс готовий. У разі помилки моделі або перевантаження запитів використовуються результати за ключовими словами.",
+    "Keyword search is enabled for this host.": "Для цього хоста ввімкнено пошук за ключовими словами.",
+    "Index readiness": "Готовність індексу",
+    "Ready": "Готовий",
+    "Not ready": "Не готовий",
+    "Changes apply on every server. Connection credentials and installed models are managed by the server operator.": "Зміни діють на всіх серверах. Обліковими даними підключень і встановленими моделями керує оператор сервера.",
+    "Desired mode: {mode}": "Бажаний режим: {mode}"
+  },
   "features/settings/settings-messages": {
     "General": "Загальні",
     "General settings": "Загальні налаштування",

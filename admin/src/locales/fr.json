@@ -3624,6 +3624,28 @@
     "The default language is served at /. Every other language is served at /<code>/.": "La langue par défaut est servie à /. Chaque autre langue est servie à /<code>/.",
     "Served at {path}": "A la recherche de {path}"
   },
+  "features/settings/search-messages": {
+    "Search settings": "Réglages de recherche",
+    "Search mode": "Mode de recherche",
+    "Use server configuration": "Utiliser la configuration du serveur",
+    "Keyword only": "Mots-clés uniquement",
+    "Ranked search": "Recherche par pertinence",
+    "Embedding profile": "Profil d’embeddings",
+    "Unavailable profile": "Profil indisponible",
+    "No embedding profile is configured on this server.": "Aucun profil d’embeddings n’est configuré sur ce serveur.",
+    "Current search": "Recherche actuelle",
+    "Keyword search": "Recherche par mots-clés",
+    "The selected profile is no longer available. Choose the server's current profile or use keyword search.": "Le profil sélectionné n’est plus disponible. Choisissez le profil actuel du serveur ou utilisez la recherche par mots-clés.",
+    "The index is not ready. Readers receive keyword results until indexing completes.": "L’index n’est pas prêt. Les lecteurs reçoivent des résultats par mots-clés jusqu’à la fin de l’indexation.",
+    "The vector index is unavailable. Readers receive keyword results.": "L’index vectoriel est indisponible. Les lecteurs reçoivent des résultats par mots-clés.",
+    "The index is ready. Model failures and busy requests still use keyword results.": "L’index est prêt. En cas d’échec du modèle ou de saturation, les résultats par mots-clés restent utilisés.",
+    "Keyword search is enabled for this host.": "La recherche par mots-clés est activée pour cet hôte.",
+    "Index readiness": "État de l’index",
+    "Ready": "Prêt",
+    "Not ready": "Pas prêt",
+    "Changes apply on every server. Connection credentials and installed models are managed by the server operator.": "Les modifications s’appliquent à tous les serveurs. L’opérateur du serveur gère les identifiants de connexion et les modèles installés.",
+    "Desired mode: {mode}": "Mode souhaité : {mode}"
+  },
   "features/settings/settings-messages": {
     "General": "Général",
     "General settings": "Les réglages généraux",

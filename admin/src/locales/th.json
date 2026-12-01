@@ -3604,6 +3604,28 @@
     "The default language is served at /. Every other language is served at /<code>/.": "ภาษาเริ่มต้นจะถูกให้บริการที่ / ภาษาอื่น ๆ ทั้งหมดจะให้บริการที่ /<code>/.",
     "Served at {path}": "บริการที่ {path}"
   },
+  "features/settings/search-messages": {
+    "Search settings": "การตั้งค่าการค้นหา",
+    "Search mode": "โหมดการค้นหา",
+    "Use server configuration": "ใช้การกำหนดค่าของเซิร์ฟเวอร์",
+    "Keyword only": "คำสำคัญเท่านั้น",
+    "Ranked search": "ค้นหาตามความเกี่ยวข้อง",
+    "Embedding profile": "โปรไฟล์เอ็มเบดดิง",
+    "Unavailable profile": "โปรไฟล์ไม่พร้อมใช้งาน",
+    "No embedding profile is configured on this server.": "ยังไม่ได้กำหนดค่าโปรไฟล์เอ็มเบดดิงบนเซิร์ฟเวอร์นี้",
+    "Current search": "การค้นหาปัจจุบัน",
+    "Keyword search": "ค้นหาด้วยคำสำคัญ",
+    "The selected profile is no longer available. Choose the server's current profile or use keyword search.": "โปรไฟล์ที่เลือกไม่พร้อมใช้งานแล้ว เลือกโปรไฟล์ปัจจุบันของเซิร์ฟเวอร์หรือใช้การค้นหาด้วยคำสำคัญ",
+    "The index is not ready. Readers receive keyword results until indexing completes.": "ดัชนียังไม่พร้อม ผู้อ่านจะได้รับผลลัพธ์จากคำสำคัญจนกว่าการจัดทำดัชนีจะเสร็จสมบูรณ์",
+    "The vector index is unavailable. Readers receive keyword results.": "ดัชนีเวกเตอร์ไม่พร้อมใช้งาน ผู้อ่านจะได้รับผลลัพธ์จากคำสำคัญ",
+    "The index is ready. Model failures and busy requests still use keyword results.": "ดัชนีพร้อมแล้ว หากโมเดลทำงานผิดพลาดหรือมีคำขอจำนวนมาก ระบบยังคงใช้ผลลัพธ์จากคำสำคัญ",
+    "Keyword search is enabled for this host.": "เปิดใช้การค้นหาด้วยคำสำคัญสำหรับโฮสต์นี้แล้ว",
+    "Index readiness": "ความพร้อมของดัชนี",
+    "Ready": "พร้อม",
+    "Not ready": "ยังไม่พร้อม",
+    "Changes apply on every server. Connection credentials and installed models are managed by the server operator.": "การเปลี่ยนแปลงมีผลกับทุกเซิร์ฟเวอร์ ผู้ดูแลเซิร์ฟเวอร์จัดการข้อมูลรับรองการเชื่อมต่อและโมเดลที่ติดตั้ง",
+    "Desired mode: {mode}": "โหมดที่ต้องการ: {mode}"
+  },
   "features/settings/settings-messages": {
     "General": "กองทัพ",
     "General settings": "การตั้งค่าทั่วไป",

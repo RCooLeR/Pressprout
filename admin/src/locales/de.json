@@ -3614,6 +3614,28 @@
     "The default language is served at /. Every other language is served at /<code>/.": "Die Standardsprache wird bei / serviert. Alle anderen Sprachen werden in /<code>/.",
     "Served at {path}": "Auf der {path}"
   },
+  "features/settings/search-messages": {
+    "Search settings": "Sucheinstellungen",
+    "Search mode": "Suchmodus",
+    "Use server configuration": "Serverkonfiguration verwenden",
+    "Keyword only": "Nur Schlüsselwörter",
+    "Ranked search": "Suche nach Relevanz",
+    "Embedding profile": "Embedding-Profil",
+    "Unavailable profile": "Profil nicht verfügbar",
+    "No embedding profile is configured on this server.": "Auf diesem Server ist kein Embedding-Profil konfiguriert.",
+    "Current search": "Aktuelle Suche",
+    "Keyword search": "Schlüsselwortsuche",
+    "The selected profile is no longer available. Choose the server's current profile or use keyword search.": "Das ausgewählte Profil ist nicht mehr verfügbar. Wählen Sie das aktuelle Serverprofil oder verwenden Sie die Schlüsselwortsuche.",
+    "The index is not ready. Readers receive keyword results until indexing completes.": "Der Index ist noch nicht bereit. Bis zum Abschluss der Indexierung erhalten Leser Schlüsselwortergebnisse.",
+    "The vector index is unavailable. Readers receive keyword results.": "Der Vektorindex ist nicht verfügbar. Leser erhalten Schlüsselwortergebnisse.",
+    "The index is ready. Model failures and busy requests still use keyword results.": "Der Index ist bereit. Bei Modellfehlern oder ausgelastetem Dienst werden weiterhin Schlüsselwortergebnisse verwendet.",
+    "Keyword search is enabled for this host.": "Für diesen Host ist die Schlüsselwortsuche aktiviert.",
+    "Index readiness": "Indexbereitschaft",
+    "Ready": "Bereit",
+    "Not ready": "Nicht bereit",
+    "Changes apply on every server. Connection credentials and installed models are managed by the server operator.": "Änderungen gelten auf allen Servern. Zugangsdaten und installierte Modelle werden vom Serverbetreiber verwaltet.",
+    "Desired mode: {mode}": "Gewünschter Modus: {mode}"
+  },
   "features/settings/settings-messages": {
     "General": "Generäle",
     "General settings": "Allgemeine Einstellungen",

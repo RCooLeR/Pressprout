@@ -3614,6 +3614,28 @@
     "The default language is served at /. Every other language is served at /<code>/.": "Det standardsprog serveres på /. Alle andre sprog serveres på /<code>/.",
     "Served at {path}": "Udgivet i {path}"
   },
+  "features/settings/search-messages": {
+    "Search settings": "Søgeindstillinger",
+    "Search mode": "Søgetilstand",
+    "Use server configuration": "Brug serverens konfiguration",
+    "Keyword only": "Kun nøgleord",
+    "Ranked search": "Søgning efter relevans",
+    "Embedding profile": "Embeddingprofil",
+    "Unavailable profile": "Utilgængelig profil",
+    "No embedding profile is configured on this server.": "Der er ikke konfigureret en embeddingprofil på denne server.",
+    "Current search": "Aktuel søgning",
+    "Keyword search": "Nøgleordssøgning",
+    "The selected profile is no longer available. Choose the server's current profile or use keyword search.": "Den valgte profil er ikke længere tilgængelig. Vælg serverens aktuelle profil, eller brug nøgleordssøgning.",
+    "The index is not ready. Readers receive keyword results until indexing completes.": "Indekset er ikke klar. Læserne får nøgleordsresultater, indtil indekseringen er færdig.",
+    "The vector index is unavailable. Readers receive keyword results.": "Vektorindekset er utilgængeligt. Læserne får nøgleordsresultater.",
+    "The index is ready. Model failures and busy requests still use keyword results.": "Indekset er klar. Modelfejl og optagne forespørgsler bruger stadig nøgleordsresultater.",
+    "Keyword search is enabled for this host.": "Nøgleordssøgning er aktiveret for denne vært.",
+    "Index readiness": "Indeksstatus",
+    "Ready": "Klar",
+    "Not ready": "Ikke klar",
+    "Changes apply on every server. Connection credentials and installed models are managed by the server operator.": "Ændringer gælder på alle servere. Forbindelsesoplysninger og installerede modeller administreres af serveroperatøren.",
+    "Desired mode: {mode}": "Ønsket tilstand: {mode}"
+  },
   "features/settings/settings-messages": {
     "General": "Generalen",
     "General settings": "Generelle indstillinger",

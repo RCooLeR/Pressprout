@@ -3654,6 +3654,28 @@
     "The default language is served at /. Every other language is served at /<code>/.": "يتم توفير اللغة المفتوحة في /. كل لغة أخرى يتم تقديمها في /<code>/.",
     "Served at {path}": "فيديوهات {path}"
   },
+  "features/settings/search-messages": {
+    "Search settings": "إعدادات البحث",
+    "Search mode": "وضع البحث",
+    "Use server configuration": "استخدام إعدادات الخادم",
+    "Keyword only": "الكلمات المفتاحية فقط",
+    "Ranked search": "البحث حسب الصلة",
+    "Embedding profile": "ملف التضمين",
+    "Unavailable profile": "ملف غير متاح",
+    "No embedding profile is configured on this server.": "لم يُضبط أي ملف تضمين على هذا الخادم.",
+    "Current search": "البحث الحالي",
+    "Keyword search": "البحث بالكلمات المفتاحية",
+    "The selected profile is no longer available. Choose the server's current profile or use keyword search.": "لم يعد الملف المحدد متاحًا. اختر الملف الحالي للخادم أو البحث بالكلمات المفتاحية.",
+    "The index is not ready. Readers receive keyword results until indexing completes.": "الفهرس غير جاهز. يحصل القراء على نتائج الكلمات المفتاحية حتى تكتمل الفهرسة.",
+    "The vector index is unavailable. Readers receive keyword results.": "فهرس المتجهات غير متاح. يحصل القراء على نتائج الكلمات المفتاحية.",
+    "The index is ready. Model failures and busy requests still use keyword results.": "الفهرس جاهز. عند تعطل النموذج أو انشغال الخدمة تُستخدم نتائج الكلمات المفتاحية.",
+    "Keyword search is enabled for this host.": "البحث بالكلمات المفتاحية مفعّل لهذا المضيف.",
+    "Index readiness": "جاهزية الفهرس",
+    "Ready": "جاهز",
+    "Not ready": "غير جاهز",
+    "Changes apply on every server. Connection credentials and installed models are managed by the server operator.": "تسري التغييرات على كل الخوادم. يتولى مسؤول الخادم إدارة بيانات الاتصال والنماذج المثبتة.",
+    "Desired mode: {mode}": "الوضع المطلوب: {mode}"
+  },
   "features/settings/settings-messages": {
     "General": "جندي",
     "General settings": "الإعدادات العامة",

@@ -14,7 +14,7 @@ const bundle = build({entryPoints:[root + "src/main.tsx"], bundle:true, platform
 const stylesheet = build({absWorkingDir:root, entryPoints:["styles/desk.scss"], plugins:[deskSassPlugin()], bundle:true, write:false, external:["/admin/*"]});
 const origin = "http://settings.localhost";
 const toolsEntries = ["Import", "Export", "Redirects", "404 report", "Backups", "Diagnostics"];
-const settingsEntries = ["General settings", "Reading settings", "Discussion settings", "Permalink settings", "Site options"];
+const settingsEntries = ["General settings", "Reading settings", "Discussion settings", "Search settings", "Permalink settings", "Site options"];
 const typeID = number => `70000000-0000-4000-8000-0000000000${number}`;
 
 async function openDesk(browser, {operator = true, language, viewport = {width:1280, height:900}} = {}) {
@@ -24,6 +24,8 @@ async function openDesk(browser, {operator = true, language, viewport = {width:1
       locales:[{locale:"en", site_title:"Garden Commons"}, {locale:"uk", content_id:"70000000-0000-4000-8000-000000000001"}]},
     discussion: {version:0, client_limit:5, site_limit:120},
     general: {version:0, time_zone:"UTC", date_format:"Y-m-d", time_format:"H:i", week_start:1, admin_email:""},
+    search: {version:0, mode:"runtime", profile_id:"", runtime_profile:{id:"a".repeat(64), model:"embeddinggemma:300m", dimensions:768},
+      effective_mode:"hybrid", reason:"index_ready", indexes:[{locale:"en", ready:true}]},
     types: {
       [typeID(90)]: {version:2, settings:{plural_label:"Posts", menu_position:5}},
       [typeID(91)]: {version:0, settings:{}},
@@ -57,13 +59,15 @@ async function openDesk(browser, {operator = true, language, viewport = {width:1
       state.types[typeSettings[1]] = {version:current.version + 1, settings:body};
       return reply({type_id:typeSettings[1], ...state.types[typeSettings[1]]}, 200, {ETag:`"${current.version + 1}"`});
     }
-    for (const [name, resource] of [["reading", "/api/v1/site/reading"], ["discussion", "/api/v1/site/discussion"], ["general", "/api/v1/site/general"]]) {
+    for (const [name, resource] of [["reading", "/api/v1/site/reading"], ["discussion", "/api/v1/site/discussion"], ["general", "/api/v1/site/general"], ["search", "/api/v1/site/search"]]) {
       if (path !== resource) continue;
       if (method === "GET") return reply(state[name], 200, {ETag:`"${state[name].version}"`});
       const body = request.postDataJSON();
       writes.push({path, tag:request.headers()["if-match"], body});
       if (request.headers()["if-match"] !== `"${state[name].version}"`) return reply({title:"Changed."}, 409);
       if (name === "discussion") state.discussion = {version:state.discussion.version + 1, ...body};
+      else if (name === "search") state.search = {...state.search, version:state.search.version + 1, ...body,
+        effective_mode:body.mode === "keyword" ? "keyword" : "hybrid", reason:body.mode === "keyword" ? "keyword_only" : "index_ready"};
       else if (name === "general") state.general = {version:state.general.version + 1, ...body};
       else {
         const prior = new Map(state.reading.locales.map(entry => [entry.locale, entry]));
@@ -86,6 +90,80 @@ async function openDesk(browser, {operator = true, language, viewport = {width:1
 }
 
 const overflows = page => page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+
+test("Search settings select only provisioned profiles, survive reload and reconcile stale saves", {timeout:90_000}, async () => {
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    const {page, state, writes} = await openDesk(browser);
+    await page.goto(origin + "/admin/settings/search");
+    await page.getByRole("heading", {name:"Search settings", exact:true}).waitFor();
+    const mode = page.getByLabel("Search mode", {exact:true});
+    const profile = page.getByLabel("Embedding profile", {exact:true});
+    const save = page.getByRole("button", {name:"Save changes", exact:true});
+    assert.equal(await mode.inputValue(), "runtime");
+    assert.equal(await profile.isDisabled(), true);
+    assert.equal(await page.getByLabel(/origin|database|credential|DSN/i).count(), 0);
+    await mode.selectOption("keyword");
+    await save.click();
+    await page.getByRole("status").filter({hasText:"Settings saved."}).waitFor();
+    assert.deepEqual(writes.at(-1), {path:"/api/v1/site/search", tag:'"0"', body:{mode:"keyword", profile_id:""}});
+    await page.reload();
+    await mode.waitFor();
+    assert.equal(await mode.inputValue(), "keyword");
+    await mode.selectOption("hybrid");
+    assert.equal(await profile.isDisabled(), false);
+    assert.equal(await profile.locator("option").count(), 1);
+    await save.click();
+    await page.getByRole("status").filter({hasText:"Settings saved."}).waitFor();
+    assert.deepEqual(writes.at(-1).body, {mode:"hybrid", profile_id:"a".repeat(64)});
+    state.search = {...state.search, version:3, mode:"runtime", profile_id:""};
+    await mode.selectOption("keyword");
+    await save.click();
+    await page.getByText("These settings changed elsewhere. Your edits are still here.", {exact:true}).waitFor();
+    assert.equal(await mode.inputValue(), "keyword");
+    await page.getByRole("button", {name:"Review saved settings", exact:true}).click();
+    await page.getByRole("button", {name:"Keep my changes", exact:true}).click();
+    await save.click();
+    await page.getByRole("status").filter({hasText:"Settings saved."}).waitFor();
+    assert.equal(writes.at(-1).tag, '"3"');
+    state.search = {...state.search, mode:"hybrid", profile_id:"b".repeat(64), effective_mode:"keyword", reason:"profile_unavailable"};
+    await page.reload();
+    await page.getByText("The selected profile is no longer available. Choose the server's current profile or use keyword search.", {exact:true}).waitFor();
+    assert.equal(await save.isDisabled(), true);
+    await profile.selectOption("a".repeat(64));
+    assert.equal(await save.isDisabled(), false);
+    await mode.selectOption("keyword");
+    await save.click();
+    await page.getByRole("status").filter({hasText:"Settings saved."}).waitFor();
+    delete state.search.runtime_profile;
+    state.search.reason="runtime_unavailable";
+    await page.reload();
+    await mode.waitFor();
+    assert.equal(await mode.locator('option[value="hybrid"]').isDisabled(), true);
+    await page.setViewportSize({width:390, height:844});
+    assert.equal(await overflows(page), false, "Search settings fit a phone");
+  } finally { await browser.close(); }
+});
+
+test("Search settings use Ukrainian, Polish and Arabic labels on a phone", {timeout:90_000}, async () => {
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    for (const [language, title, modeLabel] of [["uk", "Налаштування пошуку", "Режим пошуку"],
+      ["pl", "Ustawienia wyszukiwania", "Tryb wyszukiwania"], ["ar", "إعدادات البحث", "وضع البحث"]]) {
+      const {page, writes, context} = await openDesk(browser, {language, viewport:{width:390, height:844}});
+      await page.goto(origin + "/admin/settings/search");
+      await page.getByRole("heading", {name:title, exact:true}).waitFor();
+      const mode = page.getByLabel(modeLabel, {exact:true});
+      await mode.selectOption("keyword");
+      await page.locator('main form button[type="submit"]').click();
+      await page.waitForFunction(() => document.querySelector('main form button[type="submit"]')?.disabled);
+      assert.deepEqual(writes.at(-1).body, {mode:"keyword", profile_id:""});
+      assert.equal(await overflows(page), false, `${language} search settings fit a phone`);
+      assert.equal(await page.getByText("Search settings", {exact:true}).count(), 0, `${language} does not fall back to English`);
+      await context.close();
+    }
+  } finally { await browser.close(); }
+});
 
 test("General settings edit each language's title and tagline and reconcile a conflict", {timeout:90_000}, async () => {
   const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});

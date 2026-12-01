@@ -12,6 +12,8 @@ import {NotFoundReport} from "./not-found-report";
 import {permalinksMessages} from "./permalinks-messages";
 import {PermalinksScreen} from "./permalinks-screen";
 import {Reading} from "./reading";
+import {SearchSettings} from "./search";
+import {searchMessages} from "./search-messages";
 import {RedirectsScreen} from "./redirects";
 import {settingsMessages} from "./settings-messages";
 import {toolsMessages} from "./tools-messages";
@@ -28,6 +30,8 @@ export const settingsFeature = defineDeskFeature({
       render: ({setDirty, setBusy}) => <Reading onDirty={setDirty} onBusy={setBusy}/>},
     {id: "discussion", path: "settings/discussion", title: deskMessage(settingsMessages, "Discussion settings"), visible: session => session.can_operate,
       render: ({setDirty, setBusy}) => <DiscussionSettings onDirty={setDirty} onBusy={setBusy}/>},
+    {id: "search", path: "settings/search", title: deskMessage(searchMessages, "Search settings"), visible: session => session.can_operate,
+      render: ({setDirty, setBusy}) => <SearchSettings onDirty={setDirty} onBusy={setBusy}/>},
     {id: "permalinks", path: "settings/permalinks", title: deskMessage(permalinksMessages, "Permalink settings"), visible: session => session.can_operate,
       render: ({types, reloadTypes, setDirty, setBusy, session}) => <PermalinksScreen types={types} reloadTypes={reloadTypes} onDirty={setDirty} onBusy={setBusy}
         languages={session.site_languages}/>},
@@ -58,6 +62,7 @@ export const settingsFeature = defineDeskFeature({
     {section: "settings", screen: "general", order: 5},
     {section: "settings", screen: "reading", order: 10},
     {section: "settings", screen: "discussion", order: 15},
+    {section: "settings", screen: "search", order: 16},
     {section: "settings", screen: "permalinks", order: 18},
     {section: "settings", screen: "options", order: 20},
     {section: "tools", screen: "import", order: 10},
