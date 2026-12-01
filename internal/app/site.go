@@ -39,9 +39,10 @@ import (
 )
 
 type siteConfig struct {
-	watchTheme bool
-	gate       siteGate
-	gatePeer   func(*http.Request) string
+	watchTheme  bool
+	themeSource string
+	gate        siteGate
+	gatePeer    func(*http.Request) string
 	// ipAccess enforces the site's own IP lists; clientAddr resolves the client behind trusted proxies.
 	ipAccess *ipaccess.Guard
 	// securityEvents records refused requests; nil records none.
@@ -104,10 +105,20 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 	if err != nil {
 		return nil, err
 	}
-	if c.watchTheme && c.themeDir == "" {
-		return nil, errors.New("watch-theme requires theme-dir")
+	if err := validateDevelopmentTheme(c.themeDir, c.themeSource, c.watchTheme); err != nil {
+		return nil, err
 	}
-	base, err := rendering.Load(c.themeDir)
+	developmentMode := c.themeDir != "" || c.themeSource != ""
+	var development *themes.Development
+	var base *rendering.Renderer
+	if c.themeSource != "" {
+		development, err = repo.NewDevelopment(c.themeSource)
+		if err == nil {
+			base = development.Renderer()
+		}
+	} else {
+		base, err = rendering.Load(c.themeDir)
+	}
 	if err != nil {
 		return nil, fmt.Errorf("load theme: %w", err)
 	}
@@ -116,11 +127,15 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 	var traces *diagnostics.Store
 	currentTheme := func(context.Context) (*rendering.Renderer, error) { return base, nil }
 	if c.watchTheme {
-		currentTheme = newLocalThemeWatch(c.themeDir, base).theme
+		watch := newLocalThemeWatch(c.themeDir, base)
+		if development != nil {
+			watch.load = development.Reload
+		}
+		currentTheme = watch.theme
 	}
 	selected := &activeTheme{store: store, site: siteID, repo: repo, fallback: base}
 	passwordTheme := selected.renderReference
-	if c.themeDir != "" {
+	if developmentMode {
 		passwordTheme = func(ctx context.Context, _ *storage.ThemeReference) (*rendering.Renderer, error) {
 			return currentTheme(ctx)
 		}
@@ -146,7 +161,7 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 	}
 	pageOptions.PasswordAccess = httpserver.NewArticlePasswordAccess(siteID, hostID, *publicOrigin, store,
 		httpserver.NewPasswordArticleRenderer(store, passwordTheme, blocks, protectedImage))
-	if c.themeDir != "" {
+	if developmentMode {
 		pages, err = httpserver.NewPublicWithThemes(siteID, hostID, c.public, store, currentTheme, pageOptions)
 	} else {
 		currentTheme = selected.current
@@ -161,6 +176,9 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		return nil, err
 	}
 	assets := repo.AssetHandler()
+	if development != nil {
+		assets = development
+	}
 	terms, err := httpserver.NewTaxonomyWithThemes(siteID, hostID, c.public, store, currentTheme, c.analytics)
 	if err != nil {
 		return nil, err
@@ -296,7 +314,7 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 	var previewOrigin *url.URL
 	var draftHandler http.Handler
 	if c.preview != "" {
-		if c.themeDir != "" {
+		if developmentMode {
 			return nil, errors.New("draft previews require the built-in theme or an installed theme release")
 		}
 		previewOrigin, err = httpserver.ParseOrigin(c.preview)
@@ -312,7 +330,7 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 	// A fixed development theme bypasses managed selection in public rendering.
 	// Only advertise changes that can affect the site served by this process.
 	managedThemes := repo
-	if c.themeDir != "" {
+	if developmentMode {
 		managedThemes = nil
 	}
 	// Desk imports run as background jobs in this process; their uploads wait in the import
