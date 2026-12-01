@@ -58,6 +58,8 @@ type connectionSettings struct {
 	Transport           *string `json:"transport"`
 	TokenFile           *string `json:"token_file"`
 	MessageStream       *string `json:"message_stream"`
+	Region              *string `json:"region"`
+	ConfigurationSet    *string `json:"configuration_set"`
 	Address             string  `json:"address"`
 	Mode                *string `json:"mode"`
 	Username            string  `json:"username"`
@@ -169,10 +171,13 @@ func buildRoutes(data []byte, src routeSource, recoveryKey *RecoveryKey) (*Route
 }
 
 func (c connectionSettings) transport(src routeSource, recoveryKey *RecoveryKey) (claimTransport, error) {
+	if c.Transport != nil && *c.Transport == "ses" {
+		return c.ses(recoveryKey)
+	}
 	if c.Transport != nil && *c.Transport == "postmark" {
 		return c.postmark(src, recoveryKey)
 	}
-	if c.Transport != nil && *c.Transport != "smtp" || c.TokenFile != nil || c.MessageStream != nil {
+	if c.Transport != nil && *c.Transport != "smtp" || c.TokenFile != nil || c.MessageStream != nil || c.Region != nil || c.ConfigurationSet != nil {
 		return nil, errInvalidRoutes
 	}
 	if !validRouteHost(c.Address) {
@@ -208,7 +213,7 @@ func (c connectionSettings) transport(src routeSource, recoveryKey *RecoveryKey)
 }
 
 func (c connectionSettings) postmark(src routeSource, recoveryKey *RecoveryKey) (*postmarkTransport, error) {
-	if c.TokenFile == nil || c.Address != "" || c.Mode != nil || c.Username != "" ||
+	if c.TokenFile == nil || c.Region != nil || c.ConfigurationSet != nil || c.Address != "" || c.Mode != nil || c.Username != "" ||
 		c.PasswordFile != "" || c.AllowLocalPlaintext || c.MatchReturnPath {
 		return nil, errInvalidRoutes
 	}

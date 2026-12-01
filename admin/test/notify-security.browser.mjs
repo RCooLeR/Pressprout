@@ -162,7 +162,7 @@ test("Mail notifications, address search, resend and the site's routes", {timeou
     assert.equal(state.resent, true);
 
     await page.goto(origin + "/admin/tools/mail/transport");
-    await page.getByText("No routes are saved.", {exact:false}).waitFor();
+    await page.getByText("No routes are saved.", {exact:false}).first().waitFor();
     await page.getByRole("button", {name:"Add connection", exact:true}).click();
     await page.getByLabel("SMTP host and port", {exact:true}).fill("smtp.example.org:587");
     await page.getByLabel("Username", {exact:true}).fill("mailer");
@@ -180,6 +180,17 @@ test("Mail notifications, address search, resend and the site's routes", {timeou
     assert.deepEqual(last(calls, "/api/v1/mail/routes", "PUT").body, {expected_version:0, document:{version:1, default:"primary",
       connections:{primary:{address:"smtp.example.org:587", username:"mailer", password_file:"/run/secrets/smtp-password"}}}});
     await page.getByRole("table", {name:"Connections in the routes", exact:true}).getByText("Set", {exact:true}).waitFor();
+    await page.getByRole("button", {name:"Add connection", exact:true}).click();
+    await page.getByLabel("Name", {exact:true}).fill("aws");
+    await page.getByLabel("Amazon SES API", {exact:true}).check();
+    await page.getByLabel("AWS region", {exact:true}).fill("us-east-1");
+    await page.getByLabel("SES configuration set", {exact:true}).fill("delivery");
+    await page.getByRole("button", {name:"Keep connection", exact:true}).click();
+    await page.getByRole("button", {name:"Save routes", exact:true}).click();
+    await page.getByText("Mail routes saved.", {exact:false}).waitFor();
+    assert.deepEqual(last(calls, "/api/v1/mail/routes", "PUT").body.document.connections.aws,
+      {transport:"ses", region:"us-east-1", configuration_set:"delivery"});
+    await page.getByRole("table", {name:"Connections in the routes", exact:true}).getByText("Worker managed", {exact:true}).waitFor();
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });
@@ -254,6 +265,22 @@ test("The new screens fit a phone", {timeout:90_000}, async () => {
       await page.waitForTimeout(300);
       assert.equal(await overflows(page), false, `${path} overflows at 360 px`);
     }
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+test("SES settings are readable in a narrow Arabic desk", {timeout:60_000}, async () => {
+  const browser = await launch();
+  try {
+    const {page, errors} = await openDesk(browser, {viewport:{width:390,height:844}});
+    await page.goto(origin + "/admin/tools/mail/transport");
+    await page.getByLabel("Interface language", {exact:true}).selectOption("ar");
+    await page.locator('html[lang="ar"][dir="rtl"]').waitFor();
+    await page.getByRole("button", {name:"إضافة اتصال", exact:true}).click();
+    await page.getByLabel("Amazon SES API", {exact:true}).check();
+    await page.getByLabel("منطقة AWS", {exact:true}).fill("us-east-1");
+    await page.getByLabel("مجموعة تكوين SES", {exact:true}).fill("delivery");
+    assert.equal(await overflows(page), false);
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });

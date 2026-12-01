@@ -34,7 +34,7 @@ export function workersDisagree(workers: WorkerReport[], since: number): boolean
 }
 
 const securityLabels: Record<string, Message> = {starttls: "STARTTLS", implicit: "Implicit TLS", plain: "Plaintext (loopback only)", https: "HTTPS"};
-const transportLabels: Record<string, Message> = {smtp: "SMTP", postmark: "Postmark API", other: "Other"};
+const transportLabels: Record<string, Message> = {smtp: "SMTP", postmark: "Postmark API", ses: "Amazon SES API", other: "Other"};
 
 // Tools › Mail › Transport: what the delivery workers report about their configuration, the
 // queue, each connection's recent outcomes, and a test message to the operator's own address.
@@ -152,7 +152,7 @@ export function MailTransport({onDirty, onBusy}: {onDirty: (dirty: boolean) => v
             </>},
             {key: "transport", header: t("Transport"), render: row => row.report ? t(transportLabels[row.report.transport] ?? "Other") : "—"},
             {key: "security", header: t("Security"), render: row => row.report ? (securityLabels[row.report.security] ? t(securityLabels[row.report.security]) : row.report.security) : "—"},
-            {key: "authentication", header: t("Authentication"), render: row => row.report ? set(row.report.authentication) : "—"},
+            {key: "authentication", header: t("Authentication"), render: row => row.report ? (row.report.credential_source === "deployment" ? t("Worker managed") : set(row.report.authentication)) : "—"},
             {key: "sender", header: t("Sender override"), render: row => row.report?.from_address ? <code lang="en">{row.report.from_address}</code> : t("None")},
             {key: "outcomes", header: t("Last 7 days"), render: row => outcomes(row)},
             {key: "last", header: t("Last attempt"), render: row => row.health ? <>

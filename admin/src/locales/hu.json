@@ -2093,6 +2093,14 @@
     "Runs of sentences with the same opening: {count}.": "A mondatok száma ugyanolyan nyitással: {count}."
   },
   "features/mail/mail-messages": {
+    "Amazon SES API": "Amazon SES API",
+    "AWS region": "AWS-régió",
+    "SES configuration set": "SES-konfigurációkészlet",
+    "Worker managed": "A munkafolyamat kezeli",
+    "The verified sender and SES service must be in this region.": "Az ellenőrzött feladónak és az SES-szolgáltatásnak ebben a régióban kell lennie.",
+    "Optional. Credentials are managed on each worker host.": "Nem kötelező. A hitelesítési adatokat minden munkakiszolgálón kezelni kell.",
+    "{key}: enter an AWS region, such as us-east-1.": "{key}: adjon meg egy AWS-régiót, például us-east-1.",
+    "{key}: enter a valid SES configuration set.": "{key}: adjon meg egy érvényes SES-konfigurációkészletet.",
     "Mail": "Postai",
     "Mail sections": "Postai szakaszok",
     "Log": "Logó",
