@@ -4,7 +4,7 @@ Signal Desk is an editorial dispatch desk: bold ink headings, paper backgrounds,
 
 ## Build and prepared package
 
-The package identity is `pressprout.signal-desk-htmx@1.0.0`. Install only `theme/`; npm tooling, TypeScript, CSS source and browser tests stay outside it. The manifest requires theme API `^1.0.0`, `content.translations`, `design.tokens`, `navigation.locations` and `navigation.render`.
+The package identity is `pressprout.signal-desk-htmx@1.1.0`. Install only `theme/`; npm tooling, TypeScript, CSS source and browser tests stay outside it. The manifest requires theme API `^1.0.0`, `content.translations`, `design.tokens`, `navigation.locations`, `navigation.render` and `images.responsive`.
 
 From this example directory:
 
@@ -48,7 +48,7 @@ pressprout theme capabilities
 pressprout theme inspect --source ./theme --themes-dir /path/to/installed-themes
 pressprout theme install --source ./theme --themes-dir /path/to/installed-themes
 pressprout theme status --site-id SITE_UUID
-pressprout theme activate --site-id SITE_UUID --id pressprout.signal-desk-htmx --version 1.0.0 --expected-generation CURRENT_GENERATION --themes-dir /path/to/installed-themes
+pressprout theme activate --site-id SITE_UUID --id pressprout.signal-desk-htmx --version 1.1.0 --expected-generation CURRENT_GENERATION --themes-dir /path/to/installed-themes
 ```
 
 Status and activation use the site's ordinary database configuration. Obtain the current generation from status; the target version comes from the installed package. Installation alone does not select the theme, and stale activation generations are rejected.
