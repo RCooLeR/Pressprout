@@ -1,0 +1,22 @@
+{
+  "atlas.skip": "Skip to content",
+  "atlas.navigation": "Main navigation",
+  "atlas.footer": "A field index for curious minds.",
+  "atlas.top": "Back to the top",
+  "atlas.collection": "Notes from the field",
+  "atlas.tools": "Explore this page",
+  "atlas.scope": "Filters and sorting apply to this page only.",
+  "atlas.filter": "Find a title or phrase",
+  "atlas.sort": "Arrange these entries",
+  "atlas.original": "Original order",
+  "atlas.alphabetical": "Title A–Z",
+  "atlas.newest": "Newest first",
+  "atlas.reset": "Reset view",
+  "atlas.no-matches": "No matches on this page. Reset the view or continue to the next page.",
+  "atlas.count": "{0} of {1} entries on this page",
+  "atlas.pagination": "There may be more entries beyond this page.",
+  "atlas.article": "A closer look",
+  "atlas.editions": "Other perspectives",
+  "atlas.discussion": "Continue the discussion",
+  "atlas.discovery": "Find your next direction"
+}

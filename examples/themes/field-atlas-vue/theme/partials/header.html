@@ -1,0 +1,4 @@
+<a class="skip-link" href="#main">{{t .Locale "atlas.skip"}}</a>
+<header class="masthead"><div class="identity"><span class="atlas-mark" aria-hidden="true">F<span>＋</span>A</span><div><p class="site-title">{{.SiteTitle}}</p>{{with .Tagline}}<p class="site-tagline">{{.}}</p>{{end}}</div></div>
+{{if .Navigation}}<div class="site-navigation">{{renderNavigation .Navigation (t .Locale "atlas.navigation")}}</div>{{end}}
+</header>
