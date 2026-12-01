@@ -9,7 +9,7 @@
       {{if not .Content.PublishedAt.IsZero}}<p><time datetime="{{.Content.PublishedAt.Format "2006-01-02T15:04:05Z07:00"}}">{{.Dates.Date .Content.PublishedAt}}</time></p>{{end}}
       {{if .Content.Translations}}<nav aria-label="{{.Content.TranslationsLabel}}"><p class="exhibit-meta-label">{{.Content.TranslationsLabel}}</p><ul class="exhibit-languages">{{range .Content.Translations}}<li>{{if .URL}}<a href="{{.URL}}" lang="{{.Locale}}" hreflang="{{.TargetLocale}}"{{if .Current}} aria-current="page"{{end}}>{{.Label}}</a>{{else}}<span lang="{{.Locale}}">{{.Label}}</span>{{end}}{{with .Note}}<small>{{.}}</small>{{end}}</li>{{end}}</ul></nav>{{end}}
     </div></header>
-    {{if .Content.FeaturedImageURL}}<img class="exhibit-cover" src="{{.Content.FeaturedImageURL}}" alt=""{{if and .Content.FeaturedImageWidth .Content.FeaturedImageHeight}} width="{{.Content.FeaturedImageWidth}}" height="{{.Content.FeaturedImageHeight}}"{{end}}>{{end}}
+    {{if .Content.FeaturedImageURL}}<img class="exhibit-cover" src="{{.Content.FeaturedImageURL}}"{{with .Content.FeaturedImageSrcSet}} srcset="{{.}}" sizes="(max-width: 444px) calc(100vw - 2.5rem), (max-width: 1408px) 91vw, 80rem"{{end}} alt=""{{if and .Content.FeaturedImageWidth .Content.FeaturedImageHeight}} width="{{.Content.FeaturedImageWidth}}" height="{{.Content.FeaturedImageHeight}}"{{end}}>{{end}}
     <div class="exhibit-body">{{renderBlocks .Content.Blocks}}</div>
     {{with .Content.DiscussionURL}}<p class="exhibit-discussion"><a href="{{.}}">{{t $.Locale "exhibit.discussion"}} ↗</a></p>{{end}}
   </article>

@@ -14,6 +14,8 @@ The browser enhancement does not own publication state or maintain a separate ar
 
 The examples include English, Ukrainian and Arabic interface copy, with English fallback for other content languages. Native content can use the site's other configured languages. Theme interface copy is separate from the 30-language Desk interface and release documentation.
 
+Version 1.1.0 of each example requires `images.responsive` and renders approved featured-image candidates through `.Content.FeaturedImageSrcSet`, with a `sizes` hint for its layout. The original approved image remains the `src` fallback. External and private preview URLs do not acquire public variants. Adjust the hint when changing the layout; responsive URLs do not require rebuilding the browser runtime. Install this as a new immutable release and activate its exact identity through the normal theme workflow. Existing installed 1.0.0 packages are not overwritten.
+
 ## Verify native publication behavior
 
 Run from the repository root with PowerShell 7 and Docker:

@@ -13,7 +13,7 @@
         {{with index .Content.Fields "dek"}}<div class="article-dek">{{renderField .}}</div>{{end}}
         {{if not .Content.PublishedAt.IsZero}}<p class="article-date"><time datetime="{{.Content.PublishedAt.Format "2006-01-02T15:04:05Z07:00"}}">{{.Dates.Date .Content.PublishedAt}}</time></p>{{end}}
       </header>
-      {{if .Content.FeaturedImageURL}}<img class="article-cover" src="{{.Content.FeaturedImageURL}}" alt=""{{if and .Content.FeaturedImageWidth .Content.FeaturedImageHeight}} width="{{.Content.FeaturedImageWidth}}" height="{{.Content.FeaturedImageHeight}}"{{end}}>{{end}}
+      {{if .Content.FeaturedImageURL}}<img class="article-cover" src="{{.Content.FeaturedImageURL}}"{{with .Content.FeaturedImageSrcSet}} srcset="{{.}}" sizes="(max-width: 540px) calc(100vw - 2.25rem), (max-width: 900px) calc(100vw - 3rem), (max-width: 1376px) calc(94vw - 21rem), 58rem"{{end}} alt=""{{if and .Content.FeaturedImageWidth .Content.FeaturedImageHeight}} width="{{.Content.FeaturedImageWidth}}" height="{{.Content.FeaturedImageHeight}}"{{end}}>{{end}}
       <div class="article-body">{{renderBlocks .Content.Blocks}}</div>
       {{with .Content.DiscussionURL}}<p class="discussion-link"><a href="{{.}}">{{t $.Locale "reading.discussion"}} <span aria-hidden="true">↗</span></a></p>{{end}}
     </article>
