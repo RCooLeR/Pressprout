@@ -1,0 +1,8 @@
+<!doctype html><html lang="{{.Locale}}"{{if rtl .Locale}} dir="rtl"{{end}}><head>{{template "partials/head.html" .}}</head><body>{{template "partials/header.html" .}}
+<main id="main" tabindex="-1" class="container-fluid exhibit-main">
+{{with .Archive}}<header class="exhibit-collection-intro"><p class="exhibit-kicker">{{t $.Locale "exhibit.collection"}}</p><h1>{{.Title}}</h1>{{with .Description}}<p class="exhibit-dek">{{.}}</p>{{end}}
+  {{if .SearchURL}}<a href="{{.SearchURL}}">{{.SearchLabel}} ↗</a>{{end}}
+  {{if .Translations}}<nav aria-label="{{.TranslationsLabel}}"><ul class="exhibit-inline-languages">{{range .Translations}}<li><a href="{{.URL}}" lang="{{.Locale}}" hreflang="{{.Locale}}">{{.Label}}</a></li>{{end}}</ul></nav>{{end}}
+</header>
+{{if .Items}}<ol class="row g-4 exhibit-index">{{range .Items}}<li class="col-md-6 col-xl-4"><article><h2><a href="{{.URL}}">{{.Title}}</a></h2>{{with .Excerpt}}<p>{{.}}</p>{{end}}{{if not .PublishedAt.IsZero}}<time datetime="{{.PublishedAt.Format "2006-01-02T15:04:05Z07:00"}}">{{$.Dates.Date .PublishedAt}}</time>{{end}}</article></li>{{end}}</ol>{{else}}<p class="exhibit-empty">{{.EmptyLabel}}</p>{{end}}
+{{if .Next}}<a class="btn exhibit-more" rel="next" href="{{.Next}}">{{.NextLabel}} →</a>{{end}}{{end}}</main>{{template "partials/footer.html" .}}</body></html>

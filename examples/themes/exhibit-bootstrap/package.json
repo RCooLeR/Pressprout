@@ -1,0 +1,6 @@
+{
+  "name": "pressprout-exhibit-bootstrap", "version": "1.0.0", "private": true, "type": "module",
+  "scripts": {"build": "node build.mjs", "test:browser": "node --test test/browser.mjs"},
+  "dependencies": {"bootstrap": "5.3.9", "jquery": "4.1.0"},
+  "devDependencies": {"esbuild": "0.28.2", "playwright": "1.65.1"}
+}
