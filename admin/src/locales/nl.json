@@ -2096,6 +2096,10 @@
     "Runs of sentences with the same opening: {count}.": "Ronden van zinnen met dezelfde opening: {count} ."
   },
   "features/mail/mail-messages": {
+    "Mailgun API": "Mailgun API",
+    "Mailgun region": "Mailgun-regio",
+    "Sending domain": "Verzenddomein",
+    "{key}: enter a Mailgun region, sending domain, and token file.": "{key}: vul de Mailgun-regio, het verzenddomein en het tokenbestand in.",
     "Postmark server ID": "Postmark-server-ID",
     "Required for event reporting; use the server that owns this token.": "Vereist voor gebeurtenisrapporten; gebruik de server die bij deze token hoort.",
     "{key}: enter a valid Postmark server ID.": "{key}: voer een geldige Postmark-server-ID in.",

@@ -2096,6 +2096,10 @@
     "Runs of sentences with the same opening: {count}.": "Sananlaskujen sarjat, joissa on sama avaus: {count}."
   },
   "features/mail/mail-messages": {
+    "Mailgun API": "Mailgun API",
+    "Mailgun region": "Mailgun-alue",
+    "Sending domain": "Lähetysverkkotunnus",
+    "{key}: enter a Mailgun region, sending domain, and token file.": "{key}: anna Mailgun-alue, lähetysverkkotunnus ja tunnistetiedosto.",
     "Postmark server ID": "Postmark-palvelimen tunnus",
     "Required for event reporting; use the server that owns this token.": "Tarvitaan tapahtumaraportointiin; käytä tämän tunnisteen omistavaa palvelinta.",
     "{key}: enter a valid Postmark server ID.": "{key}: Anna kelvollinen Postmark-palvelimen tunnus.",

@@ -2102,6 +2102,10 @@
     "Runs of sentences with the same opening: {count}.": "מספר הפסוקים עם אותו פתיחה: {count}."
   },
   "features/mail/mail-messages": {
+    "Mailgun API": "Mailgun API",
+    "Mailgun region": "אזור Mailgun",
+    "Sending domain": "דומיין לשליחה",
+    "{key}: enter a Mailgun region, sending domain, and token file.": "{key}: יש להזין אזור Mailgun, דומיין לשליחה וקובץ אסימון.",
     "Postmark server ID": "מזהה שרת Postmark",
     "Required for event reporting; use the server that owns this token.": "נדרש לדיווח על אירועים; יש להשתמש בשרת שאליו שייך האסימון.",
     "{key}: enter a valid Postmark server ID.": "{key}: יש להזין מזהה תקין של שרת Postmark.",

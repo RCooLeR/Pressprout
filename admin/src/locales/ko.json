@@ -2090,6 +2090,10 @@
     "Runs of sentences with the same opening: {count}.": "같은 개방을 가진 문장의  ⁇  : {count} ."
   },
   "features/mail/mail-messages": {
+    "Mailgun API": "Mailgun API",
+    "Mailgun region": "Mailgun 리전",
+    "Sending domain": "발신 도메인",
+    "{key}: enter a Mailgun region, sending domain, and token file.": "{key}: Mailgun 리전, 발신 도메인, 토큰 파일을 입력하세요.",
     "Postmark server ID": "Postmark 서버 ID",
     "Required for event reporting; use the server that owns this token.": "이벤트 보고에 필요합니다. 이 토큰이 속한 서버를 사용하세요.",
     "{key}: enter a valid Postmark server ID.": "{key}: 유효한 Postmark 서버 ID를 입력하세요.",

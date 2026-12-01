@@ -425,6 +425,9 @@ func (d mysqlMigrationDriver) Run(reader io.Reader) error {
 	case "-- require_no_postmark_attempt_bindings":
 		return d.guardedDDL("mail_attempts WRITE", "mail_attempts WHERE postmark_generation IS NOT NULL",
 			strings.TrimSpace(strings.TrimPrefix(script, marker)), "retained Postmark attempt bindings require a verified pre-update backup")
+	case "-- require_no_mailgun_receipts":
+		return d.guardedDDL("mail_attempts WRITE", "mail_attempts WHERE provider='mailgun'",
+			strings.TrimSpace(strings.TrimPrefix(script, marker)), "retained Mailgun receipts require a verified pre-update backup")
 	case "-- require_no_mail_provider_receipts":
 		return d.guardedDDL("mail_attempts WRITE", "mail_attempts WHERE provider_receipt IS NOT NULL",
 			strings.TrimSpace(strings.TrimPrefix(script, marker)), "retained provider receipts require a verified pre-update backup")

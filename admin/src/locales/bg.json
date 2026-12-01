@@ -2096,6 +2096,10 @@
     "Runs of sentences with the same opening: {count}.": "Съвпадение за: Съвпадение за: {count}"
   },
   "features/mail/mail-messages": {
+    "Mailgun API": "Mailgun API",
+    "Mailgun region": "Регион на Mailgun",
+    "Sending domain": "Домейн за изпращане",
+    "{key}: enter a Mailgun region, sending domain, and token file.": "{key}: въведете регион на Mailgun, домейн за изпращане и файл с токен.",
     "Postmark server ID": "Идентификатор на сървъра в Postmark",
     "Required for event reporting; use the server that owns this token.": "Нужен за отчитане на събития; използвайте сървъра, към който принадлежи токенът.",
     "{key}: enter a valid Postmark server ID.": "{key}: въведете валиден идентификатор на сървър в Postmark.",

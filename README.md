@@ -1441,7 +1441,7 @@ go run ./cmd/pressprout mail test --simulate --from editor@example.org --to oper
 
 #### Route mail by sender
 
-For multiple SMTP, Postmark or Amazon SES connections, set `PRESSPROUT_SMTP_ROUTES_FILE` to a local JSON file, or pass `--smtp-routes-file` to `mail test`, `mail drain` or `worker`. Remove the individual SMTP settings from that process's environment. Use the same configuration on each mail worker for the site. A running worker loads it at startup. Restart workers after changing the file or rotating a credential.
+For multiple SMTP, Postmark, Amazon SES or Mailgun connections, set `PRESSPROUT_SMTP_ROUTES_FILE` to a local JSON file, or pass `--smtp-routes-file` to `mail test`, `mail drain` or `worker`. Remove the individual SMTP settings from that process's environment. Use the same configuration on each mail worker for the site. A running worker loads it at startup. Restart workers after changing the file or rotating a credential.
 
 The [mail provider support matrix](docs/mail-providers.md) distinguishes SMTP connectivity, native APIs, credentials, acceptance receipts, event intake and suppression. Gmail/Microsoft OAuth and other native provider adapters are not yet implemented.
 
@@ -1468,6 +1468,8 @@ For delivery through the Postmark Email API, add a named connection such as `"po
 Optional [Postmark event reports](docs/postmark-events.md) show receiving-server delivery, bounce and complaint reports separately from accepted sends. Event intake is disabled until a local operator configures and arms it.
 
 For Amazon SES API v2, configure a region and optional configuration set. The worker obtains credentials from its deployment; the routes document never contains them. SES acceptance does not establish delivery. See [Amazon SES mail transport](docs/ses-mail.md).
+
+For Mailgun, configure its sending domain, region and worker token file. Accepted submissions retain a private provider receipt; uncertain acknowledgements wait for review. See [Mailgun mail transport](docs/mailgun.md).
 
 #### Notify an operator when mail fails
 
@@ -1497,7 +1499,7 @@ To try a text, select **Send test**. The message goes through the queue and the 
 
 The **Transport** tab shows what each running worker reported at start and every minute: the site's mail routes, a routes file or individual SMTP settings, each connection's relay, security and sender override, and whether credentials, the recovery key and failure alerts are configured. Passwords and tokens are never shown. Beside it are the queue counts and each connection's outcomes over the seven-day retention. **Send test message** checks the whole path to your own address.
 
-**Mail routes**, on the same tab, edit the site's own routes (schema 252): connections (SMTP, Postmark or Amazon SES), the default and fallback connections, sender routes and sender overrides, with the settings of a routes file. SMTP and Postmark credentials stay in files on each worker host: enter the absolute path, never its contents. SES credentials are managed by each worker deployment. A worker started without `--smtp-routes-file` or `--smtp-addr` delivers through these routes and reloads them within ten seconds of a save; while it cannot load the current version (a missing file on its host, say) it delivers nothing and the tab says why. A worker with its own routes file or SMTP settings keeps them.
+**Mail routes**, on the same tab, edit the site's own routes (schema 252): connections (SMTP, Postmark, Amazon SES or Mailgun), the default and fallback connections, sender routes and sender overrides, with the settings of a routes file. SMTP, Postmark and Mailgun credentials stay in files on each worker host: enter the absolute path, never its contents. SES credentials are managed by each worker deployment. A worker started without `--smtp-routes-file` or `--smtp-addr` delivers through these routes and reloads them within ten seconds of a save; while it cannot load the current version (a missing file on its host, say) it delivers nothing and the tab says why. A worker with its own routes file or SMTP settings keeps them.
 
 After replacing a credential file on every worker host, choose **Reload credentials** in **Mail routes**. The action advances the routes version without changing the document or sending a message. Check each worker's reported version and any load problem on the same tab; a worker that cannot read the current files pauses delivery and retries loading on its next check. The action is disabled while the route editor has unsaved changes. Workers started with their own routes file or individual SMTP settings are unaffected; restart those workers after rotating their credentials. During an upgrade, replace and restart every worker: older binaries do not understand the durable reload counter.
 

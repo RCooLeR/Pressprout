@@ -2108,6 +2108,10 @@
     "Runs of sentences with the same opening: {count}.": "Počet vět se stejným otevřením: {count}."
   },
   "features/mail/mail-messages": {
+    "Mailgun API": "Mailgun API",
+    "Mailgun region": "Oblast Mailgun",
+    "Sending domain": "Odesílací doména",
+    "{key}: enter a Mailgun region, sending domain, and token file.": "{key}: zadejte oblast Mailgun, odesílací doménu a soubor s tokenem.",
     "Postmark server ID": "ID serveru Postmark",
     "Required for event reporting; use the server that owns this token.": "Pro hlášení událostí je nutný server, kterému tento token patří.",
     "{key}: enter a valid Postmark server ID.": "{key}: zadejte platné ID serveru Postmark.",

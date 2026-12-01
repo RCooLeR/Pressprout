@@ -2090,6 +2090,10 @@
     "Runs of sentences with the same opening: {count}.": "Rangkaian kalimat dengan pembukaan yang sama: {count}."
   },
   "features/mail/mail-messages": {
+    "Mailgun API": "Mailgun API",
+    "Mailgun region": "Wilayah Mailgun",
+    "Sending domain": "Domain pengiriman",
+    "{key}: enter a Mailgun region, sending domain, and token file.": "{key}: masukkan wilayah Mailgun, domain pengiriman, dan berkas token.",
     "Postmark server ID": "ID server Postmark",
     "Required for event reporting; use the server that owns this token.": "Diperlukan untuk laporan peristiwa; gunakan server pemilik token ini.",
     "{key}: enter a valid Postmark server ID.": "{key}: masukkan ID server Postmark yang valid.",

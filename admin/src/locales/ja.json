@@ -2090,6 +2090,10 @@
     "Runs of sentences with the same opening: {count}.": "同じ開口を持つ文の走行:{count}。"
   },
   "features/mail/mail-messages": {
+    "Mailgun API": "Mailgun API",
+    "Mailgun region": "Mailgun のリージョン",
+    "Sending domain": "送信ドメイン",
+    "{key}: enter a Mailgun region, sending domain, and token file.": "{key}: Mailgun のリージョン、送信ドメイン、トークンファイルを入力してください。",
     "Postmark server ID": "Postmark サーバー ID",
     "Required for event reporting; use the server that owns this token.": "イベントを報告するには、このトークンに対応するサーバーを指定してください。",
     "{key}: enter a valid Postmark server ID.": "{key}: 有効な Postmark サーバー ID を入力してください。",

@@ -1655,6 +1655,10 @@
     "Runs of sentences with the same opening: {count}.": "Ciągi zdań o tym samym początku: {count}."
   },
   "features/mail/mail-messages": {
+    "Mailgun API": "Mailgun API",
+    "Mailgun region": "Region Mailgun",
+    "Sending domain": "Domena wysyłkowa",
+    "{key}: enter a Mailgun region, sending domain, and token file.": "{key}: podaj region Mailgun, domenę wysyłkową i plik tokenu.",
     "Postmark server ID": "Identyfikator serwera Postmark",
     "Required for event reporting; use the server that owns this token.": "Wymagany do raportowania zdarzeń; użyj serwera, do którego należy ten token.",
     "{key}: enter a valid Postmark server ID.": "{key}: wpisz prawidłowy identyfikator serwera Postmark.",

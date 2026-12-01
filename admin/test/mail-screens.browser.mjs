@@ -106,6 +106,12 @@ async function openDesk(browser, {viewport = {width:1280, height:900}, language,
             problem:"credential unavailable", sender_routes:0, recovery_key:false, failure_alerts:false, connections:[]}}] : [])]});
     }
     if (path === "/api/v1/mail/routes" && method === "GET") return reply(state.routes);
+    if (path === "/api/v1/mail/routes" && method === "PUT") {
+      const body = request.postDataJSON();
+      if (body.expected_version !== state.routes.version) return reply({status:409, title:"Routes changed."}, 409);
+      state.routes = {version:state.routes.version + 1, document:body.document};
+      return reply(state.routes);
+    }
     if (path === "/api/v1/mail/routes/reload" && method === "POST") {
       if (state.reloadStale || request.postDataJSON().expected_version !== state.routes.version) {
         return reply({type:"urn:pressprout:problem:stale", status:409, title:"Routes changed."}, 409);
@@ -436,6 +442,28 @@ test("Postmark facts remain distinct from accepted delivery", {timeout:60_000}, 
     await page.getByText("Bounce reported").waitFor();
     await page.getByText("Spam complaint reported").waitFor();
     await page.getByText("Reports describe provider events and do not confirm inbox delivery.", {exact:true}).waitFor();
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+test("Mailgun route editor saves a regional connection", {timeout:90_000}, async () => {
+  const browser = await launch();
+  try {
+    const {page, state, errors} = await openDesk(browser, {siteRoutes:true});
+    await page.goto(origin + "/admin/tools/mail/transport");
+    await page.getByRole("button", {name:"Add connection", exact:true}).click();
+    const form = page.getByRole("form", {name:"New connection"});
+    await form.getByLabel("Name", {exact:true}).fill("mailgun");
+    await form.getByRole("radio", {name:"Mailgun API"}).check();
+    await form.getByLabel("Mailgun region").selectOption("eu");
+    await form.getByLabel("Sending domain").fill("example.test");
+    await form.getByLabel("Token file").fill("/run/secrets/mailgun");
+    await form.getByRole("button", {name:"Keep connection"}).click();
+    await page.getByRole("button", {name:"Save routes", exact:true}).click();
+    await page.getByText("Mail routes saved. Workers reload them within a few seconds.", {exact:true}).waitFor();
+    assert.deepEqual(state.routes.document.connections.mailgun, {
+      transport:"mailgun", region:"eu", domain:"example.test", token_file:"/run/secrets/mailgun",
+    });
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });

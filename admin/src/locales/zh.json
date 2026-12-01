@@ -2090,6 +2090,10 @@
     "Runs of sentences with the same opening: {count}.": "同一开头的句子: {count}。"
   },
   "features/mail/mail-messages": {
+    "Mailgun API": "Mailgun API",
+    "Mailgun region": "Mailgun 区域",
+    "Sending domain": "发送域名",
+    "{key}: enter a Mailgun region, sending domain, and token file.": "{key}：请输入 Mailgun 区域、发送域名和令牌文件。",
     "Postmark server ID": "Postmark 服务器 ID",
     "Required for event reporting; use the server that owns this token.": "事件报告需要此项；请使用该令牌所属的服务器。",
     "{key}: enter a valid Postmark server ID.": "{key}：请输入有效的 Postmark 服务器 ID。",

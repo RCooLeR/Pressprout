@@ -2102,6 +2102,10 @@
     "Runs of sentences with the same opening: {count}.": "Prolazeći od rečenica s istim otvaranjem: {count} ."
   },
   "features/mail/mail-messages": {
+    "Mailgun API": "Mailgun API",
+    "Mailgun region": "Regija Mailguna",
+    "Sending domain": "Domena za slanje",
+    "{key}: enter a Mailgun region, sending domain, and token file.": "{key}: unesite regiju Mailguna, domenu za slanje i datoteku tokena.",
     "Postmark server ID": "ID Postmark poslužitelja",
     "Required for event reporting; use the server that owns this token.": "Potreban za izvješća o događajima; upotrijebite poslužitelj kojem pripada ovaj token.",
     "{key}: enter a valid Postmark server ID.": "{key}: unesite valjan ID Postmark poslužitelja.",

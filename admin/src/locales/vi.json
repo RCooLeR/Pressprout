@@ -2090,6 +2090,10 @@
     "Runs of sentences with the same opening: {count}.": "Các câu có cùng một mở: {count} ."
   },
   "features/mail/mail-messages": {
+    "Mailgun API": "Mailgun API",
+    "Mailgun region": "Vùng Mailgun",
+    "Sending domain": "Tên miền gửi",
+    "{key}: enter a Mailgun region, sending domain, and token file.": "{key}: nhập vùng Mailgun, tên miền gửi và tệp mã thông báo.",
     "Postmark server ID": "ID máy chủ Postmark",
     "Required for event reporting; use the server that owns this token.": "Cần để báo cáo sự kiện; dùng máy chủ sở hữu mã này.",
     "{key}: enter a valid Postmark server ID.": "{key}: nhập ID máy chủ Postmark hợp lệ.",
