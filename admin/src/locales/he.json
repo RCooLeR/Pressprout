@@ -2099,6 +2099,14 @@
     "Runs of sentences with the same opening: {count}.": "מספר הפסוקים עם אותו פתיחה: {count}."
   },
   "features/mail/mail-messages": {
+    "Postmark server ID": "מזהה שרת Postmark",
+    "Required for event reporting; use the server that owns this token.": "נדרש לדיווח על אירועים; יש להשתמש בשרת שאליו שייך האסימון.",
+    "{key}: enter a valid Postmark server ID.": "{key}: יש להזין מזהה תקין של שרת Postmark.",
+    "Provider reports": "דיווחי הספק",
+    "Receiving server accepted the message": "שרת הנמען קיבל את ההודעה",
+    "Bounce reported": "דווח על הודעה חוזרת",
+    "Spam complaint reported": "דווח על תלונת ספאם",
+    "Reports describe provider events and do not confirm inbox delivery.": "הדיווחים מתארים אירועים אצל הספק ואינם מאשרים מסירה לתיבת הדואר הנכנס.",
     "Amazon SES API": "Amazon SES API",
     "AWS region": "אזור AWS",
     "SES configuration set": "ערכת תצורה של SES",

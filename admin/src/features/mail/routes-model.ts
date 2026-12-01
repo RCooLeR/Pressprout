@@ -10,7 +10,7 @@ export type SMTPMode = "starttls" | "implicit" | "plain";
 export interface ConnectionDraft {
   key: string; transport: Transport;
   address: string; mode: SMTPMode; username: string; passwordFile: string; allowLocalPlaintext: boolean;
-  tokenFile: string; messageStream: string; region: string; configurationSet: string;
+  tokenFile: string; messageStream: string; eventServerID: string; region: string; configurationSet: string;
   fromAddress: string; matchReturnPath: boolean; useFallback: boolean;
 }
 export interface SenderDraft {sender: string; connection: string;}
@@ -19,14 +19,14 @@ export interface RoutesDraft {connections: ConnectionDraft[]; defaultKey: string
 export type RoutesProblem =
   | {code: "no-connection"} | {code: "key"; key: string} | {code: "duplicate-key"; key: string} | {code: "default"}
   | {code: "fallback"} | {code: "address"; key: string} | {code: "credentials"; key: string} | {code: "absolute"; key: string}
-  | {code: "region"; key: string} | {code: "configuration-set"; key: string} | {code: "token"; key: string} | {code: "plain"; key: string} | {code: "use-fallback"; key: string}
+  | {code: "event-server"; key: string} | {code: "region"; key: string} | {code: "configuration-set"; key: string} | {code: "token"; key: string} | {code: "plain"; key: string} | {code: "use-fallback"; key: string}
   | {code: "sender"; sender: string} | {code: "sender-connection"; sender: string};
 
 export const connectionKey = /^[a-z][a-z0-9_-]{0,31}$/;
 
 export function emptyConnection(key = ""): ConnectionDraft {
   return {key, transport: "smtp", address: "", mode: "starttls", username: "", passwordFile: "", allowLocalPlaintext: false,
-    tokenFile: "", messageStream: "", region: "", configurationSet: "", fromAddress: "", matchReturnPath: false, useFallback: false};
+    tokenFile: "", messageStream: "", eventServerID: "", region: "", configurationSet: "", fromAddress: "", matchReturnPath: false, useFallback: false};
 }
 
 export function draftFromDocument(document?: RoutesDocument): RoutesDraft {
@@ -34,7 +34,7 @@ export function draftFromDocument(document?: RoutesDocument): RoutesDraft {
   const connections = Object.entries(document.connections ?? {}).map(([key, c]): ConnectionDraft => ({
     key, transport: c.transport === "postmark" ? "postmark" : c.transport === "ses" ? "ses" : "smtp", address: c.address ?? "", mode: c.mode ?? "starttls",
     username: c.username ?? "", passwordFile: c.password_file ?? "", allowLocalPlaintext: Boolean(c.allow_local_plaintext),
-    tokenFile: c.token_file ?? "", messageStream: c.message_stream ?? "", region: c.region ?? "", configurationSet: c.configuration_set ?? "", fromAddress: c.from_address ?? "",
+    tokenFile: c.token_file ?? "", messageStream: c.message_stream ?? "", eventServerID: c.event_server_id === undefined ? "" : String(c.event_server_id), region: c.region ?? "", configurationSet: c.configuration_set ?? "", fromAddress: c.from_address ?? "",
     matchReturnPath: Boolean(c.match_return_path), useFallback: Boolean(c.use_fallback),
   })).sort((a, b) => a.key.localeCompare(b.key));
   const senders = Object.entries(document.senders ?? {}).map(([sender, connection]) => ({sender, connection}))
@@ -55,6 +55,7 @@ export function documentFromDraft(draft: RoutesDraft): RoutesDocument {
       out.transport = "postmark";
       if (c.tokenFile.trim()) out.token_file = c.tokenFile.trim();
       if (c.messageStream.trim()) out.message_stream = c.messageStream.trim();
+      if (c.eventServerID.trim()) out.event_server_id = Number(c.eventServerID.trim());
     } else {
       out.address = c.address.trim();
       if (c.mode !== "starttls") out.mode = c.mode;
@@ -96,6 +97,7 @@ export function draftProblems(draft: RoutesDraft): RoutesProblem[] {
       if (c.region.trim().length > 64 || !/^[a-z0-9]+(?:-[a-z0-9]+)+$/.test(c.region.trim())) problems.push({code: "region", key});
       if (c.configurationSet.trim() && !/^[a-zA-Z0-9_-]{1,64}$/.test(c.configurationSet.trim())) problems.push({code: "configuration-set", key});
     } else if (c.transport === "postmark") {
+      if (c.eventServerID.trim() && (!/^[1-9][0-9]*$/.test(c.eventServerID.trim()) || !Number.isSafeInteger(Number(c.eventServerID.trim())))) problems.push({code: "event-server", key});
       if (!c.tokenFile.trim()) problems.push({code: "token", key});
       else if (!absoluteReference(c.tokenFile.trim())) problems.push({code: "absolute", key});
     } else {

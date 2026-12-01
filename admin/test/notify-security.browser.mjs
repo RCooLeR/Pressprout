@@ -191,6 +191,16 @@ test("Mail notifications, address search, resend and the site's routes", {timeou
     assert.deepEqual(last(calls, "/api/v1/mail/routes", "PUT").body.document.connections.aws,
       {transport:"ses", region:"us-east-1", configuration_set:"delivery"});
     await page.getByRole("table", {name:"Connections in the routes", exact:true}).getByText("Worker managed", {exact:true}).waitFor();
+    await page.getByRole("button", {name:"Add connection", exact:true}).click();
+    await page.getByLabel("Name", {exact:true}).fill("postmark");
+    await page.getByLabel("Postmark API", {exact:true}).check();
+    await page.getByLabel("Token file", {exact:true}).fill("/private/postmark-token");
+    await page.getByLabel("Postmark server ID", {exact:true}).fill("23");
+    await page.getByRole("button", {name:"Keep connection", exact:true}).click();
+    await page.getByRole("button", {name:"Save routes", exact:true}).click();
+    await page.getByText("Mail routes saved.", {exact:false}).waitFor();
+    assert.deepEqual(last(calls, "/api/v1/mail/routes", "PUT").body.document.connections.postmark,
+      {transport:"postmark",token_file:"/private/postmark-token",event_server_id:23});
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });

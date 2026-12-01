@@ -100,11 +100,12 @@ func (s *SMTP) RunNext(ctx context.Context, store *storage.Store, siteID, mailID
 }
 
 func (s *SMTP) deliverClaim(ctx context.Context, store *storage.Store, claim storage.MailClaim) (storage.MailStatus, error) {
-	return deliverMail(ctx, store, claim, s.send)
+	return deliverMail(ctx, store, claim, s.send, s)
 }
 
 func deliverMail(ctx context.Context, store *storage.Store, claim storage.MailClaim,
 	send func(context.Context, storage.MailClaim, func(context.Context) error) (outcome, error),
+	transport claimTransport,
 ) (storage.MailStatus, error) {
 	// A sealed link is delivered only while it can still be used: a newer
 	// request, a credential change or expiry makes the queued message obsolete.
@@ -134,6 +135,9 @@ func deliverMail(ctx context.Context, store *storage.Store, claim storage.MailCl
 			if !current {
 				return errRecoveryInactive
 			}
+		}
+		if postmark, ok := transport.(*postmarkTransport); ok {
+			return store.BeginPostmarkSubmission(ctx, claim, postmark.eventServerID, postmark.stream)
 		}
 		return store.BeginMailSubmission(ctx, claim)
 	})

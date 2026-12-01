@@ -2087,6 +2087,14 @@
     "Runs of sentences with the same opening: {count}.": "Rangkaian kalimat dengan pembukaan yang sama: {count}."
   },
   "features/mail/mail-messages": {
+    "Postmark server ID": "ID server Postmark",
+    "Required for event reporting; use the server that owns this token.": "Diperlukan untuk laporan peristiwa; gunakan server pemilik token ini.",
+    "{key}: enter a valid Postmark server ID.": "{key}: masukkan ID server Postmark yang valid.",
+    "Provider reports": "Laporan penyedia",
+    "Receiving server accepted the message": "Server penerima menerima pesan",
+    "Bounce reported": "Pesan pantulan dilaporkan",
+    "Spam complaint reported": "Keluhan spam dilaporkan",
+    "Reports describe provider events and do not confirm inbox delivery.": "Laporan menjelaskan peristiwa penyedia dan tidak memastikan pesan masuk ke kotak masuk.",
     "Amazon SES API": "Amazon SES API",
     "AWS region": "Wilayah AWS",
     "SES configuration set": "Set konfigurasi SES",

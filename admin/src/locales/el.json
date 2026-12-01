@@ -2093,6 +2093,14 @@
     "Runs of sentences with the same opening: {count}.": "Πληροφορίες για την ίδια έκδοση: {count}."
   },
   "features/mail/mail-messages": {
+    "Postmark server ID": "Αναγνωριστικό διακομιστή Postmark",
+    "Required for event reporting; use the server that owns this token.": "Απαιτείται για αναφορές συμβάντων· χρησιμοποιήστε τον διακομιστή αυτού του διακριτικού.",
+    "{key}: enter a valid Postmark server ID.": "{key}: εισαγάγετε έγκυρο αναγνωριστικό διακομιστή Postmark.",
+    "Provider reports": "Αναφορές παρόχου",
+    "Receiving server accepted the message": "Ο διακομιστής παραλήπτη αποδέχτηκε το μήνυμα",
+    "Bounce reported": "Αναφέρθηκε αποτυχία παράδοσης",
+    "Spam complaint reported": "Αναφέρθηκε καταγγελία ανεπιθύμητου μηνύματος",
+    "Reports describe provider events and do not confirm inbox delivery.": "Οι αναφορές περιγράφουν συμβάντα του παρόχου και δεν επιβεβαιώνουν παράδοση στα εισερχόμενα.",
     "Amazon SES API": "Amazon SES API",
     "AWS region": "Περιοχή AWS",
     "SES configuration set": "Σύνολο ρυθμίσεων SES",

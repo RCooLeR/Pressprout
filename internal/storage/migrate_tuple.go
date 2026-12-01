@@ -412,6 +412,15 @@ func (d mysqlMigrationDriver) Run(reader io.Reader) error {
 	case "-- require_no_first_grant_history":
 		return d.guardedDDL("site_user_grant_changes WRITE", "site_user_grant_changes WHERE version=1",
 			strings.TrimSpace(strings.TrimPrefix(script, marker)), "retained first grant history requires a verified pre-update backup")
+	case "-- require_empty_postmark_events":
+		return d.dropEmptyManagedTable("postmark_events", "retained Postmark events require a verified pre-update backup")
+	case "-- require_empty_postmark_event_traces":
+		return d.dropEmptyManagedTable("postmark_event_traces", "retained Postmark event traces require a verified pre-update backup")
+	case "-- require_empty_postmark_event_sources":
+		return d.dropEmptyManagedTable("postmark_event_sources", "retained Postmark event configuration requires a verified pre-update backup")
+	case "-- require_no_postmark_attempt_bindings":
+		return d.guardedDDL("mail_attempts WRITE", "mail_attempts WHERE postmark_generation IS NOT NULL",
+			strings.TrimSpace(strings.TrimPrefix(script, marker)), "retained Postmark attempt bindings require a verified pre-update backup")
 	case "-- require_no_mail_provider_receipts":
 		return d.guardedDDL("mail_attempts WRITE", "mail_attempts WHERE provider_receipt IS NOT NULL",
 			strings.TrimSpace(strings.TrimPrefix(script, marker)), "retained provider receipts require a verified pre-update backup")

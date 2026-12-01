@@ -2099,6 +2099,14 @@
     "Runs of sentences with the same opening: {count}.": "Rutas de frases con la misma apertura: {count}."
   },
   "features/mail/mail-messages": {
+    "Postmark server ID": "ID del servidor de Postmark",
+    "Required for event reporting; use the server that owns this token.": "Necesario para los informes de eventos; usa el servidor al que pertenece este token.",
+    "{key}: enter a valid Postmark server ID.": "{key}: introduce un ID de servidor de Postmark válido.",
+    "Provider reports": "Informes del proveedor",
+    "Receiving server accepted the message": "El servidor receptor aceptó el mensaje",
+    "Bounce reported": "Rebote notificado",
+    "Spam complaint reported": "Queja por spam notificada",
+    "Reports describe provider events and do not confirm inbox delivery.": "Los informes describen eventos del proveedor y no confirman la entrega en la bandeja de entrada.",
     "Amazon SES API": "Amazon SES API",
     "AWS region": "Región de AWS",
     "SES configuration set": "Conjunto de configuración de SES",

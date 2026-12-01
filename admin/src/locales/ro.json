@@ -2099,6 +2099,14 @@
     "Runs of sentences with the same opening: {count}.": "Cursuri de propoziții cu aceeași deschidere: {count}."
   },
   "features/mail/mail-messages": {
+    "Postmark server ID": "ID server Postmark",
+    "Required for event reporting; use the server that owns this token.": "Necesar pentru rapoartele de evenimente; folosiți serverul căruia îi aparține acest token.",
+    "{key}: enter a valid Postmark server ID.": "{key}: introduceți un ID valid de server Postmark.",
+    "Provider reports": "Rapoarte ale furnizorului",
+    "Receiving server accepted the message": "Serverul destinatar a acceptat mesajul",
+    "Bounce reported": "Mesaj returnat raportat",
+    "Spam complaint reported": "Reclamație de spam raportată",
+    "Reports describe provider events and do not confirm inbox delivery.": "Rapoartele descriu evenimentele furnizorului și nu confirmă livrarea în căsuța de primire.",
     "Amazon SES API": "Amazon SES API",
     "AWS region": "Regiune AWS",
     "SES configuration set": "Set de configurare SES",

@@ -2117,6 +2117,14 @@
     "Runs of sentences with the same opening: {count}.": "عدد القصص التي تتضمن نفس المبدأ: {count}."
   },
   "features/mail/mail-messages": {
+    "Postmark server ID": "معرّف خادم Postmark",
+    "Required for event reporting; use the server that owns this token.": "مطلوب لتقارير الأحداث؛ استخدم الخادم الذي يملك هذا الرمز.",
+    "{key}: enter a valid Postmark server ID.": "{key}: أدخل معرّف خادم Postmark صالحًا.",
+    "Provider reports": "تقارير المزوّد",
+    "Receiving server accepted the message": "قبل خادم الاستلام الرسالة",
+    "Bounce reported": "تم الإبلاغ عن ارتداد",
+    "Spam complaint reported": "تم الإبلاغ عن شكوى بريد مزعج",
+    "Reports describe provider events and do not confirm inbox delivery.": "تصف التقارير أحداث المزوّد ولا تؤكد وصول الرسالة إلى صندوق الوارد.",
     "Amazon SES API": "Amazon SES API",
     "AWS region": "منطقة AWS",
     "SES configuration set": "مجموعة تكوين SES",

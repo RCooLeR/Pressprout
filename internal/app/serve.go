@@ -18,6 +18,7 @@ import (
 	"pressprout/internal/analytics"
 	"pressprout/internal/diagnostics"
 	"pressprout/internal/httpserver"
+	"pressprout/internal/mail"
 	"pressprout/internal/storage"
 )
 
@@ -36,6 +37,8 @@ func serveCommand(output io.Writer) *cli.Command {
 			&cli.BoolFlag{Name: "public-content-api", Usage: "Enable the anonymous public content API under /_pressprout/api/v1", Sources: cli.EnvVars("PRESSPROUT_PUBLIC_CONTENT_API")},
 			&cli.StringFlag{Name: "search-fallback-locale", Usage: "Offer a link to search this language when another edition returns no articles", Sources: cli.EnvVars("PRESSPROUT_SEARCH_FALLBACK_LOCALE")},
 			&cli.StringFlag{Name: "content-fallback-locale", Usage: "Offer this published edition for missing article translations", Sources: cli.EnvVars("PRESSPROUT_CONTENT_FALLBACK_LOCALE")},
+			&cli.StringFlag{Name: "postmark-event-username", Usage: "Basic authentication username for the optional Postmark webhook", Sources: cli.EnvVars("PRESSPROUT_POSTMARK_EVENT_USERNAME")},
+			&cli.StringFlag{Name: "postmark-event-password-file", Usage: "File with the independent Postmark webhook Basic password", Sources: cli.EnvVars("PRESSPROUT_POSTMARK_EVENT_PASSWORD_FILE")},
 			&cli.StringFlag{Name: "listen", Usage: "Public HTTP listen address", Value: "127.0.0.1:8080", Sources: cli.EnvVars("PRESSPROUT_LISTEN")},
 			&cli.StringFlag{Name: "ops-listen", Usage: "Operations HTTP listen address", Value: "127.0.0.1:8081", Sources: cli.EnvVars("PRESSPROUT_OPS_LISTEN")},
 			&cli.StringSliceFlag{Name: "trusted-proxy", Usage: "Proxy address or CIDR trusted to append X-Forwarded-For, repeat for each proxy network", Sources: cli.EnvVars("PRESSPROUT_TRUSTED_PROXIES")},
@@ -125,6 +128,21 @@ func serveCommand(output io.Writer) *cli.Command {
 			if err != nil {
 				return err
 			}
+			var postmarkEvents http.Handler
+			username, passwordFile := c.String("postmark-event-username"), c.String("postmark-event-password-file")
+			if username != "" || passwordFile != "" {
+				if username == "" || passwordFile == "" || c.String("postmark-event-key-file") == "" {
+					return errors.New("Postmark event hook requires username, password file and event key file")
+				}
+				key, err := mail.LoadPostmarkEventKey(c.String("postmark-event-key-file"))
+				if err != nil {
+					return err
+				}
+				if _, err := mail.PostmarkAuthFingerprintFromFile(username, passwordFile); err != nil {
+					return err
+				}
+				postmarkEvents = &mail.PostmarkEventHandler{Store: store, SiteID: siteID, Username: username, PasswordFile: passwordFile, Key: key}
+			}
 			registry := commandRegistry(c)
 			if err = checkActiveModules(ctx, store, registry); err != nil {
 				return err
@@ -200,7 +218,7 @@ func serveCommand(output io.Writer) *cli.Command {
 				slog.WarnContext(ctx, "could not record security events", "error", err)
 			})
 			public, err := newSiteHandler(ctx, siteID, hostID, store, registry, siteConfig{gate: securityGate, gatePeer: func(r *http.Request) string { return proxies.ResolveClientIP(r).String() },
-				ipAccess: ipAccess, securityEvents: securityEvents, clientAddr: proxies.ResolveClientIP, public: publicOrigin, admin: adminOrigin, hybridSearch: search,
+				ipAccess: ipAccess, securityEvents: securityEvents, clientAddr: proxies.ResolveClientIP, public: publicOrigin, admin: adminOrigin, hybridSearch: search, postmarkEvents: postmarkEvents,
 				searchFallbackLocale:  c.String("search-fallback-locale"),
 				publicContentAPI:      c.Bool("public-content-api"),
 				contentFallbackLocale: c.String("content-fallback-locale"),

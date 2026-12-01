@@ -2093,6 +2093,14 @@
     "Runs of sentences with the same opening: {count}.": "Runden von Sätzen mit der gleichen Öffnung: {count} ."
   },
   "features/mail/mail-messages": {
+    "Postmark server ID": "Postmark-Server-ID",
+    "Required for event reporting; use the server that owns this token.": "Für Ereignismeldungen erforderlich; den Server dieses Tokens verwenden.",
+    "{key}: enter a valid Postmark server ID.": "{key}: Eine gültige Postmark-Server-ID eingeben.",
+    "Provider reports": "Anbietermeldungen",
+    "Receiving server accepted the message": "Der empfangende Server hat die Nachricht angenommen",
+    "Bounce reported": "Unzustellbarkeit gemeldet",
+    "Spam complaint reported": "Spam-Beschwerde gemeldet",
+    "Reports describe provider events and do not confirm inbox delivery.": "Die Meldungen beschreiben Anbieterereignisse und bestätigen keine Zustellung im Posteingang.",
     "Amazon SES API": "Amazon SES API",
     "AWS region": "AWS-Region",
     "SES configuration set": "SES-Konfigurationssatz",

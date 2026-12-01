@@ -1444,6 +1444,8 @@ For a relay that requires one verified sender, set `"from_address": "notices@exa
 
 For delivery through the Postmark Email API, add a named connection such as `"postmark": {"transport":"postmark","token_file":"secrets/postmark-server","message_stream":"outbound","from_address":"notices@example.org"}` and select it as the default or in a sender rule. Put the Postmark server token in the referenced file and use a verified sender. The worker records acceptance when Postmark acknowledges the message with a message ID. Rate limiting can trigger a later retry. A lost acknowledgment enters the existing **unknown** queue for reconciliation. [Postmark Email API](https://postmarkapp.com/developer/api/email-api)
 
+Optional [Postmark event reports](docs/postmark-events.md) show receiving-server delivery, bounce and complaint reports separately from accepted sends. Event intake is disabled until a local operator configures and arms it.
+
 For Amazon SES API v2, configure a region and optional configuration set. The worker obtains credentials from its deployment; the routes document never contains them. SES acceptance does not establish delivery. See [Amazon SES mail transport](docs/ses-mail.md).
 
 #### Notify an operator when mail fails

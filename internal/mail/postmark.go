@@ -33,6 +33,7 @@ var postmarkStream = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$`)
 
 type postmarkTransport struct {
 	token, stream, from string
+	eventServerID       int64
 	recoveryKey         *RecoveryKey
 	transport           http.RoundTripper
 }
