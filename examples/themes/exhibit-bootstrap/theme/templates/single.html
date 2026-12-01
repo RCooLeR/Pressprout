@@ -1,0 +1,16 @@
+<!doctype html><html lang="{{.Locale}}"{{if rtl .Locale}} dir="rtl"{{end}}><head>{{template "partials/head.html" .}}<script defer src="{{asset "gallery"}}"></script></head><body>
+{{template "partials/header.html" .}}
+<main id="main" tabindex="-1" class="container-fluid exhibit-main">
+  {{renderBreadcrumbs .Breadcrumbs .Locale}}
+  <article>
+    <header class="row exhibit-intro"><div class="col-lg-9"><p class="exhibit-kicker">{{t .Locale "exhibit.journal"}}</p><h1>{{.Content.Title}}</h1>
+      {{with index .Content.Fields "dek"}}<div class="exhibit-dek">{{renderField .}}</div>{{end}}
+    </div><div class="col-lg-3 exhibit-meta">
+      {{if not .Content.PublishedAt.IsZero}}<p><time datetime="{{.Content.PublishedAt.Format "2006-01-02T15:04:05Z07:00"}}">{{.Dates.Date .Content.PublishedAt}}</time></p>{{end}}
+      {{if .Content.Translations}}<nav aria-label="{{.Content.TranslationsLabel}}"><p class="exhibit-meta-label">{{.Content.TranslationsLabel}}</p><ul class="exhibit-languages">{{range .Content.Translations}}<li>{{if .URL}}<a href="{{.URL}}" lang="{{.Locale}}" hreflang="{{.TargetLocale}}"{{if .Current}} aria-current="page"{{end}}>{{.Label}}</a>{{else}}<span lang="{{.Locale}}">{{.Label}}</span>{{end}}{{with .Note}}<small>{{.}}</small>{{end}}</li>{{end}}</ul></nav>{{end}}
+    </div></header>
+    {{if .Content.FeaturedImageURL}}<img class="exhibit-cover" src="{{.Content.FeaturedImageURL}}" alt=""{{if and .Content.FeaturedImageWidth .Content.FeaturedImageHeight}} width="{{.Content.FeaturedImageWidth}}" height="{{.Content.FeaturedImageHeight}}"{{end}}>{{end}}
+    <div class="exhibit-body">{{renderBlocks .Content.Blocks}}</div>
+    {{with .Content.DiscussionURL}}<p class="exhibit-discussion"><a href="{{.}}">{{t $.Locale "exhibit.discussion"}} ↗</a></p>{{end}}
+  </article>
+</main>{{template "partials/footer.html" .}}{{template "partials/gallery.html" .}}</body></html>
