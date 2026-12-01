@@ -90,7 +90,8 @@
     "Search in {language}": "Cari dalam {language}",
     "This search shows up to {count} results.": "Pencarian ini menampilkan hingga {count} hasil.",
     "Pinned": "Disematkan",
-    "Page not found": "Halaman tidak ditemukan"
+    "Page not found": "Halaman tidak ditemukan",
+    "Content unavailable": "Konten tidak tersedia"
   },
   "forms": {
     "Your response was received.": "Tanggapan Anda telah diterima.",

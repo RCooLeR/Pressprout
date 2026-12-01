@@ -91,7 +91,7 @@ func TestRegistryRejectsInvalidGraphsAndBindings(t *testing.T) {
 	for _, m := range []Manifest{
 		{ID: "core.forged"},
 		{ID: "library.first", ExtensionAPI: "^2.0.0"},
-		{ID: "library.first", ExtensionAPI: "^1.1.1"},
+		{ID: "library.first", ExtensionAPI: "^1.2.1"},
 		{ID: "library.first", ExtensionAPI: "1.0.1"},
 		{ID: "library.first", ExtensionAPI: "1.0.0+build"},
 		{ID: "library.first", Capabilities: []string{"module.unrestricted"}},

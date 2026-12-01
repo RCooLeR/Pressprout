@@ -90,7 +90,8 @@
     "Search in {language}": "Keresés ezen a nyelven: {language}",
     "This search shows up to {count} results.": "Ez a keresés legfeljebb {count} találatot jelenít meg.",
     "Pinned": "Rögzítve",
-    "Page not found": "Az oldal nem található"
+    "Page not found": "Az oldal nem található",
+    "Content unavailable": "A tartalom nem érhető el"
   },
   "forms": {
     "Your response was received.": "Megkaptuk a válaszodat.",

@@ -1,0 +1,50 @@
+{
+  "id": "example.public-view",
+  "version": "1.0.0",
+  "extension_api": "^1.2.0",
+  "kind": "trusted-go",
+  "dependencies": {
+    "core.content": "^1.0.0"
+  },
+  "capabilities": [
+    "module.storage",
+    "module.management",
+    "module.public-aggregate"
+  ],
+  "migrations": [
+    "001-records",
+    "002-receipts"
+  ],
+  "aggregates": [
+    {
+      "id": "example.public-view.records",
+      "version": 1,
+      "table": "records",
+      "receipts": "receipts"
+    }
+  ],
+  "management": [
+    {
+      "id": "example.public-view.save",
+      "version": 1,
+      "aggregate": "example.public-view.records",
+      "permission": "site.operate"
+    },
+    {
+      "id": "example.public-view.purge",
+      "version": 1,
+      "aggregate": "example.public-view.records",
+      "permission": "site.operate"
+    }
+  ],
+  "blocks": [
+    {
+      "id": "example.offer",
+      "version": 1,
+      "public_aggregate": {
+        "aggregate": "example.public-view.records",
+        "attribute": "product_id"
+      }
+    }
+  ]
+}

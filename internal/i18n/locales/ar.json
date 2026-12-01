@@ -90,7 +90,8 @@
     "Search in {language}": "البحث باللغة {language}",
     "This search shows up to {count} results.": "يعرض هذا البحث ما يصل إلى {count} نتيجة.",
     "Pinned": "مثبّت",
-    "Page not found": "الصفحة غير موجودة"
+    "Page not found": "الصفحة غير موجودة",
+    "Content unavailable": "المحتوى غير متاح"
   },
   "forms": {
     "Your response was received.": "تم استلام ردك.",

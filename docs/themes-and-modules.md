@@ -4,7 +4,7 @@
 
 Pressprout serves public themes with Go `html/template`. A site operator can install a theme while the Go binary is running. Executable Go extensions enter through a trusted application build. The administration interface uses React and TypeScript.
 
-The implemented theme and compiled extension consumer contracts are frozen at API `1.0.0` for a single self-hosted installation. The [compatibility policy](#consumer-api-compatibility) defines which changes a 1.x host can make. The shipped [starter child theme](../themes/starter-child) and [Resource Tools module](../internal/modules/resourcetools) exercise these contracts.
+The theme consumer contract remains at API `1.0.0`; the compiled extension consumer contract is API `1.2.0` for a single self-hosted installation. The [compatibility policy](#consumer-api-compatibility) defines which changes a 1.x host can make. The shipped [starter child theme](../themes/starter-child) and [Resource Tools module](../internal/modules/resourcetools) exercise these contracts.
 
 The public HTTP server supports installed immutable releases and an optional fixed local development theme. The installer records a content digest that includes the exact parent release. Activating or rolling back a release advances a per-site SQL generation. For each template candidate, the resolver checks the child followed by its parents. Each entry compiles in its own Go `html/template` set. [Install and activate a theme](../README.md#install-a-theme-and-switch-it-live)
 
@@ -612,3 +612,7 @@ An operator-managed RPC process or signed webhook can suit integrations that nee
 ### Responsive approved images
 
 Native image values provide `.Variants` and `.SrcSet`; featured images provide `.Content.FeaturedImageVariants` and `.Content.FeaturedImageSrcSet`. Use `images.responsive` in `requires` when a theme depends on these methods, and choose `sizes` for the theme layout. [Named JPEG presets and authority](responsive-images.md).
+
+### Approved public aggregate views
+
+Extension API 1.2.0 can bind a native module block to one same-module owned aggregate and a pure, bounded public-data presenter. Native article routing, languages and visibility remain authoritative. Views expose exact approved revisions and money without private drafts or raw module JSON. [Public aggregate declarations, reader behavior and freshness](public-aggregate-views.md).

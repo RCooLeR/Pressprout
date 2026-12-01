@@ -15,6 +15,7 @@ var errRenderBusy = errors.New("public render capacity exceeded")
 
 type representation struct {
 	body           []byte
+	aggregates     *storage.PublicAggregatePage
 	language       string
 	robots         string
 	etag           string

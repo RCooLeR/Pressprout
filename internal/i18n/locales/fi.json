@@ -90,7 +90,8 @@
     "Search in {language}": "Hae kielellä {language}",
     "This search shows up to {count} results.": "Tämä haku näyttää enintään {count} tulosta.",
     "Pinned": "Kiinnitetty",
-    "Page not found": "Sivua ei löytynyt"
+    "Page not found": "Sivua ei löytynyt",
+    "Content unavailable": "Sisältö ei ole saatavilla"
   },
   "forms": {
     "Your response was received.": "Vastauksesi on vastaanotettu.",

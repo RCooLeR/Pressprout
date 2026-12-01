@@ -306,5 +306,8 @@ func (s *Store) loadPublicRender(ctx context.Context, tx *sql.Tx, gate PublicRen
 			return PublicPage{}, err
 		}
 	}
+	if err := s.preparePublicAggregates(ctx, tx, gate, &page); err != nil {
+		return PublicPage{}, err
+	}
 	return page, nil
 }

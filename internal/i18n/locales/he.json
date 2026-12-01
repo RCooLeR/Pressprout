@@ -90,7 +90,8 @@
     "Search in {language}": "חיפוש בשפה {language}",
     "This search shows up to {count} results.": "חיפוש זה מציג עד {count} תוצאות.",
     "Pinned": "מוצמד",
-    "Page not found": "העמוד לא נמצא"
+    "Page not found": "העמוד לא נמצא",
+    "Content unavailable": "התוכן אינו זמין"
   },
   "forms": {
     "Your response was received.": "התשובה שלך התקבלה.",

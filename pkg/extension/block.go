@@ -31,9 +31,10 @@ var (
 // first namespace segment of its owning package. A nonempty TargetType requires
 // the host to provide an authorized public target.
 type BlockSpec struct {
-	ID         string `json:"id"`
-	Version    int    `json:"version"`
-	TargetType string `json:"target_type,omitempty"`
+	ID              string                 `json:"id"`
+	Version         int                    `json:"version"`
+	TargetType      string                 `json:"target_type,omitempty"`
+	PublicAggregate *PublicAggregateTarget `json:"public_aggregate,omitempty"`
 }
 
 // BlockInput contains the prepared block and, when declared, its authorized
@@ -67,6 +68,7 @@ type blockBinding struct {
 	owner    string
 	versions map[int]BlockSpec
 	run      BlockRenderer
+	present  PublicAggregatePresenter
 }
 
 type blockVersion struct {
@@ -74,19 +76,17 @@ type blockVersion struct {
 	version int
 }
 
-func validateBlocks(m Manifest, renderers map[string]BlockRenderer, capabilities, seenHooks map[string]bool) error {
+func validateBlocks(m Manifest, renderers map[string]BlockRenderer, presenters map[string]PublicAggregatePresenter, capabilities, seenHooks map[string]bool) error {
 	if len(m.Blocks) > 32 {
 		return errors.New("blocks allow up to 32 version declarations")
 	}
 	namespace, _, _ := strings.Cut(m.ID, ".")
-	ids := make(map[string]bool)
+	renderIDs, presentIDs := map[string]bool{}, map[string]bool{}
 	versions := make(map[blockVersion]bool)
 	for _, spec := range m.Blocks {
 		key := blockVersion{spec.ID, spec.Version}
-		if spec.ID == "wordpress.source" || !strings.HasPrefix(spec.ID, namespace+".") || !namePattern.MatchString(spec.ID) ||
-			len(spec.ID) > 64 || spec.Version < 1 || spec.Version > math.MaxInt32 || seenHooks[spec.ID] ||
-			versions[key] || renderers[spec.ID] == nil {
-			return fmt.Errorf("invalid, duplicate or unbound block %q version %d", spec.ID, spec.Version)
+		if spec.ID == "wordpress.source" || !strings.HasPrefix(spec.ID, namespace+".") || !namePattern.MatchString(spec.ID) || len(spec.ID) > 64 || spec.Version < 1 || spec.Version > math.MaxInt32 || seenHooks[spec.ID] || versions[key] {
+			return fmt.Errorf("invalid or duplicate block %q version %d", spec.ID, spec.Version)
 		}
 		if spec.TargetType != "" && !typePattern.MatchString(spec.TargetType) {
 			return fmt.Errorf("invalid target type for block %q", spec.ID)
@@ -94,11 +94,24 @@ func validateBlocks(m Manifest, renderers map[string]BlockRenderer, capabilities
 		if spec.TargetType != "" && !capabilities[ContentReadPublished] {
 			return fmt.Errorf("block %q requires the %s capability", spec.ID, ContentReadPublished)
 		}
-		ids[spec.ID] = true
+		if err := validatePublicAggregateTarget(m, spec, capabilities); err != nil {
+			return err
+		}
+		if spec.PublicAggregate != nil {
+			if presenters[spec.ID] == nil {
+				return fmt.Errorf("public aggregate block %q lacks a presenter", spec.ID)
+			}
+			presentIDs[spec.ID] = true
+		} else {
+			if renderers[spec.ID] == nil {
+				return fmt.Errorf("block %q lacks a renderer", spec.ID)
+			}
+			renderIDs[spec.ID] = true
+		}
 		versions[key] = true
 	}
-	if len(renderers) != len(ids) {
-		return errors.New("blocks require exactly one renderer per declared ID")
+	if len(renderers) != len(renderIDs) || len(presenters) != len(presentIDs) {
+		return errors.New("blocks require exactly their declared renderers and presenters")
 	}
 	return nil
 }
@@ -110,14 +123,14 @@ func (r *Registry) Block(id string, version int) (owner string, spec BlockSpec, 
 	if !ok {
 		return "", BlockSpec{}, false
 	}
-	return binding.owner, spec, true
+	return binding.owner, cloneBlock(spec), true
 }
 
 // RenderBlock invokes a registered renderer with host-authorized input.
 func (r *Registry) RenderBlock(ctx context.Context, id string, version int, input BlockInput) (BlockOutput, error) {
 	binding := r.blocks[id]
 	spec, ok := binding.versions[version]
-	if !ok {
+	if !ok || spec.PublicAggregate != nil {
 		return BlockOutput{}, ErrUnknownBlock
 	}
 	target := input.Target

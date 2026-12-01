@@ -90,7 +90,8 @@
     "Search in {language}": "Търсене на {language}",
     "This search shows up to {count} results.": "Това търсене показва до {count} резултата.",
     "Pinned": "Закачено",
-    "Page not found": "Страницата не е намерена"
+    "Page not found": "Страницата не е намерена",
+    "Content unavailable": "Съдържанието не е налично"
   },
   "forms": {
     "Your response was received.": "Отговорът ви е получен.",

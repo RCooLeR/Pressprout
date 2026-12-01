@@ -90,7 +90,8 @@
     "Search in {language}": "使用{language}搜索",
     "This search shows up to {count} results.": "本次搜索最多显示 {count} 条结果。",
     "Pinned": "置顶",
-    "Page not found": "页面未找到"
+    "Page not found": "页面未找到",
+    "Content unavailable": "内容不可用"
   },
   "forms": {
     "Your response was received.": "已收到您的回复。",

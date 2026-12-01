@@ -2013,7 +2013,8 @@
               "blockquote",
               "list",
               "image",
-              "field-row"
+              "field-row",
+              "public-aggregate"
             ]
           },
           "text": {
@@ -2050,6 +2051,9 @@
           },
           "row": {
             "$ref": "#/components/schemas/Row"
+          },
+          "aggregate": {
+            "$ref": "#/components/schemas/PublicAggregatePresentation"
           }
         }
       },
@@ -2356,6 +2360,147 @@
             "maximum": 1280
           }
         }
+      },
+      "PublicMoney": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "amount_minor",
+          "currency",
+          "exponent"
+        ],
+        "properties": {
+          "amount_minor": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,18})$",
+            "description": "Canonical nonnegative int64 minor units. Values remain decimal strings above JavaScript safe integer range."
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "exponent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4
+          }
+        }
+      },
+      "PublicAggregateRow": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "text"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          },
+          "money": {
+            "$ref": "#/components/schemas/PublicMoney"
+          }
+        }
+      },
+      "PublicAggregateView": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "approved_revision",
+          "source_aggregate_version",
+          "rows"
+        ],
+        "description": "Closed approved public presentation, at most16KiB encoded. No current private aggregate version or raw module data. Row IDs are unique.",
+        "properties": {
+          "approved_revision": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "source_aggregate_version": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 4096
+          },
+          "rows": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/PublicAggregateRow"
+            }
+          }
+        }
+      },
+      "PublicAggregatePresentation": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "block_type",
+          "status"
+        ],
+        "properties": {
+          "block_type": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "unavailable"
+            ]
+          },
+          "record_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "view": {
+            "$ref": "#/components/schemas/PublicAggregateView"
+          }
+        },
+        "oneOf": [
+          {
+            "properties": {
+              "status": {
+                "const": "available"
+              }
+            },
+            "required": [
+              "record_id",
+              "view"
+            ]
+          },
+          {
+            "properties": {
+              "status": {
+                "const": "unavailable"
+              }
+            },
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "record_id"
+                  ]
+                },
+                {
+                  "required": [
+                    "view"
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "description": "All unknown, legacy, unapproved, withdrawn, purged or malformed targets have the same unavailable shape."
       }
     }
   }
