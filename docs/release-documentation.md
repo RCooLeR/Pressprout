@@ -165,6 +165,16 @@ Canonical packaging sorts language/topic/edition inventories and JSON object mem
 
 The receipt's SHA-256 identifies the exact canonical bytes, without an appended newline. There is no self-hash inside the bundle. Keep the receipt with the release artifact and verify the bytes again before import.
 
+For a complete stable release, check the canonical artifact against an existing local software tag:
+
+~~~sh
+pressprout docs verify-release --file documentation-bundle.json --repository PATH_TO_CORE_REPOSITORY --expected-sha256 BUNDLE_SHA256
+~~~
+
+Replace the repository and digest placeholders with the actual values. The command requires all shipped locales and declared approvals, exact canonical bytes, and a stable software release. It resolves `refs/tags/<software_release>` to a commit and requires that commit to equal `source_commit`. Both lightweight and annotated commit tags work. A missing tag, `next` release, mismatched commit or altered artifact fails without a success receipt. `--expected-sha256` is optional; when supplied it must match the exact artifact.
+
+Verification only reads the local repository; it does not fetch, create or move tags, modify the checkout or inspect the caller's deployment credentials. Its receipt adds `software_tag` and `software_source_basis: "local-tag-target"`. This verifies the local tag target, not the origin or signature of that tag, the correspondence of every factual statement to code, or independent language review. Documentation corrections can live in a later source snapshot while still describing the same immutable software tag.
+
 Release preparation still needs to verify the source commit against the intended tag, validate facts and executable examples, gather technical and language reviews, and record provenance. An approved JSON status alone cannot do those things. Correct an older release with a new documentation revision and artifact digest; do not move its software tag.
 
 The future importer must preserve local editorial changes, map portable identities into an installation, keep documentation separate from marketing content, and stage reviewable publication. That importer and the complete 30-language authored corpus are not provided by these two commands.

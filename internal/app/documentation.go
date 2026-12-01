@@ -62,19 +62,23 @@ func documentationCommand(output io.Writer) *cli.Command {
 						return err
 					}
 				}
-				sum := sha256.Sum256(canonical)
-				return json.NewEncoder(output).Encode(documentationReceipt{
-					SoftwareRelease: bundle.SoftwareRelease, DocsRevision: bundle.DocsRevision,
-					SourceCommit: bundle.SourceCommit, SHA256: hex.EncodeToString(sum[:]),
-					Topics: len(bundle.Topics), Editions: len(bundle.Editions), RequiredLocales: len(bundle.RequiredLocales),
-					ReleaseReady: docbundle.Validate(bundle, docbundle.ReleaseReady) == nil,
-					ReviewBasis:  "declared-statuses",
-				})
+				return json.NewEncoder(output).Encode(documentationReport(bundle, canonical))
 			},
 		})
 	}
-	command.Commands = append(command.Commands, documentationFactsCommand(output))
+	command.Commands = append(command.Commands, documentationFactsCommand(output), documentationReleaseCommand(output))
 	return command
+}
+
+func documentationReport(bundle docbundle.Bundle, canonical []byte) documentationReceipt {
+	sum := sha256.Sum256(canonical)
+	return documentationReceipt{
+		SoftwareRelease: bundle.SoftwareRelease, DocsRevision: bundle.DocsRevision,
+		SourceCommit: bundle.SourceCommit, SHA256: hex.EncodeToString(sum[:]),
+		Topics: len(bundle.Topics), Editions: len(bundle.Editions), RequiredLocales: len(bundle.RequiredLocales),
+		ReleaseReady: docbundle.Validate(bundle, docbundle.ReleaseReady) == nil,
+		ReviewBasis:  "declared-statuses",
+	}
 }
 
 func loadDocumentationInput(c *cli.Command, mode docbundle.Mode) (docbundle.Bundle, error) {
