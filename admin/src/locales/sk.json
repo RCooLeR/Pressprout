@@ -2108,6 +2108,9 @@
     "Runs of sentences with the same opening: {count}.": "Počet riadkov s rovnakým otvorením: {count}."
   },
   "features/mail/mail-messages": {
+    "SendGrid API": "SendGrid API",
+    "SendGrid region": "Oblasť SendGrid",
+    "{key}: enter a SendGrid region and token file.": "{key}: zadajte oblasť SendGrid a súbor s tokenom.",
     "Mailgun API": "Mailgun API",
     "Mailgun region": "Oblasť Mailgun",
     "Sending domain": "Odosielacia doména",

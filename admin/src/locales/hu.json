@@ -2096,6 +2096,9 @@
     "Runs of sentences with the same opening: {count}.": "A mondatok száma ugyanolyan nyitással: {count}."
   },
   "features/mail/mail-messages": {
+    "SendGrid API": "SendGrid API",
+    "SendGrid region": "SendGrid-régió",
+    "{key}: enter a SendGrid region and token file.": "{key}: adja meg a SendGrid-régiót és a tokenfájlt.",
     "Mailgun API": "Mailgun API",
     "Mailgun region": "Mailgun-régió",
     "Sending domain": "Küldési tartomány",

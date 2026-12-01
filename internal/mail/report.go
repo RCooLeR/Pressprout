@@ -34,7 +34,7 @@ type ConnectionReport struct {
 	Key       string `json:"key,omitempty"`
 	Transport string `json:"transport"`
 	Address   string `json:"address,omitempty"`
-	// Security is "starttls", "implicit" or "plain" for SMTP and "https" for Postmark, SES or Mailgun.
+	// Security is "starttls", "implicit" or "plain" for SMTP and "https" for Postmark, SES, Mailgun or SendGrid.
 	Security         string `json:"security"`
 	Authentication   bool   `json:"authentication"`
 	CredentialSource string `json:"credential_source,omitempty"`
@@ -96,6 +96,9 @@ func describeTransport(transport claimTransport) (ConnectionReport, bool) {
 		return ConnectionReport{Transport: "smtp", Address: t.config.Address, Security: t.config.Mode,
 			Authentication: t.config.Username != "", FromAddress: t.config.FromAddress, MatchReturnPath: t.config.MatchReturnPath,
 		}, t.config.RecoveryKey != nil
+	case *sendgridTransport:
+		return ConnectionReport{Transport: "sendgrid", Address: t.region, Security: "https", Authentication: true,
+			FromAddress: t.from}, t.recoveryKey != nil
 	case *mailgunTransport:
 		return ConnectionReport{Transport: "mailgun", Address: t.region, Security: "https", Authentication: true,
 			FromAddress: t.from}, t.recoveryKey != nil

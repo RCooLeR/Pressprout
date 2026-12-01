@@ -2102,6 +2102,9 @@
     "Runs of sentences with the same opening: {count}.": "Corridas de sentenças com a mesma abertura: {count}."
   },
   "features/mail/mail-messages": {
+    "SendGrid API": "SendGrid API",
+    "SendGrid region": "Região do SendGrid",
+    "{key}: enter a SendGrid region and token file.": "{key}: introduza a região do SendGrid e o ficheiro do token.",
     "Mailgun API": "Mailgun API",
     "Mailgun region": "Região do Mailgun",
     "Sending domain": "Domínio de envio",

@@ -1803,6 +1803,9 @@
     "Runs of sentences with the same opening: {count}.": "Серій речень з однаковим початком: {count}."
   },
   "features/mail/mail-messages": {
+    "SendGrid API": "SendGrid API",
+    "SendGrid region": "Регіон SendGrid",
+    "{key}: enter a SendGrid region and token file.": "{key}: укажіть регіон SendGrid і файл токена.",
     "Mailgun API": "Mailgun API",
     "Mailgun region": "Регіон Mailgun",
     "Sending domain": "Домен для надсилання",

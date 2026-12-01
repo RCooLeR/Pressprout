@@ -2096,6 +2096,9 @@
     "Runs of sentences with the same opening: {count}.": "Съвпадение за: Съвпадение за: {count}"
   },
   "features/mail/mail-messages": {
+    "SendGrid API": "SendGrid API",
+    "SendGrid region": "Регион на SendGrid",
+    "{key}: enter a SendGrid region and token file.": "{key}: въведете регион на SendGrid и файл с токен.",
     "Mailgun API": "Mailgun API",
     "Mailgun region": "Регион на Mailgun",
     "Sending domain": "Домейн за изпращане",

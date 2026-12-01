@@ -2102,6 +2102,9 @@
     "Runs of sentences with the same opening: {count}.": "מספר הפסוקים עם אותו פתיחה: {count}."
   },
   "features/mail/mail-messages": {
+    "SendGrid API": "SendGrid API",
+    "SendGrid region": "אזור SendGrid",
+    "{key}: enter a SendGrid region and token file.": "{key}: יש להזין אזור SendGrid וקובץ אסימון.",
     "Mailgun API": "Mailgun API",
     "Mailgun region": "אזור Mailgun",
     "Sending domain": "דומיין לשליחה",

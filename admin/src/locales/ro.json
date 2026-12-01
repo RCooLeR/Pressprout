@@ -2102,6 +2102,9 @@
     "Runs of sentences with the same opening: {count}.": "Cursuri de propoziții cu aceeași deschidere: {count}."
   },
   "features/mail/mail-messages": {
+    "SendGrid API": "SendGrid API",
+    "SendGrid region": "Regiunea SendGrid",
+    "{key}: enter a SendGrid region and token file.": "{key}: introduceți regiunea SendGrid și fișierul tokenului.",
     "Mailgun API": "Mailgun API",
     "Mailgun region": "Regiunea Mailgun",
     "Sending domain": "Domeniu de trimitere",

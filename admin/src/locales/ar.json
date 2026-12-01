@@ -2120,6 +2120,9 @@
     "Runs of sentences with the same opening: {count}.": "عدد القصص التي تتضمن نفس المبدأ: {count}."
   },
   "features/mail/mail-messages": {
+    "SendGrid API": "SendGrid API",
+    "SendGrid region": "منطقة SendGrid",
+    "{key}: enter a SendGrid region and token file.": "{key}: أدخل منطقة SendGrid وملف الرمز.",
     "Mailgun API": "Mailgun API",
     "Mailgun region": "منطقة Mailgun",
     "Sending domain": "نطاق الإرسال",

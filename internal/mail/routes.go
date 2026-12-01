@@ -173,6 +173,9 @@ func buildRoutes(data []byte, src routeSource, recoveryKey *RecoveryKey) (*Route
 }
 
 func (c connectionSettings) transport(src routeSource, recoveryKey *RecoveryKey) (claimTransport, error) {
+	if c.Transport != nil && *c.Transport == "sendgrid" {
+		return c.sendgrid(src, recoveryKey)
+	}
 	if c.Transport != nil && *c.Transport == "mailgun" {
 		return c.mailgun(src, recoveryKey)
 	}

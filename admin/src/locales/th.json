@@ -2090,6 +2090,9 @@
     "Runs of sentences with the same opening: {count}.": "รอบของคําพูดที่มีการเปิดเดียวกัน: {count}"
   },
   "features/mail/mail-messages": {
+    "SendGrid API": "SendGrid API",
+    "SendGrid region": "ภูมิภาค SendGrid",
+    "{key}: enter a SendGrid region and token file.": "{key}: ระบุภูมิภาค SendGrid และไฟล์โทเค็น",
     "Mailgun API": "Mailgun API",
     "Mailgun region": "ภูมิภาค Mailgun",
     "Sending domain": "โดเมนสำหรับส่ง",
