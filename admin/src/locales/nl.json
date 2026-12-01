@@ -2093,6 +2093,14 @@
     "Runs of sentences with the same opening: {count}.": "Ronden van zinnen met dezelfde opening: {count} ."
   },
   "features/mail/mail-messages": {
+    "Amazon SES API": "Amazon SES API",
+    "AWS region": "AWS-regio",
+    "SES configuration set": "SES-configuratieset",
+    "Worker managed": "Beheerd door de worker",
+    "The verified sender and SES service must be in this region.": "De geverifieerde afzender en de SES-dienst moeten zich in deze regio bevinden.",
+    "Optional. Credentials are managed on each worker host.": "Optioneel. Inloggegevens worden op elke workerhost beheerd.",
+    "{key}: enter an AWS region, such as us-east-1.": "{key}: voer een AWS-regio in, bijvoorbeeld us-east-1.",
+    "{key}: enter a valid SES configuration set.": "{key}: voer een geldige SES-configuratieset in.",
     "Mail": "Mail van",
     "Mail sections": "Postsecties",
     "Log": "Loggen",

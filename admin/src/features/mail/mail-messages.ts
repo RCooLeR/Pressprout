@@ -2,6 +2,14 @@ import {defineMessages} from "../../desk-language-packs";
 
 // Texts of Tools › Mail: the log, message details, templates and the transport report.
 export const mailMessages = defineMessages("features/mail/mail-messages", [
+  "Amazon SES API",
+  "AWS region",
+  "SES configuration set",
+  "Worker managed",
+  "The verified sender and SES service must be in this region.",
+  "Optional. Credentials are managed on each worker host.",
+  "{key}: enter an AWS region, such as us-east-1.",
+  "{key}: enter a valid SES configuration set.",
   "Mail",
   "Mail sections",
   "Log",

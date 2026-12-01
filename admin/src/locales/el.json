@@ -2093,6 +2093,14 @@
     "Runs of sentences with the same opening: {count}.": "Πληροφορίες για την ίδια έκδοση: {count}."
   },
   "features/mail/mail-messages": {
+    "Amazon SES API": "Amazon SES API",
+    "AWS region": "Περιοχή AWS",
+    "SES configuration set": "Σύνολο ρυθμίσεων SES",
+    "Worker managed": "Διαχείριση από τον worker",
+    "The verified sender and SES service must be in this region.": "Ο επαληθευμένος αποστολέας και η υπηρεσία SES πρέπει να βρίσκονται σε αυτή την περιοχή.",
+    "Optional. Credentials are managed on each worker host.": "Προαιρετικό. Τα διαπιστευτήρια διαχειρίζονται σε κάθε διακομιστή worker.",
+    "{key}: enter an AWS region, such as us-east-1.": "{key}: εισαγάγετε μια περιοχή AWS, όπως us-east-1.",
+    "{key}: enter a valid SES configuration set.": "{key}: εισαγάγετε ένα έγκυρο σύνολο ρυθμίσεων SES.",
     "Mail": "Μήνυμα",
     "Mail sections": "Τμήματα Ταχυδρομείου",
     "Log": "Λογιστής",

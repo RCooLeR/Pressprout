@@ -2087,6 +2087,14 @@
     "Runs of sentences with the same opening: {count}.": "Các câu có cùng một mở: {count} ."
   },
   "features/mail/mail-messages": {
+    "Amazon SES API": "Amazon SES API",
+    "AWS region": "Vùng AWS",
+    "SES configuration set": "Bộ cấu hình SES",
+    "Worker managed": "Do tiến trình xử lý quản lý",
+    "The verified sender and SES service must be in this region.": "Người gửi đã xác minh và dịch vụ SES phải ở trong vùng này.",
+    "Optional. Credentials are managed on each worker host.": "Không bắt buộc. Thông tin xác thực được quản lý trên từng máy xử lý.",
+    "{key}: enter an AWS region, such as us-east-1.": "{key}: nhập vùng AWS, chẳng hạn us-east-1.",
+    "{key}: enter a valid SES configuration set.": "{key}: nhập bộ cấu hình SES hợp lệ.",
     "Mail": "Thư",
     "Mail sections": "Email phần",
     "Log": "Log",

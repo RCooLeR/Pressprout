@@ -3470,7 +3470,7 @@
       "put": {
         "operationId": "saveMailRoutes",
         "summary": "Replace or remove the site's mail routes document",
-        "description": "Requires a site-wide operator. The document has the settings of a worker's routes file (version 1, connections, default, fallback, senders). Credentials are only references to files on each worker host (password_file, token_file, absolute paths); the database never holds a password or token, and no file is read when saving. A null document removes the routes (204).",
+        "description": "Requires a site-wide operator. The document has the settings of a worker's routes file (version 1, connections, default, fallback, senders). SMTP and Postmark credentials are file references on each worker host; SES credentials are managed by each worker deployment. The database never holds a password or token, and no file is read when saving. A null document removes the routes (204).",
         "parameters": [{"$ref":"#/components/parameters/origin"}],
         "requestBody": {"required":true,"content":{"application/json":{"schema":{
           "type":"object","additionalProperties":false,"required":["expected_version","document"],
@@ -7492,7 +7492,7 @@
         "type":"object","required":["version"],
         "properties":{
           "version":{"type":"integer","format":"int64","minimum":0,"description":"The generation workers load; 0 without a document."},
-          "document":{"type":"object","description":"Routes settings: version 1, connections (smtp: address, mode, username, password_file, allow_local_plaintext, from_address, match_return_path, use_fallback; postmark: transport, token_file, message_stream, from_address, use_fallback), default, fallback, senders."},
+          "document":{"type":"object","description":"Routes settings: version 1, connections (smtp: address, mode, username, password_file, allow_local_plaintext, from_address, match_return_path, use_fallback; postmark: transport, token_file, message_stream, from_address, use_fallback; ses: transport, region, configuration_set, from_address, use_fallback), default, fallback, senders."},
           "updated_at":{"type":"string","format":"date-time"},"updated_by":{"type":"string","format":"uuid"}
         }
       },
@@ -7585,9 +7585,9 @@
           "problem":{"type":"string","description":"Why the worker could not load the current document; it delivers nothing until it can."},
           "sender_routes":{"type":"integer","minimum":0},"recovery_key":{"type":"boolean"},"failure_alerts":{"type":"boolean"},
           "connections":{"type":"array","items":{"type":"object","required":["transport","security","authentication"],"properties":{
-            "key":{"type":"string"},"transport":{"type":"string","enum":["smtp","postmark","other"]},"address":{"type":"string","description":"SMTP host and port."},
+            "key":{"type":"string"},"transport":{"type":"string","enum":["smtp","postmark","ses","other"]},"address":{"type":"string","description":"SMTP host and port, or SES region."},
             "security":{"type":"string","description":"starttls, implicit, plain or https."},"authentication":{"type":"boolean","description":"Credentials present; never shown."},
-            "from_address":{"type":"string"},"match_return_path":{"type":"boolean"},"message_stream":{"type":"string"},"fallback":{"type":"string"}
+            "credential_source":{"type":"string","enum":["deployment"],"description":"Credentials are configured by the worker deployment, not verified by this report."},"from_address":{"type":"string"},"match_return_path":{"type":"boolean"},"message_stream":{"type":"string"},"fallback":{"type":"string"}
           }}}
         }
       },

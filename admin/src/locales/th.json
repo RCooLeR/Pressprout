@@ -2087,6 +2087,14 @@
     "Runs of sentences with the same opening: {count}.": "รอบของคําพูดที่มีการเปิดเดียวกัน: {count}"
   },
   "features/mail/mail-messages": {
+    "Amazon SES API": "Amazon SES API",
+    "AWS region": "ภูมิภาค AWS",
+    "SES configuration set": "ชุดการกำหนดค่า SES",
+    "Worker managed": "จัดการโดยตัวทำงาน",
+    "The verified sender and SES service must be in this region.": "ผู้ส่งที่ยืนยันแล้วและบริการ SES ต้องอยู่ในภูมิภาคนี้",
+    "Optional. Credentials are managed on each worker host.": "ไม่บังคับ ข้อมูลรับรองจะจัดการบนโฮสต์ของตัวทำงานแต่ละตัว",
+    "{key}: enter an AWS region, such as us-east-1.": "{key}: ป้อนภูมิภาค AWS เช่น us-east-1",
+    "{key}: enter a valid SES configuration set.": "{key}: ป้อนชุดการกำหนดค่า SES ที่ถูกต้อง",
     "Mail": "โพสต์",
     "Mail sections": "ส่วนอีเมล",
     "Log": "โลก",

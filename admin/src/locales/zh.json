@@ -2087,6 +2087,14 @@
     "Runs of sentences with the same opening: {count}.": "同一开头的句子: {count}。"
   },
   "features/mail/mail-messages": {
+    "Amazon SES API": "Amazon SES API",
+    "AWS region": "AWS 区域",
+    "SES configuration set": "SES 配置集",
+    "Worker managed": "由工作进程管理",
+    "The verified sender and SES service must be in this region.": "已验证的发件人与 SES 服务必须位于此区域。",
+    "Optional. Credentials are managed on each worker host.": "可选。凭证由各工作进程所在主机管理。",
+    "{key}: enter an AWS region, such as us-east-1.": "{key}：请输入 AWS 区域，例如 us-east-1。",
+    "{key}: enter a valid SES configuration set.": "{key}：请输入有效的 SES 配置集。",
     "Mail": "邮件",
     "Mail sections": "邮件分区",
     "Log": "登记",

@@ -2117,6 +2117,14 @@
     "Runs of sentences with the same opening: {count}.": "عدد القصص التي تتضمن نفس المبدأ: {count}."
   },
   "features/mail/mail-messages": {
+    "Amazon SES API": "Amazon SES API",
+    "AWS region": "منطقة AWS",
+    "SES configuration set": "مجموعة تكوين SES",
+    "Worker managed": "تُدار على العامل",
+    "The verified sender and SES service must be in this region.": "يجب أن يكون المرسل المتحقق منه وخدمة SES في هذه المنطقة.",
+    "Optional. Credentials are managed on each worker host.": "اختياري. تُدار بيانات الاعتماد على كل مضيف عامل.",
+    "{key}: enter an AWS region, such as us-east-1.": "{key}: أدخل منطقة AWS، مثل us-east-1.",
+    "{key}: enter a valid SES configuration set.": "{key}: أدخل مجموعة تكوين SES صالحة.",
     "Mail": "البريد",
     "Mail sections": "مقاطع البريد",
     "Log": "لوح",
@@ -2463,7 +2471,7 @@
     "Fallback": "المقاومة",
     "Credentials": "الإيمان",
     "not loaded by the worker": "لا يتم تخصيصها من قبل العامل",
-    "Add connection": "ارفع الرابط",
+    "Add connection": "إضافة اتصال",
     "Choose…": "اختار ...",
     "After a temporary failure, a retry goes through this connection.": "بعد إصابة مؤقتة ، يمر إعادة التقييم من خلال هذه الاتصال.",
     "Sender routes": "إرسال الطرق",

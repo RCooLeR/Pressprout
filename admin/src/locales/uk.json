@@ -1800,6 +1800,14 @@
     "Runs of sentences with the same opening: {count}.": "Серій речень з однаковим початком: {count}."
   },
   "features/mail/mail-messages": {
+    "Amazon SES API": "Amazon SES API",
+    "AWS region": "Регіон AWS",
+    "SES configuration set": "Набір конфігурації SES",
+    "Worker managed": "Керується на робочому сервері",
+    "The verified sender and SES service must be in this region.": "Підтверджений відправник і служба SES мають бути в цьому регіоні.",
+    "Optional. Credentials are managed on each worker host.": "Необов’язково. Облікові дані налаштовують на кожному робочому сервері.",
+    "{key}: enter an AWS region, such as us-east-1.": "{key}: укажіть регіон AWS, наприклад us-east-1.",
+    "{key}: enter a valid SES configuration set.": "{key}: укажіть дійсний набір конфігурації SES.",
     "Mail": "Пошта",
     "Mail sections": "Розділи пошти",
     "Log": "Журнал",

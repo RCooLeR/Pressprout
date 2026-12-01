@@ -2105,6 +2105,14 @@
     "Runs of sentences with the same opening: {count}.": "Počet vět se stejným otevřením: {count}."
   },
   "features/mail/mail-messages": {
+    "Amazon SES API": "Amazon SES API",
+    "AWS region": "Oblast AWS",
+    "SES configuration set": "Konfigurační sada SES",
+    "Worker managed": "Spravuje pracovní proces",
+    "The verified sender and SES service must be in this region.": "Ověřený odesílatel a služba SES musí být v této oblasti.",
+    "Optional. Credentials are managed on each worker host.": "Nepovinné. Přihlašovací údaje se spravují na každém pracovním serveru.",
+    "{key}: enter an AWS region, such as us-east-1.": "{key}: zadejte oblast AWS, například us-east-1.",
+    "{key}: enter a valid SES configuration set.": "{key}: zadejte platnou konfigurační sadu SES.",
     "Mail": "Poštovní",
     "Mail sections": "Poštovní sekce",
     "Log": "Logování",

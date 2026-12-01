@@ -85,3 +85,13 @@ test("the new catalogs have a Polish text for every key", async () => {
     assert.deepEqual(missing, []);
   }
 });
+
+test("SES connection round trips with deployment-managed credentials and validates settings", async () => {
+  const {draftFromDocument, documentFromDraft, draftProblems, emptyConnection} = await load();
+  const document = {version:1, default:"ses", connections:{ses:{transport:"ses", region:"us-east-1", configuration_set:"delivery", from_address:"mail@example.org"}}};
+  const draft = draftFromDocument(document);
+  assert.deepEqual(documentFromDraft(draft), document);
+  assert.deepEqual(draftProblems(draft), []);
+  const bad = {...emptyConnection("ses"), transport:"ses", region:"bad/region", configurationSet:"bad set"};
+  assert.deepEqual(draftProblems({connections:[bad], defaultKey:"ses", fallback:"", senders:[]}).map(p => p.code), ["region", "configuration-set"]);
+});

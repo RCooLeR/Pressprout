@@ -2099,6 +2099,14 @@
     "Runs of sentences with the same opening: {count}.": "Cursuri de propoziții cu aceeași deschidere: {count}."
   },
   "features/mail/mail-messages": {
+    "Amazon SES API": "Amazon SES API",
+    "AWS region": "Regiune AWS",
+    "SES configuration set": "Set de configurare SES",
+    "Worker managed": "Gestionate de procesul de lucru",
+    "The verified sender and SES service must be in this region.": "Expeditorul verificat și serviciul SES trebuie să fie în această regiune.",
+    "Optional. Credentials are managed on each worker host.": "Opțional. Datele de autentificare sunt gestionate pe fiecare server de lucru.",
+    "{key}: enter an AWS region, such as us-east-1.": "{key}: introduceți o regiune AWS, de exemplu us-east-1.",
+    "{key}: enter a valid SES configuration set.": "{key}: introduceți un set de configurare SES valid.",
     "Mail": "Poșta",
     "Mail sections": "Secțiuni de poștă",
     "Log": "Logul",

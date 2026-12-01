@@ -2093,6 +2093,14 @@
     "Runs of sentences with the same opening: {count}.": "Съвпадение за: Съвпадение за: {count}"
   },
   "features/mail/mail-messages": {
+    "Amazon SES API": "Amazon SES API",
+    "AWS region": "Регион на AWS",
+    "SES configuration set": "Конфигурационен набор на SES",
+    "Worker managed": "Управлява се от работника",
+    "The verified sender and SES service must be in this region.": "Провереният подател и услугата SES трябва да са в този регион.",
+    "Optional. Credentials are managed on each worker host.": "Незадължително. Данните за достъп се управляват на всеки работен хост.",
+    "{key}: enter an AWS region, such as us-east-1.": "{key}: въведете регион на AWS, например us-east-1.",
+    "{key}: enter a valid SES configuration set.": "{key}: въведете валиден конфигурационен набор на SES.",
     "Mail": "Поща",
     "Mail sections": "Пощенски секции",
     "Log": "Лог",
