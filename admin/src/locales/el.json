@@ -3614,6 +3614,28 @@
     "The default language is served at /. Every other language is served at /<code>/.": "Η προεπιλεγμένη γλώσσα εξυπηρετείται στο /. Όλες οι άλλες γλώσσες εξυπηρετούνται με /<code>/.",
     "Served at {path}": "ΣΕ {path} ΕΠΙΧΕΙΡΗΣΕΙΣ"
   },
+  "features/settings/search-messages": {
+    "Search settings": "Ρυθμίσεις αναζήτησης",
+    "Search mode": "Λειτουργία αναζήτησης",
+    "Use server configuration": "Χρήση ρυθμίσεων διακομιστή",
+    "Keyword only": "Μόνο λέξεις-κλειδιά",
+    "Ranked search": "Αναζήτηση βάσει συνάφειας",
+    "Embedding profile": "Προφίλ διανυσματικής αναπαράστασης",
+    "Unavailable profile": "Μη διαθέσιμο προφίλ",
+    "No embedding profile is configured on this server.": "Δεν έχει ρυθμιστεί προφίλ διανυσματικής αναπαράστασης σε αυτόν τον διακομιστή.",
+    "Current search": "Τρέχουσα αναζήτηση",
+    "Keyword search": "Αναζήτηση με λέξεις-κλειδιά",
+    "The selected profile is no longer available. Choose the server's current profile or use keyword search.": "Το επιλεγμένο προφίλ δεν είναι πλέον διαθέσιμο. Επιλέξτε το τρέχον προφίλ του διακομιστή ή αναζήτηση με λέξεις-κλειδιά.",
+    "The index is not ready. Readers receive keyword results until indexing completes.": "Το ευρετήριο δεν είναι έτοιμο. Οι αναγνώστες λαμβάνουν αποτελέσματα λέξεων-κλειδιών μέχρι να ολοκληρωθεί η ευρετηρίαση.",
+    "The vector index is unavailable. Readers receive keyword results.": "Το διανυσματικό ευρετήριο δεν είναι διαθέσιμο. Οι αναγνώστες λαμβάνουν αποτελέσματα λέξεων-κλειδιών.",
+    "The index is ready. Model failures and busy requests still use keyword results.": "Το ευρετήριο είναι έτοιμο. Σε σφάλματα μοντέλου ή φόρτο εργασίας χρησιμοποιούνται αποτελέσματα λέξεων-κλειδιών.",
+    "Keyword search is enabled for this host.": "Η αναζήτηση με λέξεις-κλειδιά είναι ενεργή για αυτόν τον κεντρικό υπολογιστή.",
+    "Index readiness": "Ετοιμότητα ευρετηρίου",
+    "Ready": "Έτοιμο",
+    "Not ready": "Μη έτοιμο",
+    "Changes apply on every server. Connection credentials and installed models are managed by the server operator.": "Οι αλλαγές ισχύουν σε όλους τους διακομιστές. Τα διαπιστευτήρια σύνδεσης και τα εγκατεστημένα μοντέλα διαχειρίζονται από τον χειριστή του διακομιστή.",
+    "Desired mode: {mode}": "Επιθυμητή λειτουργία: {mode}"
+  },
   "features/settings/settings-messages": {
     "General": "στρατηγός",
     "General settings": "Γενικές ρυθμίσεις",

@@ -3624,6 +3624,28 @@
     "The default language is served at /. Every other language is served at /<code>/.": "Limba implicită este servită la /. Toate celelalte limbi sunt servite la /<code>/.",
     "Served at {path}": "Întrebare la {path}"
   },
+  "features/settings/search-messages": {
+    "Search settings": "Setări de căutare",
+    "Search mode": "Mod de căutare",
+    "Use server configuration": "Folosește configurația serverului",
+    "Keyword only": "Doar cuvinte-cheie",
+    "Ranked search": "Căutare după relevanță",
+    "Embedding profile": "Profil de reprezentare vectorială",
+    "Unavailable profile": "Profil indisponibil",
+    "No embedding profile is configured on this server.": "Pe acest server nu este configurat niciun profil de reprezentare vectorială.",
+    "Current search": "Căutarea curentă",
+    "Keyword search": "Căutare după cuvinte-cheie",
+    "The selected profile is no longer available. Choose the server's current profile or use keyword search.": "Profilul selectat nu mai este disponibil. Alegeți profilul curent al serverului sau căutarea după cuvinte-cheie.",
+    "The index is not ready. Readers receive keyword results until indexing completes.": "Indexul nu este pregătit. Cititorii primesc rezultate după cuvinte-cheie până la finalizarea indexării.",
+    "The vector index is unavailable. Readers receive keyword results.": "Indexul vectorial nu este disponibil. Cititorii primesc rezultate după cuvinte-cheie.",
+    "The index is ready. Model failures and busy requests still use keyword results.": "Indexul este pregătit. În cazul erorilor de model sau al solicitărilor aglomerate, se folosesc în continuare rezultate după cuvinte-cheie.",
+    "Keyword search is enabled for this host.": "Căutarea după cuvinte-cheie este activată pentru această gazdă.",
+    "Index readiness": "Starea indexului",
+    "Ready": "Pregătit",
+    "Not ready": "Nepregătit",
+    "Changes apply on every server. Connection credentials and installed models are managed by the server operator.": "Modificările se aplică pe toate serverele. Datele de conectare și modelele instalate sunt gestionate de operatorul serverului.",
+    "Desired mode: {mode}": "Modul dorit: {mode}"
+  },
   "features/settings/settings-messages": {
     "General": "generală",
     "General settings": "Setări generale",

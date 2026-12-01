@@ -3604,6 +3604,28 @@
     "The default language is served at /. Every other language is served at /<code>/.": "默认语言在 / 服务。所有其他语言都以 /<code> / 服务。",
     "Served at {path}": "服务员 {path}"
   },
+  "features/settings/search-messages": {
+    "Search settings": "搜索设置",
+    "Search mode": "搜索模式",
+    "Use server configuration": "使用服务器配置",
+    "Keyword only": "仅关键词",
+    "Ranked search": "按相关性搜索",
+    "Embedding profile": "嵌入配置",
+    "Unavailable profile": "配置不可用",
+    "No embedding profile is configured on this server.": "此服务器尚未配置嵌入模型。",
+    "Current search": "当前搜索",
+    "Keyword search": "关键词搜索",
+    "The selected profile is no longer available. Choose the server's current profile or use keyword search.": "所选配置已不可用。请选择服务器的当前配置，或使用关键词搜索。",
+    "The index is not ready. Readers receive keyword results until indexing completes.": "索引尚未就绪。在索引完成之前，读者将收到关键词搜索结果。",
+    "The vector index is unavailable. Readers receive keyword results.": "向量索引不可用。读者将收到关键词搜索结果。",
+    "The index is ready. Model failures and busy requests still use keyword results.": "索引已就绪。模型出现故障或请求繁忙时，仍会使用关键词搜索结果。",
+    "Keyword search is enabled for this host.": "此主机已启用关键词搜索。",
+    "Index readiness": "索引就绪状态",
+    "Ready": "已就绪",
+    "Not ready": "未就绪",
+    "Changes apply on every server. Connection credentials and installed models are managed by the server operator.": "更改对所有服务器生效。连接凭据和已安装的模型由服务器运维人员管理。",
+    "Desired mode: {mode}": "期望模式：{mode}"
+  },
   "features/settings/settings-messages": {
     "General": "将军",
     "General settings": "一般设置",

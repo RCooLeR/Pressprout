@@ -3604,6 +3604,28 @@
     "The default language is served at /. Every other language is served at /<code>/.": "기본 언어는 /에서 제공됩니다.The default language is served at /. 다른 모든 언어는 /<code>/.",
     "Served at {path}": "{path} 에서 사용"
   },
+  "features/settings/search-messages": {
+    "Search settings": "검색 설정",
+    "Search mode": "검색 모드",
+    "Use server configuration": "서버 설정 사용",
+    "Keyword only": "키워드만",
+    "Ranked search": "관련도순 검색",
+    "Embedding profile": "임베딩 프로필",
+    "Unavailable profile": "사용할 수 없는 프로필",
+    "No embedding profile is configured on this server.": "이 서버에 임베딩 프로필이 설정되어 있지 않습니다.",
+    "Current search": "현재 검색",
+    "Keyword search": "키워드 검색",
+    "The selected profile is no longer available. Choose the server's current profile or use keyword search.": "선택한 프로필을 더 이상 사용할 수 없습니다. 서버의 현재 프로필을 선택하거나 키워드 검색을 사용하세요.",
+    "The index is not ready. Readers receive keyword results until indexing completes.": "색인이 아직 준비되지 않았습니다. 색인 생성이 완료될 때까지 독자에게 키워드 검색 결과가 표시됩니다.",
+    "The vector index is unavailable. Readers receive keyword results.": "벡터 색인을 사용할 수 없습니다. 독자에게 키워드 검색 결과가 표시됩니다.",
+    "The index is ready. Model failures and busy requests still use keyword results.": "색인이 준비되었습니다. 모델 오류가 발생하거나 요청이 몰리면 키워드 검색 결과가 사용됩니다.",
+    "Keyword search is enabled for this host.": "이 호스트에서 키워드 검색이 활성화되어 있습니다.",
+    "Index readiness": "색인 준비 상태",
+    "Ready": "준비됨",
+    "Not ready": "준비되지 않음",
+    "Changes apply on every server. Connection credentials and installed models are managed by the server operator.": "변경 사항은 모든 서버에 적용됩니다. 연결 자격 증명과 설치된 모델은 서버 운영자가 관리합니다.",
+    "Desired mode: {mode}": "원하는 모드: {mode}"
+  },
   "features/settings/settings-messages": {
     "General": "장군",
     "General settings": "일반 설정",

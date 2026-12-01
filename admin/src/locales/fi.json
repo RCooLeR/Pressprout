@@ -3614,6 +3614,28 @@
     "The default language is served at /. Every other language is served at /<code>/.": "Oletuskieli on käytössä osoitteessa /. Kaikki muut kielet tarjotaan osoitteessa /<code>/.",
     "Served at {path}": "Käytetty {path}"
   },
+  "features/settings/search-messages": {
+    "Search settings": "Hakuasetukset",
+    "Search mode": "Hakutila",
+    "Use server configuration": "Käytä palvelimen asetuksia",
+    "Keyword only": "Vain avainsanat",
+    "Ranked search": "Haku osuvuuden mukaan",
+    "Embedding profile": "Upotusprofiili",
+    "Unavailable profile": "Profiili ei ole käytettävissä",
+    "No embedding profile is configured on this server.": "Tälle palvelimelle ei ole määritetty upotusprofiilia.",
+    "Current search": "Nykyinen haku",
+    "Keyword search": "Avainsanahaku",
+    "The selected profile is no longer available. Choose the server's current profile or use keyword search.": "Valittu profiili ei ole enää käytettävissä. Valitse palvelimen nykyinen profiili tai käytä avainsanahakua.",
+    "The index is not ready. Readers receive keyword results until indexing completes.": "Indeksi ei ole valmis. Lukijoille näytetään avainsanatulokset, kunnes indeksointi valmistuu.",
+    "The vector index is unavailable. Readers receive keyword results.": "Vektori-indeksi ei ole käytettävissä. Lukijoille näytetään avainsanatulokset.",
+    "The index is ready. Model failures and busy requests still use keyword results.": "Indeksi on valmis. Mallivirheiden tai ruuhkan aikana käytetään edelleen avainsanatuloksia.",
+    "Keyword search is enabled for this host.": "Avainsanahaku on käytössä tällä isännällä.",
+    "Index readiness": "Indeksin valmius",
+    "Ready": "Valmis",
+    "Not ready": "Ei valmis",
+    "Changes apply on every server. Connection credentials and installed models are managed by the server operator.": "Muutokset koskevat kaikkia palvelimia. Palvelimen ylläpitäjä hallitsee yhteystunnuksia ja asennettuja malleja.",
+    "Desired mode: {mode}": "Haluttu tila: {mode}"
+  },
   "features/settings/settings-messages": {
     "General": "kenraali",
     "General settings": "Yleiset asetukset",
