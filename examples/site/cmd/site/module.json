@@ -1,0 +1,8 @@
+{
+  "id": "example.callout",
+  "version": "1.0.0",
+  "extension_api": "^1.0.0",
+  "kind": "trusted-go",
+  "dependencies": {"core.content": "^1.0.0"},
+  "blocks": [{"id": "example.callout", "version": 1}]
+}
