@@ -1,0 +1,666 @@
+{
+  "topic_id": "themes.development",
+  "locale": "tr",
+  "title": "Pressprout teması geliştirme",
+  "facts_sha256": "4a5f91b99d7fd7b021a8011a349a463b38bf7cf7d085803f1ec1d04c984dd79c",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "67b0270c-232c-4085-a942-14c573b7792f",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Paketi oluşturun",
+          "level": 2
+        }
+      },
+      {
+        "id": "0f6c9571-3fc0-42d0-98f0-94b2550371ce",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "pressprout theme scaffold --id studio.journal --output ./journal-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ile düzenlenebilir bir başlangıç paketi oluşturun. Üst dizin önceden var olmalı ve "
+                  },
+                  {
+                    "type": "text",
+                    "text": "journal-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " yeni olmalıdır. Komut, birlikte gelen başlangıç paketini seçilen tema kimliğiyle kopyalar; paketi kurmaz veya etkinleştirmez. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " kimliği, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme_api",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " değerini, entrypoint’leri, varlıkları ve isteğe bağlı bildirimleri açıklar. Şablonları, yeniden kullanılabilir parçaları, tema mesajlarını ve bildirilen derleme çıktılarını sırasıyla "
+                  },
+                  {
+                    "type": "text",
+                    "text": "templates/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "partials/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "locales/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ve "
+                  },
+                  {
+                    "type": "text",
+                    "text": "assets/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " içine koyun. Frontend kaynaklarını ve geliştirme araçlarını kurulum dizininin dışında tutun; desteklenmeyen veya bildirilmemiş dosyalar kurulumda reddedilir."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "e1be21ce-6fd0-409a-b37e-f521cce6f0bf",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Desteklenen sözleşmeleri denetleyin",
+          "level": 2
+        }
+      },
+      {
+        "id": "a01a7cf5-6162-4f49-a311-4e12031dec22",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "pressprout theme capabilities",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", bu çalıştırılabilir dosyanın tema API sürümünü ve desteklenen ek sözleşmeleri gösterir. Manifestte örneğin "
+                  },
+                  {
+                    "type": "text",
+                    "text": "[\"content.translations\",\"design.tokens\"]",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " içeren "
+                  },
+                  {
+                    "type": "text",
+                    "text": "requires",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " bulunabilir. Adlar büyük/küçük harfe duyarlıdır; bilinmeyen, yinelenen veya farklı harf düzeniyle yazılmış gereksinimler doğrulamadan geçmez. Gereksinimler "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme_api",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " değerini tamamlar; hizmetleri etkinleştirmez ve izin vermez. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "requires",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " kullanmayan mevcut temalar geçerliliğini korur."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "e460cef1-72db-435e-a0e4-80e23548d4da",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Yayın kaynaklı dil seçeneklerini gösterin",
+          "level": 2
+        }
+      },
+      {
+        "id": "d97503dc-d15d-4a6a-8838-cb7839fa311e",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Özel makale şablonları, yayınlardan gelen dil seçeneklerini "
+                  },
+                  {
+                    "type": "text",
+                    "text": ".Content.Translations",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " içinde alır. Her seçenek "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Locale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Label",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "URL",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "TargetLocale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Note",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ve "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Current",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " alanlarını taşır. Yalnızca "
+                  },
+                  {
+                    "type": "text",
+                    "text": "URL",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " varsa bağlantı üretin; boş URL açılacak bir sürüm olmadığı anlamına gelir. Tema çevrilmiş makale URL’leri için kendi eşlemesini tutmak zorunda değildir. Erişilebilir işaretleme ve uygun RTL düzeni yine temanın sorumluluğundadır."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "678c43a2-7001-40bc-9825-14c7c416f2cd",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Yerel şablonları yeniden yükleyin",
+          "level": 2
+        }
+      },
+      {
+        "id": "98a3368b-3243-4e42-bf95-b38e4884922e",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Normal veritabanı ve site yapılandırması bulunan mevcut yerel kurulumda "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout serve --theme-dir ./local-templates --watch-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " kullanın. Yerel tema başlangıçta derlenmelidir. Sonraki istekler saniyede en fazla bir kez denetler ve yalnızca geçerli adayları seçer. Okuma ya da derleme hataları kaydedilir; son geçerli renderer kullanılmaya devam eder. Düzenlemeden sonra tarayıcıyı yenileyin. Boyutu aynı ve zaman damgaları değişmemiş düzenlemeler de algılanır. Denetim isteklerle tetiklenir ve baytlar değişmese bile uygun aralıkta yeniden derler. Bu yerel şablon iş akışında "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--watch-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--theme-dir",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ile birlikte kullanılır; tarayıcı push güncellemesi, frontend HMR veya derlenmiş Go modüllerini yeniden yükleme sağlamaz. HMR için ayrı frontend araçları kullanın; modüller değişince host’u yeniden derleyip başlatın."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "44307962-644b-4e8a-ae10-527e3b81def9",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Yerel ve üretim sınırlarını bilin",
+          "level": 2
+        }
+      },
+      {
+        "id": "8ef04e6a-6f34-47c1-bd2a-01770c0670b2",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "--theme-dir",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ile seçilen temel yerel şablon yükleyicisi, kurulu paket mirasını veya yönetilen varlık hizmetini kullanmaz ve yönetilen varlık eşlemeleri sağlamaz. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "asset",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " çağıran şablonlar bu varlıkları çözemez; normal kullanım için scaffold ile oluşturulan paketi doğrudan yerel yükleyiciye vermek yerine kurun. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme-dir",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " yönetilen tema değiştirmeyi kapatır; özel taslak önizlemeleri yerleşik veya kurulu tema gerektirir. Üretimde gözden geçirilmiş değişmez paketleri ve normal etkinleştirmeyi kullanın. Başarılı ön kontrol paket ve renderer uyumluluğunu gösterir; tasarım niteliğini, tam erişilebilirliği, her sitedeki doğru dil seçimini veya tarayıcı davranışını kanıtlamaz. Bağlantıları, boş dil seçeneklerini, Arapça RTL’yi ve frontend’i sınayın. Makale yayımlamak temayı yeniden derlemeden herkese açık siteyi günceller."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "d7bdee1f-5558-402a-a3d1-6e1a04309f47",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Kurulumdan önce inceleyin",
+          "level": 2
+        }
+      },
+      {
+        "id": "ee9d7dfb-c3b6-4589-8a37-7defe6619b42",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Kurulumdan önce "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme inspect --source ./journal-theme --themes-dir ./installed-themes",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " çalıştırın. Paket sınırlarını, bildirilen varlıkları ve sağlama toplamlarını, gereksinimleri, tam sürümü kurulu üst temaları ve şablon derlemesini denetler. Rapor adayın ve üst temaların digest değerlerini, etkin devralınan gereksinimleri ve aynı sürümün kurulu olup olmadığını verir. Kaynak veya depo dosyası yazmaz, veritabanına erişmez; üst teması olmayan paket depo dizini yokken de incelenebilir. İnceleme düzenlenebilir kaynak baytlarını rezerve etmez ve yayıncı kimliğini kanıtlamaz. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme install --source ./journal-theme --themes-dir ./installed-themes",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " yeniden doğrulayıp değişmez bir ID/sürüm paketi saklar. Aynı baytları yeniden kurmak güvenlidir; aynı ID/sürüm altında farklı baytlar reddedilir. Önce sabitlenen üst temayı kurun."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0da8dc0f-62b9-4e32-9cb1-d261484592db",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Güncel site nesliyle etkinleştirin",
+          "level": 2
+        }
+      },
+      {
+        "id": "abca978e-86b4-4cc3-8b5b-60b58f582831",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Kurulum temayı site için seçmez. Sitenin veritabanı ayarlarıyla "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme status --site-id SITE_UUID",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " çıktısını okuyun, ardından "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme activate --site-id SITE_UUID --id studio.journal --version VERSION --expected-generation CURRENT_GENERATION --themes-dir ./installed-themes",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " komutunu çalıştırın. Etkinleştirmek istediğiniz paketteki "
+                  },
+                  {
+                    "type": "text",
+                    "text": "VERSION",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " değerini seçin (scaffold "
+                  },
+                  {
+                    "type": "text",
+                    "text": "1.0.0",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ile başlar). Durum yalnızca etkin ve önceki seçimleri gösterir; bu nedenle buradan yalnızca "
+                  },
+                  {
+                    "type": "text",
+                    "text": "CURRENT_GENERATION",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " değerini alın. Yeni bir değişiklik olursa eski generation reddedilir. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme rollback",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " site kimliği, beklenen generation ve tema dizini belirtilerek çalıştırıldığında önceki seçimi, gerekirse yerleşik temayı geri getirir. Veritabanını veya uygulama ikilisini geri almaz."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,665 @@
+{
+  "topic_id": "themes.development",
+  "locale": "cs",
+  "title": "Vývoj motivu Pressprout",
+  "facts_sha256": "4a5f91b99d7fd7b021a8011a349a463b38bf7cf7d085803f1ec1d04c984dd79c",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "4984873b-1bef-401e-9704-415d9e6fc706",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Připravte balíček a ověřte jeho kontrakty",
+          "level": 2
+        }
+      },
+      {
+        "id": "676c2489-1098-4314-b240-8bfe4d976b46",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Vytvořte upravitelný balíček příkazem "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme scaffold --id studio.journal --output ./journal-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Nadřazený adresář musí existovat a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "journal-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " musí být nový. Příkaz kopíruje dodaný základ pod zvolenou identitou; balíček neinstaluje ani neaktivuje. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " určuje identitu, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme_api",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", vstupní body, assety a volitelná prohlášení. Šablony, části, zprávy a deklarované sestavené soubory patří do "
+                  },
+                  {
+                    "type": "text",
+                    "text": "templates/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "partials/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "locales/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "assets/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Zdrojový frontend a vývojové nástroje ponechte mimo instalační adresář; nepodporované či nedeklarované soubory se odmítají."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "abd5a5fd-03f3-4122-95d1-9fd185628b77",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "pressprout theme capabilities",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " vypíše verzi API motivů tohoto spustitelného souboru a podporované doplňkové kontrakty. Manifest může deklarovat "
+                  },
+                  {
+                    "type": "text",
+                    "text": "requires",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", například "
+                  },
+                  {
+                    "type": "text",
+                    "text": "[\"content.translations\",\"design.tokens\"]",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Názvy rozlišují velikost písmen; neznámý, duplicitní nebo jinak zapsaný požadavek selže při validaci. Požadavky doplňují "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme_api",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", ale nepovolují služby ani neudělují oprávnění. Stávající motivy bez "
+                  },
+                  {
+                    "type": "text",
+                    "text": "requires",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " zůstávají platné."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "5e5f21b5-a2d1-4871-83e6-9c39aff32606",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Použijte jazykové volby z publikací",
+          "level": 2
+        }
+      },
+      {
+        "id": "55779d58-ff6b-4cc5-b508-33b1e77a5928",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Vlastní šablony článků dostávají volby jazyků z publikací v "
+                  },
+                  {
+                    "type": "text",
+                    "text": ".Content.Translations",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Každá obsahuje "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Locale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Label",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "URL",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "TargetLocale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Note",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Current",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Odkaz vykreslete jen tehdy, když je "
+                  },
+                  {
+                    "type": "text",
+                    "text": "URL",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " vyplněné; prázdná adresa znamená, že není co otevřít. Motiv nemusí udržovat vlastní mapu URL přeložených článků. Za přístupné značky a vhodné rozložení RTL ale stále odpovídá motiv."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "01caa734-2848-4ef3-b291-c1691a7aa54a",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Před instalací proveďte kontrolu",
+          "level": 2
+        }
+      },
+      {
+        "id": "ee2c655e-c004-49a1-9d1b-2f4f860fc59f",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Před instalací spusťte "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme inspect --source ./journal-theme --themes-dir ./installed-themes",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Kontroluje hranice balíčku, deklarované assety a kontrolní součty, požadavky, přesné instalované rodiče a kompilaci šablon. Zpráva uvádí digest kandidáta i rodičů, efektivní zděděné požadavky a informaci, zda je stejné vydání nainstalováno. Nezapisuje zdrojové ani repozitářové soubory a nepoužívá databázi; balíček bez rodiče lze zkontrolovat před vytvořením adresáře repozitáře. Kontrola nerezervuje upravitelné bajty zdroje ani nepotvrzuje pravost vydavatele. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme install --source ./journal-theme --themes-dir ./installed-themes",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " znovu ověří a uloží neměnný balíček ID/verze. Shodné bajty lze bezpečně nainstalovat znovu; jiné bajty se stejným ID a verzí jsou odmítnuty. Nejdříve nainstalujte připnutého rodiče."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "139a02d3-c466-4d23-af7f-3586c4834aa8",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Aktivujte s aktuální generací webu",
+          "level": 2
+        }
+      },
+      {
+        "id": "d683e17b-6e89-4f51-ae0c-b34f4e08c56f",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Instalace motiv pro web nevybere. S konfigurací jeho databáze přečtěte "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme status --site-id SITE_UUID",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " a potom spusťte "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme activate --site-id SITE_UUID --id studio.journal --version VERSION --expected-generation CURRENT_GENERATION --themes-dir ./installed-themes",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Zvolte "
+                  },
+                  {
+                    "type": "text",
+                    "text": "VERSION",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " z balíčku, který chcete aktivovat (scaffold začíná na "
+                  },
+                  {
+                    "type": "text",
+                    "text": "1.0.0",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "). Stav zobrazuje pouze aktuální a předchozí výběr, proto z něj převezměte jen "
+                  },
+                  {
+                    "type": "text",
+                    "text": "CURRENT_GENERATION",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Při další změně bude zastaralá generace odmítnuta. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme rollback",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " s ID webu, očekávanou generací a adresářem motivů obnoví předchozí výběr, případně vestavěný motiv. Nevrací databázi ani binární soubor aplikace."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "76cd4ce5-0f3a-44e2-b885-bfe43993884c",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Načítejte místní šablony znovu",
+          "level": 2
+        }
+      },
+      {
+        "id": "5b365091-2dbb-46b2-aa76-10a1a6da3b85",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Pro existující místní instalaci s běžnou databází a konfigurací webu spusťte "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout serve --theme-dir ./local-templates --watch-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Místní motiv se musí nejprve zkompilovat. Pozdější požadavky kontrolují nejvýše jednou za sekundu a vybírají jen platné kandidáty. Chyby čtení a kompilace se zapisují do logu, zatímco poslední platný renderer zůstává aktivní. Po úpravě obnovte prohlížeč. Zjistí se i změny stejné velikosti s nezměněnými časovými údaji. Kontrola se spouští požadavkem a ve vhodných intervalech znovu kompiluje i bez změny bajtů. V tomto pracovním postupu s místními šablonami se "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--watch-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " používá spolu s "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--theme-dir",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; neposílá aktualizace do prohlížeče, neposkytuje frontend HMR ani nenačítá znovu zkompilované moduly Go. Pro HMR použijte samostatné frontendové nástroje a změněné moduly znovu sestavte a restartujte hostitele."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "cefc622d-c3ea-488f-a642-6e7af938b51e",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Mějte na paměti místní a produkční hranice",
+          "level": 2
+        }
+      },
+      {
+        "id": "39cc58cf-45b5-421d-8a03-c287ffebb029",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Základní místní načítací modul vybraný pomocí "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--theme-dir",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " nepoužívá dědičnost instalovaných balíčků ani spravovanou službu assetů a neposkytuje mapování spravovaných assetů. Šablony volající "
+                  },
+                  {
+                    "type": "text",
+                    "text": "asset",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " je proto nerozřeší; pro běžné použití nainstalujte balíček vytvořený scaffoldem místo přímého předání místnímu loaderu. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme-dir",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " vypíná spravované přepínání a soukromé náhledy konceptů vyžadují vestavěný nebo instalovaný motiv. Produkce používá prověřené neměnné balíčky a běžnou aktivaci. Úspěšná předběžná kontrola potvrzuje kompatibilitu balíčku a rendereru, nikoli kvalitu designu, úplnou přístupnost, správnou volbu jazyka pro každý web ani chování v prohlížeči. Otestujte odkazy, chybějící jazykové verze, arabské RTL a frontend. Publikace článku aktualizuje veřejný web bez nové sestavy motivu."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

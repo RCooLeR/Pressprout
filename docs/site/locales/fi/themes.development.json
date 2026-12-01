@@ -1,0 +1,661 @@
+{
+  "topic_id": "themes.development",
+  "locale": "fi",
+  "title": "Pressprout-teeman kehittäminen",
+  "facts_sha256": "4a5f91b99d7fd7b021a8011a349a463b38bf7cf7d085803f1ec1d04c984dd79c",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "ad710cdf-9be8-4867-94ef-84753f689130",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Valmistele paketti ja tarkista sen sopimukset",
+          "level": 2
+        }
+      },
+      {
+        "id": "1e8542eb-5f43-4b04-963b-3d2ae09d7a84",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Luo muokattava paketti komennolla "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme scaffold --id studio.journal --output ./journal-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Yläkansion on oltava olemassa, eikä "
+                  },
+                  {
+                    "type": "text",
+                    "text": "journal-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " saa olla jo käytössä. Komento kopioi mukana toimitetun aloituspohjan valitulla teeman tunnisteella; se ei asenna eikä aktivoi pakettia. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " kuvaa tunnisteen, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme_api",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "-version, entrypointit, assetit ja valinnaiset määritykset. Sijoita mallit, uudelleenkäytettävät osat, teemaviestit ja määritellyt rakennetut tiedostot hakemistoihin "
+                  },
+                  {
+                    "type": "text",
+                    "text": "templates/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "partials/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "locales/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ja "
+                  },
+                  {
+                    "type": "text",
+                    "text": "assets/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Pidä frontendin lähdekoodi ja kehitystyökalut asennushakemiston ulkopuolella: asennus hylkää tukemattomat tai ilmoittamattomat tiedostot."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "af2f0c00-bd27-4bb1-ad8b-d1639de20c4a",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "pressprout theme capabilities",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " näyttää tämän suoritettavan tiedoston theme API -version ja tuetut täydentävät sopimukset. Manifestissa voi olla "
+                  },
+                  {
+                    "type": "text",
+                    "text": "requires",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", esimerkiksi "
+                  },
+                  {
+                    "type": "text",
+                    "text": "[\"content.translations\",\"design.tokens\"]",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Nimet erottavat isot ja pienet kirjaimet; tuntemattomat, toistetut tai eri kirjainkoolla kirjoitetut vaatimukset hylätään. Vaatimukset täydentävät "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme_api",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "-määritystä, mutta eivät ota palveluja käyttöön eivätkä anna oikeuksia. Aiemmat teemat ilman "
+                  },
+                  {
+                    "type": "text",
+                    "text": "requires",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "-kenttää ovat edelleen kelvollisia."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "02a04c87-c919-40f9-bf48-746ba9de8523",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Näytä julkaisuista tulevat kielivalinnat",
+          "level": 2
+        }
+      },
+      {
+        "id": "4bb368a7-727e-466c-b599-8e73801d5009",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Mukautetut artikkelimallit saavat julkaisuun perustuvat kielivalinnat kohdasta "
+                  },
+                  {
+                    "type": "text",
+                    "text": ".Content.Translations",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Jokaisessa valinnassa ovat "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Locale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Label",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "URL",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "TargetLocale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Note",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ja "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Current",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Näytä linkki vain, jos "
+                  },
+                  {
+                    "type": "text",
+                    "text": "URL",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " on annettu; tyhjä URL tarkoittaa, ettei avattavaa versiota ole. Teeman ei siis tarvitse ylläpitää omaa karttaa käännettyjen artikkelien URL-osoitteista. Saavutettava merkkaus ja asianmukainen RTL-asettelu ovat silti teeman vastuulla."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "82a91d20-1916-428b-9f92-609f7a1fd28b",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Lataa paikalliset mallit uudelleen",
+          "level": 2
+        }
+      },
+      {
+        "id": "253bee7e-9e2d-4ae4-b4b3-e0c744fa3adc",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Olemassa olevassa paikallisessa asennuksessa, jossa on tavallinen tietokanta- ja sivustomääritys, käytä komentoa "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout serve --theme-dir ./local-templates --watch-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Paikallisen teeman on käännyttävä aluksi. Myöhemmät pyynnöt tarkistavat muutokset enintään kerran sekunnissa ja valitsevat vain kelvollisia ehdokkaita. Luku- ja käännösvirheet kirjataan, ja viimeinen kelvollinen renderöijä säilyy käytössä. Päivitä selain muokkauksen jälkeen. Myös samankokoiset muutokset muuttumattomilla aikaleimoilla havaitaan. Tarkistus käynnistyy pyynnöistä ja kääntää uudelleen sopivilla väleillä, vaikka tavut eivät muuttuisi. Tässä paikallisten mallien työnkulussa "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--watch-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "-valitsinta käytetään yhdessä "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--theme-dir",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "-valitsimen kanssa; se ei tarjoa selaimen push-päivityksiä, frontend-HMR:ää eikä käännettyjen Go-moduulien uudelleenlatausta. Käytä HMR:ään erillisiä frontend-työkaluja ja rakenna sekä käynnistä host uudelleen moduulimuutosten jälkeen."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "c1502e86-9d1f-49b8-b6b2-177efc1484f4",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Tunnista paikalliset ja tuotantorajat",
+          "level": 2
+        }
+      },
+      {
+        "id": "759ba1ad-2c49-4ba5-8bac-f05c40d4bc5a",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "--theme-dir",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "-valitsimella valittu paikallinen perusmallilataaja ei käytä asennettujen pakettien periytymistä tai hallittua asset-palvelua eikä tarjoa hallittujen assetien määrityksiä. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "asset",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "-kutsun sisältävät mallit eivät löydä näitä resursseja; normaalia käyttöä varten asenna scaffoldilla tehty paketti sen sijaan, että välittäisit sen suoraan paikalliselle lataajalle. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme-dir",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " poistaa hallitun teemavaihdon käytöstä, ja yksityinen luonnoksen esikatselu vaatii sisäänrakennetun tai asennetun teeman. Tuotannossa käytetään tarkastettuja, muuttumattomia paketteja ja tavallista aktivointia. Onnistunut ennakkotarkastus ei osoita suunnittelun laatua, täydellistä saavutettavuutta, oikeita kielivalintoja kaikilla sivustoilla tai selaintoimintaa. Testaa linkit, puuttuvat kieliversiot, arabian RTL ja frontend. Artikkelin julkaisu päivittää julkisen sivuston ilman teeman uudelleenrakennusta."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "9cc4590e-cc80-498c-8563-69d8bb7dbc5a",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Tarkasta ennen asennusta",
+          "level": 2
+        }
+      },
+      {
+        "id": "b57d9bfc-e161-4796-a59b-711bff4ae701",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Suorita ennen asennusta "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme inspect --source ./journal-theme --themes-dir ./installed-themes",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Se tarkastaa paketin rajat, määritellyt assetit ja tarkistussummat, vaatimukset, täsmälliset asennetut yläteemat sekä mallien käännöksen. Raportissa näkyvät ehdokkaan ja yläteemojen digestit, periytyvät tehokkaat vaatimukset ja tieto saman julkaisun asennuksesta. Komento ei kirjoita lähde- tai repositoriotiedostoja eikä käytä tietokantaa; yläteematon paketti voidaan tarkastaa ennen repositoriokansion luontia. Tarkastus ei varaa muokattavan lähteen tavuja eikä todista julkaisijan aitoutta. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme install --source ./journal-theme --themes-dir ./installed-themes",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " validoi uudelleen ja tallentaa muuttumattoman ID/version. Samat tavut voi asentaa uudelleen; eri tavut samalla ID:llä ja versiolla hylätään. Asenna tarkasti määritelty yläteema ensin."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "be04ef93-9c04-4d36-af4e-743154aad016",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Aktivoi nykyisellä sivustogeneraatiolla",
+          "level": 2
+        }
+      },
+      {
+        "id": "1bf383ff-c0b7-40c8-837c-9e53bc4e9895",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Asennus ei valitse teemaa sivustolle. Lue sivuston tietokantamäärityksillä "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme status --site-id SITE_UUID",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ja aktivoi sitten komennolla "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme activate --site-id SITE_UUID --id studio.journal --version VERSION --expected-generation CURRENT_GENERATION --themes-dir ./installed-themes",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Valitse "
+                  },
+                  {
+                    "type": "text",
+                    "text": "VERSION",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " paketista, jonka aiot ottaa käyttöön (scaffoldin versio on aluksi "
+                  },
+                  {
+                    "type": "text",
+                    "text": "1.0.0",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "). Tila näyttää vain nykyisen ja edellisen valinnan, joten poimi sieltä ainoastaan "
+                  },
+                  {
+                    "type": "text",
+                    "text": "CURRENT_GENERATION",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Jos tapahtuu uusi muutos, vanhentunut generaatio hylätään. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme rollback",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " palauttaa aiemman valinnan (mahdollisesti sisäänrakennetun teeman), kun sille annetaan sivuston ID, odotettu generaatio ja teemahakemisto. Tietokantaa tai sovelluksen binääriä se ei palauta."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

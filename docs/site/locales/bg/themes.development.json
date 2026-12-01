@@ -1,0 +1,665 @@
+{
+  "topic_id": "themes.development",
+  "locale": "bg",
+  "title": "Разработване на тема за Pressprout",
+  "facts_sha256": "4a5f91b99d7fd7b021a8011a349a463b38bf7cf7d085803f1ec1d04c984dd79c",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "37e98c7c-db6b-4bea-97cd-f16e8992c7ca",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Подгответе пакета и проверете договорите",
+          "level": 2
+        }
+      },
+      {
+        "id": "4279ac1b-14bd-4861-a673-c63b4ccabf3f",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Създайте редактируем пакет с "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme scaffold --id studio.journal --output ./journal-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Родителската директория трябва да съществува, а "
+                  },
+                  {
+                    "type": "text",
+                    "text": "journal-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " да е нова. Командата копира началния пакет с избраната идентичност и не го инсталира или активира. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " описва идентичност, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme_api",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", входни точки, assets и незадължителни декларации. Поставете шаблони, части, съобщения и декларирани изградени файлове в "
+                  },
+                  {
+                    "type": "text",
+                    "text": "templates/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "partials/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "locales/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "assets/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Дръжте frontend кода и инструментите извън инсталационната директория; недекларираните или неподдържани файлове се отхвърлят."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "470827b5-be46-4676-8990-9520f07babb0",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "pressprout theme capabilities",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " показва версията на Theme API в този изпълним файл и поддържаните допълнителни договори. Манифестът може да декларира "
+                  },
+                  {
+                    "type": "text",
+                    "text": "requires",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", например "
+                  },
+                  {
+                    "type": "text",
+                    "text": "[\"content.translations\",\"design.tokens\"]",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Имената са чувствителни към главни и малки букви; непознато, повторено или изписано с различен регистър изискване не минава проверката. Те допълват "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme_api",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", но не включват услуги и не дават права. Съществуващите теми без "
+                  },
+                  {
+                    "type": "text",
+                    "text": "requires",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " остават валидни."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "fa0e7c3c-7577-4b2c-ab8a-777c199fccfc",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Езикови избори от публикациите",
+          "level": 2
+        }
+      },
+      {
+        "id": "acc73930-75a6-4629-a307-05ef42aa90c5",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Персонализираните шаблони за статии получават езиковите избори от публикациите в "
+                  },
+                  {
+                    "type": "text",
+                    "text": ".Content.Translations",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Всеки избор съдържа "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Locale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Label",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "URL",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "TargetLocale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Note",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " и "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Current",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Показвайте връзка само ако има "
+                  },
+                  {
+                    "type": "text",
+                    "text": "URL",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; празният адрес означава, че няма издание за отваряне. Темата не се нуждае от собствена карта на URL адресите на преведените статии. Достъпната маркировка и подходящото RTL оформление остават отговорност на темата."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "cabd8ba2-13b0-4878-873a-cd7ee41d2e07",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Проверка преди инсталиране",
+          "level": 2
+        }
+      },
+      {
+        "id": "9b0b6093-1e87-4ff2-8e32-5250b733b84f",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Преди инсталиране изпълнете "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme inspect --source ./journal-theme --themes-dir ./installed-themes",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Проверяват се границите на пакета, декларираните ресурси и контролните суми, изискванията, точните инсталирани родителски теми и компилирането на шаблоните. Отчетът показва digest на кандидата и родителите, наследените изисквания и дали същото издание е инсталирано. Не се записват изходни или repository файлове и не се използва база; пакет без родител може да се провери преди създаване на repository директория. Проверката не запазва редактируемите байтове и не доказва автентичност на издателя. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme install --source ./journal-theme --themes-dir ./installed-themes",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " валидира отново и записва неизменяем пакет ID/версия. Идентичните байтове могат безопасно да се инсталират повторно; различни байтове със същите ID/версия се отказват. Първо инсталирайте фиксирания родител."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "8bb70b19-f9d3-4344-bda9-43d9c2abd42f",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Активиране с текущото поколение на сайта",
+          "level": 2
+        }
+      },
+      {
+        "id": "e6e93574-8a1d-4f18-aee0-44987c209b77",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Инсталирането не избира тема за сайта. С конфигурацията на базата данни на сайта прочетете "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme status --site-id SITE_UUID",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", после изпълнете "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme activate --site-id SITE_UUID --id studio.journal --version VERSION --expected-generation CURRENT_GENERATION --themes-dir ./installed-themes",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Изберете "
+                  },
+                  {
+                    "type": "text",
+                    "text": "VERSION",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " от пакета, който възнамерявате да активирате (scaffold започва от "
+                  },
+                  {
+                    "type": "text",
+                    "text": "1.0.0",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "). Статусът показва само активния и предишния избор, затова вземете от него единствено "
+                  },
+                  {
+                    "type": "text",
+                    "text": "CURRENT_GENERATION",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". При последваща промяна остарялото поколение ще бъде отхвърлено. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme rollback",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " с ID на сайта, очаквано поколение и директория с теми връща предишния избор, възможно е вградената тема. Не връща назад базата данни или изпълнимия файл на приложението."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "c36804b7-ee74-49c0-a137-4a9125c67ac4",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Локално презареждане",
+          "level": 2
+        }
+      },
+      {
+        "id": "76db0896-858c-43a2-8001-0d3450e2ba10",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "За съществуваща локална инсталация с обичайната база и настройки на сайта изпълнете "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout serve --theme-dir ./local-templates --watch-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Началната локална тема трябва да се компилира. Следващите заявки проверяват най-много веднъж в секунда и избират само валидни кандидати. Грешките при четене или компилация се записват, а последният валиден renderer остава активен. Обновявайте браузъра след редакция. Откриват се и промени със същия размер и непроменени времеви отметки. Проверката се задейства от заявки и компилира отново през допустимите интервали дори без промяна на байтовете. В този работен процес с локални шаблони "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--watch-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " се използва заедно с "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--theme-dir",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; няма browser push, frontend HMR или презареждане на компилирани Go модули. За HMR използвайте отделни frontend инструменти, а променените модули изградете отново и рестартирайте хоста."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "900dad43-3682-4484-9183-386da0f02d36",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Граници на локалния режим и продукцията",
+          "level": 2
+        }
+      },
+      {
+        "id": "e1a8181b-73d4-45cb-a95f-4f6c9d983853",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Базовият локален зареждач на шаблони, избран с "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--theme-dir",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", не използва наследяване на инсталирани пакети или управляваната услуга за assets и не предоставя съпоставяния за управлявани assets. Шаблоните с "
+                  },
+                  {
+                    "type": "text",
+                    "text": "asset",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " не могат да намерят тези ресурси; за нормална употреба инсталирайте пакет, създаден със scaffold, вместо да го подавате директно на локалния loader. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme-dir",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " изключва управляваната смяна, а частните визуализации на чернови изискват вградена или инсталирана тема. Продукцията използва прегледани неизменяеми пакети и обичайното активиране. Успешната проверка не доказва качество на дизайна, пълна достъпност, правилен избор на език за всеки сайт или браузърно поведение. Проверете връзките, липсващите издания, арабския RTL и frontend поведението. Публикуването обновява публичния сайт без ново изграждане на темата."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

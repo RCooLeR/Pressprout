@@ -1,0 +1,665 @@
+{
+  "topic_id": "themes.development",
+  "locale": "da",
+  "title": "Udvikling af et Pressprout-tema",
+  "facts_sha256": "4a5f91b99d7fd7b021a8011a349a463b38bf7cf7d085803f1ec1d04c984dd79c",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "3abce24f-baab-4bab-b70e-7d372891f87f",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Klargør pakken og kontrollér dens kontrakter",
+          "level": 2
+        }
+      },
+      {
+        "id": "262b2e5f-3b79-49cb-bce1-ec0bd7b2c41c",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Opret en redigerbar pakke med "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme scaffold --id studio.journal --output ./journal-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Den overordnede mappe skal findes, og "
+                  },
+                  {
+                    "type": "text",
+                    "text": "journal-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " skal være ny. Kommandoen kopierer startpakken med den valgte temaidentitet, men installerer eller aktiverer den ikke. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " beskriver identitet, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme_api",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", entrypoints, assets og valgfrie erklæringer. Læg skabeloner, dele, beskeder og erklærede byggede filer i "
+                  },
+                  {
+                    "type": "text",
+                    "text": "templates/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "partials/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "locales/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "assets/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Hold frontendkilde og værktøjer uden for installationsmappen; ikke-understøttede eller ikke-erklærede filer afvises."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "a609aa79-fbd5-452a-b87a-19d6fd789b4b",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "pressprout theme capabilities",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " viser denne eksekverbare fils theme API-version og de understøttede additive kontrakter. Manifestet kan angive "
+                  },
+                  {
+                    "type": "text",
+                    "text": "requires",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", for eksempel "
+                  },
+                  {
+                    "type": "text",
+                    "text": "[\"content.translations\",\"design.tokens\"]",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Navnene skelner mellem store og små bogstaver; ukendte, gentagne eller anderledes stavede krav fejler valideringen. De supplerer "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme_api",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", men aktiverer ikke tjenester og giver ikke tilladelser. Eksisterende temaer uden "
+                  },
+                  {
+                    "type": "text",
+                    "text": "requires",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " er stadig gyldige."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "2080226f-71d6-490d-9052-e4831701ef15",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Vis sprogvalg fra publikationer",
+          "level": 2
+        }
+      },
+      {
+        "id": "5faf7763-c8e0-4326-8e7f-aaea913f9a0c",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Tilpassede artikel-skabeloner får publikationsstyrede sprogvalg i "
+                  },
+                  {
+                    "type": "text",
+                    "text": ".Content.Translations",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Hvert valg har "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Locale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Label",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "URL",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "TargetLocale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Note",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " og "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Current",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Vis kun et link, når "
+                  },
+                  {
+                    "type": "text",
+                    "text": "URL",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " findes; en tom URL betyder, at der ikke er en udgave at åbne. Temaet behøver derfor ikke sit eget kort over oversatte artiklers URL-adresser. Tilgængelig markup og et passende RTL-layout er fortsat temaets ansvar."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "8d2cd814-0197-4f1b-a639-2358c9fcbb85",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Genindlæs lokale skabeloner",
+          "level": 2
+        }
+      },
+      {
+        "id": "9d3d9ecc-3b73-456c-82ed-99e902c4fb75",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "For en eksisterende lokal installation med normal database- og sitekonfiguration: "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout serve --theme-dir ./local-templates --watch-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Det lokale tema skal kunne kompileres fra start. Senere forespørgsler kontrollerer højst én gang i sekundet og vælger kun gyldige kandidater. Læse- og kompileringsfejl logges, mens den senest gyldige renderer beholdes. Opdatér browseren efter redigering. Ændringer med samme størrelse og uændrede tidsstempler opdages også. Kontrollen udløses af forespørgsler og kompilerer igen ved relevante intervaller, selv uden ændrede bytes. I dette forløb med lokale skabeloner bruges "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--watch-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " sammen med "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--theme-dir",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; det giver ikke browser-push, frontend-HMR eller genindlæsning af kompilerede Go-moduler. Brug separate frontendværktøjer til HMR, og byg værten igen og genstart den efter ændringer i kompilerede moduler."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "b722fa4c-e285-40c2-ac27-b7554878f33b",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Kend lokale og produktionsmæssige grænser",
+          "level": 2
+        }
+      },
+      {
+        "id": "4e0c9654-0f17-4e39-ab49-9aeb0d29aa79",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Den enkle lokale skabelonindlæser, der vælges med "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--theme-dir",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", bruger hverken arv fra installerede pakker eller den administrerede assettjeneste og leverer ingen administrerede assettilknytninger. Skabeloner, der kalder "
+                  },
+                  {
+                    "type": "text",
+                    "text": "asset",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", kan derfor ikke finde disse assets: installér en scaffoldet pakke, der bruger hjælperen, til normal brug i stedet for at give den direkte til den lokale loader. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme-dir",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " slår administreret temaskift fra; private forhåndsvisninger af kladder kræver et indbygget eller installeret tema. Produktion bruger gennemgåede, uforanderlige pakker og almindelig aktivering. En vellykket forhåndskontrol beviser ikke designkvalitet, fuld tilgængelighed, korrekt sprogvalg på alle sites eller browseradfærd. Test links, manglende udgaver, arabisk RTL og frontend. Udgivelse af en artikel opdaterer det offentlige site uden at bygge temaet igen."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "03f0e8db-318e-4203-b5d6-fc5faba43bda",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Undersøg pakken før installation",
+          "level": 2
+        }
+      },
+      {
+        "id": "7c1ed1c0-f942-4c77-81c5-6629cd11bcf3",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Kør før installation "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme inspect --source ./journal-theme --themes-dir ./installed-themes",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Kommandoen kontrollerer pakkens grænser, erklærede assets og checksums, krav, præcise installerede forældre og kompilering af skabeloner. Rapporten viser kandidatens og forældrenes digest, effektive nedarvede krav og om den identiske release allerede er installeret. Der skrives ingen kilde- eller repositoryfiler, og ingen database bruges; en pakke uden forælder kan undersøges, før repositorymappen findes. Inspektion reserverer ikke redigerbare kildebytes og beviser ikke udgiverens ægthed. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme install --source ./journal-theme --themes-dir ./installed-themes",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " validerer igen og gemmer en uforanderlig ID/version-pakke. Identiske bytes kan geninstalleres; andre bytes med samme ID/version afvises. Installer den fastlåste forælder først."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "b7572144-b60b-43fa-810d-859de2c91e39",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Aktivér med sitets aktuelle generation",
+          "level": 2
+        }
+      },
+      {
+        "id": "d2ffafda-ccce-48da-b3a4-7c12a44af23f",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Installation vælger ikke temaet for et site. Med sitets databasekonfiguration skal du læse "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme status --site-id SITE_UUID",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " og derefter køre "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout theme activate --site-id SITE_UUID --id studio.journal --version VERSION --expected-generation CURRENT_GENERATION --themes-dir ./installed-themes",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Vælg "
+                  },
+                  {
+                    "type": "text",
+                    "text": "VERSION",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " fra den pakke, du vil aktivere (scaffold starter på "
+                  },
+                  {
+                    "type": "text",
+                    "text": "1.0.0",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "). Status viser kun det aktive og det forrige valg, så hent kun "
+                  },
+                  {
+                    "type": "text",
+                    "text": "CURRENT_GENERATION",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " derfra. Hvis der sker en ny ændring, afvises den forældede generation. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme rollback",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " med site-id, forventet generation og temamappe gendanner det forrige valg, muligvis det indbyggede tema. Den ruller ikke databasen eller programbinæren tilbage."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}
