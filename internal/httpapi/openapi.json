@@ -1453,6 +1453,33 @@
         }
       }
     },
+    "/modules/aggregates/{aggregate}/{record}": {
+      "parameters": [
+        {"name":"aggregate","in":"path","required":true,"schema":{"type":"string"}},
+        {"name":"record","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}
+      ],
+      "get": {
+        "operationId":"readModuleAggregate",
+        "summary":"Read private owned module data as an unrestricted site operator",
+        "responses": {
+          "200":{"description":"Private operator record; never cache.","content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"required":["record_id","version","private_data","public_data"],"properties":{"record_id":{"type":"string","format":"uuid"},"version":{"type":"integer","format":"int64","minimum":1},"private_data":{"type":"object"},"public_data":{"type":"object"}}}}}},
+          "default":{"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/modules/management/{id}": {
+      "parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string"}}],
+      "post": {
+        "operationId":"runModuleManagementCommand",
+        "summary":"Atomically change one owned module aggregate as an unrestricted site operator",
+        "parameters":[{"$ref":"#/components/parameters/origin"}],
+        "requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"required":["record_id","request_id","expected_version","payload"],"properties":{"record_id":{"type":"string","format":"uuid"},"request_id":{"type":"string","format":"uuid"},"expected_version":{"type":"integer","format":"int64","minimum":0},"payload":{"type":"object"}}}}}},
+        "responses": {
+          "200":{"description":"Metadata-only durable request receipt.","content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"required":["request_id","record_id","version","purged","command","package"],"properties":{"request_id":{"type":"string","format":"uuid"},"record_id":{"type":"string","format":"uuid"},"version":{"type":"integer","format":"int64","minimum":1},"purged":{"type":"boolean"},"command":{"type":"string"},"package":{"type":"object","additionalProperties":false,"required":["ID","Version","Digest"],"properties":{"ID":{"type":"string"},"Version":{"type":"string"},"Digest":{"type":"string"}}}}}}}},
+          "default":{"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
     "/modules/actions/{id}": {
       "parameters": [
         {

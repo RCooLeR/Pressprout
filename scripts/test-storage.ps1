@@ -25,6 +25,7 @@ param(
     [switch]$NetworkOnly,
     [switch]$SearchSettingsOnly,
     [switch]$DocumentationImportOnly,
+    [switch]$ModuleManagementOnly,
     [switch]$SearchLanguagesOnly,
     [switch]$PublicContentOnly,
     [switch]$PublicDocumentationOnly,
@@ -79,7 +80,10 @@ if ($PublicContentOnly -and ($BackupOnly -or $DiscussionFeedOnly -or $AccountRec
 if ($PublicDocumentationOnly -and ($BackupOnly -or $DiscussionFeedOnly -or $AccountRecoveryOnly -or $ThemeManagementOnly -or $NetworkOnly -or $SearchSettingsOnly -or $DocumentationImportOnly -or $SearchLanguagesOnly -or $PublicContentOnly -or $MailRoutesOnly -or $RestoredOnly -or $previousReleaseOnly -or $useCandidate -or $ScaleItems -gt 0)) {
     throw '-PublicDocumentationOnly uses isolated public docs HTTP, storage and native restore contracts.'
 }
-$fullRun = $ScaleItems -eq 0 -and -not $BackupOnly -and -not $DiscussionFeedOnly -and -not $AccountRecoveryOnly -and -not $ThemeManagementOnly -and -not $NetworkOnly -and -not $SearchSettingsOnly -and -not $DocumentationImportOnly -and -not $SearchLanguagesOnly -and -not $PublicContentOnly -and -not $MailRoutesOnly -and -not $PublicDocumentationOnly -and -not $previousReleaseOnly
+if ($ModuleManagementOnly -and ($BackupOnly -or $DiscussionFeedOnly -or $AccountRecoveryOnly -or $ThemeManagementOnly -or $NetworkOnly -or $SearchSettingsOnly -or $DocumentationImportOnly -or $SearchLanguagesOnly -or $PublicContentOnly -or $MailRoutesOnly -or $PublicDocumentationOnly -or $RestoredOnly -or $previousReleaseOnly -or $useCandidate -or $ScaleItems -gt 0)) {
+    throw '-ModuleManagementOnly uses its own CLI/HTTP, owned storage and native restore contracts.'
+}
+$fullRun = $ScaleItems -eq 0 -and -not $BackupOnly -and -not $DiscussionFeedOnly -and -not $AccountRecoveryOnly -and -not $ThemeManagementOnly -and -not $NetworkOnly -and -not $SearchSettingsOnly -and -not $DocumentationImportOnly -and -not $SearchLanguagesOnly -and -not $ModuleManagementOnly -and -not $PublicContentOnly -and -not $MailRoutesOnly -and -not $PublicDocumentationOnly -and -not $previousReleaseOnly
 if ($useCandidate -and -not ($fullRun -or $previousReleaseOnly)) {
     throw '-CandidateReleaseBinary requires a functional run with worker restart or an upgrade rehearsal.'
 }
@@ -383,7 +387,7 @@ try {
         }
         try {
             Write-Host "Starting disposable $imageName"
-            if ($previousReleaseOnly -or $SearchSettingsOnly -or $DocumentationImportOnly -or $SearchLanguagesOnly -or $PublicContentOnly -or $MailRoutesOnly -or $PublicDocumentationOnly) { $imageArgs += @('--pull','never') }
+            if ($previousReleaseOnly -or $SearchSettingsOnly -or $DocumentationImportOnly -or $SearchLanguagesOnly -or $PublicContentOnly -or $MailRoutesOnly -or $PublicDocumentationOnly -or $ModuleManagementOnly) { $imageArgs += @('--pull','never') }
             $containerID = docker run --rm --detach --network none @imageArgs $imageName
             if ($LASTEXITCODE -ne 0 -or $containerID -notmatch '^[a-f0-9]{64}$') { throw "Could not launch $imageName." }
             if (-not $BackupOnly -and -not $previousReleaseOnly) {
@@ -540,6 +544,20 @@ try {
                 Invoke-ManagedDatabaseContract app.test TestSearchLanguagesEvaluationContract -Required
                 continue
             }
+            if ($ModuleManagementOnly) {
+                Invoke-ManagedDatabaseContract app.test TestModuleManagementCLIHTTPContract -Required
+                $env:PRESSPROUT_TEST_DSN = $dsnBase + $fixtureDB + $dsnSuffix
+                $env:PRESSPROUT_TEST_DATABASE = $fixtureDB
+                Invoke-ContractBinary storage.test TestModuleManagementContract -RequireAll
+                docker exec $containerID sh -ec $restore
+                if ($LASTEXITCODE -ne 0) { throw "Module management native dump or restore failed for $imageName." }
+                $env:PRESSPROUT_TEST_DSN = $dsnBase + 'pressprout_restore' + $dsnSuffix
+                $env:PRESSPROUT_TEST_DATABASE = 'pressprout_restore'
+                $env:PRESSPROUT_TEST_RESTORED = '1'
+                Invoke-ContractBinary storage.test TestModuleManagementRestored -RequireAll
+                $env:PRESSPROUT_TEST_RESTORED = $null
+                continue
+            }
             if ($DocumentationImportOnly) {
                 Invoke-ManagedDatabaseContract app.test TestDocumentationImportCLIContract -Required
                 $env:PRESSPROUT_TEST_DSN = $dsnBase + $fixtureDB + $dsnSuffix
@@ -670,6 +688,10 @@ try {
                     # Documentation drafts and command registration own independent fixtures.
                     Invoke-ManagedDatabaseContract storage.test TestDocumentationImportContract -Required
                     Invoke-ManagedDatabaseContract app.test TestDocumentationImportCLIContract -Required
+
+                    # Optional commerce proves authorized owned module transactions.
+                    Invoke-ManagedDatabaseContract storage.test TestModuleManagementContract -Required
+                    Invoke-ManagedDatabaseContract app.test TestModuleManagementCLIHTTPContract -Required
 
                     Invoke-ManagedDatabaseContract httpapi.test TestFormSubmissionHTTPContract -Required
                     Invoke-ManagedDatabaseContract app.test TestFormNotificationCLIAndHTTPContract -Required
