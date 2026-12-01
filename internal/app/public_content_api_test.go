@@ -92,6 +92,23 @@ func TestPublicContentAPIContract(t *testing.T) {
 	config := siteConfig{public: "https://public.example", themesDir: t.TempDir(), publicContentAPI: true, gate: gate, ipAccess: guard, clientAddr: func(r *http.Request) netip.Addr { addr, _ := netip.ParseAddrPort(r.RemoteAddr); return addr.Addr() }}
 	handler, err := siteHandler(ctx, site, host, store, config)
 	must(err)
+	discoveryConfig := config
+	discoveryConfig.llmsTXT = true
+	discoveryConfig.llmsPaths = []string{"/first", "/private", "/missing"}
+	discovery, err := siteHandler(ctx, site, host, store, discoveryConfig)
+	must(err)
+	readDiscovery := func(h http.Handler, tag, peer string, want int) *httptest.ResponseRecorder {
+		t.Helper()
+		r := httptest.NewRequest("GET", config.public+httpserver.AgentDiscoveryPath, nil)
+		r.RemoteAddr = peer
+		r.Header.Set("If-None-Match", tag)
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if w.Code != want {
+			t.Fatalf("llms.txt: %d %s", w.Code, w.Body)
+		}
+		return w
+	}
 	request := func(h http.Handler, method, path, tag, peer string, want int) *httptest.ResponseRecorder {
 		t.Helper()
 		req := httptest.NewRequest(method, config.public+httpserver.ContentAPIPath+path, nil)
@@ -108,6 +125,17 @@ func TestPublicContentAPIContract(t *testing.T) {
 		return out
 	}
 	const allowed = "198.51.100.10:1234"
+	discovered := readDiscovery(discovery, "", allowed, 200)
+	discoveryTag := discovered.Header().Get("ETag")
+	if !strings.Contains(discovered.Body.String(), "path=%2Ffirst") || strings.Contains(discovered.Body.String(), "path=%2Fprivate") || strings.Contains(discovered.Body.String(), privateValue) {
+		t.Fatal("agent index did not honor public eligibility")
+	}
+	readDiscovery(discovery, discoveryTag, allowed, 304)
+	readDiscovery(handler, "", allowed, 404)
+	readDiscovery(discovery, discoveryTag, "192.0.2.3:1234", 403)
+	gate.deny = true
+	readDiscovery(discovery, discoveryTag, allowed, 403)
+	gate.deny = false
 	response := request(handler, "GET", "/content/resolve?path=%2Ffirst", "", allowed, 200)
 	body, tag := response.Body.String(), response.Header().Get("ETag")
 	if !strings.Contains(body, "Public paragraph") || !strings.Contains(body, "Public field") || strings.Contains(body, privateValue) || strings.Contains(body, "schema_version") || tag == "" || response.Header().Get("Access-Control-Allow-Origin") != "" {
@@ -250,6 +278,9 @@ func TestPublicContentAPIContract(t *testing.T) {
 	must(err)
 	request(handler, "GET", "/content/resolve?path=%2Ffirst", tag, allowed, 404)
 	request(handler, "GET", "/content/resolve?path=%2Ffirst&format=markdown", markdownTag, allowed, 404)
+	if strings.Contains(readDiscovery(discovery, discoveryTag, allowed, 200).Body.String(), "path=%2Ffirst") {
+		t.Fatal("agent index retained private publication")
+	}
 	status, err = writer.ContentStatus(ctx, site, first.ContentID)
 	must(err)
 	_, err = writer.Publish(ctx, storage.PublishInput{PublicationChange: storage.PublicationChange{SiteID: site, ContentID: first.ContentID, ActorID: actor, ExpectedVersion: status.Version}, HostID: host, Revision: first.Revision, Path: "/first", Visibility: "public"})
