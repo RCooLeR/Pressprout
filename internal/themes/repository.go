@@ -186,6 +186,7 @@ func buildSnapshot(root *os.Root, m manifest, files map[string][]byte, chain map
 			Description:         m.Description,
 			Author:              m.Author,
 			Screenshot:          m.Screenshot,
+			Requires:            mergeRequirements(m.Requires, nil),
 			ThemeAPI:            m.ThemeAPI,
 			DefaultLocale:       m.DefaultLocale,
 			Entrypoints:         m.Entrypoints,
@@ -211,6 +212,7 @@ func buildSnapshot(root *os.Root, m manifest, files map[string][]byte, chain map
 			return snapshot{}, err
 		}
 		s.release.Parent = &parent.release.Reference
+		s.release.Requires = mergeRequirements(m.Requires, parent.release.Requires)
 		parentDigest = parent.release.Digest
 		// Overlay each logical name before rendering applies page specificity.
 		s.entries, s.partials, s.urls = parent.entries, parent.partials, parent.urls

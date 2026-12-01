@@ -34,6 +34,8 @@ func themeCommand(output io.Writer) *cli.Command {
 		Name: "theme", Usage: "Create, install and manage theme releases",
 		Commands: []*cli.Command{
 			scaffoldThemeCommand(output),
+			themeCapabilitiesCommand(output),
+			themeInspectCommand(output),
 			{
 				Name: "list", Usage: "List installed releases in ID and version order",
 				Flags: []cli.Flag{
