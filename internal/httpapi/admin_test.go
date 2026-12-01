@@ -8,7 +8,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/RCooLeR/kit/webauth/oauthserver"
 	"github.com/google/uuid"
+	"pressprout/internal/remotemcp"
 	"pressprout/internal/storage"
 )
 
@@ -128,7 +130,17 @@ func TestDocumentedEditorialRoutes(t *testing.T) {
 	origin, _ := url.Parse("https://desk.example")
 	publicOrigin, _ := url.Parse("https://public.example")
 	routes := &routeInventory{ServeMux: http.NewServeMux(), patterns: make(map[string]bool)}
-	api, err := newAPI(Config{SiteID: uuid.New(), HostID: uuid.New(), Store: &storage.Store{}, AdminOrigin: origin, PublicOrigin: publicOrigin, ExternalEditorial: true,
+	site := uuid.New()
+	store := &storage.Store{}
+	protocol, err := oauthserver.New(oauthserver.Config{Issuer: "https://desk.example/oauth", Resource: "https://desk.example/mcp", Clients: []oauthserver.Client{{ID: "fixture", Name: "Fixture", RedirectURIs: []string{"https://client.example/callback"}}}, Scopes: []string{"article:seo"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	remote, err := remotemcp.New(store, site, protocol, 1, origin.String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	api, err := newAPI(Config{SiteID: site, HostID: uuid.New(), Store: store, AdminOrigin: origin, PublicOrigin: publicOrigin, ExternalEditorial: true, RemoteMCP: remote,
 		SecurityAdmin: http.NotFoundHandler()}, routes)
 	if err != nil {
 		t.Fatal(err)

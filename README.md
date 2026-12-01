@@ -441,6 +441,8 @@ Add `--editorial-mcp` to the site's `serve` command, or set `PRESSPROUT_EDITORIA
 
 **Revoke external access** ends the connection immediately. Signing out, losing article access or changing the saved version also invalidates the token. To share another revision, write its fresh token to the file and restart the Pressprout MCP server in your client. Restoring a backup discards its connections and pending proposals. A previously queued artwork job enters the same recovery hold as other unfinished image requests, so an operator can reconcile it before another submission. [Image generation](#generate-an-illustration-while-editing-an-article) · [Editorial workflows](docs/editorial-workflows.md#ai-editorial-assistant)
 
+For a pre-registered remote client, a separate opt-in OAuth flow lets an editor approve read-only access to one saved article and selected fields. The deployment must configure the client and canonical HTTPS origins explicitly. [Remote MCP setup and limits](docs/remote-mcp.md)
+
 If a publisher changes the password on a private edition during an AI review, reopen the draft and issue a fresh connection. The article version changed even though the published revision stayed the same. Text and SEO accepted through the new connection can be saved together as a newer draft. Readers using the new password continue to see the edition the publisher selected.
 
 ### Check names, times and exact wording in AI suggestions

@@ -5924,5 +5924,33 @@
     "Public reading access and llms.txt do not grant training permission. This CMS records no separate training-permission setting.": "การเข้าถึงเพื่ออ่านแบบสาธารณะและ llms.txt ไม่ได้ให้สิทธิ์ในการฝึกโมเดล CMS นี้ไม่ได้บันทึกการตั้งค่าสิทธิ์ดังกล่าวแยกต่างหาก",
     "Review crawler-specific robots rules for your policy. Crawler compliance has not been checked.": "ตรวจสอบกฎ robots สำหรับโปรแกรมรวบรวมข้อมูลแต่ละตัวตามนโยบายของคุณ ยังไม่ได้ตรวจสอบการปฏิบัติตามกฎของโปรแกรมเหล่านั้น",
     "Markdown may omit presentation content. Canonical HTML remains the complete public view.": "Markdown อาจละองค์ประกอบการนำเสนอบางส่วน HTML หลักยังคงเป็นมุมมองสาธารณะที่ครบถ้วน"
+  },
+  "features/remote-mcp/messages": {
+    "Connected clients": "แอปที่เชื่อมต่อ",
+    "Review client request": "ตรวจสอบคำขอจากแอป",
+    "Choose a saved article": "เลือกบทความที่บันทึกไว้",
+    "Account": "บัญชี",
+    "Client": "แอป",
+    "Redirect address": "ที่อยู่เปลี่ยนเส้นทาง",
+    "Resource": "ทรัพยากร",
+    "Requested access": "สิทธิ์ที่ขอ",
+    "Article text": "เนื้อหาบทความ",
+    "Search description": "คำอธิบายสำหรับค้นหา",
+    "Eligible cover images": "ภาพปกที่ใช้ได้",
+    "Allow access": "อนุญาตให้เข้าถึง",
+    "Deny access": "ปฏิเสธการเข้าถึง",
+    "Previous": "ก่อนหน้า",
+    "Next": "ถัดไป",
+    "No saved articles on this page.": "ไม่มีบทความที่บันทึกไว้ในหน้านี้",
+    "No client request is waiting.": "ไม่มีคำขอจากแอปที่รอดำเนินการ",
+    "A granted connection expires within 15 minutes and ends when your desk session ends.": "การเชื่อมต่อที่อนุญาตจะหมดอายุภายใน 15 นาที และสิ้นสุดเมื่อเซสชันเดสก์ของคุณสิ้นสุดลง",
+    "Request unavailable": "คำขอไม่พร้อมใช้งาน",
+    "Connections": "การเชื่อมต่อ",
+    "Expires": "หมดอายุ",
+    "Revoked": "เพิกถอนแล้ว",
+    "Revoke": "เพิกถอน",
+    "No connections found.": "ไม่พบการเชื่อมต่อ",
+    "Page": "หน้า",
+    "The request could not be completed.": "ดำเนินการตามคำขอไม่สำเร็จ"
   }
 }

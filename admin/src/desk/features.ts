@@ -6,6 +6,7 @@ import {editorialFeature} from "../features/editorial";
 import {mailFeature} from "../features/mail";
 import {mediaFeature} from "../features/media";
 import {menusFeature} from "../features/menus";
+import {remoteMCPFeature} from "../features/remote-mcp";
 import {overviewFeature} from "../features/overview";
 import {securityFeature} from "../features/security";
 import {seoFeature} from "../features/seo";
@@ -27,6 +28,7 @@ export const deskFeatures: readonly DeskFeature[] = [
   mediaFeature,
   menusFeature,
   overviewFeature,
+  remoteMCPFeature,
   securityFeature,
   seoFeature,
   settingsFeature,

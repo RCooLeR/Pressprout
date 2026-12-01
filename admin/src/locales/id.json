@@ -5924,5 +5924,33 @@
     "Public reading access and llms.txt do not grant training permission. This CMS records no separate training-permission setting.": "Akses baca publik dan llms.txt tidak memberi izin untuk melatih model. CMS ini tidak mencatat pengaturan terpisah untuk izin tersebut.",
     "Review crawler-specific robots rules for your policy. Crawler compliance has not been checked.": "Tinjau aturan robots tiap perayap sesuai kebijakan Anda. Kepatuhan perayap belum diperiksa.",
     "Markdown may omit presentation content. Canonical HTML remains the complete public view.": "Markdown dapat menghilangkan unsur penyajian. HTML kanonis tetap menjadi tampilan publik yang lengkap."
+  },
+  "features/remote-mcp/messages": {
+    "Connected clients": "Aplikasi terhubung",
+    "Review client request": "Tinjau permintaan aplikasi",
+    "Choose a saved article": "Pilih artikel tersimpan",
+    "Account": "Akun",
+    "Client": "Aplikasi",
+    "Redirect address": "Alamat pengalihan",
+    "Resource": "Sumber daya",
+    "Requested access": "Akses yang diminta",
+    "Article text": "Teks artikel",
+    "Search description": "Deskripsi pencarian",
+    "Eligible cover images": "Gambar sampul yang memenuhi syarat",
+    "Allow access": "Izinkan akses",
+    "Deny access": "Tolak akses",
+    "Previous": "Sebelumnya",
+    "Next": "Berikutnya",
+    "No saved articles on this page.": "Tidak ada artikel tersimpan di halaman ini.",
+    "No client request is waiting.": "Tidak ada permintaan aplikasi yang menunggu.",
+    "A granted connection expires within 15 minutes and ends when your desk session ends.": "Koneksi yang diberikan kedaluwarsa dalam 15 menit dan berakhir saat sesi meja kerja Anda berakhir.",
+    "Request unavailable": "Permintaan tidak tersedia",
+    "Connections": "Koneksi",
+    "Expires": "Kedaluwarsa",
+    "Revoked": "Dicabut",
+    "Revoke": "Cabut",
+    "No connections found.": "Koneksi tidak ditemukan.",
+    "Page": "Halaman",
+    "The request could not be completed.": "Permintaan tidak dapat diselesaikan."
   }
 }

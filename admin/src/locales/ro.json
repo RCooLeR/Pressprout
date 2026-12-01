@@ -5956,5 +5956,33 @@
     "Public reading access and llms.txt do not grant training permission. This CMS records no separate training-permission setting.": "Accesul public de citire și llms.txt nu acordă permisiunea de a antrena modele. Acest CMS nu înregistrează o setare separată pentru această permisiune.",
     "Review crawler-specific robots rules for your policy. Crawler compliance has not been checked.": "Examinați regulile robots ale fiecărui crawler conform politicii dvs. Respectarea lor de către crawlere nu a fost verificată.",
     "Markdown may omit presentation content. Canonical HTML remains the complete public view.": "Markdown poate omite elemente de prezentare. HTML-ul canonic rămâne vizualizarea publică completă."
+  },
+  "features/remote-mcp/messages": {
+    "Connected clients": "Aplicații conectate",
+    "Review client request": "Verifică solicitarea aplicației",
+    "Choose a saved article": "Alege un articol salvat",
+    "Account": "Cont",
+    "Client": "Aplicație",
+    "Redirect address": "Adresă de redirecționare",
+    "Resource": "Resursă",
+    "Requested access": "Acces solicitat",
+    "Article text": "Textul articolului",
+    "Search description": "Descriere pentru căutare",
+    "Eligible cover images": "Imagini de copertă eligibile",
+    "Allow access": "Permite accesul",
+    "Deny access": "Refuză accesul",
+    "Previous": "Înapoi",
+    "Next": "Înainte",
+    "No saved articles on this page.": "Nu există articole salvate pe această pagină.",
+    "No client request is waiting.": "Nu există solicitări de aplicație în așteptare.",
+    "A granted connection expires within 15 minutes and ends when your desk session ends.": "O conexiune acordată expiră în cel mult 15 minute și se încheie odată cu sesiunea ta de lucru.",
+    "Request unavailable": "Solicitare indisponibilă",
+    "Connections": "Conexiuni",
+    "Expires": "Expiră",
+    "Revoked": "Revocată",
+    "Revoke": "Revocă",
+    "No connections found.": "Nu s-au găsit conexiuni.",
+    "Page": "Pagină",
+    "The request could not be completed.": "Solicitarea nu a putut fi finalizată."
   }
 }

@@ -5940,5 +5940,33 @@
     "Public reading access and llms.txt do not grant training permission. This CMS records no separate training-permission setting.": "Julkinen lukuoikeus ja llms.txt eivät anna lupaa mallien koulutukseen. Tämä CMS ei tallenna erillistä asetusta tällaista lupaa varten.",
     "Review crawler-specific robots rules for your policy. Crawler compliance has not been checked.": "Tarkista kunkin robotin robots-säännöt oman käytäntösi mukaisesti. Robottien sääntöjen noudattamista ei ole tarkistettu.",
     "Markdown may omit presentation content. Canonical HTML remains the complete public view.": "Markdown voi jättää esityselementtejä pois. Kanoninen HTML on edelleen täydellinen julkinen näkymä."
+  },
+  "features/remote-mcp/messages": {
+    "Connected clients": "Yhdistetyt sovellukset",
+    "Review client request": "Tarkista sovelluksen pyyntö",
+    "Choose a saved article": "Valitse tallennettu artikkeli",
+    "Account": "Tili",
+    "Client": "Sovellus",
+    "Redirect address": "Uudelleenohjausosoite",
+    "Resource": "Resurssi",
+    "Requested access": "Pyydetty käyttöoikeus",
+    "Article text": "Artikkelin teksti",
+    "Search description": "Hakukuvaus",
+    "Eligible cover images": "Sallitut kansikuvat",
+    "Allow access": "Salli käyttöoikeus",
+    "Deny access": "Estä käyttöoikeus",
+    "Previous": "Edellinen",
+    "Next": "Seuraava",
+    "No saved articles on this page.": "Tällä sivulla ei ole tallennettuja artikkeleita.",
+    "No client request is waiting.": "Sovelluksen pyyntöjä ei ole odottamassa.",
+    "A granted connection expires within 15 minutes and ends when your desk session ends.": "Myönnetty yhteys vanhenee 15 minuutissa ja päättyy myös työpöytäistuntosi päättyessä.",
+    "Request unavailable": "Pyyntö ei ole käytettävissä",
+    "Connections": "Yhteydet",
+    "Expires": "Vanhenee",
+    "Revoked": "Peruutettu",
+    "Revoke": "Peruuta",
+    "No connections found.": "Yhteyksiä ei löytynyt.",
+    "Page": "Sivu",
+    "The request could not be completed.": "Pyyntöä ei voitu suorittaa."
   }
 }

@@ -5940,5 +5940,33 @@
     "Public reading access and llms.txt do not grant training permission. This CMS records no separate training-permission setting.": "Публичният достъп за четене и llms.txt не дават разрешение за обучение на модели. Тази CMS не записва отделна настройка за такова разрешение.",
     "Review crawler-specific robots rules for your policy. Crawler compliance has not been checked.": "Прегледайте правилата robots за всеки робот според политиката си. Спазването им от роботите не е проверено.",
     "Markdown may omit presentation content. Canonical HTML remains the complete public view.": "Markdown може да пропусне елементи на представянето. Каноничният HTML остава пълният публичен изглед."
+  },
+  "features/remote-mcp/messages": {
+    "Connected clients": "Свързани приложения",
+    "Review client request": "Преглед на заявката на приложението",
+    "Choose a saved article": "Изберете запазена статия",
+    "Account": "Акаунт",
+    "Client": "Приложение",
+    "Redirect address": "Адрес за пренасочване",
+    "Resource": "Ресурс",
+    "Requested access": "Поискан достъп",
+    "Article text": "Текст на статията",
+    "Search description": "Описание за търсене",
+    "Eligible cover images": "Подходящи изображения за корица",
+    "Allow access": "Разрешаване на достъпа",
+    "Deny access": "Отказ на достъпа",
+    "Previous": "Предишна",
+    "Next": "Следваща",
+    "No saved articles on this page.": "Няма запазени статии на тази страница.",
+    "No client request is waiting.": "Няма чакаща заявка от приложение.",
+    "A granted connection expires within 15 minutes and ends when your desk session ends.": "Предоставената връзка изтича до 15 минути и се прекратява с края на сесията ви в работния плот.",
+    "Request unavailable": "Заявката не е налична",
+    "Connections": "Връзки",
+    "Expires": "Изтича",
+    "Revoked": "Отменена",
+    "Revoke": "Отмяна",
+    "No connections found.": "Няма намерени връзки.",
+    "Page": "Страница",
+    "The request could not be completed.": "Заявката не можа да бъде изпълнена."
   }
 }

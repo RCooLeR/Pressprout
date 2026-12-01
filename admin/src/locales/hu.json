@@ -5940,5 +5940,33 @@
     "Public reading access and llms.txt do not grant training permission. This CMS records no separate training-permission setting.": "A nyilvános olvasási hozzáférés és az llms.txt nem ad engedélyt a modellek tanítására. Ez a CMS nem tárol külön beállítást ilyen engedélyhez.",
     "Review crawler-specific robots rules for your policy. Crawler compliance has not been checked.": "Tekintse át az egyes feltérképezők robots-szabályait a saját irányelvei szerint. A szabályok betartását nem ellenőriztük.",
     "Markdown may omit presentation content. Canonical HTML remains the complete public view.": "A Markdown kihagyhat megjelenítési elemeket. A kanonikus HTML marad a teljes nyilvános nézet."
+  },
+  "features/remote-mcp/messages": {
+    "Connected clients": "Kapcsolt alkalmazások",
+    "Review client request": "Alkalmazáskérés áttekintése",
+    "Choose a saved article": "Válasszon egy mentett cikket",
+    "Account": "Fiók",
+    "Client": "Alkalmazás",
+    "Redirect address": "Átirányítási cím",
+    "Resource": "Erőforrás",
+    "Requested access": "Kért hozzáférés",
+    "Article text": "Cikk szövege",
+    "Search description": "Keresési leírás",
+    "Eligible cover images": "Használható borítóképek",
+    "Allow access": "Hozzáférés engedélyezése",
+    "Deny access": "Hozzáférés elutasítása",
+    "Previous": "Előző",
+    "Next": "Következő",
+    "No saved articles on this page.": "Ezen az oldalon nincs mentett cikk.",
+    "No client request is waiting.": "Nincs függőben lévő alkalmazáskérés.",
+    "A granted connection expires within 15 minutes and ends when your desk session ends.": "A megadott kapcsolat legfeljebb 15 perc múlva lejár, és az asztali munkamenet végén is megszűnik.",
+    "Request unavailable": "A kérés nem érhető el",
+    "Connections": "Kapcsolatok",
+    "Expires": "Lejár",
+    "Revoked": "Visszavonva",
+    "Revoke": "Visszavonás",
+    "No connections found.": "Nem található kapcsolat.",
+    "Page": "Oldal",
+    "The request could not be completed.": "A kérést nem sikerült végrehajtani."
   }
 }

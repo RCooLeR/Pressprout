@@ -5956,5 +5956,33 @@
     "Public reading access and llms.txt do not grant training permission. This CMS records no separate training-permission setting.": "O acesso público de leitura e llms.txt não concedem autorização para treinar modelos. Este CMS não guarda uma definição separada para essa autorização.",
     "Review crawler-specific robots rules for your policy. Crawler compliance has not been checked.": "Reveja as regras robots de cada rastreador segundo a sua política. O cumprimento pelos rastreadores não foi verificado.",
     "Markdown may omit presentation content. Canonical HTML remains the complete public view.": "Markdown pode omitir elementos de apresentação. O HTML canónico continua a ser a vista pública completa."
+  },
+  "features/remote-mcp/messages": {
+    "Connected clients": "Aplicações conectadas",
+    "Review client request": "Rever pedido da aplicação",
+    "Choose a saved article": "Escolher um artigo guardado",
+    "Account": "Conta",
+    "Client": "Aplicação",
+    "Redirect address": "Endereço de redirecionamento",
+    "Resource": "Recurso",
+    "Requested access": "Acesso solicitado",
+    "Article text": "Texto do artigo",
+    "Search description": "Descrição da pesquisa",
+    "Eligible cover images": "Imagens de capa disponíveis",
+    "Allow access": "Permitir acesso",
+    "Deny access": "Recusar acesso",
+    "Previous": "Anterior",
+    "Next": "Seguinte",
+    "No saved articles on this page.": "Não há artigos guardados nesta página.",
+    "No client request is waiting.": "Não há pedidos de aplicações pendentes.",
+    "A granted connection expires within 15 minutes and ends when your desk session ends.": "Uma ligação autorizada expira em até 15 minutos e termina quando a sessão da secretária terminar.",
+    "Request unavailable": "Pedido indisponível",
+    "Connections": "Ligações",
+    "Expires": "Expira",
+    "Revoked": "Revogada",
+    "Revoke": "Revogar",
+    "No connections found.": "Não foram encontradas ligações.",
+    "Page": "Página",
+    "The request could not be completed.": "Não foi possível concluir o pedido."
   }
 }

@@ -5940,5 +5940,33 @@
     "Public reading access and llms.txt do not grant training permission. This CMS records no separate training-permission setting.": "Offentlig lesetilgang og llms.txt gir ikke tillatelse til modelltrening. Dette CMS-et lagrer ingen egen innstilling for en slik tillatelse.",
     "Review crawler-specific robots rules for your policy. Crawler compliance has not been checked.": "Se gjennom robots-reglene for hver søkerobot etter din policy. Det er ikke kontrollert om søkerobotene følger reglene.",
     "Markdown may omit presentation content. Canonical HTML remains the complete public view.": "Markdown kan utelate presentasjonselementer. Kanonisk HTML er fortsatt den fullstendige offentlige visningen."
+  },
+  "features/remote-mcp/messages": {
+    "Connected clients": "Tilkoblede apper",
+    "Review client request": "Se gjennom appforespørsel",
+    "Choose a saved article": "Velg en lagret artikkel",
+    "Account": "Konto",
+    "Client": "App",
+    "Redirect address": "Viderekoblingsadresse",
+    "Resource": "Ressurs",
+    "Requested access": "Forespurt tilgang",
+    "Article text": "Artikkeltekst",
+    "Search description": "Søkebeskrivelse",
+    "Eligible cover images": "Tilgjengelige omslagsbilder",
+    "Allow access": "Tillat tilgang",
+    "Deny access": "Avslå tilgang",
+    "Previous": "Forrige",
+    "Next": "Neste",
+    "No saved articles on this page.": "Det finnes ingen lagrede artikler på denne siden.",
+    "No client request is waiting.": "Ingen appforespørsler venter.",
+    "A granted connection expires within 15 minutes and ends when your desk session ends.": "En godkjent tilkobling utløper innen 15 minutter og avsluttes når skrivebordsøkten din slutter.",
+    "Request unavailable": "Forespørselen er utilgjengelig",
+    "Connections": "Tilkoblinger",
+    "Expires": "Utløper",
+    "Revoked": "Tilbakekalt",
+    "Revoke": "Tilbakekall",
+    "No connections found.": "Fant ingen tilkoblinger.",
+    "Page": "Side",
+    "The request could not be completed.": "Forespørselen kunne ikke fullføres."
   }
 }

@@ -5956,5 +5956,33 @@
     "Public reading access and llms.txt do not grant training permission. This CMS records no separate training-permission setting.": "גישה ציבורית לקריאה וקובץ llms.txt אינם מעניקים רשות לאימון מודלים. המערכת אינה שומרת הגדרת רשות נפרדת כזו.",
     "Review crawler-specific robots rules for your policy. Crawler compliance has not been checked.": "יש לבדוק את כללי robots לכל סורק בהתאם למדיניות שלך. עמידת הסורקים בכללים לא נבדקה.",
     "Markdown may omit presentation content. Canonical HTML remains the complete public view.": "Markdown עשוי להשמיט רכיבי תצוגה. עמוד ה־HTML הקנוני נשאר התצוגה הציבורית המלאה."
+  },
+  "features/remote-mcp/messages": {
+    "Connected clients": "יישומים מחוברים",
+    "Review client request": "בדיקת בקשת היישום",
+    "Choose a saved article": "בחירת מאמר שמור",
+    "Account": "חשבון",
+    "Client": "יישום",
+    "Redirect address": "כתובת להפניה מחדש",
+    "Resource": "משאב",
+    "Requested access": "הגישה המבוקשת",
+    "Article text": "טקסט המאמר",
+    "Search description": "תיאור החיפוש",
+    "Eligible cover images": "תמונות שער מתאימות",
+    "Allow access": "אישור הגישה",
+    "Deny access": "דחיית הגישה",
+    "Previous": "הקודם",
+    "Next": "הבא",
+    "No saved articles on this page.": "אין מאמרים שמורים בעמוד הזה.",
+    "No client request is waiting.": "אין בקשת יישום שממתינה לבדיקה.",
+    "A granted connection expires within 15 minutes and ends when your desk session ends.": "החיבור שאושר יפוג בתוך 15 דקות ויסתיים גם כשההפעלה שלך במערכת העריכה תסתיים.",
+    "Request unavailable": "הבקשה אינה זמינה",
+    "Connections": "חיבורים",
+    "Expires": "תפוגה",
+    "Revoked": "בוטל",
+    "Revoke": "ביטול חיבור",
+    "No connections found.": "לא נמצאו חיבורים.",
+    "Page": "עמוד",
+    "The request could not be completed.": "לא ניתן להשלים את הבקשה."
   }
 }

@@ -5940,5 +5940,33 @@
     "Public reading access and llms.txt do not grant training permission. This CMS records no separate training-permission setting.": "Openbare leestoegang en llms.txt geven geen toestemming voor modeltraining. Dit CMS bewaart daarvoor geen afzonderlijke toestemmingsinstelling.",
     "Review crawler-specific robots rules for your policy. Crawler compliance has not been checked.": "Controleer de robots-regels per crawler volgens uw beleid. Naleving door crawlers is niet gecontroleerd.",
     "Markdown may omit presentation content. Canonical HTML remains the complete public view.": "Markdown kan weergave-elementen weglaten. De canonieke HTML blijft de volledige openbare weergave."
+  },
+  "features/remote-mcp/messages": {
+    "Connected clients": "Verbonden apps",
+    "Review client request": "Appverzoek bekijken",
+    "Choose a saved article": "Opgeslagen artikel kiezen",
+    "Account": "Account",
+    "Client": "App",
+    "Redirect address": "Omleidingsadres",
+    "Resource": "Bron",
+    "Requested access": "Gevraagde toegang",
+    "Article text": "Artikeltekst",
+    "Search description": "Zoekbeschrijving",
+    "Eligible cover images": "Geschikte omslagafbeeldingen",
+    "Allow access": "Toegang toestaan",
+    "Deny access": "Toegang weigeren",
+    "Previous": "Vorige",
+    "Next": "Volgende",
+    "No saved articles on this page.": "Er zijn geen opgeslagen artikelen op deze pagina.",
+    "No client request is waiting.": "Er staat geen appverzoek klaar.",
+    "A granted connection expires within 15 minutes and ends when your desk session ends.": "Een verleende verbinding verloopt binnen 15 minuten en eindigt ook wanneer je desksessie eindigt.",
+    "Request unavailable": "Verzoek niet beschikbaar",
+    "Connections": "Verbindingen",
+    "Expires": "Verloopt",
+    "Revoked": "Ingetrokken",
+    "Revoke": "Intrekken",
+    "No connections found.": "Geen verbindingen gevonden.",
+    "Page": "Pagina",
+    "The request could not be completed.": "Het verzoek kon niet worden voltooid."
   }
 }

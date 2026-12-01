@@ -182,6 +182,21 @@
         }
       }
     },
+    "/remote-mcp/pending": {
+      "get": {"operationId":"remoteMCPPending","summary":"Inspect the current browser-bound client request","responses":{"200":{"description":"Private client, redirect and requested scopes; no OAuth state or credentials."},"default":{"$ref":"#/components/responses/Problem"}}}
+    },
+    "/remote-mcp/pending/approve": {
+      "post": {"operationId":"remoteMCPApprove","summary":"Approve one saved article and selected fields","parameters":[{"$ref":"#/components/parameters/origin"}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"required":["pending_id","review_context","content_id","version","revision","text","seo","media"],"properties":{"pending_id":{"type":"string","format":"uuid"},"review_context":{"type":"string"},"content_id":{"type":"string","format":"uuid"},"version":{"type":"integer","format":"int64","minimum":1},"revision":{"type":"integer","format":"int64","minimum":1},"text":{"type":"boolean"},"seo":{"type":"boolean"},"media":{"type":"boolean"}}}}}},"responses":{"200":{"description":"One-time registered client redirect; do not cache."},"default":{"$ref":"#/components/responses/Problem"}}}
+    },
+    "/remote-mcp/pending/deny": {
+      "post": {"operationId":"remoteMCPDeny","summary":"Deny the current browser-bound client request","parameters":[{"$ref":"#/components/parameters/origin"}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"required":["pending_id","review_context"],"properties":{"pending_id":{"type":"string","format":"uuid"},"review_context":{"type":"string"}}}}}},"responses":{"200":{"description":"Registered client denial redirect."},"default":{"$ref":"#/components/responses/Problem"}}}
+    },
+    "/remote-mcp/connections": {
+      "get": {"operationId":"remoteMCPConnections","summary":"List the current account's delegated connection metadata","parameters":[{"name":"after","in":"query","schema":{"type":"string","format":"uuid"}},{"name":"limit","in":"query","schema":{"type":"integer","minimum":1,"maximum":50}}],"responses":{"200":{"description":"Own connections; expiry and revocation are facts, not a promise of current authorization."},"default":{"$ref":"#/components/responses/Problem"}}}
+    },
+    "/remote-mcp/connections/{id}/revoke": {
+      "post": {"operationId":"remoteMCPRevoke","summary":"Revoke an own delegated connection","parameters":[{"$ref":"#/components/parameters/origin"},{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],"responses":{"204":{"description":"Connection revoked."},"default":{"$ref":"#/components/responses/Problem"}}}
+    },
     "/content/{id}/external-editorial": {
       "parameters": [{"$ref":"#/components/parameters/reviewContentID"}],
       "get": {
@@ -10327,6 +10342,7 @@
           "can_edit": {
             "type": "boolean"
           },
+          "remote_mcp": {"type":"boolean","description":"The explicitly activated remote MCP consent and connected-client screens are available."},
           "external_editorial": {
             "type": "boolean",
             "description": "The desk can offer an external editorial connection when this field is true."

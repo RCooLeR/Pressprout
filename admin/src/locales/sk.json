@@ -5972,5 +5972,33 @@
     "Public reading access and llms.txt do not grant training permission. This CMS records no separate training-permission setting.": "Verejný prístup na čítanie a llms.txt neudeľujú súhlas na trénovanie modelov. Tento CMS neukladá samostatné nastavenie takého súhlasu.",
     "Review crawler-specific robots rules for your policy. Crawler compliance has not been checked.": "Skontrolujte pravidlá robots pre jednotlivé roboty podľa svojich zásad. Dodržiavanie pravidiel robotmi nebolo overené.",
     "Markdown may omit presentation content. Canonical HTML remains the complete public view.": "Markdown môže vynechať prvky zobrazenia. Kanonické HTML zostáva úplným verejným zobrazením."
+  },
+  "features/remote-mcp/messages": {
+    "Connected clients": "Pripojené aplikácie",
+    "Review client request": "Skontrolovať požiadavku aplikácie",
+    "Choose a saved article": "Vyberte uložený článok",
+    "Account": "Účet",
+    "Client": "Aplikácia",
+    "Redirect address": "Adresa presmerovania",
+    "Resource": "Zdroj",
+    "Requested access": "Požadovaný prístup",
+    "Article text": "Text článku",
+    "Search description": "Popis vyhľadávania",
+    "Eligible cover images": "Vhodné titulné obrázky",
+    "Allow access": "Povoliť prístup",
+    "Deny access": "Zamietnuť prístup",
+    "Previous": "Predchádzajúca",
+    "Next": "Ďalšia",
+    "No saved articles on this page.": "Na tejto stránke nie sú žiadne uložené články.",
+    "No client request is waiting.": "Nečaká na vás žiadna požiadavka aplikácie.",
+    "A granted connection expires within 15 minutes and ends when your desk session ends.": "Udelené pripojenie vyprší do 15 minút a skončí sa aj po ukončení vašej pracovnej relácie.",
+    "Request unavailable": "Požiadavka nie je dostupná",
+    "Connections": "Pripojenia",
+    "Expires": "Platnosť vyprší",
+    "Revoked": "Odvolané",
+    "Revoke": "Odvolať",
+    "No connections found.": "Nenašli sa žiadne pripojenia.",
+    "Page": "Stránka",
+    "The request could not be completed.": "Požiadavku sa nepodarilo dokončiť."
   }
 }

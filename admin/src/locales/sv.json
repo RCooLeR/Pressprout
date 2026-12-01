@@ -5940,5 +5940,33 @@
     "Public reading access and llms.txt do not grant training permission. This CMS records no separate training-permission setting.": "Offentlig läsåtkomst och llms.txt ger inte tillstånd till modellträning. Detta CMS lagrar ingen separat inställning för ett sådant tillstånd.",
     "Review crawler-specific robots rules for your policy. Crawler compliance has not been checked.": "Granska robots-reglerna för varje sökrobot enligt din policy. Sökrobotarnas efterlevnad har inte kontrollerats.",
     "Markdown may omit presentation content. Canonical HTML remains the complete public view.": "Markdown kan utelämna presentationselement. Kanonisk HTML är fortfarande den fullständiga offentliga vyn."
+  },
+  "features/remote-mcp/messages": {
+    "Connected clients": "Anslutna appar",
+    "Review client request": "Granska appbegäran",
+    "Choose a saved article": "Välj en sparad artikel",
+    "Account": "Konto",
+    "Client": "App",
+    "Redirect address": "Omdirigeringsadress",
+    "Resource": "Resurs",
+    "Requested access": "Begärd åtkomst",
+    "Article text": "Artikeltext",
+    "Search description": "Sökbeskrivning",
+    "Eligible cover images": "Tillgängliga omslagsbilder",
+    "Allow access": "Tillåt åtkomst",
+    "Deny access": "Neka åtkomst",
+    "Previous": "Föregående",
+    "Next": "Nästa",
+    "No saved articles on this page.": "Det finns inga sparade artiklar på den här sidan.",
+    "No client request is waiting.": "Det finns inga väntande appbegäranden.",
+    "A granted connection expires within 15 minutes and ends when your desk session ends.": "En beviljad anslutning upphör inom 15 minuter och avslutas när din skrivbordssession slutar.",
+    "Request unavailable": "Begäran är inte tillgänglig",
+    "Connections": "Anslutningar",
+    "Expires": "Upphör",
+    "Revoked": "Återkallad",
+    "Revoke": "Återkalla",
+    "No connections found.": "Inga anslutningar hittades.",
+    "Page": "Sida",
+    "The request could not be completed.": "Begäran kunde inte slutföras."
   }
 }

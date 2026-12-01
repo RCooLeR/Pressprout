@@ -5924,5 +5924,33 @@
     "Public reading access and llms.txt do not grant training permission. This CMS records no separate training-permission setting.": "公開の閲覧アクセスやllms.txtはモデル学習の許可を与えません。このCMSには、その許可を個別に記録する設定はありません。",
     "Review crawler-specific robots rules for your policy. Crawler compliance has not been checked.": "方針に応じてクローラーごとのrobotsルールを確認してください。クローラーの遵守状況は確認していません。",
     "Markdown may omit presentation content. Canonical HTML remains the complete public view.": "Markdownでは表示内容の一部が省略される場合があります。正規HTMLが引き続き完全な公開表示です。"
+  },
+  "features/remote-mcp/messages": {
+    "Connected clients": "接続中のアプリ",
+    "Review client request": "アプリのリクエストを確認",
+    "Choose a saved article": "保存済みの記事を選択",
+    "Account": "アカウント",
+    "Client": "アプリ",
+    "Redirect address": "リダイレクト先アドレス",
+    "Resource": "リソース",
+    "Requested access": "要求されたアクセス",
+    "Article text": "記事本文",
+    "Search description": "検索用の説明",
+    "Eligible cover images": "使用可能なカバー画像",
+    "Allow access": "アクセスを許可",
+    "Deny access": "アクセスを拒否",
+    "Previous": "前へ",
+    "Next": "次へ",
+    "No saved articles on this page.": "このページに保存済みの記事はありません。",
+    "No client request is waiting.": "確認待ちのアプリリクエストはありません。",
+    "A granted connection expires within 15 minutes and ends when your desk session ends.": "許可された接続は15分以内に期限切れとなり、デスクのセッション終了時にも終了します。",
+    "Request unavailable": "リクエストを利用できません",
+    "Connections": "接続",
+    "Expires": "有効期限",
+    "Revoked": "取り消し済み",
+    "Revoke": "接続を取り消す",
+    "No connections found.": "接続が見つかりません。",
+    "Page": "ページ",
+    "The request could not be completed.": "リクエストを完了できませんでした。"
   }
 }

@@ -412,6 +412,10 @@ func (d mysqlMigrationDriver) Run(reader io.Reader) error {
 	case "-- require_no_first_grant_history":
 		return d.guardedDDL("site_user_grant_changes WRITE", "site_user_grant_changes WHERE version=1",
 			strings.TrimSpace(strings.TrimPrefix(script, marker)), "retained first grant history requires a verified pre-update backup")
+	case "-- require_empty_remote_mcp_pending":
+		return d.dropEmptyManagedTable("remote_mcp_pending", "retained remote MCP authorization requires a verified pre-update backup")
+	case "-- require_empty_remote_mcp_grants":
+		return d.dropEmptyManagedTable("remote_mcp_grants", "retained remote MCP authorization requires a verified pre-update backup")
 	case "-- require_empty_postmark_events":
 		return d.dropEmptyManagedTable("postmark_events", "retained Postmark events require a verified pre-update backup")
 	case "-- require_empty_postmark_event_traces":

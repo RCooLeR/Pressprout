@@ -5940,5 +5940,33 @@
     "Public reading access and llms.txt do not grant training permission. This CMS records no separate training-permission setting.": "Η δημόσια πρόσβαση ανάγνωσης και το llms.txt δεν παρέχουν άδεια εκπαίδευσης μοντέλων. Αυτό το CMS δεν καταγράφει ξεχωριστή ρύθμιση τέτοιας άδειας.",
     "Review crawler-specific robots rules for your policy. Crawler compliance has not been checked.": "Εξετάστε τους κανόνες robots κάθε ανιχνευτή σύμφωνα με την πολιτική σας. Η συμμόρφωση των ανιχνευτών δεν έχει ελεγχθεί.",
     "Markdown may omit presentation content. Canonical HTML remains the complete public view.": "Το Markdown μπορεί να παραλείπει στοιχεία παρουσίασης. Το κανονικό HTML παραμένει η πλήρης δημόσια προβολή."
+  },
+  "features/remote-mcp/messages": {
+    "Connected clients": "Συνδεδεμένες εφαρμογές",
+    "Review client request": "Έλεγχος αιτήματος εφαρμογής",
+    "Choose a saved article": "Επιλέξτε αποθηκευμένο άρθρο",
+    "Account": "Λογαριασμός",
+    "Client": "Εφαρμογή",
+    "Redirect address": "Διεύθυνση ανακατεύθυνσης",
+    "Resource": "Πόρος",
+    "Requested access": "Ζητούμενη πρόσβαση",
+    "Article text": "Κείμενο άρθρου",
+    "Search description": "Περιγραφή αναζήτησης",
+    "Eligible cover images": "Κατάλληλες εικόνες εξωφύλλου",
+    "Allow access": "Να επιτραπεί η πρόσβαση",
+    "Deny access": "Να απορριφθεί η πρόσβαση",
+    "Previous": "Προηγούμενο",
+    "Next": "Επόμενο",
+    "No saved articles on this page.": "Δεν υπάρχουν αποθηκευμένα άρθρα σε αυτή τη σελίδα.",
+    "No client request is waiting.": "Δεν υπάρχει αίτημα εφαρμογής σε αναμονή.",
+    "A granted connection expires within 15 minutes and ends when your desk session ends.": "Η σύνδεση που εγκρίθηκε λήγει μέσα σε 15 λεπτά και τερματίζεται όταν λήξει η συνεδρία σας στο γραφείο.",
+    "Request unavailable": "Το αίτημα δεν είναι διαθέσιμο",
+    "Connections": "Συνδέσεις",
+    "Expires": "Λήγει",
+    "Revoked": "Ανακλήθηκε",
+    "Revoke": "Ανάκληση",
+    "No connections found.": "Δεν βρέθηκαν συνδέσεις.",
+    "Page": "Σελίδα",
+    "The request could not be completed.": "Δεν ήταν δυνατή η ολοκλήρωση του αιτήματος."
   }
 }
