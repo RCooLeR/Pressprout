@@ -90,7 +90,8 @@
     "Search in {language}": "Pretraži na jeziku {language}",
     "This search shows up to {count} results.": "Ova pretraga prikazuje najviše {count} rezultata.",
     "Pinned": "Prikvačeno",
-    "Page not found": "Stranica nije pronađena"
+    "Page not found": "Stranica nije pronađena",
+    "Content unavailable": "Sadržaj nije dostupan"
   },
   "forms": {
     "Your response was received.": "Vaš je odgovor primljen.",

@@ -90,7 +90,8 @@
     "Search in {language}": "Rechercher en {language}",
     "This search shows up to {count} results.": "Cette recherche affiche jusqu’à {count} résultats.",
     "Pinned": "Épinglé",
-    "Page not found": "Page introuvable"
+    "Page not found": "Page introuvable",
+    "Content unavailable": "Contenu indisponible"
   },
   "forms": {
     "Your response was received.": "Votre réponse a été reçue.",

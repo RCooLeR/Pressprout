@@ -90,7 +90,8 @@
     "Search in {language}": "Szukaj w języku {language}",
     "This search shows up to {count} results.": "To wyszukiwanie pokazuje do {count} wyników.",
     "Pinned": "Przypięty",
-    "Page not found": "Nie znaleziono strony"
+    "Page not found": "Nie znaleziono strony",
+    "Content unavailable": "Treść niedostępna"
   },
   "forms": {
     "Your response was received.": "Twoja odpowiedź została odebrana.",

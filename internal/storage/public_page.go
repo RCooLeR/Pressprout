@@ -29,6 +29,7 @@ type PublicPage struct {
 	Navigation                              []content.NavigationLink
 	SEOSettings                             content.SiteSEO
 	Documentation                           *PublicDocumentationIdentity
+	PublicAggregates                        *PublicAggregatePage
 }
 
 // LookupPublicPage reads the selected revision and its eligible language

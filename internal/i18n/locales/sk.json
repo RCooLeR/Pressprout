@@ -90,7 +90,8 @@
     "Search in {language}": "Hľadať v jazyku {language}",
     "This search shows up to {count} results.": "Toto vyhľadávanie zobrazuje najviac {count} výsledkov.",
     "Pinned": "Pripnuté",
-    "Page not found": "Stránka sa nenašla"
+    "Page not found": "Stránka sa nenašla",
+    "Content unavailable": "Obsah nie je dostupný"
   },
   "forms": {
     "Your response was received.": "Vaša odpoveď bola prijatá.",

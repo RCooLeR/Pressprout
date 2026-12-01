@@ -90,7 +90,8 @@
     "Search in {language}": "ค้นหาในภาษา {language}",
     "This search shows up to {count} results.": "การค้นหานี้แสดงผลลัพธ์สูงสุด {count} รายการ",
     "Pinned": "ปักหมุด",
-    "Page not found": "ไม่พบหน้า"
+    "Page not found": "ไม่พบหน้า",
+    "Content unavailable": "เนื้อหาไม่พร้อมใช้งาน"
   },
   "forms": {
     "Your response was received.": "ได้รับคำตอบของคุณแล้ว",

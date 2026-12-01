@@ -90,7 +90,8 @@
     "Search in {language}": "Zoeken in {language}",
     "This search shows up to {count} results.": "Deze zoekopdracht toont maximaal {count} resultaten.",
     "Pinned": "Vastgezet",
-    "Page not found": "Pagina niet gevonden"
+    "Page not found": "Pagina niet gevonden",
+    "Content unavailable": "Inhoud niet beschikbaar"
   },
   "forms": {
     "Your response was received.": "Je antwoord is ontvangen.",

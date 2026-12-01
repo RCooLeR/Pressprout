@@ -90,7 +90,8 @@
     "Search in {language}": "Αναζήτηση στα {language}",
     "This search shows up to {count} results.": "Αυτή η αναζήτηση εμφανίζει έως {count} αποτελέσματα.",
     "Pinned": "Καρφιτσωμένο",
-    "Page not found": "Η σελίδα δεν βρέθηκε"
+    "Page not found": "Η σελίδα δεν βρέθηκε",
+    "Content unavailable": "Το περιεχόμενο δεν είναι διαθέσιμο"
   },
   "forms": {
     "Your response was received.": "Η απάντησή σας ελήφθη.",

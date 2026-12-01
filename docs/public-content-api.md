@@ -72,3 +72,5 @@ Successful responses use `Cache-Control: no-cache` and a strong `ETag`. Send `If
 Responses are limited to 16 MiB. If the projection cannot be completed within its request deadline or byte bound, the server returns 503 without a partial JSON document. Consumers should handle this status without treating it as an empty publication.
 
 The API is anonymous. Desk sessions and article-unlock cookies do not expand its visibility, and password-protected articles remain unavailable. CORS is not enabled; a separate browser application should read through its own server. No credential or arbitrary origin configuration is accepted by this API.
+
+Approved module aggregate blocks use the closed `public-aggregate` DTO. Aggregate-containing responses are buffered and rechecked before delivery, with `private, no-store`, no ETag and no 304. Markdown retains its omitted/incomplete behavior and does not invoke aggregate presenters. [Contract and limits](public-aggregate-views.md).

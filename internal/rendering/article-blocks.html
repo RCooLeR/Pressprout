@@ -1,5 +1,10 @@
 {{define "article-blocks"}}{{range .}}
-        {{if .Image}}
+        {{if .PublicAggregate}}
+          {{with .PublicAggregate}}{{if .Available}}<section class="public-aggregate" data-record-id="{{.RecordID}}" data-approved-revision="{{.ApprovedRevision}}" data-source-aggregate-version="{{.SourceAggregateVersion}}">
+            {{if .Text}}<p>{{.Text}}</p>{{end}}
+            {{if .Rows}}<ul>{{range .Rows}}<li data-row-id="{{.ID}}"><bdi>{{.Text}}</bdi>{{if .Price}} <bdi>{{.Price}}</bdi>{{end}}</li>{{end}}</ul>{{end}}
+          </section>{{else}}<p class="public-aggregate-unavailable">{{.Unavailable}}</p>{{end}}{{end}}
+        {{else if .Image}}
           <figure id="{{.ID}}">
             <img src="{{.Image.URL}}" alt="{{.Alt}}" width="{{.Image.Width}}" height="{{.Image.Height}}" loading="lazy" decoding="async" style="max-width:100%;height:auto">
             {{if .Caption}}<figcaption>{{.Caption}}</figcaption>{{end}}

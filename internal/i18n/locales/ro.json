@@ -90,7 +90,8 @@
     "Search in {language}": "Caută în {language}",
     "This search shows up to {count} results.": "Această căutare afișează până la {count} rezultate.",
     "Pinned": "Fixat",
-    "Page not found": "Pagina nu a fost găsită"
+    "Page not found": "Pagina nu a fost găsită",
+    "Content unavailable": "Conținut indisponibil"
   },
   "forms": {
     "Your response was received.": "Răspunsul tău a fost primit.",
