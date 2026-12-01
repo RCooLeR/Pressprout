@@ -4,9 +4,8 @@
 package extension
 
 import (
-	"bytes"
 	"cmp"
-	"encoding/json"
+	jsonv2 "encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -51,6 +50,8 @@ type Manifest struct {
 	Consumers    []ConsumerSpec    `json:"consumers,omitempty"`
 	Migrations   []string          `json:"migrations,omitempty"`
 	Blocks       []BlockSpec       `json:"blocks,omitempty"`
+	Aggregates   []AggregateSpec   `json:"aggregates,omitempty"`
+	Management   []ManagementSpec  `json:"management,omitempty"`
 }
 
 type registration struct {
@@ -61,9 +62,11 @@ type registration struct {
 
 // Handlers binds hooks to the IDs in a module manifest.
 type Handlers struct {
-	Actions   map[string]Action
-	Consumers map[string]Consumer
-	Renderers map[string]BlockRenderer
+	Actions    map[string]Action
+	Consumers  map[string]Consumer
+	Renderers  map[string]BlockRenderer
+	Management map[string]ManagementCommand
+	Aggregates map[string]AggregateValidator
 }
 
 // Builder collects registrations before validating and freezing a graph.
@@ -71,7 +74,7 @@ type Builder struct{ registered map[string]registration }
 
 func NewBuilder() *Builder {
 	return &Builder{registered: map[string]registration{
-		"core.content": {manifest: Manifest{ID: "core.content", Version: coreContentVersion, ExtensionAPI: HostVersion, Kind: "host"}},
+		"core.content": {manifest: Manifest{ID: "core.content", Version: coreContentVersion, ExtensionAPI: "1.0.0", Kind: "host"}},
 	}}
 }
 
@@ -102,8 +105,13 @@ func (b *Builder) ModuleWithHandlers(files fs.FS, handlers Handlers) error {
 	if err := validateProjectionStorage(manifest, migration); err != nil {
 		return fmt.Errorf("module %q: %w", manifest.ID, err)
 	}
+	if err := validateAggregateStorage(manifest, migration); err != nil {
+		return fmt.Errorf("module %q: %w", manifest.ID, err)
+	}
 	b.registered[manifest.ID] = registration{manifest: manifest, handlers: Handlers{
 		Actions: maps.Clone(handlers.Actions), Consumers: maps.Clone(handlers.Consumers), Renderers: maps.Clone(handlers.Renderers),
+		Management: maps.Clone(handlers.Management),
+		Aggregates: maps.Clone(handlers.Aggregates),
 	}, migration: migration}
 	return nil
 }
@@ -122,14 +130,9 @@ func readManifest(files fs.FS) (Manifest, error) {
 	if len(raw) > limit {
 		return Manifest{}, errors.New("module.json exceeds 64 KiB")
 	}
-	decoder := json.NewDecoder(bytes.NewReader(raw))
-	decoder.DisallowUnknownFields()
 	var manifest Manifest
-	if err := decoder.Decode(&manifest); err != nil {
+	if err := jsonv2.Unmarshal(raw, &manifest, jsonv2.RejectUnknownMembers(true)); err != nil {
 		return Manifest{}, fmt.Errorf("read module.json: %w", err)
-	}
-	if decoder.Decode(new(any)) != io.EOF {
-		return Manifest{}, errors.New("module.json must contain one object")
 	}
 	return manifest, nil
 }
@@ -144,7 +147,7 @@ func validateManifest(m Manifest, handlers Handlers) error {
 	}
 	capabilities := make(map[string]bool)
 	for _, capability := range m.Capabilities {
-		if capabilities[capability] || capability != ContentReadPublished && capability != AuditRecord && capability != ModuleStorage {
+		if capabilities[capability] || capability != ContentReadPublished && capability != AuditRecord && capability != ModuleStorage && capability != ModuleManagement {
 			return fmt.Errorf("unsupported or repeated capability %q", capability)
 		}
 		capabilities[capability] = true
@@ -173,20 +176,31 @@ func validateManifest(m Manifest, handlers Handlers) error {
 	if err := validateConsumers(m, handlers.Consumers, capabilities, seen); err != nil {
 		return err
 	}
-	return validateBlocks(m, handlers.Renderers, capabilities, seen)
+	if err := validateBlocks(m, handlers.Renderers, capabilities, seen); err != nil {
+		return err
+	}
+	if len(m.Aggregates) > 0 || len(m.Management) > 0 || capabilities[ModuleManagement] {
+		minimum, valid := apiversion.Compare(strings.TrimPrefix(m.ExtensionAPI, "^"), "1.1.0")
+		if !valid || minimum < 0 {
+			return errors.New("management requires extension API 1.1.0 or newer")
+		}
+	}
+	return validateManagement(m, handlers.Management, handlers.Aggregates, capabilities, seen)
 }
 
 // Registry contains validated immutable declarations and bounded hook bindings.
 type Registry struct {
-	packages         []ModulePackage
-	ordered          []Manifest
-	actions          map[string]actionBinding
-	consumers        map[string]consumerBinding
-	consumerOrder    []string
-	projectionFields []ProjectionFieldBinding
-	blocks           map[string]blockBinding
-	migrations       []ModuleMigrationPlan
-	slots            chan struct{}
+	packages            []ModulePackage
+	ordered             []Manifest
+	actions             map[string]actionBinding
+	consumers           map[string]consumerBinding
+	consumerOrder       []string
+	projectionFields    []ProjectionFieldBinding
+	blocks              map[string]blockBinding
+	management          map[string]managementHandler
+	aggregateValidators map[string]AggregateValidator
+	migrations          []ModuleMigrationPlan
+	slots               chan struct{}
 }
 
 type actionBinding struct {
@@ -212,7 +226,7 @@ func (b *Builder) Build() (*Registry, error) {
 	}
 	registry := &Registry{
 		actions: make(map[string]actionBinding), consumers: make(map[string]consumerBinding),
-		blocks: make(map[string]blockBinding), slots: make(chan struct{}, 8),
+		blocks: make(map[string]blockBinding), management: make(map[string]managementHandler), aggregateValidators: make(map[string]AggregateValidator), slots: make(chan struct{}, 8),
 	}
 	enabled := make(map[string]bool)
 	for len(enabled) < len(names) {
@@ -236,6 +250,22 @@ func (b *Builder) Build() (*Registry, error) {
 		for _, module := range tier {
 			enabled[module.ID] = true
 			registry.ordered = append(registry.ordered, cloneManifest(module))
+			for _, spec := range module.Aggregates {
+				registry.aggregateValidators[spec.ID] = b.registered[module.ID].handlers.Aggregates[spec.ID]
+			}
+			for _, spec := range module.Management {
+				if _, exists := registry.management[spec.ID]; exists {
+					return nil, fmt.Errorf("duplicate management command %q", spec.ID)
+				}
+				var aggregate AggregateSpec
+				for _, candidate := range module.Aggregates {
+					if candidate.ID == spec.Aggregate {
+						aggregate = candidate
+						break
+					}
+				}
+				registry.management[spec.ID] = managementHandler{binding: ManagementBinding{Owner: module.ID, Spec: spec, Aggregate: aggregate}, run: b.registered[module.ID].handlers.Management[spec.ID]}
+			}
 			if plan := b.registered[module.ID].migration; len(plan.Steps) != 0 {
 				registry.migrations = append(registry.migrations, plan)
 			}
@@ -273,6 +303,20 @@ func (b *Builder) Build() (*Registry, error) {
 			return nil, fmt.Errorf("block %q collides with a consumer", id)
 		}
 	}
+	seenAggregates := map[string]bool{}
+	for _, manifest := range registry.ordered {
+		for _, spec := range manifest.Aggregates {
+			if seenAggregates[spec.ID] || registry.actions[spec.ID].owner != "" || registry.consumers[spec.ID].owner != "" || registry.blocks[spec.ID].owner != "" || registry.management[spec.ID].binding.Owner != "" {
+				return nil, fmt.Errorf("duplicate aggregate %q", spec.ID)
+			}
+			seenAggregates[spec.ID] = true
+		}
+	}
+	for id := range registry.management {
+		if registry.actions[id].owner != "" || registry.consumers[id].owner != "" || registry.blocks[id].owner != "" {
+			return nil, fmt.Errorf("management command %q collides with a hook", id)
+		}
+	}
 	if err := registry.fingerprintPackages(); err != nil {
 		return nil, err
 	}
@@ -292,7 +336,7 @@ func (r *Registry) bindProjectionFields() error {
 				continue
 			}
 			if seen[field.ID] || r.actions[field.ID].owner != "" || r.consumers[field.ID].owner != "" ||
-				r.blocks[field.ID].owner != "" {
+				r.blocks[field.ID].owner != "" || r.management[field.ID].binding.Owner != "" {
 				return fmt.Errorf("duplicate theme projection field %q", field.ID)
 			}
 			counts[spec.ContentType]++
@@ -324,6 +368,8 @@ func cloneManifest(m Manifest) Manifest {
 	m.Actions = slices.Clone(m.Actions)
 	m.Migrations = slices.Clone(m.Migrations)
 	m.Blocks = slices.Clone(m.Blocks)
+	m.Aggregates = slices.Clone(m.Aggregates)
+	m.Management = slices.Clone(m.Management)
 	m.Consumers = slices.Clone(m.Consumers)
 	for i := range m.Consumers {
 		m.Consumers[i] = cloneConsumer(m.Consumers[i])

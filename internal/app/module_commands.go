@@ -35,6 +35,7 @@ func moduleCommand(output io.Writer) *cli.Command {
 			}})
 	}
 	command.Commands = append(command.Commands, moduleStateCommands(output)...)
+	command.Commands = append(command.Commands, moduleManagementCommand(output))
 	command.Commands = append(command.Commands, moduleProjectionCommand(output, false), moduleProjectionCommand(output, true))
 	return command
 }

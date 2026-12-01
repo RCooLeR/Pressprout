@@ -69,6 +69,22 @@ type Service struct {
 	actions  []catalogAction
 }
 
+func (s *Service) RunManagement(ctx context.Context, authority storage.ModuleManagementAuthority, in storage.ModuleManagementRequest) (storage.ModuleManagementReceipt, error) {
+	store, ok := s.store.(*storage.Store)
+	if !ok {
+		return storage.ModuleManagementReceipt{}, storage.ErrInvalid
+	}
+	return NewManagementService(s.registry, store).Run(ctx, authority, in)
+}
+
+func (s *Service) ReadAggregate(ctx context.Context, authority storage.ModuleManagementAuthority, aggregate string, id uuid.UUID) (extension.AggregateSnapshot, error) {
+	store, ok := s.store.(*storage.Store)
+	if !ok {
+		return extension.AggregateSnapshot{}, storage.ErrInvalid
+	}
+	return NewManagementService(s.registry, store).Read(ctx, authority, aggregate, id)
+}
+
 type catalogAction struct {
 	spec extension.ActionSpec
 	pkg  storage.ModulePackage

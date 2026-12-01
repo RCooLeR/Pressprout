@@ -448,6 +448,7 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.mux.HandleFunc("GET /api/v1/import/jobs/{id}", api.auth(api.importJob))
 	api.mux.HandleFunc("POST /api/v1/import/jobs/{id}/{action}", api.auth(api.changeImportJob))
 	api.mux.HandleFunc("POST /api/v1/modules/actions/{id}", api.auth(api.moduleAction))
+	api.registerModuleManagement()
 	api.mux.HandleFunc("GET /api/v1/content/{id}/module-actions", api.auth(api.articleModuleActions))
 	api.mux.HandleFunc("GET /api/v1/types/{id}", api.auth(api.schema))
 	api.mux.HandleFunc("GET /api/v1/types/{id}/module-fields", api.auth(api.moduleFields))
