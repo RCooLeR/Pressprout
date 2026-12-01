@@ -11,3 +11,4 @@ examples/themes/reading-room-react/theme/** text eol=lf
 examples/themes/field-atlas-vue/theme/** text eol=lf
 examples/themes/exhibit-bootstrap/theme/** text eol=lf
 examples/themes/bench-notes-svelte/theme/** text eol=lf
+examples/themes/signal-desk-htmx/theme/** text eol=lf
