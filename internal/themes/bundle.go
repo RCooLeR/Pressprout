@@ -8,8 +8,16 @@ import (
 
 // InstallStarter installs the starter release included with this executable.
 func (r *Repository) InstallStarter() (Release, error) {
+	files, err := starterPackage()
+	if err != nil {
+		return Release{}, err
+	}
+	return r.installPackage(files)
+}
+
+func starterPackage() (map[string][]byte, error) {
 	starter := bundledthemes.Starter()
-	files, err := collectPackage(func(dirName string, limit int) ([]fs.DirEntry, error) {
+	return collectPackage(func(dirName string, limit int) ([]fs.DirEntry, error) {
 		dir, err := starter.Open(dirName)
 		if err != nil {
 			return nil, err
@@ -24,8 +32,4 @@ func (r *Repository) InstallStarter() (Release, error) {
 		defer file.Close()
 		return readContents(file, limit)
 	})
-	if err != nil {
-		return Release{}, err
-	}
-	return r.installPackage(files)
 }

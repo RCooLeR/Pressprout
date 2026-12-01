@@ -2,7 +2,6 @@ package themes
 
 import (
 	"bytes"
-	"errors"
 	"fmt"
 	"net/http"
 	"os"
@@ -28,18 +27,7 @@ func (r *Repository) preparedSnapshot(source string) (snapshot, error) {
 	if err != nil {
 		return snapshot{}, err
 	}
-	m, err := parseManifest(files)
-	if err != nil {
-		return snapshot{}, err
-	}
-	root, err := os.OpenRoot(r.dir)
-	if err != nil && (m.Parent != nil || !errors.Is(err, os.ErrNotExist)) {
-		return snapshot{}, fmt.Errorf("open theme repository: %w", err)
-	}
-	if root != nil {
-		defer root.Close()
-	}
-	return buildSnapshot(root, m, files, map[identity]bool{m.identity: true})
+	return r.preparePackage(files)
 }
 
 // Development holds validated in-memory package snapshots for an explicitly
