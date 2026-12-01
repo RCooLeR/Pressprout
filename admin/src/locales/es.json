@@ -5906,5 +5906,13 @@
     "The writing guide changed. Refresh and review it before choosing it again.": "La guía de escritura cambió. Refresca y revisa antes de volver a elegirlo.",
     "Access changed. Refresh the writing guide to check whether you can still use it.": "El acceso cambió. Refresca la guía de escritura para comprobar si todavía puedes usarla.",
     "The server returned an invalid writing guide.": "El servidor devuelve una guía de escritura inválida."
+  },
+  "admin-extensions": {
+    "This extension view is unavailable.": "Esta vista de la extensión no está disponible.",
+    "Your unsaved draft remains in this tab.": "Tu borrador sin guardar permanece en esta pestaña.",
+    "Refresh extension availability": "Actualizar disponibilidad de la extensión",
+    "The operation did not complete. Review your preserved draft before trying again.": "La operación no se completó. Revisa el borrador conservado antes de intentarlo de nuevo.",
+    "The operation timed out. Your draft was preserved. Try again when ready.": "Se agotó el tiempo de la operación. Tu borrador se conservó. Inténtalo de nuevo cuando estés listo.",
+    "This record changed. Your draft was preserved. Review it before trying again.": "Este registro ha cambiado. Tu borrador se conservó. Revísalo antes de intentarlo de nuevo."
   }
 }

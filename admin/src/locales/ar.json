@@ -5954,5 +5954,13 @@
     "The writing guide changed. Refresh and review it before choosing it again.": "تم تغيير كتابة السيرة الذاتية استعادة وتقييمها قبل اختيارها مرة أخرى.",
     "Access changed. Refresh the writing guide to check whether you can still use it.": "التغيير في الوصول احرص على تحديث دليل الكتابة للتحقق من ما إذا كنت لا تزال قادرة على استخدامها.",
     "The server returned an invalid writing guide.": "تم إعادة المورد إرسال دليل الكتابة غير صحيح."
+  },
+  "admin-extensions": {
+    "This extension view is unavailable.": "عرض الإضافة هذا غير متاح.",
+    "Your unsaved draft remains in this tab.": "تبقى مسودتك غير المحفوظة في علامة التبويب هذه.",
+    "Refresh extension availability": "تحديث توفر الإضافة",
+    "The operation did not complete. Review your preserved draft before trying again.": "لم تكتمل العملية. راجع مسودتك المحفوظة قبل المحاولة مجددًا.",
+    "The operation timed out. Your draft was preserved. Try again when ready.": "انتهت مهلة العملية. احتُفظ بمسودتك. حاول مجددًا عندما تكون مستعدًا.",
+    "This record changed. Your draft was preserved. Review it before trying again.": "تغيّر هذا السجل. احتُفظ بمسودتك. راجعها قبل المحاولة مجددًا."
   }
 }

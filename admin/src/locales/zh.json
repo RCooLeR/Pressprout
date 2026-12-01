@@ -5874,5 +5874,13 @@
     "The writing guide changed. Refresh and review it before choosing it again.": "写作指南改变了。重新挑选并重新评估它之前。",
     "Access changed. Refresh the writing guide to check whether you can still use it.": "接入变了。更新写作指南,检查是否仍然可以使用它。",
     "The server returned an invalid writing guide.": "服务器返回了无效的写作指南。"
+  },
+  "admin-extensions": {
+    "This extension view is unavailable.": "此扩展视图不可用。",
+    "Your unsaved draft remains in this tab.": "未保存的草稿仍保留在此标签页中。",
+    "Refresh extension availability": "刷新扩展可用状态",
+    "The operation did not complete. Review your preserved draft before trying again.": "操作未完成。请先检查保留的草稿，然后重试。",
+    "The operation timed out. Your draft was preserved. Try again when ready.": "操作已超时。草稿已保留。准备好后请重试。",
+    "This record changed. Your draft was preserved. Review it before trying again.": "此记录已更改。草稿已保留。请先检查，然后重试。"
   }
 }

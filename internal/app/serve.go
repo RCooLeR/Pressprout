@@ -198,7 +198,7 @@ func serveCommand(output io.Writer) *cli.Command {
 			go securityEvents.Run(ctx, func(err error) {
 				slog.WarnContext(ctx, "could not record security events", "error", err)
 			})
-			public, err := newSiteHandler(ctx, siteID, hostID, store, registry, siteConfig{gate: securityGate, gatePeer: func(r *http.Request) string { return proxies.ResolveClientIP(r).String() },
+			public, err := newSiteHandler(ctx, siteID, hostID, store, registry, siteConfig{adminBundle: commandAdminBundle(c), gate: securityGate, gatePeer: func(r *http.Request) string { return proxies.ResolveClientIP(r).String() },
 				ipAccess: ipAccess, securityEvents: securityEvents, clientAddr: proxies.ResolveClientIP, public: publicOrigin, admin: adminOrigin, hybridSearch: search,
 				searchFallbackLocale:  c.String("search-fallback-locale"),
 				publicContentAPI:      c.Bool("public-content-api"),

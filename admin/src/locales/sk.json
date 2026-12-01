@@ -5922,5 +5922,13 @@
     "The writing guide changed. Refresh and review it before choosing it again.": "Písací sprievodca sa zmenil. Osviežte a prehodnoťte ho predtým, ako ho znova vyberiete.",
     "Access changed. Refresh the writing guide to check whether you can still use it.": "Prístup sa zmenil. Obnovte písací sprievodca, aby ste skontrolovali, či ho stále môžete používať.",
     "The server returned an invalid writing guide.": "Server vrátil neplatný písací sprievodca."
+  },
+  "admin-extensions": {
+    "This extension view is unavailable.": "Toto zobrazenie rozšírenia nie je dostupné.",
+    "Your unsaved draft remains in this tab.": "Neuložený koncept zostáva na tejto karte.",
+    "Refresh extension availability": "Obnoviť dostupnosť rozšírenia",
+    "The operation did not complete. Review your preserved draft before trying again.": "Operácia sa nedokončila. Pred ďalším pokusom skontrolujte zachovaný koncept.",
+    "The operation timed out. Your draft was preserved. Try again when ready.": "Časový limit operácie uplynul. Koncept bol zachovaný. Keď budete pripravení, skúste to znova.",
+    "This record changed. Your draft was preserved. Review it before trying again.": "Tento záznam sa zmenil. Koncept bol zachovaný. Pred ďalším pokusom ho skontrolujte."
   }
 }

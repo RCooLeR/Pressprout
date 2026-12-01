@@ -23,6 +23,9 @@ var (
 type ModuleManagementAuthority struct {
 	SiteID, ActorID uuid.UUID
 	SessionDigest   *[32]byte
+	// Optional legacy-compatible client preconditions, never permissions.
+	ExpectedSiteID, ExpectedActorID uuid.UUID
+	ExpectedGeneration              int64
 }
 type ModuleManagementRequest struct {
 	Command         string          `json:"command,omitzero"`
@@ -63,6 +66,10 @@ func (s *Store) managementRegistry() (*extension.Registry, error) {
 func (s *Store) lockModuleManagementGrant(ctx context.Context, tx *sql.Tx, in ModuleManagementAuthority) error {
 	if in.SiteID == uuid.Nil || in.ActorID == uuid.Nil {
 		return ErrInvalid
+	}
+	conditioned := in.ExpectedGeneration != 0 || in.ExpectedSiteID != uuid.Nil || in.ExpectedActorID != uuid.Nil
+	if conditioned && (in.ExpectedGeneration < 1 || in.ExpectedSiteID != in.SiteID || in.ExpectedActorID != in.ActorID) {
+		return ErrConflict
 	}
 	var grant UserGrant
 	var err error
@@ -160,7 +167,10 @@ func (s *Store) ReadOwnedAggregate(ctx context.Context, authority ModuleManageme
 			return extension.AggregateSnapshot{}, err
 		}
 	}
-	record, err := withModuleAuthority(ctx, s, binding.Owner, moduleActivation{}, func(tx *sql.Tx, _ moduleActivation) (extension.AggregateSnapshot, error) {
+	record, err := withModuleAuthority(ctx, s, binding.Owner, moduleActivation{}, func(tx *sql.Tx, activation moduleActivation) (extension.AggregateSnapshot, error) {
+		if authority.ExpectedGeneration != 0 && authority.ExpectedGeneration != activation.generation {
+			return extension.AggregateSnapshot{}, ErrConflict
+		}
 		if err := s.requireManagementPackage(ctx, tx, binding.Owner, compiled); err != nil {
 			return extension.AggregateSnapshot{}, err
 		}
@@ -258,6 +268,9 @@ func (s *Store) PrepareModuleManagement(ctx context.Context, authority ModuleMan
 		}
 	}
 	return withModuleAuthority(ctx, s, binding.Owner, moduleActivation{}, func(tx *sql.Tx, activation moduleActivation) (PreparedModuleManagement, error) {
+		if authority.ExpectedGeneration != 0 && authority.ExpectedGeneration != activation.generation {
+			return result, ErrConflict
+		}
 		if err := s.requireManagementPackage(ctx, tx, binding.Owner, compiled); err != nil {
 			return PreparedModuleManagement{}, err
 		}
@@ -334,7 +347,10 @@ func (s *Store) CommitModuleManagement(ctx context.Context, prepared PreparedMod
 	var result ModuleManagementReceipt
 	var err error
 	for attempt := 0; attempt < 2; attempt++ {
-		result, err = withModuleAuthority(ctx, s, prepared.binding.Owner, prepared.activation, func(tx *sql.Tx, _ moduleActivation) (ModuleManagementReceipt, error) {
+		result, err = withModuleAuthority(ctx, s, prepared.binding.Owner, prepared.activation, func(tx *sql.Tx, activation moduleActivation) (ModuleManagementReceipt, error) {
+			if prepared.authority.ExpectedGeneration != 0 && prepared.authority.ExpectedGeneration != activation.generation {
+				return zero, ErrConflict
+			}
 			if err := s.requireManagementPackage(ctx, tx, prepared.binding.Owner, prepared.binding.Package); err != nil {
 				return zero, err
 			}
