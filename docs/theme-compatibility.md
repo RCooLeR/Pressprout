@@ -21,9 +21,17 @@ Run `pressprout theme capabilities` to discover this executable's theme API vers
 | `content.translations` | Native published language links in `.Content.Translations`. |
 | `design.tokens` | Typed manifest design tokens and their generated stylesheet. |
 | `navigation.locations` | Managed navigation declarations and named locations. |
+| `navigation.render` | Escaped nested menu HTML with `renderNavigation .Navigation LABEL`. |
 | `template.layouts` | Named article layouts with author-facing labels. |
 
 Declare the capabilities your theme depends on. A child inherits every requirement from its exact parent closure; it cannot remove a parent's requirement. Release reports contain the sorted, deduplicated effective list. A capability does not guarantee that a site has populated a field, published another language or assigned a menu. Templates still handle those empty states.
+
+Shared partials can call `renderNavigation .Navigation (t .Locale "menu.label")`
+to render the complete prepared menu, including nested groups, link titles and
+safe new-tab relations. The helper emits a labeled `nav` with nested lists and
+omits empty menus. Declare `navigation.render` and the entry's menu location;
+the helper does not query or authorize content. Its HTML is contextually escaped
+and uses the ordinary page output limit. Shared partials remain nonrecursive.
 
 ## Inspect before installing
 
