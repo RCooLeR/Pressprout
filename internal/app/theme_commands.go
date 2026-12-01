@@ -64,6 +64,7 @@ func themeCommand(output io.Writer) *cli.Command {
 					themesDirFlag(),
 					&cli.StringFlag{Name: "source", Usage: "Prepared theme directory"},
 					&cli.BoolFlag{Name: "starter", Usage: "Install the bundled starter release"},
+					&cli.StringFlag{Name: "expected-digest", Usage: "Require the reviewed release SHA-256, including its exact parent closure"},
 				},
 				Action: func(ctx context.Context, c *cli.Command) error {
 					source, starter := c.String("source"), c.Bool("starter")
@@ -75,7 +76,13 @@ func themeCommand(output io.Writer) *cli.Command {
 						return err
 					}
 					var release themes.Release
-					if starter {
+					if c.IsSet("expected-digest") {
+						if starter {
+							release, err = repo.InstallStarterExpected(c.String("expected-digest"))
+						} else {
+							release, err = repo.InstallExpected(source, c.String("expected-digest"))
+						}
+					} else if starter {
 						release, err = repo.InstallStarter()
 					} else {
 						release, err = repo.Install(source)

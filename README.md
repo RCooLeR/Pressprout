@@ -624,7 +624,7 @@ With an Aegrail Gate build, the same screens also edit Gate's allow and block li
 
 ### Install a theme and switch it live
 
-Run `pressprout theme capabilities` to discover supported template contracts. Before installing a prepared package, `theme inspect --source DIRECTORY` verifies its requirements and exact parent closure without writing files or changing the site. [Theme compatibility and preflight](docs/theme-compatibility.md)
+Run `pressprout theme capabilities` to discover supported template contracts. Before installing a prepared package, `theme inspect --source DIRECTORY` verifies its requirements and exact parent closure without writing files or changing the site. [Theme compatibility and preflight](docs/theme-compatibility.md). To install only the reviewed bytes, pass the inspection release digest with `theme install --expected-digest SHA256`. [Reviewed-byte installation](docs/theme-installation-integrity.md)
 
 The standalone executable includes **Starter 1.2.0**. It renders authored heading levels, inline marks, nested lists, approved images, breadcrumbs, the primary menu and the publication date, and declares design tokens (colors for light and dark schemes, reading width, fonts, title alignment) that **Appearance → Customize** changes. Use the same persistent theme directory for the installer, backup command and every server serving this site. Set `PRESSPROUT_THEMES_DIR` to that directory and `SITE_ID` to the UUID returned by `site init`. Installation makes a release available for preview. Activation changes what readers see.
 
