@@ -12,6 +12,7 @@ const paths = {
   "numbered-list": "M8 5h9M8 10h9M8 15h9M3 4h1v3M3 9.5c0-.6.5-1 1-1s1 .4 1 1-2 1.8-2 2.5h2M3 14h2l-1 1.2c.6 0 1 .4 1 .9s-.5.9-1 .9H3",
   "list": "M8 5h9M8 10h9M8 15h9M3.5 5h.01M3.5 10h.01M3.5 15h.01",
   "image": "M3 4h14v12H3zM3 13l4-4 3 3 2-2 5 5M12.5 7.5h.01",
+  "product": "M3 6l7-3 7 3v9l-7 3-7-3zM3 6l7 3 7-3M10 9v9",
   "resource": "M8.5 11.5l3-3M7 9.5L5.5 11a2.5 2.5 0 0 0 3.5 3.5l1.5-1.5M13 10.5l1.5-1.5A2.5 2.5 0 0 0 11 5.5L9.5 7",
   "section": "M4 4h12v4H4zM4 11h12v5H4zM7 6h6M7 13.5h6",
   "field-row": "M3 4h14v4H3zM3 10h6v6H3zM11 10h6v6h-6z",

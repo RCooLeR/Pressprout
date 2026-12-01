@@ -645,7 +645,8 @@
     "None": "なし",
     "Standard": "スタンダード",
     "Large": "大きな",
-    "An administrator can prepare this version in Media to show it in previews and published articles.": "管理者は、このバージョンをメディアで準備してプレビューや公開記事に表示することができます。"
+    "An administrator can prepare this version in Media to show it in previews and published articles.": "管理者は、このバージョンをメディアで準備してプレビューや公開記事に表示することができます。",
+    "Choose a product for each reference block or remove the empty block.": "各参照ブロックの商品を選択するか、空のブロックを削除してください。"
   },
   "classic-body": {
     "Visual": "視覚",
@@ -2000,7 +2001,9 @@
     "Delete": "削除",
     "Delete pattern": "パターン削除",
     "Delete “{title}”? Articles that used it keep their blocks.": "「{title}」を削除します。使用した記事はブロックを保持します。",
-    "Save": "保存"
+    "Save": "保存",
+    "Product reference": "商品参照",
+    "Select an approved product offer.": "承認済みの商品オファーを選択してください。"
   },
   "features/editor/editor-messages": {
     "SEO": "SEO",
@@ -5952,5 +5955,15 @@
     "No connections found.": "接続が見つかりません。",
     "Page": "ページ",
     "The request could not be completed.": "リクエストを完了できませんでした。"
+  },
+  "product-reference-picker": {
+    "Product reference": "商品参照",
+    "Browse approved products": "承認済み商品を閲覧",
+    "Product unavailable": "商品を利用できません",
+    "Reload product access": "商品へのアクセスを再読み込み",
+    "No approved products on this page.": "このページには承認済み商品がありません。",
+    "Product access changed. Your selection is preserved.": "商品へのアクセスが変更されました。選択は保持されています。",
+    "Loading products…": "商品を読み込み中…",
+    "More products": "他の商品"
   }
 }

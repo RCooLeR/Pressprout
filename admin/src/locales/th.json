@@ -645,7 +645,8 @@
     "None": "ไม่มี",
     "Standard": "มาตรฐาน",
     "Large": "ใหญ่",
-    "An administrator can prepare this version in Media to show it in previews and published articles.": "ผู้ดูแลระบบสามารถเตรียมรุ่นนี้ใน Media เพื่อแสดงในตัวอย่างและบทความที่เผยแพร่"
+    "An administrator can prepare this version in Media to show it in previews and published articles.": "ผู้ดูแลระบบสามารถเตรียมรุ่นนี้ใน Media เพื่อแสดงในตัวอย่างและบทความที่เผยแพร่",
+    "Choose a product for each reference block or remove the empty block.": "เลือกสินค้าสำหรับแต่ละบล็อกอ้างอิง หรือลบบล็อกว่าง"
   },
   "classic-body": {
     "Visual": "ภาพรวม",
@@ -2000,7 +2001,9 @@
     "Delete": "ลบ",
     "Delete pattern": "ลบรูปแบบ",
     "Delete “{title}”? Articles that used it keep their blocks.": "ลบ “ {title} ” บทความที่ใช้มันเก็บบล็อกของพวกเขา",
-    "Save": "บันทึก"
+    "Save": "บันทึก",
+    "Product reference": "การอ้างอิงสินค้า",
+    "Select an approved product offer.": "เลือกข้อเสนอสินค้าที่อนุมัติแล้ว"
   },
   "features/editor/editor-messages": {
     "SEO": "SEO",
@@ -5952,5 +5955,15 @@
     "No connections found.": "ไม่พบการเชื่อมต่อ",
     "Page": "หน้า",
     "The request could not be completed.": "ดำเนินการตามคำขอไม่สำเร็จ"
+  },
+  "product-reference-picker": {
+    "Product reference": "การอ้างอิงสินค้า",
+    "Browse approved products": "เรียกดูสินค้าที่อนุมัติแล้ว",
+    "Product unavailable": "สินค้าไม่พร้อมใช้งาน",
+    "Reload product access": "โหลดสิทธิ์เข้าถึงสินค้าใหม่",
+    "No approved products on this page.": "ไม่มีสินค้าที่อนุมัติแล้วในหน้านี้",
+    "Product access changed. Your selection is preserved.": "สิทธิ์เข้าถึงสินค้าเปลี่ยนไป การเลือกของคุณยังคงอยู่",
+    "Loading products…": "กำลังโหลดสินค้า…",
+    "More products": "สินค้าเพิ่มเติม"
   }
 }

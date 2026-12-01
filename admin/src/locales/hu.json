@@ -645,7 +645,8 @@
     "None": "Nincs",
     "Standard": "Standardok",
     "Large": "Nagy",
-    "An administrator can prepare this version in Media to show it in previews and published articles.": "A rendszergazda készítheti el ezt a verziót a Média-ban, hogy megjelenítse azt előnézetekben és közzétett cikkekben."
+    "An administrator can prepare this version in Media to show it in previews and published articles.": "A rendszergazda készítheti el ezt a verziót a Média-ban, hogy megjelenítse azt előnézetekben és közzétett cikkekben.",
+    "Choose a product for each reference block or remove the empty block.": "Válasszon terméket minden hivatkozásblokkhoz, vagy törölje az üres blokkot."
   },
   "classic-body": {
     "Visual": "vizuális",
@@ -2006,7 +2007,9 @@
     "Delete": "Törlés",
     "Delete pattern": "Szemléltető pattern",
     "Delete “{title}”? Articles that used it keep their blocks.": "A „{title}” elnevezés? Azok a cikkek, amelyek ezt használják, megtartják a blokkokat.",
-    "Save": "Mentés"
+    "Save": "Mentés",
+    "Product reference": "Termékhivatkozás",
+    "Select an approved product offer.": "Válasszon jóváhagyott termékajánlatot."
   },
   "features/editor/editor-messages": {
     "SEO": "SEO",
@@ -5968,5 +5971,15 @@
     "No connections found.": "Nem található kapcsolat.",
     "Page": "Oldal",
     "The request could not be completed.": "A kérést nem sikerült végrehajtani."
+  },
+  "product-reference-picker": {
+    "Product reference": "Termékhivatkozás",
+    "Browse approved products": "Jóváhagyott termékek böngészése",
+    "Product unavailable": "A termék nem érhető el",
+    "Reload product access": "Termékhozzáférés újratöltése",
+    "No approved products on this page.": "Ezen az oldalon nincs jóváhagyott termék.",
+    "Product access changed. Your selection is preserved.": "A termékhozzáférés megváltozott. A kiválasztás megmarad.",
+    "Loading products…": "Termékek betöltése…",
+    "More products": "További termékek"
   }
 }

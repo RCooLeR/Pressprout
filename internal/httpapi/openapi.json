@@ -1572,6 +1572,118 @@
         }
       }
     },
+    "/content/{id}/module-block-targets/{block}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "block",
+          "in": "path",
+          "required": true,
+          "description": "Compiled same-module public aggregate block at version 1.",
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "X-Pressprout-Module-Package",
+          "in": "header",
+          "required": true,
+          "description": "Exact ID@Version#Digest precondition, never authorization.",
+          "schema": {
+            "type": "string",
+            "maxLength": 160
+          }
+        },
+        {
+          "name": "X-Pressprout-Module-Context",
+          "in": "header",
+          "required": true,
+          "description": "Canonical saved desk site UUID/actor UUID/activation generation.",
+          "schema": {
+            "type": "string",
+            "maxLength": 96
+          }
+        },
+        {
+          "name": "after",
+          "in": "query",
+          "description": "Session-bound aggregate cursor. Mutually exclusive with selected. Empty filtered pages can have a next cursor.",
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          }
+        },
+        {
+          "name": "selected",
+          "in": "query",
+          "description": "Resolve one stable record UUID; unavailable records return an empty items array.",
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "listArticleModuleBlockTargets",
+        "summary": "Select approved module reference summaries with article edit and unrestricted operator authority",
+        "responses": {
+          "200": {
+            "description": "At most ten approved text labels. No prices, private payload, raw public data or aggregate versions. Private no-store; pagination is not a snapshot.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "items"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "maxItems": 10,
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "record_id",
+                          "label"
+                        ],
+                        "properties": {
+                          "record_id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "label": {
+                            "type": "string",
+                            "maxLength": 256
+                          }
+                        }
+                      }
+                    },
+                    "next_cursor": {
+                      "type": "string",
+                      "maxLength": 1024
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/modules/aggregates/{aggregate}": {
       "parameters": [
         {"name":"aggregate","in":"path","required":true,"schema":{"type":"string"}},

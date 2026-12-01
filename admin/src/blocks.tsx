@@ -26,6 +26,8 @@ import {preferencesAccount, rememberEditor, rememberedEditor, useEditorPreferenc
 import type {EditorMode} from "./features/editor/blocks/editor-mode";
 import {MenuButton} from "./features/editor/blocks/ui/menu-button";
 import {ReferencePicker, referenceID, useReferenceSummaries} from "./reference-picker";
+import {ProductReferencePicker, useProductReferenceContext} from "./product-reference-picker";
+import {productBlockType, productReferenceProblem} from "./product-reference-client";
 import {RichTextEditor} from "./rich-editor";
 import {ClassicBody} from "./classic-body";
 import {ClassicImageViews} from "./classic-image-views";
@@ -179,6 +181,7 @@ function resourceSummaryProblem(block: ObjectValue): string {
 function knownBlockProblem(block: ObjectValue): string {
   if (isImage(block)) return imageProblem(block);
   if (isResourceSummary(block)) return resourceSummaryProblem(block);
+  if (block.type === productBlockType && block.version === 1 && productReferenceProblem(block)) return "Choose a product for each reference block or remove the empty block.";
   if (block.type === sectionType && !readSectionPin(object(block.attrs))) return "Choose a saved revision for each reusable section or remove the empty block.";
   return "";
 }
@@ -361,10 +364,11 @@ type Picking = {kind: "insert"; at: number} | {kind: "replace"; id: string} | {k
 const kindIcon = (kind: BlockKind, list?: ListAttributes) => kind === "list" ? list?.ordered ? "numbered-list" : "bulleted-list" : kind;
 
 export function BlocksEditor({value, change, disabled, referenceScope, locale, savedOpaque, allowSections, sectionOnly, post, flexibleRows, focusFields,
-  onSourceDirty, preferStructured = false, session, defaultEditor, rememberKey = "", inspectorHost, onCanvasState, onShowSettings}: {
+  onSourceDirty, preferStructured = false, session, articleID = "", defaultEditor, rememberKey = "", inspectorHost, onCanvasState, onShowSettings}: {
   value: string; change: (value: string) => void; disabled: boolean; referenceScope: string; locale: string; savedOpaque: ReadonlySet<string>;
   /** With a session, new images come from the media picker, which copies the library alt text and caption. */
   session?: Session;
+  articleID?: string;
   allowSections?: boolean; sectionOnly?: boolean; post?: boolean; onSourceDirty?:(dirty:boolean)=>void; preferStructured?:boolean;
   flexibleRows?: FlexibleRowChoice[]; focusFields?:(row?:FlexibleRowChoice)=>void;
   /** The content type's editor: "classic" (the default) or "block". */
@@ -378,6 +382,7 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
   onShowSettings?: () => void;
 }) {
   const {locale: deskLocale} = useDeskLanguage();
+  const products = useProductReferenceContext(session, articleID, referenceScope);
   const t = useMessages(blockMessages);
   const b = useMessages(blockEditorMessages);
   const e = useMessages(editorMessages);
@@ -549,6 +554,7 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
     if (lists.has(id)) return "list";
     if (editableImage(block, savedOpaque)) return "image";
     if (editableResourceSummary(block, savedOpaque)) return "resource";
+    if (type === productBlockType && block?.version === 1 && (!savedOpaque.has(id) || !productReferenceProblem(block))) return "product";
     if (type === sectionType && block?.version === 1) return "section";
     if (isFieldRow(block) && nativeFieldRows.some(row => row.toLowerCase() === id.toLowerCase())) return "field-row";
     if (type === "wordpress.source" && block?.version === 1 && typeof attrs?.source_html === "string") return "source";
@@ -694,6 +700,13 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
         </div>;
         break;
       }
+      case "product": {
+        content = <ProductReferencePicker key={JSON.stringify([referenceScope, locale])} value={str(attrs?.product_id)}
+          articleID={articleID} context={products.context} retry={products.retry}
+          disabled={disabled || !session?.can_operate || !articleID}
+          onChange={productID => replace({product_id: productID})}/>;
+        break;
+      }
       case "resource": {
         const resource = str(attrs?.content_id), resourceID = referenceID(resource), resourceDetails = resources.lookup(resourceID);
         content = <ReferencePicker key={JSON.stringify([referenceScope, locale])} kind="article" label={t("Resource")} value={resource}
@@ -762,7 +775,7 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
       slash: disabled || savedOpaque.has(str(block.id)) ? undefined : slashQuery(block, kind)};
   });
   const available = (key: InsertableBlock) => key === "bulleted-list" || key === "numbered-list" ? canAddListItem
-    : key === "resource" ? !sectionOnly : key === "section" ? !!allowSections && !!locale.trim()
+    : key === "product" ? !sectionOnly && !!articleID && !!session?.can_operate && !!products.context : key === "resource" ? !sectionOnly : key === "section" ? !!allowSections && !!locale.trim()
     : key === "field-row" ? !sectionOnly && !!flexibleRows?.length : true;
   // Undo and redo put the restored document in place without recording a new step.
   const applyHistory = (result: ReturnType<typeof history.undo>) => {

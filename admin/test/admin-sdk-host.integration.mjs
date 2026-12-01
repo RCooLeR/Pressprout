@@ -8,6 +8,7 @@ import { join, resolve, sep } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "playwright";
 import { adminRoot, packedConsumer } from "./admin-sdk-consumer.mjs";
+import { exerciseNativeProductReference } from "./product-reference-native.mjs";
 
 function command(binary, args, cwd) {
   return execFileSync(binary, args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 8 << 20 });
@@ -31,6 +32,7 @@ test("packed commerce desk runs in an independent embedded Go host", { timeout: 
     join(dir, "go.mod"),
     "module independent-commerce-desk.example\n\ngo 1.27.4\n\nrequire pressprout v0.0.0\n\nreplace pressprout => /src\n",
   );
+  await writeFile(join(dir, "go.sum"), await readFile(join(repository, "go.sum")));
   await writeFile(
     join(dir, "cmd/manifest/main.go"),
     `package main
@@ -69,8 +71,6 @@ func main(){assets,err:=fs.Sub(files,"web");if err!=nil{panic(err)};bundle,err:=
     "GOWORK=off",
     "-e",
     "GOPROXY=off",
-    "-e",
-    "GOSUMDB=off",
     "-e",
     "CGO_ENABLED=0",
     "-w",
@@ -398,6 +398,7 @@ func main(){assets,err:=fs.Sub(files,"web");if err!=nil{panic(err)};bundle,err:=
   const missing = await fetch(origin + "/admin/chunks/absent-ABCDEFG2.js");
   assert.equal(missing.status, 404);
   assert.equal((await missing.text()).includes("pressprout-admin"), false);
+  await exerciseNativeProductReference({ context, origin, product, host });
   assert.deepEqual(errors, []);
   await rtl.close();
   await context.close();

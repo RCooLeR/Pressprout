@@ -645,7 +645,8 @@
     "None": "Nessuno",
     "Standard": "Standard di",
     "Large": "grande",
-    "An administrator can prepare this version in Media to show it in previews and published articles.": "Un amministratore può preparare questa versione in Media per mostrarla in preview e articoli pubblicati."
+    "An administrator can prepare this version in Media to show it in previews and published articles.": "Un amministratore può preparare questa versione in Media per mostrarla in preview e articoli pubblicati.",
+    "Choose a product for each reference block or remove the empty block.": "Seleziona un prodotto per ogni blocco di riferimento o rimuovi il blocco vuoto."
   },
   "classic-body": {
     "Visual": "visivo",
@@ -2012,7 +2013,9 @@
     "Delete": "Elimina",
     "Delete pattern": "Smettiamo il pattern",
     "Delete “{title}”? Articles that used it keep their blocks.": "Il “{title}”? Gli articoli che lo usano mantengono i loro blocchi.",
-    "Save": "Salva"
+    "Save": "Salva",
+    "Product reference": "Riferimento al prodotto",
+    "Select an approved product offer.": "Seleziona un’offerta di prodotto approvata."
   },
   "features/editor/editor-messages": {
     "SEO": "SEO",
@@ -5984,5 +5987,15 @@
     "No connections found.": "Nessuna connessione trovata.",
     "Page": "Pagina",
     "The request could not be completed.": "Impossibile completare la richiesta."
+  },
+  "product-reference-picker": {
+    "Product reference": "Riferimento al prodotto",
+    "Browse approved products": "Sfoglia i prodotti approvati",
+    "Product unavailable": "Prodotto non disponibile",
+    "Reload product access": "Ricarica accesso ai prodotti",
+    "No approved products on this page.": "Nessun prodotto approvato in questa pagina.",
+    "Product access changed. Your selection is preserved.": "L’accesso ai prodotti è cambiato. La selezione viene mantenuta.",
+    "Loading products…": "Caricamento prodotti…",
+    "More products": "Altri prodotti"
   }
 }

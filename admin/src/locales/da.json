@@ -645,7 +645,8 @@
     "None": "Ingen",
     "Standard": "Standard er",
     "Large": "Stor",
-    "An administrator can prepare this version in Media to show it in previews and published articles.": "En administrator kan forberede denne version i Media til at vise den i forhåndsvisninger og publicerede artikler."
+    "An administrator can prepare this version in Media to show it in previews and published articles.": "En administrator kan forberede denne version i Media til at vise den i forhåndsvisninger og publicerede artikler.",
+    "Choose a product for each reference block or remove the empty block.": "Vælg et produkt til hver referenceblok, eller fjern den tomme blok."
   },
   "classic-body": {
     "Visual": "Visuelt",
@@ -2006,7 +2007,9 @@
     "Delete": "Slet",
     "Delete pattern": "Slet pattern",
     "Delete “{title}”? Articles that used it keep their blocks.": "Er der tale om ”{title}”? Artikler, der brugte det, holder deres blokke.",
-    "Save": "Gem"
+    "Save": "Gem",
+    "Product reference": "Produktreference",
+    "Select an approved product offer.": "Vælg et godkendt produkttilbud."
   },
   "features/editor/editor-messages": {
     "SEO": "SEO",
@@ -5968,5 +5971,15 @@
     "No connections found.": "Ingen forbindelser fundet.",
     "Page": "Side",
     "The request could not be completed.": "Anmodningen kunne ikke gennemføres."
+  },
+  "product-reference-picker": {
+    "Product reference": "Produktreference",
+    "Browse approved products": "Gennemse godkendte produkter",
+    "Product unavailable": "Produktet er ikke tilgængeligt",
+    "Reload product access": "Genindlæs produktadgang",
+    "No approved products on this page.": "Der er ingen godkendte produkter på denne side.",
+    "Product access changed. Your selection is preserved.": "Produktadgangen er ændret. Dit valg er bevaret.",
+    "Loading products…": "Indlæser produkter…",
+    "More products": "Flere produkter"
   }
 }
