@@ -83,7 +83,7 @@ func (s *sesTransport) send(ctx context.Context, claim storage.MailClaim, before
 	defer cancel()
 	client, err := s.sesClient(ctx)
 	if err != nil {
-		return outcome{"transient", "ses_configuration"}, nil
+		return outcome{state: "transient", code: "ses_configuration"}, nil
 	}
 	from := s.from
 	if from == "" {
@@ -101,14 +101,14 @@ func (s *sesTransport) send(ctx context.Context, claim storage.MailClaim, before
 	}
 	switch sent.State {
 	case awsses.Accepted:
-		return outcome{"accepted", "ses_accepted"}, nil
+		return outcome{state: "accepted", code: "ses_accepted", receipt: storage.MailReceipt{Provider: "ses", ID: sent.MessageID}}, nil
 	case awsses.Rejected:
-		return outcome{"failed", "ses_rejected"}, nil
+		return outcome{state: "failed", code: "ses_rejected"}, nil
 	case awsses.Throttled:
-		return outcome{"transient", "ses_429"}, nil
+		return outcome{state: "transient", code: "ses_429"}, nil
 	case awsses.NotSubmitted:
-		return outcome{"transient", "ses_prepare"}, nil
+		return outcome{state: "transient", code: "ses_prepare"}, nil
 	default:
-		return outcome{"unknown", "ses_unconfirmed"}, nil
+		return outcome{state: "unknown", code: "ses_unconfirmed"}, nil
 	}
 }

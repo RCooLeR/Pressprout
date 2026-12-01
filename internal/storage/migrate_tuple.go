@@ -412,6 +412,9 @@ func (d mysqlMigrationDriver) Run(reader io.Reader) error {
 	case "-- require_no_first_grant_history":
 		return d.guardedDDL("site_user_grant_changes WRITE", "site_user_grant_changes WHERE version=1",
 			strings.TrimSpace(strings.TrimPrefix(script, marker)), "retained first grant history requires a verified pre-update backup")
+	case "-- require_no_mail_provider_receipts":
+		return d.guardedDDL("mail_attempts WRITE", "mail_attempts WHERE provider_receipt IS NOT NULL",
+			strings.TrimSpace(strings.TrimPrefix(script, marker)), "retained provider receipts require a verified pre-update backup")
 	case "-- require_no_mail_recipient_digests":
 		return d.guardedDDL("mail_intents WRITE", "mail_intents WHERE recipient_digest IS NOT NULL OR (state='failed' AND message_body<>'')",
 			strings.TrimSpace(strings.TrimPrefix(script, marker)), "retained mail recipient digests and failed messages require a verified pre-update backup")

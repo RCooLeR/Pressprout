@@ -76,7 +76,7 @@ func (p *postmarkTransport) send(ctx context.Context, claim storage.MailClaim, b
 		Headers: []postmarkHeader{{Name: "Message-ID", Value: deliveryMessageID(claim)}},
 	})
 	if err != nil {
-		return outcome{"failed", "postmark_encoding"}, nil
+		return outcome{state: "failed", code: "postmark_encoding"}, nil
 	}
 	var connected atomic.Bool
 	ctx = httptrace.WithClientTrace(ctx, &httptrace.ClientTrace{
@@ -87,7 +87,7 @@ func (p *postmarkTransport) send(ctx context.Context, claim storage.MailClaim, b
 		Destination: func(target *url.URL) bool { return target.Scheme == "https" && target.Host == "api.postmarkapp.com" },
 	})
 	if err != nil || len(raw) > maxPostmarkRequest {
-		return outcome{"failed", "postmark_request"}, nil
+		return outcome{state: "failed", code: "postmark_request"}, nil
 	}
 	header := make(http.Header)
 	header.Set("Accept", "application/json")
@@ -106,19 +106,19 @@ func (p *postmarkTransport) send(ctx context.Context, claim storage.MailClaim, b
 	}
 	if err != nil {
 		if connected.Load() {
-			return outcome{"unknown", "postmark_ack_lost"}, nil
+			return outcome{state: "unknown", code: "postmark_ack_lost"}, nil
 		}
 		if errors.Is(err, httpclient.ErrCertificate) {
-			return outcome{"failed", "postmark_certificate"}, nil
+			return outcome{state: "failed", code: "postmark_certificate"}, nil
 		}
-		return outcome{"transient", "postmark_connect"}, nil
+		return outcome{state: "transient", code: "postmark_connect"}, nil
 	}
-	return outcome{"unknown", "postmark_unconfirmed"}, nil
+	return outcome{state: "unknown", code: "postmark_unconfirmed"}, nil
 }
 
 func postmarkResult(response *http.Response) outcome {
 	if response.StatusCode == http.StatusTooManyRequests {
-		return outcome{"transient", "postmark_429"}
+		return outcome{state: "transient", code: "postmark_429"}
 	}
 	switch response.StatusCode {
 	case http.StatusOK, http.StatusServiceUnavailable, http.StatusUnprocessableEntity:
@@ -131,15 +131,15 @@ func postmarkResult(response *http.Response) outcome {
 			switch response.StatusCode {
 			case http.StatusOK:
 				if id, err := uuid.Parse(reply.MessageID); err == nil && id != uuid.Nil && *reply.ErrorCode == 0 {
-					return outcome{"accepted", "postmark_200"}
+					return outcome{state: "accepted", code: "postmark_200", receipt: storage.MailReceipt{Provider: "postmark", ID: id.String()}}
 				}
 			case http.StatusServiceUnavailable:
 				if *reply.ErrorCode == 100 {
-					return outcome{"transient", "postmark_maintenance"}
+					return outcome{state: "transient", code: "postmark_maintenance"}
 				}
 			case http.StatusUnprocessableEntity:
 				if *reply.ErrorCode > 0 && *reply.ErrorCode <= 9999 {
-					return outcome{"failed", fmt.Sprintf("postmark_api_%d", *reply.ErrorCode)}
+					return outcome{state: "failed", code: fmt.Sprintf("postmark_api_%d", *reply.ErrorCode)}
 				}
 			}
 		}
@@ -147,10 +147,10 @@ func postmarkResult(response *http.Response) outcome {
 	switch response.StatusCode {
 	case http.StatusBadRequest, http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound,
 		http.StatusMethodNotAllowed, http.StatusRequestEntityTooLarge, http.StatusUnsupportedMediaType, http.StatusUnprocessableEntity:
-		return outcome{"failed", fmt.Sprintf("postmark_%d", response.StatusCode)}
+		return outcome{state: "failed", code: fmt.Sprintf("postmark_%d", response.StatusCode)}
 	default:
 		// An unrecognized response may come from an intermediary after
 		// Postmark accepted the message. Leave it for reconciliation.
-		return outcome{"unknown", "postmark_unconfirmed"}
+		return outcome{state: "unknown", code: "postmark_unconfirmed"}
 	}
 }
