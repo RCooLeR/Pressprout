@@ -10,3 +10,4 @@ internal/themes/visual/**/*.json text eol=lf
 examples/themes/reading-room-react/theme/** text eol=lf
 examples/themes/field-atlas-vue/theme/** text eol=lf
 examples/themes/exhibit-bootstrap/theme/** text eol=lf
+examples/themes/bench-notes-svelte/theme/** text eol=lf
