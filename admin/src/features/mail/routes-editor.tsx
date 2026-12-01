@@ -22,6 +22,8 @@ function problemText(problem: RoutesProblem): {message: Message; values?: Record
   case "address": return {message: "{key}: enter the SMTP host and port, such as smtp.example.org:587.", values: {key: problem.key}};
   case "credentials": return {message: "{key}: enter both a username and a password file, or neither.", values: {key: problem.key}};
   case "absolute": return {message: "{key}: credential files are absolute paths on the worker host, such as /run/secrets/smtp-password.", values: {key: problem.key}};
+  case "region": return {message: "{key}: enter an AWS region, such as us-east-1.", values: {key: problem.key}};
+  case "configuration-set": return {message: "{key}: enter a valid SES configuration set.", values: {key: problem.key}};
   case "token": return {message: "{key}: Postmark needs a server token file.", values: {key: problem.key}};
   case "plain": return {message: "{key}: plaintext SMTP is only for a loopback sink without authentication; tick that it is local.", values: {key: problem.key}};
   case "use-fallback": return {message: "{key}: choose a fallback connection other than this one first.", values: {key: problem.key}};
@@ -169,10 +171,10 @@ export function RoutesEditor({workers, onDirty, onBusy, onSaved}: {
       columns={[
         {key: "name", header: t("Connection"), primary: true, render: c => <>
           <span className="ps-mail-title"><code lang="en">{c.key}</code>{c.key === draft.defaultKey && <> · {t("Default")}</>}{c.key === draft.fallback && <> · {t("Fallback")}</>}</span>
-          <code className="ps-mail-id" lang="en">{c.transport === "postmark" ? "api.postmarkapp.com" : c.address}</code>
+          <code className="ps-mail-id" lang="en">{c.transport === "postmark" ? "api.postmarkapp.com" : c.transport === "ses" ? c.region : c.address}</code>
         </>},
-        {key: "transport", header: t("Transport"), render: c => c.transport === "postmark" ? t("Postmark API") : t("SMTP")},
-        {key: "credentials", header: t("Credentials"), render: c => <>{credentialSet(c) ? t("Set") : t("Not set")}
+        {key: "transport", header: t("Transport"), render: c => c.transport === "postmark" ? t("Postmark API") : c.transport === "ses" ? t("Amazon SES API") : t("SMTP")},
+        {key: "credentials", header: t("Credentials"), render: c => <>{c.transport === "ses" ? t("Worker managed") : credentialSet(c) ? t("Set") : t("Not set")}
           {credentialSet(c) && workerAuth(c.key) === false && <> · {t("not loaded by the worker")}</>}</>},
         {key: "sender", header: t("Sender override"), render: c => c.fromAddress ? <code lang="en">{c.fromAddress}</code> : t("None")},
       ]}/>
@@ -235,8 +237,8 @@ function ConnectionForm({connection, keys, onSave, onCancel}: {
         {control => <input {...control} className="form-control" lang="en" spellCheck={false} maxLength={32} value={value.key} onChange={event => set({key: event.target.value})}/>}
       </FormTableRow>
       <FormTableRow label={t("Transport")} group>
-        {() => <>{(["smtp", "postmark"] as const satisfies readonly Transport[]).map(transport => <label key={transport} className="ps-mail-check">
-          <input type="radio" name={`${id}-transport`} checked={value.transport === transport} onChange={() => set({transport})}/> {transport === "smtp" ? t("SMTP") : t("Postmark API")}
+        {() => <>{(["smtp", "postmark", "ses"] as const satisfies readonly Transport[]).map(transport => <label key={transport} className="ps-mail-check">
+          <input type="radio" name={`${id}-transport`} checked={value.transport === transport} onChange={() => set({transport})}/> {transport === "smtp" ? t("SMTP") : transport === "ses" ? t("Amazon SES API") : t("Postmark API")}
         </label>)}</>}
       </FormTableRow>
       {smtp ? <>
@@ -260,6 +262,13 @@ function ConnectionForm({connection, keys, onSave, onCancel}: {
         <FormTableRow label={t("Password file")} description={t("Absolute path of the file that holds the password on each worker host.")}>
           {control => <input {...control} className="form-control" lang="en" spellCheck={false} autoComplete="off" placeholder="/run/secrets/smtp-password"
             value={value.passwordFile} onChange={event => set({passwordFile: event.target.value})}/>}
+        </FormTableRow>
+      </> : value.transport === "ses" ? <>
+        <FormTableRow label={t("AWS region")} description={t("The verified sender and SES service must be in this region.")}>
+          {control => <input {...control} className="form-control" lang="en" spellCheck={false} value={value.region} onChange={event => set({region: event.target.value})}/>}
+        </FormTableRow>
+        <FormTableRow label={t("SES configuration set")} description={t("Optional. Credentials are managed on each worker host.")}>
+          {control => <input {...control} className="form-control" lang="en" spellCheck={false} value={value.configurationSet} onChange={event => set({configurationSet: event.target.value})}/>}
         </FormTableRow>
       </> : <>
         <FormTableRow label={t("Token file")} description={t("Absolute path of the file that holds the Postmark server token on each worker host.")}>

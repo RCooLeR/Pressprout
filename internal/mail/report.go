@@ -34,12 +34,13 @@ type ConnectionReport struct {
 	Key       string `json:"key,omitempty"`
 	Transport string `json:"transport"`
 	Address   string `json:"address,omitempty"`
-	// Security is "starttls", "implicit" or "plain" for SMTP and "https" for Postmark.
-	Security        string `json:"security"`
-	Authentication  bool   `json:"authentication"`
-	FromAddress     string `json:"from_address,omitempty"`
-	MatchReturnPath bool   `json:"match_return_path,omitempty"`
-	MessageStream   string `json:"message_stream,omitempty"`
+	// Security is "starttls", "implicit" or "plain" for SMTP and "https" for Postmark or SES.
+	Security         string `json:"security"`
+	Authentication   bool   `json:"authentication"`
+	CredentialSource string `json:"credential_source,omitempty"`
+	FromAddress      string `json:"from_address,omitempty"`
+	MatchReturnPath  bool   `json:"match_return_path,omitempty"`
+	MessageStream    string `json:"message_stream,omitempty"`
 	// Fallback is the connection a retry after a temporary failure uses.
 	Fallback string `json:"fallback,omitempty"`
 }
@@ -95,6 +96,9 @@ func describeTransport(transport claimTransport) (ConnectionReport, bool) {
 		return ConnectionReport{Transport: "smtp", Address: t.config.Address, Security: t.config.Mode,
 			Authentication: t.config.Username != "", FromAddress: t.config.FromAddress, MatchReturnPath: t.config.MatchReturnPath,
 		}, t.config.RecoveryKey != nil
+	case *sesTransport:
+		return ConnectionReport{Transport: "ses", Address: t.region, Security: "https", CredentialSource: "deployment",
+			FromAddress: t.from}, t.recoveryKey != nil
 	case *postmarkTransport:
 		return ConnectionReport{Transport: "postmark", Security: "https", Authentication: t.token != "",
 			FromAddress: t.from, MessageStream: t.stream}, t.recoveryKey != nil

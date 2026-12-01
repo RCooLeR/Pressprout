@@ -2087,6 +2087,14 @@
     "Runs of sentences with the same opening: {count}.": "同じ開口を持つ文の走行:{count}。"
   },
   "features/mail/mail-messages": {
+    "Amazon SES API": "Amazon SES API",
+    "AWS region": "AWS リージョン",
+    "SES configuration set": "SES 設定セット",
+    "Worker managed": "ワーカーで管理",
+    "The verified sender and SES service must be in this region.": "検証済みの送信元と SES サービスは、このリージョンにある必要があります。",
+    "Optional. Credentials are managed on each worker host.": "任意。認証情報は各ワーカーホストで管理します。",
+    "{key}: enter an AWS region, such as us-east-1.": "{key}: us-east-1 などの AWS リージョンを入力してください。",
+    "{key}: enter a valid SES configuration set.": "{key}: 有効な SES 設定セットを入力してください。",
     "Mail": "メール",
     "Mail sections": "メールセクション",
     "Log": "ログ",

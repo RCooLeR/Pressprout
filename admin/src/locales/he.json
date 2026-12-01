@@ -2099,6 +2099,14 @@
     "Runs of sentences with the same opening: {count}.": "מספר הפסוקים עם אותו פתיחה: {count}."
   },
   "features/mail/mail-messages": {
+    "Amazon SES API": "Amazon SES API",
+    "AWS region": "אזור AWS",
+    "SES configuration set": "ערכת תצורה של SES",
+    "Worker managed": "מנוהל על ידי תהליך העבודה",
+    "The verified sender and SES service must be in this region.": "השולח המאומת ושירות SES חייבים להיות באזור הזה.",
+    "Optional. Credentials are managed on each worker host.": "רשות. פרטי הגישה מנוהלים בכל שרת עבודה.",
+    "{key}: enter an AWS region, such as us-east-1.": "{key}: יש להזין אזור AWS, למשל us-east-1.",
+    "{key}: enter a valid SES configuration set.": "{key}: יש להזין ערכת תצורה תקינה של SES.",
     "Mail": "מייל",
     "Mail sections": "מכתבים קטנים",
     "Log": "לוג",

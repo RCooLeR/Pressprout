@@ -2093,6 +2093,14 @@
     "Runs of sentences with the same opening: {count}.": "Aynı başlangıç ile cümlelerin süreleri: {count} ."
   },
   "features/mail/mail-messages": {
+    "Amazon SES API": "Amazon SES API",
+    "AWS region": "AWS bölgesi",
+    "SES configuration set": "SES yapılandırma kümesi",
+    "Worker managed": "Çalışan tarafından yönetilir",
+    "The verified sender and SES service must be in this region.": "Doğrulanmış gönderen ve SES hizmeti bu bölgede olmalıdır.",
+    "Optional. Credentials are managed on each worker host.": "İsteğe bağlı. Kimlik bilgileri her çalışan sunucuda yönetilir.",
+    "{key}: enter an AWS region, such as us-east-1.": "{key}: us-east-1 gibi bir AWS bölgesi girin.",
+    "{key}: enter a valid SES configuration set.": "{key}: geçerli bir SES yapılandırma kümesi girin.",
     "Mail": "Mail ile",
     "Mail sections": "Postal Bölümler",
     "Log": "Log yaz",

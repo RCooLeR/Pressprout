@@ -2087,6 +2087,14 @@
     "Runs of sentences with the same opening: {count}.": "같은 개방을 가진 문장의  ⁇  : {count} ."
   },
   "features/mail/mail-messages": {
+    "Amazon SES API": "Amazon SES API",
+    "AWS region": "AWS 리전",
+    "SES configuration set": "SES 구성 세트",
+    "Worker managed": "작업자에서 관리",
+    "The verified sender and SES service must be in this region.": "확인된 발신자와 SES 서비스는 이 리전에 있어야 합니다.",
+    "Optional. Credentials are managed on each worker host.": "선택 사항입니다. 자격 증명은 각 작업자 호스트에서 관리합니다.",
+    "{key}: enter an AWS region, such as us-east-1.": "{key}: us-east-1과 같은 AWS 리전을 입력하세요.",
+    "{key}: enter a valid SES configuration set.": "{key}: 유효한 SES 구성 세트를 입력하세요.",
     "Mail": "메일",
     "Mail sections": "메일 섹션",
     "Log": "로고",
