@@ -14,6 +14,7 @@ import (
 type PublicContentQuery struct {
 	SiteID, HostID             uuid.UUID
 	Locale, Namespace, TypeKey string
+	SoftwareRelease, TopicID   string
 	Limit                      int
 	After                      *ArchiveCursor
 }
@@ -25,13 +26,14 @@ type PublicContentType struct {
 
 type PublicContentSummary struct {
 	PublishedItem
-	Type PublicContentType
+	Type          PublicContentType
+	Documentation *PublicDocumentationIdentity
 }
 
 func validPublicContentQuery(q PublicContentQuery) bool {
 	locale, err := CanonicalLocale(q.Locale)
 	return err == nil && locale == q.Locale && q.SiteID != uuid.Nil && q.HostID != uuid.Nil && q.Limit >= 1 && q.Limit <= 51 &&
-		(q.After == nil || q.After.Valid() && !q.After.Sticky) && ((q.Namespace == "" && q.TypeKey == "") || validPublicContentType(q.Namespace, q.TypeKey))
+		(q.After == nil || q.After.Valid() && !q.After.Sticky) && ((q.Namespace == "" && q.TypeKey == "") || validPublicContentType(q.Namespace, q.TypeKey)) && validPublicDocumentationFilter(q)
 }
 
 func validPublicContentType(namespace, key string) bool {
@@ -70,7 +72,7 @@ func (s *Store) ListPublicContentTypes(ctx context.Context, q PublicContentQuery
 	if _, err = s.publicContentLayout(ctx, tx, q); err != nil {
 		return nil, err
 	}
-	if q.Namespace != "" || q.TypeKey != "" || q.After != nil {
+	if q.Namespace != "" || q.TypeKey != "" || q.After != nil || q.SoftwareRelease != "" || q.TopicID != "" {
 		return nil, ErrInvalid
 	}
 	query := `SELECT t.type_id,t.namespace,t.api_key,t.label FROM content_types t WHERE t.site_id=? AND t.provisioning_state='active'
@@ -108,11 +110,21 @@ func (s *Store) ListPublicContent(ctx context.Context, q PublicContentQuery) ([]
 		return nil, err
 	}
 	query := archiveColumnsSQL + `,(SELECT namespace FROM content_types WHERE type_id=p.type_id),(SELECT api_key FROM content_types WHERE type_id=p.type_id),
- (SELECT label FROM content_types WHERE type_id=p.type_id)` + publicContentSource
+ (SELECT label FROM content_types WHERE type_id=p.type_id),` + publicDocumentationReleaseSQL + `,` + publicDocumentationTopicSQL + publicContentSource
 	args := []any{s.id(q.SiteID), q.Locale, s.id(q.HostID)}
 	if q.Namespace != "" {
 		query += ` AND p.type_id IN (SELECT type_id FROM content_types WHERE site_id=? AND namespace=? AND api_key=?)`
 		args = append(args, s.id(q.SiteID), q.Namespace, q.TypeKey)
+	}
+	if q.SoftwareRelease != "" {
+		query += ` AND EXISTS (SELECT 1 FROM documentation_import_editions de JOIN documentation_import_releases dr ON dr.site_id=de.site_id AND dr.software_release=de.software_release
+		WHERE de.site_id=p.site_id AND de.content_id=p.content_id AND de.locale=p.locale AND de.purged=FALSE AND dr.type_id=p.type_id AND de.software_release=?`
+		args = append(args, q.SoftwareRelease)
+		if q.TopicID != "" {
+			query += ` AND de.topic_id=?`
+			args = append(args, q.TopicID)
+		}
+		query += `)`
 	}
 	if q.After != nil {
 		instant, _ := archiveInstant(q.After.PublishedAt)
@@ -126,11 +138,15 @@ func (s *Store) ListPublicContent(ctx context.Context, q PublicContentQuery) ([]
 	items := make([]PublicContentSummary, 0, q.Limit)
 	for rows.Next() {
 		var item PublicContentSummary
-		if err = scanPublishedItem(rows, &item.PublishedItem, &item.Type.Namespace, &item.Type.Key, &item.Type.Label); err != nil {
+		var release, topic string
+		if err = scanPublishedItem(rows, &item.PublishedItem, &item.Type.Namespace, &item.Type.Key, &item.Type.Label, &release, &topic); err != nil {
 			rows.Close()
 			return nil, err
 		}
 		item.Type.ID = item.TypeID
+		if release != "" {
+			item.Documentation = &PublicDocumentationIdentity{SoftwareRelease: release, TopicID: topic}
+		}
 		// Registry collations must not broaden the exact type selector.
 		if q.Namespace == "" || item.Type.Namespace == q.Namespace && item.Type.Key == q.TypeKey {
 			items = append(items, item)
@@ -160,6 +176,17 @@ func (s *Store) ReadPublicContent(ctx context.Context, site, host uuid.UUID, esc
 		return PublicRenderGate{}, PublicPage{}, err
 	}
 	defer tx.Rollback()
+	gate, page, err := s.readPublicContentSnapshot(ctx, tx, site, host, path)
+	if err != nil {
+		return gate, page, err
+	}
+	if err = tx.Commit(); err != nil {
+		return PublicRenderGate{}, PublicPage{}, err
+	}
+	return gate, page, nil
+}
+
+func (s *Store) readPublicContentSnapshot(ctx context.Context, tx *sql.Tx, site, host uuid.UUID, path string) (PublicRenderGate, PublicPage, error) {
 	gate, err := s.readPublicGate(ctx, tx, site, host, path, nil, false)
 	if err != nil {
 		return gate, PublicPage{}, err
@@ -177,9 +204,9 @@ func (s *Store) ReadPublicContent(ctx context.Context, site, host uuid.UUID, esc
 			return gate, PublicPage{}, err
 		}
 	}
-	if err = tx.Commit(); err != nil {
-		return PublicRenderGate{}, PublicPage{}, err
-	}
 	page.Alternates = slices.DeleteFunc(page.Alternates, func(alternate LanguageAlternate) bool { return !layout.Includes(alternate.Locale) })
+	if err = s.publicDocumentationProjection(ctx, tx, gate, &page); err != nil {
+		return gate, PublicPage{}, err
+	}
 	return gate, page, nil
 }

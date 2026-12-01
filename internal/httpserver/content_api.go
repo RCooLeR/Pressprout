@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"pressprout/internal/docbundle"
 	"pressprout/internal/storage"
 )
 
@@ -53,14 +54,20 @@ func NewContentAPI(site, host uuid.UUID, origin string, reader ContentAPIReader,
 }
 
 type contentAPICursor struct {
-	Version     int       `json:"v"`
-	Scope       string    `json:"s"`
-	ID          uuid.UUID `json:"id"`
-	PublishedAt time.Time `json:"at,omitzero"`
+	Version         int       `json:"v"`
+	Scope           string    `json:"s"`
+	ID              uuid.UUID `json:"id"`
+	PublishedAt     time.Time `json:"at,omitzero"`
+	SoftwareRelease string    `json:"software_release,omitempty"`
 }
 
 func (a *ContentAPI) cursorScope(kind string, q storage.PublicContentQuery) string {
-	identity, _ := json.Marshal([]string{a.site.String(), a.host.String(), kind, q.Locale, q.Namespace, q.TypeKey})
+	parts := []string{a.site.String(), a.host.String(), kind, q.Locale, q.Namespace, q.TypeKey}
+	// Preserve cursor scopes issued before documentation selectors existed.
+	if q.SoftwareRelease != "" || q.TopicID != "" {
+		parts = append(parts, q.SoftwareRelease, q.TopicID)
+	}
+	identity, _ := json.Marshal(parts)
 	return fmt.Sprintf("%x", sha256.Sum256(identity))
 }
 func (a *ContentAPI) cursor(kind string, q storage.PublicContentQuery, id uuid.UUID, at time.Time) string {
@@ -73,7 +80,16 @@ func (a *ContentAPI) readCursor(token, kind string, q storage.PublicContentQuery
 		return cursor, storage.ErrInvalid
 	}
 	raw, err := base64.RawURLEncoding.Strict().DecodeString(token)
-	if err != nil || jsonv2.Unmarshal(raw, &cursor, jsonv2.RejectUnknownMembers(true)) != nil || cursor.Version != 1 || cursor.ID == uuid.Nil || cursor.Scope != a.cursorScope(kind, q) {
+	if err != nil || jsonv2.Unmarshal(raw, &cursor, jsonv2.RejectUnknownMembers(true)) != nil || cursor.Version != 1 || cursor.Scope != a.cursorScope(kind, q) {
+		return cursor, storage.ErrInvalid
+	}
+	if kind == "documentation/releases" {
+		if cursor.ID != uuid.Nil || !cursor.PublishedAt.IsZero() || !docbundle.ValidSoftwareRelease(cursor.SoftwareRelease) {
+			return cursor, storage.ErrInvalid
+		}
+		return cursor, nil
+	}
+	if cursor.ID == uuid.Nil || cursor.SoftwareRelease != "" {
 		return cursor, storage.ErrInvalid
 	}
 	if kind == "types" && !cursor.PublishedAt.IsZero() {
@@ -109,7 +125,7 @@ func (a *ContentAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	kind := strings.TrimPrefix(path, ContentAPIPath+"/")
-	if kind != "locales" && kind != "types" && kind != "content" && kind != "content/resolve" && kind != "openapi.json" {
+	if kind != "locales" && kind != "types" && kind != "content" && kind != "content/resolve" && kind != "openapi.json" && kind != "documentation/releases" && kind != "documentation/resolve" {
 		a.problem(w, r, 404)
 		return
 	}
@@ -119,7 +135,7 @@ func (a *ContentAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	for key, v := range values {
-		allowed := kind == "content/resolve" && key == "path" || (kind == "types" || kind == "content") && (key == "locale" || key == "limit" || key == "after" || kind == "content" && key == "type")
+		allowed := kind == "content/resolve" && key == "path" || (kind == "types" || kind == "content" || kind == "documentation/releases") && (key == "locale" || key == "limit" || key == "after" || kind == "content" && (key == "type" || key == "software_release" || key == "topic_id")) || kind == "documentation/resolve" && (key == "locale" || key == "software_release" || key == "topic_id")
 		if !allowed || len(v) != 1 || v[0] == "" {
 			a.problem(w, r, 400)
 			return
@@ -146,6 +162,10 @@ func (a *ContentAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			Default string   `json:"default_locale"`
 			Locales []string `json:"locales"`
 		}{layout.Default, layout.Locales}, "", epoch)
+		return
+	}
+	if kind == "documentation/releases" || kind == "documentation/resolve" {
+		a.serveDocumentation(ctx, w, r, kind, values, epoch)
 		return
 	}
 	if kind == "content/resolve" {
@@ -187,6 +207,17 @@ func (a *ContentAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	q := storage.PublicContentQuery{SiteID: a.site, HostID: a.host, Locale: locale, Limit: limit + 1}
+	q.SoftwareRelease, q.TopicID = values.Get("software_release"), values.Get("topic_id")
+	if q.SoftwareRelease != "" || q.TopicID != "" {
+		if !docbundle.ValidSoftwareRelease(q.SoftwareRelease) || q.TopicID != "" && !docbundle.ValidTopicID(q.TopicID) {
+			a.problem(w, r, 400)
+			return
+		}
+		if _, ok := a.reader.(publicDocumentationReader); !ok {
+			a.problem(w, r, 404)
+			return
+		}
+	}
 	if selector := values.Get("type"); selector != "" {
 		var ok bool
 		q.Namespace, q.TypeKey, ok = strings.Cut(selector, "/")
@@ -251,7 +282,9 @@ func (a *ContentAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		result.Next = a.cursor(kind, q, last.ContentID, last.PublishedAt)
 	}
 	for _, row := range rows {
-		result.Items = append(result.Items, a.summary(row.PublishedItem, apiType(row.Type.Namespace, row.Type.Key, row.Type.Label)))
+		item := a.summary(row.PublishedItem, apiType(row.Type.Namespace, row.Type.Key, row.Type.Label))
+		item.Documentation = apiDocumentation(row.Documentation)
+		result.Items = append(result.Items, item)
 	}
 	a.send(w, r, result, locale, epoch)
 }

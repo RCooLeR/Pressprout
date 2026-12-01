@@ -19,16 +19,31 @@ type contentAPIType struct {
 	Selector  string `json:"selector"`
 }
 type contentAPIItem struct {
-	ID           uuid.UUID      `json:"id"`
-	Locale       string         `json:"locale"`
-	Type         contentAPIType `json:"type"`
-	Title        string         `json:"title"`
-	Excerpt      string         `json:"excerpt"`
-	CanonicalURL string         `json:"canonical_url"`
-	DetailURL    string         `json:"detail_url"`
-	PublishedAt  time.Time      `json:"published_at"`
-	UpdatedAt    time.Time      `json:"updated_at"`
+	ID            uuid.UUID                `json:"id"`
+	Locale        string                   `json:"locale"`
+	Type          contentAPIType           `json:"type"`
+	Title         string                   `json:"title"`
+	Excerpt       string                   `json:"excerpt"`
+	CanonicalURL  string                   `json:"canonical_url"`
+	DetailURL     string                   `json:"detail_url"`
+	PublishedAt   time.Time                `json:"published_at"`
+	UpdatedAt     time.Time                `json:"updated_at"`
+	Documentation *contentAPIDocumentation `json:"documentation,omitempty"`
 }
+
+type contentAPIDocumentation struct {
+	SoftwareRelease string `json:"software_release"`
+	TopicID         string `json:"topic_id"`
+	Development     bool   `json:"development"`
+}
+
+func apiDocumentation(identity *storage.PublicDocumentationIdentity) *contentAPIDocumentation {
+	if identity == nil {
+		return nil
+	}
+	return &contentAPIDocumentation{SoftwareRelease: identity.SoftwareRelease, TopicID: identity.TopicID, Development: identity.SoftwareRelease == "next"}
+}
+
 type contentAPIDetail struct {
 	contentAPIItem
 	Body          contentAPIBody             `json:"body"`
@@ -211,6 +226,7 @@ func (a *ContentAPI) fields(fields content.ThemeFields) map[string]contentAPIFie
 func (a *ContentAPI) detail(page storage.PublicPage) contentAPIDetail {
 	kind := apiType(page.TypeNamespace, page.TypeKey, page.TypeLabel)
 	item := a.summary(page.PublishedItem, kind)
+	item.Documentation = apiDocumentation(page.Documentation)
 	item.Excerpt = content.ReadExcerpt(page.Body)
 	dto := contentAPIDetail{contentAPIItem: item, Fields: a.fields(page.Fields), Translations: make([]contentAPITranslation, 0, len(page.Alternates)), NoIndex: page.NoIndex || page.SEOSettings.ApplyTypeRobots(page.TypeKey, content.ReadSEO(page.Body)).NoIndex, PostsPage: page.IsPostsPage,
 		Body: contentAPIBody{Format: "pressprout.public-blocks", Version: 1, Blocks: []contentAPIBlock{}}}

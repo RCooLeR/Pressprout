@@ -15,12 +15,28 @@ All endpoints accept GET and HEAD. An article's `canonical_url` opens its public
 | `/_pressprout/api/v1/content?locale=en` | Current public article summaries, newest publication first. |
 | `/_pressprout/api/v1/content?locale=en&type=core/post` | Summaries for an exact namespace/key. |
 | `/_pressprout/api/v1/content/resolve?path=%2Fguide` | The current public article at the escaped canonical path `/guide`. |
+| `/_pressprout/api/v1/documentation/releases?locale=en` | Software identities with published documentation in that locale, in ascending lexical order. |
+| `/_pressprout/api/v1/documentation/resolve?software_release=v1.0.0&topic_id=get-started.first-article&locale=en` | The currently published edition bound to that software release, topic and locale. |
 
 List requests require an exact canonical locale configured in **Reading settings**. They use 20 items by default; `limit` accepts 1–50. Follow a nonempty `next_cursor` using the same endpoint, locale and type selector in `after`. Cursors are opaque and scoped to this site and public host. Every page reads current publications; pagination does not freeze a historical export. An empty `items` array ends the list. Type discovery has the same page-size bounds and its own cursor order. Use the returned type `selector` as the `type` query value. It preserves the registry's exact case and percent-escapes each namespace/key component before normal URL query encoding.
 
 The resolve endpoint takes a site path, not a URL. Encode the path as a query value; a Unicode canonical path uses its escaped URL spelling inside that value. Generated `detail_url` links already apply both encoding layers. Former paths and normalized spellings redirect to the current **API resolve address**. Literal percent characters are invalid under the existing publication route contract, including an escaped `%25`. There is no automatic language fallback. A current canonical route remains authoritative after the site's default language changes. Translation links include only currently configured host locales from the same publication snapshot.
 
-Unknown or repeated query parameters, invalid cursors and unsupported selectors return 400. An unconfigured locale, missing article, withdrawn article or private publication returns 404. There is no documentation-release filter or inferred release relationship: `release=latest` is unsupported. Independently published documentation releases can both appear.
+Unknown or repeated query parameters, invalid cursors and unsupported selectors return 400. An unconfigured locale, missing article, withdrawn article or private publication returns 404. `release=latest` remains unsupported: release relationships and preferences are never inferred from titles, paths or version ordering.
+
+## Select documentation releases
+
+Articles imported through the native documentation workflow have a stable binding to `software_release`, `topic_id` and their locale. A bound article's summary and detail include `documentation` with those first two identities and `development`. The development flag is true for deliberately published `next` documentation. Stable software identities use `vMAJOR.MINOR.PATCH`.
+
+Use `software_release=v1.0.0` on `/content` to list only publications bound to that release. Add `topic_id=get-started.first-article` to select one topic; a topic filter requires a software release. These filters apply before the result limit. They can be combined with the exact content-type selector. Cursors include every selected filter, so a cursor from another release or topic returns 400. Unfiltered lists preserve their existing behavior and may contain several releases.
+
+`/documentation/releases` supports the normal `locale`, `limit` and `after` parameters. It lists only identities with a current public edition on this host in that configured locale. Private, withdrawn, purged, wrong-host and draft-only editions do not make a release discoverable. Discovery uses ascending lexical order, not semantic-version precedence: `next` sorts before `v…`, and `v1.10.0` can sort before `v1.2.0`. Readers choose an exact identity; there is no automatic latest selection.
+
+The logical resolve address stays unchanged when an editor moves the article's canonical route. It returns the same public DTO directly, with the current `canonical_url` and `detail_url`. Its translations must be current public editions bound to the same release and topic, in configured host locales, and members of the native translation group. A public group sibling without that binding is omitted.
+
+Importing a correction changes drafts and import baselines. It does not replace the selected public revision. The API therefore exposes no `docs_revision`, bundle digest, facts digest or source-commit claim as publication provenance. The public body changes only when a revision is published. Local editorial changes remain part of that selected publication. Purged imports retain private identity tombstones for recovery and idempotency, but cannot resolve through this API.
+
+These endpoints do not create HTML routes, publish articles, change menus or supply release-filtered semantic search. Publish the desired native articles through the existing workflow. [Documentation import and publication boundaries](release-documentation.md#import-a-topic-as-native-drafts)
 
 ## Presentation data
 

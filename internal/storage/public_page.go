@@ -28,6 +28,7 @@ type PublicPage struct {
 	ModuleFields                            map[string]int64
 	Navigation                              []content.NavigationLink
 	SEOSettings                             content.SiteSEO
+	Documentation                           *PublicDocumentationIdentity
 }
 
 // LookupPublicPage reads the selected revision and its eligible language
