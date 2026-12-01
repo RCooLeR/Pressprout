@@ -8,7 +8,7 @@ Pressprout is a Go CMS for publishing multilingual sites. One executable serves 
 | --- | --- |
 | Move an existing site | [Import WordPress content](#import-a-wordpress-export) · [Map ACF fields](#import-a-template-specific-wordpress-schema) · [Keep feed URLs](#keep-existing-wordpress-article-subscriptions) |
 | Edit and publish | [Open the publishing desk](#open-the-publishing-desk) · [Set up site search](#enable-ranked-reader-search) · [Publish a News sitemap](#publish-a-google-news-sitemap) |
-| Customize the site | [Use the visual theme editor](#design-a-theme-in-the-desk) · [Create a theme](#create-your-own-theme) · [Develop a module](docs/themes-and-modules.md) · [Validate release documentation](docs/release-documentation.md) |
+| Customize the site | [Use the visual theme editor](#design-a-theme-in-the-desk) · [Create a theme](#create-your-own-theme) · [Develop a module](docs/themes-and-modules.md) · [Package and import release documentation](docs/release-documentation.md) |
 | Operate a site or network | [Manage access](#manage-a-teammates-site-access) · [Manage network sites](#manage-a-network-directory) · [Inspect diagnostics](#inspect-request-diagnostics) · [Back up and restore](#back-up-and-restore-an-installation) |
 
 ## AI integration

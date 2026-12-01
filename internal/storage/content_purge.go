@@ -294,6 +294,9 @@ func (s *Store) unpinPurgedDownloads(ctx context.Context, tx *sql.Tx, site, cont
 // unlinkPurgedContent clears links that other records hold to the article and
 // that do not make sense without it, as WordPress resets a deleted front page.
 func (s *Store) unlinkPurgedContent(ctx context.Context, tx *sql.Tx, site, contentID uuid.UUID) error {
+	if err := s.clearDocumentationImportContent(ctx, tx, site, contentID); err != nil {
+		return err
+	}
 	for _, statement := range []string{
 		// A promoted form receipt keeps its submission; only the link goes.
 		`UPDATE form_submissions SET promoted_content_id=NULL WHERE site_id=? AND promoted_content_id=?`,

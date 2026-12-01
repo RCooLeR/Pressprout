@@ -28,7 +28,7 @@ type documentationReceipt struct {
 }
 
 func documentationCommand(output io.Writer) *cli.Command {
-	command := &cli.Command{Name: "docs", Usage: "Validate and bundle release documentation without a database"}
+	command := &cli.Command{Name: "docs", Usage: "Validate, package and import release documentation"}
 	for _, name := range []string{"validate", "bundle"} {
 		flags := []cli.Flag{
 			&cli.StringFlag{Name: "file", Usage: "Release documentation JSON file (exclusive with source-dir)"},
@@ -67,6 +67,7 @@ func documentationCommand(output io.Writer) *cli.Command {
 		})
 	}
 	command.Commands = append(command.Commands, documentationFactsCommand(output), documentationReleaseCommand(output))
+	command.Commands = append(command.Commands, documentationImportCommands(output)...)
 	return command
 }
 

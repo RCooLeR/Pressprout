@@ -17,7 +17,7 @@ This specification defines the intended behavior before implementation. The firs
 | [Outbound HTTP](outbound-http.md) | What bounds and delivery guarantees apply to provider calls? |
 | [WordPress compatibility and release scope](compatibility.md) | Which capabilities belong in the product, which data can be imported, and what proves the first release works? |
 | [Implementation roadmap](roadmap.md) | In which order is it built, what closes each stage, and which decisions are due when? |
-| [Release documentation bundles](release-documentation.md) | How are independently authored language editions validated and packaged for a software release? |
+| [Release documentation bundles](release-documentation.md) | How are independently authored language editions packaged, verified and reconciled with native drafts? |
 
 ## Deployment and request flow
 
