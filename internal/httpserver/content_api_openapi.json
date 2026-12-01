@@ -1747,6 +1747,18 @@
           "height": {
             "type": "integer",
             "minimum": 1
+          },
+          "variants": {
+            "type": "array",
+            "maxItems": 4,
+            "items": {
+              "$ref": "#/components/schemas/ImageVariant"
+            },
+            "description": "JPEG candidates from native approved placements; no upscale. Omitted for other image URLs."
+          },
+          "srcset": {
+            "type": "string",
+            "description": "Width-descriptor candidates using configured-origin absolute URLs."
           }
         }
       },
@@ -2307,6 +2319,41 @@
           "next_cursor": {
             "type": "string",
             "maxLength": 512
+          }
+        }
+      },
+      "ImageVariant": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "preset",
+          "url",
+          "width",
+          "height"
+        ],
+        "properties": {
+          "preset": {
+            "type": "string",
+            "enum": [
+              "small",
+              "medium",
+              "large",
+              "approved"
+            ]
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "width": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1280
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1280
           }
         }
       }

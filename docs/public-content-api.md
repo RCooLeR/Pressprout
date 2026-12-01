@@ -72,3 +72,5 @@ Successful responses use `Cache-Control: no-cache` and a strong `ETag`. Send `If
 Responses are limited to 16 MiB. If the projection cannot be completed within its request deadline or byte bound, the server returns 503 without a partial JSON document. Consumers should handle this status without treating it as an empty publication.
 
 The API is anonymous. Desk sessions and article-unlock cookies do not expand its visibility, and password-protected articles remain unavailable. CORS is not enabled; a separate browser application should read through its own server. No credential or arbitrary origin configuration is accepted by this API.
+
+Approved native image DTOs also expose optional `variants` and `srcset` with actual width descriptors and URLs under the configured public origin. Only fixed JPEG presets are supported. Native placement approval is checked again when each image is requested, including conditional requests. [Preset, cache and restore contract](responsive-images.md).

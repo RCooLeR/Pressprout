@@ -21,6 +21,7 @@ func Capabilities() []Capability {
 		{ID: "content.fields", Description: "Public custom field presentation in .Content.Fields."},
 		{ID: "content.translations", Description: "Native published language links in .Content.Translations."},
 		{ID: "design.tokens", Description: "Typed manifest tokens and their generated stylesheet."},
+		{ID: "images.responsive", Description: "Approved native image variants and responsive srcset presentation."},
 		{ID: "navigation.locations", Description: "Managed navigation declarations and named locations."},
 		{ID: "navigation.render", Description: "Escaped nested menu HTML through the renderNavigation helper."},
 		{ID: "template.layouts", Description: "Named article layouts with author-facing labels."},

@@ -1,14 +1,13 @@
 package downloads
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"os"
-	"strings"
 	"time"
 
 	"github.com/google/uuid"
-	"pressprout/internal/content"
 	"pressprout/internal/storage"
 )
 
@@ -17,6 +16,10 @@ import (
 // A version is public only while the site's SEO settings name it and its
 // operator-approved public rendition exists; both are checked per request.
 func SiteImageHandler(site uuid.UUID, store *storage.Store, dir string) http.Handler {
+	return siteImageHandler(site, dir, store.SiteSEOImageRendition, publicImageVariants)
+}
+
+func siteImageHandler(site uuid.UUID, dir string, lookup func(context.Context, uuid.UUID, uuid.UUID) (storage.FeaturedRendition, error), variants *approvedImageVariants) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "private, no-store")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
@@ -25,20 +28,30 @@ func SiteImageHandler(site uuid.UUID, store *storage.Store, dir string) http.Han
 			w.WriteHeader(http.StatusMethodNotAllowed)
 			return
 		}
-		name, ok := strings.CutPrefix(r.URL.EscapedPath(), content.SiteImagePrefix)
-		stem, ext := strings.CutSuffix(name, ".jpg")
-		version, err := uuid.Parse(stem)
-		if !ok || !ext || err != nil || version == uuid.Nil || stem != version.String() || r.URL.RawQuery != "" || r.URL.ForceQuery {
+		version, preset, variant, ok := parseSiteImage(r.URL.EscapedPath())
+		if !ok || r.URL.RawQuery != "" || r.URL.ForceQuery {
 			http.NotFound(w, r)
 			return
 		}
-		file, err := store.SiteSEOImageRendition(r.Context(), site, version)
+		if variant {
+			var finish func()
+			r, finish, ok = beginVariantRequest(w, r)
+			if !ok {
+				return
+			}
+			defer finish()
+		}
+		file, err := lookup(r.Context(), site, version)
 		if errors.Is(err, storage.ErrNotFound) {
 			http.NotFound(w, r)
 			return
 		}
 		if err != nil {
 			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		if variant {
+			serveApprovedVariant(w, r, dir, file, preset, func(ctx context.Context) (storage.FeaturedRendition, error) { return lookup(ctx, site, version) }, variants)
 			return
 		}
 		root, err := os.OpenRoot(dir)
