@@ -1275,7 +1275,7 @@ When upgrading from schema 178, run `pressprout migrate` to index existing excer
 | PostgreSQL with pgvector | The default is `PRESSPROUT_SEARCH_VECTOR_ENGINE=postgres`. Install the `vector` extension in the `public` schema. The indexer needs permission to create its `pressprout_semantic` schema and temporary tables. A separate serving account needs schema usage and read access to the index tables. [pgvector setup](https://github.com/pgvector/pgvector#enabling) |
 | MariaDB with native vectors | Set `PRESSPROUT_SEARCH_VECTOR_ENGINE=mariadb` on both the indexer and the serving process. On MariaDB Community 12.3 you can create a second database on the same instance and put a go-sql-driver/mysql DSN naming that database in the credential file. Grant the indexer `CREATE`, `CREATE TEMPORARY TABLES`, `SELECT`, `INSERT` and `DELETE` on that database. A separate serving account needs `SELECT`. Community 11.4 can use an external vector database. [MariaDB native vectors](https://mariadb.com/docs/server/reference/sql-structure/vectors/vector-overview) |
 
-Install a Qwen3 embedding model in local Ollama and record the full digest returned for its tag by `GET /api/tags`. The default model is `qwen3-embedding:0.6b` with 1,024 dimensions. Put the secondary database DSN in a private file. Set the following variables alongside the usual Pressprout database, site and host settings. [Ollama model digests](https://docs.ollama.com/api/tags) · [Embedding endpoint](https://docs.ollama.com/api/embed)
+Install a supported embedding model in local Ollama and record the full digest returned for its tag by `GET /api/tags`. The default model is `qwen3-embedding:0.6b` with 1,024 dimensions; the explicit `4b` and `8b` Qwen3 tags are also accepted. Put the secondary database DSN in a private file. Set the following variables alongside the usual Pressprout database, site and host settings. [Ollama model digests](https://docs.ollama.com/api/tags) · [Embedding endpoint](https://docs.ollama.com/api/embed)
 
 ```sh
 export PRESSPROUT_SEARCH_VECTOR_DSN_FILE=/private/search-postgres.dsn
@@ -1283,6 +1283,10 @@ export PRESSPROUT_SEARCH_MODEL_DIGEST='replace-with-the-full-installed-model-dig
 pressprout search index --locale en
 pressprout search index --locale uk
 ```
+
+To use EmbeddingGemma, set `PRESSPROUT_SEARCH_MODEL=embeddinggemma:300m` and pin that installed model's digest. When `PRESSPROUT_SEARCH_DIMENSIONS` and `--search-dimensions` are absent, Pressprout selects 768 dimensions for Gemma. Explicit values of 128, 256, 512 or 768 are supported. Remove an inherited Qwen3 value of 1,024 before switching. Pressprout adds the model's retrieval instructions to queries and passages. These instructions, the digest and the dimension count identify a separate index profile; existing Qwen3 profiles remain unchanged. [EmbeddingGemma model card](https://gemma.ai/models/embeddinggemma/model-card-v1/)
+
+Build the new profile for each served language before switching the serving process. The existing threshold of 0.64 was calibrated with Qwen3; evaluate Gemma on the site's questions before choosing its threshold. Selecting Gemma does not enable cross-language result merging: a search still returns the requested language, with the optional fallback link described below. Model configuration currently uses the operator flags or environment, not the desk.
 
 Both `search index` and `serve` use the site and publication host recorded by `site init`. For an existing manually configured site, pass its `--site-id` and `--host-id` to both commands.
 

@@ -20,9 +20,11 @@ import (
 )
 
 const (
-	MaxPassageBatch = 16
-	maxInputBytes   = 2048
-	queryPrefix     = "Instruct: Given a question, retrieve passages that answer the question.\nQuery: "
+	MaxPassageBatch    = 16
+	maxInputBytes      = 2048
+	queryPrefix        = "Instruct: Given a question, retrieve passages that answer the question.\nQuery: "
+	gemmaQueryPrefix   = "task: search result | query: "
+	gemmaPassagePrefix = "title: none | text: "
 )
 
 var (
@@ -30,11 +32,21 @@ var (
 	modelDigest = regexp.MustCompile(`^[a-f0-9]{64}$`)
 )
 
-// Encoder uses a dedicated, digest-pinned Qwen3 encoder served on loopback.
+// Encoder uses a dedicated, digest-pinned embedding model served on loopback.
 type Encoder struct {
 	origin, model, digest, profile string
+	queryPrefix, passagePrefix     string
 	dimensions                     int
 	client                         *http.Client
+}
+
+// DefaultDimensions selects the existing Qwen3 default or EmbeddingGemma's native width.
+// NewEncoder still validates the selected model and any explicit dimension override.
+func DefaultDimensions(model string) int {
+	if model == "embeddinggemma:300m" {
+		return 768
+	}
+	return 1024
 }
 
 func NewEncoder(origin, model, digest string, dimensions int) (*Encoder, error) {
@@ -54,8 +66,12 @@ func NewEncoder(origin, model, digest string, dimensions int) (*Encoder, error) 
 		return nil, errors.New("semantic encoder requires a loopback HTTP origin")
 	}
 	digest = strings.TrimPrefix(digest, "sha256:")
-	if !qwenModel.MatchString(model) || !modelDigest.MatchString(digest) || dimensions < 1 || dimensions > 4096 {
-		return nil, errors.New("invalid pinned Qwen3 embedding model, digest, or dimensions")
+	gemma := model == "embeddinggemma:300m"
+	if (!qwenModel.MatchString(model) && !gemma) || !modelDigest.MatchString(digest) || dimensions < 1 || dimensions > 4096 {
+		return nil, errors.New("invalid pinned embedding model, digest, or dimensions")
+	}
+	if gemma && dimensions != 128 && dimensions != 256 && dimensions != 512 && dimensions != 768 {
+		return nil, errors.New("EmbeddingGemma requires 128, 256, 512, or 768 dimensions")
 	}
 	u.Path = ""
 	transport := &http.Transport{
@@ -64,8 +80,19 @@ func NewEncoder(origin, model, digest string, dimensions int) (*Encoder, error) 
 		MaxIdleConnsPerHost: 2,
 		IdleConnTimeout:     30 * time.Second,
 	}
-	fingerprint := sha256.Sum256([]byte(fmt.Sprintf("%s\n%s\n%d\n%s\n%s", model, digest, dimensions, queryPrefix, passageFormat)))
+	query, passage := queryPrefix, ""
+	if gemma {
+		query, passage = gemmaQueryPrefix, gemmaPassagePrefix
+	}
+	// Preserve the Qwen3 profile so existing indexes remain usable. Gemma also
+	// fingerprints its document instruction, which the Ollama embed API does not add.
+	profile := fmt.Sprintf("%s\n%s\n%d\n%s\n%s", model, digest, dimensions, query, passageFormat)
+	if gemma {
+		profile += "\n" + passage
+	}
+	fingerprint := sha256.Sum256([]byte(profile))
 	return &Encoder{origin: u.String(), model: model, digest: digest, dimensions: dimensions, profile: hex.EncodeToString(fingerprint[:]),
+		queryPrefix: query, passagePrefix: passage,
 		client: &http.Client{Transport: transport, Timeout: 30 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error {
 			return http.ErrUseLastResponse
 		}}}, nil
@@ -78,7 +105,7 @@ func (e *Encoder) Query(ctx context.Context, text string) ([]float32, error) {
 	if !validEmbeddingInput(text) {
 		return nil, errors.New("invalid semantic query text")
 	}
-	vectors, err := e.embed(ctx, []string{queryPrefix + text})
+	vectors, err := e.embed(ctx, []string{e.queryPrefix + text})
 	if err != nil {
 		return nil, err
 	}
@@ -93,6 +120,13 @@ func (e *Encoder) Passages(ctx context.Context, texts []string) ([][]float32, er
 		if !validEmbeddingInput(text) {
 			return nil, errors.New("invalid semantic passage text")
 		}
+	}
+	if e.passagePrefix != "" {
+		formatted := make([]string, len(texts))
+		for i, text := range texts {
+			formatted[i] = e.passagePrefix + text
+		}
+		texts = formatted
 	}
 	return e.embed(ctx, texts)
 }

@@ -79,3 +79,45 @@ func TestSearchVectorEngineConfiguration(t *testing.T) {
 		})
 	}
 }
+
+func TestSearchModelDimensions(t *testing.T) {
+	for _, tc := range []struct {
+		name, model, environment string
+		args                     []string
+		want                     int
+	}{
+		{name: "existing default", want: 1024},
+		{name: "Gemma default", model: "embeddinggemma:300m", want: 768},
+		{name: "Gemma explicit", model: "embeddinggemma:300m", args: []string{"--search-dimensions", "256"}, want: 256},
+		{name: "Gemma environment", model: "embeddinggemma:300m", environment: "512", want: 512},
+		{name: "explicit beats environment", model: "embeddinggemma:300m", environment: "512", args: []string{"--search-dimensions", "128"}, want: 128},
+		{name: "Qwen explicit", args: []string{"--search-dimensions", "256"}, want: 256},
+		{name: "explicit zero remains invalid", model: "embeddinggemma:300m", args: []string{"--search-dimensions", "0"}, want: 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			for _, key := range []string{"PRESSPROUT_SEARCH_MODEL", "PRESSPROUT_SEARCH_DIMENSIONS"} {
+				t.Setenv(key, "")
+				if err := os.Unsetenv(key); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if tc.environment != "" {
+				t.Setenv("PRESSPROUT_SEARCH_DIMENSIONS", tc.environment)
+			}
+			args := []string{"pressprout"}
+			if tc.model != "" {
+				args = append(args, "--search-model", tc.model)
+			}
+			args = append(args, tc.args...)
+			cmd := &cli.Command{Flags: searchFlags(), Writer: io.Discard, Action: func(_ context.Context, c *cli.Command) error {
+				if got := searchDimensions(c); got != tc.want {
+					t.Fatalf("dimensions = %d, want %d", got, tc.want)
+				}
+				return nil
+			}}
+			if err := cmd.Run(t.Context(), args); err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+}
