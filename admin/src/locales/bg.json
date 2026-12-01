@@ -5890,5 +5890,13 @@
     "The writing guide changed. Refresh and review it before choosing it again.": "Промени се ръководството за писане. Освежете го и го прегледайте, преди да го изберете отново.",
     "Access changed. Refresh the writing guide to check whether you can still use it.": "Достъпът се променя. Освежете ръководството за писане, за да проверите дали все още можете да го използвате.",
     "The server returned an invalid writing guide.": "Серверът върна невалиден ръководство за писане."
+  },
+  "admin-extensions": {
+    "This extension view is unavailable.": "Този изглед на разширението не е наличен.",
+    "Your unsaved draft remains in this tab.": "Незаписаната ви чернова остава в този раздел.",
+    "Refresh extension availability": "Обновяване на наличността на разширението",
+    "The operation did not complete. Review your preserved draft before trying again.": "Операцията не завърши. Прегледайте запазената чернова, преди да опитате отново.",
+    "The operation timed out. Your draft was preserved. Try again when ready.": "Времето за операцията изтече. Черновата е запазена. Опитайте отново, когато сте готови.",
+    "This record changed. Your draft was preserved. Review it before trying again.": "Този запис е променен. Черновата е запазена. Прегледайте я, преди да опитате отново."
   }
 }

@@ -5874,5 +5874,13 @@
     "The writing guide changed. Refresh and review it before choosing it again.": "Hướng dẫn viết đã thay đổi. Làm mới và xem xét nó trước khi chọn nó một lần nữa.",
     "Access changed. Refresh the writing guide to check whether you can still use it.": "Truy cập thay đổi Làm mới hướng dẫn viết để kiểm tra xem bạn vẫn có thể sử dụng nó.",
     "The server returned an invalid writing guide.": "Máy chủ trả về một hướng dẫn viết không hợp lệ."
+  },
+  "admin-extensions": {
+    "This extension view is unavailable.": "Không thể sử dụng giao diện tiện ích mở rộng này.",
+    "Your unsaved draft remains in this tab.": "Bản nháp chưa lưu vẫn nằm trong thẻ này.",
+    "Refresh extension availability": "Làm mới trạng thái khả dụng của tiện ích",
+    "The operation did not complete. Review your preserved draft before trying again.": "Thao tác chưa hoàn tất. Hãy xem lại bản nháp được giữ lại trước khi thử lại.",
+    "The operation timed out. Your draft was preserved. Try again when ready.": "Thao tác đã hết thời gian chờ. Bản nháp đã được giữ lại. Hãy thử lại khi sẵn sàng.",
+    "This record changed. Your draft was preserved. Review it before trying again.": "Bản ghi này đã thay đổi. Bản nháp đã được giữ lại. Hãy xem lại trước khi thử lại."
   }
 }

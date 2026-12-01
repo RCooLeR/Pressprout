@@ -5890,5 +5890,13 @@
     "The writing guide changed. Refresh and review it before choosing it again.": "Kitap rehberi değişti. Yeniden seçmeden önce onu yenileyin ve inceleyin.",
     "Access changed. Refresh the writing guide to check whether you can still use it.": "erişim değişti. Hala kullanabileceğinizi kontrol etmek için yazma kılavuzunu güncelleyin.",
     "The server returned an invalid writing guide.": "Server, geçersiz bir yazma rehberi geri verdi."
+  },
+  "admin-extensions": {
+    "This extension view is unavailable.": "Bu uzantı görünümü kullanılamıyor.",
+    "Your unsaved draft remains in this tab.": "Kaydedilmemiş taslağınız bu sekmede kalır.",
+    "Refresh extension availability": "Uzantının kullanılabilirliğini yenile",
+    "The operation did not complete. Review your preserved draft before trying again.": "İşlem tamamlanmadı. Yeniden denemeden önce korunan taslağınızı gözden geçirin.",
+    "The operation timed out. Your draft was preserved. Try again when ready.": "İşlem zaman aşımına uğradı. Taslağınız korundu. Hazır olduğunuzda yeniden deneyin.",
+    "This record changed. Your draft was preserved. Review it before trying again.": "Bu kayıt değişti. Taslağınız korundu. Yeniden denemeden önce gözden geçirin."
   }
 }

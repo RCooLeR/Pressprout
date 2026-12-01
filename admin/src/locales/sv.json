@@ -5890,5 +5890,13 @@
     "The writing guide changed. Refresh and review it before choosing it again.": "Skrivarguiden har ändrats. Uppdatera och granska den innan du väljer den igen.",
     "Access changed. Refresh the writing guide to check whether you can still use it.": "Tillgången har ändrats. Uppdatera skrivguiden för att kontrollera om du fortfarande kan använda den.",
     "The server returned an invalid writing guide.": "Servern returnerade en ogiltig skrivguide."
+  },
+  "admin-extensions": {
+    "This extension view is unavailable.": "Den här tilläggsvyn är inte tillgänglig.",
+    "Your unsaved draft remains in this tab.": "Ditt osparade utkast finns kvar på den här fliken.",
+    "Refresh extension availability": "Uppdatera tilläggets tillgänglighet",
+    "The operation did not complete. Review your preserved draft before trying again.": "Åtgärden slutfördes inte. Granska ditt bevarade utkast innan du försöker igen.",
+    "The operation timed out. Your draft was preserved. Try again when ready.": "Tidsgränsen för åtgärden överskreds. Ditt utkast bevarades. Försök igen när du är redo.",
+    "This record changed. Your draft was preserved. Review it before trying again.": "Den här posten har ändrats. Ditt utkast bevarades. Granska det innan du försöker igen."
   }
 }

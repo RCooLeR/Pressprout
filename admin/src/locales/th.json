@@ -5874,5 +5874,13 @@
     "The writing guide changed. Refresh and review it before choosing it again.": "คู่มือการเขียนเปลี่ยน อัปเดตและตรวจสอบก่อนเลือกอีกครั้ง",
     "Access changed. Refresh the writing guide to check whether you can still use it.": "การเข้าถึงเปลี่ยน อัพเดทคู่มือการเขียนเพื่อตรวจสอบว่าคุณยังสามารถใช้มันได้หรือไม่",
     "The server returned an invalid writing guide.": "เซิร์ฟเวอร์กลับคู่มือการเขียนที่ไม่ถูกต้อง"
+  },
+  "admin-extensions": {
+    "This extension view is unavailable.": "ไม่สามารถใช้มุมมองส่วนขยายนี้ได้",
+    "Your unsaved draft remains in this tab.": "ฉบับร่างที่ยังไม่ได้บันทึกจะยังอยู่ในแท็บนี้",
+    "Refresh extension availability": "รีเฟรชสถานะความพร้อมใช้งานของส่วนขยาย",
+    "The operation did not complete. Review your preserved draft before trying again.": "ดำเนินการไม่สำเร็จ โปรดตรวจสอบฉบับร่างที่เก็บไว้ก่อนลองอีกครั้ง",
+    "The operation timed out. Your draft was preserved. Try again when ready.": "การดำเนินการหมดเวลาแล้ว ฉบับร่างของคุณยังถูกเก็บไว้ โปรดลองอีกครั้งเมื่อพร้อม",
+    "This record changed. Your draft was preserved. Review it before trying again.": "ระเบียนนี้มีการเปลี่ยนแปลง ฉบับร่างของคุณยังถูกเก็บไว้ โปรดตรวจสอบก่อนลองอีกครั้ง"
   }
 }

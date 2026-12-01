@@ -5922,5 +5922,13 @@
     "Inspect original WordPress source": "Inspect WordPress oryginalne źródło",
     "Inspect WordPress source at line {line}": "Inspektor WordPress źródło na linii {line}",
     "Original WordPress markup": "Oryginalny WordPress Markup"
+  },
+  "admin-extensions": {
+    "This extension view is unavailable.": "Ten widok rozszerzenia jest niedostępny.",
+    "Your unsaved draft remains in this tab.": "Niezapisany szkic pozostaje w tej karcie.",
+    "Refresh extension availability": "Odśwież dostępność rozszerzenia",
+    "The operation did not complete. Review your preserved draft before trying again.": "Operacja nie została ukończona. Sprawdź zachowany szkic przed ponowną próbą.",
+    "The operation timed out. Your draft was preserved. Try again when ready.": "Upłynął limit czasu operacji. Szkic został zachowany. Spróbuj ponownie, gdy będziesz gotowy.",
+    "This record changed. Your draft was preserved. Review it before trying again.": "Ten rekord został zmieniony. Szkic został zachowany. Sprawdź go przed ponowną próbą."
   }
 }

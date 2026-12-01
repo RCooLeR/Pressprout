@@ -5906,5 +5906,13 @@
     "The writing guide changed. Refresh and review it before choosing it again.": "Ghidul scris s-a schimbat. Reîmprospătați-l și revizuiți-l înainte de a-l alege din nou.",
     "Access changed. Refresh the writing guide to check whether you can still use it.": "Accesul s-a schimbat Reîmprospătați ghidul de scriere pentru a verifica dacă îl puteți utiliza în continuare.",
     "The server returned an invalid writing guide.": "Serverul a returnat un ghid de scriere invalid."
+  },
+  "admin-extensions": {
+    "This extension view is unavailable.": "Această vizualizare a extensiei nu este disponibilă.",
+    "Your unsaved draft remains in this tab.": "Ciorna nesalvată rămâne în această filă.",
+    "Refresh extension availability": "Reîmprospătează disponibilitatea extensiei",
+    "The operation did not complete. Review your preserved draft before trying again.": "Operația nu s-a încheiat. Verificați ciorna păstrată înainte de a încerca din nou.",
+    "The operation timed out. Your draft was preserved. Try again when ready.": "Timpul alocat operației a expirat. Ciorna a fost păstrată. Încercați din nou când sunteți pregătit.",
+    "This record changed. Your draft was preserved. Review it before trying again.": "Această înregistrare s-a modificat. Ciorna a fost păstrată. Verificați-o înainte de a încerca din nou."
   }
 }

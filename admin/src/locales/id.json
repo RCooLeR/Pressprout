@@ -5874,5 +5874,13 @@
     "The writing guide changed. Refresh and review it before choosing it again.": "Panduan penulisan berubah. Perbarui dan periksa sebelum memilihnya lagi.",
     "Access changed. Refresh the writing guide to check whether you can still use it.": "akses yang berubah. Perbarui panduan menulis untuk memeriksa apakah Anda masih dapat menggunakannya.",
     "The server returned an invalid writing guide.": "Server mengembalikan panduan menulis yang tidak sah."
+  },
+  "admin-extensions": {
+    "This extension view is unavailable.": "Tampilan ekstensi ini tidak tersedia.",
+    "Your unsaved draft remains in this tab.": "Draf yang belum disimpan tetap berada di tab ini.",
+    "Refresh extension availability": "Perbarui ketersediaan ekstensi",
+    "The operation did not complete. Review your preserved draft before trying again.": "Operasi tidak selesai. Tinjau draf yang dipertahankan sebelum mencoba lagi.",
+    "The operation timed out. Your draft was preserved. Try again when ready.": "Waktu operasi habis. Draf Anda dipertahankan. Coba lagi saat Anda siap.",
+    "This record changed. Your draft was preserved. Review it before trying again.": "Catatan ini telah berubah. Draf Anda dipertahankan. Tinjau sebelum mencoba lagi."
   }
 }

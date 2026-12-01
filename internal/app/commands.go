@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"pressprout/admin"
 	"strings"
 
 	"github.com/urfave/cli/v3"
@@ -24,13 +25,20 @@ func commandRegistry(c *cli.Command) *extension.Registry {
 }
 
 func Run(ctx context.Context, args []string, output io.Writer, register ...func(*extension.Builder) error) error {
+	return RunWithAdmin(ctx, args, output, nil, register...)
+}
+
+func RunWithAdmin(ctx context.Context, args []string, output io.Writer, bundle *admin.Bundle, register ...func(*extension.Builder) error) error {
 	registry, err := modules.Compile(register...)
 	if err != nil {
 		return fmt.Errorf("validate compiled modules: %w", err)
 	}
+	if err := bundle.CheckRegistry(registry); err != nil {
+		return err
+	}
 	command := &cli.Command{
 		Name: "pressprout", Usage: "Publish content and serve a Pressprout site", Writer: output,
-		Metadata: map[string]any{registryKey: registry},
+		Metadata: map[string]any{registryKey: registry, adminBundleKey: bundle},
 		Flags: []cli.Flag{
 			&cli.StringFlag{Name: "engine", Usage: "postgres, mysql or mariadb", Sources: cli.EnvVars("PRESSPROUT_DB_ENGINE")},
 			&cli.StringFlag{Name: "dsn-file", Usage: "File containing the database driver's connection string", Sources: cli.EnvVars("PRESSPROUT_DB_DSN_FILE")},

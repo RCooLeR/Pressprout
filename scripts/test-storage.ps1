@@ -26,6 +26,7 @@ param(
     [switch]$SearchSettingsOnly,
     [switch]$DocumentationImportOnly,
     [switch]$ModuleManagementOnly,
+    [switch]$AdminExtensionOnly,
     [switch]$SearchLanguagesOnly,
     [switch]$PublicContentOnly,
     [switch]$PublicDocumentationOnly,
@@ -83,7 +84,7 @@ if ($PublicDocumentationOnly -and ($BackupOnly -or $DiscussionFeedOnly -or $Acco
 if ($ModuleManagementOnly -and ($BackupOnly -or $DiscussionFeedOnly -or $AccountRecoveryOnly -or $ThemeManagementOnly -or $NetworkOnly -or $SearchSettingsOnly -or $DocumentationImportOnly -or $SearchLanguagesOnly -or $PublicContentOnly -or $MailRoutesOnly -or $PublicDocumentationOnly -or $RestoredOnly -or $previousReleaseOnly -or $useCandidate -or $ScaleItems -gt 0)) {
     throw '-ModuleManagementOnly uses its own CLI/HTTP, owned storage and native restore contracts.'
 }
-$fullRun = $ScaleItems -eq 0 -and -not $BackupOnly -and -not $DiscussionFeedOnly -and -not $AccountRecoveryOnly -and -not $ThemeManagementOnly -and -not $NetworkOnly -and -not $SearchSettingsOnly -and -not $DocumentationImportOnly -and -not $SearchLanguagesOnly -and -not $ModuleManagementOnly -and -not $PublicContentOnly -and -not $MailRoutesOnly -and -not $PublicDocumentationOnly -and -not $previousReleaseOnly
+$fullRun = -not $AdminExtensionOnly -and $ScaleItems -eq 0 -and -not $BackupOnly -and -not $DiscussionFeedOnly -and -not $AccountRecoveryOnly -and -not $ThemeManagementOnly -and -not $NetworkOnly -and -not $SearchSettingsOnly -and -not $DocumentationImportOnly -and -not $SearchLanguagesOnly -and -not $ModuleManagementOnly -and -not $PublicContentOnly -and -not $MailRoutesOnly -and -not $PublicDocumentationOnly -and -not $previousReleaseOnly
 if ($useCandidate -and -not ($fullRun -or $previousReleaseOnly)) {
     throw '-CandidateReleaseBinary requires a functional run with worker restart or an upgrade rehearsal.'
 }
@@ -302,6 +303,12 @@ function Invoke-BackupCLIContract([string]$TestName = 'TestBackupCLIContract') {
     Invoke-ContractBinary app.test $TestName
 }
 
+if ($AdminExtensionOnly) {
+    foreach ($key in $PSBoundParameters.Keys) {
+        if ($key -notin @('Engine','Line','AdminExtensionOnly','Verbose','Debug')) { throw '-AdminExtensionOnly runs only its managed operator-context and CLI/HTTP contracts.' }
+    }
+}
+
 try {
     [void][IO.Directory]::CreateDirectory($buildDir)
     $env:GOOS = 'linux'
@@ -387,7 +394,7 @@ try {
         }
         try {
             Write-Host "Starting disposable $imageName"
-            if ($previousReleaseOnly -or $SearchSettingsOnly -or $DocumentationImportOnly -or $SearchLanguagesOnly -or $PublicContentOnly -or $MailRoutesOnly -or $PublicDocumentationOnly -or $ModuleManagementOnly) { $imageArgs += @('--pull','never') }
+            if ($previousReleaseOnly -or $SearchSettingsOnly -or $DocumentationImportOnly -or $SearchLanguagesOnly -or $PublicContentOnly -or $MailRoutesOnly -or $PublicDocumentationOnly -or $ModuleManagementOnly -or $AdminExtensionOnly) { $imageArgs += @('--pull','never') }
             $containerID = docker run --rm --detach --network none @imageArgs $imageName
             if ($LASTEXITCODE -ne 0 -or $containerID -notmatch '^[a-f0-9]{64}$') { throw "Could not launch $imageName." }
             if (-not $BackupOnly -and -not $previousReleaseOnly) {
@@ -544,6 +551,11 @@ try {
                 Invoke-ManagedDatabaseContract app.test TestSearchLanguagesEvaluationContract -Required
                 continue
             }
+            if ($AdminExtensionOnly) {
+                Invoke-ManagedDatabaseContract storage.test TestModuleAdminContextContract -Required
+                Invoke-ManagedDatabaseContract app.test TestModuleManagementCLIHTTPContract -Required
+                continue
+            }
             if ($ModuleManagementOnly) {
                 Invoke-ManagedDatabaseContract app.test TestModuleManagementCLIHTTPContract -Required
                 $env:PRESSPROUT_TEST_DSN = $dsnBase + $fixtureDB + $dsnSuffix
@@ -690,6 +702,7 @@ try {
                     Invoke-ManagedDatabaseContract app.test TestDocumentationImportCLIContract -Required
 
                     # Optional commerce proves authorized owned module transactions.
+                    Invoke-ManagedDatabaseContract storage.test TestModuleAdminContextContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestModuleManagementContract -Required
                     Invoke-ManagedDatabaseContract app.test TestModuleManagementCLIHTTPContract -Required
 
