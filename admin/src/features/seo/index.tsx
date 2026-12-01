@@ -1,3 +1,5 @@
+import {CrawlerReadiness} from "./crawler-readiness";
+import {crawlerReadinessMessages} from "./crawler-readiness-messages";
 import {deskMessage, defineDeskFeature} from "../../desk/registry";
 import {workspaceMessages} from "../../workspace-messages";
 import {SEODashboard} from "./dashboard";
@@ -13,6 +15,8 @@ import {seoTab, SEOSettings} from "./settings-screen";
 export const seoFeature = defineDeskFeature({
   key: "seo",
   screens: [
+    {id: "crawler-readiness", path: "seo/crawler-readiness", title: deskMessage(crawlerReadinessMessages, "Crawler readiness"),
+      visible: session => session.can_operate, render: () => <CrawlerReadiness/>},
     {id: "seo-dashboard", path: "seo/dashboard", title: deskMessage(seoMessages, "SEO dashboard"), visible: session => session.can_edit,
       render: ({session}) => <SEODashboard session={session}/>},
     {id: "seo-settings", path: "seo/settings", title: deskMessage(seoMessages, "SEO settings"), visible: session => session.can_operate,
@@ -24,6 +28,7 @@ export const seoFeature = defineDeskFeature({
         onDirty={setDirty} onBusy={setBusy}/>},
   ],
   menu: [
+    {section: "seo", screen: "crawler-readiness", label: deskMessage(crawlerReadinessMessages, "Crawler readiness"), order: 56},
     {section: "seo", screen: "seo-dashboard", label: deskMessage(seoMessages, "Dashboard"), order: 10},
     {section: "seo", screen: "seo-settings", label: deskMessage(seoMessages, "General"), order: 20},
     {section: "seo", screen: "seo-settings", label: deskMessage(seoMessages, "Titles & Meta"), query: {tab: "titles"}, order: 30},

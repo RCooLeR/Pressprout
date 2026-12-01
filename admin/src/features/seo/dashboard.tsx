@@ -1,3 +1,4 @@
+import {crawlerReadinessMessages} from "./crawler-readiness-messages";
 import {useEffect, useState} from "react";
 import {Notice, PostBox, ScreenHeader} from "@rcooler/react-admin";
 import {errorText} from "../../api";
@@ -20,6 +21,7 @@ const settingsHref = (tab?: string) => deskHref("seo/settings", tab ? {tab} : un
 // screens that change each one. Redirects and the 404 report stay under Tools.
 export function SEODashboard({session}: {session: Session}) {
   const t = useMessages(seoMessages);
+  const readinessText = useMessages(crawlerReadinessMessages);
   const {locale} = useDeskLanguage();
   const [data, setData] = useState<DashboardData>();
   const [problem, setProblem] = useState<unknown>();
@@ -52,6 +54,7 @@ export function SEODashboard({session}: {session: Session}) {
       </Notice>}
       {overview && !overview.complete && <Notice tone="warning">{t("This site has more than 5,000 drafts: the counts cover the first 5,000.")}</Notice>}
     </ScreenHeader>
+    {operator && <p><a href={deskHref("seo/crawler-readiness")}>{readinessText("Crawler readiness")}</a></p>}
     <p className="ps-screen-lead">{t("Counts over the current drafts you can edit, their quality findings and the site's SEO defaults.")}</p>
     {!data && problem === undefined && <p role="status">{t("Loading the SEO overview…")}</p>}
     {overview && <>
@@ -60,7 +63,7 @@ export function SEODashboard({session}: {session: Session}) {
         {key: "description", value: count(overview.missing_description), label: t("No search description of their own"),
           href: deskHref("seo/drafts"), attention: overview.missing_description > 0},
         {key: "focus", value: count(overview.missing_focus), label: t("No focus phrases"), attention: overview.missing_focus > 0},
-        {key: "noindex", value: count(overview.noindex), label: t("Hidden from search engines"), href: deskHref("seo/drafts")},
+        {key: "noindex", value: count(overview.noindex), label: t("Drafts requesting no indexing"), href: deskHref("seo/drafts")},
         {key: "pending", value: count(overview.pending_changes), label: t("Published, with unpublished changes")},
       ]}/>
       {overview.uneditable > 0 && <p className="ps-seo-note">{t("Drafts in an older body format: {count}. Open them in the editor to change their SEO.",
