@@ -30,7 +30,7 @@ type sesTransport struct {
 
 func (c connectionSettings) ses(key *RecoveryKey) (*sesTransport, error) {
 	if c.Region == nil || len(*c.Region) > 64 || !sesRegion.MatchString(*c.Region) || c.TokenFile != nil ||
-		c.MessageStream != nil || c.Address != "" || c.Mode != nil || c.Username != "" || c.PasswordFile != "" ||
+		c.MessageStream != nil || c.EventServerID != nil || c.Address != "" || c.Mode != nil || c.Username != "" || c.PasswordFile != "" ||
 		c.AllowLocalPlaintext || c.MatchReturnPath {
 		return nil, errInvalidRoutes
 	}

@@ -39,10 +39,11 @@ import (
 )
 
 type siteConfig struct {
-	watchTheme  bool
-	themeSource string
-	gate        siteGate
-	gatePeer    func(*http.Request) string
+	postmarkEvents http.Handler
+	watchTheme     bool
+	themeSource    string
+	gate           siteGate
+	gatePeer       func(*http.Request) string
 	// ipAccess enforces the site's own IP lists; clientAddr resolves the client behind trusted proxies.
 	ipAccess *ipaccess.Guard
 	// securityEvents records refused requests; nil records none.
@@ -215,8 +216,16 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 			return nil, err
 		}
 	}
+	postmarkHooks := http.NewServeMux()
+	if c.postmarkEvents != nil {
+		postmarkHooks.Handle("POST /hooks/postmark/{generation}", c.postmarkEvents)
+	}
 	public := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		path := r.URL.EscapedPath()
+		if strings.HasPrefix(path, "/hooks/postmark/") {
+			postmarkHooks.ServeHTTP(w, r)
+			return
+		}
 		if path == httpserver.ContentAPIPath || strings.HasPrefix(path, httpserver.ContentAPIPath+"/") {
 			w.Header().Set("Cache-Control", "no-store")
 			w.Header().Set("X-Robots-Tag", "noindex")

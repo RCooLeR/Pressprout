@@ -19,9 +19,10 @@ export interface MailAttempt {
   number: number; started_at: string; finished_at?: string;
   outcome: MailState | "transient" | "started"; outcome_code?: string; connection_key?: string; provider?: "ses" | "postmark"; receipt_available?: boolean;
 }
+export interface PostmarkEventFact {attempt: number; kind: "delivery" | "bounce" | "complaint"; occurred_at: string; bounce_type?: number;}
 export interface MailDecision {decision_id?: string; resolution: Resolution; attempt: number; decided_at: string; actor_id?: string;}
 export interface MailDetail extends MailStatus, MailNotice {
-  history: MailAttempt[]; decisions?: MailDecision[];
+  history: MailAttempt[]; decisions?: MailDecision[]; postmark_events?: PostmarkEventFact[];
   /** Failed or unknown, and the retention window still holds the message: it can be queued again. */
   resendable?: boolean;
 }
@@ -58,7 +59,7 @@ export interface MailRoutes {version: number; document?: RoutesDocument; updated
 export interface RoutesConnection {
   transport?: "smtp" | "postmark" | "ses"; address?: string; mode?: "starttls" | "implicit" | "plain"; username?: string; password_file?: string;
   allow_local_plaintext?: boolean; from_address?: string; match_return_path?: boolean; use_fallback?: boolean;
-  token_file?: string; message_stream?: string; region?: string; configuration_set?: string;
+  token_file?: string; message_stream?: string; event_server_id?: number; region?: string; configuration_set?: string;
 }
 export interface RoutesDocument {
   version: 1; default: string; fallback?: string; connections: Record<string, RoutesConnection>; senders?: Record<string, string>;

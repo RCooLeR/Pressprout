@@ -166,6 +166,16 @@ func runWorker(ctx context.Context, store *storage.Store, registry *extension.Re
 				return fmt.Errorf("run SMTP delivery: %w", err)
 			}
 		}
+		if ctx.Err() == nil {
+			work, cancel := context.WithTimeout(context.WithoutCancel(ctx), workTimeout)
+			eventErr := store.CorrelateNextPostmarkEvent(work, siteID)
+			cancel()
+			if eventErr == nil {
+				progress = true
+			} else if !errors.Is(eventErr, storage.ErrNotFound) {
+				return fmt.Errorf("process Postmark event: %w", eventErr)
+			}
+		}
 		if alerts != nil && ctx.Err() == nil {
 			work, cancel := context.WithTimeout(context.WithoutCancel(ctx), workTimeout)
 			status, err := alerts.RunNext(work, store)
@@ -192,10 +202,11 @@ func runWorker(ctx context.Context, store *storage.Store, registry *extension.Re
 			// Retained mail data, remembered browsers, security events and
 			// expired temporary IP blocks.
 			moreMail, mailErr := store.PruneMail(work, siteID)
+			morePostmark, postmarkErr := store.PrunePostmarkEvents(work, siteID)
 			moreDevices, deviceErr := store.PruneSignInDevices(work, siteID)
 			moreSecurity, securityErr := store.PruneSecurityEvents(work, siteID)
 			cancel()
-			pruneErr := errors.Join(reportErr, grantErr, limitErr, statisticsErr, mailErr, deviceErr, securityErr)
+			pruneErr := errors.Join(reportErr, grantErr, limitErr, statisticsErr, mailErr, postmarkErr, deviceErr, securityErr)
 			switch {
 			case ctx.Err() != nil:
 				return nil
@@ -205,7 +216,7 @@ func runWorker(ctx context.Context, store *storage.Store, registry *extension.Re
 				}
 				slog.WarnContext(ctx, "could not expire site data", "error", pruneErr)
 				nextPrune = time.Now().Add(time.Minute)
-			case more || expired == grantBatch || moreLimits || moreStatistics || moreMail || moreDevices || moreSecurity:
+			case more || expired == grantBatch || moreLimits || moreStatistics || moreMail || morePostmark || moreDevices || moreSecurity:
 				progress = true
 			default:
 				nextPrune = time.Now().Add(10 * time.Minute)
@@ -356,6 +367,10 @@ func scheduleStore(ctx context.Context, c *cli.Command) (*storage.Store, error) 
 		return nil, err
 	}
 	if err = useMailSearchKey(c, store); err != nil {
+		_ = store.Close()
+		return nil, err
+	}
+	if err = usePostmarkEventKey(c, store); err != nil {
 		_ = store.Close()
 		return nil, err
 	}

@@ -486,7 +486,7 @@ func (s *Store) FinishMailWithReceipt(ctx context.Context, claim MailClaim, outc
 			if count != 1 {
 				return ErrConflict
 			}
-			return nil
+			return s.quarantinePostmarkReceiptCollision(ctx, tx, *m, receipt, now)
 		}
 		return nil
 	})

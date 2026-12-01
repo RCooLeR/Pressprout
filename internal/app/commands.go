@@ -35,6 +35,7 @@ func Run(ctx context.Context, args []string, output io.Writer, register ...func(
 			&cli.StringFlag{Name: "engine", Usage: "postgres, mysql or mariadb", Sources: cli.EnvVars("PRESSPROUT_DB_ENGINE")},
 			&cli.StringFlag{Name: "dsn-file", Usage: "File containing the database driver's connection string", Sources: cli.EnvVars("PRESSPROUT_DB_DSN_FILE")},
 			mailSearchKeyFlag(),
+			postmarkEventKeyFlag(),
 		},
 		Commands: []*cli.Command{
 			versionCommand(output),
@@ -60,6 +61,7 @@ func Run(ctx context.Context, args []string, output io.Writer, register ...func(
 			scheduleCommand(output),
 			outboxCommand(output),
 			mailCommand(output),
+			postmarkEventCommand(output),
 			downloadCommand(output),
 			mediaCommand(output),
 			verifyCommand(output),

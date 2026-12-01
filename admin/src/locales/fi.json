@@ -2093,6 +2093,14 @@
     "Runs of sentences with the same opening: {count}.": "Sananlaskujen sarjat, joissa on sama avaus: {count}."
   },
   "features/mail/mail-messages": {
+    "Postmark server ID": "Postmark-palvelimen tunnus",
+    "Required for event reporting; use the server that owns this token.": "Tarvitaan tapahtumaraportointiin; käytä tämän tunnisteen omistavaa palvelinta.",
+    "{key}: enter a valid Postmark server ID.": "{key}: Anna kelvollinen Postmark-palvelimen tunnus.",
+    "Provider reports": "Palveluntarjoajan raportit",
+    "Receiving server accepted the message": "Vastaanottava palvelin hyväksyi viestin",
+    "Bounce reported": "Palautunut viesti raportoitu",
+    "Spam complaint reported": "Roskapostivalitus raportoitu",
+    "Reports describe provider events and do not confirm inbox delivery.": "Raportit kuvaavat palveluntarjoajan tapahtumia eivätkä vahvista toimitusta saapuneisiin.",
     "Amazon SES API": "Amazon SES API",
     "AWS region": "AWS-alue",
     "SES configuration set": "SES-määritysjoukko",

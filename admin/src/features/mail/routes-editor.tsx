@@ -22,6 +22,7 @@ function problemText(problem: RoutesProblem): {message: Message; values?: Record
   case "address": return {message: "{key}: enter the SMTP host and port, such as smtp.example.org:587.", values: {key: problem.key}};
   case "credentials": return {message: "{key}: enter both a username and a password file, or neither.", values: {key: problem.key}};
   case "absolute": return {message: "{key}: credential files are absolute paths on the worker host, such as /run/secrets/smtp-password.", values: {key: problem.key}};
+  case "event-server": return {message: "{key}: enter a valid Postmark server ID.", values: {key: problem.key}};
   case "region": return {message: "{key}: enter an AWS region, such as us-east-1.", values: {key: problem.key}};
   case "configuration-set": return {message: "{key}: enter a valid SES configuration set.", values: {key: problem.key}};
   case "token": return {message: "{key}: Postmark needs a server token file.", values: {key: problem.key}};
@@ -274,6 +275,9 @@ function ConnectionForm({connection, keys, onSave, onCancel}: {
         <FormTableRow label={t("Token file")} description={t("Absolute path of the file that holds the Postmark server token on each worker host.")}>
           {control => <input {...control} className="form-control" lang="en" spellCheck={false} autoComplete="off" placeholder="/run/secrets/postmark-token"
             value={value.tokenFile} onChange={event => set({tokenFile: event.target.value})}/>}
+        </FormTableRow>
+        <FormTableRow label={t("Postmark server ID")} description={t("Required for event reporting; use the server that owns this token.")}>
+          {control => <input {...control} className="form-control" lang="en" inputMode="numeric" value={value.eventServerID} onChange={event => set({eventServerID: event.target.value})}/>}
         </FormTableRow>
         <FormTableRow label={t("Message stream")} description={t("Optional; outbound when empty.")}>
           {control => <input {...control} className="form-control" lang="en" spellCheck={false} value={value.messageStream} onChange={event => set({messageStream: event.target.value})}/>}

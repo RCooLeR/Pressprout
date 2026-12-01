@@ -2093,6 +2093,14 @@
     "Runs of sentences with the same opening: {count}.": "تعداد کلمات با همان باز: {count}"
   },
   "features/mail/mail-messages": {
+    "Postmark server ID": "شناسهٔ سرور Postmark",
+    "Required for event reporting; use the server that owns this token.": "برای گزارش رویدادها لازم است؛ سرور مربوط به این رمز را وارد کنید.",
+    "{key}: enter a valid Postmark server ID.": "{key}: یک شناسهٔ معتبر سرور Postmark وارد کنید.",
+    "Provider reports": "گزارش‌های ارائه‌دهنده",
+    "Receiving server accepted the message": "سرور گیرنده پیام را پذیرفت",
+    "Bounce reported": "برگشت پیام گزارش شد",
+    "Spam complaint reported": "شکایت هرزنامه گزارش شد",
+    "Reports describe provider events and do not confirm inbox delivery.": "این گزارش‌ها رویدادهای ارائه‌دهنده را نشان می‌دهند و رسیدن به صندوق ورودی را تأیید نمی‌کنند.",
     "Amazon SES API": "Amazon SES API",
     "AWS region": "ناحیهٔ AWS",
     "SES configuration set": "مجموعهٔ پیکربندی SES",

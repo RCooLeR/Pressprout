@@ -14,9 +14,18 @@ type MailDetail struct {
 	MailNotice
 	// Resendable says an operator can queue the message again: it failed or
 	// its outcome is unknown, and its retention window still holds its data.
-	Resendable bool           `json:"resendable"`
-	History    []MailAttempt  `json:"history"`
-	Decisions  []MailDecision `json:"decisions"`
+	Resendable     bool                `json:"resendable"`
+	History        []MailAttempt       `json:"history"`
+	Decisions      []MailDecision      `json:"decisions"`
+	PostmarkEvents []PostmarkEventFact `json:"postmark_events,omitempty"`
+}
+
+// PostmarkEventFact is a privacy-preserving provider report, not an inbox guarantee.
+type PostmarkEventFact struct {
+	Attempt    int       `json:"attempt"`
+	Kind       string    `json:"kind"`
+	OccurredAt time.Time `json:"occurred_at"`
+	BounceType *int      `json:"bounce_type,omitempty"`
 }
 
 // MailDecision records an operator resolution of an uncertain delivery.
@@ -82,6 +91,10 @@ func (s *Store) MailDetail(ctx context.Context, siteID, mailID uuid.UUID) (MailD
 			}
 		}
 	}
+	events, err := s.readPostmarkFacts(ctx, tx, siteID, mailID, now)
+	if err != nil {
+		return MailDetail{}, err
+	}
 	if err := tx.Commit(); err != nil {
 		return MailDetail{}, err
 	}
@@ -90,7 +103,7 @@ func (s *Store) MailDetail(ctx context.Context, siteID, mailID uuid.UUID) (MailD
 		body = "retained"
 	}
 	return MailDetail{MailStatus: status, MailNotice: notice, Resendable: mailResendable(status.State, body, status.RetainUntil, s.now()),
-		History: history, Decisions: decisions}, nil
+		History: history, Decisions: decisions, PostmarkEvents: events}, nil
 }
 
 func (s *Store) readMailDecisions(ctx context.Context, tx *sql.Tx, siteID, mailID uuid.UUID) ([]MailDecision, error) {
@@ -124,4 +137,27 @@ func (s *Store) recordMailDecision(ctx context.Context, tx *sql.Tx, siteID, mail
 	_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO mail_reconciliations(site_id,mail_id,decision_id,attempt,actor_id,resolution,decided_at)
 		VALUES (?,?,?,?,?,?,?)`), s.id(siteID), s.id(mailID), s.id(id), attempt, s.nullableID(actorID), resolution, now)
 	return err
+}
+
+func (s *Store) readPostmarkFacts(ctx context.Context, tx *sql.Tx, site, mail uuid.UUID, now time.Time) ([]PostmarkEventFact, error) {
+	rows, err := tx.QueryContext(ctx, s.bind(`SELECT e.attempt,e.kind,e.occurred_at,e.bounce_type FROM postmark_events e JOIN mail_intents m ON m.site_id=e.site_id AND m.mail_id=e.mail_id WHERE e.site_id=? AND e.mail_id=? AND e.state='matched' AND e.expires_at>? AND m.retain_until>? ORDER BY e.occurred_at DESC,e.event_id DESC LIMIT 20`), s.id(site), s.id(mail), now, now)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var facts []PostmarkEventFact
+	for rows.Next() {
+		var fact PostmarkEventFact
+		var bounce sql.NullInt64
+		if err := rows.Scan(&fact.Attempt, &fact.Kind, &fact.OccurredAt, &bounce); err != nil {
+			return nil, err
+		}
+		if bounce.Valid {
+			n := int(bounce.Int64)
+			fact.BounceType = &n
+		}
+		fact.OccurredAt = fact.OccurredAt.UTC()
+		facts = append(facts, fact)
+	}
+	return facts, rows.Err()
 }

@@ -15,6 +15,9 @@ const restoreMailBatch = 250
 // changed on the source after the backup. It runs once from RestoreIntoEmpty's
 // recovery callback, after verification and before the restore is released.
 func (s *Store) HoldRestoredMail(ctx context.Context) error {
+	if err := s.disarmPostmarkForRestore(ctx); err != nil {
+		return err
+	}
 	for {
 		var count int
 		err := s.runWrite(ctx, func(tx *sql.Tx) error {
@@ -26,6 +29,7 @@ func (s *Store) HoldRestoredMail(ctx context.Context) error {
 			if err != nil {
 				return err
 			}
+
 			count, err = s.holdRestoredMailBatch(ctx, tx)
 			return err
 		})
@@ -130,6 +134,9 @@ func (s *Store) VerifyMailState(ctx context.Context) error {
 	if err := s.verifyMailReceipts(ctx); err != nil {
 		return err
 	}
+	if err := s.VerifyPostmarkState(ctx); err != nil {
+		return err
+	}
 	return s.VerifyMailFailureAlerts(ctx)
 }
 
@@ -150,4 +157,19 @@ func (s *Store) verifyMailReceipts(ctx context.Context) error {
 		}
 	}
 	return rows.Err()
+}
+
+func (s *Store) disarmPostmarkForRestore(ctx context.Context) error {
+	return s.runWrite(ctx, func(tx *sql.Tx) error {
+		var phase string
+		err := tx.QueryRowContext(ctx, "SELECT phase FROM "+s.restoreTable()+" WHERE singleton=1 FOR UPDATE").Scan(&phase)
+		if errors.Is(err, sql.ErrNoRows) || (err == nil && phase != "restoring") {
+			return ErrConflict
+		}
+		if err != nil {
+			return err
+		}
+		_, err = tx.ExecContext(ctx, `UPDATE postmark_event_sources SET enabled=false,generation=generation+1 WHERE enabled=true`)
+		return err
+	})
 }

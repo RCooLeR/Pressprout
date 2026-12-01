@@ -107,5 +107,9 @@ func openCommandStore(ctx context.Context, c *cli.Command) (*storage.Store, erro
 		_ = store.Close()
 		return nil, err
 	}
+	if err = usePostmarkEventKey(c, store); err != nil {
+		_ = store.Close()
+		return nil, err
+	}
 	return store, nil
 }

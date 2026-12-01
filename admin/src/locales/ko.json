@@ -2087,6 +2087,14 @@
     "Runs of sentences with the same opening: {count}.": "같은 개방을 가진 문장의  ⁇  : {count} ."
   },
   "features/mail/mail-messages": {
+    "Postmark server ID": "Postmark 서버 ID",
+    "Required for event reporting; use the server that owns this token.": "이벤트 보고에 필요합니다. 이 토큰이 속한 서버를 사용하세요.",
+    "{key}: enter a valid Postmark server ID.": "{key}: 유효한 Postmark 서버 ID를 입력하세요.",
+    "Provider reports": "제공업체 보고",
+    "Receiving server accepted the message": "수신 서버가 메시지를 수락함",
+    "Bounce reported": "반송이 보고됨",
+    "Spam complaint reported": "스팸 신고가 보고됨",
+    "Reports describe provider events and do not confirm inbox delivery.": "이 보고는 제공업체의 이벤트이며 받은 편지함 도착을 확인하지 않습니다.",
     "Amazon SES API": "Amazon SES API",
     "AWS region": "AWS 리전",
     "SES configuration set": "SES 구성 세트",

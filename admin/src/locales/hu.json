@@ -2093,6 +2093,14 @@
     "Runs of sentences with the same opening: {count}.": "A mondatok száma ugyanolyan nyitással: {count}."
   },
   "features/mail/mail-messages": {
+    "Postmark server ID": "Postmark-kiszolgáló azonosítója",
+    "Required for event reporting; use the server that owns this token.": "Az eseményjelentésekhez a tokenhez tartozó kiszolgáló szükséges.",
+    "{key}: enter a valid Postmark server ID.": "{key}: adjon meg érvényes Postmark-kiszolgálóazonosítót.",
+    "Provider reports": "Szolgáltatói jelentések",
+    "Receiving server accepted the message": "A fogadó kiszolgáló elfogadta az üzenetet",
+    "Bounce reported": "Visszapattanás jelentve",
+    "Spam complaint reported": "Spamre vonatkozó panasz jelentve",
+    "Reports describe provider events and do not confirm inbox delivery.": "A jelentések a szolgáltató eseményeit írják le, és nem igazolják a beérkező levelek közé történő kézbesítést.",
     "Amazon SES API": "Amazon SES API",
     "AWS region": "AWS-régió",
     "SES configuration set": "SES-konfigurációkészlet",

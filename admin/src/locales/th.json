@@ -2087,6 +2087,14 @@
     "Runs of sentences with the same opening: {count}.": "รอบของคําพูดที่มีการเปิดเดียวกัน: {count}"
   },
   "features/mail/mail-messages": {
+    "Postmark server ID": "รหัสเซิร์ฟเวอร์ Postmark",
+    "Required for event reporting; use the server that owns this token.": "จำเป็นสำหรับรายงานเหตุการณ์ ให้ใช้เซิร์ฟเวอร์เจ้าของโทเคนนี้",
+    "{key}: enter a valid Postmark server ID.": "{key}: ป้อนรหัสเซิร์ฟเวอร์ Postmark ที่ถูกต้อง",
+    "Provider reports": "รายงานจากผู้ให้บริการ",
+    "Receiving server accepted the message": "เซิร์ฟเวอร์ผู้รับยอมรับข้อความแล้ว",
+    "Bounce reported": "มีรายงานข้อความตีกลับ",
+    "Spam complaint reported": "มีรายงานการร้องเรียนสแปม",
+    "Reports describe provider events and do not confirm inbox delivery.": "รายงานแสดงเหตุการณ์จากผู้ให้บริการ ไม่ได้ยืนยันว่าข้อความถึงกล่องจดหมายเข้า",
     "Amazon SES API": "Amazon SES API",
     "AWS region": "ภูมิภาค AWS",
     "SES configuration set": "ชุดการกำหนดค่า SES",

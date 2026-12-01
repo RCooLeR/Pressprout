@@ -58,6 +58,7 @@ type connectionSettings struct {
 	Transport           *string `json:"transport"`
 	TokenFile           *string `json:"token_file"`
 	MessageStream       *string `json:"message_stream"`
+	EventServerID       *int64  `json:"event_server_id"`
 	Region              *string `json:"region"`
 	ConfigurationSet    *string `json:"configuration_set"`
 	Address             string  `json:"address"`
@@ -177,7 +178,7 @@ func (c connectionSettings) transport(src routeSource, recoveryKey *RecoveryKey)
 	if c.Transport != nil && *c.Transport == "postmark" {
 		return c.postmark(src, recoveryKey)
 	}
-	if c.Transport != nil && *c.Transport != "smtp" || c.TokenFile != nil || c.MessageStream != nil || c.Region != nil || c.ConfigurationSet != nil {
+	if c.Transport != nil && *c.Transport != "smtp" || c.TokenFile != nil || c.MessageStream != nil || c.EventServerID != nil || c.Region != nil || c.ConfigurationSet != nil {
 		return nil, errInvalidRoutes
 	}
 	if !validRouteHost(c.Address) {
@@ -232,7 +233,17 @@ func (c connectionSettings) postmark(src routeSource, recoveryKey *RecoveryKey) 
 			return nil, errInvalidRoutes
 		}
 	}
-	return newPostmarkTransport(token, stream, from, recoveryKey)
+	transport, err := newPostmarkTransport(token, stream, from, recoveryKey)
+	if err != nil {
+		return nil, err
+	}
+	if c.EventServerID != nil {
+		if *c.EventServerID <= 0 {
+			return nil, errInvalidRoutes
+		}
+		transport.eventServerID = *c.EventServerID
+	}
+	return transport, nil
 }
 
 // validationSecret stands in for a credential while a document is only
@@ -369,5 +380,6 @@ func (r *Routes) RunNext(ctx context.Context, store *storage.Store, siteID, mail
 	if err != nil || claim.State != "leased" {
 		return claim.MailStatus, err
 	}
-	return deliverMail(ctx, store, claim, r.connections[claim.ConnectionKey].transport.send)
+	transport := r.connections[claim.ConnectionKey].transport
+	return deliverMail(ctx, store, claim, transport.send, transport)
 }
