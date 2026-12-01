@@ -16,14 +16,20 @@ import (
 // file is missing, say), it delivers nothing and reports why: it never keeps
 // sending through routes the operator replaced.
 type SiteRoutes struct {
-	store       *storage.Store
+	store       siteRoutesReader
 	siteID      uuid.UUID
 	recoveryKey *RecoveryKey
 
+	refreshMu  sync.Mutex
 	mu         sync.Mutex
 	routes     *Routes
 	generation int64
+	change     int64
 	problem    string
+}
+
+type siteRoutesReader interface {
+	MailRoutesSnapshot(context.Context, uuid.UUID) (storage.MailRoutesSnapshot, error)
 }
 
 // NewSiteRoutes prepares a transport for the site's routes; call Refresh to load them.
@@ -37,37 +43,38 @@ func (s *SiteRoutes) state() (*Routes, int64, string) {
 	return s.routes, s.generation, s.problem
 }
 
-// Refresh reloads the document when its version differs from the loaded one
-// and reports whether the transport changed.
+// Refresh reloads changed routes and retries failed credential reads. Calls are
+// serialized so an older load cannot replace a newer one.
 func (s *SiteRoutes) Refresh(ctx context.Context) (bool, error) {
-	version, err := s.store.MailRoutesVersion(ctx, s.siteID)
+	s.refreshMu.Lock()
+	defer s.refreshMu.Unlock()
+	snapshot, err := s.store.MailRoutesSnapshot(ctx, s.siteID)
 	if err != nil {
-		return false, err
+		s.mu.Lock()
+		changed := s.routes != nil || s.problem != "could not read mail routes"
+		s.routes, s.generation, s.problem = nil, 0, "could not read mail routes"
+		s.mu.Unlock()
+		return changed, err
 	}
 	s.mu.Lock()
-	current, problem := s.generation, s.problem
+	current, change, oldProblem := s.generation, s.change, s.problem
 	s.mu.Unlock()
-	if version == current && (version != 0 || problem == "") {
+	if snapshot.Version == current && snapshot.Generation == change && oldProblem == "" {
 		return false, nil
 	}
 	var routes *Routes
-	problem = ""
-	if version != 0 {
-		stored, err := s.store.MailRoutes(ctx, s.siteID)
-		if err != nil {
-			return false, err
-		}
-		version = stored.Version
-		if routes, err = LoadSiteRoutes(stored.Document, s.recoveryKey); err != nil {
+	problem := ""
+	if snapshot.Version != 0 {
+		if routes, err = LoadSiteRoutes(snapshot.Document, s.recoveryKey); err != nil {
 			// Configuration errors name at most a connection key, never a
 			// host, username, path or secret.
 			routes, problem = nil, err.Error()
 		}
 	}
 	s.mu.Lock()
-	s.routes, s.generation, s.problem = routes, version, problem
+	s.routes, s.generation, s.change, s.problem = routes, snapshot.Version, snapshot.Generation, problem
 	s.mu.Unlock()
-	return true, nil
+	return snapshot.Version != current || snapshot.Generation != change || problem != oldProblem, nil
 }
 
 // RunNext delivers one due message through the loaded routes. Without usable

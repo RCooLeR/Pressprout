@@ -21,6 +21,8 @@ type TransportReport struct {
 	// Generation is the version of the site's routes document a worker that
 	// reads the site's routes loaded (configuration "site"); zero for none.
 	Generation int64 `json:"generation,omitempty"`
+	// AttemptedGeneration identifies a document that could not be loaded.
+	AttemptedGeneration int64 `json:"attempted_generation,omitempty"`
 	// Problem says why such a worker could not load the current document,
 	// naming at most a connection key; it then delivers nothing.
 	Problem string `json:"problem,omitempty"`
@@ -56,7 +58,12 @@ func Describe(delivery Delivery, failureAlerts bool) TransportReport {
 		if routes != nil {
 			report = Describe(routes, failureAlerts)
 		}
-		report.Configuration, report.Generation, report.Problem = "site", generation, problem
+		report.Configuration, report.Problem = "site", problem
+		if problem != "" {
+			report.AttemptedGeneration = generation
+		} else {
+			report.Generation = generation
+		}
 		if d.recoveryKey != nil {
 			report.RecoveryKey = true
 		}

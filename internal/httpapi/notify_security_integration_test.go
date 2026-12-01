@@ -83,6 +83,8 @@ func TestNotifySecurityHTTPContract(t *testing.T) {
 		}
 		request("PUT", "/api/v1/mail/settings", editor, "", map[string]any{"expected_version": 0, "notification_sender": "x@example.test", "locale": "en"}, 403)
 		request("PUT", "/api/v1/mail/routes", editor, "", map[string]any{"expected_version": 0, "document": nil}, 403)
+		request("POST", "/api/v1/mail/routes/reload", "", "", map[string]any{"expected_version": 1}, 401)
+		request("POST", "/api/v1/mail/routes/reload", editor, "", map[string]any{"expected_version": 1}, 403)
 		request("POST", "/api/v1/mail/search", editor, "", map[string]any{"recipient": recipient}, 403)
 		request("POST", "/api/v1/mail/"+uuid.NewString()+"/resend", editor, "", map[string]any{"expected_attempt": 1, "accept_duplicate": true}, 403)
 		request("GET", "/api/v1/session/notifications", "", "", nil, 401)
@@ -127,12 +129,20 @@ func TestNotifySecurityHTTPContract(t *testing.T) {
 			t.Fatalf("routes: %+v", routes)
 		}
 		request("PUT", "/api/v1/mail/routes", operator, "", map[string]any{"expected_version": 0, "document": document}, 409)
-		request("PUT", "/api/v1/mail/routes", operator, "", map[string]any{"expected_version": 1, "document": nil}, 204)
+		request("POST", "/api/v1/mail/routes/reload", operator, "", map[string]any{}, 422)
+		reply = request("POST", "/api/v1/mail/routes/reload", operator, "", map[string]any{"expected_version": 1}, 200)
+		decodeBody(reply, &routes)
+		if routes.Version != 2 {
+			t.Fatalf("reloaded routes: %+v", routes)
+		}
+		request("POST", "/api/v1/mail/routes/reload", operator, "", map[string]any{"expected_version": 1}, 409)
+		request("PUT", "/api/v1/mail/routes", operator, "", map[string]any{"expected_version": 2, "document": nil}, 204)
 		reply = request("GET", "/api/v1/mail/routes", operator, "", nil, 200)
 		decodeBody(reply, &routes)
 		if routes.Version != 0 {
 			t.Fatalf("removed routes: %+v", routes)
 		}
+		request("POST", "/api/v1/mail/routes/reload", operator, "", map[string]any{"expected_version": 2}, 409)
 	})
 
 	t.Run("search and resend", func(t *testing.T) {

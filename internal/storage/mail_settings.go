@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"math"
 	"net/url"
 	"time"
 
@@ -183,28 +184,47 @@ func (s *Store) SaveMailRoutes(ctx context.Context, site, actor uuid.UUID, expec
 	}
 	var saved MailRoutes
 	err := s.runWrite(ctx, func(tx *sql.Tx) error {
+		generation, err := s.lockMailRoutesGeneration(ctx, tx, site)
+		if err != nil {
+			return err
+		}
 		var current int64
 		var stored string
-		err := tx.QueryRowContext(ctx, s.bind(`SELECT version,document FROM mail_routes WHERE site_id=? FOR UPDATE`), s.id(site)).Scan(&current, &stored)
+		err = tx.QueryRowContext(ctx, s.bind(`SELECT version,document FROM mail_routes WHERE site_id=? FOR UPDATE`), s.id(site)).Scan(&current, &stored)
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return err
 		}
 		if current != expected {
 			return ErrConflict
 		}
-		if document == nil {
-			_, err = tx.ExecContext(ctx, s.bind(`DELETE FROM mail_routes WHERE site_id=? AND version=?`), s.id(site), expected)
+		if expected > 0 && document != nil && stored == string(document) {
+			// An identical save remains a no-op, including for legacy rows
+			// whose version predates the durable counter.
+			previous := max(current, generation-1)
+			if err := s.setMailRoutesGeneration(ctx, tx, site, previous); err != nil {
+				return err
+			}
+			saved, err = s.mailRoutesTx(ctx, tx, site)
 			return err
 		}
-		if expected > 0 && stored == string(document) {
-			saved, err = s.mailRoutesTx(ctx, tx, site)
+		if generation <= current {
+			if current == math.MaxInt64 {
+				return ErrConflict
+			}
+			generation = current + 1
+			if err := s.setMailRoutesGeneration(ctx, tx, site, generation); err != nil {
+				return err
+			}
+		}
+		if document == nil {
+			_, err = tx.ExecContext(ctx, s.bind(`DELETE FROM mail_routes WHERE site_id=? AND version=?`), s.id(site), expected)
 			return err
 		}
 		now, err := s.outboxNow(ctx, tx)
 		if err != nil {
 			return err
 		}
-		saved = MailRoutes{Version: expected + 1, Document: json.RawMessage(document), UpdatedAt: &now}
+		saved = MailRoutes{Version: generation, Document: json.RawMessage(document), UpdatedAt: &now}
 		if actor != uuid.Nil {
 			saved.UpdatedBy = &actor
 		}
