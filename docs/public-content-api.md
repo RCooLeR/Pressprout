@@ -2,6 +2,8 @@
 
 Enable the anonymous content API with `pressprout serve --public-content-api` or `PRESSPROUT_PUBLIC_CONTENT_API=true`. It is disabled by default and works without enabling the publishing desk. Requests use the configured public origin and its existing Gate and IP rules. The editorial API at `/api/v1` keeps its authentication and draft-editing contract.
 
+Optionally add `--llms-txt` and repeated `--llms-path /article` selections to expose a small [public reading index](agent-discovery.md). It links to these interfaces and eligible Markdown pages without granting agent write access.
+
 The public specification is available at `/_pressprout/api/v1/openapi.json` while enabled. [Source OpenAPI document](../internal/httpserver/content_api_openapi.json)
 
 ## Read publications
