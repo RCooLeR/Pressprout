@@ -1,0 +1,14 @@
+{
+  "id": "pressprout.exhibit-bootstrap", "version": "1.0.0", "theme_api": "^1.0.0",
+  "name": "Exhibit", "author": "Pressprout",
+  "description": "A visual journal with native publishing, Bootstrap layout and an optional jQuery image viewer.",
+  "default_locale": "en", "entrypoints": ["single", "archive", "search", "404"],
+  "requires": ["content.translations", "content.fields", "navigation.locations", "navigation.render", "design.tokens"],
+  "navigation_locations": {"primary": "Primary navigation"},
+  "navigation": {"single.html": "primary", "archive.html": "primary", "search.html": "primary"},
+  "tokens": {"accent": {"type": "color", "label": "Accent", "value": "#9e2b1f"}},
+  "assets": {
+    "bootstrap": "assets/bootstrap.css", "bootstrap-rtl": "assets/bootstrap-rtl.css",
+    "exhibit": "assets/exhibit.css", "gallery": "assets/gallery.js"
+  }
+}
