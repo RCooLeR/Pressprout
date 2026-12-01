@@ -1,0 +1,21 @@
+# Crawler readiness in the Desk
+
+A site-wide operator can open **SEO → Crawler readiness**. The screen reports configuration on the server that answered the request. It does not fetch the public site, inspect a reverse proxy or CDN, contact a crawler, test external access, or calculate a readiness score. Following a public link is a separate action by the operator.
+
+**Search indexing** shows whether the saved SEO settings use default or custom robots rules. Links open the configured public `robots.txt` and sitemap, or the existing SEO settings for robots and content-type directives. These are configured addresses, not checks that the addresses are reachable. The panel reads saved SEO settings independently from runtime configuration, with its own loading, error and retry state. Draft SEO counts elsewhere in the dashboard remain draft information, not evidence of what a search engine has indexed.
+
+**AI reading** reports the current process's `--public-content-api` and `--llms-txt` configuration. Enabled means configured in this process; Gate, IP rules, publication state and deployment infrastructure can still prevent access. Both features are disabled by default in the stock host. The runtime API distinguishes a reported disabled feature from a custom host that did not report its configuration, shown as **Not reported**. A rolling or heterogeneous deployment can report different configuration from different instances.
+
+When enabled, links open the public API schema and agent reading index. Selected routes are the at-most-32 configured `--llms-path` values, normalized with native route rules. They are not a list of current public publications or an eligibility verdict. Missing, withdrawn, private, password-protected, unconfigured-language and effective `noindex` pages are omitted by the public reading index when it is requested. Configured HTML and Markdown links can therefore return unavailable responses. Retained aliases follow native canonical resolution. Markdown can omit presentation content; use canonical HTML for the complete public presentation.
+
+**Model training** explains that public read access and `llms.txt` do not grant training permission. Pressprout has no separate site-wide training-permission setting. Existing crawler-specific robots rules can be reviewed through SEO settings. The screen does not interpret those rules as consent, infer crawler compliance, or install vendor-specific presets. Search indexing, agent-assisted reading and model training are distinct concerns.
+
+Robots rules are requests to automated clients, not access authorization, as specified by [RFC 9309](https://www.rfc-editor.org/rfc/rfc9309.html#section-1). The [llms.txt proposal](https://llmstxt.org/) describes an agent reading guide; its presence does not guarantee crawler adoption or search ranking.
+
+## Read-only operator API
+
+`GET /api/v1/site/crawler-readiness` uses the existing editorial session and requires site-wide `site.operate` authority. Scoped accounts and ordinary editors/publishers cannot read it. Responses use `private, no-store`. Query parameters and mutations are unsupported. It reports only the public origin, configured discovery addresses, the public-reading feature flags and selected local routes. It does not return secrets, filesystem locations, raw configuration files, article bodies, private fields, deployment credentials or crawler telemetry.
+
+The response's `runtime` is `null` when the host did not supply runtime facts. Otherwise it contains explicit `public_content_api` and `llms_txt` booleans and `configured_routes`. Disabled services have no advertised schema/index URL. The stock application's wiring supplies the same flags and paths used to create its public handlers. Custom internal hosts constructing `httpapi.Config` can omit `CrawlerReadiness` for the unknown state or supply a validated `CrawlerReadinessConfig`; the configuration is copied when the API is constructed.
+
+No schema or publication state changes are introduced. Configure server options through the ordinary deployment workflow; edit robots directives in the existing versioned SEO settings. The 30 Desk interface languages include this view. Translation coverage and technical browser checks do not constitute independent native-speaker approval of every translation.

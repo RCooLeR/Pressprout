@@ -166,7 +166,7 @@ export function RobotsTab({publicOrigin, ...props}: TabProps & {publicOrigin: st
   return <div className="ps-seo-robots-tab">
     <FormTable className="ps-seo-form">
       <FormTableRow label={t("Rules")} error={issueText(t, props.issues.robots_txt, limits.robots)}
-        description={<>{t("Empty allows every crawler everything. Sitemap lines are added after your rules.")}{" "}
+        description={<>{t("Empty uses the default robots rules. Sitemap lines are added after your rules.")}{" "}
           <span className="ps-seo-count">{t("{used} of {limit} bytes", {used: byteLength(props.draft.robots_txt), limit: limits.robots})}</span></>}>
         {control => <textarea {...control} className="form-control ps-seo-robots-text" rows={10} value={props.draft.robots_txt} disabled={props.pending}
           spellCheck={false} placeholder={"User-agent: *\nDisallow:"} onChange={event => props.update("robots_txt", event.target.value)}/>}

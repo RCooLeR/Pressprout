@@ -271,3 +271,20 @@ export function applyPattern(pattern: string, title: string, site = "", separato
   }
   return text.replaceAll("{site}", site).replaceAll("{sep}", separator || defaultTitleSeparator).replace("{title}", title);
 }
+
+/** Runtime facts from this process; null means the host has not reported them. */
+export interface CrawlerReadinessReport {
+  public_origin: string;
+  robots_url: string;
+  sitemap_url: string;
+  runtime: {
+    public_content_api: boolean;
+    public_api_path: string;
+    schema_url?: string;
+    llms_txt: boolean;
+    llms_txt_url?: string;
+    configured_routes: {path: string; html_url: string; markdown_url?: string}[];
+  } | null;
+}
+export const loadCrawlerReadiness = (signal: AbortSignal) =>
+  api<CrawlerReadinessReport>("/site/crawler-readiness", "GET", undefined, undefined, signal);
