@@ -62,11 +62,12 @@ type registration struct {
 
 // Handlers binds hooks to the IDs in a module manifest.
 type Handlers struct {
-	Actions    map[string]Action
-	Consumers  map[string]Consumer
-	Renderers  map[string]BlockRenderer
-	Management map[string]ManagementCommand
-	Aggregates map[string]AggregateValidator
+	Actions          map[string]Action
+	Consumers        map[string]Consumer
+	Renderers        map[string]BlockRenderer
+	Management       map[string]ManagementCommand
+	Aggregates       map[string]AggregateValidator
+	PublicAggregates map[string]PublicAggregatePresenter
 }
 
 // Builder collects registrations before validating and freezing a graph.
@@ -110,8 +111,9 @@ func (b *Builder) ModuleWithHandlers(files fs.FS, handlers Handlers) error {
 	}
 	b.registered[manifest.ID] = registration{manifest: manifest, handlers: Handlers{
 		Actions: maps.Clone(handlers.Actions), Consumers: maps.Clone(handlers.Consumers), Renderers: maps.Clone(handlers.Renderers),
-		Management: maps.Clone(handlers.Management),
-		Aggregates: maps.Clone(handlers.Aggregates),
+		Management:       maps.Clone(handlers.Management),
+		Aggregates:       maps.Clone(handlers.Aggregates),
+		PublicAggregates: maps.Clone(handlers.PublicAggregates),
 	}, migration: migration}
 	return nil
 }
@@ -147,10 +149,16 @@ func validateManifest(m Manifest, handlers Handlers) error {
 	}
 	capabilities := make(map[string]bool)
 	for _, capability := range m.Capabilities {
-		if capabilities[capability] || capability != ContentReadPublished && capability != AuditRecord && capability != ModuleStorage && capability != ModuleManagement {
+		if capabilities[capability] || capability != ContentReadPublished && capability != AuditRecord && capability != ModuleStorage && capability != ModuleManagement && capability != ModulePublicAggregate {
 			return fmt.Errorf("unsupported or repeated capability %q", capability)
 		}
 		capabilities[capability] = true
+	}
+	if capabilities[ModulePublicAggregate] {
+		minimum, valid := apiversion.Compare(strings.TrimPrefix(m.ExtensionAPI, "^"), "1.2.0")
+		if !valid || minimum < 0 {
+			return errors.New("public aggregate capability requires extension API 1.2.0 or newer")
+		}
 	}
 	if len(m.Actions) > 32 || len(handlers.Actions) != len(m.Actions) {
 		return errors.New("actions require exactly one binding per declaration and allow up to 32 entries")
@@ -176,7 +184,7 @@ func validateManifest(m Manifest, handlers Handlers) error {
 	if err := validateConsumers(m, handlers.Consumers, capabilities, seen); err != nil {
 		return err
 	}
-	if err := validateBlocks(m, handlers.Renderers, capabilities, seen); err != nil {
+	if err := validateBlocks(m, handlers.Renderers, handlers.PublicAggregates, capabilities, seen); err != nil {
 		return err
 	}
 	if len(m.Aggregates) > 0 || len(m.Management) > 0 || capabilities[ModuleManagement] {
@@ -288,10 +296,10 @@ func (b *Builder) Build() (*Registry, error) {
 					return nil, fmt.Errorf("duplicate block %q", block.ID)
 				}
 				if !exists {
-					binding = blockBinding{owner: module.ID, versions: make(map[int]BlockSpec), run: b.registered[module.ID].handlers.Renderers[block.ID]}
+					binding = blockBinding{owner: module.ID, versions: make(map[int]BlockSpec), run: b.registered[module.ID].handlers.Renderers[block.ID], present: b.registered[module.ID].handlers.PublicAggregates[block.ID]}
 					registry.blocks[block.ID] = binding
 				}
-				binding.versions[block.Version] = block
+				binding.versions[block.Version] = cloneBlock(block)
 			}
 		}
 	}
@@ -368,6 +376,9 @@ func cloneManifest(m Manifest) Manifest {
 	m.Actions = slices.Clone(m.Actions)
 	m.Migrations = slices.Clone(m.Migrations)
 	m.Blocks = slices.Clone(m.Blocks)
+	for index := range m.Blocks {
+		m.Blocks[index] = cloneBlock(m.Blocks[index])
+	}
 	m.Aggregates = slices.Clone(m.Aggregates)
 	m.Management = slices.Clone(m.Management)
 	m.Consumers = slices.Clone(m.Consumers)

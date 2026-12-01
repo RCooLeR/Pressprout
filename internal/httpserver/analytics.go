@@ -1,6 +1,7 @@
 package httpserver
 
 import (
+	"context"
 	"net/http"
 
 	"github.com/google/uuid"
@@ -14,6 +15,21 @@ import (
 // site's statistics. Desk diagnostics and the link checker are not counted;
 // the recorder drops bots, prefetches and Do Not Track or GPC requests.
 func (h *publicHandler) writeArticle(w http.ResponseWriter, r *http.Request, value representation, anonymous bool) {
+	if value.aggregates != nil {
+		w.Header().Set("Cache-Control", "private, no-store")
+		w.Header().Del("ETag")
+		w.Header().Del("Last-Modified")
+		ctx, cancel := context.WithTimeout(r.Context(), publicLookupTimeout)
+		err := recheckPublicAggregateResponse(ctx, h.lookup, value.aggregates)
+		cancel()
+		if err != nil {
+			publicReadError(w, r, err)
+			return
+		}
+		anonymous = false
+		w.Header().Set("Cache-Control", "private, no-store")
+		w.Header().Del("ETag")
+	}
 	writePage(w, r, value, anonymous)
 	if h.analytics != nil && !diagnostics.IsDebug(r.Context()) && !quality.IsLinkProbe(r.Context()) {
 		h.analytics.View(r, h.siteID, h.hostID, h.origin.Hostname(), value.contentID, value.language)

@@ -90,7 +90,8 @@
     "Search in {language}": "Sök på {language}",
     "This search shows up to {count} results.": "Den här sökningen visar upp till {count} resultat.",
     "Pinned": "Fäst",
-    "Page not found": "Sidan hittades inte"
+    "Page not found": "Sidan hittades inte",
+    "Content unavailable": "Innehållet är inte tillgängligt"
   },
   "forms": {
     "Your response was received.": "Ditt svar har tagits emot.",

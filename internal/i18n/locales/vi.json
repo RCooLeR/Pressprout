@@ -90,7 +90,8 @@
     "Search in {language}": "Tìm bằng {language}",
     "This search shows up to {count} results.": "Tìm kiếm này hiển thị tối đa {count} kết quả.",
     "Pinned": "Đã ghim",
-    "Page not found": "Không tìm thấy trang"
+    "Page not found": "Không tìm thấy trang",
+    "Content unavailable": "Nội dung không khả dụng"
   },
   "forms": {
     "Your response was received.": "Đã nhận được phản hồi của bạn.",

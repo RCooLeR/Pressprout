@@ -448,6 +448,9 @@ func (h *publicHandler) checkCanonical(w http.ResponseWriter, r *http.Request, r
 }
 
 func (h *publicHandler) renderPage(ctx context.Context, page storage.PublicPage, canonical string, theme *rendering.Renderer, epoch string, requireDeclared bool) (representation, error) {
+	if page.PublicAggregates != nil && requireDeclared {
+		return representation{}, errUnknownDependencies
+	}
 	var prepared []content.Block
 	renderBody := page.Body
 	if h.moduleBlocks != nil {
@@ -459,6 +462,14 @@ func (h *publicHandler) renderPage(ctx context.Context, page storage.PublicPage,
 			return representation{}, errUnknownDependencies
 		}
 		prepared, renderBody = blocks, nil
+	}
+	if page.PublicAggregates != nil {
+		var err error
+		prepared, err = presentPublicAggregates(ctx, page, prepared)
+		if err != nil {
+			return representation{}, fmt.Errorf("%w: %w", errModuleBlockRead, err)
+		}
+		renderBody = nil
 	}
 	if h.omitArticleImages {
 		page.Fields.SetGalleryDelivery(nil)
@@ -611,7 +622,8 @@ func (h *publicHandler) renderPage(ctx context.Context, page storage.PublicPage,
 	digest.Write(body.Bytes())
 	name := theme.ArticleTemplateName(page.ContentID, page.TypeKey, page.LayoutKey)
 	return representation{
-		body: body.Bytes(), language: page.Locale, robots: robots, etag: fmt.Sprintf(`"%x"`, digest.Sum(nil)),
+		aggregates: page.PublicAggregates,
+		body:       body.Bytes(), language: page.Locale, robots: robots, etag: fmt.Sprintf(`"%x"`, digest.Sum(nil)),
 		template: name, templateSource: theme.TemplateSource(name), contentID: page.ContentID,
 	}, nil
 }

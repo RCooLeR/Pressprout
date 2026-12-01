@@ -194,7 +194,7 @@ func (a *ContentAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			w.WriteHeader(status)
 			return
 		}
-		a.sendDetail(w, r, a.detail(page), values.Get("format"), epoch)
+		a.sendPublicDetail(ctx, w, r, page, values.Get("format"), epoch)
 		return
 	}
 	limit := 20
