@@ -1834,12 +1834,15 @@ The default suite covers engine-independent behavior. To exercise actual SQL, ru
 pwsh -File scripts/test-storage.ps1
 pwsh -File scripts/test-storage.ps1 -Line current
 pwsh -File scripts/test-storage.ps1 -AccountRecoveryOnly
+pwsh -File scripts/test-storage.ps1 -ThemeExamplesOnly -Engine postgres -Line floor
 pwsh -File scripts/test-storage.ps1 -Engine postgres -RestoredOnly
 pwsh -File scripts/test-storage.ps1 -Engine postgres -ScaleTypes 5 -ScaleItems 100000
 pwsh -File scripts/test-storage.ps1 -Engine postgres -ScaleTypes 100 -ScaleItems 100000
 ```
 
 The floor matrix is PostgreSQL 17, MySQL 8.4 and MariaDB 11.4. The second matrix targets PostgreSQL 19, MySQL 9.7 and MariaDB 12.3. Each contract run reports the server version actually used.
+
+The [frontend theme examples](examples/themes/README.md) have a focused native publication contract for language links, unpublished corrections, canonical moves, withdrawal and Arabic RTL. Their individual browser suites exercise each framework's enhancement.
 
 To use the distributed executable for the worker restart contract, add `-CandidateReleaseBinary /path/to/pressprout-linux-amd64` to each functional run. Use a static Linux build with `CGO_ENABLED=0` and the Docker server's architecture. The test verifies and reports the staged executable's SHA-256 before each worker launch. The remaining contracts build from the checkout.
 
