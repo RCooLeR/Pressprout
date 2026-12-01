@@ -1,0 +1,20 @@
+{
+  "name": "pressprout-bench-notes-svelte",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "svelte-check --fail-on-warnings --tsconfig ./tsconfig.json && node build.mjs",
+    "test": "node --test test/quantities.mjs",
+    "test:browser": "node --test test/browser.mjs"
+  },
+  "dependencies": {
+    "svelte": "5.59.2"
+  },
+  "devDependencies": {
+    "svelte-check": "4.7.9",
+    "typescript": "6.0.3",
+    "esbuild": "0.28.2",
+    "playwright": "1.65.1"
+  }
+}

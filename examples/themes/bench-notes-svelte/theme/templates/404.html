@@ -1,0 +1,2 @@
+<!doctype html>
+<html lang="{{.Locale}}"{{if rtl .Locale}} dir="rtl"{{end}}><head>{{template "partials/head.html" .}}</head><body>{{template "partials/masthead.html" .}}<main id="main" tabindex="-1" class="missing-sheet"><p class="section-label">404 / {{t .Locale "bench.find"}}</p><h1>{{.NotFound.Title}}</h1></main>{{template "partials/footer.html" .}}</body></html>
