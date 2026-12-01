@@ -1,0 +1,612 @@
+{
+  "topic_id": "projects.structure",
+  "locale": "he",
+  "title": "מבנה פרויקט Pressprout",
+  "facts_sha256": "78b469174ce983c75fd1c94722462e8b01fa475f94598781a8112332959298cc",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "64d5120e-436d-46a1-a5b5-32e48c83ebfe",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "בחירת מארח וארגון האתר",
+          "level": 2
+        }
+      },
+      {
+        "id": "ee6ac525-4588-4d20-a7fb-da50491adc4f",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "השתמשו בקובץ ההפעלה הרגיל של Pressprout לאתר שזקוק להתנהגות המובנית ולערכות הנושא המוכנות. למטפלי Go מהימנים נוספים, צרו קובץ הפעלה קטן בבעלות האתר: ייבאו את "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout/pkg/host",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " והעבירו פונקציות רישום מודולים במפורש ל-"
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.Run",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". הקובץ מריץ את ה-CLI, השרת וה-worker הרגילים, בלי לשנות את ליבת Pressprout."
+                  },
+                  {
+                    "type": "text",
+                    "text": " החבילה המוכנה נמצאת ב-"
+                  },
+                  {
+                    "type": "text",
+                    "text": "themes/<theme-name>/theme/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "מבנה מומלץ כולל "
+                  },
+                  {
+                    "type": "text",
+                    "text": "cmd/site/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " לקובץ ההפעלה, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "modules/<module-name>/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " למקור של מודולים מהימנים, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "themes/<theme-name>/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " למקור frontend ולתת-תיקייה של ערכת נושא מוכנה, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "config/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " לדוגמאות ללא סודות ו-"
+                  },
+                  {
+                    "type": "text",
+                    "text": "deploy/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " להגדרות פריסה שבניהול המפעיל. שמרו את "
+                  },
+                  {
+                    "type": "text",
+                    "text": "go.mod",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ואת "
+                  },
+                  {
+                    "type": "text",
+                    "text": "go.sum",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " בשורש מודול Go, ואת קובץ manifest וקובץ נעילה מדויק לכל פרויקט frontend. זו המלצה ארגונית; Pressprout אינו סורק או יוצר את התיקיות אוטומטית."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "e1a7c78f-469a-4369-986e-906a783f4d15",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "SDK ציבורי וגבולות אמון",
+          "level": 2
+        }
+      },
+      {
+        "id": "8f8dbbcd-624f-44f1-83b7-7c2288f8eee9",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "מודולי האתר מייבאים את "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout/pkg/extension",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", מטמיעים את "
+                  },
+                  {
+                    "type": "text",
+                    "text": "module.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ואת ההגירות שהוצהרו, ורושמים את המטפלים במפורש דרך ה-builder. השתמשו בחבילות ציבוריות, לא ב-"
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout/internal",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". מודולי Go פועלים בהרשאות תהליך המארח; הצהרות יכולות אינן מבודדות קוד native. שינוי בהתנהגות Go מהודרת מחייב בנייה מחדש והפעלה מחדש."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "1e1cd597-2fdf-46ba-b02c-18b4762ac812",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "תלות מקומית בליבה",
+          "level": 2
+        }
+      },
+      {
+        "id": "395d2fe7-1860-4c23-aab4-23e8b3cc7602",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "דוגמת האתר העצמאי משתמשת ב-"
+                  },
+                  {
+                    "type": "text",
+                    "text": "go mod init example.org/my-site",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " וב-"
+                  },
+                  {
+                    "type": "text",
+                    "text": "go mod edit -require=pressprout@v0.0.0 -replace=pressprout=/path/to/Pressprout",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; החליפו את הנתיב במיקום ה-checkout בפועל. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "v0.0.0",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " הוא מציין מקום מקומי, לא גרסה שפורסמה. נתיב המודול "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " אינו מזהה הפצה ציבורית שניתן להוריד, ולכן הסרת replace אינה הופכת את המתכון להורדה. השתמשו בגרסת Go שמוצהרת ב-checkout של הליבה. ההחלפה קוראת קבצים עדכניים, לרבות שינויים שלא נשמרו ב-commit."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "06254ea5-f3a9-46db-865d-a13a4fd51a73",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "חבילת ערכת נושא תחומה",
+          "level": 2
+        }
+      },
+      {
+        "id": "bbd65b82-6a9f-49ba-a733-e0adbee60f80",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "השאירו את מקור ה-frontend והכלים נפרדים מחבילת ערכת הנושא המוכנה והתחומה. היא כוללת "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", תבניות, partials, הודעות אופציונליות ונכסי build שהוצהרו. התקינו דרך תהליך ערכות הנושא והפעילו בנפרד את ה-ID והגרסה המדויקים; כל גרסה חדשה היא חבילה בלתי-ניתנת לשינוי. הדוגמאות משתמשות ב-React, Vue, Bootstrap עם jQuery, Svelte ו-HTMX, תוך שמירה על תוכן native שמרונדר בשרת ועל אפשרויות שפה. התנהגות הדפדפן אינה דורשת מפת תרגומי מאמרים נפרדת."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "3f563986-dfa3-4936-bd35-a7c005275cba",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "ממשק מפעיל מותאם",
+          "level": 2
+        }
+      },
+      {
+        "id": "066fce4d-ae34-4e62-9465-332f7fa77f1b",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "ממשק מפעיל מותאם משתמש ב-admin SDK הציבורי וב-bundle עצמאי שהפריסה בונה ומנהלת. מארח מותאם יכול ללכוד snapshot של הפלט המוטמע באמצעות "
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.LoadAdminBundle",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ולהעבירו ל-"
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.RunWithOptions",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.DescribeAdminModules",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " מתאר את חוזה המודולים המהודר של אותו build. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.Run",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " הרגיל משאיר את Desk הסטנדרטי. זהו שילוב שנבדק בזמן build, לא העלאת JavaScript של עורך בזמן ריצה."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "810a245f-6e6f-4075-a5ba-969e0d82191e",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "קוד מקור לעומת מצב האתר",
+          "level": 2
+        }
+      },
+      {
+        "id": "f5e551b1-1a0f-4f6d-87ef-a0ed99617683",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "ניהול גרסאות אינו מכיל את כל מצב האתר הפועל. שמרו SQL, מדיה ואובייקטים פרטיים, את הסגירה המדויקת של ערכות הנושא המותקנות, וסודות ותצורת פריסה שמוגנים בנפרד. מקורות תיעוד הגרסה של הליבה נמצאים ב-"
+                  },
+                  {
+                    "type": "text",
+                    "text": "docs/site",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; אתר צרכן מייבא bundle שנבדק במפורש כטיוטות native. אתחול רגיל אינו מייבא תיעוד, זורע תוכן או מפעיל ערכת נושא."
+                  },
+                  {
+                    "type": "text",
+                    "text": " כדי לאתחל התקנה חדשה, הריצו "
+                  },
+                  {
+                    "type": "text",
+                    "text": "site init",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "8e3154c2-64ac-4ed8-9e3c-9ab5d7190e73",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "בדיקה ותיעוד מקור הבנייה",
+          "level": 2
+        }
+      },
+      {
+        "id": "8cc5c9a9-6f00-489d-bdbb-2dc6bc162649",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "דוגמת האתר העצמאי נבדקת ונבנית באמצעות imports ציבוריים של הליבה בלבד, ואז מריצה "
+                  },
+                  {
+                    "type": "text",
+                    "text": "module check",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "module list",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ו-"
+                  },
+                  {
+                    "type": "text",
+                    "text": "version --sha256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". בדיקות אלה מוכיחות את חוזה הצרכן המקומי של הדוגמה, לא הפצה שפורסמה או פריסה מלאה. תעדו זהויות מקור מדויקות של "
+                  },
+                  {
+                    "type": "text",
+                    "text": "האתר, הליבה ו-kit"
+                  },
+                  {
+                    "type": "text",
+                    "text": ", מצב שינויים, מלאי מודולים, נעילות frontend, toolchain, זהויות ערכות נושא ו-checksum של קובץ ההפעלה. digest של manifest אינו מזהה את כל קוד המטפלים; checksum מזהה את הבינארי. החלפה מקומית דורשת snapshot מקור מזוהה בנפרד. ה-build הרגיל משמיט Aegrail אופציונלי; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "go mod tidy",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " בודק גם את מקור ה-build-tag האופציונלי שלו ודורש תלות שנפתרה בנפרד."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}
