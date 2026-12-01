@@ -645,7 +645,8 @@
     "None": "Tidak ada",
     "Standard": "Standar",
     "Large": "besar",
-    "An administrator can prepare this version in Media to show it in previews and published articles.": "Seorang administrator dapat mempersiapkan versi ini di Media untuk menampilkan dalam preview dan artikel yang diterbitkan."
+    "An administrator can prepare this version in Media to show it in previews and published articles.": "Seorang administrator dapat mempersiapkan versi ini di Media untuk menampilkan dalam preview dan artikel yang diterbitkan.",
+    "Choose a product for each reference block or remove the empty block.": "Pilih produk untuk setiap blok referensi atau hapus blok kosong."
   },
   "classic-body": {
     "Visual": "visualnya",
@@ -2000,7 +2001,9 @@
     "Delete": "Hapus",
     "Delete pattern": "Menghapus Pattern",
     "Delete “{title}”? Articles that used it keep their blocks.": "Apa yang dimaksud dengan {title}? Artikel yang menggunakannya mempertahankan blok mereka.",
-    "Save": "Simpan"
+    "Save": "Simpan",
+    "Product reference": "Referensi produk",
+    "Select an approved product offer.": "Pilih penawaran produk yang disetujui."
   },
   "features/editor/editor-messages": {
     "SEO": "SEO",
@@ -5924,5 +5927,15 @@
     "Public reading access and llms.txt do not grant training permission. This CMS records no separate training-permission setting.": "Akses baca publik dan llms.txt tidak memberi izin untuk melatih model. CMS ini tidak mencatat pengaturan terpisah untuk izin tersebut.",
     "Review crawler-specific robots rules for your policy. Crawler compliance has not been checked.": "Tinjau aturan robots tiap perayap sesuai kebijakan Anda. Kepatuhan perayap belum diperiksa.",
     "Markdown may omit presentation content. Canonical HTML remains the complete public view.": "Markdown dapat menghilangkan unsur penyajian. HTML kanonis tetap menjadi tampilan publik yang lengkap."
+  },
+  "product-reference-picker": {
+    "Product reference": "Referensi produk",
+    "Browse approved products": "Jelajahi produk yang disetujui",
+    "Product unavailable": "Produk tidak tersedia",
+    "Reload product access": "Muat ulang akses produk",
+    "No approved products on this page.": "Tidak ada produk yang disetujui di halaman ini.",
+    "Product access changed. Your selection is preserved.": "Akses produk berubah. Pilihan Anda tetap tersimpan.",
+    "Loading products…": "Memuat produk…",
+    "More products": "Produk lainnya"
   }
 }

@@ -84,6 +84,16 @@ The current private record version is an internal conservative fence. A concurre
 
 There is no new schema or persisted view cache. Native SQL backups contain the existing owned aggregates, approval state and receipts. Restored views are prepared again from current native state. Restore maintenance or a changed restore epoch rejects previously prepared responses.
 
+## Selecting products in the article editor
+
+A saved article in the block editor can insert **Product reference** and browse the compiled commerce catalog’s approved offers. Save a new article draft first. Choose a product using its approved SKU label and stable UUID; only `commerce.product` version 1 with `attrs: {"product_id":"…"}` enters the local article draft. Choose **Save draft** to persist it. Selecting a product does not publish its offer or the article, and it does not pin a private aggregate version.
+
+Browsing requires both current article edit permission and unrestricted `site.operate`. An ordinary editor does not gain operator or private product access. Editors without catalog browse authority can retain an existing reference. Missing, disabled or changed modules show an unavailable selection while preserving its original attributes; refreshing product access is explicit and never resubmits an article save. Unsupported historical block shapes remain opaque.
+
+`GET /api/v1/content/{id}/module-block-targets/{block}` accepts either `after` or `selected` and requires the exact module package and site/actor/activation-generation headers used by the trusted admin client. The server resolves the declared owned public aggregate target, checks saved-article edit authority, and returns only `{record_id,label}` summaries after pure public presentation. Prices, raw public projections, current private versions and supplier costs are excluded. One page contains at most ten candidates and all presenters share a three-second deadline. An empty filtered page may still have a continuation; **More products** follows it without accumulating prior rows. Selected unapproved, withdrawn, purged or missing identities use the same unavailable result.
+
+Cursors retain the existing session/site/actor/package/generation/aggregate scope; the saved article is reauthorized on every request. Native article locale supplies presentation context. The client binds requests to the catalog’s authenticated site and actor, aborts replaced requests and uses the standard per-request 15-second timeout. A stale context retains the local draft and requires an explicit reload. This is a read-only choice snapshot: it does not guarantee that an offer remains available. Public rendering continues to apply current publication and module authority.
+
 ## Compatibility
 
 The host extension API is now 1.2.0. Existing compatible caret ranges remain valid, and unchanged module manifests/migrations keep their package identities. An exact 1.1.0 pin is not silently widened: its owner must review and release a compatible manifest. Adding this declaration changes a module's package identity and requires a new module release. Existing module activation and migration rules still apply.

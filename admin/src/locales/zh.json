@@ -645,7 +645,8 @@
     "None": "无",
     "Standard": "标准",
     "Large": "大型",
-    "An administrator can prepare this version in Media to show it in previews and published articles.": "管理员可以在媒体中准备此版本,以便在预览和发表文章中显示。"
+    "An administrator can prepare this version in Media to show it in previews and published articles.": "管理员可以在媒体中准备此版本,以便在预览和发表文章中显示。",
+    "Choose a product for each reference block or remove the empty block.": "请为每个引用区块选择商品，或删除空区块。"
   },
   "classic-body": {
     "Visual": "视觉",
@@ -2000,7 +2001,9 @@
     "Delete": "删除",
     "Delete pattern": "删除模式",
     "Delete “{title}”? Articles that used it keep their blocks.": "第{title}章 被打死了?使用它的文章保留了他们的块。",
-    "Save": "保存"
+    "Save": "保存",
+    "Product reference": "商品引用",
+    "Select an approved product offer.": "选择已批准的商品报价。"
   },
   "features/editor/editor-messages": {
     "SEO": "SEO",
@@ -5924,5 +5927,15 @@
     "Public reading access and llms.txt do not grant training permission. This CMS records no separate training-permission setting.": "公开阅读访问和 llms.txt 不授予模型训练许可。此 CMS 不记录单独的训练许可设置。",
     "Review crawler-specific robots rules for your policy. Crawler compliance has not been checked.": "请根据您的政策检查各爬虫的 robots 规则。尚未检查爬虫是否遵守规则。",
     "Markdown may omit presentation content. Canonical HTML remains the complete public view.": "Markdown 可能省略部分展示内容。规范 HTML 仍是完整的公开视图。"
+  },
+  "product-reference-picker": {
+    "Product reference": "商品引用",
+    "Browse approved products": "浏览已批准的商品",
+    "Product unavailable": "商品不可用",
+    "Reload product access": "重新加载商品访问权限",
+    "No approved products on this page.": "此页没有已批准的商品。",
+    "Product access changed. Your selection is preserved.": "商品访问权限已更改。您的选择已保留。",
+    "Loading products…": "正在加载商品…",
+    "More products": "更多商品"
   }
 }

@@ -815,7 +815,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
         {fieldBoxes.some(box => box.position === "after_title") && <PostBoxColumn boxes={fieldBoxes.filter(box => box.position === "after_title")}
           state={boxes} labels={labels.postBox} className="ps-field-group-boxes ps-field-groups-after-title"/>}
         {bodyless ? bodylessNotice : <BlocksEditor value={draft.body} change={value => set("body", value)} disabled={!session.can_edit || locked}
-          referenceScope={referenceScope} locale={draft.locale} savedOpaque={savedOpaque} session={session}
+          referenceScope={referenceScope} articleID={article?.content_id} locale={draft.locale} savedOpaque={savedOpaque} session={session}
           onSourceDirty={setPendingBodySource} sectionOnly={reusableSection}
           flexibleRows={reusableSection ? undefined : fieldRows} focusFields={schema && fieldAccess.fields.length ? focusFields : undefined}
           post={schema?.definition.namespace === "core" && schema.definition.key === "post"}

@@ -645,7 +645,8 @@
     "None": "Няма",
     "Standard": "Стандартът",
     "Large": "Големият",
-    "An administrator can prepare this version in Media to show it in previews and published articles.": "Администраторът може да подготви тази версия в Media, за да я покаже в прегледи и публикувани статии."
+    "An administrator can prepare this version in Media to show it in previews and published articles.": "Администраторът може да подготви тази версия в Media, за да я покаже в прегледи и публикувани статии.",
+    "Choose a product for each reference block or remove the empty block.": "Изберете продукт за всеки блок с препратка или премахнете празния блок."
   },
   "classic-body": {
     "Visual": "Визуалният",
@@ -2006,7 +2007,9 @@
     "Delete": "Изтриване",
     "Delete pattern": "Изтрийте патрона",
     "Delete “{title}”? Articles that used it keep their blocks.": "Искате да изтриете “{title}”? Статии, които го използват запазват блоковете си.",
-    "Save": "Запазване"
+    "Save": "Запазване",
+    "Product reference": "Препратка към продукт",
+    "Select an approved product offer.": "Изберете одобрена продуктова оферта."
   },
   "features/editor/editor-messages": {
     "SEO": "SEO",
@@ -5940,5 +5943,15 @@
     "Public reading access and llms.txt do not grant training permission. This CMS records no separate training-permission setting.": "Публичният достъп за четене и llms.txt не дават разрешение за обучение на модели. Тази CMS не записва отделна настройка за такова разрешение.",
     "Review crawler-specific robots rules for your policy. Crawler compliance has not been checked.": "Прегледайте правилата robots за всеки робот според политиката си. Спазването им от роботите не е проверено.",
     "Markdown may omit presentation content. Canonical HTML remains the complete public view.": "Markdown може да пропусне елементи на представянето. Каноничният HTML остава пълният публичен изглед."
+  },
+  "product-reference-picker": {
+    "Product reference": "Препратка към продукт",
+    "Browse approved products": "Разгледайте одобрените продукти",
+    "Product unavailable": "Продуктът е недостъпен",
+    "Reload product access": "Презаредете достъпа до продукти",
+    "No approved products on this page.": "На тази страница няма одобрени продукти.",
+    "Product access changed. Your selection is preserved.": "Достъпът до продукти се промени. Изборът ви е запазен.",
+    "Loading products…": "Зареждане на продукти…",
+    "More products": "Още продукти"
   }
 }

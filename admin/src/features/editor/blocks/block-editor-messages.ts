@@ -21,6 +21,8 @@ export const blockEditorMessages = defineMessages("features/editor/blocks/block-
   "Numbered list",
   "Image",
   "Resource summary",
+  "Product reference",
+  "Select an approved product offer.",
   "Reusable section",
   "Flexible row",
   "WordPress source",

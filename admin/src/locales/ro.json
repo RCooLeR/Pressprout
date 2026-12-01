@@ -645,7 +645,8 @@
     "None": "Niciunul",
     "Standard": "Standardul",
     "Large": "mare",
-    "An administrator can prepare this version in Media to show it in previews and published articles.": "Un administrator poate pregăti această versiune în Media pentru a o afișa în previzualizări și articole publicate."
+    "An administrator can prepare this version in Media to show it in previews and published articles.": "Un administrator poate pregăti această versiune în Media pentru a o afișa în previzualizări și articole publicate.",
+    "Choose a product for each reference block or remove the empty block.": "Selectează un produs pentru fiecare bloc de referință sau elimină blocul gol."
   },
   "classic-body": {
     "Visual": "vizuală",
@@ -2012,7 +2013,9 @@
     "Delete": "Șterge",
     "Delete pattern": "Îndepărtați modelul",
     "Delete “{title}”? Articles that used it keep their blocks.": "Să fie „{title}”? Articolele care l-au folosit își păstrează blocurile.",
-    "Save": "Salvează"
+    "Save": "Salvează",
+    "Product reference": "Referință de produs",
+    "Select an approved product offer.": "Selectează o ofertă de produs aprobată."
   },
   "features/editor/editor-messages": {
     "SEO": "SEO",
@@ -5956,5 +5959,15 @@
     "Public reading access and llms.txt do not grant training permission. This CMS records no separate training-permission setting.": "Accesul public de citire și llms.txt nu acordă permisiunea de a antrena modele. Acest CMS nu înregistrează o setare separată pentru această permisiune.",
     "Review crawler-specific robots rules for your policy. Crawler compliance has not been checked.": "Examinați regulile robots ale fiecărui crawler conform politicii dvs. Respectarea lor de către crawlere nu a fost verificată.",
     "Markdown may omit presentation content. Canonical HTML remains the complete public view.": "Markdown poate omite elemente de prezentare. HTML-ul canonic rămâne vizualizarea publică completă."
+  },
+  "product-reference-picker": {
+    "Product reference": "Referință de produs",
+    "Browse approved products": "Răsfoiește produsele aprobate",
+    "Product unavailable": "Produs indisponibil",
+    "Reload product access": "Reîncarcă accesul la produse",
+    "No approved products on this page.": "Nu există produse aprobate pe această pagină.",
+    "Product access changed. Your selection is preserved.": "Accesul la produse s-a schimbat. Selecția este păstrată.",
+    "Loading products…": "Se încarcă produsele…",
+    "More products": "Mai multe produse"
   }
 }

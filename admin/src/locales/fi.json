@@ -645,7 +645,8 @@
     "None": "Ei mitään",
     "Standard": "standardin",
     "Large": "Suuri",
-    "An administrator can prepare this version in Media to show it in previews and published articles.": "Järjestelmänvalvoja voi valmistaa tämän version Media-ohjelmassa, jotta se näkyy esikatseluissa ja julkaistuissa artikkeleissa."
+    "An administrator can prepare this version in Media to show it in previews and published articles.": "Järjestelmänvalvoja voi valmistaa tämän version Media-ohjelmassa, jotta se näkyy esikatseluissa ja julkaistuissa artikkeleissa.",
+    "Choose a product for each reference block or remove the empty block.": "Valitse tuote jokaiseen viittauslohkoon tai poista tyhjä lohko."
   },
   "classic-body": {
     "Visual": "visuaalisesti",
@@ -2006,7 +2007,9 @@
     "Delete": "Poista",
     "Delete pattern": "Poista patterit",
     "Delete “{title}”? Articles that used it keep their blocks.": "Onko se ”{title}”? Artikkelit, jotka käyttivät sitä säilyttävät lohkonsa.",
-    "Save": "Tallenna"
+    "Save": "Tallenna",
+    "Product reference": "Tuoteviittaus",
+    "Select an approved product offer.": "Valitse hyväksytty tuotetarjous."
   },
   "features/editor/editor-messages": {
     "SEO": "SEO",
@@ -5940,5 +5943,15 @@
     "Public reading access and llms.txt do not grant training permission. This CMS records no separate training-permission setting.": "Julkinen lukuoikeus ja llms.txt eivät anna lupaa mallien koulutukseen. Tämä CMS ei tallenna erillistä asetusta tällaista lupaa varten.",
     "Review crawler-specific robots rules for your policy. Crawler compliance has not been checked.": "Tarkista kunkin robotin robots-säännöt oman käytäntösi mukaisesti. Robottien sääntöjen noudattamista ei ole tarkistettu.",
     "Markdown may omit presentation content. Canonical HTML remains the complete public view.": "Markdown voi jättää esityselementtejä pois. Kanoninen HTML on edelleen täydellinen julkinen näkymä."
+  },
+  "product-reference-picker": {
+    "Product reference": "Tuoteviittaus",
+    "Browse approved products": "Selaa hyväksyttyjä tuotteita",
+    "Product unavailable": "Tuote ei ole saatavilla",
+    "Reload product access": "Lataa tuotteiden käyttöoikeus uudelleen",
+    "No approved products on this page.": "Tällä sivulla ei ole hyväksyttyjä tuotteita.",
+    "Product access changed. Your selection is preserved.": "Tuotteiden käyttöoikeus muuttui. Valintasi säilytetään.",
+    "Loading products…": "Ladataan tuotteita…",
+    "More products": "Lisää tuotteita"
   }
 }

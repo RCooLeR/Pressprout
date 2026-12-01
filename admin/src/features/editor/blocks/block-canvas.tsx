@@ -65,6 +65,7 @@ export interface CanvasHistory {
 }
 
 const descriptions: Record<BlockKind, BlockEditorMessage> = {
+  "product": "Select an approved product offer.",
   "paragraph": "Start with the basic building block of all text.",
   "rich-text": "Several paragraphs with formatting in one block.",
   "quote": "Set off words someone said or wrote.",

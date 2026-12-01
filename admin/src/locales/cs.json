@@ -645,7 +645,8 @@
     "None": "Žádné",
     "Standard": "Standardní",
     "Large": "Velký",
-    "An administrator can prepare this version in Media to show it in previews and published articles.": "Správce může připravit tuto verzi v médiích, aby ji zobrazil v náhledech a publikovaných článcích."
+    "An administrator can prepare this version in Media to show it in previews and published articles.": "Správce může připravit tuto verzi v médiích, aby ji zobrazil v náhledech a publikovaných článcích.",
+    "Choose a product for each reference block or remove the empty block.": "Vyberte produkt pro každý odkazový blok nebo odstraňte prázdný blok."
   },
   "classic-body": {
     "Visual": "vizuální",
@@ -2018,7 +2019,9 @@
     "Delete": "Smazat",
     "Delete pattern": "Odstranění patterna",
     "Delete “{title}”? Articles that used it keep their blocks.": "Zobrazit článek „{title}“ Články, které ho používají, si ponechávají své bloky.",
-    "Save": "Uložit"
+    "Save": "Uložit",
+    "Product reference": "Odkaz na produkt",
+    "Select an approved product offer.": "Vyberte schválenou nabídku produktu."
   },
   "features/editor/editor-messages": {
     "SEO": "SEO",
@@ -5972,5 +5975,15 @@
     "Public reading access and llms.txt do not grant training permission. This CMS records no separate training-permission setting.": "Veřejný přístup ke čtení a llms.txt neudělují svolení k trénování modelů. Tento CMS neukládá samostatné nastavení takového svolení.",
     "Review crawler-specific robots rules for your policy. Crawler compliance has not been checked.": "Zkontrolujte pravidla robots pro jednotlivé roboty podle svých zásad. Dodržování pravidel roboty nebylo ověřeno.",
     "Markdown may omit presentation content. Canonical HTML remains the complete public view.": "Markdown může vynechat prvky zobrazení. Kanonické HTML zůstává úplným veřejným zobrazením."
+  },
+  "product-reference-picker": {
+    "Product reference": "Odkaz na produkt",
+    "Browse approved products": "Procházet schválené produkty",
+    "Product unavailable": "Produkt není dostupný",
+    "Reload product access": "Obnovit přístup k produktům",
+    "No approved products on this page.": "Na této stránce nejsou schválené produkty.",
+    "Product access changed. Your selection is preserved.": "Přístup k produktům se změnil. Váš výběr je zachován.",
+    "Loading products…": "Načítání produktů…",
+    "More products": "Další produkty"
   }
 }
