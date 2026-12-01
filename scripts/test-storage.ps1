@@ -22,6 +22,7 @@ param(
     [switch]$DiscussionFeedOnly,
     [switch]$AccountRecoveryOnly,
     [switch]$ThemeManagementOnly,
+    [switch]$ThemeExamplesOnly,
     [switch]$NetworkOnly,
     [switch]$SearchSettingsOnly,
     [switch]$DocumentationImportOnly,
@@ -91,7 +92,7 @@ if ($UpgradePlanOnly -and ($BackupOnly -or $DiscussionFeedOnly -or $AccountRecov
     throw '-UpgradePlanOnly uses isolated read-only storage and CLI contracts.'
 }
 if ($PostmarkGuardOnly -and -not $MailRoutesOnly) { throw '-PostmarkGuardOnly requires -MailRoutesOnly.' }
-$fullRun = -not $CrawlerReadinessOnly -and -not $UpgradePlanOnly -and -not $AdminExtensionOnly -and $ScaleItems -eq 0 -and -not $BackupOnly -and -not $DiscussionFeedOnly -and -not $AccountRecoveryOnly -and -not $ThemeManagementOnly -and -not $NetworkOnly -and -not $SearchSettingsOnly -and -not $DocumentationImportOnly -and -not $SearchLanguagesOnly -and -not $ModuleManagementOnly -and -not $PublicContentOnly -and -not $MailRoutesOnly -and -not $PublicDocumentationOnly -and -not $previousReleaseOnly
+$fullRun = -not $ThemeExamplesOnly -and -not $CrawlerReadinessOnly -and -not $UpgradePlanOnly -and -not $AdminExtensionOnly -and $ScaleItems -eq 0 -and -not $BackupOnly -and -not $DiscussionFeedOnly -and -not $AccountRecoveryOnly -and -not $ThemeManagementOnly -and -not $NetworkOnly -and -not $SearchSettingsOnly -and -not $DocumentationImportOnly -and -not $SearchLanguagesOnly -and -not $ModuleManagementOnly -and -not $PublicContentOnly -and -not $MailRoutesOnly -and -not $PublicDocumentationOnly -and -not $previousReleaseOnly
 if ($useCandidate -and -not ($fullRun -or $previousReleaseOnly)) {
     throw '-CandidateReleaseBinary requires a functional run with worker restart or an upgrade rehearsal.'
 }
@@ -261,6 +262,9 @@ function Invoke-ContractBinary([string]$Binary, [string]$TestName, [switch]$Requ
         if ($SameSchemaRelease) { $envArgs += @('-e','PRESSPROUT_TEST_SAME_SCHEMA_RELEASE=1') }
         if ($stagePriorRuntime) { $envArgs += @('-e','PRESSPROUT_TEST_PREVIOUS_RELEASE_LOADER=/tmp/prior-runtime/ld.so') }
     }
+    if ($TestName -eq 'TestThemeExamplesPublicationContract') {
+        $envArgs += @('-e','PRESSPROUT_TEST_THEME_EXAMPLES=/tmp/pressprout-theme-examples')
+    }
     if ($TestName -eq 'TestPublicSite') {
         $envArgs += @(
             '-e','PRESSPROUT_TEST_ARCHIVE_THEMES=/tmp/pressprout-archive-themes',
@@ -310,6 +314,12 @@ function Invoke-BackupCLIContract([string]$TestName = 'TestBackupCLIContract') {
     Invoke-ContractBinary app.test $TestName
 }
 
+if ($ThemeExamplesOnly) {
+    foreach ($key in $PSBoundParameters.Keys) {
+        if ($key -notin @('Engine','Line','ThemeExamplesOnly','Verbose','Debug')) { throw '-ThemeExamplesOnly runs only the native example publication contract.' }
+    }
+}
+
 if ($CrawlerReadinessOnly) {
     foreach ($key in $PSBoundParameters.Keys) {
         if ($key -notin @('Engine','Line','CrawlerReadinessOnly','Verbose','Debug')) { throw '-CrawlerReadinessOnly runs only the managed readiness HTTP and runtime-wiring contracts.' }
@@ -331,7 +341,7 @@ try {
         throw 'The supplied Linux binary architecture must match the local Docker server.'
     }
     $env:CGO_ENABLED = '0'
-    if (-not $CrawlerReadinessOnly -and -not $BackupOnly -and -not $previousReleaseOnly) {
+    if (-not $ThemeExamplesOnly -and -not $CrawlerReadinessOnly -and -not $BackupOnly -and -not $previousReleaseOnly) {
         go test -c -o $storageBin ./internal/storage
         if ($LASTEXITCODE -ne 0) { throw 'Storage test build failed.' }
     }
@@ -405,10 +415,10 @@ try {
         }
         try {
             Write-Host "Starting disposable $imageName"
-            if ($CrawlerReadinessOnly -or $previousReleaseOnly -or $SearchSettingsOnly -or $DocumentationImportOnly -or $SearchLanguagesOnly -or $PublicContentOnly -or $MailRoutesOnly -or $PublicDocumentationOnly -or $ModuleManagementOnly -or $AdminExtensionOnly -or $UpgradePlanOnly) { $imageArgs += @('--pull','never') }
+            if ($ThemeExamplesOnly -or $CrawlerReadinessOnly -or $previousReleaseOnly -or $SearchSettingsOnly -or $DocumentationImportOnly -or $SearchLanguagesOnly -or $PublicContentOnly -or $MailRoutesOnly -or $PublicDocumentationOnly -or $ModuleManagementOnly -or $AdminExtensionOnly -or $UpgradePlanOnly) { $imageArgs += @('--pull','never') }
             $containerID = docker run --rm --detach --network none @imageArgs $imageName
             if ($LASTEXITCODE -ne 0 -or $containerID -notmatch '^[a-f0-9]{64}$') { throw "Could not launch $imageName." }
-            if (-not $CrawlerReadinessOnly -and -not $BackupOnly -and -not $previousReleaseOnly) {
+            if (-not $ThemeExamplesOnly -and -not $CrawlerReadinessOnly -and -not $BackupOnly -and -not $previousReleaseOnly) {
                 docker cp $storageBin "${containerID}:/tmp/storage.test"
                 if ($LASTEXITCODE -ne 0) { throw 'Could not copy storage test binary.' }
                 docker exec $containerID chmod 755 /tmp/storage.test
@@ -432,6 +442,14 @@ try {
                 if ($LASTEXITCODE -ne 0) { throw 'Could not copy HTTP test binary.' }
                 docker exec $containerID chmod 755 /tmp/httpapi.test
                 if ($LASTEXITCODE -ne 0) { throw 'Could not prepare HTTP test binary.' }
+            }
+            if ($ThemeExamplesOnly -or $fullRun) {
+                docker exec $containerID mkdir -p /tmp/pressprout-theme-examples
+                if ($LASTEXITCODE -ne 0) { throw 'Could not prepare the theme package fixture.' }
+                foreach ($example in @('reading-room-react','field-atlas-vue','exhibit-bootstrap','bench-notes-svelte','signal-desk-htmx')) {
+                    docker cp "examples/themes/$example/theme" ("{0}:/tmp/pressprout-theme-examples/{1}" -f $containerID,$example)
+                    if ($LASTEXITCODE -ne 0) { throw "Could not copy prepared theme $example." }
+                }
             }
             if ($fullRun) {
                 docker cp $downloadsBin "${containerID}:/tmp/downloads.test"
@@ -569,6 +587,10 @@ try {
                 Invoke-ManagedDatabaseContract app.test TestPublicDocumentationAPIContract -Required
                 continue
             }
+            if ($ThemeExamplesOnly) {
+                Invoke-ManagedDatabaseContract app.test TestThemeExamplesPublicationContract -Required
+                continue
+            }
             if ($CrawlerReadinessOnly) {
                 Invoke-ManagedDatabaseContract httpapi.test TestCrawlerReadinessHTTPContract -Required
                 Invoke-ManagedDatabaseContract app.test TestCrawlerReadinessSiteContract -Required
@@ -674,6 +696,7 @@ try {
                     Invoke-ManagedDatabaseContract storage.test TestThemeDesignRoleContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestThemeManagementHTTPContract -Required
                     Invoke-ManagedDatabaseContract app.test TestPreparedThemeDevelopmentContract -Required
+                    Invoke-ManagedDatabaseContract app.test TestThemeExamplesPublicationContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestSEONoIndexTypesContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestNewsSitemapContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestNewsSitemapShardCapacity -Required
