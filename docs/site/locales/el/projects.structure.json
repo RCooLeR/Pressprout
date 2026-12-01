@@ -1,0 +1,578 @@
+{
+  "topic_id": "projects.structure",
+  "locale": "el",
+  "title": "Δομή έργου Pressprout",
+  "facts_sha256": "78b469174ce983c75fd1c94722462e8b01fa475f94598781a8112332959298cc",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "4ff82903-5935-43ad-b8a0-24b43add97dd",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Επιλογή εκτέλεσης και οργάνωση ιστότοπου",
+          "level": 2
+        }
+      },
+      {
+        "id": "bcf63443-bda2-4932-a8b2-55031fc30d96",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Για τις ενσωματωμένες λειτουργίες και τα έτοιμα θέματα, χρησιμοποιήστε το τυπικό εκτελέσιμο του Pressprout. Αν χρειάζονται επιπλέον έμπιστοι χειριστές Go, δημιουργήστε ένα μικρό εκτελέσιμο του ιστότοπου που εισάγει το "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout/pkg/host",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " και περνά ρητά συναρτήσεις καταχώρισης μονάδων στο "
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.Run",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Το πρόγραμμα εκτελεί το συνηθισμένο CLI, τον διακομιστή και τον worker, χωρίς αλλαγή στον πυρήνα. Προτεινόμενοι κατάλογοι είναι οι "
+                  },
+                  {
+                    "type": "text",
+                    "text": "cmd/site/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " για το εκτελέσιμο, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "modules/<module-name>/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " για τις έμπιστες μονάδες, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "themes/<theme-name>/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " για τον κώδικα frontend και το έτοιμο πακέτο θέματος στο "
+                  },
+                  {
+                    "type": "text",
+                    "text": "themes/<theme-name>/theme/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "config/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " για παραδείγματα χωρίς μυστικά και "
+                  },
+                  {
+                    "type": "text",
+                    "text": "deploy/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " για τη ρύθμιση deployment του διαχειριστή. Κρατήστε τα "
+                  },
+                  {
+                    "type": "text",
+                    "text": "go.mod",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " και "
+                  },
+                  {
+                    "type": "text",
+                    "text": "go.sum",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " στη ρίζα της μονάδας Go και διατηρήστε manifest και ακριβές lockfile σε κάθε frontend. Είναι σύσταση οργάνωσης· το Pressprout δεν σαρώνει τους καταλόγους ούτε επιβάλλει αυτή τη δομή."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "76c6f71c-21e9-41a8-bc33-73485b68003b",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "SDK και εμπιστοσύνη",
+          "level": 2
+        }
+      },
+      {
+        "id": "099a60fd-f5a6-4503-9c57-ba79fe8e85ac",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Οι μονάδες εισάγουν το "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout/pkg/extension",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", ενσωματώνουν το "
+                  },
+                  {
+                    "type": "text",
+                    "text": "module.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " και τις δηλωμένες μεταναστεύσεις και καταχωρίζουν ρητά τους χειριστές μέσω του builder. Χρησιμοποιείτε δημόσια πακέτα, όχι "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout/internal",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Οι μονάδες Go εκτελούνται με τα δικαιώματα του host· οι δηλώσεις δυνατοτήτων δεν απομονώνουν εγγενή κώδικα. Κάθε αλλαγή σε μεταγλωττισμένη συμπεριφορά Go απαιτεί νέο build και επανεκκίνηση του εκτελέσιμου."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "691ed0a2-27f7-4b7f-9631-85d8f381d23c",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Ανάπτυξη Go και εξάρτηση από τον πυρήνα",
+          "level": 2
+        }
+      },
+      {
+        "id": "9e071e2d-e0e3-4527-b794-77f2329d9101",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Το παράδειγμα ανεξάρτητου ιστότοπου χρησιμοποιεί "
+                  },
+                  {
+                    "type": "text",
+                    "text": "go mod init example.org/my-site",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " και "
+                  },
+                  {
+                    "type": "text",
+                    "text": "go mod edit -require=pressprout@v0.0.0 -replace=pressprout=/path/to/Pressprout",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "· αντικαταστήστε τη διαδρομή με την πραγματική θέση του checkout. Το "
+                  },
+                  {
+                    "type": "text",
+                    "text": "v0.0.0",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " είναι τοπικό placeholder, όχι δημοσιευμένη έκδοση. Η διαδρομή module "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " δεν αντιστοιχεί σε δημόσια διανομή που μπορεί να ληφθεί, άρα η αφαίρεση replace δεν κάνει τη συνταγή διαθέσιμη για λήψη. Χρησιμοποιήστε την έκδοση Go που δηλώνει το checkout του πυρήνα. Το replace διαβάζει τα τρέχοντα αρχεία, ακόμη και μη δεσμευμένες αλλαγές."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Κρατήστε την πηγή frontend και τα εργαλεία χωριστά από το περιορισμένο έτοιμο πακέτο θέματος. Περιέχει "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", πρότυπα, partials, προαιρετικά μηνύματα θέματος και δηλωμένα build assets. Εγκαταστήστε το μέσω της ροής θεμάτων και ενεργοποιήστε χωριστά το ακριβές ID και την έκδοση· κάθε νέα έκδοση είναι αμετάβλητο πακέτο. Τα παραδείγματα χρησιμοποιούν React, Vue, Bootstrap με jQuery, Svelte και HTMX, διατηρώντας εγγενές περιεχόμενο που αποδίδεται στον server και επιλογές γλώσσας. Η συμπεριφορά του browser δεν χρειάζεται ξεχωριστό χάρτη μεταφράσεων άρθρων."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "5d6181ed-1a3a-4df0-8ede-1dbe2a832e98",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Προσαρμοσμένο περιβάλλον διαχείρισης",
+          "level": 2
+        }
+      },
+      {
+        "id": "f091f30a-4519-49a2-90bc-8a3fd68a858a",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Ένα προσαρμοσμένο περιβάλλον χειριστή χρησιμοποιεί το δημόσιο admin SDK και ανεξάρτητα μεταγλωττισμένο bundle που ανήκει στο deployment. Custom host μπορεί να πάρει snapshot της ενσωματωμένης εξόδου με "
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.LoadAdminBundle",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " και να το περάσει στο "
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.RunWithOptions",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "· το "
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.DescribeAdminModules",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " περιγράφει το συμβόλαιο των μεταγλωττισμένων μονάδων για αυτό το build. Το συνηθισμένο "
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.Run",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " διατηρεί το τυπικό Desk. Πρόκειται για ελεγμένη ενσωμάτωση κατά τη μεταγλώττιση, όχι για μεταφόρτωση JavaScript από συντάκτη κατά την εκτέλεση."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "e38d569d-6fdb-49f0-be36-f1255c9b813f",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Πηγή και κατάσταση ιστότοπου",
+          "level": 2
+        }
+      },
+      {
+        "id": "7322090b-5620-4d00-a165-87a000f11561",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Ο έλεγχος πηγαίου κώδικα δεν περιλαμβάνει όλη την κατάσταση ενός ιστότοπου που λειτουργεί. Διατηρήστε SQL, ιδιωτικά μέσα και αντικείμενα, το ακριβές σύνολο εγκατεστημένων θεμάτων και ξεχωριστά προστατευμένα μυστικά και ρυθμίσεις deployment. Η πηγή της τεκμηρίωσης έκδοσης του πυρήνα είναι στο "
+                  },
+                  {
+                    "type": "text",
+                    "text": "docs/site",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "· ο ιστότοπος που τη χρησιμοποιεί εισάγει ρητά ελεγμένο bundle ως εγγενή προσχέδια. Η συνηθισμένη εκκίνηση δεν εισάγει τεκμηρίωση, δεν προσθέτει αρχικό περιεχόμενο ούτε ενεργοποιεί θέμα."
+                  },
+                  {
+                    "type": "text",
+                    "text": " Για να αρχικοποιήσετε νέα εγκατάσταση, εκτελέστε "
+                  },
+                  {
+                    "type": "text",
+                    "text": "site init",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "056bdec3-e63f-4cc0-a733-2ebe4c448322",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Έλεγχος και προέλευση",
+          "level": 2
+        }
+      },
+      {
+        "id": "0903621f-54f5-4d43-bc33-08d48250fd65",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Το παράδειγμα ανεξάρτητου ιστότοπου δοκιμάζεται και χτίζεται μόνο με δημόσια imports του πυρήνα και έπειτα εκτελεί "
+                  },
+                  {
+                    "type": "text",
+                    "text": "module check",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "module list",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " και "
+                  },
+                  {
+                    "type": "text",
+                    "text": "version --sha256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Αυτοί οι έλεγχοι τεκμηριώνουν το τοπικό συμβόλαιο χρήσης του παραδείγματος, όχι δημοσιευμένη διανομή ή πλήρη ανάπτυξη. Καταγράψτε τις ακριβείς ταυτότητες πηγής για "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ιστότοπου, πυρήνα και kit"
+                  },
+                  {
+                    "type": "text",
+                    "text": ", την κατάσταση αλλαγών, τον κατάλογο μονάδων, τα frontend locks, το toolchain, τις ταυτότητες θεμάτων και το checksum του εκτελέσιμου. Το digest του manifest δεν ταυτοποιεί όλο τον κώδικα χειριστών· το checksum ταυτοποιεί το δυαδικό. Η τοπική αντικατάσταση απαιτεί ξεχωριστά ταυτοποιημένο snapshot πηγής. Το κανονικό build εξαιρεί το προαιρετικό Aegrail· το "
+                  },
+                  {
+                    "type": "text",
+                    "text": "go mod tidy",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " εξετάζει και την προαιρετική πηγή build-tag και χρειάζεται την εξάρτηση επιλυμένη χωριστά."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

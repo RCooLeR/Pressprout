@@ -1,0 +1,47 @@
+{
+  "format": "pressprout.documentation-facts",
+  "version": 1,
+  "topic_id": "projects.structure",
+  "facts": [
+    {
+      "id": "choose-host",
+      "statement": "Use the stock Pressprout executable for a site that needs the built-in behavior and prepared themes. A site with additional trusted Go handlers uses its own small executable: import pressprout/pkg/host and pass explicit module registration functions to host.Run. The resulting binary runs the ordinary CLI, server and worker. A custom host does not require editing Pressprout core.",
+      "evidence": [{"path": "cmd/pressprout/main.go", "locator": "main"}, {"path": "pkg/host/host.go", "locator": "Run"}, {"path": "examples/site/cmd/site/main.go", "locator": "main"}]
+    },
+    {
+      "id": "site-owned-layout",
+      "statement": "Recommended site-owned directories are cmd/site/ for the small executable, modules/<module-name>/ for its trusted module source, themes/<theme-name>/ for frontend source and a prepared theme/ subdirectory, config/ for non-secret examples, and deploy/ for operator-owned deployment configuration. Keep go.mod and go.sum at the site Go-module root. Frontend projects should retain their package manifest and exact lockfile. This is an organizational recommendation, not a directory layout that Pressprout automatically scans or initializes.",
+      "evidence": [{"path": "examples/site/README.md", "locator": "Local development in a separate Go project"}, {"path": "examples/themes/README.md", "locator": "Frontend theme examples"}, {"path": "docs/upgrades-and-deployment.md", "locator": "Rehearse and deploy"}]
+    },
+    {
+      "id": "public-sdk-and-trust",
+      "statement": "Site modules import pressprout/pkg/extension, embed module.json and any declared migrations, and register their handlers explicitly with the builder. Use public packages rather than pressprout/internal imports. Go modules run with the host process's privileges; capability declarations do not sandbox native code. Rebuilding and restarting the executable is required when compiled Go behavior changes.",
+      "evidence": [{"path": "examples/site/cmd/site/register.go", "locator": "register"}, {"path": "examples/site/external_test.go", "locator": "TestExternalConsumer"}, {"path": "docs/themes-and-modules.md", "locator": "Extension packages and ownership"}, {"path": "docs/upgrades-and-deployment.md", "locator": "Rehearse and deploy"}]
+    },
+    {
+      "id": "local-core-dependency",
+      "statement": "For local development, the independent-site example uses go mod init example.org/my-site and go mod edit -require=pressprout@v0.0.0 -replace=pressprout=/path/to/Pressprout. Replace the path with the actual checkout path. The v0.0.0 value is a local placeholder, not a published release. The current module path pressprout does not identify a fetchable public distribution; removing the replacement does not make this recipe downloadable. Use the Go version declared by the core checkout. The replacement reads its current files, including uncommitted changes.",
+      "evidence": [{"path": "examples/site/README.md", "locator": "Local development in a separate Go project"}, {"path": "go.mod", "locator": "module pressprout"}]
+    },
+    {
+      "id": "theme-build-boundary",
+      "statement": "Keep frontend source and tooling separate from the bounded prepared theme package. The prepared package contains theme.json, templates, partials, optional theme messages and declared built assets. Install it through the theme workflow and activate its exact ID/version separately. A new version is a new immutable package. The five examples use React, Vue, Bootstrap with jQuery, Svelte and HTMX while retaining native server-rendered content and language choices. Their browser behavior does not require a separate map of article translations.",
+      "evidence": [{"path": "examples/themes/README.md", "locator": "Frontend theme examples"}, {"path": "docs/theme-compatibility.md", "locator": "Inspect before installing"}, {"path": "internal/themes/repository.go", "locator": "Install"}]
+    },
+    {
+      "id": "custom-desk-build",
+      "statement": "A custom operator interface uses the public admin SDK and a deployment-owned, independently built bundle. A custom host can snapshot embedded output through host.LoadAdminBundle and pass it to host.RunWithOptions; host.DescribeAdminModules describes the compiled module contract for that build. Ordinary host.Run retains the stock Desk. This is a reviewed build-time integration, not a runtime upload of JavaScript by an editor.",
+      "evidence": [{"path": "pkg/host/host.go", "locator": "LoadAdminBundle; RunWithOptions; DescribeAdminModules"}, {"path": "docs/admin-extensions.md", "locator": "Embed and run"}]
+    },
+    {
+      "id": "source-versus-state",
+      "statement": "Source control does not contain a running site's complete state. Preserve SQL, private media and objects, the exact installed theme closure, and separately protected deployment secrets and configuration. Core release documentation sources live in docs/site; a consuming website imports an explicit checked bundle as native drafts. Ordinary application startup does not import documentation, seed content or activate a theme. The separate site init command is for initializing a new installation.",
+      "evidence": [{"path": "docs/upgrades-and-deployment.md", "locator": "Supported operating baseline; Rehearse and deploy"}, {"path": "docs/release-documentation.md", "locator": "Import a topic as native drafts"}, {"path": "docs/site/README.md", "locator": "Authored release documentation"}]
+    },
+    {
+      "id": "verify-and-identify",
+      "statement": "The independent-site example tests and builds using only public core imports, then exercises module check, module list and version --sha256. These checks prove the example's local consumer contract, not a published distribution or complete deployment. Record exact site/core/kit source identities, dirty state, module inventory, frontend locks, toolchain, theme identities and executable checksum for delivery. A module manifest digest does not identify all handler code; the executable checksum identifies the binary. A local replacement requires a separately identified source snapshot. The example's normal build recipe excludes the optional Aegrail integration; go mod tidy also examines that optional build-tag source and needs its separately resolved dependency.",
+      "evidence": [{"path": "examples/site/external_test.go", "locator": "TestExternalConsumer"}, {"path": "examples/site/README.md", "locator": "Local development in a separate Go project"}, {"path": "docs/build-provenance.md", "locator": "Build provenance for a custom host"}, {"path": "docs/upgrades-and-deployment.md", "locator": "Inspect the candidate before changing the installation"}]
+    }
+  ]
+}

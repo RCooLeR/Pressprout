@@ -1,0 +1,612 @@
+{
+  "topic_id": "projects.structure",
+  "locale": "bg",
+  "title": "Структура на проект Pressprout",
+  "facts_sha256": "78b469174ce983c75fd1c94722462e8b01fa475f94598781a8112332959298cc",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "0db19b6c-8b7b-4198-900f-ada9a183ed39",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Избор на хост и структура на сайта",
+          "level": 2
+        }
+      },
+      {
+        "id": "37eaed03-db1b-4436-bf09-1c5932f81770",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Използвайте стандартния изпълним файл на Pressprout за сайт с вграденото поведение и подготвените теми. Ако са нужни допълнителни доверени Go обработчици, създайте малък собствен изпълним файл, който импортира "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout/pkg/host",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " и подава изрични функции за регистрация към "
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.Run",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Той изпълнява обичайните CLI команди, сървъра и worker-а, без промени в ядрото."
+                  },
+                  {
+                    "type": "text",
+                    "text": " Подготвеният пакет е в "
+                  },
+                  {
+                    "type": "text",
+                    "text": "themes/<theme-name>/theme/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Препоръчителните папки са "
+                  },
+                  {
+                    "type": "text",
+                    "text": "cmd/site/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " за изпълнимия файл, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "modules/<module-name>/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " за доверените модули, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "themes/<theme-name>/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " за frontend изходния код и поддиректория на подготвената тема, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "config/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " за примери без тайни и "
+                  },
+                  {
+                    "type": "text",
+                    "text": "deploy/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " за конфигурацията на внедряването, управлявана от оператора. Дръжте "
+                  },
+                  {
+                    "type": "text",
+                    "text": "go.mod",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " и "
+                  },
+                  {
+                    "type": "text",
+                    "text": "go.sum",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " в корена на Go модула, а manifest файла и точния lockfile — във frontend проекта. Това е организационна препоръка; Pressprout не сканира или създава тези директории автоматично."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "55261a15-53d0-40d3-83bf-38d20fe33033",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Публичен SDK и доверие",
+          "level": 2
+        }
+      },
+      {
+        "id": "78ac85e4-bdf1-4488-8663-a9fcc5604bbf",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Модулите импортират "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout/pkg/extension",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", вграждат "
+                  },
+                  {
+                    "type": "text",
+                    "text": "module.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " и декларираните миграции и изрично регистрират обработчиците чрез builder-а. Използвайте публичните пакети, не "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout/internal",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Go модулите работят с правата на host процеса; декларациите за capabilities не изолират native код. Промяна в компилирано Go поведение изисква нов build и рестартиране."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "7b84eb7f-29f1-47cf-8028-951a4d0d23ac",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Локална зависимост към ядрото",
+          "level": 2
+        }
+      },
+      {
+        "id": "ef58015c-3a3c-4b28-9412-b39de6ddf0ec",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Примерът за независим сайт използва "
+                  },
+                  {
+                    "type": "text",
+                    "text": "go mod init example.org/my-site",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " и "
+                  },
+                  {
+                    "type": "text",
+                    "text": "go mod edit -require=pressprout@v0.0.0 -replace=pressprout=/path/to/Pressprout",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; заменете пътя с действителния checkout. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "v0.0.0",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " е локален заместител, не публикувана версия. Текущият module path "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " не означава публична дистрибуция за изтегляне; премахването на replace не прави рецептата изтегляема. Използвайте Go версията от core checkout-а. Замяната чете текущите файлове, включително непредадени промени."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "7ebdf235-19ca-4a04-acdd-6068ddeae34e",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Подготвена тема",
+          "level": 2
+        }
+      },
+      {
+        "id": "b2f31298-b5a4-4bb1-a0aa-f6724630ecf9",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Дръжте frontend изходния код и инструментите отделно от ограничената подготвена тема. Пакетът съдържа "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", шаблони, partials, незадължителни theme messages и декларирани build assets. Инсталирайте го чрез workflow-а за теми и активирайте отделно точните ID и версия; всяка версия е нов неизменяем пакет. Примерите ползват React, Vue, Bootstrap с jQuery, Svelte и HTMX, като запазват native съдържание от сървъра и езиковите избори. Не е нужна отделна карта на преводите на статиите."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "8734c782-7c3b-4d3e-86f6-78ed19d1d287",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Собствен операторски интерфейс",
+          "level": 2
+        }
+      },
+      {
+        "id": "101d91ec-22b1-422d-8275-ded917bb6a78",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Персонализираният операторски интерфейс използва публичния admin SDK и независимо изграден bundle, притежаван от deployment-а. Custom host може да заснеме вградения изход чрез "
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.LoadAdminBundle",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " и да го подаде на "
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.RunWithOptions",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.DescribeAdminModules",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " описва компилирания договор на модулите за този build. Обичайният "
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.Run",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " запазва стандартния Desk. Това е преглеждана build-time интеграция, не качване на JavaScript от редактор при работа."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "51c1a273-0f7a-4270-ad70-0e3e3a36e098",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Изходен код и състояние",
+          "level": 2
+        }
+      },
+      {
+        "id": "ceac299d-d93d-4cde-a0e5-b6a90e65f5ae",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Контролът на версиите не съдържа пълното състояние на работещ сайт. Запазвайте SQL, частните медии и обекти, точния набор от инсталирани теми и отделно защитените тайни и настройки за внедряване. Документацията за core release е в "
+                  },
+                  {
+                    "type": "text",
+                    "text": "docs/site",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; потребителският сайт импортира изрично проверен bundle като native чернови. Обичайното стартиране не импортира документация, не зарежда начално съдържание и не активира тема."
+                  },
+                  {
+                    "type": "text",
+                    "text": " За да подготвите нова инсталация, изпълнете "
+                  },
+                  {
+                    "type": "text",
+                    "text": "site init",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "619c7f3f-27a6-4e58-af96-fc15b12a96a7",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Проверка и произход",
+          "level": 2
+        }
+      },
+      {
+        "id": "03b77f5d-0ffc-4b2f-a423-cdc76cfaba8d",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Независимият пример се тества и изгражда само с публични core imports, след което изпълнява "
+                  },
+                  {
+                    "type": "text",
+                    "text": "module check",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "module list",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " и "
+                  },
+                  {
+                    "type": "text",
+                    "text": "version --sha256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Това доказва локалния договор на примера, не публикувана дистрибуция или пълно внедряване. При доставка запишете точните идентичности на изходния код за "
+                  },
+                  {
+                    "type": "text",
+                    "text": "сайта, ядрото и kit"
+                  },
+                  {
+                    "type": "text",
+                    "text": ", dirty state, инвентар на модулите, frontend lockfiles, toolchain, теми и checksum на изпълнимия файл. Manifest digest не обхваща целия код на обработчиците; checksum-ът идентифицира бинарния файл. Локалната замяна изисква отделно идентифициран source snapshot. Обичайният build изключва Aegrail; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "go mod tidy",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " проверява и незадължителния build-tag source и изисква отделно разрешена зависимост."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

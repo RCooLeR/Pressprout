@@ -4,11 +4,11 @@ This directory is the core-owned source for release documentation. `catalog.json
 lists the topics, facts packets and independently authored language editions.
 A website consumes a checked bundle; these files do not seed a running site.
 
-The authoring corpus covers `documentation.authoring` and `themes.development`
-in all 30 shipped interface languages. Its editions remain `draft`. They have
-received automated structural and editorial checks, not completed language or
-release approval.
-These two topics are not the complete product documentation inventory.
+The authoring corpus covers `documentation.authoring`, `themes.development`
+and `projects.structure` in all 30 shipped interface languages. Its editions
+remain `draft`. They have received automated structural and editorial checks,
+not completed language or release approval.
+These three topics are not the complete product documentation inventory.
 
 Compute a facts pin with `pressprout docs facts`, review editions against that
 pin, then validate or package the directory using the exact software commit:
