@@ -39,6 +39,8 @@ import (
 )
 
 type siteConfig struct {
+	llmsTXT        bool
+	llmsPaths      []string
 	adminBundle    *admin.Bundle
 	postmarkEvents http.Handler
 	watchTheme     bool
@@ -81,6 +83,9 @@ type siteConfig struct {
 }
 
 func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storage.Store, registry *extension.Registry, c siteConfig) (http.Handler, error) {
+	if err := httpserver.ValidateAgentDiscovery(c.llmsTXT, c.publicContentAPI, c.llmsPaths); err != nil {
+		return nil, err
+	}
 	var assistant httpapi.TextAssistant
 	if c.aiModel != "" || c.aiOrigin != "" || len(c.aiRoles) != 0 {
 		if c.admin == "" || c.aiModel == "" || len(c.aiRoles) == 0 {
@@ -211,10 +216,18 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		siteImages = downloads.SiteImageHandler(siteID, store, c.privateFiles)
 	}
 	var publicContent http.Handler = http.NotFoundHandler()
+	var agentDiscovery http.Handler
 	if c.publicContentAPI {
-		publicContent, err = httpserver.NewContentAPI(siteID, hostID, c.public, store, c.privateFiles != "", c.cacheEpoch)
+		api, err := httpserver.NewContentAPI(siteID, hostID, c.public, store, c.privateFiles != "", c.cacheEpoch)
 		if err != nil {
 			return nil, err
+		}
+		publicContent = api
+		if c.llmsTXT {
+			agentDiscovery, err = api.AgentDiscovery(c.llmsPaths)
+			if err != nil {
+				return nil, err
+			}
 		}
 	}
 	postmarkHooks := http.NewServeMux()
@@ -225,6 +238,10 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		path := r.URL.EscapedPath()
 		if strings.HasPrefix(path, "/hooks/postmark/") {
 			postmarkHooks.ServeHTTP(w, r)
+			return
+		}
+		if path == httpserver.AgentDiscoveryPath && agentDiscovery != nil {
+			agentDiscovery.ServeHTTP(w, r)
 			return
 		}
 		if path == httpserver.ContentAPIPath || strings.HasPrefix(path, httpserver.ContentAPIPath+"/") {
