@@ -135,7 +135,7 @@ func TestLocalThemeWatchConcurrentReadersAndCancellation(t *testing.T) {
 func TestLocalThemeWatchRequiresLocalDirectory(t *testing.T) {
 	var output bytes.Buffer
 	err := Run(t.Context(), []string{"pressprout", "serve", "--watch-theme"}, &output)
-	if err == nil || err.Error() != "watch-theme requires theme-dir" {
+	if err == nil || err.Error() != "watch-theme requires theme-dir or theme-source" {
 		t.Fatalf("watch flag validation ran after database access: %v", err)
 	}
 }

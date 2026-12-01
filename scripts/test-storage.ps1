@@ -315,10 +315,8 @@ try {
         go test -c -o $storageBin ./internal/storage
         if ($LASTEXITCODE -ne 0) { throw 'Storage test build failed.' }
     }
-    if (-not $ThemeManagementOnly) {
-        go test -c -o $appBin ./internal/app
-        if ($LASTEXITCODE -ne 0) { throw 'CLI test build failed.' }
-    }
+    go test -c -o $appBin ./internal/app
+    if ($LASTEXITCODE -ne 0) { throw 'CLI test build failed.' }
     if ($fullRun -or $ThemeManagementOnly -or $NetworkOnly -or $SearchSettingsOnly -or $SearchLanguagesOnly -or $MailRoutesOnly) {
         go test -c -o $httpBin ./internal/httpapi
         if ($LASTEXITCODE -ne 0) { throw 'Editorial HTTP test build failed.' }
@@ -396,12 +394,10 @@ try {
                 docker exec $containerID chmod 755 /tmp/storage.test
                 if ($LASTEXITCODE -ne 0) { throw 'Could not prepare test binaries.' }
             }
-            if (-not $ThemeManagementOnly) {
-                docker cp $appBin "${containerID}:/tmp/app.test"
-                if ($LASTEXITCODE -ne 0) { throw 'Could not copy CLI test binary.' }
-                docker exec $containerID chmod 755 /tmp/app.test
-                if ($LASTEXITCODE -ne 0) { throw 'Could not prepare CLI test binary.' }
-            }
+            docker cp $appBin "${containerID}:/tmp/app.test"
+            if ($LASTEXITCODE -ne 0) { throw 'Could not copy CLI test binary.' }
+            docker exec $containerID chmod 755 /tmp/app.test
+            if ($LASTEXITCODE -ne 0) { throw 'Could not prepare CLI test binary.' }
             if ($previousReleaseOnly) {
                 docker cp $previousRelease.Path "${containerID}:/tmp/pressprout-prior"
                 if ($LASTEXITCODE -ne 0) { throw 'Could not copy the supplied prior CLI.' }
@@ -503,6 +499,7 @@ try {
                 Invoke-ManagedDatabaseContract storage.test TestManagedThemeActivationContract
                 Invoke-ManagedDatabaseContract storage.test TestThemeDesignRoleContract
                 Invoke-ManagedDatabaseContract httpapi.test TestThemeManagementHTTPContract
+                Invoke-ManagedDatabaseContract app.test TestPreparedThemeDevelopmentContract -Required
                 continue
             }
             if ($NetworkOnly) {
@@ -615,6 +612,7 @@ try {
                     Invoke-ManagedDatabaseContract storage.test TestManagedThemeActivationContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestThemeDesignRoleContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestThemeManagementHTTPContract -Required
+                    Invoke-ManagedDatabaseContract app.test TestPreparedThemeDevelopmentContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestSEONoIndexTypesContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestNewsSitemapContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestNewsSitemapShardCapacity -Required
