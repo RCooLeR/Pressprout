@@ -1,0 +1,608 @@
+{
+  "topic_id": "projects.structure",
+  "locale": "hr",
+  "title": "Struktura projekta Pressprout",
+  "facts_sha256": "78b469174ce983c75fd1c94722462e8b01fa475f94598781a8112332959298cc",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "73c3e9f4-a771-4cbc-b0b7-8e901502b93b",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Odaberite host",
+          "level": 2
+        }
+      },
+      {
+        "id": "b19c2e3c-8e9c-49ab-b1ea-6fde51ab31e9",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Za web-sjedište s ugrađenim funkcijama i pripremljenim temama upotrijebite standardnu izvršnu datoteku Pressprout. Dodatni pouzdani Go obrađivači mogu biti u malom programu web-sjedišta koji uvozi "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout/pkg/host",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " i izričito prosljeđuje funkcije registracije modula u "
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.Run",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Program pokreće uobičajeni CLI, poslužitelj i worker; jezgra se ne mijenja."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "282f7222-d90d-4bad-b456-af0e99338c41",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Mape koje pripadaju web-sjedištu",
+          "level": 2
+        }
+      },
+      {
+        "id": "49e87b44-e9b3-4c8d-98e1-1c02c0c93630",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Preporučena struktura: "
+                  },
+                  {
+                    "type": "text",
+                    "text": "cmd/site/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " za program, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "modules/<module-name>/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " za izvorni kod pouzdanih modula, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "themes/<theme-name>/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " za frontend i podmapu teme "
+                  },
+                  {
+                    "type": "text",
+                    "text": "themes/<theme-name>/theme/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "config/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " za primjere bez tajni i "
+                  },
+                  {
+                    "type": "text",
+                    "text": "deploy/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " za konfiguraciju implementacije kojom upravlja operater. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "go.mod",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " i "
+                  },
+                  {
+                    "type": "text",
+                    "text": "go.sum",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " držite u korijenu Go modula, a manifest i točnu lock-datoteku u svakom frontend projektu. To je preporuka, a ne struktura koju Pressprout automatski skenira ili stvara."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "442bf500-cce8-442e-91f3-79a18ceaf8e6",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Integrare moduli e sviluppare in locale",
+          "level": 2
+        }
+      },
+      {
+        "id": "160cfb02-ad3d-4251-81e3-3e91b9298bb4",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Moduli uvoze "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout/pkg/extension",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", ugrađuju "
+                  },
+                  {
+                    "type": "text",
+                    "text": "module.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " i deklarirane migracije te izričito registriraju obrađivače putem buildera. Koristite javne pakete, ne "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout/internal",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Go moduli imaju ovlasti procesa hosta; deklaracije mogućnosti ne sandboxiraju nativni kod. Promjena kompiliranog Go ponašanja zahtijeva novu izgradnju i ponovno pokretanje programa."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Primjer neovisnog web-sjedišta koristi "
+                  },
+                  {
+                    "type": "text",
+                    "text": "go mod init example.org/my-site",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " i "
+                  },
+                  {
+                    "type": "text",
+                    "text": "go mod edit -require=pressprout@v0.0.0 -replace=pressprout=/path/to/Pressprout",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; zamijenite put stvarnim checkoutom. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "v0.0.0",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " je lokalni rezervirani podatak, ne objavljeno izdanje. Put modula "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ne označuje javnu distribuciju za preuzimanje; uklanjanje replace ne čini recept preuzimljivim. Koristite Go verziju navedenu u checkoutu jezgre. Zamjena čita aktualne datoteke, uključujući promjene koje nisu commitane."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "5503f2a3-dab5-46f6-84a3-3801222c62f1",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Paket teme",
+          "level": 2
+        }
+      },
+      {
+        "id": "a9997542-a229-42b9-be06-a1b164b91f4a",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Izvor frontenda i alate držite odvojeno od ograničenog pripremljenog paketa teme. Paket sadrži "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", predloške, partials, neobavezne poruke teme i deklarirane izgrađene resurse. Instalirajte ga postupkom za teme te zasebno aktivirajte točan ID i verziju; svaka je nova verzija nepromjenjiv paket. Primjeri koriste React, Vue, Bootstrap s jQueryjem, Svelte i HTMX, uz izvorni sadržaj prikazan na poslužitelju i jezične izbore. Ponašanje u pregledniku ne treba zasebnu mapu prijevoda članaka."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "47746a3e-881c-465e-8721-43fed1dfd025",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Vlastito sučelje za operatera",
+          "level": 2
+        }
+      },
+      {
+        "id": "2028992d-4290-404d-a9a1-93d03eff2e46",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Prilagođeno sučelje koristi javni admin SDK i zasebno izgrađen paket kojim upravlja implementacija. Prilagođeni host može dohvatiti snimku ugrađenog izlaza s "
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.LoadAdminBundle",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " i proslijediti je u "
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.RunWithOptions",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.DescribeAdminModules",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " opisuje ugovor kompajliranih modula te izgradnje. Uobičajeni "
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.Run",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " zadržava standardni Desk. Riječ je o pregledanoj integraciji tijekom izgradnje, a ne o učitavanju JavaScripta od urednika tijekom rada."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "53af6fed-24d8-4a1d-880c-d4d0018ebbf7",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Izvorni kod i stanje web-sjedišta",
+          "level": 2
+        }
+      },
+      {
+        "id": "46eddb52-6c21-48d8-b948-ba1f0699e29b",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Kontrola verzija ne sadrži cijelo stanje aktivnog web-sjedišta. Sačuvajte SQL, privatne medije i objekte, točan skup instaliranih tema te zasebno zaštićene tajne i konfiguraciju implementacije. Izvori dokumentacije izdanja jezgre nalaze se u "
+                  },
+                  {
+                    "type": "text",
+                    "text": "docs/site",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; web-sjedište koje ih koristi uvozi izričito provjeren paket kao izvorne skice. Uobičajeno pokretanje ne uvozi dokumentaciju, ne inicijalizira sadržaj i ne aktivira temu."
+                  },
+                  {
+                    "type": "text",
+                    "text": " Novu instalaciju pokrenite naredbom "
+                  },
+                  {
+                    "type": "text",
+                    "text": "site init",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "23ae42a0-c808-4597-929a-13227a93176f",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Provjera i podrijetlo",
+          "level": 2
+        }
+      },
+      {
+        "id": "6623ebf4-4db7-4d51-a952-d078dee9a6ab",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Primjer neovisnog web-sjedišta testira se i gradi samo s javnim uvozima jezgre, zatim pokreće "
+                  },
+                  {
+                    "type": "text",
+                    "text": "module check",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "module list",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " i "
+                  },
+                  {
+                    "type": "text",
+                    "text": "version --sha256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". To potvrđuje lokalni ugovor potrošača u primjeru, ne objavljenu distribuciju ni cjelovitu implementaciju. Zabilježite točne identitete izvora "
+                  },
+                  {
+                    "type": "text",
+                    "text": "web-sjedišta, jezgre i kit"
+                  },
+                  {
+                    "type": "text",
+                    "text": ", stanje promjena, popis modula, frontend lock-datoteke, toolchain, identitete tema i kontrolni zbroj izvršne datoteke. Sažetak manifesta modula ne identificira sav kod obrađivača; kontrolni zbroj identificira binarnu datoteku. Lokalna zamjena traži zasebno identificiranu snimku izvora. Uobičajena izgradnja izostavlja neobaveznu integraciju Aegrail; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "go mod tidy",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " pregledava i njezin neobavezni izvor s build tagom pa treba zasebno razriješenu ovisnost."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

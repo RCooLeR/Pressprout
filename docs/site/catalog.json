@@ -2,7 +2,7 @@
   "format": "pressprout.documentation-source",
   "version": 1,
   "software_release": "next",
-  "docs_revision": 2,
+  "docs_revision": 3,
   "required_locales": [
     "ar",
     "bg",
@@ -285,6 +285,132 @@
         {
           "locale": "zh",
           "file": "locales/zh/themes.development.json"
+        }
+      ]
+    },
+    {
+      "id": "projects.structure",
+      "facts": "facts/projects.structure.json",
+      "editions": [
+        {
+          "locale": "ar",
+          "file": "locales/ar/projects.structure.json"
+        },
+        {
+          "locale": "bg",
+          "file": "locales/bg/projects.structure.json"
+        },
+        {
+          "locale": "cs",
+          "file": "locales/cs/projects.structure.json"
+        },
+        {
+          "locale": "da",
+          "file": "locales/da/projects.structure.json"
+        },
+        {
+          "locale": "de",
+          "file": "locales/de/projects.structure.json"
+        },
+        {
+          "locale": "el",
+          "file": "locales/el/projects.structure.json"
+        },
+        {
+          "locale": "en",
+          "file": "locales/en/projects.structure.json"
+        },
+        {
+          "locale": "es",
+          "file": "locales/es/projects.structure.json"
+        },
+        {
+          "locale": "fa",
+          "file": "locales/fa/projects.structure.json"
+        },
+        {
+          "locale": "fi",
+          "file": "locales/fi/projects.structure.json"
+        },
+        {
+          "locale": "fr",
+          "file": "locales/fr/projects.structure.json"
+        },
+        {
+          "locale": "he",
+          "file": "locales/he/projects.structure.json"
+        },
+        {
+          "locale": "hr",
+          "file": "locales/hr/projects.structure.json"
+        },
+        {
+          "locale": "hu",
+          "file": "locales/hu/projects.structure.json"
+        },
+        {
+          "locale": "id",
+          "file": "locales/id/projects.structure.json"
+        },
+        {
+          "locale": "it",
+          "file": "locales/it/projects.structure.json"
+        },
+        {
+          "locale": "ja",
+          "file": "locales/ja/projects.structure.json"
+        },
+        {
+          "locale": "ko",
+          "file": "locales/ko/projects.structure.json"
+        },
+        {
+          "locale": "nb",
+          "file": "locales/nb/projects.structure.json"
+        },
+        {
+          "locale": "nl",
+          "file": "locales/nl/projects.structure.json"
+        },
+        {
+          "locale": "pl",
+          "file": "locales/pl/projects.structure.json"
+        },
+        {
+          "locale": "pt",
+          "file": "locales/pt/projects.structure.json"
+        },
+        {
+          "locale": "ro",
+          "file": "locales/ro/projects.structure.json"
+        },
+        {
+          "locale": "sk",
+          "file": "locales/sk/projects.structure.json"
+        },
+        {
+          "locale": "sv",
+          "file": "locales/sv/projects.structure.json"
+        },
+        {
+          "locale": "th",
+          "file": "locales/th/projects.structure.json"
+        },
+        {
+          "locale": "tr",
+          "file": "locales/tr/projects.structure.json"
+        },
+        {
+          "locale": "uk",
+          "file": "locales/uk/projects.structure.json"
+        },
+        {
+          "locale": "vi",
+          "file": "locales/vi/projects.structure.json"
+        },
+        {
+          "locale": "zh",
+          "file": "locales/zh/projects.structure.json"
         }
       ]
     }
