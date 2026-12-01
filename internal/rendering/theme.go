@@ -330,10 +330,11 @@ func readEntry(root *os.Root, name string) (string, error) {
 
 func themeFuncs(assets map[string]string, builtinBundle *i18n.Bundle) template.FuncMap {
 	return template.FuncMap{
-		"rtl":          i18n.RTL,
-		"renderBlocks": renderBlocks,
-		"renderField":  renderField,
-		"flexibleRow":  flexibleRow,
+		"rtl":              i18n.RTL,
+		"renderBlocks":     renderBlocks,
+		"renderNavigation": renderNavigation,
+		"renderField":      renderField,
+		"flexibleRow":      flexibleRow,
 		breadcrumbHelper: func(trail []seo.Breadcrumb, locale string) (template.HTML, error) {
 			return renderBreadcrumbs(builtinBundle, trail, locale)
 		},
