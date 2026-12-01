@@ -51,7 +51,7 @@
     <article>
       <h1>{{.Content.Title}}</h1>
       {{with index .Content.ModuleFields "library.reading-time"}}<p class="reading-time">{{t $.Locale "library.reading-time" .}}</p>{{end}}
-      {{if .Content.FeaturedImageURL}}<img src="{{.Content.FeaturedImageURL}}" alt=""{{if .Content.FeaturedImageWidth}} width="{{.Content.FeaturedImageWidth}}" height="{{.Content.FeaturedImageHeight}}"{{end}} style="max-width:100%;height:auto">{{end}}
+      {{if .Content.FeaturedImageURL}}<img src="{{.Content.FeaturedImageURL}}" alt=""{{if .Content.FeaturedImageWidth}} width="{{.Content.FeaturedImageWidth}}" height="{{.Content.FeaturedImageHeight}}"{{end}}{{if .Content.FeaturedImageSrcSet}} srcset="{{.Content.FeaturedImageSrcSet}}" sizes="(max-width: 960px) 100vw, 960px"{{end}} style="max-width:100%;height:auto">{{end}}
       {{template "article-blocks" .Content.Blocks}}
     </article>
     {{with .Content.DiscussionURL}}<p><a href="{{.}}">{{t $.Locale "discussion.title"}}</a></p>{{end}}

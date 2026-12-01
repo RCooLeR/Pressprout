@@ -5,7 +5,6 @@ import (
 	"errors"
 	"net/http"
 	"os"
-	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -29,6 +28,10 @@ func GalleryHandler(site, host uuid.UUID, store *storage.Store, dir string) http
 }
 
 func articleImageHandler(site, host uuid.UUID, dir, prefix string, lookup func(context.Context, uuid.UUID, uuid.UUID, uuid.UUID, uuid.UUID) (storage.FeaturedRendition, error)) http.Handler {
+	return articleImageHandlerUsing(site, host, dir, prefix, lookup, publicImageVariants)
+}
+
+func articleImageHandlerUsing(site, host uuid.UUID, dir, prefix string, lookup func(context.Context, uuid.UUID, uuid.UUID, uuid.UUID, uuid.UUID) (storage.FeaturedRendition, error), variants *approvedImageVariants) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "private, no-store")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
@@ -37,14 +40,18 @@ func articleImageHandler(site, host uuid.UUID, dir, prefix string, lookup func(c
 			w.WriteHeader(http.StatusMethodNotAllowed)
 			return
 		}
-		parts, ok := strings.CutPrefix(r.URL.EscapedPath(), prefix)
-		first, last, slash := strings.Cut(parts, "/")
-		stem, ext := strings.CutSuffix(last, ".jpg")
-		article, err1 := uuid.Parse(first)
-		version, err2 := uuid.Parse(stem)
-		if !ok || !slash || !ext || err1 != nil || err2 != nil || article == uuid.Nil || version == uuid.Nil || first != article.String() || stem != version.String() || r.URL.RawQuery != "" || r.URL.ForceQuery {
+		article, version, preset, variant, ok := parseArticleImage(r.URL.EscapedPath(), prefix)
+		if !ok || r.URL.RawQuery != "" || r.URL.ForceQuery {
 			http.NotFound(w, r)
 			return
+		}
+		if variant {
+			var finish func()
+			r, finish, ok = beginVariantRequest(w, r)
+			if !ok {
+				return
+			}
+			defer finish()
 		}
 		file, err := lookup(r.Context(), site, host, article, version)
 		if errors.Is(err, storage.ErrNotFound) {
@@ -53,6 +60,12 @@ func articleImageHandler(site, host uuid.UUID, dir, prefix string, lookup func(c
 		}
 		if err != nil {
 			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		if variant {
+			serveApprovedVariant(w, r, dir, file, preset, func(ctx context.Context) (storage.FeaturedRendition, error) {
+				return lookup(ctx, site, host, article, version)
+			}, variants)
 			return
 		}
 		root, err := os.OpenRoot(dir)

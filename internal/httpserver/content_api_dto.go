@@ -65,9 +65,11 @@ type contentAPIBody struct {
 	Incomplete bool              `json:"incomplete"`
 }
 type contentAPIImage struct {
-	URL    string `json:"url"`
-	Width  int    `json:"width"`
-	Height int    `json:"height"`
+	URL      string                 `json:"url"`
+	Width    int                    `json:"width"`
+	Height   int                    `json:"height"`
+	Variants []content.ImageVariant `json:"variants,omitempty"`
+	SrcSet   string                 `json:"srcset,omitempty"`
 }
 type contentAPIRun struct {
 	Text        string `json:"text"`
@@ -174,7 +176,11 @@ func (a *ContentAPI) image(image content.BlockImage) *contentAPIImage {
 	if u == "" {
 		return nil
 	}
-	return &contentAPIImage{URL: u, Width: image.Width, Height: image.Height}
+	variants := image.Variants()
+	for index := range variants {
+		variants[index].URL = a.absolute(variants[index].URL)
+	}
+	return &contentAPIImage{URL: u, Width: image.Width, Height: image.Height, Variants: variants, SrcSet: content.ImageSrcSet(variants)}
 }
 func (a *ContentAPI) fields(fields content.ThemeFields) map[string]contentAPIField {
 	out := make(map[string]contentAPIField, len(fields))

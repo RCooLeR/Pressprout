@@ -29,6 +29,7 @@ const restoredPrivateText = "Private immutable restore fixture"
 type restorePrivateFixture struct {
 	Site, Package, Grant uuid.UUID
 	Checksum             string
+	Image                restoredImageVariant
 }
 
 func restoreDB(t *testing.T, restored bool) (context.Context, *storage.Store, string) {
@@ -59,7 +60,9 @@ func restoreGrant(site, packageID uuid.UUID) (string, string, string, error) {
 	return downloads.GrantCredentials(bytes.Repeat([]byte{0x42}, 32), site, packageID, "private-restore-fixture")
 }
 
-func TestSeedPrivateRestore(t *testing.T) {
+func TestSeedPrivateRestore(t *testing.T) { seedPrivateRestore(t) }
+
+func seedPrivateRestore(t *testing.T) {
 	ctx, store, root := restoreDB(t, false)
 	registry, err := modules.Compile()
 	if err != nil {
@@ -94,7 +97,8 @@ func TestSeedPrivateRestore(t *testing.T) {
 		t.Fatal(err)
 	}
 	seedRestoredThemes(t, ctx, store, site, filepath.Join(root, "themes"))
-	fixture, err := json.Marshal(restorePrivateFixture{site, packageID, grant.ID, file.Checksum})
+	imageFixture := seedRestoredImageVariant(t, ctx, store, site, filesDir)
+	fixture, err := json.Marshal(restorePrivateFixture{Site: site, Package: packageID, Grant: grant.ID, Checksum: file.Checksum, Image: imageFixture})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -186,10 +190,11 @@ func TestVerifyPrivateRestored(t *testing.T) {
 		t.Fatal(err)
 	}
 	var report verificationReport
-	if err = json.Unmarshal(output.Bytes(), &report); err != nil || report.Files != (verificationCounts{Verified: 1}) ||
+	if err = json.Unmarshal(output.Bytes(), &report); err != nil || report.Files != (verificationCounts{Verified: 2}) || report.Featured != (verificationCounts{Verified: 1}) ||
 		report.Themes != (verificationCounts{Verified: 3}) {
 		t.Fatalf("restored artifact verification returned %+v, %v", report, err)
 	}
+	verifyRestoredImageVariant(t, ctx, store, fixture.Site, filesDir, fixture.Image)
 	token, _, _, err := restoreGrant(fixture.Site, fixture.Package)
 	if err != nil {
 		t.Fatal(err)

@@ -1,7 +1,7 @@
 {{define "article-blocks"}}{{range .}}
         {{if .Image}}
           <figure id="{{.ID}}">
-            <img src="{{.Image.URL}}" alt="{{.Alt}}" width="{{.Image.Width}}" height="{{.Image.Height}}" loading="lazy" decoding="async" style="max-width:100%;height:auto">
+            <img src="{{.Image.URL}}"{{if .Image.SrcSet}} srcset="{{.Image.SrcSet}}" sizes="(max-width: 960px) 100vw, 960px"{{end}} alt="{{.Alt}}" width="{{.Image.Width}}" height="{{.Image.Height}}" loading="lazy" decoding="async" style="max-width:100%;height:auto">
             {{if .Caption}}<figcaption>{{.Caption}}</figcaption>{{end}}
           </figure>
         {{else if eq .Type "field-row"}}{{if .FieldRowHTML}}<div id="{{.ID}}">{{.FieldRowHTML}}</div>{{end}}
