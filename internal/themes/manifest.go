@@ -36,6 +36,7 @@ type manifest struct {
 	Author      string `json:"author,omitempty"`
 	// Screenshot names a raster image asset declared in this manifest.
 	Screenshot    string                           `json:"screenshot,omitempty"`
+	Requires      []string                         `json:"requires,omitempty"`
 	ThemeAPI      string                           `json:"theme_api"`
 	DefaultLocale string                           `json:"default_locale,omitempty"`
 	Parent        *identity                        `json:"parent,omitempty"`
@@ -58,6 +59,7 @@ type Release struct {
 	Description         string            `json:"description,omitempty"`
 	Author              string            `json:"author,omitempty"`
 	Screenshot          string            `json:"screenshot,omitempty"`
+	Requires            []string          `json:"requires,omitempty"`
 	ThemeAPI            string            `json:"theme_api"`
 	DefaultLocale       string            `json:"default_locale,omitempty"`
 	Parent              *Reference        `json:"parent,omitempty"`
@@ -168,6 +170,9 @@ func parseManifest(files map[string][]byte) (manifest, error) {
 	}
 	if !apiversion.Accepts(m.ThemeAPI, HostVersion) {
 		return m, fmt.Errorf("unsupported theme API %q", m.ThemeAPI)
+	}
+	if err := validateRequirements(m.Requires); err != nil {
+		return m, err
 	}
 	if m.Parent != nil && !validIdentity(m.Parent.ID, m.Parent.Version) {
 		return m, errors.New("invalid parent release")
