@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="{{.Locale}}"{{if rtl .Locale}} dir="rtl"{{end}}>
+<head>{{template "partials/head.html" .}}<script defer src="{{asset "reading-tools"}}"></script></head>
+<body>
+{{template "partials/header.html" .}}
+<main id="main" tabindex="-1">
+  {{renderBreadcrumbs .Breadcrumbs .Locale}}
+  <div class="article-layout">
+    <article class="article">
+      <header class="article-header">
+        <p class="eyebrow">{{t .Locale "reading.journal"}}</p>
+        <h1>{{.Content.Title}}</h1>
+        {{with index .Content.Fields "dek"}}<div class="article-dek">{{renderField .}}</div>{{end}}
+        {{if not .Content.PublishedAt.IsZero}}<p class="article-date"><time datetime="{{.Content.PublishedAt.Format "2006-01-02T15:04:05Z07:00"}}">{{.Dates.Date .Content.PublishedAt}}</time></p>{{end}}
+      </header>
+      {{if .Content.FeaturedImageURL}}<img class="article-cover" src="{{.Content.FeaturedImageURL}}" alt=""{{if and .Content.FeaturedImageWidth .Content.FeaturedImageHeight}} width="{{.Content.FeaturedImageWidth}}" height="{{.Content.FeaturedImageHeight}}"{{end}}>{{end}}
+      <div class="article-body">{{renderBlocks .Content.Blocks}}</div>
+      {{with .Content.DiscussionURL}}<p class="discussion-link"><a href="{{.}}">{{t $.Locale "reading.discussion"}} <span aria-hidden="true">↗</span></a></p>{{end}}
+    </article>
+    <aside class="article-sidebar">
+      {{if .Content.Translations}}<nav class="language-choices" aria-label="{{.Content.TranslationsLabel}}">
+        <p class="sidebar-label">{{.Content.TranslationsLabel}}</p><ul>{{range .Content.Translations}}<li>
+          {{if .URL}}<a href="{{.URL}}" hreflang="{{.TargetLocale}}" lang="{{.Locale}}"{{if .Current}} aria-current="page"{{end}}>{{.Label}}</a>{{else}}<span lang="{{.Locale}}">{{.Label}}</span>{{end}}
+          {{with .Note}}<small>{{.}}</small>{{end}}
+        </li>{{end}}</ul>
+      </nav>{{end}}
+      <div data-reading-tools="1" data-title="{{t .Locale "reading.tools"}}" data-size="{{t .Locale "reading.size"}}" data-standard="{{t .Locale "reading.standard"}}" data-large="{{t .Locale "reading.large"}}" data-appearance="{{t .Locale "reading.appearance"}}" data-system="{{t .Locale "reading.system"}}" data-light="{{t .Locale "reading.light"}}" data-dark="{{t .Locale "reading.dark"}}" data-outline="{{t .Locale "reading.outline"}}"></div>
+    </aside>
+  </div>
+</main>
+{{template "partials/footer.html" .}}
+</body></html>

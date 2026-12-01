@@ -7,3 +7,4 @@ admin/dist/**/*.txt text eol=lf
 internal/themes/visual/**/*.html text eol=lf
 internal/themes/visual/**/*.css text eol=lf
 internal/themes/visual/**/*.json text eol=lf
+examples/themes/reading-room-react/theme/** text eol=lf
