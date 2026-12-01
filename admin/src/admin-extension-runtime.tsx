@@ -251,6 +251,8 @@ function ExtensionView(
   const client = useMemo(() => {
     const base = viewClient(extension, view, state, refresh, failed);
     return {
+      list: (id: string, options?: Parameters<typeof base.list>[1], requested?: AbortSignal) =>
+        perform((signal) => base.list(id, options, signal), requested),
       read: (id: string, record: string, requested?: AbortSignal) =>
         perform((signal) => base.read(id, record, signal), requested),
       run: (id: string, request: Parameters<typeof base.run>[1], requested?: AbortSignal) =>

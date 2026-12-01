@@ -20,6 +20,7 @@ func (a *API) registerModuleManagement() {
 	a.mux.HandleFunc("GET /api/v1/modules/admin", a.auth(a.moduleAdmin))
 	a.mux.HandleFunc("POST /api/v1/modules/management/{id}", a.auth(a.moduleManagement))
 	a.mux.HandleFunc("GET /api/v1/modules/aggregates/{aggregate}/{record}", a.auth(a.moduleAggregate))
+	a.mux.HandleFunc("GET /api/v1/modules/aggregates/{aggregate}", a.auth(a.moduleAggregateList))
 }
 
 func (a *API) managementAuthority(w http.ResponseWriter, r *http.Request, p access.Principal) (storage.ModuleManagementAuthority, bool) {

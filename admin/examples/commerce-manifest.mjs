@@ -12,6 +12,10 @@ export function commerceManifest(backend) {
       catalog: "Commerce catalog",
       scope:
         "One product aggregate at a time. Native product publication, global SKU uniqueness, stock and payments are not provided by this view.",
+      browse: "Browse products",
+      next: "Next page",
+      empty: "No products on this page.",
+      "more-variants": "more variants",
       record: "Product UUID",
       load: "Load product",
       new: "New product",

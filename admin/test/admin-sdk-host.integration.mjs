@@ -221,6 +221,11 @@ func main(){assets,err:=fs.Sub(files,"web");if err!=nil{panic(err)};bundle,err:=
   };
   await writeFile(join(dir, "product.json"), JSON.stringify(product), { mode: 0o600 });
   saveCLI(0);
+  await page.getByRole("button", { name: "Browse products", exact: true }).click();
+  await page.getByRole("button", { name: product.id, exact: true }).waitFor();
+  await page.getByText("UAH: PACKED-INITIAL").waitFor();
+  await page.getByRole("button", { name: product.id, exact: true }).click();
+  assert.equal(await page.getByRole("textbox", { name: "Product UUID", exact: true }).inputValue(), product.id);
   await page.getByRole("textbox", { name: "Product UUID", exact: true }).fill(product.id);
   await page.getByRole("button", { name: "Load product", exact: true }).click();
   const sku = page.getByRole("textbox", { name: "SKU", exact: true }),
