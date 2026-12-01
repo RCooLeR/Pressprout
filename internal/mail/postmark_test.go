@@ -234,5 +234,5 @@ func validPostmarkTestRequest(r *http.Request, token string, message *postmarkMe
 func usePostmarkFixture(provider *postmarkTransport, server *httptest.Server) {
 	// The standard in-memory transport routes even the fixed Postmark authority
 	// to this fixture. Retain the production redirect policy and timeout.
-	provider.client.Transport = server.Client().Transport
+	provider.transport = server.Client().Transport
 }

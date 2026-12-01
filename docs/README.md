@@ -14,6 +14,7 @@ This specification defines the intended behavior before implementation. The firs
 | [AI editorial assistant](editorial-workflows.md#ai-editorial-assistant) | How do editors use local models or share a saved article with an external MCP client, review text and SEO proposals, and place existing or generated images? |
 | [Themes and modules](themes-and-modules.md) | What can a designer install, what can a module extend, and who is trusted to do each? |
 | [Platform services and operations](platform-services.md) | How are downloads, mail, jobs, caching, request diagnostics, updates and recovery delivered? |
+| [Outbound HTTP](outbound-http.md) | What bounds and delivery guarantees apply to provider calls? |
 | [WordPress compatibility and release scope](compatibility.md) | Which capabilities belong in the product, which data can be imported, and what proves the first release works? |
 | [Implementation roadmap](roadmap.md) | In which order is it built, what closes each stage, and which decisions are due when? |
 | [Release documentation bundles](release-documentation.md) | How are independently authored language editions validated and packaged for a software release? |
