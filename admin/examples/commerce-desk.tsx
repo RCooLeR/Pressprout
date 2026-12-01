@@ -23,6 +23,21 @@ interface Draft {
   product: Product;
 }
 
+function publicSummary(value: unknown): {currency: string; skus: string[]; remaining: number} | undefined {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
+  const product = value as Record<string, unknown>;
+  if (typeof product.currency !== "string" || !/^[A-Z]{3}$/.test(product.currency) ||
+      !Array.isArray(product.variants) || product.variants.length > 100) return undefined;
+  const skus: string[] = [];
+  for (const variant of product.variants.slice(0, 3)) {
+    if (!variant || typeof variant !== "object" || Array.isArray(variant)) return undefined;
+    const sku = (variant as Record<string, unknown>).sku;
+    if (typeof sku !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(sku)) return undefined;
+    skus.push(sku);
+  }
+  return {currency: product.currency, skus, remaining: product.variants.length - skus.length};
+}
+
 function MinorUnits(props: TextWidgetProps) {
   return (
     <input
@@ -47,6 +62,9 @@ function ProductInspector(props: AdminViewProps) {
   const [recordID, setRecordID] = useState(draft?.recordId ?? ""),
     [busy, setBusy] = useState(false),
     [problem, setProblem] = useState("");
+  const [products, setProducts] = useState<readonly {recordId: string; version: string; publicData: unknown}[]>([]),
+    [nextCursor, setNextCursor] = useState<string | undefined>(),
+    [listed, setListed] = useState(false);
   const replace = (product: Product) =>
     props.draft.replace({ ...draft, recordId: product.id, version: draft?.version ?? "0", product });
   const updateVariant = (index: number, field: keyof Variant, value: string) => {
@@ -70,6 +88,13 @@ function ProductInspector(props: AdminViewProps) {
       props.setBusy(false);
     }
   };
+  const browse = (after?: string) =>
+    run(async () => {
+      const page = await props.client.list(aggregate, after ? {after} : {});
+      setProducts(page.items);
+      setNextCursor(page.nextCursor);
+      setListed(true);
+    });
   const load = () =>
     run(async () => {
       if (props.draft.dirty && !window.confirm(props.t("replace"))) return;
@@ -90,6 +115,19 @@ function ProductInspector(props: AdminViewProps) {
   return (
     <section aria-label={props.t("catalog")} dir={props.direction}>
       <p>{props.t("scope")}</p>
+      <button type="button" disabled={busy} onClick={() => void browse()}>{props.t("browse")}</button>
+      {listed && <div>
+        {products.length === 0 ? <p>{props.t("empty")}</p> : <ul>{products.map((item) => {
+          const summary = publicSummary(item.publicData);
+          return <li key={item.recordId}>
+            <button type="button" disabled={busy} onClick={() => setRecordID(item.recordId)}>{item.recordId}</button>
+            {" - "}{props.t("version")}: {item.version}
+            {summary && <> {" - "}{summary.currency}{summary.skus.length > 0 && <>: {summary.skus.join(", ")}</>}
+              {summary.remaining > 0 && <> ({summary.remaining} {props.t("more-variants")})</>}</>}
+          </li>;
+        })}</ul>}
+        {nextCursor && <button type="button" disabled={busy} onClick={() => void browse(nextCursor)}>{props.t("next")}</button>}
+      </div>}
       <label htmlFor="catalog-record">{props.t("record")}</label>
       <input
         id="catalog-record"
@@ -123,7 +161,7 @@ function ProductInspector(props: AdminViewProps) {
           }}
         >
           <p>
-            {props.t("version")}: <output>{draft.version}</output> ·{" "}
+            {props.t("version")}: <output>{draft.version}</output> -{" "}
             <span role="status">{props.draft.dirty ? props.t("unsaved") : props.t("saved")}</span>
           </p>
           <fieldset disabled={busy || props.readOnly}>

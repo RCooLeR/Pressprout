@@ -125,6 +125,17 @@ func TestModuleManagementCLIHTTPContract(t *testing.T) {
 	if !strings.Contains(string(raw), "991337") {
 		t.Fatal("authorized private HTTP read lost supplier cost")
 	}
+	listPath := "/api/v1/modules/aggregates/" + catalog.Products
+	httpCall(http.MethodGet, listPath, nil, nil, false, 401)
+	listed, _ := httpCall(http.MethodGet, listPath+"?limit=1", nil, cookie, false, 200)
+	if bytes.Contains(listed, []byte("991337")) || bytes.Contains(listed, []byte("private_data")) || !bytes.Contains(listed, []byte(id.String())) {
+		t.Fatal("operator list leaked private state or omitted its public record")
+	}
+	httpCall(http.MethodGet, listPath+"?", nil, cookie, false, 400)
+	httpCall(http.MethodGet, listPath+"?after="+strings.Repeat("a", 4097), nil, cookie, false, 400)
+	httpCall(http.MethodGet, listPath+"?limit=11", nil, cookie, false, 400)
+	httpCall(http.MethodGet, listPath+"?limit=1&limit=1", nil, cookie, false, 400)
+	httpCall(http.MethodGet, listPath+"?after=forged", nil, cookie, false, 400)
 	// The SDK catalog is metadata only and its context remains attached to the
 	// operation even when the ambient cookie or activation changes in between.
 	httpCall(http.MethodGet, "/api/v1/modules/admin", nil, nil, false, 401)
@@ -148,6 +159,22 @@ func TestModuleManagementCLIHTTPContract(t *testing.T) {
 	preconditions.Set("X-Pressprout-Module-Package", packageHeader)
 	preconditions.Set("X-Pressprout-Module-Context", contextHeader)
 	httpCall(http.MethodGet, readPath, nil, cookie, false, 200)
+	secondProduct := product
+	secondProduct.ID = uuid.New()
+	secondPayload, err := json.Marshal(secondProduct)
+	must(err)
+	secondRequest, err := json.Marshal(storage.ModuleManagementRequest{RecordID: secondProduct.ID, RequestID: uuid.New(), ExpectedVersion: 0, Payload: secondPayload})
+	must(err)
+	httpCall(http.MethodPost, "/api/v1/modules/management/"+catalog.SaveProduct, secondRequest, cookie, true, 200)
+	firstPage, _ := httpCall(http.MethodGet, listPath+"?limit=1", nil, cookie, false, 200)
+	var listPage struct {
+		Next string `json:"next_cursor"`
+	}
+	must(json.Unmarshal(firstPage, &listPage))
+	if listPage.Next == "" {
+		t.Fatal("missing next cursor")
+	}
+	httpCall(http.MethodGet, listPath+"?limit=1&after="+listPage.Next, nil, cookie, false, 200)
 	preconditions.Set("X-Pressprout-Module-Package", packageHeader+"bad")
 	httpCall(http.MethodGet, readPath, nil, cookie, false, 412)
 	preconditions.Set("X-Pressprout-Module-Package", packageHeader)
@@ -166,11 +193,16 @@ func TestModuleManagementCLIHTTPContract(t *testing.T) {
 	preconditions.Set("X-Pressprout-Module-Package", packageHeader)
 	preconditions.Set("X-Pressprout-Module-Context", contextHeader)
 	httpCall(http.MethodGet, readPath, nil, otherCookies[0], false, 412)
+	preconditions = http.Header{}
+	httpCall(http.MethodGet, listPath+"?after="+listPage.Next, nil, otherCookies[0], false, 400)
+	preconditions.Set("X-Pressprout-Module-Package", packageHeader)
+	preconditions.Set("X-Pressprout-Module-Context", contextHeader)
 	_, err = run("module", "disable", "--module", catalog.ModuleID)
 	must(err)
 	_, err = run("module", "enable", "--module", catalog.ModuleID)
 	must(err)
 	httpCall(http.MethodGet, readPath, nil, cookie, false, 409)
+	httpCall(http.MethodGet, listPath+"?after="+listPage.Next, nil, cookie, false, 409)
 	// Receipt replay is also a context-bound operation; no old context is adopted.
 	oldReplay, _ := json.Marshal(storage.ModuleManagementRequest{RecordID: id, RequestID: uuid.MustParse(request), ExpectedVersion: 0, Payload: json.RawMessage(payload)})
 	httpCall(http.MethodPost, "/api/v1/modules/management/"+catalog.SaveProduct, oldReplay, cookie, true, 409)
