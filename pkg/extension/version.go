@@ -3,7 +3,7 @@ package extension
 import "pressprout/internal/apiversion"
 
 const (
-	HostVersion        = "1.2.0"
+	HostVersion        = "1.3.0"
 	coreContentVersion = "1.0.0"
 )
 

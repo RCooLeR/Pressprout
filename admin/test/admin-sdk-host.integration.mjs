@@ -9,6 +9,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "playwright";
 import { adminRoot, packedConsumer } from "./admin-sdk-consumer.mjs";
 import { exerciseNativeProductReference } from "./product-reference-native.mjs";
+import { exerciseOperatorQuotes } from "./commerce-quotes-native.mjs";
 
 function command(binary, args, cwd) {
   return execFileSync(binary, args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 8 << 20 });
@@ -259,7 +260,7 @@ func main(){assets,err:=fs.Sub(files,"web");if err!=nil{panic(err)};bundle,err:=
   assert.ok(
     requests[0].headers["x-pressprout-module-context"].startsWith(identity.site_id + "/" + identity.user_id + "/"),
   );
-  assert.ok(requests[0].headers["x-pressprout-module-package"].startsWith("commerce.catalog@0.2.0#"));
+  assert.ok(requests[0].headers["x-pressprout-module-package"].startsWith("commerce.catalog@0.3.0#"));
   assert.equal(JSON.parse(requests[0].body).payload.variants[0].sale_amount_minor, "9007199254740993");
   const readOffer = () => page.evaluate(
     async ({ id }) => await (await fetch("/api/v1/modules/aggregates/commerce.catalog.products/" + id)).json(),
@@ -399,6 +400,7 @@ func main(){assets,err:=fs.Sub(files,"web");if err!=nil{panic(err)};bundle,err:=
   assert.equal(missing.status, 404);
   assert.equal((await missing.text()).includes("pressprout-admin"), false);
   await exerciseNativeProductReference({ context, origin, product, host });
+  await exerciseOperatorQuotes({ context, rtl, origin, host, identity, dir, product });
   assert.deepEqual(errors, []);
   await rtl.close();
   await context.close();

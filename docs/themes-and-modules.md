@@ -4,7 +4,7 @@
 
 Pressprout serves public themes with Go `html/template`. A site operator can install a theme while the Go binary is running. Executable Go extensions enter through a trusted application build. The administration interface uses React and TypeScript.
 
-The theme consumer contract remains at API `1.0.0`; the compiled extension consumer contract is API `1.2.0` for a single self-hosted installation. The [compatibility policy](#consumer-api-compatibility) defines which changes a 1.x host can make. The shipped [starter child theme](../themes/starter-child) and [Resource Tools module](../internal/modules/resourcetools) exercise these contracts.
+The theme consumer contract remains at API `1.0.0`; the compiled extension consumer contract is API `1.3.0` for a single self-hosted installation. The [compatibility policy](#consumer-api-compatibility) defines which changes a 1.x host can make. The shipped [starter child theme](../themes/starter-child) and [Resource Tools module](../internal/modules/resourcetools) exercise these contracts.
 
 The public HTTP server supports installed immutable releases and an optional fixed local development theme. The installer records a content digest that includes the exact parent release. Activating or rolling back a release advances a per-site SQL generation. For each template candidate, the resolver checks the child followed by its parents. Each entry compiles in its own Go `html/template` set. [Install and activate a theme](../README.md#install-a-theme-and-switch-it-live)
 

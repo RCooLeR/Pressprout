@@ -5,10 +5,14 @@ export const withdrawCommand = "commerce.catalog.withdraw-offer";
 export const purgeCommand = "commerce.catalog.purge-product";
 export const viewID = "commerce.catalog.product-inspector";
 export const widgetID = "commerce.catalog.minor-units";
+export const quoteAggregate = "commerce.catalog.quotes";
+export const createQuoteCommand = "commerce.catalog.create-quote";
+export const quoteViewID = "commerce.catalog.quote-inspector";
 
 /** @param {import("pressprout-admin/sdk").BackendManifest} backend */
 export function commerceManifest(backend) {
-  const owner = backend.modules.find((module) => module.package.ID === "commerce.catalog")?.package;
+  const binding = backend.modules.find((module) => module.package.ID === "commerce.catalog");
+  const owner = binding?.package;
   if (!owner) throw new Error("Compile commerce.catalog into the host before building its desk.");
   const translations = {
     "catalog": { uk: "Каталог товарів", ar: "كتالوج المنتجات" },
@@ -97,6 +101,76 @@ export function commerceManifest(backend) {
       failed: "The operation could not be confirmed. Reload the product before retrying; your local draft has been kept.",
     }).map(([key, en]) => [key, { en, ...translations[key] }]),
   );
+  const quoteCopy = {
+    "quote-readable-total": ["Quote total", "Сума пропозиції", "إجمالي عرض السعر"],
+    "quote-expired": ["Expired — retained", "Строк дії минув — збережено", "منتهي الصلاحية — محفوظ"],
+    "quote-retained": ["Retained price snapshot", "Збережений знімок цін", "لقطة أسعار محفوظة"],
+    "quote-expiry-help": [
+      "The expiry indicator uses this device’s clock. The original UTC timestamps and immutable prices remain retained.",
+      "Індикатор строку дії використовує годинник цього пристрою. Початкові часові позначки UTC та незмінні ціни зберігаються.",
+      "يستخدم مؤشر انتهاء الصلاحية ساعة هذا الجهاز. تبقى التوقيتات الأصلية UTC والأسعار الثابتة محفوظة.",
+    ],
+    "quote-title": ["Price quotes", "Цінові пропозиції", "عروض الأسعار"],
+    "quote-scope": [
+      "Operator-assisted immutable quotes expire after 15 minutes and remain retained. This view does not create guest checkout, orders, tax, shipping, stock reservations or payments.",
+      "Незмінні цінові пропозиції оператора чинні 15 хвилин і залишаються збереженими. Цей інтерфейс не створює гостьове оформлення, замовлення, податки, доставку, резерви чи платежі.",
+      "تنتهي صلاحية عروض الأسعار الثابتة التي ينشئها المشغّل بعد 15 دقيقة وتبقى محفوظة. لا تنشئ هذه الواجهة إتمام شراء للزوار أو طلبات أو ضرائب أو شحنًا أو حجوزات مخزون أو مدفوعات.",
+    ],
+    "quote-quote-i-d": ["Current quote UUID", "UUID поточної пропозиції", "معرّف UUID لعرض السعر الحالي"],
+    "quote-saved-i-d": ["Saved quote UUID", "UUID збереженої пропозиції", "معرّف UUID لعرض سعر محفوظ"],
+    "quote-new": ["New quote", "Нова пропозиція", "عرض سعر جديد"],
+    "quote-load": ["Load quote", "Завантажити пропозицію", "تحميل عرض السعر"],
+    "quote-new-confirm": [
+      "Start a new quote? The previous request may have completed; its UUID remains the recovery identity.",
+      "Почати нову пропозицію? Попередній запит міг завершитися; його UUID залишається ідентифікатором для відновлення.",
+      "هل تريد بدء عرض سعر جديد؟ قد يكون الطلب السابق قد اكتمل؛ يبقى معرّف UUID الخاص به هوية الاسترداد.",
+    ],
+    "quote-load-confirm": [
+      "Replace this local quote draft with a retained quote?",
+      "Замінити локальну чернетку збереженою пропозицією?",
+      "هل تريد استبدال المسودة المحلية بعرض سعر محفوظ؟",
+    ],
+    "quote-failed": [
+      "The quote operation could not be confirmed. Your exact request is retained; load it or explicitly retry the same request.",
+      "Не вдалося підтвердити операцію. Точний запит збережено; завантажте його результат або явно повторіть той самий запит.",
+      "تعذر تأكيد عملية عرض السعر. تم الاحتفاظ بطلبك كما هو؛ حمّل نتيجته أو أعد الطلب نفسه صراحةً.",
+    ],
+    "quote-unconfirmed": [
+      "Unconfirmed quote request. Its identities and lines are frozen for safe explicit retry.",
+      "Непідтверджений запит. Його ідентифікатори й позиції зафіксовано для явного повторення.",
+      "طلب عرض سعر غير مؤكد. هوياته وبنوده ثابتة لإعادة المحاولة الصريحة بأمان.",
+    ],
+    "quote-approved": ["Approved catalog selection", "Вибір зі схваленого каталогу", "اختيار من الكتالوج المعتمد"],
+    "quote-browse": ["Browse approved offers", "Переглянути схвалені пропозиції", "تصفح العروض المعتمدة"],
+    "quote-empty": [
+      "No approved offers on this page.",
+      "На цій сторінці немає схвалених пропозицій.",
+      "لا توجد عروض معتمدة في هذه الصفحة.",
+    ],
+    "quote-product": ["Approved product", "Схвалений товар", "المنتج المعتمد"],
+    "quote-variant": ["Approved variant", "Схвалений варіант", "الخيار المعتمد"],
+    "quote-add": ["Add quoted line", "Додати позицію", "إضافة بند لعرض السعر"],
+    "quote-next": ["Next offer page", "Наступна сторінка пропозицій", "صفحة العروض التالية"],
+    "quote-lines": ["Quoted lines", "Позиції пропозиції", "بنود عرض السعر"],
+    "quote-quantity": ["Quantity", "Кількість", "الكمية"],
+    "quote-remove": ["Remove quoted line", "Видалити позицію", "إزالة بند عرض السعر"],
+    "quote-create": ["Create immutable quote", "Створити незмінну пропозицію", "إنشاء عرض سعر ثابت"],
+    "quote-retry": ["Retry same quote request", "Повторити той самий запит", "إعادة طلب عرض السعر نفسه"],
+    "quote-result": ["Retained server quote", "Збережена серверна пропозиція", "عرض السعر المحفوظ على الخادم"],
+    "quote-created": ["Created at UTC", "Створено UTC", "تاريخ الإنشاء UTC"],
+    "quote-expires": ["Expires at UTC", "Чинна до UTC", "تاريخ انتهاء الصلاحية UTC"],
+    "quote-units": ["Amounts in minor units", "Суми в найменших одиницях валюти", "المبالغ بأصغر وحدات العملة"],
+    "quote-exponent": ["Exponent", "Показник", "الأس"],
+    "quote-unit": ["Unit amount", "Ціна одиниці", "سعر الوحدة"],
+    "quote-line-total": ["Line total", "Сума позиції", "إجمالي البند"],
+    "quote-approval": ["Approval / source revision", "Затвердження / версія джерела", "مراجعة الاعتماد / المصدر"],
+    "quote-total": [
+      "Quote total in minor units",
+      "Сума пропозиції в найменших одиницях",
+      "إجمالي عرض السعر بأصغر الوحدات",
+    ],
+  };
+  const quoteMessages = Object.fromEntries(Object.entries(quoteCopy).map(([key, [en, uk, ar]]) => [key, { en, uk, ar }]));
   return {
     api: "pressprout.admin",
     version: 1,
@@ -110,7 +184,14 @@ export function commerceManifest(backend) {
         messages,
         aggregates: [aggregate],
         commands: [command, publishCommand, withdrawCommand, purgeCommand],
-      }],
+      }, ...((binding.aggregates ?? []).includes(quoteAggregate) &&
+          (binding.commands ?? []).some((item) => item.id === createQuoteCommand && item.aggregate === quoteAggregate)
+        ? [{
+          id: quoteViewID, version: 1,
+          title: { en: "Price quotes", uk: "Цінові пропозиції", ar: "عروض الأسعار" },
+          messages: quoteMessages, aggregates: [aggregate, quoteAggregate], commands: [createQuoteCommand],
+        }]
+        : [])],
     }],
   };
 }
