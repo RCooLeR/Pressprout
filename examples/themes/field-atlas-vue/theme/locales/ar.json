@@ -1,0 +1,22 @@
+{
+  "atlas.skip": "انتقل إلى المحتوى",
+  "atlas.navigation": "التنقل الرئيسي",
+  "atlas.footer": "دليل ميداني للعقول الفضولية.",
+  "atlas.top": "العودة إلى الأعلى",
+  "atlas.collection": "ملاحظات من الميدان",
+  "atlas.tools": "استكشف هذه الصفحة",
+  "atlas.scope": "تنطبق التصفية والترتيب على هذه الصفحة فقط.",
+  "atlas.filter": "ابحث عن عنوان أو عبارة",
+  "atlas.sort": "ترتيب هذه المدخلات",
+  "atlas.original": "الترتيب الأصلي",
+  "atlas.alphabetical": "حسب العنوان",
+  "atlas.newest": "الأحدث أولًا",
+  "atlas.reset": "إعادة ضبط العرض",
+  "atlas.no-matches": "لا توجد نتائج مطابقة في هذه الصفحة. أعد ضبط العرض أو انتقل إلى الصفحة التالية.",
+  "atlas.count": "{0} من {1} مدخلات في هذه الصفحة",
+  "atlas.pagination": "قد توجد مدخلات أخرى في الصفحات التالية.",
+  "atlas.article": "نظرة أقرب",
+  "atlas.editions": "وجهات نظر أخرى",
+  "atlas.discussion": "تابع النقاش",
+  "atlas.discovery": "ابحث عن اتجاهك التالي"
+}

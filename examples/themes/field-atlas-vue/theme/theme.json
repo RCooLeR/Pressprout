@@ -1,0 +1,45 @@
+{
+  "id": "pressprout.field-atlas-vue",
+  "version": "1.0.0",
+  "theme_api": "^1.0.0",
+  "name": "Field Atlas",
+  "author": "Pressprout",
+  "description": "A multilingual field index with native articles and optional current-page collection discovery.",
+  "default_locale": "en",
+  "requires": [
+    "content.translations",
+    "design.tokens",
+    "navigation.locations",
+    "navigation.render"
+  ],
+  "entrypoints": [
+    "single",
+    "archive",
+    "search",
+    "404"
+  ],
+  "navigation_locations": {
+    "primary": "Primary navigation"
+  },
+  "navigation": {
+    "single.html": "primary",
+    "archive.html": "primary",
+    "search.html": "primary"
+  },
+  "assets": {
+    "atlas-css": "assets/atlas.css",
+    "atlas-tools": "assets/atlas-tools.js"
+  },
+  "tokens": {
+    "accent": {
+      "type": "color",
+      "label": "Atlas ink",
+      "value": "#245b4c"
+    },
+    "measure": {
+      "type": "length",
+      "label": "Article measure",
+      "value": "46rem"
+    }
+  }
+}
