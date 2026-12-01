@@ -622,6 +622,10 @@ Running servers apply the removal within 15 seconds.
 
 With an Aegrail Gate build, the same screens also edit Gate's allow and block lists, request rates and brute-force settings through its versioned policy. Traffic lists Gate's live requests (address, method, route label, status and Gate's decision, refreshed every five seconds while the screen is open; **Pause** stops it) and can block an address in Gate's list; Login security lists the addresses Gate has locked out for a while and can release one. Gate keeps both only in the memory of the serving process. **Security → Aegrail Gate** opens Gate's own panel for the rule catalog, exceptions and policy history. [Aegrail Gate](docs/aegrail-gate.md)
 
+### Inspect crawler readiness
+
+Site-wide operators can open **SEO → Crawler readiness** to inspect this server's public API and agent-index configuration alongside saved SEO settings. Search indexing, AI reading and model training are shown separately; the screen performs no external checks and makes no crawler-compliance claim. [Crawler readiness](docs/crawler-readiness.md)
+
 ### Install a theme and switch it live
 
 Run `pressprout theme capabilities` to discover supported template contracts. Before installing a prepared package, `theme inspect --source DIRECTORY` verifies its requirements and exact parent closure without writing files or changing the site. [Theme compatibility and preflight](docs/theme-compatibility.md). To install only the reviewed bytes, pass the inspection release digest with `theme install --expected-digest SHA256`. [Reviewed-byte installation](docs/theme-installation-integrity.md)

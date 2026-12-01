@@ -48,6 +48,7 @@ type editorialMux interface {
 }
 
 type API struct {
+	crawlerReadinessInfo crawlerReadinessResponse
 	securityAdmin        http.Handler
 	ipAccess             *ipaccess.Guard
 	siteID, hostID       uuid.UUID
@@ -93,6 +94,8 @@ type API struct {
 }
 
 type Config struct {
+	// CrawlerReadiness supplies runtime facts; nil means not reported.
+	CrawlerReadiness *CrawlerReadinessConfig
 	AuthenticatorKey *access.AuthenticatorKey
 	// SecurityAdmin is a site-scoped handler protected by editorial session, operator and origin checks.
 	SecurityAdmin             http.Handler
@@ -158,6 +161,10 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api := &API{siteID: siteID, hostID: hostID, store: store, identity: access.NewWithAuthenticator(store, c.AuthenticatorKey), origin: origin.Clone(), publicOrigin: publicOrigin.Clone(),
 		textAssistant: c.TextAssistant, draftComposer: composer, blockProposer: inserter, mediaRecommender: media, assistantRoles: roles, assistantSlots: make(chan struct{}, 2), imageGeneration: c.ImageGeneration,
 		cookie: "__Host-pressprout", preview: c.Previews, traces: c.Traces, traceEvery: c.TraceEvery, backupDir: c.BackupDir, prefixRedirects: c.PatternRedirects, modules: c.Modules, privateFilesDir: c.PrivateFilesDir, currentTheme: c.CurrentTheme, publicHandler: c.PublicHandler, mux: mux}
+	api.crawlerReadinessInfo, err = prepareCrawlerReadiness(c.CrawlerReadiness, publicOrigin)
+	if err != nil {
+		return nil, err
+	}
 	api.securityAdmin, api.ipAccess = c.SecurityAdmin, c.IPAccess
 	api.search = c.Search
 	api.observeSecurityEvents(c.SecurityEvents)
@@ -300,6 +307,7 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.mux.HandleFunc("GET /api/v1/content/filters", api.auth(api.contentLibraryFilters))
 	api.mux.HandleFunc("GET /api/v1/seo/drafts", api.auth(api.editorialSEODrafts))
 	api.mux.HandleFunc("GET /api/v1/seo/overview", api.auth(api.seoOverview))
+	api.mux.HandleFunc("GET /api/v1/site/crawler-readiness", api.auth(api.crawlerReadiness))
 	api.mux.HandleFunc("GET /api/v1/site/seo", api.auth(api.siteSEO))
 	api.mux.HandleFunc("PUT /api/v1/site/seo", api.auth(api.siteSEO))
 	api.mux.HandleFunc("GET /api/v1/editorial-calendar", api.auth(api.editorialCalendar))
