@@ -1,0 +1,521 @@
+{
+  "title": "Actualizări și implementare Pressprout",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Livrează o versiune coerentă"
+        },
+        "version": 1,
+        "id": "54549afb-7cc3-4165-b41c-634783e2a703"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Folosește un executabil verificat și imuabil, împreună cu modulele compilate exacte, temele pregătite și configurația aferentă. Toate procesele și worker-ele trebuie să ruleze aceeași combinație. Schema de bază trebuie să corespundă executabilului; actualizările etapizate cu versiuni amestecate ale aplicației și bazei nu sunt acceptate."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "fdb4e05b-2ba0-4cb0-ac46-af408cf679cb"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Interpretează planul ca pe o verificare limitată"
+        },
+        "version": 1,
+        "id": "1e9fd91c-f537-4692-b21d-db929825e2bc"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Rulează migrările explicit în fereastra de mentenanță. Verifică candidatul cu "
+                  },
+                  {
+                    "type": "text",
+                    "text": "version --sha256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " și "
+                  },
+                  {
+                    "type": "text",
+                    "text": "upgrade plan --sha256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Planul citește baza cu acreditări runtime, are 30 de secunde implicit și până la cinci minute cu "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--timeout",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Afișează jurnalul, hashurile SQL în așteptare, identitățile modulelor și pașii reluabili fără schimbări. Planul este o citire punctuală și nu ia blocare pentru migrări. Rulează-l din nou după oprirea tuturor proceselor care scriu; rezultatul anterior poate fi depășit. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "schema_current",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " sau o listă SQL goală nu dovedesc integritatea conținutului, copii valide, teme, efecte externe ori pregătirea lansării. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "migrate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " execută și rutine de actualizare a datelor implementate în Go."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "f9b28e4a-b0b8-49f9-b4f5-7ddd58d60609"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Păstrează proveniența"
+        },
+        "version": 1,
+        "id": "b9163bfa-e06a-4f3b-98be-c47ec2c1702b"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "review_required",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " cere analiză și repetiție, nu aprobare; rezolvă "
+                  },
+                  {
+                    "type": "text",
+                    "text": "blocked",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Înregistrează sursele "
+                  },
+                  {
+                    "type": "text",
+                    "text": "site"
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "core"
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "kit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", modificările, checksum-ul, modulele, lockfile-urile frontend, toolchain-ul, temele exacte și referințele de configurare. Digestul manifestului nu identifică toți handlerii, iar hashul nu dovedește originea. Un Go replace local cere un snapshot identificat separat. Păstrează vechiul executabil și secretele."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "48420bfc-8629-48b8-a1d6-cc04e91678a4"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Repetă într-un mediu izolat"
+        },
+        "version": 1,
+        "id": "485a9a82-5823-4e64-8122-47949914f29f"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Restaurează o copie coerentă, similară producției, cu executabilul vechi într-o bază temporară izolată și rădăcini noi de active. Deconectează furnizorii și integrările; verifică starea și operațiile externe în carantină. Repetă "
+                  },
+                  {
+                    "type": "text",
+                    "text": "upgrade plan",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "migrate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "check",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "verify",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", apoi verifică schițe, publicații, limbi, roluri, teme, media, cozi și revenirea."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "727054d0-ad2b-46fb-97f9-3efdc366f3fc"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Oprește scrierile și protejează revenirea"
+        },
+        "version": 1,
+        "id": "cb579923-a7ba-4a43-981f-d5dcc975a50c"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "În producție, operatorul drenează traficul, oprește fiecare server, worker, planificator și indexator și blochează importurile, instalările de teme, curățarea fișierelor și migrările concurente. CLI nu pune singur site-ul în mentenanță; oprirea nu anulează o acțiune acceptată de un furnizor. Cu scrierile oprite, creează și verifică un punct de recuperare cu vechiul program și rădăcinile reale ale fișierelor private și temelor instalate. Păstrează SQL, media și setul exact de teme; protejează separat secretele."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "a57550b0-7da4-4f7d-a04c-65737d9d3919"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Aplică și testează înainte de trafic"
+        },
+        "version": 1,
+        "id": "9f2bbbf1-5d4f-4ca0-8860-e9c4271ebd27"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Repetă planul, rulează "
+                  },
+                  {
+                    "type": "text",
+                    "text": "migrate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " cu drepturi pentru schemă, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "check",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " cu acreditări runtime și "
+                  },
+                  {
+                    "type": "text",
+                    "text": "verify",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " pe rădăcinile reale. Păstrează aceeași familie de motor; nu ocoli jurnalul sau protecția downgrade. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/healthz",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " arată răspuns HTTP; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/readyz",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " și "
+                  },
+                  {
+                    "type": "text",
+                    "text": "healthcheck",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " testează pregătirea, nu livrarea externă, backupul valid sau integritatea completă. Pornește artefactele potrivite pentru aplicație și workeri cu origins, rădăcinile fișierelor/temelor și referințele secretelor intenționate. Înainte de revenirea traficului testează rute publice, autentificare, schițe, previzualizare, publicare, limbi, permisiuni, media și cozi. Leagă operations listener de interfața privată prevăzută. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/readyz",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " are termen de două secunde și răspunde cu 503 la eșec. Oprirea HTTP drenează zece secunde; supervisorul trebuie să permită suficient timp pentru terminare."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "4d754a01-55f0-4ce6-b7a3-3b9bf65e070f"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Pregătire și recuperare"
+        },
+        "version": 1,
+        "id": "ee7c91e8-f7b9-4f1b-afe5-7f57ad9129ce"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Pentru revenire folosește copia testată cu vechiul fișier într-o bază goală și rădăcini noi din aceeași familie; reconciliază operațiile externe. Restaurarea bazei de date nu anulează emailurile sau plățile deja acceptate de furnizor. Restaurarea invalidează sesiunile, reține mesajele incerte și dezarmează MCP la distanță până la reconfigurarea explicită. Nu rula două copii care pot trimite aceeași lucrare. Pornirea obișnuită nu importă documentație, nu creează conținut și nu activează tema. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "site init",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " este pentru instalări noi; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--theme-source",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " și "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--watch-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " sunt previzualizări de dezvoltare. Schimbarea modulelor Go compilate cere recompilare și restart. Alegerea unei teme instalate anterior nu inversează SQL, iar vechiul executabil singur nu restaurează baza. Folosește procedura testată cu copia și executabilul care se potrivesc."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "e6073c7d-3684-4d51-8662-39b661b5848d"
+      }
+    ]
+  },
+  "facts_sha256": "4bd37ebda72e6c9c3ba0ff2620c9f70637566b2a9d861c756a5b7ae6edbd2b8f",
+  "locale": "ro",
+  "status": "draft",
+  "topic_id": "operations.upgrades"
+}

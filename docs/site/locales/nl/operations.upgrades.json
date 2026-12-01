@@ -1,0 +1,521 @@
+{
+  "title": "Pressprout-upgrades en uitrol",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Eén passende release"
+        },
+        "version": 1,
+        "id": "082a3e6f-17b6-4823-bf5f-e2e5e6372474"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Zet een beoordeeld, onveranderlijk uitvoerbaar bestand uit met precies de bijbehorende gecompileerde modules, voorbereide themapakketten en uitrolconfiguratie. Alle webprocessen en workers gebruiken dezelfde combinatie. Het kernschema moet exact passen; gemengde, geleidelijke upgrades van app en database worden niet ondersteund."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "90fb5ce7-2a03-4b41-8c13-7d873cd562ba"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Begrijp de grenzen van het plan"
+        },
+        "version": 1,
+        "id": "e8f7b8be-1c6c-4a35-ae6b-73b596eb9fbb"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Voer migraties expliciet uit tijdens onderhoud. Controleer de kandidaat met "
+                  },
+                  {
+                    "type": "text",
+                    "text": "version --sha256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " en "
+                  },
+                  {
+                    "type": "text",
+                    "text": "upgrade plan --sha256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Het plan leest met runtimegegevens, wacht standaard 30 seconden en accepteert maximaal vijf minuten via "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--timeout",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Het toont journalstatus, openstaande SQL-hashes, module-identiteiten en hervatbare stappen, maar verandert niets. Het plan is een momentopname en neemt geen migratievergrendeling. Voer het opnieuw uit zodra alle schrijvers zijn gestopt; de eerdere uitkomst kan verouderd zijn. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "schema_current",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " of een lege SQL-lijst bewijst geen inhoudsintegriteit, geldige back-ups, thema’s, externe effecten of uitrolgereedheid. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "migrate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " voert ook in Go geïmplementeerde procedures voor gegevensupgrade uit."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "f1fcd662-c8a4-43c2-a129-3fd88f76e02d"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Leg de herkomst vast"
+        },
+        "version": 1,
+        "id": "0659dc76-26eb-4ed9-97dd-f00bb78adde9"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "review_required",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " vraagt beoordeling en oefening, geen goedkeuring; los "
+                  },
+                  {
+                    "type": "text",
+                    "text": "blocked",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " op. Leg bronnen van "
+                  },
+                  {
+                    "type": "text",
+                    "text": "site"
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "core"
+                  },
+                  {
+                    "type": "text",
+                    "text": " en "
+                  },
+                  {
+                    "type": "text",
+                    "text": "kit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", wijzigingen, checksum, module-inventaris, frontend-lockfiles, toolchain, exacte thema’s en configuratieverwijzingen vast. Een manifestdigest omvat niet alle handlercode en een hash bewijst geen vertrouwde herkomst. Lokale Go-vervanging vereist apart geïdentificeerde broncode. Bewaar het oude bestand met beveiligde configuratie en geheimen."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "b7c38cdf-50ac-4b35-b314-1684df174dae"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Oefen buiten productie"
+        },
+        "version": 1,
+        "id": "1a54adf8-9c26-48e1-aa8c-48b9083f11b6"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Herstel een consistente productieachtige back-up met het passende oude bestand in een geïsoleerde wegwerpdatabase en nieuwe assetmappen. Koppel providers en integraties los; controleer de herstelde toestand en acties in quarantaine. Oefen "
+                  },
+                  {
+                    "type": "text",
+                    "text": "upgrade plan",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "migrate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "check",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "verify",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", inhoud, taalrelaties, rollen, thema’s, media, wachtrijen en herstel."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "9a2cf2fc-24a0-467b-b2a8-b6605ecc1f17"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Stop schrijvers en borg herstel"
+        },
+        "version": 1,
+        "id": "78bec4f0-e116-4d81-a85c-95d112c3b5b1"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "In productie regelt de operator onderhoud, draint verkeer, stopt alle servers, workers, schedulers en indexers en blokkeert imports, thema-installaties, bestandsopruiming en gelijktijdige migraties. CLI zet een live site niet vanzelf in onderhoud; een processtop maakt een geaccepteerde provideractie niet ongedaan. Met schrijvers stil maak en controleer je een herstelpunt met het oude bestand en echte mappen voor privébestanden en geïnstalleerde thema’s. Bewaar SQL, media en exacte themaketen; bescherm geheimen apart."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "9a9866e3-5d5d-4546-baf6-cdd952c69220"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Pas toe en test vóór verkeer terugkeert"
+        },
+        "version": 1,
+        "id": "95329433-9a05-448e-b90c-4da64247d3c1"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Herhaal het plan, voer "
+                  },
+                  {
+                    "type": "text",
+                    "text": "migrate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " met schemabeheerrechten uit, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "check",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " met runtimegegevens en "
+                  },
+                  {
+                    "type": "text",
+                    "text": "verify",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " tegen de echte mappen. Houd dezelfde databasefamilie en omzeil geen fout journal of downgradebeveiliging. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/healthz",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " meldt HTTP-respons; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/readyz",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " en "
+                  },
+                  {
+                    "type": "text",
+                    "text": "healthcheck",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " testen gereedheid, niet bezorging, back-ups of volledige inhoud. Start de bijpassende app- en worker-artefacten met de bedoelde origins, bestands-/themapaden en verwijzingen naar geheimen. Test publieke routes, aanmelden, concepten, voorbeeld, publicatie, taalrelaties, rechten, media en wachtrijwerk voordat verkeer teruggaat. Bind de operations listener aan de bedoelde private interface. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/readyz",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " heeft een deadline van twee seconden en geeft bij falen 503 terug. HTTP-afsluiting draint tien seconden; laat de supervisor genoeg tijd voor beëindiging."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "09d63e68-7006-43f5-91fe-b65ae7b132f6"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Gereedheid en terugzetten"
+        },
+        "version": 1,
+        "id": "5a260a5b-8cdf-455e-aa43-76e384bf8399"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Herstel alleen de geteste kopie met het oude bestand naar een lege DB en nieuwe mappen binnen dezelfde familie; stem externe acties af. Herstel van de database draait e-mail of betalingen die de provider al heeft geaccepteerd niet terug. Herstel maakt gekopieerde sessies ongeldig, houdt onzekere mail vast en schakelt remote MCP uit tot expliciete herconfiguratie. Start geen twee kopieën die hetzelfde werk versturen. Normale start importeert geen releasedocs, vult geen inhoud en activeert geen thema. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "site init",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " initialiseert een nieuwe installatie; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--theme-source",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " en "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--watch-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " zijn ontwikkelvoorbeelden. Wijzigingen aan gecompileerde Go-modules vragen opnieuw bouwen en starten. Een eerder geïnstalleerd thema kiezen draait SQL-wijzigingen niet terug; alleen het oude uitvoerbare bestand herstelt de database niet. Volg de geteste herstelprocedure met de bijpassende back-up en programmaversie."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "5005d9f8-1bdd-4cb9-b479-699e67708554"
+      }
+    ]
+  },
+  "facts_sha256": "4bd37ebda72e6c9c3ba0ff2620c9f70637566b2a9d861c756a5b7ae6edbd2b8f",
+  "locale": "nl",
+  "status": "draft",
+  "topic_id": "operations.upgrades"
+}

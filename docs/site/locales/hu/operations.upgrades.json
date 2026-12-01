@@ -1,0 +1,521 @@
+{
+  "title": "Pressprout-frissítések és üzembe helyezés",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Együtt kezelje a kiadást"
+        },
+        "version": 1,
+        "id": "c493cf2f-8118-45f3-8b1e-1689c3d5c90f"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Ellenőrzött, változtathatatlan futtatható fájlt telepítsen a hozzá tartozó pontosan lefordított modulokkal, előkészített témacsomagokkal és beállításokkal. Minden kiszolgálófolyamat és worker ugyanazt az együttest használja. Az adatbázis magsémája pontosan ehhez illeszkedjen; vegyes app- és adatbázisverziókkal gördülő frissítés nem támogatott."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "8cf53ab9-3791-4693-b936-96c0dc8bbb0f"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Értelmezze helyesen a tervet"
+        },
+        "version": 1,
+        "id": "b4eb1dca-648b-4677-8cf6-f0d4d84281dd"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A migrációkat külön, karbantartási ablakban futtassa. Vizsgálja meg a jelöltet a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "version --sha256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " és "
+                  },
+                  {
+                    "type": "text",
+                    "text": "upgrade plan --sha256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " segítségével. A terv runtime adatokkal olvas, alapból 30 másodpercig vár, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--timeout",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " legfeljebb öt perc. Naplót, függő SQL-t, modulazonosítókat és folytatható lépéseket mutat, de nem módosít. A terv egy pillanatnyi állapotot olvas, migrációs zárolás nélkül. Futtassa újra az összes író leállítása után; a korábbi eredmény addigra elavulhat. A "
+                  },
+                  {
+                    "type": "text",
+                    "text": "schema_current",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " vagy üres SQL-lista nem bizonyítja a tartalom épségét, a mentések, témák vagy külső műveletek helyességét, illetve az üzemkészséget. A "
+                  },
+                  {
+                    "type": "text",
+                    "text": "migrate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " a Go nyelven megírt adatfrissítési eljárásokat is futtat."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "301741eb-4370-4ba9-bb70-a89e0eb5f9fa"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Rögzítse az eredetet"
+        },
+        "version": 1,
+        "id": "5dbb561a-e65f-4f6b-95fd-64729981f758"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "review_required",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ellenőrzést és próbát kér, nem jóváhagyást; a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "blocked",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " állapotot meg kell oldani. Jegyezze fel a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "site"
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "core"
+                  },
+                  {
+                    "type": "text",
+                    "text": " és "
+                  },
+                  {
+                    "type": "text",
+                    "text": "kit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " forrásait, módosításait, checksumját, moduljait, lockfile-jait, eszközláncát, témáit és konfigurációját. A manifest digestje nem azonosít minden handlerkódot, hash nem bizonyít megbízható eredetet; helyi Go-helyettesítéshez külön azonosított forráskép kell. Őrizze meg a régi fájlt és titkait."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "aa030694-5288-4f80-8b5e-513748b6c492"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Próbálja ki elkülönítve"
+        },
+        "version": 1,
+        "id": "053d61a5-275b-4436-a1c0-afb966ef8836"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Állítson vissza következetes, éleshez hasonló mentést a régi fájllal egy elszigetelt ideiglenes adatbázisba és új erőforrás-gyökerekbe. Válassza le a külső szolgáltatókat és integrációkat, ellenőrizze az állapotot és a karanténműveleteket, majd gyakorolja a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "upgrade plan",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "migrate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "check",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " és "
+                  },
+                  {
+                    "type": "text",
+                    "text": "verify",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " lépéseket, valamint a tartalmak, nyelvek, szerepek, témák, média, sorok és visszaállítás ellenőrzését. Élesben az üzemeltető állítja le a forgalmat, minden kiszolgálót, workert, ütemezőt és indexelőt; blokkolja az importot, tématelepítést, takarítást és párhuzamos migrációt."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "8c83b379-9a15-409d-9552-25dd9a5ebc2e"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Állítsa le az írásokat és őrizze a mentést"
+        },
+        "version": 1,
+        "id": "59a3f371-2ae3-4927-8bd1-8fc6bd14adad"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A CLI nem teszi automatikusan karbantartásivá az élő oldalt; a leállítás nem von vissza már elfogadott külső műveletet. Írásstop mellett a régi programmal és a valódi privát fájl- és témagyökerekkel hozzon létre ellenőrzött helyreállítási pontot. Őrizze meg az SQL-t, médiát és pontos témakészletet, a titkokat külön védje. Futtassa újra a tervet; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "migrate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " sémakezelő adatokkal, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "check",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " runtime adatokkal és "
+                  },
+                  {
+                    "type": "text",
+                    "text": "verify",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " a tényleges gyökereken."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "02eaf5db-413e-4c3f-85f1-911066e2500a"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Alkalmazás után teszteljen forgalom előtt"
+        },
+        "version": 1,
+        "id": "0705e311-222e-4521-bbe9-338f4a460bce"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A DB-motor családja maradjon, napló- és downgrade-védelmet ne kerülje meg. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/healthz",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " HTTP-választ jelez; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/readyz",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " és "
+                  },
+                  {
+                    "type": "text",
+                    "text": "healthcheck",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " a készültséget mérik, nem a kézbesítést, mentést vagy teljes tartalmi épséget. Helyreállításkor a tesztelt mentés és régi fájl üres adatbázisba, új gyökerekbe kerüljön, azonos motorcsaládban; egyeztesse a külső műveleteket. A megfelelő alkalmazás- és worker-artefaktumokat a szándékolt origins, fájl-/témagyökerek és titokhivatkozások mellett indítsa. Forgalom visszaengedése előtt tesztelje az útvonalakat, belépést, piszkozatokat, előnézetet, publikálást, nyelveket, jogosultságokat, médiát és sorokat. Az operations listenert a kijelölt privát hálózati interfészre kösse. A "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/readyz",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " két másodperc alatt lefut, hiba esetén 503-at ad. A HTTP-leállítás tíz másodpercig ürít; a supervisor számára hagyjon elegendő leállítási időt."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "56ee945f-e77c-42d1-832f-3d66f98b84c8"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Készenlét és helyreállítás"
+        },
+        "version": 1,
+        "id": "09a290ef-bffc-4a1c-a552-f0056fbb48fd"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Az adatbázis visszaállítása nem vonja vissza a szolgáltató által már elfogadott e-mailt vagy fizetést. A visszaállítás érvényteleníti a másolt munkameneteket, visszatartja a bizonytalan leveleket és kikapcsolja a távoli MCP-t az újbóli beállításig. Ne induljon két példány ugyanazzal a sorral. A szokásos indulás nem importál dokumentumot, nem seedel tartalmat és nem aktivál témát. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "site init",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " új telepítéshez való; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--theme-source",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " és "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--watch-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " fejlesztéshez. Go-modul módosítása újrafordítást és újraindítást igényel. Egy korábban telepített téma kiválasztása nem vonja vissza az SQL-módosításokat; a régi futtatható állomány önmagában nem állítja vissza az adatbázist. A kipróbált visszaállítási eljárást használja a megfelelő mentéssel."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "ca89509b-3b19-4df9-a40a-8f5eafcdca8c"
+      }
+    ]
+  },
+  "facts_sha256": "4bd37ebda72e6c9c3ba0ff2620c9f70637566b2a9d861c756a5b7ae6edbd2b8f",
+  "locale": "hu",
+  "status": "draft",
+  "topic_id": "operations.upgrades"
+}

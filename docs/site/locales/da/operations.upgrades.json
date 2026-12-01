@@ -1,0 +1,521 @@
+{
+  "title": "Opgradering og udrulning af Pressprout",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Saml udgivelsen"
+        },
+        "version": 1,
+        "id": "8644dbe8-dfe0-4801-8eb1-50b7fc11363c"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Udrul en gennemgået, uforanderlig programfil med de præcise kompilerede moduler, klargjorte temapakker og konfiguration, som hører til. Alle servere og workers skal bruge samme kombination. Kerneskemaet skal passe nøjagtigt; blandede, trinvise opgraderinger af app og database understøttes ikke."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "091f2740-b50e-4ecd-9727-d15531e1369e"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Læs planens resultat rigtigt"
+        },
+        "version": 1,
+        "id": "8456bd49-136f-4b6e-9b97-2be57ff1d0c4"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Kør migrationer eksplicit i et vedligeholdelsesvindue. Kontrollér kandidaten med "
+                  },
+                  {
+                    "type": "text",
+                    "text": "version --sha256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " og "
+                  },
+                  {
+                    "type": "text",
+                    "text": "upgrade plan --sha256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Planen læser databasen med runtime-adgang, har 30 sekunders standardfrist og højst fem minutter med "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--timeout",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Den viser journal, SQL-hash, modulidentiteter og genoptagelige trin uden at ændre noget. Planen er et øjebliksbillede og tager ingen migrationslås. Kør den igen, når alle skrivere er stoppet; resultatet kan nå at blive forældet. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "schema_current",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " eller en tom SQL-liste beviser ikke indhold, backups, temaer, eksterne virkninger eller driftsklarhed. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "migrate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " udfører også dataopgraderingsrutiner, der er implementeret i Go."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "5c56a40f-1223-4b24-8bf0-1d100cc163f5"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Dokumentér oprindelsen"
+        },
+        "version": 1,
+        "id": "538d02e9-8667-4e8c-aa2a-d92f92438d56"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "review_required",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " betyder gennemgang og prøve, ikke godkendelse; løs "
+                  },
+                  {
+                    "type": "text",
+                    "text": "blocked",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Registrér kilderne "
+                  },
+                  {
+                    "type": "text",
+                    "text": "site"
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "core"
+                  },
+                  {
+                    "type": "text",
+                    "text": " og "
+                  },
+                  {
+                    "type": "text",
+                    "text": "kit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", lokale ændringer, checksum, moduler, frontend-lås, værktøjer, præcise temaer og konfigurationsreferencer. Manifestet dækker ikke alle handlers, og en hash beviser ikke oprindelse; lokal Go-erstatning kræver et identificeret kildesnapshot. Behold gammel fil og hemmeligheder."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "518f94f4-89f9-486a-9189-1d31db846a8a"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Øv i et isoleret miljø"
+        },
+        "version": 1,
+        "id": "9d95a6ba-7fb8-4970-890a-45f644fc36a6"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Gendan en konsistent produktionslignende backup med den gamle fil i en isoleret engangsdatabase og nye asset-rødder. Afbryd integrationer, undersøg karantænesatte handlinger, og øv "
+                  },
+                  {
+                    "type": "text",
+                    "text": "upgrade plan",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "migrate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "check",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "verify",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", indhold, roller, temaer, medier, køer og gendannelse. I produktion dræner operatøren trafikken, standser alle processer, workers, planlæggere og indeksere og blokerer importer, temainstallationer, oprydning og parallelle migrationer."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "beb1bf47-679d-4fce-8244-afd5ebe5ef92"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Stop skrivning og beskyt gendannelse"
+        },
+        "version": 1,
+        "id": "4396866a-f3ab-468b-add8-62129e37b0ef"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "CLI sætter ikke automatisk et live-site i vedligeholdelse; Hverken processtop eller gendannelse af databasen omgør en mail- eller betalingshandling, som udbyderen allerede har accepteret. Tag og verificér først et konsistent gendannelsespunkt med gammel fil og de faktiske rødder for private filer og temaer. Bevar SQL, medier og hele temakæden, beskyt konfiguration separat. Gentag planen; kør "
+                  },
+                  {
+                    "type": "text",
+                    "text": "migrate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " med skemaadgang, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "check",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " med runtime-adgang og "
+                  },
+                  {
+                    "type": "text",
+                    "text": "verify",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " mod de faktiske rødder."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "85d22e30-e2b5-4e9c-96cc-b3cf585a2410"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Anvend og test før trafik"
+        },
+        "version": 1,
+        "id": "9523e94b-e3f7-443a-8009-8f670fc05385"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Skift ikke databasefamilie, og omgå ikke journal- eller downgrade-værn. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/healthz",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " viser HTTP-svar; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/readyz",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " og "
+                  },
+                  {
+                    "type": "text",
+                    "text": "healthcheck",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " kontrollerer parathed, ikke ekstern levering, backup eller indholdsintegritet. Gendan kun den afprøvede backup til tom database og nye rødder i samme familie; afstem eksterne handlinger. Start de matchende program- og worker-artefakter med de tilsigtede origins, fil-/temarødder og hemmelighedsreferencer. Før trafikken åbnes, test ruter, login, kladder, forhåndsvisning, publicering, sprog, rettigheder, medier og køarbejde. Bind operationslisteneren til det tilsigtede private interface. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/readyz",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " har to sekunders frist og svarer 503 ved fejl. HTTP lukker med ti sekunders afvikling; supervisoren skal give tilstrækkelig tid til at afslutte."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "6f51ea9a-15f6-4b86-b324-ab94b7b420a0"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Beredskab og tilbageførsel"
+        },
+        "version": 1,
+        "id": "805c665f-ae2a-41e1-a192-e666af36831d"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Accepteret mail/betaling kan ikke trækkes tilbage; sessioner ugyldiggøres, usikker mail tilbageholdes og remote MCP afvæbnes indtil udtrykkelig genopsætning. Kør ikke to kopier med samme kø. Normal opstart importerer ikke dokumentation, opretter ikke indhold og aktiverer ikke tema. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "site init",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " er særskilt til nye installationer. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--theme-source",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " og "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--watch-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " er udviklingspreview; Go-moduler kræver nyt build og genstart. Valg af et tidligere installeret tema ruller ikke SQL tilbage, og en gammel programfil alene er ingen databasegendannelse. Brug den afprøvede procedure med den tilhørende backup og fil."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "3bf7a534-5cbf-46b4-98f9-2e6ec2ba5d31"
+      }
+    ]
+  },
+  "facts_sha256": "4bd37ebda72e6c9c3ba0ff2620c9f70637566b2a9d861c756a5b7ae6edbd2b8f",
+  "locale": "da",
+  "status": "draft",
+  "topic_id": "operations.upgrades"
+}

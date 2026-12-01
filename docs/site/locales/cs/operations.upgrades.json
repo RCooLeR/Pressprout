@@ -1,0 +1,521 @@
+{
+  "title": "Aktualizace a nasazení Pressprout",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Sestavte přesnou verzi"
+        },
+        "version": 1,
+        "id": "4b69e408-36aa-4eb9-82a5-ac67ff57ee95"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Nasazujte prověřený neměnný soubor s jeho přesnými zkompilovanými moduly, připravenými motivy a konfigurací; všechny procesy a pracovníci musí používat stejnou sestavu. Schéma jádra databáze jí musí přesně odpovídat. Smíšené postupné verze aplikace a databáze nejsou podporovány; migrace spusťte výslovně v servisním okně."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "623ed52e-6f0d-4e9f-891f-34963bea8890"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Čtěte výsledek plánu správně"
+        },
+        "version": 1,
+        "id": "69a2d066-5459-4689-a551-4b1ce4722b8d"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Kandidáta prověřte pomocí "
+                  },
+                  {
+                    "type": "text",
+                    "text": "version --sha256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "upgrade plan --sha256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Plán čte databázi s provozními údaji; výchozí limit je 30 sekund, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--timeout",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " dovoluje až pět minut. Zobrazí žurnál jádra, SQL hashe, identity modulů a obnovitelné kroky, nic nemění. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "review_required",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " znamená kontrolu a zkoušku, ne souhlas; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "blocked",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " vyřešte. Jde o jednorázový snímek stavu bez migračního zámku. Po zastavení všech zapisujících procesů plán spusťte znovu; předchozí výsledek mezitím zastarává. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "schema_current",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ani prázdný seznam SQL neprokazuje obsah, zálohy, motivy, externí účinky či provozní připravenost. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "migrate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " navíc provádí postupy aktualizace dat implementované v jazyce Go."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "8bad679c-bc1a-4e1e-b446-f1450fb07f4d"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Uchovejte původ"
+        },
+        "version": 1,
+        "id": "6157dcb9-269a-4ecf-8c27-d02eebd09fce"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Zapište zdroje "
+                  },
+                  {
+                    "type": "text",
+                    "text": "site"
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "core"
+                  },
+                  {
+                    "type": "text",
+                    "text": " a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "kit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", místní změny, checksum, moduly, frontendové lockfile, nástroje, přesné motivy a konfiguraci. Manifest nepokrývá všechen kód obsluhy a hash nezaručuje původ; místní Go náhrada potřebuje identifikovaný snímek zdrojů. Uchovejte starý soubor a tajné údaje."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "685be29a-0bee-45b0-b2bd-fd728cd87d51"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Zkoušejte odděleně"
+        },
+        "version": 1,
+        "id": "85ab9bfa-c7b5-4b35-84ee-894353206ace"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "V izolované dočasné databázi a nových kořenech aktiv obnovte konzistentní kopii se starým programem, odpojte integrace a prověřte karanténní vnější operace. Zkoušejte "
+                  },
+                  {
+                    "type": "text",
+                    "text": "upgrade plan",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "migrate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "check",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "verify",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", obsah, role, motivy, média, fronty i obnovu. V produkci operátor odvede provoz, zastaví všechny procesy, workery, plánovače a indexery, zablokuje importy, instalaci motivů, úklid a souběžné migrace."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "c7f10814-0cca-4060-8e27-e566d7e126cd"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Zastavte zápisy a chraňte návrat"
+        },
+        "version": 1,
+        "id": "fee05ee4-5c56-4d23-afeb-c9c8801fb398"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "CLI živý web do údržby samo nepřepne; Zastavení procesu ani obnova databáze nevrátí e-mailovou či platební operaci, kterou už přijal poskytovatel. Před změnou vytvořte a ověřte konzistentní bod obnovy starým souborem a skutečnými kořeny soukromých souborů a motivů; zachovejte SQL, média a témata, tajné údaje chraňte zvlášť. Potom opakujte plán, spusťte "
+                  },
+                  {
+                    "type": "text",
+                    "text": "migrate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " s oprávněním ke schématu, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "check",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " s provozními údaji a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "verify",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " proti skutečným kořenům. Neměňte rodinu databáze ani neobcházejte vadný žurnál či ochranu downgrade."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "65604af1-499c-44ca-8842-6872a66b7dd8"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Aplikujte a otestujte před provozem"
+        },
+        "version": 1,
+        "id": "3e439f80-4d4c-4c5f-9f3d-8b74a7640cbf"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "/healthz",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " značí HTTP odpověď; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/readyz",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " s "
+                  },
+                  {
+                    "type": "text",
+                    "text": "healthcheck",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " zkouší připravenost, ne externí doručení, zálohu ani úplnost obsahu. Obnova používá prověřenou kopii se starým programem v prázdné DB a nových kořenech téže rodiny; vnější operace nejprve slaďte. Přijatá pošta či platba se nevrátí; relace se zneplatní, nejistá pošta zůstane zadržena a vzdálené MCP vypnuto do výslovného nastavení. Spusťte odpovídající artefakty aplikace a workerů se zamýšlenými origins, kořeny souborů a motivů a odkazy na tajné údaje. Před návratem provozu otestujte trasy, přihlášení, návrhy, náhled, publikaci, jazyky, oprávnění, média a fronty. Operations listener připojte k zamýšlenému privátnímu rozhraní. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/readyz",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " má dvousekundový limit a při neúspěchu vrací 503. HTTP ukončení čeká deset sekund; supervisoru ponechte odpovídající čas k ukončení."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "6c3f33de-0507-4ecb-8a92-b3234fc91264"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Limity a obnova"
+        },
+        "version": 1,
+        "id": "1cc9c4e4-db24-4217-b23b-1acf017b3a8a"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Nespouštějte dvě kopie jedné fronty. Běžný start neimportuje dokumenty, nevytváří obsah ani neaktivuje motiv; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "site init",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " je pro novou instalaci. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--theme-source",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--watch-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " slouží vývoji. Změny zkompilovaných Go modulů vyžadují nový build a restart. Výběr dříve instalovaného motivu nevrací SQL změny a samotný starý program neobnoví databázi. Použijte ověřený postup obnovy s odpovídající zálohou a programem."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "61c05962-f7aa-4caa-a859-052443efb601"
+      }
+    ]
+  },
+  "facts_sha256": "4bd37ebda72e6c9c3ba0ff2620c9f70637566b2a9d861c756a5b7ae6edbd2b8f",
+  "locale": "cs",
+  "status": "draft",
+  "topic_id": "operations.upgrades"
+}

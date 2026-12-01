@@ -1,0 +1,521 @@
+{
+  "title": "שדרוג ופריסה של Pressprout",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "פרסו מכלול תואם"
+        },
+        "version": 1,
+        "id": "3a09d793-ca08-4f74-a6a7-082a4ce2da0b"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "פרסו קובץ הפעלה שנבדק ואינו משתנה עם המודולים המדויקים שקובצו עבורו, חבילות ערכות הנושא המוכנות ותצורת הפריסה. כל תהליך שירות וכל worker משתמשים באותו מכלול. סכמת הליבה במסד חייבת להתאים לקובץ; שדרוג מדורג עם גרסאות יישום ומסד מעורבות אינו נתמך."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "186f2110-7e51-4970-8e06-c080ec910c4b"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "מה תוכנית הבדיקה אומרת"
+        },
+        "version": 1,
+        "id": "6979c271-a6da-445f-9377-4cd34464c094"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "הפעילו הגירות במפורש בחלון תחזוקה. בדקו בעזרת "
+                  },
+                  {
+                    "type": "text",
+                    "text": "version --sha256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ו-"
+                  },
+                  {
+                    "type": "text",
+                    "text": "upgrade plan --sha256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". התוכנית קוראת את המסד עם פרטי runtime, מחכה 30 שניות כברירת מחדל ועד חמש דקות עם "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--timeout",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". היא מציגה journal, SQL ממתין, זהויות מודולים ושלבים ניתנים להמשך, בלי לשנות נתונים. זהו צילום מצב נקודתי ללא נעילת migration. הריצו את התוכנית שוב לאחר שכל הכותבים נעצרו; התוצאה הקודמת עלולה להתיישן. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "schema_current",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " או רשימת SQL ריקה אינן מוכיחות שלמות תוכן, תקינות גיבויים, ערכות נושא, השפעות חיצוניות או מוכנות לפריסה. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "migrate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " מבצע גם תהליכי עדכון נתונים שממומשים בשפת Go."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "029fce1c-ef5f-4c8a-947a-202242b4caa2"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "תעדו את מקור הגרסה"
+        },
+        "version": 1,
+        "id": "cc74a73a-134f-4a14-a0a4-4acfeb516fca"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "review_required",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " דורש בדיקה וחזרה, לא אישור; פתרו "
+                  },
+                  {
+                    "type": "text",
+                    "text": "blocked",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". תעדו את מקורות "
+                  },
+                  {
+                    "type": "text",
+                    "text": "site"
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "core"
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "kit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", שינויים, checksum, מודולים, frontend lockfiles, toolchain, חבילות ערכות נושא ותצורה. digest של manifest לא מזהה את כל קוד ה-handlers ו-hash לא מוכיח מקור אמין. החלפת Go מקומית מחייבת snapshot מזוהה בנפרד. שמרו את הקובץ הישן, התצורה המוגנת והסודות."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "774ef07c-7c2f-4a72-bdc7-2e64e5431380"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "תרגלו בסביבה מבודדת"
+        },
+        "version": 1,
+        "id": "040dc42f-3a63-4979-8a2a-e973bc96db52"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "שחזרו עותק עקבי דמוי ייצור עם הקובץ הישן המתאים למסד זמני מבודד ולשורשי נכסים חדשים. נתקו ספקים ואינטגרציות; בדקו מצב ופעולות בהסגר, ואז תרגלו "
+                  },
+                  {
+                    "type": "text",
+                    "text": "upgrade plan",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ",‏ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "migrate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ",‏ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "check",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ו-"
+                  },
+                  {
+                    "type": "text",
+                    "text": "verify",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ותוכן, שפות, תפקידים, ערכות נושא, מדיה, תורים ושחזור. בייצור המפעיל מנקז תעבורה, עוצר את כל השרתים, workers, schedulers ו-indexers ומונע imports, התקנות ערכות נושא, ניקוי קבצים והגירות מקבילות."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "9d653137-c951-4e04-ae10-d140b515fe38"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "הקפיאו כתיבות והגנו על נקודת שחזור"
+        },
+        "version": 1,
+        "id": "c765ce4c-f761-4f60-ad4a-2dae4b99ac17"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "CLI לא מכניס אתר חי לתחזוקה בעצמו; עצירת תהליך אינה מבטלת פעולה שספק כבר קיבל. כשהכתיבה עצורה, צרו ואמתו נקודת שחזור עם הקובץ הישן והשורשים האמיתיים של קבצים פרטיים וערכות מותקנות. שמרו SQL, מדיה ותלויות ערכות, והגנו על סודות בנפרד. חזרו על התוכנית, הפעילו "
+                  },
+                  {
+                    "type": "text",
+                    "text": "migrate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " בהרשאת schema, ‏"
+                  },
+                  {
+                    "type": "text",
+                    "text": "check",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " עם פרטי runtime ו-"
+                  },
+                  {
+                    "type": "text",
+                    "text": "verify",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " מול השורשים בפועל."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "d92083b0-834b-4699-bb7b-26cd116ce1a3"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "החילו ובדקו לפני החזרת תעבורה"
+        },
+        "version": 1,
+        "id": "730baf24-9a26-4cc5-ab1b-d6d58b136ba1"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "אל תחליפו משפחת מנוע ואל תעקפו journal פגום או downgrade guard. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/healthz",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " מראה תגובת HTTP; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/readyz",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ו-"
+                  },
+                  {
+                    "type": "text",
+                    "text": "healthcheck",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " בודקים מוכנות, לא מסירה חיצונית או גיבוי תקין או שלמות תוכן. שחזרו רק מגיבוי שנוסה עם הקובץ הישן, מסד ריק ושורשים חדשים באותה משפחה, ותאמו פעולות חיצוניות. הפעלו מחדש את ארטיפקטי היישום וה-workers התואמים, עם origins, שורשי קבצים/ערכות נושא והפניות סודות מיועדים. לפני החזרת תעבורה בדקו נתיבים ציבוריים, כניסה, טיוטות, תצוגה, פרסום, שפות, הרשאות, מדיה ותורים. קשור את operations listener לממשק הפרטי המיועד. ל-"
+                  },
+                  {
+                    "type": "text",
+                    "text": "/readyz",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " יש מגבלת שתי שניות והוא מחזיר 503 בכשל. כיבוי HTTP מאפשר עשר שניות לריקון; על ה-supervisor להמתין מספיק זמן לסיום."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "9140fa80-79cd-4738-9b40-12247579717a"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "מוכנות והתאוששות"
+        },
+        "version": 1,
+        "id": "ffbd4bb4-9991-4bd5-968b-bbd7c3013f40"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "שחזור מסד הנתונים אינו מבטל הודעת דוא״ל או תשלום שספק השירות כבר קיבל. שחזור פוסל sessions, משהה דואר לא ודאי ומשבית remote MCP עד הגדרה מחודשת מפורשת. אל תריצו עותקים כפולים ששולחים אותה עבודה. הפעלה רגילה אינה מייבאת מסמכי release, אינה זורעת תוכן ואינה מפעילה ערכה. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "site init",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " להתקנה חדשה; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--theme-source",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ו-"
+                  },
+                  {
+                    "type": "text",
+                    "text": "--watch-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " לפיתוח. שינוי מודול Go מקומפל מחייב build מחדש והפעלה מחדש. בחירת ערכת נושא שהותקנה בעבר אינה מבטלת שינויי SQL; קובץ הפעלה ישן לבדו אינו משחזר מסד נתונים. השתמשו בהליך שחזור שנוסה עם הגיבוי והקובץ המתאימים."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "39227478-e162-4c81-bdb7-8dfa49fdcc0b"
+      }
+    ]
+  },
+  "facts_sha256": "4bd37ebda72e6c9c3ba0ff2620c9f70637566b2a9d861c756a5b7ae6edbd2b8f",
+  "locale": "he",
+  "status": "draft",
+  "topic_id": "operations.upgrades"
+}

@@ -1,0 +1,508 @@
+{
+  "topic_id": "operations.upgrades",
+  "body": {
+    "blocks": [
+      {
+        "attrs": {
+          "text": "整套发布，版本保持一致",
+          "level": 2
+        },
+        "type": "core.heading",
+        "version": 1,
+        "id": "a0151768-7027-44d4-b46b-19cf27511b80"
+      },
+      {
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "text": "部署经过审查且不可变的可执行文件，并配套其对应的已编译模块、已准备好的主题包和部署配置。所有服务进程与工作进程必须使用同一套产物。数据库核心架构必须与该文件精确匹配；不支持应用和数据库版本混用的滚动升级。请在维护窗口中显式执行迁移。",
+                    "type": "text"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "type": "core.rich-text",
+        "version": 1,
+        "id": "bdd2724e-02d7-42bb-9c40-06dc4b5bda83"
+      },
+      {
+        "attrs": {
+          "text": "检查候选版本，但不要把结果当批准",
+          "level": 2
+        },
+        "type": "core.heading",
+        "version": 1,
+        "id": "a26f4847-cd59-4f47-a56c-75b8f745bfc5"
+      },
+      {
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "text": "使用 ",
+                    "type": "text"
+                  },
+                  {
+                    "type": "text",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "version --sha256"
+                  },
+                  {
+                    "text": " 和 ",
+                    "type": "text"
+                  },
+                  {
+                    "type": "text",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "upgrade plan --sha256"
+                  },
+                  {
+                    "text": " 检查候选版本。计划检查通过运行时凭据只读数据库，默认时限 30 秒，",
+                    "type": "text"
+                  },
+                  {
+                    "type": "text",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "--timeout"
+                  },
+                  {
+                    "text": " 最长可设为 5 分钟。它报告核心日志状态、待执行 SQL 哈希、已编译和已安装模块身份及可恢复步骤，但不应用变更。",
+                    "type": "text"
+                  },
+                  {
+                    "type": "text",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "review_required"
+                  },
+                  {
+                    "text": " 表示需要检查和演练，不代表批准；",
+                    "type": "text"
+                  },
+                  {
+                    "type": "text",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "blocked"
+                  },
+                  {
+                    "text": " 必须先解决。这只是某一时点的读取，不会获取迁移锁。停止所有写入进程后重新检查，之前的结果可能已过时。",
+                    "type": "text"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "type": "core.rich-text",
+        "version": 1,
+        "id": "076a5385-edd6-469a-824f-25993016e4df"
+      },
+      {
+        "attrs": {
+          "text": "记录发布内容与来源",
+          "level": 2
+        },
+        "type": "core.heading",
+        "version": 1,
+        "id": "f468b420-7521-4095-87e6-cdedee703d63"
+      },
+      {
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "text": "记录 ",
+                    "type": "text"
+                  },
+                  {
+                    "type": "text",
+                    "text": "site"
+                  },
+                  {
+                    "text": "、",
+                    "type": "text"
+                  },
+                  {
+                    "type": "text",
+                    "text": "core"
+                  },
+                  {
+                    "text": "、",
+                    "type": "text"
+                  },
+                  {
+                    "type": "text",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "kit"
+                  },
+                  {
+                    "text": " 的精确源码身份及改动状态、可执行文件校验和、已编译模块清单、前端锁文件、工具链、准确主题包及其父主题，以及部署配置引用。清单摘要无法标识全部处理器代码，哈希也不能证明来源可信。本地 Go 替换需单独标识的源码快照。保留旧程序及受保护的配置和机密信息以便恢复。",
+                    "type": "text"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "type": "core.rich-text",
+        "version": 1,
+        "id": "18d2f8c4-b0de-4c42-8d3e-f73649cc6f1d"
+      },
+      {
+        "attrs": {
+          "text": "在隔离环境演练",
+          "level": 2
+        },
+        "type": "core.heading",
+        "version": 1,
+        "id": "b9f4e538-fb15-4192-814b-5c2bf84f7d1e"
+      },
+      {
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "text": "将一致的类生产备份与匹配的旧可执行文件恢复到隔离的一次性数据库和全新的资源目录。断开发送服务方和入站集成，检查恢复状态与被隔离的外部操作，然后再结束演练环境的恢复维护。用候选版本演练 ",
+                    "type": "text"
+                  },
+                  {
+                    "type": "text",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "upgrade plan"
+                  },
+                  {
+                    "text": "、",
+                    "type": "text"
+                  },
+                  {
+                    "type": "text",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "migrate"
+                  },
+                  {
+                    "text": "、",
+                    "type": "text"
+                  },
+                  {
+                    "type": "text",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "check"
+                  },
+                  {
+                    "text": " 和 ",
+                    "type": "text"
+                  },
+                  {
+                    "type": "text",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "verify"
+                  },
+                  {
+                    "text": "，检查草稿、发布内容、语言关联、角色、主题、媒体、队列并练习恢复。",
+                    "type": "text"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "type": "core.rich-text",
+        "version": 1,
+        "id": "37d6cc41-f931-49f0-9709-85a834c17eed"
+      },
+      {
+        "attrs": {
+          "text": "冻结写入并保存恢复点",
+          "level": 2
+        },
+        "type": "core.heading",
+        "version": 1,
+        "id": "fce35696-1bd4-4499-8cfe-d662964311b1"
+      },
+      {
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "text": "实际切换前，运维人员安排维护、排空流量、停止所有服务进程、工作进程、调度器和索引器，并阻止导入、安装主题、清理文件和并发迁移。CLI 不会自动让运行中的站点进入维护；停止进程无法撤销服务方已接受的操作。停止写入后，用旧程序、真实私有文件目录和已安装主题目录创建并验证一致的恢复点。保留 SQL、私有媒体/对象和完整主题依赖；机密信息与配置另行保护。",
+                    "type": "text"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "type": "core.rich-text",
+        "version": 1,
+        "id": "1f84e32d-615d-4f4a-bf53-c594e2618bab"
+      },
+      {
+        "attrs": {
+          "text": "应用后先验证，再恢复流量",
+          "level": 2
+        },
+        "type": "core.heading",
+        "version": 1,
+        "id": "044735ef-0bf4-4dd0-9068-092a89efa15c"
+      },
+      {
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "text": "重新检查计划，以架构管理凭据运行 ",
+                    "type": "text"
+                  },
+                  {
+                    "type": "text",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "migrate"
+                  },
+                  {
+                    "text": "，以运行时凭据运行 ",
+                    "type": "text"
+                  },
+                  {
+                    "type": "text",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "check"
+                  },
+                  {
+                    "text": "，并对真实站点及文件/主题目录运行 ",
+                    "type": "text"
+                  },
+                  {
+                    "type": "text",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "verify"
+                  },
+                  {
+                    "text": "。保持数据库引擎系列不变，不绕过异常日志或降级保护。使用匹配的应用和工作进程产物，并设置预期来源、目录和机密配置引用。恢复流量前，检查公开路由、登录、草稿、预览、发布、语言关联、权限、媒体和队列任务。将 operations listener 绑定到指定私有网络接口。",
+                    "type": "text"
+                  },
+                  {
+                    "type": "text",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "/readyz"
+                  },
+                  {
+                    "text": " 的期限为两秒，失败时返回 503；",
+                    "type": "text"
+                  },
+                  {
+                    "type": "text",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "healthcheck"
+                  },
+                  {
+                    "text": " 会探测就绪状态。HTTP 关闭会排空连接十秒；让 supervisor 留出足够的终止时间。这些检查不能证明外部服务已送达、备份有效或内容完全完整。 ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "type": "text",
+                    "text": "/healthz"
+                  },
+                  {
+                    "text": " 表示 HTTP 进程是否响应。",
+                    "type": "text"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "type": "core.rich-text",
+        "version": 1,
+        "id": "0811c3ec-8997-4c0e-acd4-37a5d1575984"
+      },
+      {
+        "attrs": {
+          "text": "正确恢复并了解启动行为",
+          "level": 2
+        },
+        "type": "core.heading",
+        "version": 1,
+        "id": "f1cbea22-0bba-4011-ac8e-950234fe6a45"
+      },
+      {
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "schema_current"
+                  },
+                  {
+                    "text": " 或空 SQL 列表不能证明内容完整、备份有效、主题正确、外部操作安全或已经具备部署条件。",
+                    "type": "text"
+                  },
+                  {
+                    "type": "text",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "migrate"
+                  },
+                  {
+                    "text": " 还会执行以 Go 实现的数据升级流程。选择较早安装的主题不会撤销 SQL 变更；只有旧可执行文件也不能恢复数据库。恢复时，在相同引擎系列中用已验证备份和旧程序恢复到空数据库及新目录，解除恢复维护前核对外部操作。恢复数据库无法撤销服务提供方已接受的邮件或付款操作。恢复会使复制的会话失效、暂存状态不明的邮件，并停用远程 MCP，直到运维人员明确重新配置。不要同时运行可能重复发送任务的多个副本。普通启动不会导入发行文档、填充内容或启用主题。",
+                    "type": "text"
+                  },
+                  {
+                    "type": "text",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "site init"
+                  },
+                  {
+                    "text": " 单独用于初始化新安装；",
+                    "type": "text"
+                  },
+                  {
+                    "type": "text",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "--theme-source"
+                  },
+                  {
+                    "text": " 和 ",
+                    "type": "text"
+                  },
+                  {
+                    "type": "text",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "--watch-theme"
+                  },
+                  {
+                    "text": " 仅用于开发预览。更改已编译的 Go 模块后，须重新构建并重启宿主程序。",
+                    "type": "text"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "type": "core.rich-text",
+        "version": 1,
+        "id": "8e4ae584-16bf-43a9-9998-8d623c4c7e3a"
+      }
+    ],
+    "version": 1,
+    "format": "pressprout.blocks"
+  },
+  "status": "draft",
+  "locale": "zh",
+  "title": "Pressprout 升级与部署",
+  "facts_sha256": "4bd37ebda72e6c9c3ba0ff2620c9f70637566b2a9d861c756a5b7ae6edbd2b8f"
+}

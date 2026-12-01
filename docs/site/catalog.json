@@ -2,7 +2,7 @@
   "format": "pressprout.documentation-source",
   "version": 1,
   "software_release": "next",
-  "docs_revision": 3,
+  "docs_revision": 4,
   "required_locales": [
     "ar",
     "bg",
@@ -411,6 +411,132 @@
         {
           "locale": "zh",
           "file": "locales/zh/projects.structure.json"
+        }
+      ]
+    },
+    {
+      "id": "operations.upgrades",
+      "facts": "facts/operations.upgrades.json",
+      "editions": [
+        {
+          "locale": "ar",
+          "file": "locales/ar/operations.upgrades.json"
+        },
+        {
+          "locale": "bg",
+          "file": "locales/bg/operations.upgrades.json"
+        },
+        {
+          "locale": "cs",
+          "file": "locales/cs/operations.upgrades.json"
+        },
+        {
+          "locale": "da",
+          "file": "locales/da/operations.upgrades.json"
+        },
+        {
+          "locale": "de",
+          "file": "locales/de/operations.upgrades.json"
+        },
+        {
+          "locale": "el",
+          "file": "locales/el/operations.upgrades.json"
+        },
+        {
+          "locale": "en",
+          "file": "locales/en/operations.upgrades.json"
+        },
+        {
+          "locale": "es",
+          "file": "locales/es/operations.upgrades.json"
+        },
+        {
+          "locale": "fa",
+          "file": "locales/fa/operations.upgrades.json"
+        },
+        {
+          "locale": "fi",
+          "file": "locales/fi/operations.upgrades.json"
+        },
+        {
+          "locale": "fr",
+          "file": "locales/fr/operations.upgrades.json"
+        },
+        {
+          "locale": "he",
+          "file": "locales/he/operations.upgrades.json"
+        },
+        {
+          "locale": "hr",
+          "file": "locales/hr/operations.upgrades.json"
+        },
+        {
+          "locale": "hu",
+          "file": "locales/hu/operations.upgrades.json"
+        },
+        {
+          "locale": "id",
+          "file": "locales/id/operations.upgrades.json"
+        },
+        {
+          "locale": "it",
+          "file": "locales/it/operations.upgrades.json"
+        },
+        {
+          "locale": "ja",
+          "file": "locales/ja/operations.upgrades.json"
+        },
+        {
+          "locale": "ko",
+          "file": "locales/ko/operations.upgrades.json"
+        },
+        {
+          "locale": "nb",
+          "file": "locales/nb/operations.upgrades.json"
+        },
+        {
+          "locale": "nl",
+          "file": "locales/nl/operations.upgrades.json"
+        },
+        {
+          "locale": "pl",
+          "file": "locales/pl/operations.upgrades.json"
+        },
+        {
+          "locale": "pt",
+          "file": "locales/pt/operations.upgrades.json"
+        },
+        {
+          "locale": "ro",
+          "file": "locales/ro/operations.upgrades.json"
+        },
+        {
+          "locale": "sk",
+          "file": "locales/sk/operations.upgrades.json"
+        },
+        {
+          "locale": "sv",
+          "file": "locales/sv/operations.upgrades.json"
+        },
+        {
+          "locale": "th",
+          "file": "locales/th/operations.upgrades.json"
+        },
+        {
+          "locale": "tr",
+          "file": "locales/tr/operations.upgrades.json"
+        },
+        {
+          "locale": "uk",
+          "file": "locales/uk/operations.upgrades.json"
+        },
+        {
+          "locale": "vi",
+          "file": "locales/vi/operations.upgrades.json"
+        },
+        {
+          "locale": "zh",
+          "file": "locales/zh/operations.upgrades.json"
         }
       ]
     }

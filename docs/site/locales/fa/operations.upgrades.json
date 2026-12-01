@@ -1,0 +1,525 @@
+{
+  "title": "ارتقا و استقرار Pressprout",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "یک نسخهٔ سازگار منتشر کنید"
+        },
+        "version": 1,
+        "id": "449559fc-aaa3-4089-ab02-1c302cfcf3b8"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "فایل اجرایی بازبینی‌شده و تغییرناپذیر را همراه با ماژول‌های کامپایل‌شدهٔ دقیق، بسته‌های آمادهٔ پوسته و پیکربندی استقرار منتشر کنید؛ همهٔ سرویس‌دهنده‌ها و workerها باید همین مجموعه را اجرا کنند. طرح‌وارهٔ هسته باید دقیقاً با فایل تطبیق داشته باشد؛ ارتقای مرحله‌ای با نسخه‌های مخلوط برنامه و پایگاه داده پشتیبانی نمی‌شود. مهاجرت را در بازهٔ نگهداری صریحاً اجرا کنید."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "49d74752-6098-462a-9c39-9b0385321646"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "گزارش را درست تفسیر کنید"
+        },
+        "version": 1,
+        "id": "253784e9-f916-4466-8bd1-6e2a4e7a4ba0"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "نامزد را با "
+                  },
+                  {
+                    "type": "text",
+                    "text": "version --sha256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " و "
+                  },
+                  {
+                    "type": "text",
+                    "text": "upgrade plan --sha256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " بررسی کنید. برنامه با اعتبارنامهٔ runtime پایگاه داده را می‌خواند؛ مهلت پیش‌فرض ۳۰ ثانیه است و "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--timeout",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " تا پنج دقیقه می‌پذیرد. وضعیت journal، hashهای SQL معوق، هویت ماژول‌ها و گام‌های قابل‌ادامه را گزارش می‌کند، نه تغییرات را. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "review_required",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " یعنی بررسی و تمرین، نه تأیید؛ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "blocked",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " را رفع کنید. این گزارش فقط وضعیت یک لحظه را می‌خواند و قفل migration نمی‌گیرد. پس از توقف همهٔ نویسنده‌ها برنامه را دوباره اجرا کنید؛ گزارش قبلی ممکن است کهنه شده باشد. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "schema_current",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " یا خالی بودن فهرست SQL، سلامت محتوا، پشتیبان، پوسته، اثر بیرونی یا آمادگی استقرار را ثابت نمی‌کند. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "migrate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " روال‌های ارتقای داده که با زبان Go پیاده‌سازی شده‌اند را هم اجرا می‌کند."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "6df02497-9d61-4733-8d0e-648f514af4bd"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "منشأ را ثبت کنید"
+        },
+        "version": 1,
+        "id": "e63f5323-af62-4e7b-a995-db15e25062d7"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "منبع دقیق "
+                  },
+                  {
+                    "type": "text",
+                    "text": "site"
+                  },
+                  {
+                    "type": "text",
+                    "text": "، "
+                  },
+                  {
+                    "type": "text",
+                    "text": "core"
+                  },
+                  {
+                    "type": "text",
+                    "text": " و "
+                  },
+                  {
+                    "type": "text",
+                    "text": "kit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "، تغییرات، checksum، ماژول‌ها، lockfileهای frontend، ابزارها، بسته‌های پوسته و ارجاع پیکربندی را ثبت کنید. manifest همهٔ handlerها را مشخص نمی‌کند و hash منشأ مورداعتماد را ثابت نمی‌کند. جایگزین Go محلی snapshot جداگانه می‌خواهد؛ فایل قدیمی و اسرارش را نگه دارید."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "ef2f0264-ee0f-4df3-a475-390539e7a6a8"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "در محیط جدا تمرین کنید"
+        },
+        "version": 1,
+        "id": "1255e0b4-8595-4424-8573-f3135b8087a1"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "نسخهٔ پشتیبان سازگار و شبیه تولید را با فایل قدیمی متناظر در پایگاه موقت ایزوله و ریشه‌های دارایی جدید بازیابی کنید. ارائه‌دهندگان بیرونی و اتصال‌های ورودی را قطع کنید، وضعیت و عملیات قرنطینه‌شده را بررسی کنید و در همان محیط آزمایشی نگهداری بازیابی را پایان دهید. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "upgrade plan",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "، "
+                  },
+                  {
+                    "type": "text",
+                    "text": "migrate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "، "
+                  },
+                  {
+                    "type": "text",
+                    "text": "check",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " و "
+                  },
+                  {
+                    "type": "text",
+                    "text": "verify",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " را تمرین کنید و محتوا، زبان‌ها، نقش‌ها، پوسته‌ها، رسانه، صف و بازیابی را بیازمایید."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "e2f64f11-0b8f-4ed9-93f6-5eddc8c56c1f"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "نوشتن را متوقف و نسخهٔ بازگشت را حفظ کنید"
+        },
+        "version": 1,
+        "id": "c3497464-47e0-49d8-aadf-b31e3a53fc17"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "در تولید اپراتور باید ترافیک را تخلیه و همهٔ سرورها، workerها، زمان‌بندها و indexerها را متوقف کند و import، نصب پوسته، پاک‌سازی و مهاجرت هم‌زمان را ببندد. CLI سایت زنده را خودکار در حالت نگهداری نمی‌گذارد؛ توقف فرایند، عمل پذیرفته‌شدهٔ ارائه‌دهنده را لغو نمی‌کند. پس از توقف نویسنده‌ها، نقطهٔ بازیابی سازگار را با فایل قدیمی و ریشه‌های واقعی فایل خصوصی و پوسته بسازید و اعتبارسنجی کنید. SQL، رسانه و زنجیرهٔ پوسته را نگه دارید و اسرار را جدا محافظت کنید."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "1c8ed9a0-82d7-4560-b223-283531d4db55"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "اعمال و آزمون پیش از بازگشت ترافیک"
+        },
+        "version": 1,
+        "id": "94629a12-fbef-46bf-a6cd-60ac0ecb5f80"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "طرح را تکرار کنید؛ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "migrate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " با اعتبارنامهٔ مدیریت schema، "
+                  },
+                  {
+                    "type": "text",
+                    "text": "check",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " با runtime و "
+                  },
+                  {
+                    "type": "text",
+                    "text": "verify",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " برای مسیرهای واقعی. خانوادهٔ موتور DB را ثابت نگه دارید و guardها را دور نزنید. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/healthz",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " پاسخ HTTP را نشان می‌دهد؛ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/readyz",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " و "
+                  },
+                  {
+                    "type": "text",
+                    "text": "healthcheck",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " آمادگی را می‌سنجند، نه تحویل خارجی، backup معتبر یا تمامیت محتوا. برنامه و worker متناظر را با origin، ریشه‌های فایل/پوسته و ارجاع اسرار موردنظر شروع کنید. پیش از بازگرداندن ترافیک، routeهای عمومی، ورود، پیش‌نویس، پیش‌نمایش، انتشار، زبان، مجوز، رسانه و صف را smoke test کنید. operations listener را به رابط خصوصی موردنظر ببندید. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/readyz",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " مهلت دوثانیه‌ای دارد و در شکست 503 می‌دهد. HTTP shutdown ده ثانیه برای drain می‌گذارد؛ supervisor باید زمان کافی برای پایان فرایند در نظر بگیرد."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "eb54c3a5-fe07-41f6-94db-d4e17e5fac0d"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "آمادگی و بازیابی"
+        },
+        "version": 1,
+        "id": "1e30d33c-9f9a-42bb-a6e0-a6e36f72a119"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "برای بازگشت از نسخهٔ آزمایش‌شده و فایل قدیمی در DB خالی و ریشه‌های نو در همان خانواده استفاده کنید و عملیات بیرونی را تطبیق دهید. بازیابی پایگاه داده، ایمیل یا پرداختی را که ارائه‌دهنده پذیرفته است بازنمی‌گرداند؛ sessionها باطل، نامهٔ نامطمئن نگه‌داری و remote MCP تا پیکربندی صریح خاموش می‌شود. دو نسخهٔ فرستنده را اجرا نکنید. شروع عادی سند یا محتوا وارد نمی‌کند و پوسته را فعال نمی‌کند. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "site init",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " فقط نصب تازه است؛ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--theme-source",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " و "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--watch-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " برای توسعه‌اند. تغییر Go نیازمند build و restart است. انتخاب پوستهٔ نصب‌شدهٔ قدیمی‌تر SQL را برنمی‌گرداند و فایل اجرایی قدیمی به‌تنهایی بازگشت پایگاه داده نیست. روش بازیابی آزموده‌شده را با پشتیبان و فایل متناظر اجرا کنید."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "ac635cb1-3dc7-46e7-99f2-5a91d42dde2a"
+      }
+    ]
+  },
+  "facts_sha256": "4bd37ebda72e6c9c3ba0ff2620c9f70637566b2a9d861c756a5b7ae6edbd2b8f",
+  "locale": "fa",
+  "status": "draft",
+  "topic_id": "operations.upgrades"
+}
