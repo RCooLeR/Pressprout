@@ -136,10 +136,15 @@ func (a *ContentAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	for key, v := range values {
 		allowed := kind == "content/resolve" && key == "path" || (kind == "types" || kind == "content" || kind == "documentation/releases") && (key == "locale" || key == "limit" || key == "after" || kind == "content" && (key == "type" || key == "software_release" || key == "topic_id")) || kind == "documentation/resolve" && (key == "locale" || key == "software_release" || key == "topic_id")
+		allowed = allowed || (kind == "content/resolve" || kind == "documentation/resolve") && key == "format"
 		if !allowed || len(v) != 1 || v[0] == "" {
 			a.problem(w, r, 400)
 			return
 		}
+	}
+	if format := values.Get("format"); format != "" && format != "json" && format != "markdown" {
+		a.problem(w, r, 400)
+		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), publicLookupTimeout)
 	defer cancel()
@@ -185,11 +190,11 @@ func (a *ContentAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			if !storage.ValidArticleRedirectStatus(status) {
 				status = http.StatusPermanentRedirect
 			}
-			w.Header().Set("Location", a.detailURL(page.Path))
+			w.Header().Set("Location", a.representationURL(page.Path, values.Get("format")))
 			w.WriteHeader(status)
 			return
 		}
-		a.send(w, r, a.detail(page), page.Locale, epoch)
+		a.sendDetail(w, r, a.detail(page), values.Get("format"), epoch)
 		return
 	}
 	limit := 20

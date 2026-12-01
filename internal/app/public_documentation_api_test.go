@@ -109,6 +109,12 @@ func TestPublicDocumentationAPIContract(t *testing.T) {
 	logical := "/documentation/resolve?locale=en&software_release=v0.1.0&topic_id=" + topic
 	initial := request("GET", logical, "", 200)
 	tag := initial.Header().Get("ETag")
+	markdown := request("GET", logical+"&format=markdown", "", 200)
+	markdownTag := markdown.Header().Get("ETag")
+	if !strings.Contains(markdown.Body.String(), `Software release: v0\.1\.0`) || !strings.Contains(markdown.Body.String(), "Published documentation") || strings.Contains(markdown.Body.String(), "/v2/") {
+		t.Fatal("Markdown omitted exact release context or mixed translations")
+	}
+	request("HEAD", logical+"&format=markdown", markdownTag, 304)
 	if !strings.Contains(initial.Body.String(), `"software_release":"v0.1.0"`) || !strings.Contains(initial.Body.String(), "Published documentation") || strings.Contains(initial.Body.String(), "/v2/") {
 		t.Fatal("logical resolve did not scope native translations to release/topic")
 	}
@@ -122,10 +128,15 @@ func TestPublicDocumentationAPIContract(t *testing.T) {
 	}
 	importTopic("v0.1.0", topic, 2, "en")
 	request("GET", logical, tag, 304)
+	request("GET", logical+"&format=markdown", markdownTag, 304)
 	publish(english, "/docs/v1/moved", "public", host)
 	moved := request("GET", logical, tag, 200)
 	if !strings.Contains(moved.Body.String(), "https://docs.example/docs/v1/moved") || strings.Contains(moved.Body.String(), "UNPUBLISHED-CORRECTION") {
 		t.Fatal("logical identity changed publication authority after route move")
+	}
+	movedMarkdown := request("GET", logical+"&format=markdown", markdownTag, 200)
+	if !strings.Contains(movedMarkdown.Body.String(), "(<https://docs.example/docs/v1/moved>)") || strings.Contains(movedMarkdown.Body.String(), "UNPUBLISHED") {
+		t.Fatal("Markdown used a draft correction or stale canonical destination")
 	}
 	request("GET", "/content/resolve?path=%2Fdocs%2Fv1%2Fguide", "", 308)
 	var releases struct {
@@ -169,6 +180,7 @@ func TestPublicDocumentationAPIContract(t *testing.T) {
 		request("GET", path, "", 400)
 	}
 	request("GET", "/documentation/resolve?locale=en&software_release=v9.0.0&topic_id="+topic, "", 404)
+	request("GET", "/documentation/resolve?locale=en&software_release=v9.0.0&topic_id="+topic+"&format=markdown", "", 404)
 	request("GET", "/documentation/resolve?locale=en&software_release=v8.0.0&topic_id="+topic, "", 404)
 	for _, entry := range second.Entries {
 		if entry.Locale == "en" {
@@ -178,6 +190,7 @@ func TestPublicDocumentationAPIContract(t *testing.T) {
 		}
 	}
 	request("GET", "/documentation/resolve?locale=en&software_release=v0.2.0&topic_id="+topic, "*", 404)
+	request("GET", "/documentation/resolve?locale=en&software_release=v0.2.0&topic_id="+topic+"&format=markdown", "*", 404)
 	discovery = request("GET", "/documentation/releases?locale=en", "", 200)
 	if strings.Contains(discovery.Body.String(), "v0.2.0") {
 		t.Fatal("withdrawn release remained discoverable in this locale")

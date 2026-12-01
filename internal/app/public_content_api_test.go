@@ -116,6 +116,12 @@ func TestPublicContentAPIContract(t *testing.T) {
 	if !strings.Contains(body, `"kind":"integer","state":"scalar","value":"9223372036854775807"`) {
 		t.Fatal("MaxInt64 field was not an exact decimal string")
 	}
+	markdown := request(handler, "GET", "/content/resolve?path=%2Ffirst&format=markdown", "", allowed, 200)
+	markdownTag := markdown.Header().Get("ETag")
+	if !strings.Contains(markdown.Body.String(), "Public paragraph") || strings.Contains(markdown.Body.String(), privateValue) || markdownTag == tag || markdown.Header().Get("X-Pressprout-Markdown-Incomplete") != "true" {
+		t.Fatal("Markdown did not use the public projection or signal omitted fields")
+	}
+	request(handler, "GET", "/content/resolve?path=%2Ffirst&format=markdown", markdownTag, allowed, 304)
 	for _, locale := range []string{"uk", "ar"} {
 		list := request(handler, "GET", "/content?locale="+locale, "", allowed, 200)
 		var links struct {
@@ -143,6 +149,16 @@ func TestPublicContentAPIContract(t *testing.T) {
 		t.Fatal("retained alias redirected out of JSON API")
 	}
 	request(handler, "GET", strings.TrimPrefix(aliasTarget.RequestURI(), httpserver.ContentAPIPath), "", allowed, 200)
+	markdownAlias := request(handler, "GET", "/content/resolve?"+url.Values{"path": {oldPath}, "format": {"markdown"}}.Encode(), "", allowed, 308)
+	markdownTarget, err := url.Parse(markdownAlias.Header().Get("Location"))
+	must(err)
+	if markdownTarget.Query().Get("format") != "markdown" {
+		t.Fatal("native route move lost Markdown selection")
+	}
+	localizedMarkdown := request(handler, "GET", strings.TrimPrefix(markdownTarget.RequestURI(), httpserver.ContentAPIPath), "", allowed, 200)
+	if localizedMarkdown.Header().Get("Content-Language") != "uk" {
+		t.Fatal("Markdown route changed language")
+	}
 	request(handler, "GET", "/content/resolve?path=%2Fbad%2525path", "", allowed, 400)
 	head := request(handler, "HEAD", "/content/resolve?path=%2Ffirst", "", allowed, 200)
 	if head.Body.Len() != 0 || head.Header().Get("ETag") != tag || head.Header().Get("Content-Length") != response.Header().Get("Content-Length") {
@@ -150,6 +166,7 @@ func TestPublicContentAPIContract(t *testing.T) {
 	}
 	request(handler, "GET", "/content/resolve?path=%2Ffirst", tag, allowed, 304)
 	request(handler, "GET", "/content/resolve?path=%2Fprivate", "", allowed, 404)
+	request(handler, "GET", "/content/resolve?path=%2Fprivate&format=markdown", "", allowed, 404)
 	listing := request(handler, "GET", "/content?locale=en&type=Library%2FGuide&limit=1", "", allowed, 200)
 	var page struct {
 		Items []struct {
@@ -201,11 +218,14 @@ func TestPublicContentAPIContract(t *testing.T) {
 	}
 	gate.deny = true
 	request(handler, "GET", "/locales", "", allowed, 403)
+	request(handler, "GET", "/content/resolve?path=%2Ffirst&format=markdown", markdownTag, allowed, 403)
 	gate.deny = false
+	request(handler, "GET", "/content/resolve?path=%2Ffirst&format=markdown", markdownTag, "192.0.2.3:1234", 403)
 	config.publicContentAPI = false
 	disabled, err := siteHandler(ctx, site, host, store, config)
 	must(err)
 	request(disabled, "GET", "/locales", "", allowed, 404)
+	request(disabled, "GET", "/content/resolve?path=%2Ffirst&format=markdown", markdownTag, allowed, 404)
 	config.publicContentAPI = true
 	config.admin = "https://public.example"
 	shared, err := siteHandler(ctx, site, host, store, config)
@@ -229,6 +249,7 @@ func TestPublicContentAPIContract(t *testing.T) {
 	_, err = writer.Publish(ctx, storage.PublishInput{PublicationChange: storage.PublicationChange{SiteID: site, ContentID: first.ContentID, ActorID: actor, ExpectedVersion: status.Version}, HostID: host, Revision: first.Revision, Path: "/first", Visibility: "private"})
 	must(err)
 	request(handler, "GET", "/content/resolve?path=%2Ffirst", tag, allowed, 404)
+	request(handler, "GET", "/content/resolve?path=%2Ffirst&format=markdown", markdownTag, allowed, 404)
 	status, err = writer.ContentStatus(ctx, site, first.ContentID)
 	must(err)
 	_, err = writer.Publish(ctx, storage.PublishInput{PublicationChange: storage.PublicationChange{SiteID: site, ContentID: first.ContentID, ActorID: actor, ExpectedVersion: status.Version}, HostID: host, Revision: first.Revision, Path: "/first", Visibility: "public"})

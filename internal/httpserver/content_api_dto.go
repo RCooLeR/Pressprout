@@ -26,6 +26,7 @@ type contentAPIItem struct {
 	Excerpt       string                   `json:"excerpt"`
 	CanonicalURL  string                   `json:"canonical_url"`
 	DetailURL     string                   `json:"detail_url"`
+	MarkdownURL   string                   `json:"markdown_url"`
 	PublishedAt   time.Time                `json:"published_at"`
 	UpdatedAt     time.Time                `json:"updated_at"`
 	Documentation *contentAPIDocumentation `json:"documentation,omitempty"`
@@ -132,14 +133,21 @@ func (a *ContentAPI) absolute(path string) string {
 	return u.String()
 }
 func (a *ContentAPI) detailURL(path string) string {
-	return a.absolute(ContentAPIPath+"/content/resolve") + "?" + url.Values{"path": {(&url.URL{Path: path}).EscapedPath()}}.Encode()
+	return a.representationURL(path, "")
+}
+func (a *ContentAPI) representationURL(path, format string) string {
+	query := url.Values{"path": {(&url.URL{Path: path}).EscapedPath()}}
+	if format != "" {
+		query.Set("format", format)
+	}
+	return a.absolute(ContentAPIPath+"/content/resolve") + "?" + query.Encode()
 }
 
 func apiType(namespace, key, label string) contentAPIType {
 	return contentAPIType{Namespace: namespace, Key: key, Label: label, Selector: url.PathEscape(namespace) + "/" + url.PathEscape(key)}
 }
 func (a *ContentAPI) summary(item storage.PublishedItem, kind contentAPIType) contentAPIItem {
-	return contentAPIItem{ID: item.ContentID, Locale: item.Locale, Type: kind, Title: item.Title, Excerpt: item.Excerpt, CanonicalURL: a.absolute(item.Path), DetailURL: a.detailURL(item.Path), PublishedAt: item.PublishedAt.UTC(), UpdatedAt: item.UpdatedAt.UTC()}
+	return contentAPIItem{ID: item.ContentID, Locale: item.Locale, Type: kind, Title: item.Title, Excerpt: item.Excerpt, CanonicalURL: a.absolute(item.Path), DetailURL: a.detailURL(item.Path), MarkdownURL: a.representationURL(item.Path, "markdown"), PublishedAt: item.PublishedAt.UTC(), UpdatedAt: item.UpdatedAt.UTC()}
 }
 func apiRuns(runs []content.Run) []contentAPIRun {
 	result := make([]contentAPIRun, 0, len(runs))
