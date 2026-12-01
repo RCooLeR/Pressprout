@@ -39,6 +39,7 @@ func serveCommand(output io.Writer) *cli.Command {
 			&cli.StringFlag{Name: "listen", Usage: "Public HTTP listen address", Value: "127.0.0.1:8080", Sources: cli.EnvVars("PRESSPROUT_LISTEN")},
 			&cli.StringFlag{Name: "ops-listen", Usage: "Operations HTTP listen address", Value: "127.0.0.1:8081", Sources: cli.EnvVars("PRESSPROUT_OPS_LISTEN")},
 			&cli.StringSliceFlag{Name: "trusted-proxy", Usage: "Proxy address or CIDR trusted to append X-Forwarded-For, repeat for each proxy network", Sources: cli.EnvVars("PRESSPROUT_TRUSTED_PROXIES")},
+			&cli.BoolFlag{Name: "watch-theme", Usage: "Reload local theme templates on requests during development (requires theme-dir)"},
 			&cli.StringFlag{Name: "theme-dir", Usage: "Directory containing a trusted local theme", Sources: cli.EnvVars("PRESSPROUT_THEME_DIR")},
 			themesDirFlag(),
 			privateFilesDirFlag(),
@@ -74,6 +75,9 @@ func serveCommand(output io.Writer) *cli.Command {
 			&cli.StringFlag{Name: "preview-origin", Usage: "Enable private /preview/ links on the given origin or 'public' for the public site (requires the desk)", Sources: cli.EnvVars("PRESSPROUT_PREVIEW_ORIGIN")},
 		}, searchFlags()...),
 		Action: func(ctx context.Context, c *cli.Command) error {
+			if c.Bool("watch-theme") && c.String("theme-dir") == "" {
+				return errors.New("watch-theme requires theme-dir")
+			}
 			capacity, retention := c.Int("trace-capacity"), c.Duration("trace-retention")
 			if capacity < 1 || capacity > diagnostics.MaxCapacity {
 				return fmt.Errorf("trace-capacity must be between 1 and %d", diagnostics.MaxCapacity)
@@ -200,7 +204,7 @@ func serveCommand(output io.Writer) *cli.Command {
 				publicContentAPI:      c.Bool("public-content-api"),
 				contentFallbackLocale: c.String("content-fallback-locale"),
 				newsPublicationName:   c.String("news-publication-name"), patternRedirects: c.Bool("pattern-redirects"),
-				preview: featureOrigin("preview-origin"), themeDir: c.String("theme-dir"), themesDir: c.String("themes-dir"), privateFiles: c.String("private-files-dir"),
+				preview: featureOrigin("preview-origin"), themeDir: c.String("theme-dir"), watchTheme: c.Bool("watch-theme"), themesDir: c.String("themes-dir"), privateFiles: c.String("private-files-dir"),
 				downloadMirror: mirror, cacheEpoch: cacheTag, traceEvery: c.Uint64("trace-every"), traceCapacity: capacity, traceRetention: retention, notFoundRecorder: recorder, analytics: statistics, downloadGrantKey: grantKey, backupDir: c.String("backup-dir"), importDir: c.String("import-dir"),
 				wordpressCommentFeeds: c.Bool("wordpress-comment-feeds"), aiModel: c.String("ai-text-model"),
 				wordpressFeedSource: c.String("wordpress-feed-source"), wordpressFeedBase: c.String("wordpress-feed-base"),
