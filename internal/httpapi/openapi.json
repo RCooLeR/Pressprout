@@ -1557,6 +1557,23 @@
         }
       }
     },
+    "/modules/aggregates/{aggregate}": {
+      "parameters": [
+        {"name":"aggregate","in":"path","required":true,"schema":{"type":"string"}},
+        {"name":"X-Pressprout-Module-Package","in":"header","required":false,"schema":{"type":"string","maxLength":160}},
+        {"name":"X-Pressprout-Module-Context","in":"header","required":false,"schema":{"type":"string","maxLength":96}},
+        {"name":"limit","in":"query","required":false,"schema":{"type":"integer","minimum":1,"maximum":10,"default":10}},
+        {"name":"after","in":"query","required":false,"description":"Session-bound cursor from the previous page; an empty page can still have a next cursor.","schema":{"type":"string","maxLength":1024}}
+      ],
+      "get": {
+        "operationId":"listModuleAggregates",
+        "summary":"List bounded public projections for an unrestricted site operator",
+        "responses": {
+          "200":{"description":"Private operator page; never cache. Pagination is not a snapshot.","content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"required":["items"],"properties":{"items":{"type":"array","maxItems":10,"items":{"type":"object","additionalProperties":false,"required":["record_id","version","public_data"],"properties":{"record_id":{"type":"string","format":"uuid"},"version":{"type":"integer","format":"int64","minimum":1},"public_data":{"type":"object"}}}},"next_cursor":{"type":"string","maxLength":1024}}}}}},
+          "default":{"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
     "/modules/aggregates/{aggregate}/{record}": {
       "parameters": [
         {"name":"X-Pressprout-Module-Package","in":"header","required":false,"description":"Optional for legacy clients; mandatory in the SDK. Exact ID@Version#Digest client precondition, never authorization.","schema":{"type":"string","maxLength":160}},
