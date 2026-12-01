@@ -1,0 +1,46 @@
+{
+  "id": "pressprout.bench-notes-svelte",
+  "version": "1.0.0",
+  "theme_api": "^1.0.0",
+  "name": "Bench Notes",
+  "author": "Pressprout",
+  "description": "Workshop stories with native material sheets and an optional local batch planner.",
+  "default_locale": "en",
+  "requires": [
+    "content.fields",
+    "content.translations",
+    "design.tokens",
+    "navigation.locations",
+    "navigation.render"
+  ],
+  "entrypoints": [
+    "single",
+    "archive",
+    "search",
+    "404"
+  ],
+  "navigation_locations": {
+    "primary": "Primary navigation"
+  },
+  "navigation": {
+    "single.html": "primary",
+    "archive.html": "primary",
+    "search.html": "primary"
+  },
+  "assets": {
+    "bench-css": "assets/bench.css",
+    "batch-planner": "assets/batch-planner.js"
+  },
+  "tokens": {
+    "accent": {
+      "type": "color",
+      "label": "Workshop annotation",
+      "value": "#bd402c"
+    },
+    "measure": {
+      "type": "length",
+      "label": "Article measure",
+      "value": "44rem"
+    }
+  }
+}

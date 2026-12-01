@@ -1,0 +1,54 @@
+{
+  "site_id": "aa766001-9dce-42c9-8ed9-b79d2c355010",
+  "type_id": "aa766001-9dce-42c9-8ed9-b79d2c355011",
+  "namespace": "workshop",
+  "key": "method",
+  "label": "Workshop method",
+  "fields": [
+    {
+      "id": "aa766001-9dce-42c9-8ed9-b79d2c355001",
+      "key": "batch_yield",
+      "label": "Published batch size",
+      "kind": "integer",
+      "public": true
+    },
+    {
+      "id": "aa766001-9dce-42c9-8ed9-b79d2c355002",
+      "key": "materials",
+      "label": "Materials",
+      "kind": "container",
+      "layout": "repeater",
+      "public": true,
+      "max_rows": 32
+    },
+    {
+      "id": "aa766001-9dce-42c9-8ed9-b79d2c355003",
+      "parent_id": "aa766001-9dce-42c9-8ed9-b79d2c355002",
+      "key": "name",
+      "label": "Material name",
+      "kind": "text",
+      "public": true,
+      "required": true,
+      "max_length": 120
+    },
+    {
+      "id": "aa766001-9dce-42c9-8ed9-b79d2c355004",
+      "parent_id": "aa766001-9dce-42c9-8ed9-b79d2c355002",
+      "key": "amount",
+      "label": "Published quantity",
+      "kind": "decimal",
+      "public": true,
+      "required": true
+    },
+    {
+      "id": "aa766001-9dce-42c9-8ed9-b79d2c355005",
+      "parent_id": "aa766001-9dce-42c9-8ed9-b79d2c355002",
+      "key": "unit",
+      "label": "Unit",
+      "kind": "text",
+      "public": true,
+      "required": true,
+      "max_length": 24
+    }
+  ]
+}
