@@ -41,6 +41,9 @@ func NewBlockPresenter(registry *extension.Registry, store publicBlockStore, sit
 		omitted := 0
 		blocks := content.PublicBlocksWithModules(body, func(b content.ModuleBlock) bool {
 			owner, spec, known := registry.Block(b.Type, b.Version)
+			if known && spec.PublicAggregate != nil {
+				return false
+			} // Prepared only by the anonymous native page snapshot.
 			if !known || !b.Leaf || len(b.Attributes) > extension.MaxBlockAttributesBytes {
 				omitted++
 				return false

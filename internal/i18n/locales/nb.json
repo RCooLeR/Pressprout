@@ -90,7 +90,8 @@
     "Search in {language}": "Søk på {language}",
     "This search shows up to {count} results.": "Dette søket viser opptil {count} resultater.",
     "Pinned": "Festet",
-    "Page not found": "Fant ikke siden"
+    "Page not found": "Fant ikke siden",
+    "Content unavailable": "Innholdet er ikke tilgjengelig"
   },
   "forms": {
     "Your response was received.": "Svaret ditt er mottatt.",

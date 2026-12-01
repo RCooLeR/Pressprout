@@ -135,7 +135,8 @@ type content struct {
 
 type block struct {
 	article.Block
-	FieldRowHTML template.HTML
+	FieldRowHTML    template.HTML
+	PublicAggregate *renderedPublicAggregate
 }
 
 // Renderer holds immutable templates and can serve concurrent render calls.
@@ -241,7 +242,7 @@ func (r *Renderer) pageBlocks(page Page) ([]block, error) {
 	var rendered map[article.FieldRowBinding]template.HTML
 	output := pageWriter{remaining: maxPageBytes}
 	for _, b := range blocks {
-		presentation := block{Block: b}
+		presentation := block{Block: b, PublicAggregate: publicAggregatePresentation(b.PublicAggregate, page.Locale)}
 		if b.Type == "image" {
 			image, ok := page.InlineImages[b.ImageVersionID]
 			if !ok {

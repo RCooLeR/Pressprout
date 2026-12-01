@@ -90,7 +90,8 @@
     "Search in {language}": "{language}で検索",
     "This search shows up to {count} results.": "この検索では最大{count}件の結果を表示します。",
     "Pinned": "固定",
-    "Page not found": "ページが見つかりません"
+    "Page not found": "ページが見つかりません",
+    "Content unavailable": "コンテンツを利用できません"
   },
   "forms": {
     "Your response was received.": "回答を受け付けました。",

@@ -90,7 +90,8 @@
     "Search in {language}": "Search in {language}",
     "This search shows up to {count} results.": "This search shows up to {count} results.",
     "Pinned": "Pinned",
-    "Page not found": "Page not found"
+    "Page not found": "Page not found",
+    "Content unavailable": "Content unavailable"
   },
   "forms": {
     "Your response was received.": "Your response was received.",

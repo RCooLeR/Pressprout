@@ -90,7 +90,8 @@
     "Search in {language}": "جست‌وجو به زبان {language}",
     "This search shows up to {count} results.": "این جست‌وجو حداکثر {count} نتیجه نشان می‌دهد.",
     "Pinned": "سنجاق‌شده",
-    "Page not found": "صفحه پیدا نشد"
+    "Page not found": "صفحه پیدا نشد",
+    "Content unavailable": "محتوا در دسترس نیست"
   },
   "forms": {
     "Your response was received.": "پاسخ شما دریافت شد.",

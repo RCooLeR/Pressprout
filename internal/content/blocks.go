@@ -35,14 +35,15 @@ type Block struct {
 	Level      int
 	Paragraphs []Paragraph
 	// Blockquote wraps these rich paragraphs as one authored quotation.
-	Blockquote     bool
-	List           *List
-	ImageVersionID uuid.UUID
-	Alt, Caption   string
-	Decorative     bool
-	Section        *SectionPin
-	Image          *BlockImage
-	FieldRow       *FieldRowBinding
+	Blockquote      bool
+	List            *List
+	ImageVersionID  uuid.UUID
+	Alt, Caption    string
+	Decorative      bool
+	Section         *SectionPin
+	Image           *BlockImage
+	FieldRow        *FieldRowBinding
+	PublicAggregate *PublicAggregatePresentation
 }
 
 // BlockImage is attached by the renderer only after the delivery grant has

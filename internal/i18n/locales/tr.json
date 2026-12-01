@@ -90,7 +90,8 @@
     "Search in {language}": "{language} dilinde ara",
     "This search shows up to {count} results.": "Bu arama en fazla {count} sonuç gösterir.",
     "Pinned": "Sabitlenmiş",
-    "Page not found": "Sayfa bulunamadı"
+    "Page not found": "Sayfa bulunamadı",
+    "Content unavailable": "İçerik kullanılamıyor"
   },
   "forms": {
     "Your response was received.": "Yanıtınız alındı.",

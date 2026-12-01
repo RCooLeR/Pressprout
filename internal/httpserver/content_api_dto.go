@@ -96,16 +96,17 @@ type contentAPIListItem struct {
 	List *contentAPIList `json:"list,omitempty"`
 }
 type contentAPIBlock struct {
-	Type       string            `json:"type"`
-	Text       string            `json:"text,omitempty"`
-	Level      int               `json:"level,omitzero"`
-	Paragraphs [][]contentAPIRun `json:"paragraphs,omitempty"`
-	List       *contentAPIList   `json:"list,omitempty"`
-	Image      *contentAPIImage  `json:"image,omitempty"`
-	Alt        string            `json:"alt,omitempty"`
-	Caption    string            `json:"caption,omitempty"`
-	Decorative bool              `json:"decorative,omitzero"`
-	Row        *contentAPIRow    `json:"row,omitempty"`
+	Type       string                               `json:"type"`
+	Aggregate  *content.PublicAggregatePresentation `json:"aggregate,omitempty"`
+	Text       string                               `json:"text,omitempty"`
+	Level      int                                  `json:"level,omitzero"`
+	Paragraphs [][]contentAPIRun                    `json:"paragraphs,omitempty"`
+	List       *contentAPIList                      `json:"list,omitempty"`
+	Image      *contentAPIImage                     `json:"image,omitempty"`
+	Alt        string                               `json:"alt,omitempty"`
+	Caption    string                               `json:"caption,omitempty"`
+	Decorative bool                                 `json:"decorative,omitzero"`
+	Row        *contentAPIRow                       `json:"row,omitempty"`
 }
 type contentAPIField struct {
 	Kind   string `json:"kind"`
@@ -238,6 +239,10 @@ func (a *ContentAPI) fields(fields content.ThemeFields) map[string]contentAPIFie
 	return out
 }
 func (a *ContentAPI) detail(page storage.PublicPage) contentAPIDetail {
+	return a.detailBlocks(page, nil)
+}
+
+func (a *ContentAPI) detailBlocks(page storage.PublicPage, prepared []content.Block) contentAPIDetail {
 	kind := apiType(page.TypeNamespace, page.TypeKey, page.TypeLabel)
 	item := a.summary(page.PublishedItem, kind)
 	item.Documentation = apiDocumentation(page.Documentation)
@@ -253,9 +258,26 @@ func (a *ContentAPI) detail(page storage.PublicPage) contentAPIDetail {
 		}
 	}
 	rows := page.Fields.RootFlexibleRows()
-	blocks := content.PublicBlocksWithModules(page.Body, func(content.ModuleBlock) bool { dto.Body.Incomplete = true; return false })
+	blocks := prepared
+	if blocks == nil {
+		blocks = content.PublicBlocksWithModules(page.Body, func(content.ModuleBlock) bool { dto.Body.Incomplete = true; return false })
+	} else {
+		content.PublicBlocksWithModules(page.Body, func(block content.ModuleBlock) bool {
+			if page.PublicAggregates == nil || !page.PublicAggregates.Recognizes(block) {
+				dto.Body.Incomplete = true
+			}
+			return false
+		})
+	}
 	for _, b := range blocks {
 		block := contentAPIBlock{Type: b.Type, Text: b.Text, Level: b.Level, List: apiList(b.List), Alt: b.Alt, Caption: b.Caption, Decorative: b.Decorative}
+		if b.PublicAggregate != nil {
+			block.Type = "public-aggregate"
+			block.Text = ""
+			block.Aggregate = b.PublicAggregate
+			dto.Body.Blocks = append(dto.Body.Blocks, block)
+			continue
+		}
 		if b.Blockquote {
 			block.Type = "blockquote"
 		}
