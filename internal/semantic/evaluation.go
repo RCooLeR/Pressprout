@@ -29,6 +29,7 @@ type SearchJudgment struct {
 	Locale        string   `json:"locale"`
 	Query         string   `json:"query"`
 	RelevantPaths []string `json:"relevant_paths"`
+	Scope         string   `json:"scope,omitempty"`
 }
 
 var errInvalidSearchJudgments = fmt.Errorf("%w: search judgments must be a JSON object containing only a queries array with 1 to %d cases",
@@ -53,7 +54,7 @@ func ReadSearchJudgments(reader io.Reader) ([]SearchJudgment, error) {
 		return nil, errInvalidSearchJudgments
 	}
 	var judgments []SearchJudgment
-	type queryKey struct{ locale, text string }
+	type queryKey struct{ locale, text, scope string }
 	seen := make(map[queryKey]int)
 	fold := cases.Fold()
 	for decoder.PeekKind() != ']' {
@@ -72,6 +73,9 @@ func ReadSearchJudgments(reader io.Reader) ([]SearchJudgment, error) {
 		if err != nil || locale != judgment.Locale {
 			return nil, fmt.Errorf("%w: case %d requires a canonical locale", storage.ErrInvalid, caseNumber)
 		}
+		if judgment.Scope != "" && judgment.Scope != "all" {
+			return nil, fmt.Errorf("%w: case %d requires scope all or no scope", storage.ErrInvalid, caseNumber)
+		}
 		if strings.TrimSpace(judgment.Query) == "" || storage.ValidateSearchQuery(judgment.Query) != nil {
 			return nil, fmt.Errorf("%w: case %d has an invalid query", storage.ErrInvalid, caseNumber)
 		}
@@ -81,7 +85,7 @@ func ReadSearchJudgments(reader io.Reader) ([]SearchJudgment, error) {
 		if len(judgment.RelevantPaths) > maxRelevantPaths {
 			return nil, fmt.Errorf("%w: case %d has more than %d relevant paths", storage.ErrInvalid, caseNumber, maxRelevantPaths)
 		}
-		key := queryKey{locale: locale, text: norm.NFC.String(fold.String(strings.Join(strings.Fields(judgment.Query), " ")))}
+		key := queryKey{locale: locale, text: norm.NFC.String(fold.String(strings.Join(strings.Fields(judgment.Query), " "))), scope: judgment.Scope}
 		if prior := seen[key]; prior > 0 {
 			return nil, fmt.Errorf("%w: case %d duplicates case %d", storage.ErrInvalid, caseNumber, prior)
 		}

@@ -31,7 +31,7 @@ For example, an editor preparing a Ukrainian event announcement can share the sa
 
 In a PostgreSQL trial, Qwen selected the intended cover from three eligible images but repeated the article's existing SEO description. The editor accepted just the cover. In a separate trial, the image worker generated a 512 × 512 illustration that an operator previewed and published first inline and later as the cover. These are workflows you can try with local models today. [Model and media trials](docs/roadmap.md#ai-editorial-assistant-mvp) · [Cover selection and publication](docs/compatibility.md#feature-ledger)
 
-**Readers can search by meaning.** An optional local embedding model and a PostgreSQL or MariaDB vector index can find a published article whose wording differs from the query. The search form offers both keyword and ranked results in the requested language. This works independently of the editorial assistant. [Enable ranked search](#enable-ranked-reader-search) · [Storage design](docs/storage.md#optional-semantic-search)
+**Readers can search by meaning.** An optional local embedding model and a PostgreSQL or MariaDB vector index can find a published article whose wording differs from the query. Readers can choose keyword or ranked results and include the site's other reader languages. This works independently of the editorial assistant. [Enable ranked search](#enable-ranked-reader-search) · [Storage design](docs/storage.md#optional-semantic-search)
 
 <a id="try-the-prototype"></a>
 
@@ -1288,7 +1288,7 @@ pressprout search index --locale uk
 
 To use EmbeddingGemma, set `PRESSPROUT_SEARCH_MODEL=embeddinggemma:300m` and pin that installed model's digest. When `PRESSPROUT_SEARCH_DIMENSIONS` and `--search-dimensions` are absent, Pressprout selects 768 dimensions for Gemma. Explicit values of 128, 256, 512 or 768 are supported. Remove an inherited Qwen3 value of 1,024 before switching. Pressprout adds the model's retrieval instructions to queries and passages. These instructions, the digest and the dimension count identify a separate index profile; existing Qwen3 profiles remain unchanged. [EmbeddingGemma model card](https://gemma.ai/models/embeddinggemma/model-card-v1/)
 
-Build the new profile for each served language before switching the serving process. The existing threshold of 0.64 was calibrated with Qwen3; evaluate Gemma on the site's questions before choosing its threshold. Selecting Gemma does not enable cross-language result merging: a search still returns the requested language, with the optional fallback link described below. Provision models, credentials and the vector database through the operator flags or environment; the desk controls which provisioned profile readers may use.
+Build the new profile for each served language before switching the serving process. The existing threshold of 0.64 was calibrated with Qwen3; evaluate Gemma on the site's questions before choosing its threshold. Searches start in the requested language; readers explicitly choose whether to include other site languages. Provision models, credentials and the vector database through the operator flags or environment; the desk controls which provisioned profile readers may use.
 
 After migrating to schema 263 or newer, a site-wide operator can open **Settings → Search settings**. **Use server configuration** preserves the existing deployment behavior. **Keyword only** disables vector retrieval for that public host, including bookmarked hybrid searches. **Ranked search** saves the exact profile currently provisioned on the server. If that profile later changes or disappears, readers receive keyword results until an operator deliberately selects the available profile. Saved choices apply across serving processes sharing the primary database.
 
@@ -1297,6 +1297,12 @@ The screen shows the requested mode, effective mode and index readiness for each
 Both `search index` and `serve` use the site and publication host recorded by `site init`. For an existing manually configured site, pass its `--site-id` and `--host-id` to both commands.
 
 Start `pressprout serve` with the same search profile, open the localized archive and choose **Search articles → Rank results by relevance**. To try a direct request, open `/_pressprout/en/search?q=sidewalk+shade&mode=hybrid`. Each ranked match links to its current public edition. **Browse keyword results** retains the query and gives access to further pages. A busy or unavailable model, a missing index, or a vector query exceeding `--search-timeout` returns keyword results.
+
+On a host with several languages configured in **Reading settings**, select **Include other site languages** to search their public editions together. This choice works with keyword search and independently of **Rank results by relevance**. The URL uses `scope=all`, for example `/_pressprout/en/search?q=shade&scope=all&mode=hybrid`. Each result names its actual language and links to its current canonical address. Published translations in the same translation group occupy one result; when a matching edition in the reader's language is among the retrieved candidates, that edition is preferred. Articles with the same title but different translation groups remain distinct.
+
+All-language search shows up to 20 results by default, with `limit` accepting 1–50. It has no next-page cursor and rejects `after`. **Browse keyword results** keeps the all-language scope; **Search this language only** returns to ordinary keyword search for the reader's edition. Ranked retrieval encodes the question once across all ready language indexes. If some indexes are unready, the page says so and includes keyword candidates from every configured language. When the model or index is unavailable, the fallback keeps that same language scope. Keyword matching uses the entered words; cross-language meaning matches depend on the selected embedding model and the site's measured coverage.
+
+All-language search has no documentation-release filter. Published content currently has no documentation-version identity for search, so separately published releases can both appear. Search groups only recorded translations and does not infer a release or translation relationship from a title or path.
 
 For a site with more complete coverage in one language, set `PRESSPROUT_SEARCH_FALLBACK_LOCALE=en` or pass `serve --search-fallback-locale en`. On an empty first page, a reader can follow a link to search that edition of the same site. The link preserves the original question, including a question written in another language, and the selected search mode. Leaving the setting empty disables the link.
 
@@ -1310,9 +1316,9 @@ Run `search index` with `--every 5m` in a worker for each language to pick up ne
 
 ### Evaluate search on your site's questions
 
-A search is scoped to one site, publication host and language edition. Use that site's published paths when judging results. A product name may mean something different on a different site. If the reader follows an alternate-language link, evaluate the destination edition on the same host separately.
+A search is scoped to one site and publication host. By default each judgment searches its `locale` edition. Add `"scope":"all"` to evaluate all configured reader languages together, keeping `locale` as the reader's preferred edition. Use that site's current published paths when judging results. A product name may mean something different on a different site. If the reader follows an alternate-language link, evaluate the destination edition on the same host separately.
 
-When you have a reader's question but no expected article yet, try the exact wording in the public search form. On a site with ranked search, select **Rank results by relevance**, then use **Browse keyword results** to compare the paths in the same language. If the page offers another language, record its results separately. Ask an editor which published paths actually answer the question before adding it to the scored set. A missing translation and a question the site cannot answer are different judgments.
+When you have a reader's question but no expected article yet, try the exact wording in the public search form. On a site with ranked search, select **Rank results by relevance**, then use **Browse keyword results** to compare the paths in the same scope. Record whether **Include other site languages** was selected. Ask an editor which published paths actually answer the question before adding it to the scored set. A missing translation and a question the site cannot answer are different judgments.
 
 Ask an editor to list questions readers actually bring to the site and the published articles that answer each one. Include names and identifiers, paraphrases, and questions the site cannot answer. Save the judgments as UTF-8 JSON. Each case needs a canonical locale and an explicit list of canonical public article paths. Use `[]` only when the reviewer expects no answer. For example, a synthetic bicycle repair site could use the following file.
 
@@ -1321,6 +1327,7 @@ Ask an editor to list questions readers actually bring to the site and the publi
   "queries": [
     {"locale":"en","query":"how do I repair a puncture","relevant_paths":["/en/fix-a-flat"]},
     {"locale":"uk","query":"як залатати камеру","relevant_paths":["/uk/remont-kamery"]},
+    {"locale":"uk","scope":"all","query":"як залатати камеру","relevant_paths":["/uk/remont-kamery","/en/fix-a-flat"]},
     {"locale":"en","query":"lunar eclipse calendar","relevant_paths":[]}
   ]
 }
@@ -1331,6 +1338,8 @@ pressprout search evaluate --judgments-file /private/reader-judgments.json
 ```
 
 Run the command with the same database and optional vector settings as `serve`. It reads the current public editions for the selected site and host. The input accepts up to 250 queries, 32 relevant paths per query and 1 MiB in total. The report identifies each case by its one-based input position, lists up to five returned paths in display order and includes summaries for each language.
+
+An all-language case records `scope: "all"`; a ranked observation with incomplete index coverage records `partial_languages: true`. Model failures still appear as `keyword_fallback`. The report's `dimensions` uses the selected model's effective default when no dimension option is supplied: 768 for EmbeddingGemma, 1,024 for Qwen3. Aggregate and locale summaries include every supplied scope, so use separate judgment files when you need separate scope totals. Because translations collapse into one result, `recall_at_5` across several acceptable translated paths measures path coverage, not distinct-topic coverage. Review the returned canonical paths and first-hit measures alongside it.
 
 Compare `hybrid` with `paired_keyword` for the same cases. `keyword` covers every case, including languages whose vector index is unavailable. `fallbacks` counts ranked requests served by keyword search. For answerable questions, `hit_at_5` measures how often the first five included any relevant article, `mrr_at_5` rewards placing the first relevant article near the top, and `recall_at_5` averages the share of expected articles found per question. `returned_precision_at_5` is the number of matched paths divided by the number of displayed positions across answerable cases. Include all relevant paths known to the reviewer. The report counts expected-empty cases separately and uses `null` when a ratio has no denominator.
 

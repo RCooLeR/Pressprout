@@ -2,6 +2,7 @@ package app
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
@@ -9,6 +10,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/google/uuid"
 
 	"pressprout/internal/semantic"
 	"pressprout/internal/storage"
@@ -40,6 +43,53 @@ func TestSearchEvaluationPairsOnlyQueriesWithLiveVectors(t *testing.T) {
 	disabled := compareSearchCases([]evaluatedSearchCase{{Keyword: keyword}})
 	if disabled.Hybrid.Queries != 0 || disabled.Hybrid.P95Microseconds != nil || disabled.Fallbacks != 0 {
 		t.Fatal("an unconfigured vector service should have no samples")
+	}
+}
+
+func TestSearchLanguagesEvaluationContract(t *testing.T) {
+	engine, dsn := ManagedTestDatabase(t)
+	ctx := t.Context()
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	must(storage.Migrate(ctx, engine, dsn))
+	store, err := storage.Open(ctx, engine, dsn)
+	must(err)
+	defer store.Close()
+	site, host, kind, actor := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	must(store.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: kind, Namespace: "evaluation", Key: "article", Label: "Article"}))
+	settings, err := store.ReadingSettings(ctx, site, host)
+	must(err)
+	settings.Locales = []storage.HomepageLocale{{Locale: "en"}, {Locale: "uk"}}
+	_, err = store.SetReadingSettings(ctx, site, host, 0, settings)
+	must(err)
+	draft, err := store.CreateDraft(ctx, storage.CreateDraftInput{SiteID: site, TypeID: kind, OwnerID: actor, EditorID: actor, Locale: "uk", Title: "кава", Slug: "coffee", Body: []byte(`[]`)})
+	must(err)
+	_, err = store.Publish(ctx, storage.PublishInput{PublicationChange: storage.PublicationChange{SiteID: site, ContentID: draft.ContentID, ActorID: actor, ExpectedVersion: draft.Version}, HostID: host, Revision: draft.Revision, Path: "/uk/coffee", Visibility: "public"})
+	must(err)
+	write := func(name, value string) string {
+		t.Helper()
+		path := filepath.Join(t.TempDir(), name)
+		must(os.WriteFile(path, []byte(value), 0600))
+		return path
+	}
+	mainFile := write("primary.dsn", dsn)
+	vectorFile := write("vector.dsn", "postgres://fixture@127.0.0.1:1/unavailable?connect_timeout=1")
+	judgments := write("judgments.json", `{"queries":[{"locale":"en","query":"кава","relevant_paths":[]},{"locale":"en","scope":"all","query":"кава","relevant_paths":["/uk/coffee"]}]}`)
+	for _, profile := range []struct {
+		model      string
+		dimensions int
+	}{{"embeddinggemma:300m", 768}, {"qwen3-embedding:0.6b", 1024}} {
+		var output bytes.Buffer
+		must(Run(ctx, []string{"pressprout", "--engine", string(engine), "--dsn-file", mainFile, "search", "evaluate", "--site-id", site.String(), "--host-id", host.String(), "--judgments-file", judgments, "--search-vector-dsn-file", vectorFile, "--search-model", profile.model, "--search-model-digest", strings.Repeat("a", 64)}, &output))
+		var report searchEvaluationReport
+		must(json.Unmarshal(output.Bytes(), &report))
+		if report.Dimensions != profile.dimensions || !report.VectorConfigured || len(report.Cases) != 2 || report.Cases[0].Keyword.Score.FirstRelevantRank != 0 || report.Cases[1].Scope != "all" || report.Cases[1].Keyword.Score.FirstRelevantRank != 1 || report.Cases[1].Ranked.Mode != "keyword_fallback" || !slices.Equal(report.Cases[1].Ranked.Paths, []string{"/uk/coffee"}) {
+			t.Fatalf("wrong profile dimensions, language scope or fallback report: %+v", report)
+		}
 	}
 }
 

@@ -19,15 +19,17 @@ import (
 )
 
 type searchObservation struct {
-	Mode      string                    `json:"mode"`
-	Paths     []string                  `json:"paths"`
-	Score     semantic.SearchQueryScore `json:"score"`
-	ElapsedUS int64                     `json:"elapsed_us"`
+	Mode             string                    `json:"mode"`
+	Paths            []string                  `json:"paths"`
+	Score            semantic.SearchQueryScore `json:"score"`
+	ElapsedUS        int64                     `json:"elapsed_us"`
+	PartialLanguages bool                      `json:"partial_languages,omitempty"`
 }
 
 type evaluatedSearchCase struct {
 	Number  int                `json:"case"`
 	Locale  string             `json:"locale"`
+	Scope   string             `json:"scope,omitempty"`
 	Keyword searchObservation  `json:"keyword"`
 	Ranked  *searchObservation `json:"ranked"`
 }
@@ -97,7 +99,7 @@ func runSearchEvaluation(ctx context.Context, c *cli.Command, output io.Writer) 
 		defer index.Close()
 		distance := c.Float64("search-max-distance")
 		report.VectorEngine, report.ModelDigest = c.String("search-vector-engine"), c.String("search-model-digest")
-		report.Dimensions, report.MaxDistance = c.Int("search-dimensions"), &distance
+		report.Dimensions, report.MaxDistance = searchDimensions(c), &distance
 	}
 	locales := make(map[string][]evaluatedSearchCase)
 	// Evaluate the same first page the public handler requests. Reducing its
@@ -105,16 +107,36 @@ func runSearchEvaluation(ctx context.Context, c *cli.Command, output io.Writer) 
 	for i, judgment := range judgments {
 		q := storage.ArchiveQuery{SiteID: site, HostID: host, Locale: judgment.Locale, Limit: httpserver.DefaultSearchPageSize + 1}
 		start := time.Now()
-		items, err := store.SearchPublished(ctx, q, judgment.Query)
+		var items []storage.PublishedItem
+		if judgment.Scope == "all" {
+			q.Limit = httpserver.DefaultSearchPageSize
+			var editions []storage.SearchEdition
+			editions, err = store.SearchPublishedLanguages(ctx, q, judgment.Query)
+			for _, edition := range editions {
+				items = append(items, edition.PublishedItem)
+			}
+		} else {
+			items, err = store.SearchPublished(ctx, q, judgment.Query)
+		}
 		if err != nil {
 			return evaluationReadError(ctx, i+1, "keyword")
 		}
-		row := evaluatedSearchCase{Number: i + 1, Locale: judgment.Locale,
+		row := evaluatedSearchCase{Number: i + 1, Locale: judgment.Locale, Scope: judgment.Scope,
 			Keyword: observeSearch("keyword", judgment, items, time.Since(start))}
 		if search != nil {
 			q.Limit = httpserver.DefaultSearchPageSize
 			start = time.Now()
-			items, usedVector, err := search.SearchHybrid(ctx, q, judgment.Query)
+			var usedVector, partial bool
+			if judgment.Scope == "all" {
+				var editions []storage.SearchEdition
+				editions, usedVector, partial, err = search.SearchLanguages(ctx, q, judgment.Query)
+				items = nil
+				for _, edition := range editions {
+					items = append(items, edition.PublishedItem)
+				}
+			} else {
+				items, usedVector, err = search.SearchHybrid(ctx, q, judgment.Query)
+			}
 			if err != nil {
 				return evaluationReadError(ctx, i+1, "ranked")
 			}
@@ -123,6 +145,7 @@ func runSearchEvaluation(ctx context.Context, c *cli.Command, output io.Writer) 
 				mode = "hybrid"
 			}
 			obs := observeSearch(mode, judgment, items, time.Since(start))
+			obs.PartialLanguages = partial
 			row.Ranked = &obs
 		}
 		report.Cases = append(report.Cases, row)

@@ -26,6 +26,7 @@ func TestReadSearchJudgments(t *testing.T) {
 	}
 
 	for name, raw := range map[string]string{
+		"invalid scope":    `{"queries":[{"locale":"en","scope":"latest","query":"secret fixture","relevant_paths":[]}]}`,
 		"missing queries":  `{}`,
 		"missing paths":    `{"queries":[{"locale":"uk","query":"secret fixture"}]}`,
 		"null paths":       `{"queries":[{"locale":"uk","query":"secret fixture","relevant_paths":null}]}`,
@@ -60,7 +61,7 @@ func TestSearchJudgmentLimits(t *testing.T) {
 		Queries []SearchJudgment `json:"queries"`
 	}
 	for i := range maxSearchJudgments + 1 {
-		file.Queries = append(file.Queries, SearchJudgment{"en", fmt.Sprintf("Query %d", i), []string{}})
+		file.Queries = append(file.Queries, SearchJudgment{Locale: "en", Query: fmt.Sprintf("Query %d", i), RelevantPaths: []string{}})
 	}
 	check := func(want int) {
 		t.Helper()

@@ -14,21 +14,23 @@
     <h1>{{.Title}}</h1>
     <form role="search" action="{{.Action}}" method="get">
       <label>{{.QueryLabel}} <input type="search" name="q" maxlength="{{.MaxQueryBytes}}" value="{{.Query}}"></label>
+      {{if .AllLanguagesAvailable}}<label><input type="checkbox" name="scope" value="all"{{if .AllLanguages}} checked{{end}}> {{.AllLanguagesLabel}}</label>{{end}}
       {{if .HybridAvailable}}
       <label><input type="checkbox" name="mode" value="hybrid"{{if .Hybrid}} checked{{end}}> {{.HybridLabel}}</label>
-      {{if .Limit}}<input type="hidden" name="limit" value="{{.Limit}}">{{end}}
       {{end}}
+      {{if .Limit}}<input type="hidden" name="limit" value="{{.Limit}}">{{end}}
       <button type="submit">{{.SubmitLabel}}</button>
     </form>
     {{if .ErrorLabel}}<p role="alert">{{.ErrorLabel}}</p>{{end}}
     {{if .HybridFallback}}<p role="status">{{.HybridFallback}}</p>{{end}}
     {{if .HybridSummary}}<p>{{.HybridSummary}}</p>{{end}}
+    {{if .PartialLanguagesLabel}}<p role="status">{{.PartialLanguagesLabel}}</p>{{end}}
     {{if .Items}}
-    <ul>{{range .Items}}<li><a href="{{.URL}}">{{.Title}}</a>{{with .Excerpt}}<p>{{.}}</p>{{end}}</li>{{end}}</ul>
+    <ul>{{range .Items}}<li>{{if .LanguageLabel}}<p>{{.LanguageLabel}}</p>{{end}}{{if .Locale}}<div lang="{{.Locale}}"{{if rtl .Locale}} dir="rtl"{{else}} dir="ltr"{{end}}><a href="{{.URL}}" hreflang="{{.Locale}}">{{.Title}}</a>{{with .Excerpt}}<p>{{.}}</p>{{end}}</div>{{else}}<a href="{{.URL}}">{{.Title}}</a>{{with .Excerpt}}<p>{{.}}</p>{{end}}{{end}}</li>{{end}}</ul>
     {{else if .Submitted}}
     <p>{{.EmptyLabel}}</p>
-    {{if .AlternateURL}}<p><a hreflang="{{.AlternateLocale}}" href="{{.AlternateURL}}">{{.AlternateLabel}}</a></p>{{end}}
     {{end}}
+    {{if and .AlternateURL (or .AllLanguages (not .Items))}}<p><a hreflang="{{.AlternateLocale}}" href="{{.AlternateURL}}">{{.AlternateLabel}}</a></p>{{end}}
     {{if .Next}}<a rel="next" href="{{.Next}}">{{.NextLabel}}</a>{{end}}
     {{if .KeywordURL}}<p><a href="{{.KeywordURL}}">{{.KeywordLabel}}</a></p>{{end}}
     <p><a href="{{.Archive}}">{{.ArchiveLabel}}</a></p>
