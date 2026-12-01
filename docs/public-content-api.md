@@ -6,7 +6,7 @@ The public specification is available at `/_pressprout/api/v1/openapi.json` whil
 
 ## Read publications
 
-All endpoints accept GET and HEAD. An article's `canonical_url` opens its public HTML page; `detail_url` reads its JSON presentation.
+All endpoints accept GET and HEAD. An article's `canonical_url` opens its public HTML page; `detail_url` reads its JSON presentation and `markdown_url` reads its public Markdown representation.
 
 | Endpoint | Result |
 | --- | --- |
@@ -15,6 +15,7 @@ All endpoints accept GET and HEAD. An article's `canonical_url` opens its public
 | `/_pressprout/api/v1/content?locale=en` | Current public article summaries, newest publication first. |
 | `/_pressprout/api/v1/content?locale=en&type=core/post` | Summaries for an exact namespace/key. |
 | `/_pressprout/api/v1/content/resolve?path=%2Fguide` | The current public article at the escaped canonical path `/guide`. |
+| `/_pressprout/api/v1/content/resolve?path=%2Fguide&format=markdown` | A text representation derived from that same anonymous public projection. |
 | `/_pressprout/api/v1/documentation/releases?locale=en` | Software identities with published documentation in that locale, in ascending lexical order. |
 | `/_pressprout/api/v1/documentation/resolve?software_release=v1.0.0&topic_id=get-started.first-article&locale=en` | The currently published edition bound to that software release, topic and locale. |
 
@@ -37,6 +38,18 @@ The logical resolve address stays unchanged when an editor moves the article's c
 Importing a correction changes drafts and import baselines. It does not replace the selected public revision. The API therefore exposes no `docs_revision`, bundle digest, facts digest or source-commit claim as publication provenance. The public body changes only when a revision is published. Local editorial changes remain part of that selected publication. Purged imports retain private identity tombstones for recovery and idempotency, but cannot resolve through this API.
 
 These endpoints do not create HTML routes, publish articles, change menus or supply release-filtered semantic search. Publish the desired native articles through the existing workflow. [Documentation import and publication boundaries](release-documentation.md#import-a-topic-as-native-drafts)
+
+## Read public Markdown
+
+Both `/content/resolve` and `/documentation/resolve` accept `format=markdown`. Omit `format` or use `format=json` for the JSON contract. Other endpoints reject this parameter. Selection is explicit in the URL; the server does not negotiate on `Accept` or change the ordinary HTML route. Canonical redirects preserve the selected format.
+
+Markdown uses `text/markdown; charset=utf-8`, `Content-Language`, a `Link` header naming the canonical HTML page, and `X-Pressprout-Markdown-Version: 1`. The document identifies its canonical URL and locale, includes available publication/update timestamps, and retains exact documentation software/topic identities. Published `next` documentation carries an explicit development notice. Its language links use the same eligible native editions as JSON, including release/topic matching for documentation.
+
+This is a readable body projection, not a source export or a full theme render. Native headings, paragraphs, quotations, nested lists, inline code, links, approved inline image URLs/alt/captions and available language links are supported. Bold and italic styling becomes plain text. Numeric list labels are explicit bullet text so zero, negative and reversed counters are not silently renumbered; alphabetic/Roman styling is not reproduced. Line breaks in headings become spaces. Text punctuation is escaped using [CommonMark's rules](https://spec.commonmark.org/0.31.2/#backslash-escapes), and inline code uses matching [code-span delimiters](https://spec.commonmark.org/0.31.2/#code-spans). Relative links resolve against the canonical article, not the API endpoint. Raw HTML is not emitted, and URLs are restricted to HTTP, HTTPS and mailto links. The media type follows [RFC 7763](https://www.rfc-editor.org/rfc/rfc7763.html).
+
+Custom field values, flexible field rows, module-specific blocks and theme-generated navigation/collections are not expanded. Unsupported block content, public custom fields, a posts-page listing, or deleted/super/subscript and special list formatting set `X-Pressprout-Markdown-Incomplete: true` and append a visible note pointing readers to the canonical page. `false` means no such omission was observed in this projection; it does not promise pixel or semantic equivalence to every theme. The JSON projection remains available for consumers that support structured fields. Featured-image presentation belongs to the theme; only body-selected approved inline images are included here.
+
+The same opt-in flag, public origin, Gate/IP rules, current-publication checks and 16 MiB response bound apply. Every GET, HEAD and conditional read checks current eligibility before returning content or 304. Errors remain bounded JSON problem responses with `no-store`; Markdown does not expose drafts, unlocked articles, raw module attributes or private media. Its public API URL retains `X-Robots-Tag: noindex` to keep the canonical HTML as the indexable presentation. This format grants no agent write authority and makes no training-consent or ranking promise; consuming agents should treat authored text as untrusted content.
 
 ## Presentation data
 

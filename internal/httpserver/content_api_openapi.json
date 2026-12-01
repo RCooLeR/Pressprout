@@ -3,7 +3,7 @@
   "info": {
     "title": "Pressprout public content API",
     "version": "1.0.0",
-    "description": "Opt in with serve --public-content-api or PRESSPROUT_PUBLIC_CONTENT_API. This anonymous API is served only on the configured public origin through the public Gate and IP rules. Cookies and authorization do not expand eligibility. CORS is not enabled. Only current canonical public publications in configured reader locales qualify. Core presentation DTOs omit editorial fields, raw revisions, original media, and private module attributes. Exact software_release and topic_id selectors use existing native importer bindings. Releases are not implicitly merged, latest is not inferred, and mutable import correction metadata is not publication provenance. Every conditional request reads current eligibility before returning 304; Cache-Control is no-cache and errors use no-store. Responses are bounded at 16 MiB."
+    "description": "Opt in with serve --public-content-api or PRESSPROUT_PUBLIC_CONTENT_API. This anonymous API is served only on the configured public origin through the public Gate and IP rules. Cookies and authorization do not expand eligibility. CORS is not enabled. Only current canonical public publications in configured reader locales qualify. Core presentation DTOs omit editorial fields, raw revisions, original media, and private module attributes. Exact software_release and topic_id selectors use existing native importer bindings. Releases are not implicitly merged, latest is not inferred, and mutable import correction metadata is not publication provenance. Every conditional request reads current eligibility before returning 304; Cache-Control is no-cache and errors use no-store. Responses are bounded at 16 MiB. Resolve endpoints also accept format=markdown, derived from the same public DTO with exact locale/release context and an explicit incomplete-presentation marker."
   },
   "servers": [
     {
@@ -703,6 +703,20 @@
               "maxLength": 1536
             },
             "description": "URL-escaped canonical site path, not an absolute URL. An alias redirects to the canonical API resolve address. No locale fallback is implied."
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "description": "Explicit representation selection. Canonical redirects retain this value. Accept does not select the format.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "json",
+                "markdown"
+              ],
+              "default": "json"
+            }
           }
         ],
         "responses": {
@@ -729,12 +743,43 @@
                 "schema": {
                   "type": "integer"
                 }
+              },
+              "Link": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Markdown only: canonical HTML destination."
+              },
+              "X-Pressprout-Markdown-Version": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "1"
+                  ]
+                },
+                "description": "Markdown presentation contract, when selected."
+              },
+              "X-Pressprout-Markdown-Incomplete": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "true",
+                    "false"
+                  ]
+                },
+                "description": "Markdown only: observed unsupported content or formatting. False does not claim full theme equivalence."
               }
             },
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Detail"
+                }
+              },
+              "text/markdown": {
+                "schema": {
+                  "type": "string",
+                  "description": "Escaped native body projection. No raw revision/module payloads or custom field expansion; omissions are marked in the text and response header."
                 }
               }
             }
@@ -784,6 +829,31 @@
                 "schema": {
                   "type": "integer"
                 }
+              },
+              "Link": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Markdown only: canonical HTML destination."
+              },
+              "X-Pressprout-Markdown-Version": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "1"
+                  ]
+                },
+                "description": "Markdown presentation contract, when selected."
+              },
+              "X-Pressprout-Markdown-Incomplete": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "true",
+                    "false"
+                  ]
+                },
+                "description": "Markdown only: observed unsupported content or formatting. False does not claim full theme equivalence."
               }
             }
           },
@@ -850,6 +920,20 @@
               "maxLength": 1536
             },
             "description": "URL-escaped canonical site path, not an absolute URL. An alias redirects to the canonical API resolve address. No locale fallback is implied."
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "description": "Explicit representation selection. Canonical redirects retain this value. Accept does not select the format.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "json",
+                "markdown"
+              ],
+              "default": "json"
+            }
           }
         ],
         "responses": {
@@ -876,6 +960,31 @@
                 "schema": {
                   "type": "integer"
                 }
+              },
+              "Link": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Markdown only: canonical HTML destination."
+              },
+              "X-Pressprout-Markdown-Version": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "1"
+                  ]
+                },
+                "description": "Markdown presentation contract, when selected."
+              },
+              "X-Pressprout-Markdown-Incomplete": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "true",
+                    "false"
+                  ]
+                },
+                "description": "Markdown only: observed unsupported content or formatting. False does not claim full theme equivalence."
               }
             }
           },
@@ -902,6 +1011,31 @@
                 "schema": {
                   "type": "integer"
                 }
+              },
+              "Link": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Markdown only: canonical HTML destination."
+              },
+              "X-Pressprout-Markdown-Version": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "1"
+                  ]
+                },
+                "description": "Markdown presentation contract, when selected."
+              },
+              "X-Pressprout-Markdown-Incomplete": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "true",
+                    "false"
+                  ]
+                },
+                "description": "Markdown only: observed unsupported content or formatting. False does not claim full theme equivalence."
               }
             }
           },
@@ -1204,6 +1338,20 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "description": "Explicit representation selection. Canonical redirects retain this value. Accept does not select the format.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "json",
+                "markdown"
+              ],
+              "default": "json"
+            }
           }
         ],
         "responses": {
@@ -1230,12 +1378,43 @@
                 "schema": {
                   "type": "integer"
                 }
+              },
+              "Link": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Markdown only: canonical HTML destination."
+              },
+              "X-Pressprout-Markdown-Version": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "1"
+                  ]
+                },
+                "description": "Markdown presentation contract, when selected."
+              },
+              "X-Pressprout-Markdown-Incomplete": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "true",
+                    "false"
+                  ]
+                },
+                "description": "Markdown only: observed unsupported content or formatting. False does not claim full theme equivalence."
               }
             },
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Detail"
+                }
+              },
+              "text/markdown": {
+                "schema": {
+                  "type": "string",
+                  "description": "Escaped native body projection. No raw revision/module payloads or custom field expansion; omissions are marked in the text and response header."
                 }
               }
             }
@@ -1263,6 +1442,31 @@
                 "schema": {
                   "type": "integer"
                 }
+              },
+              "Link": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Markdown only: canonical HTML destination."
+              },
+              "X-Pressprout-Markdown-Version": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "1"
+                  ]
+                },
+                "description": "Markdown presentation contract, when selected."
+              },
+              "X-Pressprout-Markdown-Incomplete": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "true",
+                    "false"
+                  ]
+                },
+                "description": "Markdown only: observed unsupported content or formatting. False does not claim full theme equivalence."
               }
             }
           },
@@ -1323,6 +1527,20 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "description": "Explicit representation selection. Canonical redirects retain this value. Accept does not select the format.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "json",
+                "markdown"
+              ],
+              "default": "json"
+            }
           }
         ],
         "responses": {
@@ -1349,6 +1567,31 @@
                 "schema": {
                   "type": "integer"
                 }
+              },
+              "Link": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Markdown only: canonical HTML destination."
+              },
+              "X-Pressprout-Markdown-Version": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "1"
+                  ]
+                },
+                "description": "Markdown presentation contract, when selected."
+              },
+              "X-Pressprout-Markdown-Incomplete": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "true",
+                    "false"
+                  ]
+                },
+                "description": "Markdown only: observed unsupported content or formatting. False does not claim full theme equivalence."
               }
             }
           },
@@ -1375,6 +1618,31 @@
                 "schema": {
                   "type": "integer"
                 }
+              },
+              "Link": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Markdown only: canonical HTML destination."
+              },
+              "X-Pressprout-Markdown-Version": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "1"
+                  ]
+                },
+                "description": "Markdown presentation contract, when selected."
+              },
+              "X-Pressprout-Markdown-Incomplete": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "true",
+                    "false"
+                  ]
+                },
+                "description": "Markdown only: observed unsupported content or formatting. False does not claim full theme equivalence."
               }
             }
           },
@@ -1813,7 +2081,8 @@
           "canonical_url",
           "detail_url",
           "published_at",
-          "updated_at"
+          "updated_at",
+          "markdown_url"
         ],
         "properties": {
           "id": {
@@ -1850,6 +2119,11 @@
           },
           "documentation": {
             "$ref": "#/components/schemas/DocumentationIdentity"
+          },
+          "markdown_url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Explicit Markdown resolve address using the same public eligibility."
           }
         }
       },
@@ -1908,7 +2182,8 @@
           "fields",
           "translations",
           "noindex",
-          "posts_page"
+          "posts_page",
+          "markdown_url"
         ],
         "properties": {
           "id": {
@@ -1969,6 +2244,11 @@
           },
           "documentation": {
             "$ref": "#/components/schemas/DocumentationIdentity"
+          },
+          "markdown_url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Explicit Markdown resolve address using the same public eligibility."
           }
         }
       },
