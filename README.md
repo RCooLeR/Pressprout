@@ -41,6 +41,8 @@ Optional local firewall integration: [Aegrail Gate](docs/aegrail-gate.md).
 
 Run `pressprout version` to inspect a binary before installation. Its JSON reports the Go toolchain, target platform, required core schema, supported theme and extension APIs, and any embedded Git revision and worktree status. Add `--sha256` to identify the exact executable used for an upgrade or benchmark. The command works offline.
 
+For a custom host, the Git revision describes the site executable. The optional `core_module` and `kit_module` records describe available dependency metadata; local replacements are explicitly marked unverifiable and their paths are omitted. Keep the source identities alongside the executable checksum. [Build provenance](docs/build-provenance.md) · [Independent custom-host example](examples/site/README.md)
+
 To build from source, use Go 1.27.4 or newer. CI reads its Go version from [go.mod](go.mod). To install a site with a prebuilt or locally built executable, prepare a fresh database. Set `PRESSPROUT_DB_ENGINE` to `postgres`, `mysql` or `mariadb`. Set `PRESSPROUT_DB_DSN_FILE` to the path of a private file containing the pgx connection string or the go-sql-driver/mysql DSN for that database. The MySQL-family DSN must name the database. Keep this file outside the repository.
 
 The checked-in desk bundles are embedded in the Go executable. To rebuild them, select Node.js 26 and run:

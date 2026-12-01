@@ -47,6 +47,9 @@ manifest, and the resulting executable checksum. `version --sha256` reports the
 binary's available embedded build information and checksum; it is not a full
 receipt for the source of a separate local replacement. Preserve a clean,
 identified source snapshot and the binary with the installation backup.
+The receipt reports available declared core and kit module metadata, and marks
+a local replacement unverifiable without printing its path. See
+[build provenance](../../docs/build-provenance.md) for its limits.
 
 The repository check `go test -work ./examples/site/...` also copies only this
 small example into a temporary independent module, disables Go workspaces, and
