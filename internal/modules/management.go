@@ -38,7 +38,7 @@ func (s *ManagementService) Run(ctx context.Context, authority storage.ModuleMan
 		}
 	}
 	finish := diagnostics.StartModuleAction(ctx, binding.Owner, in.Command)
-	change, err := s.registry.RunManagement(ctx, in.Command, extension.ManagementInput{SiteID: authority.SiteID, ActorID: authority.ActorID, RecordID: in.RecordID, Payload: in.Payload, Current: prepared.Snapshot})
+	change, err := s.registry.RunManagement(ctx, in.Command, prepared.ComputationInput())
 	if finish != nil {
 		finish(err)
 	}

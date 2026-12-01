@@ -1,6 +1,6 @@
 # Commerce catalog offers
 
-`commerce.catalog` 0.2.0 requires extension API 1.2.0 and the `module.public-aggregate` capability. It owns private product drafts and an explicitly approved offer. Native articles own the description, locale, canonical URL and publication visibility; their `commerce.product` version 1 leaf references only the stable `product_id` UUID. A product reference does not publish an article or approve an offer.
+`commerce.catalog` 0.3.0 requires extension API 1.3.0 and the `module.public-aggregate` capability. It owns private product drafts and an explicitly approved offer. Native articles own the description, locale, canonical URL and publication visibility; their `commerce.product` version 1 leaf references only the stable `product_id` UUID. A product reference does not publish an article or approve an offer.
 
 ## Operator workflow
 
@@ -18,7 +18,7 @@ The private record uses `commerce.catalog.record` format version 2. It retains t
 
 `offer_revision` and `source_aggregate_version` are canonical decimal JSON strings. A publication increments the offer revision and identifies the **pre-command** aggregate version whose saved draft it approved; that source version is lower than the committed aggregate version. Withdrawal increments the revision and preserves the approved source identity. Ordinary draft saves change neither approval identity nor approved public bytes. Initial unpublished envelopes use `"0"` for both counters.
 
-The pure public presenter accepts only a validated published envelope matching the referenced product UUID. It emits the approved kind, identified SKU rows and exact minor-unit amounts, currency and exponent. Amounts remain decimal strings through the SDK. Missing, legacy, withdrawn or invalid data has the same unavailable result. This module does not infer translations, stock, global SKU uniqueness, tax, shipping, payment or order authority. Product kind is classification, not a checkout promise. A future quote must recheck the currently published approval and price at its own transaction boundary.
+The pure public presenter accepts only a validated published envelope matching the referenced product UUID. It emits the approved kind, identified SKU rows and exact minor-unit amounts, currency and exponent. Amounts remain decimal strings through the SDK. Missing, legacy, withdrawn or invalid data has the same unavailable result. This module does not infer translations, stock, global SKU uniqueness, tax, shipping, payment or order authority. Product kind is classification, not a checkout promise. Operator-assisted immutable quotes recheck the currently published approval and price in their own write transaction. They expire after 15 minutes and remain retained. They do not grant guest checkout, order, stock or payment authority. See [quote contracts and operator workflow](../../../docs/commerce-quotes.md).
 
 ## Limits and upgrades
 

@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -32,10 +33,12 @@ type AggregateSpec struct {
 }
 
 type ManagementSpec struct {
-	ID         string `json:"id"`
-	Version    int    `json:"version"`
-	Aggregate  string `json:"aggregate"`
-	Permission string `json:"permission"`
+	ID                      string   `json:"id"`
+	Version                 int      `json:"version"`
+	Aggregate               string   `json:"aggregate"`
+	Permission              string   `json:"permission"`
+	ReadPublicAggregates    []string `json:"read_public_aggregates,omitempty"`
+	ProposalLifetimeSeconds int      `json:"proposal_lifetime_seconds,omitempty"`
 }
 
 // AggregateSnapshot is private operator data; it must never enter a public
@@ -45,12 +48,17 @@ type AggregateSnapshot struct {
 	Version     int64           `json:"version"`
 	PrivateData json.RawMessage `json:"private_data"`
 	PublicData  json.RawMessage `json:"public_data"`
+	// Ephemeral trusted preparation context, excluded from operator JSON and backups.
+	PreparedAt time.Time `json:"-"`
+	ExpiresAt  time.Time `json:"-"`
 }
 
 type ManagementInput struct {
 	SiteID, ActorID, RecordID uuid.UUID
 	Payload                   json.RawMessage
 	Current                   AggregateSnapshot
+	PreparedAt, ExpiresAt     time.Time
+	PublicRecords             []ManagementPublicRecord
 }
 
 // AggregateChange explicitly separates private state and its public projection.
@@ -81,8 +89,9 @@ type ManagementBinding struct {
 	Package   ModulePackage
 }
 type managementHandler struct {
-	binding ManagementBinding
-	run     ManagementCommand
+	binding    ManagementBinding
+	run        ManagementCommand
+	references ManagementReferenceSelector
 }
 
 // CanonicalManagementObject validates one bounded unambiguous JSON object.
@@ -99,7 +108,7 @@ func CanonicalManagementObject(raw []byte, limit int) (json.RawMessage, error) {
 	return value, nil
 }
 
-func validateManagement(m Manifest, handlers map[string]ManagementCommand, validators map[string]AggregateValidator, capabilities, seen map[string]bool) error {
+func validateManagement(m Manifest, handlers map[string]ManagementCommand, validators map[string]AggregateValidator, references map[string]ManagementReferenceSelector, capabilities, seen map[string]bool) error {
 	if len(m.Aggregates) > 8 || len(m.Management) > 32 || len(handlers) != len(m.Management) || len(validators) != len(m.Aggregates) {
 		return errors.New("management declarations exceed bounds or lack handlers")
 	}
@@ -124,7 +133,7 @@ func validateManagement(m Manifest, handlers map[string]ManagementCommand, valid
 		}
 		seen[spec.ID] = true
 	}
-	return nil
+	return validateManagementReferences(m, references)
 }
 
 func validateAggregateStorage(m Manifest, plan ModuleMigrationPlan) error {
@@ -220,6 +229,7 @@ func (r *Registry) Management(id string) (ManagementBinding, bool) {
 			}
 		}
 	}
+	binding.Spec = cloneManagementSpec(binding.Spec)
 	return binding, ok
 }
 
@@ -256,6 +266,10 @@ func (r *Registry) RunManagement(ctx context.Context, id string, in ManagementIn
 		return AggregateChange{}, err
 	}
 	in.Payload = payload
+	in, err = cloneManagementPublicInput(h.binding.Spec, in)
+	if err != nil {
+		return AggregateChange{}, err
+	}
 	in.Current.PrivateData = bytes.Clone(in.Current.PrivateData)
 	in.Current.PublicData = bytes.Clone(in.Current.PublicData)
 	return runBoundedHook(ctx, r.slots, ErrManagementFailed, func(ctx context.Context) (AggregateChange, error) {

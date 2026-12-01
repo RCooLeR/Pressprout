@@ -7,3 +7,7 @@ export declare const purgeCommand: string;
 export declare const viewID: string;
 export declare const widgetID: string;
 export declare function commerceManifest(backend: BackendManifest): ExtensionManifest;
+
+export const quoteAggregate: "commerce.catalog.quotes";
+export const createQuoteCommand: "commerce.catalog.create-quote";
+export const quoteViewID: "commerce.catalog.quote-inspector";

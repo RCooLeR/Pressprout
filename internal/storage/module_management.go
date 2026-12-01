@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"math"
+	"time"
 
 	"github.com/google/uuid"
 	"pressprout/pkg/extension"
@@ -46,13 +47,16 @@ type ModuleManagementReceipt struct {
 }
 
 type PreparedModuleManagement struct {
-	Snapshot    extension.AggregateSnapshot
-	Receipt     *ModuleManagementReceipt
-	authority   ModuleManagementAuthority
-	request     ModuleManagementRequest
-	binding     extension.ManagementBinding
-	activation  moduleActivation
-	fingerprint string
+	Snapshot              extension.AggregateSnapshot
+	Receipt               *ModuleManagementReceipt
+	authority             ModuleManagementAuthority
+	request               ModuleManagementRequest
+	binding               extension.ManagementBinding
+	activation            moduleActivation
+	fingerprint           string
+	publicDependencies    []managementPublicDependency
+	preparedAt, expiresAt time.Time
+	recovery              recoveryState
 }
 
 func (s *Store) managementRegistry() (*extension.Registry, error) {
@@ -235,7 +239,7 @@ func (s *Store) readManagementReceipt(ctx context.Context, tx *sql.Tx, binding e
 }
 
 // PrepareModuleManagement releases every SQL lock before native computation.
-func (s *Store) PrepareModuleManagement(ctx context.Context, authority ModuleManagementAuthority, in ModuleManagementRequest, compiled extension.ModulePackage) (PreparedModuleManagement, error) {
+func (s *Store) prepareModuleManagement(ctx context.Context, authority ModuleManagementAuthority, in ModuleManagementRequest, compiled extension.ModulePackage) (PreparedModuleManagement, error) {
 	var result PreparedModuleManagement
 	if in.RecordID == uuid.Nil || in.RequestID == uuid.Nil || in.ExpectedVersion < 0 || in.ExpectedVersion == math.MaxInt64 {
 		return result, ErrInvalid
@@ -340,7 +344,7 @@ func (s *Store) CommitModuleManagement(ctx context.Context, prepared PreparedMod
 		if err != nil {
 			return zero, ErrInvalid
 		}
-		if err := registry.ValidateAggregate(ctx, prepared.binding.Aggregate.ID, extension.AggregateSnapshot{RecordID: prepared.request.RecordID, Version: prepared.request.ExpectedVersion + 1, PrivateData: change.PrivateData, PublicData: change.PublicData}); err != nil {
+		if err := registry.ValidateAggregate(ctx, prepared.binding.Aggregate.ID, extension.AggregateSnapshot{RecordID: prepared.request.RecordID, Version: prepared.request.ExpectedVersion + 1, PrivateData: change.PrivateData, PublicData: change.PublicData, PreparedAt: prepared.preparedAt, ExpiresAt: prepared.expiresAt}); err != nil {
 			return zero, ErrInvalid
 		}
 	}
@@ -366,6 +370,21 @@ func (s *Store) CommitModuleManagement(ctx context.Context, prepared PreparedMod
 			if prior != nil {
 				return *prior, nil
 			}
+			var lockedRecovery recoveryState
+			if len(prepared.publicDependencies) > 0 {
+				lockedRecovery, err = s.lockManagementRecovery(ctx, tx)
+				if err != nil {
+					return zero, err
+				}
+				if s.provisionHook != nil {
+					if err := s.provisionHook("module-management:before-public-locks"); err != nil {
+						return zero, err
+					}
+				}
+				if err := s.lockManagementRows(ctx, tx, &prepared, "locks"); err != nil {
+					return zero, err
+				}
+			}
 			current, purged, err := s.readOwnedAggregate(ctx, tx, aggregate, authority.SiteID, in.RecordID, true)
 			if err != nil {
 				return zero, err
@@ -378,6 +397,9 @@ func (s *Store) CommitModuleManagement(ctx context.Context, prepared PreparedMod
 			}
 			if prior != nil {
 				return *prior, nil
+			}
+			if err := s.fenceManagementPublic(ctx, tx, prepared, lockedRecovery); err != nil {
+				return zero, err
 			}
 			if purged {
 				return zero, ErrAggregatePurged
