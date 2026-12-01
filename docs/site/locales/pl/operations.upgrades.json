@@ -1,0 +1,521 @@
+{
+  "title": "Aktualizacje i wdrożenie Pressprout",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Wdróż jedną spójną wersję"
+        },
+        "version": 1,
+        "id": "57443d29-98f2-4b24-ba55-d623bfe82539"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Wdróż sprawdzony, niezmienny plik wykonywalny wraz z dokładnymi skompilowanymi modułami, przygotowanymi pakietami motywów i konfiguracją. Wszystkie procesy obsługujące ruch i workery muszą korzystać z tego samego zestawu. Schemat rdzenia bazy musi pasować do pliku; mieszane, kroczące aktualizacje aplikacji i bazy nie są obsługiwane."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "4ac43ce6-2a3f-4ad8-90c4-89e10d8994d0"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Czytaj plan z uwzględnieniem ograniczeń"
+        },
+        "version": 1,
+        "id": "edcaa058-db86-4e77-8339-45857e1a8626"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Migracje uruchamiaj jawnie w oknie serwisowym. Kandydata sprawdź przez "
+                  },
+                  {
+                    "type": "text",
+                    "text": "version --sha256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " i "
+                  },
+                  {
+                    "type": "text",
+                    "text": "upgrade plan --sha256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Plan odczytuje bazę z danymi runtime; domyślny limit to 30 sekund, a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--timeout",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " pozwala na maksymalnie pięć minut. Raportuje dziennik, hashe oczekującego SQL, tożsamości modułów i kroki do wznowienia, niczego nie zmieniając. Plan pokazuje stan w jednej chwili i nie zakłada blokady migracji. Uruchom go ponownie po zatrzymaniu wszystkich zapisujących procesów; poprzedni wynik mógł się zdezaktualizować. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "schema_current",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ani pusta lista SQL nie dowodzą integralności treści, poprawności kopii, tematów, skutków zewnętrznych ani gotowości wdrożenia. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "migrate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " wykonuje też procedury aktualizacji danych zaimplementowane w Go."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "e357b4c4-cfe7-449a-a8ae-6b8eddd0df38"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Zapisz pochodzenie"
+        },
+        "version": 1,
+        "id": "e14148a2-e1c5-4732-8b20-dc8c7d395d20"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "review_required",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " oznacza kontrolę i próbę, nie zgodę; usuń "
+                  },
+                  {
+                    "type": "text",
+                    "text": "blocked",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Zapisz źródła "
+                  },
+                  {
+                    "type": "text",
+                    "text": "site"
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "core"
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "kit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", lokalne zmiany, checksum, moduły, frontendowe lockfile, toolchain, dokładne motywy i referencje konfiguracji. Digest manifestu nie identyfikuje wszystkich handlerów, hash nie dowodzi pochodzenia; lokalny Go replace wymaga osobno wskazanej migawki. Zachowaj poprzedni plik, chronioną konfigurację i sekrety."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "d47c3f11-cd73-443a-b18b-274927998ca7"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Przećwicz w izolacji"
+        },
+        "version": 1,
+        "id": "d01cf33e-8df7-4904-9738-3ed1b6d68032"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Odtwórz spójną kopię podobną do produkcji ze starym plikiem do izolowanej tymczasowej bazy i nowych katalogów zasobów. Odłącz dostawców i integracje; sprawdź stan oraz operacje z kwarantanny. Przećwicz "
+                  },
+                  {
+                    "type": "text",
+                    "text": "upgrade plan",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "migrate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "check",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "verify",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", wersje robocze, publikacje, języki, role, motywy, media, kolejki i odzyskiwanie."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "bd7c69d9-f449-4ea7-9e7f-775edea0242e"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Zatrzymaj zapisy i zabezpiecz powrót"
+        },
+        "version": 1,
+        "id": "4b44465e-5eaf-4a7e-b735-1aabaf0c28e8"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "W produkcji operator planuje przerwę, opróżnia ruch, zatrzymuje wszystkie serwery, workery, harmonogramy i indeksatory oraz blokuje importy, instalacje motywów, sprzątanie plików i równoległe migracje. CLI nie włącza automatycznie konserwacji; zatrzymanie procesu nie anuluje zaakceptowanej operacji zewnętrznej. Po zatrzymaniu zapisów utwórz i sprawdź punkt odzyskiwania starym programem, na prawdziwych katalogach prywatnych plików i zainstalowanych motywów. Zachowaj SQL, prywatne media i dokładny zestaw motywów; sekrety chroń osobno."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "d9b6b98d-36cd-4205-bc70-d926e75a58ff"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Wdróż i sprawdź przed ruchem"
+        },
+        "version": 1,
+        "id": "3f7cf7cb-0b13-48d0-bf58-a0defefc650c"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Ponów plan, uruchom "
+                  },
+                  {
+                    "type": "text",
+                    "text": "migrate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " z prawami do schematu, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "check",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " z danymi runtime i "
+                  },
+                  {
+                    "type": "text",
+                    "text": "verify",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " na rzeczywistych katalogach. Nie zmieniaj rodziny silnika ani nie omijaj dziennika i ochrony downgrade. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/healthz",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " pokazuje odpowiedź HTTP; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/readyz",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " i "
+                  },
+                  {
+                    "type": "text",
+                    "text": "healthcheck",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " sprawdzają gotowość, nie doręczenie, kopie ani pełną integralność treści. Uruchom zgodne artefakty aplikacji i workerów z właściwymi origins, katalogami plików/motywów i odnośnikami do sekretów. Przed powrotem ruchu sprawdź publiczne trasy, logowanie, szkice, podgląd, publikację, języki, uprawnienia, media i kolejki. Przypnij operations listener do wskazanego prywatnego interfejsu. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/readyz",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ma limit dwóch sekund i przy błędzie zwraca 503. Zamknięcie HTTP opróżnia połączenia przez dziesięć sekund; supervisor musi dać odpowiedni czas na zakończenie."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "599fcc33-5f01-4861-aaee-29100fb7c5b7"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Gotowość i odtworzenie"
+        },
+        "version": 1,
+        "id": "33dda929-3b74-4620-a2e3-d6f46178323d"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Przywróć sprawdzoną kopię ze starym plikiem do pustej bazy i nowych katalogów tej samej rodziny; uzgodnij operacje zewnętrzne. Przywrócenie bazy nie cofnie wiadomości ani płatności zaakceptowanych już przez dostawcę. Przywracanie unieważnia sesje, wstrzymuje niepewne wiadomości i rozbraja remote MCP do jawnej ponownej konfiguracji. Nie uruchamiaj dwóch kopii mogących wysłać tę samą pracę. Zwykły start nie importuje dokumentacji, nie tworzy treści i nie aktywuje motywu. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "site init",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " służy nowej instalacji; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--theme-source",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " i "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--watch-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " to podgląd deweloperski. Zmiana skompilowanych modułów Go wymaga ponownego builda i restartu. Wybór wcześniej zainstalowanego motywu nie cofa zmian SQL, a sam stary plik wykonywalny nie odtwarza bazy. Użyj przećwiczonej procedury z odpowiednią kopią i plikiem."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "5eeb11b7-f83a-45a4-9c09-c1af0005318b"
+      }
+    ]
+  },
+  "facts_sha256": "4bd37ebda72e6c9c3ba0ff2620c9f70637566b2a9d861c756a5b7ae6edbd2b8f",
+  "locale": "pl",
+  "status": "draft",
+  "topic_id": "operations.upgrades"
+}

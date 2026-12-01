@@ -1,0 +1,521 @@
+{
+  "title": "Uppgradering och driftsättning av Pressprout",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Leverera en samstämmig version"
+        },
+        "version": 1,
+        "id": "ccd20d02-85bb-4b92-8f0e-b3702bc87bbc"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Driftsätt en granskad, oföränderlig körbar fil med exakt dess kompilerade moduler, förberedda temapaket och konfiguration. Alla webbprocesser och arbetare använder samma kombination. Databasens kärnschema måste passa filen; rullande uppgraderingar med blandade app- och databasversioner stöds inte."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "a228ab5e-3754-40fa-beab-8a057981d678"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Tolka planens gränser"
+        },
+        "version": 1,
+        "id": "0493ba74-7a85-4e65-ab73-85792f43edeb"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Kör migreringar uttryckligen under ett underhållsfönster. Granska kandidaten med "
+                  },
+                  {
+                    "type": "text",
+                    "text": "version --sha256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " och "
+                  },
+                  {
+                    "type": "text",
+                    "text": "upgrade plan --sha256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Planen läser databasen med runtime-uppgifter, väntar normalt 30 sekunder och tillåter fem minuter med "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--timeout",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Den redovisar journal, väntande SQL-hashar, modulidentiteter och steg som kan återupptas utan att ändra data. Planen är en ögonblicksbild och tar inget migrationslås. Kör den igen när alla skrivare har stoppats; det tidigare resultatet kan ha blivit inaktuellt. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "schema_current",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " eller en tom SQL-lista bevisar inte innehållsintegritet, giltiga säkerhetskopior, teman, externa följder eller driftsberedskap. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "migrate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " kör även rutiner för datauppgradering som är implementerade i Go."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "2471af3e-650a-4414-a024-e5315aa916ab"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Dokumentera ursprunget"
+        },
+        "version": 1,
+        "id": "ec373e9e-1750-4d4d-a1e0-5581b4feb10f"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "review_required",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " betyder granskning och övning, inte godkännande; lös "
+                  },
+                  {
+                    "type": "text",
+                    "text": "blocked",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Anteckna källor för "
+                  },
+                  {
+                    "type": "text",
+                    "text": "site"
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "core"
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "kit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", ändringar, checksumma, moduler, frontend-lås, verktyg, exakta teman och konfigurationsreferenser. Manifestdigesten visar inte all handlerkod och en hash bevisar inte ursprung. Lokal Go-ersättning kräver en separat identifierad källsnapshot. Behåll den gamla filen och skyddade hemligheter."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "435a7add-a093-475f-a96e-afdf1767b11a"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Öva avskilt"
+        },
+        "version": 1,
+        "id": "b2808ac6-ea75-49c7-ab82-373f82a75c37"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Återställ en konsekvent produktionslik säkerhetskopia med rätt gammal fil till en isolerad engångsdatabas och nya resursrötter. Koppla bort externa leverantörer och inkommande integrationer; granska tillstånd och åtgärder i karantän. Öva "
+                  },
+                  {
+                    "type": "text",
+                    "text": "upgrade plan",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "migrate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "check",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "verify",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", innehåll, språk, roller, teman, medier, köer och återställning."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "07d81e62-fbe3-4fbf-974f-cb69a8f57a21"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Stoppa skrivningar och säkra återställning"
+        },
+        "version": 1,
+        "id": "85b7261a-9b34-4575-834d-d7b65ebef666"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Vid skarp driftsättning dränerar operatören trafiken, stoppar alla servrar, arbetare, schemaläggare och indexerare samt blockerar importer, temainstallationer, filrensning och parallella migreringar. CLI sätter inte en aktiv webbplats i underhåll automatiskt; ett stopp avbryter inte en leverantörsåtgärd som redan godtagits. När skrivare står stilla skapas och verifieras en återställningspunkt med den gamla filen och verkliga rötter för privata filer och installerade teman. Bevara SQL, privata medier och exakt temauppsättning; skydda hemligheter separat."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "a8e05337-a076-43b6-8463-94396cee7b4a"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Driftsätt och testa före trafik"
+        },
+        "version": 1,
+        "id": "a9f3cb01-64c5-49b9-beab-39d12a608d2f"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Upprepa planen, kör "
+                  },
+                  {
+                    "type": "text",
+                    "text": "migrate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " med schemabehörighet, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "check",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " med runtime-uppgifter och "
+                  },
+                  {
+                    "type": "text",
+                    "text": "verify",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " mot verkliga rötter. Behåll samma databasfamilj och kringgå inte journal- eller nedgraderingsskydd. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/healthz",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " visar HTTP-svar; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/readyz",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " och "
+                  },
+                  {
+                    "type": "text",
+                    "text": "healthcheck",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " kontrollerar beredskap, inte leverans, backup eller full innehållsintegritet. Starta matchande app- och arbetarartefakter med avsedda origins, fil-/temarötter och hemlighetsreferenser. Innan trafiken återupptas testar du publika rutter, inloggning, utkast, förhandsvisning, publicering, språk, behörigheter, medier och köarbete. Knyt operations listener till avsett privat gränssnitt. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/readyz",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " har två sekunders tidsgräns och svarar 503 vid fel. HTTP-avslutning dränerar i tio sekunder; supervisorn måste ge tillräcklig tid för avslut."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "e7ce8ffb-f13a-4cf6-823c-e1a8cfed8007"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Beredskap och återgång"
+        },
+        "version": 1,
+        "id": "4199257c-0e14-49c3-a0ea-a2bfebfa03a4"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Återställ från testad kopia med gammal fil till tom databas och nya rötter inom samma familj; stäm av externa åtgärder. En databasåterställning återtar inte e-post eller betalningar som leverantören redan har godkänt. Återställning ogiltigförklarar sessioner, håller osäker e-post och avväpnar remote MCP tills uttrycklig omkonfiguration. Kör inte dubbla avsändare. Normal start importerar inte release-dokumentation, skapar inte innehåll och aktiverar inte tema. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "site init",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " är för en ny installation; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--theme-source",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " och "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--watch-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " är utvecklingsförhandsvisningar. Go-ändringar kräver ombyggnad och omstart. Att välja ett tidigare installerat tema återställer inte SQL-ändringar, och en gammal körbar fil ensam återställer inte databasen. Följ den testade återställningsrutinen med rätt backup och programfil."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "958e10f4-2b3b-490a-b536-577cd8d7a999"
+      }
+    ]
+  },
+  "facts_sha256": "4bd37ebda72e6c9c3ba0ff2620c9f70637566b2a9d861c756a5b7ae6edbd2b8f",
+  "locale": "sv",
+  "status": "draft",
+  "topic_id": "operations.upgrades"
+}

@@ -1,0 +1,521 @@
+{
+  "title": "Pressprout 업그레이드와 배포",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "한 세트로 배포하세요"
+        },
+        "version": 1,
+        "id": "5383cd3f-ee78-4008-bbad-dd54b6c78d67"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "검토된 불변 실행 파일과 그 파일에 맞춰 컴파일한 모듈, 준비된 테마 패키지, 배포 설정을 한 묶음으로 배포하세요. 모든 서비스 프로세스와 worker가 같은 묶음을 써야 합니다. DB 코어 스키마는 실행 파일과 정확히 맞아야 하며 앱과 DB 버전을 섞는 단계적 롤링 업그레이드는 지원하지 않습니다."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "1083228b-9312-4d3a-a416-c39e2c97b2d5"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "점검 결과의 한계"
+        },
+        "version": 1,
+        "id": "faa65db9-dd72-4a52-a8a9-622f220531be"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "유지보수 시간에 migration을 명시적으로 실행하세요. 후보는 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "version --sha256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "upgrade plan --sha256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "으로 점검합니다. 계획 확인은 runtime 자격 증명으로 DB를 읽고 기본 30초, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--timeout",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "은 최대 5분입니다. 코어 journal, 대기 중 SQL 해시, 컴파일/설치 모듈 ID, 재개 단계를 보고하지만 변경하지 않습니다. 계획 확인은 특정 시점의 읽기이며 migration 잠금을 잡지 않습니다. 모든 쓰기 작업을 멈춘 뒤 다시 실행하세요. 이전 결과는 그사이 오래된 정보가 될 수 있습니다. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "schema_current",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 또는 빈 SQL 목록은 콘텐츠 무결성, 백업 유효성, 테마, 외부 효과나 배포 준비를 증명하지 않습니다. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "migrate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "는 Go로 구현된 데이터 업그레이드 절차도 수행합니다."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "9a8ef021-ffca-4e7c-840b-5edda2fdb126"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "출처를 기록하세요"
+        },
+        "version": 1,
+        "id": "e9dafa86-3238-4437-a63a-643dc866a583"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "review_required",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "는 검토와 리허설을 뜻하지 승인 뜻이 아닙니다. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "blocked",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "는 먼저 해결하세요. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "site"
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "core"
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "kit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "의 정확한 소스 ID와 변경 상태, 실행 파일 checksum, 모듈 목록, frontend lockfile, 도구 체인, 정확한 테마 패키지/부모, 배포 설정 참조를 기록하세요. manifest digest는 모든 handler 코드를 식별하지 않고 hash도 출처 신뢰성을 증명하지 않습니다. 로컬 Go 대체에는 별도로 식별한 소스 snapshot이 필요합니다. 이전 실행 파일과 보호된 설정 및 비밀 값을 보관하세요."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "794ecc86-febb-4f3d-a189-8a448da1c765"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "격리 환경에서 연습하세요"
+        },
+        "version": 1,
+        "id": "b768bb26-691f-4688-92ef-cf01d99e4f8d"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "운영과 비슷한 일관된 백업을 맞는 이전 실행 파일로 격리된 임시 DB와 새 자산 경로에 복원하세요. 외부 발신 provider와 수신 연동을 끊고 복구 상태 및 격리된 외부 작업을 살펴본 뒤 시험 환경의 복구 유지보수를 끝냅니다. 후보로 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "upgrade plan",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "migrate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "check",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "verify",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "를 연습하고 초안, 게시물, 언어 연결, 역할, 테마, 미디어, 대기열, 복구를 확인하세요."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "1751ad22-3c1e-417c-a6ca-04aaa1c11e6a"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "쓰기 작업을 멈추고 복구 지점을 보존하세요"
+        },
+        "version": 1,
+        "id": "be84ca10-b23e-480d-89ac-154c837cee0d"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "실제 전환에서는 운영자가 유지보수를 잡고 트래픽을 비우며 모든 서버, worker, 스케줄러, 인덱서를 멈춥니다. 가져오기, 테마 설치, 파일 정리, 동시 migration도 막으세요. CLI는 운영 중인 사이트를 자동으로 유지보수 모드에 넣지 않습니다. 프로세스를 멈춰도 provider가 이미 수락한 작업은 취소되지 않습니다."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "f3e2e8d4-a7fc-4d18-8f9d-062c0c22ef6f"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "적용하고 트래픽 복귀 전 점검하세요"
+        },
+        "version": 1,
+        "id": "3df05baa-f76f-4787-a8e5-610ea4ef0eb4"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "쓰기를 멈춘 뒤 이전 실행 파일, 실제 비공개 파일 경로, 설치 테마 경로를 사용해 일관된 복구 지점을 만들고 검증하세요. SQL, 비공개 미디어/객체와 정확한 테마 구성을 보존하고 비밀 값과 설정은 별도로 보호합니다. 계획을 다시 확인하고 스키마 관리 자격 증명으로 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "migrate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", runtime 자격 증명으로 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "check",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", 실제 사이트와 경로를 대상으로 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "verify",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "를 실행하세요. 의도한 origins, 파일/테마 경로, 비밀 값 참조로 일치하는 앱과 worker 산출물을 시작하세요. 트래픽을 열기 전에 공개 경로, 로그인, 초안 저장, 미리보기, 게시, 언어 연결, 권한, 미디어와 대기열을 점검하세요. operations listener를 의도한 사설 인터페이스에 바인딩하세요. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/readyz",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "는 2초 제한이며 실패하면 503을 반환합니다. HTTP 종료는 10초 동안 연결을 정리하므로 supervisor가 충분한 종료 시간을 허용해야 합니다."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "5b2ad0d5-2ca3-4262-addc-eeb7f5e87d43"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "준비 상태와 복구 유의점"
+        },
+        "version": 1,
+        "id": "5867b580-7286-44f2-aa85-343c2b881008"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "DB 엔진 계열을 바꾸거나 손상된 journal 및 downgrade 방지를 우회하지 마세요. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/healthz",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "는 HTTP 응답, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/readyz",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "와 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "healthcheck",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "는 설정된 준비 상태를 검사합니다. provider 전달, 백업 유효성, 전체 콘텐츠 무결성을 보장하지 않습니다. 복구는 검증한 백업과 옛 파일을 같은 엔진 계열의 빈 DB 및 새 경로에 복원하고 외부 작업을 대조한 뒤 마무리합니다. 데이터베이스를 복구해도 제공업체가 이미 수락한 메일 발송이나 결제는 취소되지 않습니다.  세션은 무효화되며 불확실한 메일은 보류되고 remote MCP는 명시적 재설정 전까지 해제됩니다. 같은 작업을 보내는 두 복구본을 돌리지 마세요. 일반 시작은 문서나 콘텐츠를 가져오거나 테마를 활성화하지 않습니다. 새 설치는 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "site init",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", 개발 미리보기는 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--theme-source",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "와 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--watch-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "을 사용하세요. 컴파일된 Go 모듈 변경은 재빌드와 재시작이 필요합니다. 이전에 설치한 테마를 선택해도 SQL 변경은 되돌아가지 않으며, 옛 실행 파일만으로 DB가 복구되지 않습니다. 맞는 백업과 실행 파일을 쓰는 검증된 복구 절차를 따르세요."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "d4ba2de7-f905-4ee1-b533-07fbce1baf3e"
+      }
+    ]
+  },
+  "facts_sha256": "4bd37ebda72e6c9c3ba0ff2620c9f70637566b2a9d861c756a5b7ae6edbd2b8f",
+  "locale": "ko",
+  "status": "draft",
+  "topic_id": "operations.upgrades"
+}

@@ -1,0 +1,496 @@
+{
+  "status": "draft",
+  "locale": "en",
+  "body": {
+    "blocks": [
+      {
+        "attrs": {
+          "text": "Ship one matching release",
+          "level": 2
+        },
+        "id": "b78bc53c-4be7-459d-9df3-c2a9ef61aa11",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Deploy a reviewed, immutable executable with its exact compiled modules, prepared theme packages, and deployment configuration. Every serving process and worker must use that same set. The database core schema must match the executable exactly. Mixed-version rolling upgrades across application and database are unsupported, so apply migrations explicitly during a maintenance window.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "a75f6b6b-6aa8-4294-8840-54384401328c",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Inspect the candidate, then inspect again",
+          "level": 2
+        },
+        "id": "b24dd7d3-468d-46b8-ba1d-d1574dae0e0e",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Use ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "type": "text",
+                    "text": "version --sha256"
+                  },
+                  {
+                    "text": " and ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "type": "text",
+                    "text": "upgrade plan --sha256"
+                  },
+                  {
+                    "text": " with the candidate. The plan reads the configured database using runtime credentials; it defaults to 30 seconds and accepts up to five minutes with ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "type": "text",
+                    "text": "--timeout"
+                  },
+                  {
+                    "text": ". It reports core journal state, pending SQL hashes, compiled and installed module identities, and resumable steps without applying changes. ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "type": "text",
+                    "text": "review_required"
+                  },
+                  {
+                    "text": " means inspect and rehearse, not approve; resolve ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "type": "text",
+                    "text": "blocked"
+                  },
+                  {
+                    "text": ". This is a point-in-time read and takes no migration lock. Repeat it after writers are stopped because the earlier result may be stale. ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "type": "text",
+                    "text": "schema_current"
+                  },
+                  {
+                    "text": " or an empty SQL list does not prove content, backups, themes, external effects, or deployment readiness. ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "type": "text",
+                    "text": "migrate"
+                  },
+                  {
+                    "text": " also performs data-upgrade routines implemented in Go.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "d9fcc3bc-a40b-44bd-a887-c5ba059a54ca",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Keep release provenance",
+          "level": 2
+        },
+        "id": "31dc7d1b-b027-4e71-945c-54f5fdd7a3fc",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Record exact source identities and dirty state for site, core, and ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "type": "text",
+                    "text": "kit"
+                  },
+                  {
+                    "text": ", the executable checksum, compiled module inventory, frontend lockfiles, toolchain, exact theme packages and parents, and deployment configuration references. A manifest digest does not identify all handler code, and a hash does not establish trusted origin. A local Go replacement needs a separately identified source snapshot. Keep the old executable and its protected configuration and secrets for recovery.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "54a3d026-7302-4ed4-9954-18632ac1cf05",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Rehearse away from production",
+          "level": 2
+        },
+        "id": "928c2a53-ac0c-4f8d-bc2e-ff6317f2bbb9",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Restore a consistent, production-like backup with the matching old executable into a disposable isolated database and new asset roots. Disconnect outbound providers and inbound integrations. Verify the restored state and review quarantined external operations before ending restore maintenance in the fixture. Rehearse candidate ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "type": "text",
+                    "text": "upgrade plan"
+                  },
+                  {
+                    "text": ", ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "type": "text",
+                    "text": "migrate"
+                  },
+                  {
+                    "text": ", ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "type": "text",
+                    "text": "check"
+                  },
+                  {
+                    "text": ", and ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "type": "text",
+                    "text": "verify"
+                  },
+                  {
+                    "text": "; inspect drafts, publications, native-language links, roles, themes, media, queues, and recovery.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "4f5756b9-dd5f-4f30-a5c1-685a3a789549",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Freeze writers and make a recovery point",
+          "level": 2
+        },
+        "id": "1c2043a8-9f92-4ac8-918b-c7819dea2f06",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "For the live change, the operator arranges maintenance, drains traffic, stops every server, worker, scheduler, and indexer, and prevents imports, theme installs, file reclamation, and concurrent migrations. CLI commands do not put a live site into maintenance. Stopping a process cannot cancel an action already accepted by a provider. With writers stopped, take and verify a consistent recovery point using the matching old executable, real private-file roots, and installed-theme roots. Preserve SQL, private media/objects, and the exact theme closure; protect secrets and deployment configuration separately.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "f589762e-5c4c-4f70-9eb4-c080cd45d339",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Apply, restart, and test before traffic",
+          "level": 2
+        },
+        "id": "793d7dc4-1ff5-4ea4-8114-412f0c896829",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Repeat the plan, run ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "type": "text",
+                    "text": "migrate"
+                  },
+                  {
+                    "text": " with schema-management credentials, ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "type": "text",
+                    "text": "check"
+                  },
+                  {
+                    "text": " with runtime credentials, and ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "type": "text",
+                    "text": "verify"
+                  },
+                  {
+                    "text": " against the actual site and file/theme roots. Keep the database engine family unchanged; do not bypass a dirty journal or downgrade guard. Start matching application and worker artifacts with the intended origins, roots, and secret references. Before restoring traffic, smoke-test public routes, sign-in, draft save, preview, publication, language links, permissions, media, and queued or unknown work. Bind the operations listener to the intended private interface. ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "type": "text",
+                    "text": "/readyz"
+                  },
+                  {
+                    "text": " has a two-second deadline and returns 503 on failure; ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "type": "text",
+                    "text": "healthcheck"
+                  },
+                  {
+                    "text": " probes readiness. HTTP shutdown allows ten seconds to drain, so give the supervisor an adequate termination interval. These checks do not prove provider delivery, backup validity, or full content integrity. ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "type": "text",
+                    "text": "/healthz"
+                  },
+                  {
+                    "text": " reports whether the HTTP process responds.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "c1296c03-8323-435d-a89e-99c83e64eca4",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Recover carefully; know what startup does",
+          "level": 2
+        },
+        "id": "ff2f272f-197d-4c3c-8b48-78e4f7371762",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Selecting an earlier installed theme does not reverse SQL changes, and an old executable alone is not a database rollback. Recover with the tested backup and matching old executable on an empty database and new asset roots in the same engine family; reconcile external operations before ending restore maintenance. A database restore does not undo mail or payment actions already accepted by their providers. Restore invalidates copied sessions, holds uncertain mail, and disarms remote MCP until explicit operator reconfiguration. Do not run two copies that could send the same work. Ordinary startup does not import release documentation, seed content, or activate a theme. ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "type": "text",
+                    "text": "site init"
+                  },
+                  {
+                    "text": " initializes a new installation. ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "type": "text",
+                    "text": "--theme-source"
+                  },
+                  {
+                    "text": " and ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "type": "text",
+                    "text": "--watch-theme"
+                  },
+                  {
+                    "text": " are development previews; compiled Go-module changes require rebuilding and restarting the custom host.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "6a2c8c41-5c6b-4c61-960b-492de063ca06",
+        "type": "core.rich-text",
+        "version": 1
+      }
+    ],
+    "format": "pressprout.blocks",
+    "version": 1
+  },
+  "facts_sha256": "4bd37ebda72e6c9c3ba0ff2620c9f70637566b2a9d861c756a5b7ae6edbd2b8f",
+  "title": "Pressprout upgrades and deployment",
+  "topic_id": "operations.upgrades"
+}

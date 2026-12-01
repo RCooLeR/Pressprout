@@ -1,0 +1,105 @@
+{
+  "format": "pressprout.documentation-facts",
+  "version": 1,
+  "topic_id": "operations.upgrades",
+  "facts": [
+    {
+      "id": "immutable-release",
+      "statement": "Deploy a reviewed immutable executable together with its exact compiled modules, prepared theme packages and deployment configuration. Serving processes and workers require that executable's exact core schema. Apply migrations explicitly during a maintenance window; mixed-version rolling application/database upgrades are not supported.",
+      "evidence": [
+        {
+          "path": "docs/upgrades-and-deployment.md",
+          "locator": "Upgrades, deployment and recovery"
+        }
+      ]
+    },
+    {
+      "id": "inspect-candidate",
+      "statement": "Use the candidate executable for version --sha256 and upgrade plan --sha256. Upgrade inspection reads the configured database using runtime credentials, has a default 30-second deadline and permits --timeout up to five minutes. It reports core journal state, pending SQL hashes, compiled and installed module identities and resumable steps without applying changes. review_required means inspect and rehearse, not approval. blocked must be resolved. A schema_current result or empty SQL list does not prove content, backups, themes, external effects or deployment readiness; migrate also performs Go data upgrades. Inspection is a point-in-time read, takes no migration lock, and must be repeated after writers are frozen.",
+      "evidence": [
+        {
+          "path": "internal/app/upgrade.go",
+          "locator": "upgradeCommand; inspectUpgrade"
+        }
+      ]
+    },
+    {
+      "id": "record-artifacts",
+      "statement": "Record exact site, core and kit source identities and dirty state, executable checksum, compiled module inventory, frontend lockfiles, toolchain, exact theme packages and parents, and deployment configuration references. A manifest digest does not identify all handler code, and a hash does not establish a trusted origin. A local Go replacement requires a separately identified source snapshot. Keep the old executable and its protected configuration and secrets available for recovery.",
+      "evidence": [
+        {
+          "path": "docs/build-provenance.md",
+          "locator": "Build provenance for a custom host"
+        }
+      ]
+    },
+    {
+      "id": "rehearse-isolated",
+      "statement": "Restore a consistent production-like backup with the matching old executable into a disposable isolated database and new asset roots. Keep outbound providers and inbound integrations disconnected. Verify the restored state and review quarantined external operations before releasing restore maintenance in that isolated fixture. Then rehearse candidate upgrade plan, migrate, check and verify; inspect representative drafts, publications, native language links, roles, themes, media and queues, and exercise recovery. Automated predecessor contracts need exact designated artifacts for release evidence.",
+      "evidence": [
+        {
+          "path": "docs/upgrades-and-deployment.md",
+          "locator": "Rehearse and deploy"
+        }
+      ]
+    },
+    {
+      "id": "freeze-and-back-up",
+      "statement": "The operator must arrange maintenance, drain traffic and stop every serving process, worker, scheduler and indexer, and prevent concurrent imports, theme installs, file reclamation and migrations. Ordinary CLI commands do not automatically put a live site into upgrade maintenance. Inspect uncertain external operations; terminating a process does not cancel an action already accepted by a provider. While writers remain stopped, take and verify a consistent recovery point using the still-matching old executable, real private-file roots and installed-theme roots. Preserve SQL, private media/objects and the exact theme closure; protect deployment secrets and configuration separately.",
+      "evidence": [
+        {
+          "path": "docs/upgrades-and-deployment.md",
+          "locator": "Rehearse and deploy"
+        }
+      ]
+    },
+    {
+      "id": "apply-and-start",
+      "statement": "After freezing writers and retaining a verified recovery point, repeat candidate upgrade plan, run migrate with schema-management credentials, then check with runtime credentials and verify against the actual site and private-file/theme roots. Keep the database engine family unchanged. Do not bypass a dirty journal or downgrade guard. Start matching application and worker artifacts with the intended origins, roots and secret references; check public routes, sign-in, draft save, preview, publication, language links, permissions, media and queued or unknown work before returning traffic. Retain the recovery point and resulting inventory.",
+      "evidence": [
+        {
+          "path": "docs/upgrades-and-deployment.md",
+          "locator": "Rehearse and deploy"
+        }
+      ]
+    },
+    {
+      "id": "readiness-limits",
+      "statement": "The separate operations listener exposes /healthz for HTTP process response and /readyz for configured readiness checks with a two-second deadline; failing readiness returns 503. The healthcheck command probes readiness. These checks do not prove provider delivery, backup validity or complete content integrity. Bind the operations listener to the intended private interface. HTTP shutdown currently allows a ten-second drain, so the supervisor must allow an appropriate termination interval.",
+      "evidence": [
+        {
+          "path": "internal/app/serve.go",
+          "locator": "operationsHandler; runServers; healthcheckCommand"
+        }
+      ]
+    },
+    {
+      "id": "recover-and-reconcile",
+      "statement": "Selecting an earlier installed theme package does not reverse SQL changes. An old executable alone is not a database rollback. Recover using the tested pre-update backup and matching old executable on an empty database and new asset roots within the same engine family, verify the result and reconcile external operations before releasing restore maintenance. Native restore invalidates copied sessions and holds uncertain mail; remote MCP configuration is disarmed and requires explicit operator reconfiguration. Restore cannot undo a mail or payment already accepted externally. An API acceptance receipt is not delivery evidence; do not run two recovered copies that can send the same work.",
+      "evidence": [
+        {
+          "path": "docs/upgrades-and-deployment.md",
+          "locator": "Readiness and recovery"
+        },
+        {
+          "path": "internal/storage/account_recovery.go",
+          "locator": "ClearRestoredAccountAccess"
+        },
+        {
+          "path": "docs/remote-mcp.md",
+          "locator": "Restore disarms the remote configuration"
+        }
+      ]
+    },
+    {
+      "id": "startup-and-development",
+      "statement": "Ordinary application startup does not perform a release deployment, import release documentation, seed content or activate a theme. The separate site init command initializes a new installation. Developer --theme-source and --watch-theme previews are not production update mechanisms. Changes to compiled Go modules require rebuilding and restarting the custom host.",
+      "evidence": [
+        {
+          "path": "docs/upgrades-and-deployment.md",
+          "locator": "Rehearse and deploy"
+        }
+      ]
+    }
+  ]
+}

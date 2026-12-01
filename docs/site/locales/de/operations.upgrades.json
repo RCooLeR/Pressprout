@@ -1,0 +1,543 @@
+{
+  "title": "Pressprout aktualisieren und bereitstellen",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Ein Release als Einheit"
+        },
+        "version": 1,
+        "id": "287ddb7f-0e93-4bbe-b56e-3f67b630e2c4"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Stelle eine geprüfte, unveränderliche Programmdatei mit genau den dazugehörigen kompilierten Modulen, vorbereiteten Theme-Paketen und Deployment-Einstellungen bereit. Alle Serverprozesse und Worker verwenden dieselbe Zusammenstellung. Das Kernschema der Datenbank muss zur Datei passen; gemischte Rolling-Upgrades von Anwendung und Datenbank werden nicht unterstützt."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "73b22c53-c114-4606-94b7-6b6ba9f99f48"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Den Prüfbericht richtig einordnen"
+        },
+        "version": 1,
+        "id": "3bcaa5de-3ca3-488a-a977-e462ef925f02"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Migrationen laufen ausdrücklich in einem Wartungsfenster. Prüfe den Kandidaten mit "
+                  },
+                  {
+                    "type": "text",
+                    "text": "version --sha256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " und "
+                  },
+                  {
+                    "type": "text",
+                    "text": "upgrade plan --sha256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Der Plan liest die konfigurierte Datenbank mit Laufzeit-Zugangsdaten; standardmäßig wartet er 30 Sekunden, mit "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--timeout",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " höchstens fünf Minuten. Er zeigt Journalstatus, offene SQL-Hashes, kompilierte und installierte Modulidentitäten sowie fortsetzbare Schritte, ohne Änderungen anzuwenden. Der Plan ist eine Momentaufnahme und nimmt keine Migrationssperre. Wiederhole ihn, sobald alle Schreibprozesse gestoppt sind; das frühere Ergebnis kann veraltet sein. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "schema_current",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " oder eine leere SQL-Liste belegen weder Inhalte, Backups, Themes, externe Folgen noch Betriebsbereitschaft. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "migrate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " führt außerdem Datenaktualisierungsroutinen aus, die in Go implementiert sind."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "cf526f75-5e02-4cd7-9f76-916733fa088b"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Herkunft dokumentieren"
+        },
+        "version": 1,
+        "id": "a4ec10bb-7b0c-4e23-8d80-546627c10aee"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "review_required",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " verlangt Prüfung und Probe, ist keine Freigabe; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "blocked",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " muss behoben werden. Halte die Quellidentitäten von "
+                  },
+                  {
+                    "type": "text",
+                    "text": "site"
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "core"
+                  },
+                  {
+                    "type": "text",
+                    "text": " und "
+                  },
+                  {
+                    "type": "text",
+                    "text": "kit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " samt Änderungsstand fest, außerdem Programm-Checksumme, Modulbestand, Frontend-Lockfiles, Toolchain, genaue Theme-Pakete und Eltern sowie Konfigurationsverweise. Ein Manifest-Digest erfasst nicht den gesamten Handler-Code; ein Hash belegt keine vertrauenswürdige Herkunft. Ein lokaler Go-Replace braucht einen separat identifizierten Quell-Snapshot. Bewahre die alte Datei samt geschützter Konfiguration und Geheimnissen zur Wiederherstellung auf."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "8c88e598-49cd-4897-97c1-c5d8a59d8aa7"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Abseits der Produktion proben"
+        },
+        "version": 1,
+        "id": "9196ea28-3cc3-4ac8-8788-b7890942b64a"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Spiele ein konsistentes produktionsnahes Backup mit der passenden alten Programmdatei in eine isolierte Wegwerf-Datenbank und neue Asset-Verzeichnisse ein. Trenne ausgehende Provider und eingehende Integrationen, prüfe den wiederhergestellten Stand und quarantänisierte Vorgänge. Erprobe "
+                  },
+                  {
+                    "type": "text",
+                    "text": "upgrade plan",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "migrate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "check",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " und "
+                  },
+                  {
+                    "type": "text",
+                    "text": "verify",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " sowie Entwürfe, Veröffentlichungen, Sprachverknüpfungen, Rollen, Themes, Medien, Queues und Wiederherstellung."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "c94099ab-cf3c-4b6c-92d1-05dfa5a3c870"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Schreibzugriffe stoppen und Rückweg sichern"
+        },
+        "version": 1,
+        "id": "7f8bdc93-55e4-42b0-a132-3d8c8c80e800"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Im Betrieb organisiert der Betreiber Wartung, zieht Verkehr ab, stoppt jeden Server, Worker, Scheduler und Indexer und verhindert Importe, Theme-Installationen, Dateibereinigung und parallele Migrationen. CLI-Befehle versetzen eine Live-Site nicht automatisch in Wartung; ein Prozessstopp macht keine vom Provider angenommene Aktion rückgängig. Bei gestoppten Schreibern erstelle und prüfe einen konsistenten Wiederherstellungspunkt mit der alten Datei sowie den echten Wurzeln privater Dateien und installierter Themes. Bewahre SQL, private Medien/Objekte und den vollständigen Theme-Abhängigkeitsbaum auf; schütze Geheimnisse separat."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "fe051645-5c59-45da-bb4f-2197a2dc240f"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Anwenden und vor Freigabe testen"
+        },
+        "version": 1,
+        "id": "6036f3f9-6f2c-40f9-a35a-88e347d04ea9"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Wiederhole den Plan, führe "
+                  },
+                  {
+                    "type": "text",
+                    "text": "migrate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " mit Schema-Rechten, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "check",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " mit Laufzeit-Zugangsdaten und "
+                  },
+                  {
+                    "type": "text",
+                    "text": "verify",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " gegen die tatsächlichen Wurzeln aus. Die Datenbankfamilie bleibt gleich; umgehe weder ein beschädigtes Journal noch Downgrade-Schutz. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "schema_current",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " oder eine leere SQL-Liste belegen weder intakte Inhalte, gültige Backups, Themes, externe Folgen noch Betriebsbereitschaft; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "migrate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " führt zusätzlich Datenaktualisierungsroutinen aus, die in Go implementiert sind. Starte die passenden Anwendungs- und Worker-Artefakte mit den vorgesehenen Ursprüngen, Datei-/Theme-Wurzeln und Geheimnisreferenzen. Vor Rückkehr des Verkehrs öffentliche Routen, Anmeldung, Entwürfe, Vorschau, Veröffentlichung, Sprachen, Rechte, Medien und Queue-Arbeit testen. Den Operations-Listener an die vorgesehene private Schnittstelle binden. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/readyz",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " hat eine Zwei-Sekunden-Frist und liefert bei Fehlern 503. HTTP beendet sich mit zehn Sekunden Drain; der Supervisor muss genügend Zeit zum Beenden einräumen."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "6c26b3ae-f5f9-4315-869d-9736da5d645a"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Betriebsbereitschaft und Wiederherstellung"
+        },
+        "version": 1,
+        "id": "36141e10-6839-439a-ab4c-a760a6ae73c2"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "/healthz",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " meldet die HTTP-Prozessantwort; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/readyz",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " und "
+                  },
+                  {
+                    "type": "text",
+                    "text": "healthcheck",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " testen konfigurierte Bereitschaft, nicht Provider-Zustellung, Backup-Gültigkeit oder vollständige Inhaltsintegrität. Restore nutzt das erprobte Backup mit alter Datei in leerer Datenbank und neuen Wurzeln derselben Enginefamilie; gleiche externe Vorgänge vorher ab. Eine Datenbankwiederherstellung macht E-Mail- oder Zahlungsvorgänge, die der Anbieter bereits angenommen hat, nicht rückgängig. Restore entwertet kopierte Sitzungen, hält unsichere Mail zurück und deaktiviert Remote-MCP bis zur ausdrücklichen Neukonfiguration. Starte keine zwei Kopien, die dieselbe Arbeit senden könnten. Normaler Start importiert keine Release-Dokumente, erzeugt keinen Inhalt und aktiviert kein Theme. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "site init",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ist für neue Installationen; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--theme-source",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " und "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--watch-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " sind Entwicklungsvorschauen. Änderungen an kompilierten Go-Modulen erfordern Neubau und Neustart. Die Auswahl eines früher installierten Themes macht SQL-Änderungen nicht rückgängig; die alte Programmdatei allein ist kein Datenbank-Rollback. Nutze das erprobte Restore-Verfahren mit passendem Backup und Programm."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "3bcc4e5f-be76-4d0c-abf3-2e13980c3da8"
+      }
+    ]
+  },
+  "facts_sha256": "4bd37ebda72e6c9c3ba0ff2620c9f70637566b2a9d861c756a5b7ae6edbd2b8f",
+  "locale": "de",
+  "status": "draft",
+  "topic_id": "operations.upgrades"
+}

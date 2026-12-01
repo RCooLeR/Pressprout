@@ -1,0 +1,521 @@
+{
+  "title": "Pressprout yükseltme ve dağıtımı",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Birbiriyle uyumlu bir sürüm yayınlayın"
+        },
+        "version": 1,
+        "id": "15e7201d-7fef-4290-b616-4c974eeca22d"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "İncelenmiş, değişmez yürütülebilir dosyayı tam olarak ona ait derlenmiş modüller, hazırlanmış tema paketleri ve dağıtım yapılandırmasıyla birlikte yayınlayın. Tüm sunucular ve worker’lar aynı kümeyi kullanmalı. Veritabanının çekirdek şeması dosyayla tam eşleşmelidir; uygulama ve veritabanı sürümlerini karıştıran aşamalı rolling upgrade desteklenmez."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "a5fde75d-96d9-484c-a246-8d5d79e7c4ba"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Planın sınırlarını anlayın"
+        },
+        "version": 1,
+        "id": "b29c610f-93f0-4cf5-861a-dacc4227b868"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Migration işlemlerini bakım penceresinde açıkça çalıştırın. Adayı "
+                  },
+                  {
+                    "type": "text",
+                    "text": "version --sha256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ve "
+                  },
+                  {
+                    "type": "text",
+                    "text": "upgrade plan --sha256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ile inceleyin. Plan, veritabanını runtime kimlik bilgileriyle okur; varsayılan süre 30 saniyedir, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--timeout",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " en çok beş dakika sağlar. Journal durumunu, bekleyen SQL hash’lerini, derlenmiş/kurulu modül kimliklerini ve sürdürülebilen adımları bildirir, ancak değişiklik yapmaz. Plan anlık bir okuma yapar ve migration kilidi almaz. Tüm yazan süreçler durduktan sonra yeniden çalıştırın; önceki sonuç eskimiş olabilir. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "schema_current",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " veya boş SQL listesi içeriğin, yedeklerin, temaların, dış etkilerin ya da dağıtıma hazır oluşun kanıtı değildir. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "migrate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ayrıca Go dilinde uygulanmış veri yükseltme yordamlarını çalıştırır."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "012fec91-94b4-4528-b431-9c9c7c9e525a"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Kaynağı ve bileşenleri kaydedin"
+        },
+        "version": 1,
+        "id": "422966e6-eed6-46ce-a70c-16edee177187"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "review_required",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " inceleme ve prova ister, onay değildir; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "blocked",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " çözülmelidir. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "site"
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "core"
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "kit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " kaynak kimliklerini, değişiklik durumunu, checksum’ı, modül envanterini, frontend lockfile’larını, toolchain’i, tam tema paketlerini ve yapılandırma başvurularını kaydedin. Manifest digest’i tüm handler kodunu tanımlamaz; hash güvenilir kökeni kanıtlamaz. Yerel Go replacement ayrı kimliği belirlenmiş kaynak snapshot’ı ister. Eski dosya ile korunan ayar ve sırları saklayın."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "b30ec1dd-cc6a-4fa8-a0ee-6afef8116a54"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Yalıtılmış ortamda prova edin"
+        },
+        "version": 1,
+        "id": "d2097b5a-b7a9-4910-a57d-3221a54b515c"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Üretime benzer tutarlı yedeği eşleşen eski dosyayla yalıtılmış geçici veritabanı ve yeni varlık köklerine geri yükleyin. Dış provider’ları ve gelen entegrasyonları ayırıp durumu ve karantinadaki işleri inceleyin; ardından "
+                  },
+                  {
+                    "type": "text",
+                    "text": "upgrade plan",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "migrate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "check",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "verify",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " adımlarını, içerik, diller, roller, temalar, medya, kuyruklar ve geri dönüşü prova edin. Canlı geçişte işletmeci bakımı planlar, trafiği boşaltır, tüm sunucuları, worker’ları, zamanlayıcıları ve indexer’ları durdurur; import, tema kurulumu, dosya temizliği ve eşzamanlı migration’ları engeller."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "3b5955f9-7700-436d-a072-efc0549f67b3"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Yazmaları durdurup dönüş noktasını koruyun"
+        },
+        "version": 1,
+        "id": "481224eb-258a-4926-b543-76ae65832d25"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "CLI çalışan siteyi otomatik bakım moduna almaz; süreci durdurmak provider’ın kabul ettiği işi geri almaz. Yazmalar durunca eski dosya ve gerçek özel dosya/kurulu tema kökleriyle tutarlı kurtarma noktası oluşturup doğrulayın. SQL, özel medya ve tema bağımlılıklarının tamamını koruyun; sırları ayrı saklayın. Planı tekrarlayın; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "migrate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " şema yetkileriyle, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "check",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " runtime bilgileriyle, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "verify",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " gerçek köklerde çalışsın."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "e5647b3f-b4d7-486a-8eb4-7d519b4aef29"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Uygulayın ve trafik öncesi sınayın"
+        },
+        "version": 1,
+        "id": "3eb067e8-d2bd-4fc1-8bcd-0e5142d3c121"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "DB motor ailesini değiştirmeyin, bozuk journal’ı veya downgrade korumasını aşmayın. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/healthz",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " HTTP yanıtını, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/readyz",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ve "
+                  },
+                  {
+                    "type": "text",
+                    "text": "healthcheck",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " hazırlık kontrollerini gösterir; dış teslimatı, geçerli yedeği veya tüm içerik bütünlüğünü kanıtlamaz. Geri dönüşte denenmiş yedek ve eski dosyayı aynı motor ailesinde boş DB’ye ve yeni köklere yükleyin, bakım bitmeden dış işlemleri uzlaştırın. Eşleşen uygulama ve worker artefaktlarını hedeflenen origin’ler, dosya/tema kökleri ve sır başvurularıyla başlatın. Trafiği açmadan önce herkese açık yolları, oturumu, taslakları, önizlemeyi, yayını, dilleri, izinleri, medyayı ve kuyrukları sınayın. Operations listener’ı hedeflenen özel ağ arayüzüne bağlayın. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/readyz",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " iki saniye içinde yanıt vermeli, başarısızlıkta 503 dönmelidir. HTTP kapanışı on saniye bağlantıları boşaltır; supervisor’a yeterli sonlanma süresi verin."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "22bfcc56-020c-4ccc-a81e-a8e6d079c8d9"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Hazırlık ve geri dönüş"
+        },
+        "version": 1,
+        "id": "a1c0fdda-8a89-48ed-b7fb-1dfd51bf2824"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Veritabanını geri yüklemek, sağlayıcının kabul ettiği e-posta veya ödeme işlemlerini geri almaz; geri yükleme oturumları geçersiz kılar, belirsiz postayı bekletir ve remote MCP’yi açık yeniden yapılandırmaya dek kapatır. Aynı işi gönderebilecek iki kopyayı çalıştırmayın. Normal başlangıç release belgelerini içe aktarmaz, içerik oluşturmaz veya tema açmaz. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "site init",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " yeni kurulum içindir; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--theme-source",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ve "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--watch-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " geliştirme önizlemesidir. Derlenmiş Go modülleri değiştiğinde yeniden build ve host restart gerekir. Önceden kurulu bir temayı seçmek SQL değişikliklerini geri almaz; eski yürütülebilir dosya tek başına DB’yi geri yüklemez. Eşleşen yedek ve dosyayla denenmiş kurtarma adımlarını izleyin."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "7c162bf6-dcd6-449b-8b9c-8caca8732899"
+      }
+    ]
+  },
+  "facts_sha256": "4bd37ebda72e6c9c3ba0ff2620c9f70637566b2a9d861c756a5b7ae6edbd2b8f",
+  "locale": "tr",
+  "status": "draft",
+  "topic_id": "operations.upgrades"
+}

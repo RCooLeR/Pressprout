@@ -1,0 +1,521 @@
+{
+  "title": "Αναβαθμίσεις και ανάπτυξη Pressprout",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Διατηρήστε ενιαία έκδοση"
+        },
+        "version": 1,
+        "id": "211e1979-431c-44b1-9b14-f54bd792c49a"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Αναπτύξτε ελεγμένο, αμετάβλητο εκτελέσιμο μαζί με τα ακριβή μεταγλωττισμένα modules, τα έτοιμα πακέτα θεμάτων και τη διαμόρφωση ανάπτυξης. Όλοι οι servers και workers χρησιμοποιούν το ίδιο σύνολο. Το σχήμα πυρήνα στη βάση πρέπει να ταιριάζει ακριβώς· δεν υποστηρίζεται κυλιόμενη αναβάθμιση με μικτές εκδόσεις εφαρμογής και βάσης."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "f0171bfa-6be7-446f-87b8-377c73a15531"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Ερμηνεύστε σωστά τον έλεγχο"
+        },
+        "version": 1,
+        "id": "fcb9542c-d82b-4c10-a39b-289781bb4adf"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Εκτελέστε τις μεταναστεύσεις ρητά σε περίοδο συντήρησης. Ελέγξτε με "
+                  },
+                  {
+                    "type": "text",
+                    "text": "version --sha256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " και "
+                  },
+                  {
+                    "type": "text",
+                    "text": "upgrade plan --sha256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Το σχέδιο διαβάζει τη βάση με στοιχεία runtime, προεπιλογή 30 δευτερόλεπτα και έως πέντε λεπτά με "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--timeout",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Δείχνει journal, εκκρεμή SQL hashes, ταυτότητες modules και επαναλήψιμα βήματα χωρίς να αλλάζει δεδομένα. Η αναφορά είναι στιγμιότυπο και δεν παίρνει migration lock. Επαναλάβετε το σχέδιο αφού σταματήσουν όλοι οι writers· το προηγούμενο αποτέλεσμα μπορεί να έχει παλιώσει. Το "
+                  },
+                  {
+                    "type": "text",
+                    "text": "schema_current",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ή κενή λίστα SQL δεν αποδεικνύει ακεραιότητα περιεχομένου, backups, θέματα, εξωτερικές συνέπειες ή ετοιμότητα. Το "
+                  },
+                  {
+                    "type": "text",
+                    "text": "migrate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " εκτελεί και διαδικασίες αναβάθμισης δεδομένων που υλοποιούνται σε Go."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "752131fa-1a59-4850-9b57-f79ea9f50587"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Καταγράψτε προέλευση"
+        },
+        "version": 1,
+        "id": "de725820-6b12-420a-8979-5f5f9730d491"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "review_required",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " σημαίνει επιθεώρηση και πρόβα, όχι έγκριση· λύστε το "
+                  },
+                  {
+                    "type": "text",
+                    "text": "blocked",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Καταγράψτε πηγές "
+                  },
+                  {
+                    "type": "text",
+                    "text": "site"
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "core"
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "kit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", αλλαγές, checksum, modules, frontend locks, toolchain, πακέτα θεμάτων, γονείς και ρυθμίσεις. Manifest digest δεν καλύπτει όλο τον κώδικα handlers και hash δεν αποδεικνύει αξιόπιστη προέλευση. Τοπικό Go replace χρειάζεται ξεχωριστά προσδιορισμένο snapshot. Κρατήστε το παλιό εκτελέσιμο και τα προστατευμένα μυστικά."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "9ad9513e-8901-428d-8b20-fca870004528"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Κάντε πρόβα σε απομόνωση"
+        },
+        "version": 1,
+        "id": "3d764347-8f05-4967-a07d-70ab4496de46"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Επαναφέρετε συνεπές αντίγραφο παρόμοιο με παραγωγή με το κατάλληλο παλιό εκτελέσιμο σε απομονωμένη προσωρινή βάση και νέες ρίζες assets. Αποσυνδέστε παρόχους και εισερχόμενες διασυνδέσεις, ελέγξτε την κατάσταση και τις εξωτερικές πράξεις σε καραντίνα. Προβλέψτε "
+                  },
+                  {
+                    "type": "text",
+                    "text": "upgrade plan",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "migrate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "check",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "verify",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", περιεχόμενο, γλώσσες, ρόλους, θέματα, μέσα, ουρές και επαναφορά."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "23d1c205-1fd4-4deb-9f64-e88bcfa01968"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Παγώστε τις εγγραφές"
+        },
+        "version": 1,
+        "id": "95ce8775-4598-4b01-9274-d16015b4c638"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Στην παραγωγή, ο χειριστής σταματά την κίνηση, κάθε server/worker/scheduler/indexer, imports, εγκατάσταση θεμάτων, καθαρισμό αρχείων και παράλληλες μεταναστεύσεις. Η CLI δεν ενεργοποιεί μόνη της συντήρηση σε ζωντανό site· η διακοπή διεργασίας δεν ακυρώνει ενέργεια που δέχτηκε ήδη πάροχος. Με τις εγγραφές σταματημένες, δημιουργήστε και επαληθεύστε σημείο ανάκαμψης με το παλιό αρχείο και τις αληθινές ρίζες ιδιωτικών αρχείων/θεμάτων. Κρατήστε SQL, ιδιωτικά media και την πλήρη αλυσίδα θεμάτων· προστατεύστε χωριστά ρυθμίσεις και μυστικά."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "3b43c272-49fb-47fa-bc64-ded5d1d9a487"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Εφαρμόστε και ελέγξτε πριν την κίνηση"
+        },
+        "version": 1,
+        "id": "e8f2babb-3cab-4395-a9cc-fd5887861193"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Επαναλάβετε το σχέδιο, τρέξτε "
+                  },
+                  {
+                    "type": "text",
+                    "text": "migrate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " με δικαιώματα schema, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "check",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " με runtime στοιχεία και "
+                  },
+                  {
+                    "type": "text",
+                    "text": "verify",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " στις πραγματικές ρίζες. Μείνετε στην ίδια οικογένεια DB· μην παρακάμπτετε journal ή προστασία downgrade. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/healthz",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " δείχνει απάντηση HTTP, ενώ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/readyz",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " και "
+                  },
+                  {
+                    "type": "text",
+                    "text": "healthcheck",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ελέγχουν ετοιμότητα, όχι παράδοση provider, backup ή πλήρη ακεραιότητα περιεχομένου. Εκκινήστε τα αντίστοιχα artifacts εφαρμογής και worker με τα σωστά origins, ρίζες αρχείων/θεμάτων και αναφορές secrets. Πριν επιστρέψει η κίνηση, ελέγξτε routes, σύνδεση, drafts, preview, δημοσίευση, γλώσσες, δικαιώματα, media και ουρές. Συνδέστε τον operations listener στην προβλεπόμενη ιδιωτική διεπαφή. Το "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/readyz",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " έχει προθεσμία δύο δευτερολέπτων και επιστρέφει 503 σε αποτυχία. Το HTTP shutdown κάνει drain δέκα δευτερολέπτων· ο supervisor πρέπει να δώσει αρκετό χρόνο τερματισμού."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "9c05d8f1-959c-4c13-ab09-14148b671879"
+      },
+      {
+        "type": "core.heading",
+        "attrs": {
+          "level": 2,
+          "text": "Ετοιμότητα και ανάκαμψη"
+        },
+        "version": 1,
+        "id": "c6047606-6c03-437a-9682-d18566e21cf2"
+      },
+      {
+        "type": "core.rich-text",
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Επιστροφή γίνεται μόνο με δοκιμασμένο backup, παλιό εκτελέσιμο, κενή βάση και νέες ρίζες της ίδιας οικογένειας· συμφιλιώστε πρώτα εξωτερικές πράξεις. Η επαναφορά της βάσης δεδομένων δεν αναιρεί email ή πληρωμή που έχει ήδη αποδεχτεί ο πάροχος. Η επαναφορά ακυρώνει sessions, κρατά αβέβαιο email και απενεργοποιεί remote MCP ώσπου να ρυθμιστεί ρητά. Μη λειτουργείτε δύο αντίγραφα που στέλνουν ίδια εργασία. Η κανονική εκκίνηση δεν εισάγει docs, δεν δημιουργεί περιεχόμενο ή θέμα. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "site init",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " είναι μόνο για νέα εγκατάσταση· "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--theme-source",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " και "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--watch-theme",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " είναι προεπισκοπήσεις ανάπτυξης. Αλλαγή Go module απαιτεί rebuild και restart. Η επιλογή παλιότερου εγκατεστημένου θέματος δεν αναιρεί SQL αλλαγές· το παλιό εκτελέσιμο μόνο του δεν επαναφέρει βάση. Χρησιμοποιήστε τη δοκιμασμένη διαδικασία restore με το σωστό backup και εκτελέσιμο."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "version": 1,
+        "id": "7c2dffce-0c17-4663-9276-beb2fabe3944"
+      }
+    ]
+  },
+  "facts_sha256": "4bd37ebda72e6c9c3ba0ff2620c9f70637566b2a9d861c756a5b7ae6edbd2b8f",
+  "locale": "el",
+  "status": "draft",
+  "topic_id": "operations.upgrades"
+}
