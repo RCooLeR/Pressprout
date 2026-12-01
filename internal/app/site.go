@@ -374,7 +374,7 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		imports.Run(ctx)
 		imports.Close()
 	}()
-	api, err := httpapi.New(httpapi.Config{SiteID: siteID, HostID: hostID, Store: store, AdminOrigin: adminOrigin, PublicOrigin: publicOrigin, Previews: previews, Traces: traces, TraceEvery: c.traceEvery, Themes: managedThemes,
+	api, err := httpapi.New(httpapi.Config{CrawlerReadiness: &httpapi.CrawlerReadinessConfig{PublicContentAPI: c.publicContentAPI, LLMSTXT: c.llmsTXT, SelectedPaths: c.llmsPaths}, SiteID: siteID, HostID: hostID, Store: store, AdminOrigin: adminOrigin, PublicOrigin: publicOrigin, Previews: previews, Traces: traces, TraceEvery: c.traceEvery, Themes: managedThemes,
 		Modules: modules.NewService(registry, store), PrivateFilesDir: c.privateFiles, CurrentTheme: currentTheme,
 		DownloadGrantKey: c.downloadGrantKey, BackupDir: c.backupDir, PatternRedirects: c.patternRedirects, PublicHandler: qualityPublic,
 		TextAssistant: assistant, AssistantRoles: c.aiRoles, ImageGeneration: c.imageGeneration, ExternalEditorial: c.externalEditorial, Search: c.hybridSearch,

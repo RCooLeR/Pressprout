@@ -29,6 +29,7 @@ param(
     [switch]$AdminExtensionOnly,
     [switch]$SearchLanguagesOnly,
     [switch]$PublicContentOnly,
+    [switch]$CrawlerReadinessOnly,
     [switch]$PublicDocumentationOnly,
     [switch]$MailRoutesOnly,
     [switch]$UpgradePlanOnly,
@@ -90,7 +91,7 @@ if ($UpgradePlanOnly -and ($BackupOnly -or $DiscussionFeedOnly -or $AccountRecov
     throw '-UpgradePlanOnly uses isolated read-only storage and CLI contracts.'
 }
 if ($PostmarkGuardOnly -and -not $MailRoutesOnly) { throw '-PostmarkGuardOnly requires -MailRoutesOnly.' }
-$fullRun = -not $UpgradePlanOnly -and -not $AdminExtensionOnly -and $ScaleItems -eq 0 -and -not $BackupOnly -and -not $DiscussionFeedOnly -and -not $AccountRecoveryOnly -and -not $ThemeManagementOnly -and -not $NetworkOnly -and -not $SearchSettingsOnly -and -not $DocumentationImportOnly -and -not $SearchLanguagesOnly -and -not $ModuleManagementOnly -and -not $PublicContentOnly -and -not $MailRoutesOnly -and -not $PublicDocumentationOnly -and -not $previousReleaseOnly
+$fullRun = -not $CrawlerReadinessOnly -and -not $UpgradePlanOnly -and -not $AdminExtensionOnly -and $ScaleItems -eq 0 -and -not $BackupOnly -and -not $DiscussionFeedOnly -and -not $AccountRecoveryOnly -and -not $ThemeManagementOnly -and -not $NetworkOnly -and -not $SearchSettingsOnly -and -not $DocumentationImportOnly -and -not $SearchLanguagesOnly -and -not $ModuleManagementOnly -and -not $PublicContentOnly -and -not $MailRoutesOnly -and -not $PublicDocumentationOnly -and -not $previousReleaseOnly
 if ($useCandidate -and -not ($fullRun -or $previousReleaseOnly)) {
     throw '-CandidateReleaseBinary requires a functional run with worker restart or an upgrade rehearsal.'
 }
@@ -309,6 +310,12 @@ function Invoke-BackupCLIContract([string]$TestName = 'TestBackupCLIContract') {
     Invoke-ContractBinary app.test $TestName
 }
 
+if ($CrawlerReadinessOnly) {
+    foreach ($key in $PSBoundParameters.Keys) {
+        if ($key -notin @('Engine','Line','CrawlerReadinessOnly','Verbose','Debug')) { throw '-CrawlerReadinessOnly runs only the managed readiness HTTP and runtime-wiring contracts.' }
+    }
+}
+
 if ($AdminExtensionOnly) {
     foreach ($key in $PSBoundParameters.Keys) {
         if ($key -notin @('Engine','Line','AdminExtensionOnly','Verbose','Debug')) { throw '-AdminExtensionOnly runs only its managed operator-context and CLI/HTTP contracts.' }
@@ -324,13 +331,13 @@ try {
         throw 'The supplied Linux binary architecture must match the local Docker server.'
     }
     $env:CGO_ENABLED = '0'
-    if (-not $BackupOnly -and -not $previousReleaseOnly) {
+    if (-not $CrawlerReadinessOnly -and -not $BackupOnly -and -not $previousReleaseOnly) {
         go test -c -o $storageBin ./internal/storage
         if ($LASTEXITCODE -ne 0) { throw 'Storage test build failed.' }
     }
     go test -c -o $appBin ./internal/app
     if ($LASTEXITCODE -ne 0) { throw 'CLI test build failed.' }
-    if ($fullRun -or $ThemeManagementOnly -or $NetworkOnly -or $SearchSettingsOnly -or $SearchLanguagesOnly -or $MailRoutesOnly) {
+    if ($CrawlerReadinessOnly -or $fullRun -or $ThemeManagementOnly -or $NetworkOnly -or $SearchSettingsOnly -or $SearchLanguagesOnly -or $MailRoutesOnly) {
         go test -c -o $httpBin ./internal/httpapi
         if ($LASTEXITCODE -ne 0) { throw 'Editorial HTTP test build failed.' }
     }
@@ -398,10 +405,10 @@ try {
         }
         try {
             Write-Host "Starting disposable $imageName"
-            if ($previousReleaseOnly -or $SearchSettingsOnly -or $DocumentationImportOnly -or $SearchLanguagesOnly -or $PublicContentOnly -or $MailRoutesOnly -or $PublicDocumentationOnly -or $ModuleManagementOnly -or $AdminExtensionOnly -or $UpgradePlanOnly) { $imageArgs += @('--pull','never') }
+            if ($CrawlerReadinessOnly -or $previousReleaseOnly -or $SearchSettingsOnly -or $DocumentationImportOnly -or $SearchLanguagesOnly -or $PublicContentOnly -or $MailRoutesOnly -or $PublicDocumentationOnly -or $ModuleManagementOnly -or $AdminExtensionOnly -or $UpgradePlanOnly) { $imageArgs += @('--pull','never') }
             $containerID = docker run --rm --detach --network none @imageArgs $imageName
             if ($LASTEXITCODE -ne 0 -or $containerID -notmatch '^[a-f0-9]{64}$') { throw "Could not launch $imageName." }
-            if (-not $BackupOnly -and -not $previousReleaseOnly) {
+            if (-not $CrawlerReadinessOnly -and -not $BackupOnly -and -not $previousReleaseOnly) {
                 docker cp $storageBin "${containerID}:/tmp/storage.test"
                 if ($LASTEXITCODE -ne 0) { throw 'Could not copy storage test binary.' }
                 docker exec $containerID chmod 755 /tmp/storage.test
@@ -420,7 +427,7 @@ try {
                 if ($LASTEXITCODE -ne 0) { throw 'Could not prepare the rehearsal binaries.' }
                 if ($stagePriorRuntime) { Copy-PreviousReleaseRuntime }
             }
-            if ($fullRun -or $ThemeManagementOnly -or $NetworkOnly -or $SearchSettingsOnly -or $SearchLanguagesOnly -or $MailRoutesOnly) {
+            if ($CrawlerReadinessOnly -or $fullRun -or $ThemeManagementOnly -or $NetworkOnly -or $SearchSettingsOnly -or $SearchLanguagesOnly -or $MailRoutesOnly) {
                 docker cp $httpBin "${containerID}:/tmp/httpapi.test"
                 if ($LASTEXITCODE -ne 0) { throw 'Could not copy HTTP test binary.' }
                 docker exec $containerID chmod 755 /tmp/httpapi.test
@@ -560,6 +567,11 @@ try {
             if ($PublicDocumentationOnly) {
                 Invoke-ManagedDatabaseContract storage.test TestPublicDocumentationContract -RestoredTest TestPublicDocumentationRestored -Required
                 Invoke-ManagedDatabaseContract app.test TestPublicDocumentationAPIContract -Required
+                continue
+            }
+            if ($CrawlerReadinessOnly) {
+                Invoke-ManagedDatabaseContract httpapi.test TestCrawlerReadinessHTTPContract -Required
+                Invoke-ManagedDatabaseContract app.test TestCrawlerReadinessSiteContract -Required
                 continue
             }
             if ($PublicContentOnly) {
@@ -727,6 +739,10 @@ try {
                     # Public documentation identities must also survive native restore.
                     Invoke-ManagedDatabaseContract storage.test TestPublicDocumentationContract -RestoredTest TestPublicDocumentationRestored -Required
                     Invoke-ManagedDatabaseContract app.test TestPublicDocumentationAPIContract -Required
+
+                    # Crawler readiness reports configuration without probing the public origin.
+                    Invoke-ManagedDatabaseContract httpapi.test TestCrawlerReadinessHTTPContract -Required
+                    Invoke-ManagedDatabaseContract app.test TestCrawlerReadinessSiteContract -Required
 
                     # Anonymous public content owns independent publication snapshots.
                     Invoke-ManagedDatabaseContract storage.test TestPublicContentContract -Required
