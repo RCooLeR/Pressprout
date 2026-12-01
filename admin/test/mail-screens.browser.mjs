@@ -36,7 +36,7 @@ function mailItem(number, state, action, extra = {}) {
     retain_until:new Date(Date.now() + 6 * 86400_000).toISOString(), action, template:action === "form.submit" ? "public-form.v1" : `${action}.v1`, locale:"en", ...extra};
 }
 
-async function openDesk(browser, {viewport = {width:1280, height:900}, language, operate = true, workerAge = 1} = {}) {
+async function openDesk(browser, {viewport = {width:1280, height:900}, language, operate = true, workerAge = 1, siteRoutes = false, failedWorker = false} = {}) {
   const [{outputFiles}, {outputFiles:css}] = await Promise.all([bundle, stylesheet]);
   const state = {
     mail: [
@@ -51,6 +51,8 @@ async function openDesk(browser, {viewport = {width:1280, height:900}, language,
     tests: {},
     reconciles: [],
     staleOnce: new Set([id(5)]),
+    routes: {version:1, document:{version:1, default:"primary", connections:{primary:{address:"smtp.example.org:587"}}}},
+    reloadStale: false,
   };
   const calls = [];
   const context = await browser.newContext({locale:"en-US", viewport});
@@ -94,11 +96,21 @@ async function openDesk(browser, {viewport = {width:1280, height:900}, language,
       return reply({checked_at:new Date().toISOString(), since:minutesAgo(7 * 1440), counts, oldest_due_at:minutesAgo(4), test_sender:true,
         connections:[{key:"transactional", outcomes:{accepted:41, transient:3, unknown:1}, last_attempt_at:minutesAgo(6), last_outcome:"accepted", last_code:"smtp_250"},
           {key:"retired", outcomes:{failed:1}, last_attempt_at:minutesAgo(3000), last_outcome:"failed", last_code:"smtp_535"}],
-        workers:[{worker_id:id(800), started_at:minutesAgo(240), reported_at:minutesAgo(workerAge), transport:{configuration:"routes", default:"transactional", fallback:"backup",
+        workers:[{worker_id:id(800), started_at:minutesAgo(240), reported_at:minutesAgo(workerAge), transport:{configuration:siteRoutes ? "site" : "routes", generation:state.routes.version, default:"transactional", fallback:"backup",
           sender_routes:1, recovery_key:true, failure_alerts:false, connections:[
             {key:"backup", transport:"smtp", address:"standby.example.org:465", security:"implicit", authentication:true, fallback:""},
             {key:"postmark", transport:"postmark", security:"https", authentication:true, from_address:"notices@example.org", message_stream:"outbound"},
-            {key:"transactional", transport:"smtp", address:"smtp.example.org:587", security:"starttls", authentication:true, fallback:"backup"}]}}]});
+            {key:"transactional", transport:"smtp", address:"smtp.example.org:587", security:"starttls", authentication:true, fallback:"backup"}]}},
+          ...(failedWorker ? [{worker_id:id(801), started_at:minutesAgo(240), reported_at:minutesAgo(1), transport:{configuration:"site", attempted_generation:7,
+            problem:"credential unavailable", sender_routes:0, recovery_key:false, failure_alerts:false, connections:[]}}] : [])]});
+    }
+    if (path === "/api/v1/mail/routes" && method === "GET") return reply(state.routes);
+    if (path === "/api/v1/mail/routes/reload" && method === "POST") {
+      if (state.reloadStale || request.postDataJSON().expected_version !== state.routes.version) {
+        return reply({type:"urn:pressprout:problem:stale", status:409, title:"Routes changed."}, 409);
+      }
+      state.routes.version++;
+      return reply(state.routes);
     }
     if (path === "/api/v1/mail" && method === "GET") {
       const q = (url.searchParams.get("q") ?? "").toLowerCase(), stateFilter = url.searchParams.get("state"), action = url.searchParams.get("action");
@@ -358,12 +370,35 @@ test("Transport shows the worker's redacted configuration, health and a test mes
   } finally { await browser.close(); }
 });
 
+test("Site routes reload credentials with version checks and RTL layout", {timeout:90_000}, async () => {
+  const browser = await launch();
+  try {
+    const {page, state, calls, errors} = await openDesk(browser, {siteRoutes:true, failedWorker:true});
+    await page.goto(origin + "/admin/tools/mail/transport");
+    await page.getByText("The worker could not load version 7: credential unavailable", {exact:false}).first().waitFor();
+    assert.match(await page.locator("li").filter({hasText:id(800)}).innerText(), /Version 1/);
+    await page.getByRole("button", {name:"Reload credentials", exact:true}).click();
+    await page.getByText("Workers using site routes will reload their credentials.", {exact:true}).waitFor();
+    assert.deepEqual(calls.find(call => call.path === "/api/v1/mail/routes/reload").body, {expected_version:1});
+    assert.equal(state.routes.version, 2);
+    state.reloadStale = true;
+    await page.getByRole("button", {name:"Reload credentials", exact:true}).click();
+    await page.getByText("Someone else changed the mail routes. Reload them; your changes are kept until you do.", {exact:false}).waitFor();
+    assert.deepEqual(errors, []);
+    const rtl = await openDesk(browser, {siteRoutes:true, language:"ar", viewport:{width:390, height:844}});
+    await rtl.page.goto(origin + "/admin/tools/mail/transport");
+    await rtl.page.getByRole("button", {name:"إعادة تحميل بيانات الاعتماد", exact:true}).waitFor();
+    assert.equal(await overflows(rtl.page), false);
+    assert.deepEqual(rtl.errors, []);
+  } finally { await browser.close(); }
+});
+
 test("A stopped worker, Ukrainian, phone width and an editor without the operator grant", {timeout:90_000}, async () => {
   const browser = await launch();
   try {
     const stopped = await openDesk(browser, {workerAge:30});
     await stopped.page.goto(origin + "/admin/tools/mail/transport");
-    await stopped.page.getByText("Not reporting", {exact:true}).waitFor();
+    await stopped.page.getByText("Not reporting", {exact:true}).first().waitFor();
     await stopped.context.close();
 
     const ukrainian = await openDesk(browser, {language:"uk", viewport:{width:390, height:844}});

@@ -3,7 +3,7 @@ import {FormActions, FormTable, FormTableRow, ListTable, Notice, PostBox} from "
 import {errorText} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
-import {isStale, mailRoutes, problemCode, saveMailRoutes} from "./mail-api";
+import {isStale, mailRoutes, problemCode, reloadMailCredentials, saveMailRoutes} from "./mail-api";
 import type {MailRoutes, WorkerReport} from "./mail-api";
 import {mailMessages} from "./mail-messages";
 import {credentialSet, documentFromDraft, draftFromDocument, draftProblems, emptyConnection} from "./routes-model";
@@ -30,14 +30,16 @@ function problemText(problem: RoutesProblem): {message: Message; values?: Record
   }
 }
 
-/** Whether the newest worker that reads the site's routes loaded this generation. */
+/** Whether all recently reporting workers that read the site's routes loaded this version. */
 function workerState(routes: MailRoutes | undefined, workers: WorkerReport[]): {tone: "ok" | "warn" | "bad" | "neutral"; message: Message; values?: Record<string, string>} {
-  const site = workers.filter(worker => worker.transport?.configuration === "site");
+  const site = workers.filter(worker => worker.transport?.configuration === "site" && Date.now() - new Date(worker.reported_at).getTime() <= 3 * 60_000);
   if (!routes || routes.version === 0) return {tone: "neutral", message: "No routes are saved. Workers without their own settings deliver nothing."};
-  if (site.length === 0) return {tone: "warn", message: "No worker reads the site's routes: every running worker has its own settings."};
-  const latest = site[0].transport;
-  if (latest?.problem) return {tone: "bad", message: "The worker could not load version {version}: {problem}", values: {version: String(routes.version), problem: latest.problem}};
-  if ((latest?.generation ?? 0) < routes.version) return {tone: "warn", message: "Workers load version {version} within a few seconds.", values: {version: String(routes.version)}};
+  if (site.length === 0) return {tone: "warn", message: "No recent worker is using the site's routes."};
+  const failed = site.find(worker => worker.transport?.problem)?.transport;
+  if (failed?.problem) return failed.attempted_generation
+    ? {tone: "bad", message: "The worker could not load version {version}: {problem}", values: {version: String(failed.attempted_generation), problem: failed.problem}}
+    : {tone: "bad", message: "The worker could not load the site's mail routes, so queued mail waits: {problem}", values: {problem: failed.problem}};
+  if (site.some(worker => (worker.transport?.generation ?? 0) !== routes.version)) return {tone: "warn", message: "Workers load version {version} within a few seconds.", values: {version: String(routes.version)}};
   return {tone: "ok", message: "Workers deliver with version {version}.", values: {version: String(routes.version)}};
 }
 
@@ -105,6 +107,21 @@ export function RoutesEditor({workers, onDirty, onBusy, onSaved}: {
     if (problems.length) { setShowProblems(true); return; }
     void finish(documentFromDraft(draft));
   };
+  const reloadCredentials = async () => {
+    setPending(true);
+    setFeedback(undefined);
+    try {
+      await reloadMailCredentials(routes.version);
+      setFeedback({tone: "success", message: "Workers using site routes will reload their credentials."});
+      setAttempt(value => value + 1);
+      onSaved();
+    } catch (error) {
+      if (isStale(error)) setFeedback({tone: "warning", message: "Someone else changed the mail routes. Reload them; your changes are kept until you do."});
+      else setFeedback({tone: "error", message: "Could not reload credentials.", detail: errorText(error)});
+    } finally {
+      setPending(false);
+    }
+  };
   const saveConnection = (connection: ConnectionDraft) => {
     if (!editing) return;
     const connections = [...draft.connections];
@@ -124,6 +141,18 @@ export function RoutesEditor({workers, onDirty, onBusy, onSaved}: {
   return <PostBox title={t("Mail routes")}>
     <p className="ps-mail-note">{t("Workers started without a routes file or SMTP settings deliver through these routes and reload them when you save. Passwords and tokens stay in files on each worker host; enter their paths, never their contents.")}</p>
     <p><StatusPill tone={state.tone}>{routes.version ? t("Version {version}", {version: new Intl.NumberFormat(locale).format(routes.version)}) : t("Not set")}</StatusPill> {t(state.message, state.values)}</p>
+    {workers.length > 0 && <ul>
+      {workers.map(worker => {
+        const stale = Date.now() - new Date(worker.reported_at).getTime() > 3 * 60_000 || !worker.transport;
+        const own = worker.transport?.configuration === "routes" || worker.transport?.configuration === "smtp";
+        const none = worker.transport?.configuration === "none";
+        const status = own ? undefined : workerState(routes, [worker]);
+        return <li key={worker.worker_id}><code>{worker.worker_id}</code>{" · "}
+          {stale ? t("Not reporting") : own ? t("Worker uses its own settings.") : none ? t("No mail transport") : status && t(status.message, status.values)}
+          {worker.transport?.configuration === "site" && worker.transport.generation ? <> · {t("Version {version}", {version: new Intl.NumberFormat(locale).format(worker.transport.generation)})}</> : null}{" · "}
+          {new Date(worker.reported_at).toLocaleString(locale)}</li>;
+      })}
+    </ul>}
     {feedback && <Notice tone={feedback.tone} dismissLabel={labels.dismiss} onDismiss={() => setFeedback(undefined)}>
       {t(feedback.message)}{feedback.detail && <> <span lang="en">{feedback.detail}</span></>}
       {feedback.tone === "warning" && <> <button type="button" className="rc-button" onClick={() => setAttempt(value => value + 1)}>{t("Reload")}</button></>}
@@ -181,6 +210,7 @@ export function RoutesEditor({workers, onDirty, onBusy, onSaved}: {
     </FormTable>
     <FormActions>
       <button type="button" className="ps-primary btn btn-primary" disabled={pending || !dirty || Boolean(editing)} onClick={save}>{t("Save routes")}</button>
+      {routes.version > 0 && <button type="button" className="rc-button" disabled={pending || dirty} onClick={() => void reloadCredentials()}>{t("Reload credentials")}</button>}
       {routes.version > 0 && <ConfirmButton label={t("Remove routes")} question={t("Remove the site's mail routes? Workers that read them stop delivering until routes are saved again.")}
         confirmLabel={t("Remove routes")} cancelLabel={t("Cancel")} disabled={pending} onConfirm={() => void finish(null)}/>}
     </FormActions>

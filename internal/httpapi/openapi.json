@@ -3458,6 +3458,20 @@
         }
       }
     },
+    "/mail/routes/reload": {
+      "post": {
+        "operationId": "reloadMailRoutes",
+        "summary": "Ask workers to reread site mail credential files",
+        "description": "Requires a site-wide operator. Advances the routes version without changing the document or reading credentials. Workers using their own routes file or SMTP settings are unaffected.",
+        "parameters": [{"$ref":"#/components/parameters/origin"}],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"required":["expected_version"],"properties":{"expected_version":{"type":"integer","format":"int64","minimum":1}}}}}},
+        "responses": {
+          "200": {"description":"Routes with the new version","content":{"application/json":{"schema":{"$ref":"#/components/schemas/MailRoutes"}}}},
+          "409": {"description":"Routes changed or were removed","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
+          "default": {"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
     "/mail/health": {
       "get": {
         "operationId": "getMailHealth",
@@ -7540,6 +7554,7 @@
         "properties":{
           "configuration":{"type":"string","enum":["routes","site","smtp","none"],"description":"site: the site's routes document (getMailRoutes)."},"default":{"type":"string"},"fallback":{"type":"string"},
           "generation":{"type":"integer","format":"int64","description":"Version of the site's routes document the worker loaded."},
+          "attempted_generation":{"type":"integer","format":"int64","description":"Version the worker failed to load; no routes are active while the problem persists."},
           "problem":{"type":"string","description":"Why the worker could not load the current document; it delivers nothing until it can."},
           "sender_routes":{"type":"integer","minimum":0},"recovery_key":{"type":"boolean"},"failure_alerts":{"type":"boolean"},
           "connections":{"type":"array","items":{"type":"object","required":["transport","security","authentication"],"properties":{

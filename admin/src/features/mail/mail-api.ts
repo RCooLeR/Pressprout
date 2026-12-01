@@ -66,6 +66,8 @@ export interface RoutesDocument {
 export const mailRoutes = (signal?: AbortSignal) => api<MailRoutes>("/mail/routes", "GET", undefined, undefined, signal);
 export const saveMailRoutes = (expectedVersion: number, document: RoutesDocument | null) =>
   api<MailRoutes | null>("/mail/routes", "PUT", {expected_version: expectedVersion, document});
+export const reloadMailCredentials = (expectedVersion: number) =>
+  api<MailRoutes>("/mail/routes/reload", "POST", {expected_version: expectedVersion});
 
 export interface TemplateVariable {name: string; required?: boolean; body_only?: boolean; sample: string;}
 export interface TemplateText {subject: string; body: string;}
@@ -101,7 +103,7 @@ export interface ConnectionReport {
 }
 export interface TransportReport {
   configuration: "routes" | "site" | "smtp" | "none"; default?: string; fallback?: string; sender_routes: number;
-  generation?: number; problem?: string;
+  generation?: number; attempted_generation?: number; problem?: string;
   connections: ConnectionReport[]; recovery_key: boolean; failure_alerts: boolean;
 }
 export interface WorkerReport {worker_id: string; started_at: string; reported_at: string; transport?: TransportReport;}

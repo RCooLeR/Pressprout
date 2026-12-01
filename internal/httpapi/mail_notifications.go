@@ -29,10 +29,37 @@ func (a *API) registerNotifications() {
 	a.mux.HandleFunc("PUT /api/v1/mail/settings", a.auth(a.saveMailSettings))
 	a.mux.HandleFunc("GET /api/v1/mail/routes", a.auth(a.mailRoutes))
 	a.mux.HandleFunc("PUT /api/v1/mail/routes", a.auth(a.saveMailRoutes))
+	a.mux.HandleFunc("POST /api/v1/mail/routes/reload", a.auth(a.reloadMailRoutes))
 	a.mux.HandleFunc("POST /api/v1/mail/search", a.auth(a.searchMail))
 	a.mux.HandleFunc("POST /api/v1/mail/{id}/resend", a.auth(a.resendMail))
 	a.mux.HandleFunc("GET /api/v1/session/notifications", a.auth(a.accountNotifications))
 	a.mux.HandleFunc("PUT /api/v1/session/notifications", a.auth(a.saveAccountNotifications))
+}
+
+func (a *API) reloadMailRoutes(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	if !canManageMail(w, p) {
+		return
+	}
+	var in struct {
+		ExpectedVersion *int64 `json:"expected_version"`
+	}
+	if !decode(w, r, &in, 4<<10) {
+		return
+	}
+	if in.ExpectedVersion == nil || *in.ExpectedVersion <= 0 {
+		problem(w, http.StatusUnprocessableEntity, "expected-version", "Provide the current mail routes version.")
+		return
+	}
+	routes, err := a.store.ReloadMailRoutes(r.Context(), a.siteID, p.UserID, *in.ExpectedVersion)
+	if errors.Is(err, storage.ErrConflict) {
+		problem(w, http.StatusConflict, "stale", "Someone else changed the mail routes. Reload them and try again.")
+		return
+	}
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, routes)
 }
 
 func canManageMail(w http.ResponseWriter, p access.Principal) bool {
