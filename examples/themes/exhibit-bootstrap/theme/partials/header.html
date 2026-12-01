@@ -1,0 +1,5 @@
+<a class="exhibit-skip" href="#main">{{t .Locale "exhibit.skip"}}</a>
+<header class="container-fluid exhibit-masthead">
+  <div class="exhibit-brand"><span aria-hidden="true">E<span>·</span></span><div><p>{{.SiteTitle}}</p>{{with .Tagline}}<small>{{.}}</small>{{end}}</div></div>
+  {{if .Navigation}}<div class="exhibit-navigation">{{renderNavigation .Navigation (t .Locale "exhibit.navigation")}}</div>{{end}}
+</header>
