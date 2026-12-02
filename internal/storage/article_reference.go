@@ -293,6 +293,10 @@ func (s *Store) checkArticleTargetBatches(ctx context.Context, tx *sql.Tx, scope
 			query += " AND i.locale=?"
 			args = append(args, scope.Locale)
 		}
+		if scope.TypeID != uuid.Nil {
+			query += " AND i.type_id=?"
+			args = append(args, s.id(scope.TypeID))
+		}
 		if source != uuid.Nil && !validateSource {
 			query += " OR i.content_id=?"
 			args = append(args, s.id(source))

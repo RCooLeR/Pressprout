@@ -109,7 +109,10 @@ func (s *Store) EraseSiteAccount(ctx context.Context, siteID, userID uuid.UUID) 
 		}
 		// The existing session foreign key cascades to every preview grant.
 		_, err = tx.ExecContext(ctx, s.bind(`DELETE FROM user_sessions WHERE site_id=? AND user_id=?`), site, user)
-		return err
+		if err != nil {
+			return err
+		}
+		return s.disarmPersonalKeysTx(ctx, tx, siteID, userID, "owner_erased", true)
 	})
 	if err != nil && !errors.Is(err, errAccountAlreadyErased) {
 		return AccountErasure{}, err

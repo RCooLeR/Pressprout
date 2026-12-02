@@ -22,7 +22,7 @@ The HTTP read has a preparation transaction and release transaction. A normal HT
 
 ## Scope and operation
 
-This slice does not add API keys, service accounts, generic bearer access or new MCP writes. Machine HTTP and general admin MCP readiness remain unsupported in the operation catalog. It does not migrate creation, translations, revision restore, publication commands, reference actions or other private readers/writers to the new session authority. Those retain their existing contracts and require separate reviews.
+The initial session-only boundary is also reused by [personal integration keys](personal-integration-keys.md) for the two reviewed article operations. Keys use an explicit credential kind and exact allowlist, never a missing-session fallback. The remaining operations and general admin MCP readiness are unsupported. This does not add service accounts, a generic bearer bypass or new MCP writes. It does not migrate creation, translations, revision restore, publication commands, reference actions or other private readers/writers to the new session authority. Those retain their existing contracts and require separate reviews.
 
 Trusted native CLI/importer primitives remain separate controlled entry points; a web adapter must not choose them by omitting session fields. Restore maintenance and epoch changes reject old prepared responses. Native restore's guarded account scrub invalidates copied browser sessions before serving resumes. The restore guard belongs to the installation and applies to every manually configured site retained in its database; a site session and target remain constrained to their own explicit site ID.
 

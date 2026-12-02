@@ -7,6 +7,8 @@ import (
 	"errors"
 	"net/http"
 
+	"github.com/google/uuid"
+
 	"pressprout/internal/access"
 	"pressprout/internal/content"
 	"pressprout/internal/storage"
@@ -65,6 +67,7 @@ func (a *API) releaseDraft(w http.ResponseWriter, r *http.Request, result storag
 	if r.Method != http.MethodHead {
 		_, _ = w.Write(body.Bytes())
 	}
+	a.notePersonalKeyUse(r, result.Release)
 }
 
 func (a *API) sessionDraft(w http.ResponseWriter, r *http.Request, p access.Principal) {
@@ -80,6 +83,14 @@ func (a *API) sessionDraft(w http.ResponseWriter, r *http.Request, p access.Prin
 	if !ok {
 		return
 	}
+	a.authorityDraft(w, r, authority, id)
+}
+
+func (a *API) authorityDraft(w http.ResponseWriter, r *http.Request, authority storage.EditorialAuthority, id uuid.UUID) {
+	if r.Method == http.MethodHead {
+		w = editorialHeadWriter{w}
+	}
+	w.Header().Set("Cache-Control", "private, no-store")
 	current, err := a.store.ReadEditorialDraft(r.Context(), authority, id)
 	if err != nil {
 		editorialAuthorityFailure(w, err)

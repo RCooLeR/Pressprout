@@ -7,6 +7,7 @@ import {useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import {deskHref} from "../../desk/router";
 import {UserFields} from "../../site-options";
+import {integrationKeyMessages} from "../integration-keys/messages";
 import {AccountActivity} from "./account-activity";
 import {accessLost, readUser, saveGrant} from "./api";
 import type {Grant, ManagedUser} from "./api";
@@ -30,6 +31,7 @@ export function UserEdit({id, session, added, onDirty, onBusy, close}: {
   onDirty: (dirty: boolean) => void; onBusy: (busy: boolean) => void; close: (message?: string) => void;
 }) {
   const t = useMessages(usersMessages);
+  const keys = useMessages(integrationKeyMessages);
   const ti = useMessages(identityMessages);
   const labels = useAdminPatternLabels();
   const [user, setUser] = useState<ManagedUser>();
@@ -187,6 +189,7 @@ export function UserEdit({id, session, added, onDirty, onBusy, close}: {
       </section>}
       <UserFields userID={user.user_id} username={user.username} disabled={saving}
         onDirty={setFieldsDirty} onBusy={setFieldsBusy} onDenied={deny}/>
+      <a href={deskHref(self ? "integration-keys" : `user-integration-keys/${user.user_id}`)}>{keys("Integration keys")}</a>
       <GrantHistory key={user.user_id} user={user} roleLabel={roleLabel} deny={deny}/>
       <AccountActivity key={"activity-" + user.user_id} title={ti("Account activity")} filter={{user: user.user_id}} revision={activityRevision} deny={deny}/>
     </>}

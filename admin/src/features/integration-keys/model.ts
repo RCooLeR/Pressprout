@@ -1,0 +1,44 @@
+export interface KeyScope {locale?: string; type_id?: string; content_id?: string;}
+export interface KeyPolicy {operations: ("article" | "save")[]; scope: KeyScope; expires_at: string;}
+export interface IntegrationKey {
+  id: string; owner_id: string; name: string; version: number;
+  status: "active" | "expired" | "revoked" | "owner_changed" | "restore_disarmed" | "owner_erased";
+  policy: KeyPolicy; created_at: string; updated_at: string; revoked_at?: string; last_used_at?: string;
+}
+export interface KeyPage {
+  available: boolean; unavailable_reason?: "https_required"; can_create_read: boolean; can_create_save: boolean;
+  items: IntegrationKey[]; next?: string;
+  limits: {max_active_per_owner: number; max_active_per_site: number; max_expiry_days: number; max_retained_per_owner: number; max_retained_per_site: number};
+}
+export interface IssuedKey {key: IntegrationKey; credential: string;}
+export interface KeyForm {name: string; save: boolean; locale: string; type: string; content: string; expires: string; original?: IntegrationKey;}
+
+export function localDateTime(instant: string): string {
+  const date = new Date(instant);
+  const part = (value: number) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${part(date.getMonth()+1)}-${part(date.getDate())}T${part(date.getHours())}:${part(date.getMinutes())}`;
+}
+export function editKey(key?: IntegrationKey): KeyForm {
+  return {name: key?.name ?? "", save: key?.policy.operations.includes("save") ?? false,
+    locale: key?.policy.scope.locale ?? "", type: key?.policy.scope.type_id ?? "", content: key?.policy.scope.content_id ?? "",
+    expires: key ? localDateTime(key.policy.expires_at) : "", original: key};
+}
+export function keyPolicy(form: KeyForm): KeyPolicy | undefined {
+  const parsed = new Date(form.expires);
+  if (!form.expires || !Number.isFinite(parsed.getTime()) || localDateTime(parsed.toISOString()) !== form.expires) return;
+  const expires = form.original && form.expires === localDateTime(form.original.policy.expires_at)
+    ? form.original.policy.expires_at : parsed.toISOString();
+  return {operations: form.save ? ["article", "save"] : ["article"],
+    scope: {locale: form.locale || undefined, type_id: form.type || undefined, content_id: form.content || undefined}, expires_at: expires};
+}
+export function validKeyForm(form: KeyForm, days: number, now = Date.now()): boolean {
+  const policy = keyPolicy(form);
+  if (!policy || !Number.isFinite(days) || days < 1 || days > 90) return false;
+  const expiry = new Date(policy.expires_at).getTime();
+  if (expiry <= now || expiry > now + days * 86400000) return false;
+  const old = form.original?.policy;
+  if (old && (expiry > new Date(old.expires_at).getTime() || form.save && !old.operations.includes("save") ||
+    old.scope.locale && old.scope.locale !== form.locale || old.scope.type_id && old.scope.type_id !== form.type ||
+    old.scope.content_id && old.scope.content_id !== form.content)) return false;
+  return !!form.name && form.name.trim() === form.name && [...form.name].length <= 80 && !/[\p{Cc}\u2028\u2029]/u.test(form.name);
+}

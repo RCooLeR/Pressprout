@@ -34,6 +34,7 @@ type Readiness string
 
 const (
 	CookieSession                 Credential   = "cookie_session"
+	CookieOrPersonalKey           Credential   = "cookie_or_personal_key"
 	AuthenticationFlow            Credential   = "authentication_flow"
 	AnonymousMetadata             Credential   = "anonymous_metadata"
 	EditorialBearer               Credential   = "editorial_bearer"
@@ -42,6 +43,7 @@ const (
 	RemoteMCPRegistration         Registration = "remote_mcp"
 	SecurityAdminRegistration     Registration = "security_admin"
 	Unsupported                   Readiness    = "unsupported"
+	PersonalKey                   Readiness    = "personal_key"
 )
 
 type MCPRelation struct {
@@ -200,14 +202,17 @@ func validateMetadata(m Metadata) error {
 	if m.Version != 1 || !oneOf(string(m.Domain), "system", "identity", "connections", "content", "seo", "ai", "forms", "users", "roles", "schemas", "settings", "navigation", "network", "themes", "modules", "comments", "quality", "reviews", "taxonomy", "media", "downloads", "mail", "analytics", "measurement", "security", "redirects", "backups", "imports", "exports", "diagnostics", "patterns", "search") {
 		return errors.New("invalid operation version or domain")
 	}
-	if !oneOf(string(m.Credential), "cookie_session", "authentication_flow", "anonymous_metadata", "editorial_bearer") ||
+	if !oneOf(string(m.Credential), "cookie_session", "cookie_or_personal_key", "authentication_flow", "anonymous_metadata", "editorial_bearer") ||
 		!oneOf(string(m.Scope), "none", "self", "site", "editorial", "article", "user", "type", "fields", "locale", "media", "download", "taxonomy", "navigation", "network", "module", "connection", "job", "theme", "security_app", "form") ||
 		!oneOf(string(m.Interaction), "business", "self_account", "human_proof", "authentication_protocol", "transfer", "embedded_application", "delegated_editorial", "discovery") ||
 		!oneOf(string(m.Replay), "read_again", "conditional_version", "request_id_receipt", "domain_receipt", "one_time_protocol", "no_general_guarantee") ||
 		!oneOf(string(m.Registration), "base", "external_editorial", "remote_mcp", "security_admin") ||
 		!oneOf(string(m.Dispatch), "direct", "module_command", "module_action", "reference_action", "import_job_action", "embedded_security", "schedule_action", "schema_import", "syndication_action", "ip_rule_action") ||
-		m.MachineHTTP != Unsupported || m.AdminMCP != Unsupported {
+		!oneOf(string(m.MachineHTTP), "unsupported", "personal_key") || m.AdminMCP != Unsupported {
 		return errors.New("unknown operation classification or readiness")
+	}
+	if (m.Credential == CookieOrPersonalKey) != (m.MachineHTTP == PersonalKey) {
+		return errors.New("personal key readiness requires its explicit credential boundary")
 	}
 	if len(m.Effects) == 0 || !distinct(m.Effects, 4, func(s string) bool {
 		return oneOf(s, "read", "state_write", "publication_write", "credential_write", "proposal_compute", "proposal_write", "external_effect", "job_control", "provider_redirect", "embedded_dispatch")
@@ -248,8 +253,12 @@ func validSecurity(raw json.RawMessage, credential Credential) bool {
 		return len(alternatives) == 0
 	case EditorialBearer:
 		return len(alternatives) == 1 && len(alternatives[0]) == 1 && alternatives[0]["externalEditorialBearer"] != nil && len(alternatives[0]["externalEditorialBearer"]) == 0
-	case CookieSession:
-		if len(alternatives) != 2 {
+	case CookieSession, CookieOrPersonalKey:
+		count := 2
+		if credential == CookieOrPersonalKey {
+			count = 3
+		}
+		if len(alternatives) != count {
 			return false
 		}
 		seen := map[string]bool{}
@@ -258,13 +267,13 @@ func validSecurity(raw json.RawMessage, credential Credential) bool {
 				return false
 			}
 			for name, scopes := range alternative {
-				if !oneOf(name, "session", "loopbackSession") || scopes == nil || len(scopes) != 0 || seen[name] {
+				if !(oneOf(name, "session", "loopbackSession") || credential == CookieOrPersonalKey && name == "personalIntegrationBearer") || scopes == nil || len(scopes) != 0 || seen[name] {
 					return false
 				}
 				seen[name] = true
 			}
 		}
-		return len(seen) == 2
+		return len(seen) == count
 	default:
 		return false
 	}
@@ -288,6 +297,21 @@ func validSecuritySchemes(raw json.RawMessage) bool {
 		}
 	}
 	return true
+}
+
+func validPersonalKeySecurityScheme(raw json.RawMessage) bool {
+	var schemes map[string]json.RawMessage
+	if jsonv2.Unmarshal(raw, &schemes) != nil {
+		return false
+	}
+	var scheme struct {
+		Type   string `json:"type"`
+		Scheme string `json:"scheme"`
+		In     string `json:"in"`
+		Name   string `json:"name"`
+	}
+	value, ok := schemes["personalIntegrationBearer"]
+	return ok && jsonv2.Unmarshal(value, &scheme) == nil && scheme.Type == "http" && scheme.Scheme == "bearer" && scheme.In == "" && scheme.Name == ""
 }
 
 // Parse reads only this CMS's bounded admin OpenAPI projection. It rejects
@@ -344,6 +368,11 @@ func Parse(raw []byte) (*Catalog, error) {
 			}
 			if !validSecurity(effective, metadata.Credential) {
 				return nil, fmt.Errorf("credential classification disagrees with OpenAPI for %s", entry.ID)
+			}
+			if metadata.Credential == CookieOrPersonalKey {
+				if path != "/content/{id}" || !((entry.ID == "article" && method == "get") || (entry.ID == "save" && method == "put")) || !validPersonalKeySecurityScheme(doc.Components.SecuritySchemes) {
+					return nil, errors.New("personal key adapter is not an explicitly reviewed operation")
+				}
 			}
 			operation := Operation{ID: entry.ID, Method: strings.ToUpper(method), Path: path, Metadata: metadata}
 			if _, found := catalog.byID[entry.ID]; found {

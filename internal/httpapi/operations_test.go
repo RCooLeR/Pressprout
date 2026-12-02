@@ -10,6 +10,7 @@ import (
 
 	"github.com/RCooLeR/kit/webauth/oauthserver"
 	"github.com/google/uuid"
+
 	"pressprout/internal/operationcatalog"
 	"pressprout/internal/remotemcp"
 	"pressprout/internal/storage"
@@ -30,7 +31,7 @@ func TestOperationCatalogCurrentContracts(t *testing.T) {
 		{"getOpenAPIDocument", operationcatalog.AnonymousMetadata, "none", "read_again", ""},
 		{"signIn", operationcatalog.AuthenticationFlow, "self", "no_general_guarantee", "human_secret"},
 		{"listArticles", operationcatalog.CookieSession, "editorial", "read_again", ""},
-		{"save", operationcatalog.CookieSession, "article", "conditional_version", "if_match"},
+		{"save", operationcatalog.CookieOrPersonalKey, "article", "conditional_version", "if_match"},
 		{"publish", operationcatalog.CookieSession, "article", "conditional_version", "if_match"},
 		{"setManagedUserGrant", operationcatalog.CookieSession, "user", "conditional_version", "if_match"},
 		{"getAnalyticsSummary", operationcatalog.CookieSession, "site", "read_again", ""},
@@ -58,8 +59,15 @@ func TestOperationCatalogCurrentContracts(t *testing.T) {
 		})
 	}
 	for _, entry := range catalog.Operations() {
-		if entry.Metadata.MachineHTTP != operationcatalog.Unsupported || entry.Metadata.AdminMCP != operationcatalog.Unsupported {
-			t.Fatalf("catalog claims new authentication for %s", entry.ID)
+		if entry.ID == "article" || entry.ID == "save" {
+			if entry.Metadata.MachineHTTP != operationcatalog.PersonalKey || entry.Metadata.Credential != operationcatalog.CookieOrPersonalKey {
+				t.Fatalf("reviewed personal key adapter missing for %s", entry.ID)
+			}
+		} else if entry.Metadata.MachineHTTP != operationcatalog.Unsupported {
+			t.Fatalf("unreviewed machine operation %s", entry.ID)
+		}
+		if entry.Metadata.AdminMCP != operationcatalog.Unsupported {
+			t.Fatalf("catalog claims admin MCP authentication for %s", entry.ID)
 		}
 	}
 	for id, dispatch := range map[string]operationcatalog.Dispatch{"runModuleManagementCommand": "module_command", "runModuleAction": "module_action", "changeDraftReference": "reference_action", "changeImportJob": "import_job_action", "changeAegrailGate": "embedded_security", "schedule": "schedule_action", "importSchema": "schema_import", "reviewSyndication": "syndication_action", "addIPRule": "ip_rule_action"} {
