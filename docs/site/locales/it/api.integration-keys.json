@@ -1,0 +1,517 @@
+{
+  "status": "draft",
+  "locale": "it",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "bb12bfe6-4600-595b-bfc3-5f37a70f5374",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Solo due operazioni sugli articoli"
+        }
+      },
+      {
+        "id": "6424f4ba-1037-5af6-8949-c17eab667ebc",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Una chiave personale Bearer consente due operazioni esistenti: leggere un articolo salvato con GET o HEAD su "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/content/{id}",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " e salvarne la bozza con PUT sullo stesso percorso. Il salvataggio non pubblica. La chiave non crea bozze, non consulta il registro dei contenuti, non legge né seleziona media privati, non gestisce chiavi via API e non autorizza MCP."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "d1e76760-21a6-5cbd-9979-77974936b283",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Restano valide le autorizzazioni del proprietario"
+        }
+      },
+      {
+        "id": "488209df-743e-5e89-a07b-5364997aec3b",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Le operazioni consentite sono "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " e, facoltativamente, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "save",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; per salvare serve anche il permesso di lettura. Ogni richiesta viene verificata rispetto al ruolo e ai diritti sulle risorse attuali del proprietario. Schema attivo, campi nascosti, regole di modifica e convalida ordinaria continuano ad applicarsi. Una modifica ai permessi o alla generazione delle credenziali può invalidare le chiavi esistenti."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "b439222c-b5b3-516f-958b-d5704600205a",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "I filtri si combinano"
+        }
+      },
+      {
+        "id": "e6bb86db-01c1-578b-9e5a-10bc15ca6cb8",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Puoi limitare la chiave per lingua, tipo di contenuto e articolo. Ogni filtro impostato deve corrispondere e l’accesso resta entro i diritti correnti del proprietario. Un filtro vuoto non amplia l’accesso. Il filtro per tipo vale anche per i nuovi riferimenti agli articoli e impedisce di aggiungere sezioni riutilizzabili di un altro tipo."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "f1fdecbf-2b13-58d2-b228-75a31d3c1d5e",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "I media privati restano esclusi"
+        }
+      },
+      {
+        "id": "d13b6674-f38b-52db-9372-2b6e7218b1a3",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "La chiave non può selezionare una nuova versione di media privato, nemmeno se il proprietario gestisce il sito, né può leggerli o aprirne il selettore. I riferimenti esistenti non modificati seguono le normali regole delle bozze. I nuovi riferimenti devono rispettare i filtri. Il salvataggio usa il JSON dell’articolo e i controlli esistenti di campi, layout e versione."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "5d461480-fbba-5d5b-9d29-d59fb4385f10",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Gestione dal Desk"
+        }
+      },
+      {
+        "id": "f2a59d30-7c12-596b-bd85-eea7c02f31e2",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Apri la sezione delle chiavi di integrazione nel tuo profilo Desk per vedere o creare le tue chiavi. Solo il proprietario può crearle, ruotarle o limitarle. Gli operatori possono vedere metadati limitati nella scheda utente e revocare la chiave, ma non crearla, ruotarla o limitarla per altri. Le operazioni di gestione richiedono sessione Desk e protezione CSRF."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "f008ad6f-b9b0-5cb8-9e64-b463a02fe367",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Percorsi di gestione"
+        }
+      },
+      {
+        "id": "5169e533-1c99-59bc-a4e2-ef4484c52c1b",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Il proprietario usa GET e POST "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/session/integration-keys",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", PUT "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/session/integration-keys/{key}/policy",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", POST "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/session/integration-keys/{key}/rotate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " e DELETE "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/session/integration-keys/{key}",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Gli operatori possono usare GET "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/users/{id}/integration-keys",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " e DELETE "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/users/{id}/integration-keys/{key}",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Tutti richiedono la sessione Desk e non accettano chiavi di integrazione."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "8d9306f0-291c-5158-9484-c90189dd1473",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Il segreto si mostra una volta sola"
+        }
+      },
+      {
+        "id": "ca2ac6d9-5b03-55a1-8322-3c7fc8184ff8",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Dopo la creazione o rotazione, il segreto Bearer viene mostrato una sola volta. Gli elenchi non restituiscono né il segreto né il verificatore. Formato: "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ppk1_<UUID>_<43-character base64url secret>",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Conservalo nel gestore di segreti del servizio sul server. Non inserirlo in codice browser, URL, controllo sorgente, schermate o log. Se lo perdi, non puoi visualizzarlo di nuovo."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "39394473-4d4d-5ff7-94cd-9512e3e6f063",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Trasporto sicuro e modifiche"
+        }
+      },
+      {
+        "id": "4dd7287c-26d0-569d-85a5-db4aa3312b31",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Dal server invia "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Authorization: Bearer <credential>",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " senza "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " e senza cookie Desk. Sono rifiutate le richieste con "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " e quelle ambigue che combinano cookie e chiave. L’origine amministrativa configurata deve usare HTTPS; HTTP è ammesso solo per localhost o loopback esplicitamente autorizzati in sviluppo. La rotazione sostituisce subito il segreto senza sovrapposizione e conserva ambito e scadenza. La riduzione non può ampliare i diritti. Dopo 412 ricarica e verifica; se la risposta si perde, ricarica prima di un’altra azione. La modifica di una chiave esistente invia "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " forte con la versione elencata; la creazione non ha una versione precedente. Il "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PUT",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " della bozza invia "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " con l’"
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " forte o la versione di contenuto attuale dell’articolo, non un ID di revisione. Dopo 412 ricarica i metadati della chiave prima di modificarla, oppure lo stato più recente dell’articolo e l’"
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " prima di riprovare intenzionalmente il salvataggio."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "1d247824-ab52-54d5-9935-9f80f3a02624",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Scadenza, limiti e ripristino"
+        }
+      },
+      {
+        "id": "14b9c90f-bf83-56bf-b806-70d1d24c1452",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Imposta una scadenza esplicita entro 90 giorni. Il limite di ammissione è di 25 righe di chiavi non revocate per proprietario e 1.000 per sito. Le righe scadute o rese non valide da un cambio di generazione del proprietario continuano a essere conteggiate fino alla dismissione limitata; la scadenza da sola non libera subito capacità di ammissione. La dismissione libera solo questa capacità, non quella delle righe conservate: i limiti sono 250 per proprietario e 10.000 per sito finché la manutenzione non elimina le righe invecchiate. Una riga revocata diventa eliminabile 90 giorni dopo la revoca; la pulizia è graduale e non è garantita una data precisa. Uscire dal Desk non revoca la chiave. Cambi di permessi, scadenza o ripristino possono invalidarla: dopo la verifica del ripristino creane una nuova. L’audit non registra segreti o articoli, può perdere eventi prima dei 90 giorni per pressione di capacità e non ha una vista Desk. L’ultimo uso non prolunga la chiave."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "facts_sha256": "15da79314e54f173bd048106f8d870242b448665e1dd9603786338def7355f82",
+  "title": "Chiavi personali per gli articoli salvati",
+  "topic_id": "api.integration-keys"
+}

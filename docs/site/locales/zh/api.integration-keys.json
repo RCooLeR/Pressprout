@@ -1,0 +1,504 @@
+{
+  "status": "draft",
+  "locale": "zh",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "5ed6213e-aaa3-5b5b-b7bd-9e6345490472",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "仅支持两种文章操作"
+        }
+      },
+      {
+        "id": "d4795861-8789-5737-b2ae-dd73859af541",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "个人 Bearer 密钥仅用于两种现有操作：通过 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/content/{id}",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 的 GET 或 HEAD 读取已保存文章，以及通过同一路径的 PUT 保存草稿。保存不会发布文章。密钥不能创建草稿、浏览内容目录、读取或选择私有媒体、通过 API 管理密钥，也不能授权 MCP。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "6b11fc19-72ab-55b8-8906-e712afc492ad",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "仍受所有者当前权限约束"
+        }
+      },
+      {
+        "id": "ef65d29f-37c3-5249-887d-f0a01df019b5",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "密钥允许的操作为 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "，并可选 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "save",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "；保存还需要文章读取权限。每个请求都会依据所有者当前角色和资源权限检查。当前架构、隐藏字段、可编辑字段规则和常规校验仍然生效。相关权限或凭据代次变化可能使现有密钥失效。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "7eb3d2ee-fca7-59b1-83bd-30301ec31a59",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "各项筛选条件同时生效"
+        }
+      },
+      {
+        "id": "101f6486-2a24-50c1-b6ac-4d4cb32c1abe",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "可以按语言、内容类型和文章限制密钥。所有已设置的条件必须同时匹配，并且不能超出所有者现有权限。留空不会扩大权限。类型限制也适用于新文章引用，并阻止添加其他类型的可复用章节。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "f8b8fccc-7e57-5241-89c5-771abb06752d",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "不提供私有媒体访问"
+        }
+      },
+      {
+        "id": "cafdaf5d-f127-5dc4-881c-43d034800943",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "即使所有者是站点运营者，密钥也不能选择新的私有媒体版本，也不具有读取或选择私有媒体的权限。未修改的现有媒体引用仍按常规草稿规则处理。新增引用必须符合密钥限制。保存时仍使用现有文章 JSON，以及标准字段、布局和版本检查。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "523fe0c8-20b8-5e80-a9be-839d1a61de11",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "所有者通过 Desk 管理密钥"
+        }
+      },
+      {
+        "id": "54ebf555-a870-50da-b2ba-745d908738d4",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "在 Desk 个人资料中打开集成密钥页面，可查看或创建自己的密钥。只有所有者能创建、轮换或收窄密钥权限。运营者可在用户详情页查看有限元数据并撤销用户密钥，但不能代为签发、轮换或收窄。管理操作需要 Desk 会话和 CSRF 保护。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "486f65ab-f87b-5ec5-8ecd-2e912755f178",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "管理 API 路径"
+        }
+      },
+      {
+        "id": "523022d2-3618-5fcf-9155-69b17732726e",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "所有者使用 Desk 会话调用 GET 和 POST "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/session/integration-keys",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "、PUT "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/session/integration-keys/{key}/policy",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "、POST "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/session/integration-keys/{key}/rotate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 以及 DELETE "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/session/integration-keys/{key}",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "。运营者可调用 GET "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/users/{id}/integration-keys",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 和 DELETE "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/users/{id}/integration-keys/{key}",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "。这些路径不接受集成密钥作为凭据。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "adfe7e6f-385d-5403-9be8-5e6117e615e0",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "秘密值只显示一次"
+        }
+      },
+      {
+        "id": "f4eec9a0-4545-58ab-b1e6-bd80d69fa395",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "创建或轮换成功后，Bearer 秘密值只显示一次。列表不会返回秘密值或其校验值。格式为 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ppk1_<UUID>_<43-character base64url secret>",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "。请将其存入服务器端服务的密钥管理器。不要放入浏览器代码、URL、源代码管理、屏幕截图或日志。丢失后无法再次查看。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0e9536d2-eb03-556b-8d15-1f607410ae4e",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "安全传输与谨慎变更"
+        }
+      },
+      {
+        "id": "106e0433-e4c1-5701-8dae-ae365ec14736",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "从服务器发送一个 Authorization: Bearer <credential>，不带 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "，也不带 Desk 会话 Cookie。 带 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 的密钥请求，以及 Cookie 与密钥混用导致含义不明的请求都会被拒绝。 已配置的管理站点源必须使用 HTTPS；HTTP 仅限明确允许的 localhost 或 loopback 开发环境。 轮换会立即替换秘密值，不存在新旧并用期，并保留原范围和到期时间。 收窄操作不能扩大权限。 收到 412 后先重新加载并检查权限。 响应丢失时，在下一次变更前先重新加载密钥。 修改已有密钥时会使用列表中的版本发送强 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "；创建密钥没有先前版本。保存草稿的 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PUT",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 使用 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 发送文章当前的强 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 或内容版本，不使用修订 ID。收到 412 后，修改密钥前先重新加载密钥信息；重试保存草稿前先重新加载文章最新状态和 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "b6d41a7b-b45f-5750-b0cf-df6d9053629d",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "到期、配额与恢复"
+        }
+      },
+      {
+        "id": "a969a49d-601b-54e3-88d3-c9b10f2b99b4",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "明确设置不超过 90 天的到期时间。准入上限为每位所有者 25 条未撤销密钥记录、每个站点 1,000 条。已过期或因所有者代次变更而失效的记录，在受限维护将其退役前仍计入准入数量，因此仅到期不会立即释放准入容量。退役只释放准入容量，不释放保留记录容量：保留上限为每位所有者 250 条、每个站点 10,000 条，直到维护删除已过保留期的记录。撤销记录在撤销 90 天后才符合删除条件；清理是渐进的，不保证恰好在某一天删除。  退出 Desk 不会撤销密钥。  权限变化、到期或恢复可能使密钥失效；恢复验证后请签发新密钥。  审计记录不含秘密值或文章内容，容量紧张时可能提前淘汰，也没有 Desk 历史查看页。  最后使用时间仅供观察，不会延长密钥期限。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "facts_sha256": "15da79314e54f173bd048106f8d870242b448665e1dd9603786338def7355f82",
+  "title": "用于已保存文章的个人集成密钥",
+  "topic_id": "api.integration-keys"
+}

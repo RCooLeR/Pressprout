@@ -1,0 +1,504 @@
+{
+  "status": "draft",
+  "locale": "en",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "54057dea-617c-5e75-9f8c-0437e44d5f0c",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "A narrow server credential"
+        }
+      },
+      {
+        "id": "748993ce-e2a8-58de-b04c-52a7f7989d66",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A personal integration key is a bearer credential for two existing saved-article operations: read an article with "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " or "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " /api/v1/content/{id}, or save its draft with "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PUT",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " on that same route. Saving is a draft operation; a key cannot publish. The key does not create drafts, browse the content registry, read or select private media, manage keys through the API, or authorize MCP tools. It is not a general-purpose admin credential."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "5cb69b62-da3d-5965-a0cc-5b242a02ab2a",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Authority still comes from the owner"
+        }
+      },
+      {
+        "id": "e6490acb-6f13-5eab-b9b8-b107007622f5",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "The key’s allowlist is article and, optionally, save. Saving also needs article-read authority. Each request is checked against the owner’s current role and resource grants, not just the rights that existed when the key was created. Role, schema, hidden-field projection, editable-field rules and native validation still apply. Changes to relevant owner capabilities or credential generation can invalidate existing keys."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "3c731171-02d9-570a-a7b3-9e488398b263",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Every selector narrows access"
+        }
+      },
+      {
+        "id": "adb5b43a-d139-5b01-b705-292e4344aac3",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Locale, content type and article selectors are optional, but when supplied they apply together. The requested article must match every selector, and the result remains within the owner’s live grants. An empty selector does not grant a broader role; it leaves the account’s existing scope in force. A type restriction also limits newly selected article references and prevents adding reusable-section references from another type."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "f05c1d89-d5e7-5608-8bf8-71a61cae163f",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Private media and saved drafts"
+        }
+      },
+      {
+        "id": "23c8667c-2ea5-534a-8237-a95522a73601",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A key cannot select a new private-media version, even when its owner is a site operator, and it has no private-media read or picker permission. Existing unchanged media references follow the normal draft rules. New article and reusable-section references must satisfy the key’s applicable selectors. Saving uses the existing article JSON representation and native field, layout and version checks; it does not bypass the editorial workflow."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "8eebbb85-5aa2-5fc9-bf19-522bc8e21d35",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Manage keys through Desk"
+        }
+      },
+      {
+        "id": "adf9d8fe-ff81-5e4b-9882-488a37b69647",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Open the integration-key section in your Desk profile to list or create your own keys. The owner alone can create, rotate or reduce a key. Operators can inspect bounded key metadata from a user’s detail and revoke the user’s key, but cannot issue, rotate or reduce it. Lifecycle routes require the usual Desk session and CSRF protections; integration keys themselves are never accepted on these routes."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Owner management uses a Desk session: "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and POST /api/v1/session/integration-keys, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PUT",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " /api/v1/session/integration-keys/{key}/policy, POST /api/v1/session/integration-keys/{key}/rotate, and DELETE /api/v1/session/integration-keys/{key}. Operators may use "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " /api/v1/users/{id}/integration-keys and DELETE /api/v1/users/{id}/integration-keys/{key}. These routes never accept integration keys."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "f4d368f7-2fa6-5e51-a9ef-4de4c586d2b1",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Keep the one-time secret safe"
+        }
+      },
+      {
+        "id": "612a640f-17e2-58c2-8720-310f7cb60d7b",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A successful creation or rotation shows the bearer secret once. Listings never return the credential or its verifier. Its form is ppk1_<UUID>_<43-character base64url secret>. Copy it directly into the integrating service’s server-side secret manager. Do not place it in browser code, URLs, source control, screenshots or logs. The server stores a verifier rather than the secret, so a lost value cannot be displayed again."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "7919453a-f7b0-51c4-b2bf-6b74b4a102de",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Use the server transport"
+        }
+      },
+      {
+        "id": "89d9d80d-eff5-5883-a343-7d979d84e126",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Send one "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Authorization: Bearer <credential>",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " header from a server, without an "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " header or Desk session cookie. Every "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "-bearing key request and an ambiguous cookie-plus-key request is refused. The configured admin origin must be HTTPS; explicit localhost or loopback HTTP is a development exception. Behind a TLS-terminating proxy, configure the Desk admin origin, not the public site origin. On an insecure non-loopback Desk, key creation, rotation and use are unavailable, though existing metadata can still be inspected, reduced or revoked."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "f2fe4a4a-bef3-54f2-be92-ed6beb6b01e1",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Change a key deliberately"
+        }
+      },
+      {
+        "id": "21c67ad2-2c9f-511d-95df-58151a3004c9",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Rotation replaces the secret immediately under the same key identity, with no period when both secrets work. It preserves scope and expiry. Reducing a key can remove save permission, narrow selectors or shorten expiry, never widen access; use a separate key for additional rights. After 412, reload and review before an intentional retry. A lost response or server error may follow a committed change: reload successfully before another change. If the one-time secret was lost, revoke or rotate; do not retry blindly. For an existing-key mutation, send strong "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " with the listed key version; creation has no prior key version. Draft "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PUT",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " uses "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " with the article’s current strong "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "/content version, not a revision ID. After 412, reload key metadata for a lifecycle change, or the latest article state and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " before deliberately retrying a draft save."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "f2d6f238-cbbe-5a77-8ee4-4f7c4fa0ff60",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Expiry, limits and retained history"
+        }
+      },
+      {
+        "id": "6c45ed6a-ab58-53c4-b2b6-d9c5a1b9f839",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Set an explicit expiry no more than 90 days ahead. The admission limit is 25 unrevoked key rows per owner and 1,000 per site. Expired or generation-invalid rows continue to count until bounded retirement, so expiry alone does not immediately free admission capacity. Retirement frees admission capacity only, not retained-row capacity: the retained limits are 250 per owner and 10,000 per site until maintenance deletes aged rows. Revoked rows become eligible for deletion 90 days after revocation; cleanup is gradual, so an exact deletion day is not guaranteed. Request limits are process-local, not a cluster-wide quota."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "debf8eba-6f2a-5bd8-9b08-4d8bbfa9f2f5",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Logout, restore and audit"
+        }
+      },
+      {
+        "id": "92f1f529-7de5-5535-ab18-dc4470bc3d42",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Ordinary Desk logout does not revoke a personal key. Revoke a suspected exposed key directly. Relevant owner credential-generation changes, expiry and restore disarming invalidate keys. Native restore clears copied verifiers across retained sites and uses a fresh global restore epoch; after restore verification, sign in again and issue a new key. Audit records contain bounded operational metadata, not secrets, labels, article bodies or raw errors. Lifecycle and request histories use separate pools; capacity pressure can evict events before 90-day cleanup, which is a gradual ceiling rather than a minimum guarantee. There is no Desk event-history viewer, and last-used time is observational only; it does not extend a key’s life."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "facts_sha256": "15da79314e54f173bd048106f8d870242b448665e1dd9603786338def7355f82",
+  "title": "Personal integration keys for saved articles",
+  "topic_id": "api.integration-keys"
+}

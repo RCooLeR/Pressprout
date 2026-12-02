@@ -1,0 +1,478 @@
+{
+  "status": "draft",
+  "locale": "th",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "9e78bf18-b845-5fe5-b91d-ff2c7baa054d",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "รองรับเพียงสองการทำงานกับบทความ"
+        }
+      },
+      {
+        "id": "010d4455-b0d6-5085-8b75-32c966012257",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "คีย์ Bearer ส่วนบุคคลใช้ได้กับการทำงานที่มีอยู่สองอย่าง คืออ่านบทความที่บันทึกไว้ด้วย GET หรือ HEAD ที่ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/content/{id}",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " และบันทึกร่างด้วย PUT ที่เส้นทางเดียวกัน การบันทึกไม่ใช่การเผยแพร่ คีย์นี้สร้างร่างใหม่ ไม่ได้ เรียกดูทะเบียนเนื้อหา อ่านหรือเลือกสื่อส่วนตัว จัดการคีย์ผ่าน API หรือให้สิทธิ์ MCP ไม่ได้"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "9a9f9da0-f454-55b4-b827-b46acf01c2e4",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "สิทธิ์ปัจจุบันของเจ้าของยังมีผล"
+        }
+      },
+      {
+        "id": "213ad2e3-60dc-5ae0-928b-e7b4fc0a973d",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "รายการการทำงานที่อนุญาตคือ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " และเลือกเพิ่ม "
+                  },
+                  {
+                    "type": "text",
+                    "text": "save",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ได้ การบันทึกต้องมีสิทธิ์อ่านด้วย ทุกคำขอจะตรวจจากบทบาทและสิทธิ์ต่อทรัพยากรของเจ้าของในปัจจุบัน ไม่ใช่เฉพาะตอนสร้างคีย์ สคีมา ฟิลด์ที่ซ่อน กฎการแก้ไข และการตรวจสอบตามปกติยังคงใช้ การเปลี่ยนสิทธิ์หรือรุ่นข้อมูลรับรองของเจ้าของอาจทำให้คีย์เดิมใช้ไม่ได้"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "8c32bfc6-df44-5c8f-af79-b53c6f097baa",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "ข้อจำกัดทำงานร่วมกัน"
+        }
+      },
+      {
+        "id": "8a0c6210-6bf2-5f6a-b0dd-c33911aa451c",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "กำหนดข้อจำกัดตามภาษา ประเภทเนื้อหา และบทความได้ หากระบุหลายข้อ ทุกข้อต้องตรงกับคำขอและยังอยู่ภายใต้สิทธิ์ปัจจุบันของเจ้าของ การเว้นว่างไม่ได้เพิ่มสิทธิ์ ข้อจำกัดประเภทครอบคลุมการอ้างอิงบทความใหม่ด้วย และป้องกันการเพิ่มส่วนที่ใช้ซ้ำจากประเภทอื่น"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "4b4a297d-0436-525b-8adc-2ed51efb6b15",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "ไม่มีสิทธิ์ใช้สื่อส่วนตัว"
+        }
+      },
+      {
+        "id": "9c6babc3-4f33-5f01-83b1-d89cf20735f0",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "คีย์ไม่สามารถเลือกสื่อส่วนตัวเวอร์ชันใหม่หรืออ่านและเลือกสื่อส่วนตัวได้ แม้เจ้าของจะเป็นผู้ดูแลเว็บไซต์ การอ้างอิงสื่อเดิมที่ไม่เปลี่ยนแปลงยังทำตามกฎร่างตามปกติ การอ้างอิงใหม่ต้องผ่านข้อจำกัดของคีย์ การบันทึกใช้ JSON บทความเดิมและการตรวจฟิลด์ รูปแบบ และเวอร์ชันตามปกติ"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "f326a045-045c-5646-b817-ce47231da825",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "เจ้าของจัดการคีย์ใน Desk"
+        }
+      },
+      {
+        "id": "64ccb58b-c957-5080-acf2-5a43bb8eeba8",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "เปิดส่วนคีย์การเชื่อมต่อในโปรไฟล์ Desk เพื่อดูหรือสร้างคีย์ของตนเอง มีเพียงเจ้าของที่สร้าง หมุนเปลี่ยน หรือลดสิทธิ์คีย์ได้ ผู้ปฏิบัติงานดูข้อมูลกำกับแบบจำกัดจากหน้าผู้ใช้และเพิกถอนคีย์ได้ แต่สร้าง หมุนเปลี่ยน หรือลดสิทธิ์แทนเจ้าของไม่ได้ การจัดการต้องใช้เซสชัน Desk และการป้องกัน CSRF"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "fccf1f6f-4ea5-5431-827a-b3f4a72d67a1",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "เส้นทาง API สำหรับจัดการ"
+        }
+      },
+      {
+        "id": "b6dc22fd-14e8-593e-8b60-afcdce06b7d8",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "เจ้าของใช้ GET และ POST "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/session/integration-keys",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", PUT "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/session/integration-keys/{key}/policy",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", POST "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/session/integration-keys/{key}/rotate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " และ DELETE "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/session/integration-keys/{key}",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ผู้ปฏิบัติงานมี GET "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/users/{id}/integration-keys",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " และ DELETE "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/users/{id}/integration-keys/{key}",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ทุกเส้นทางใช้เซสชัน Desk และไม่รับคีย์การเชื่อมต่อเป็นข้อมูลรับรอง"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "a6caf2ff-6f4f-577c-a15c-066f7de5e234",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "ความลับแสดงเพียงครั้งเดียว"
+        }
+      },
+      {
+        "id": "2427b10f-bdbd-5cef-bb43-8d5db48ca3e0",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "เมื่อสร้างหรือหมุนเปลี่ยนสำเร็จ ระบบแสดงความลับ Bearer เพียงครั้งเดียว รายการคีย์ไม่คืนความลับหรือค่าตรวจสอบ รูปแบบคือ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ppk1_<UUID>_<43-character base64url secret>",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " เก็บไว้ในตัวจัดการความลับของบริการฝั่งเซิร์ฟเวอร์ อย่าใส่ในโค้ดเบราว์เซอร์ URL ซอร์สโค้ด ภาพหน้าจอ หรือบันทึก หากทำหายจะเรียกดูอีกไม่ได้"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "1a939f68-e7f5-534c-abb5-cb0b037e6628",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "ส่งจากเซิร์ฟเวอร์ผ่านช่องทางปลอดภัย"
+        }
+      },
+      {
+        "id": "4334296e-4dc7-5b49-ab4c-d49e59bf6ae8",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": " การเปลี่ยนคีย์เดิมต้องส่ง "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " แบบ strong พร้อมเวอร์ชันคีย์จากรายการ ส่วนการสร้างคีย์ยังไม่มีเวอร์ชันก่อนหน้า "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PUT",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " สำหรับบันทึกร่างส่ง "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " พร้อม "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " แบบ strong หรือเวอร์ชันเนื้อหาปัจจุบันของบทความ ไม่ใช้ ID revision หลังได้ 412 ให้โหลดข้อมูลคีย์ใหม่ก่อนเปลี่ยนคีย์ หรือโหลดสถานะบทความล่าสุดและ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ก่อนตั้งใจลองบันทึกร่างอีกครั้ง"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "2214d78e-5d70-55c5-82f0-8481569cd021",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "วันหมดอายุ โควตา และการคืนค่า"
+        }
+      },
+      {
+        "id": "5cb15601-f088-5c12-8252-07f88e9c28ae",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "กำหนดวันหมดอายุไม่เกิน 90 วัน ขีดจำกัดการรับคีย์คือแถวคีย์ที่ยังไม่ถูกเพิกถอน 25 แถวต่อเจ้าของและ 1,000 แถวต่อเว็บไซต์ แถวที่หมดอายุหรือใช้ไม่ได้จากการเปลี่ยนรุ่นข้อมูลของเจ้าของยังคงถูกนับจนกว่าจะถูกปลดระวางด้วยการบำรุงรักษาแบบจำกัด ดังนั้นวันหมดอายุเพียงอย่างเดียวจึงไม่ทำให้โควตารับคีย์ว่างทันที การปลดระวางคืนพื้นที่เฉพาะขีดจำกัดการรับคีย์ ไม่คืนพื้นที่แถวที่เก็บไว้ ซึ่งจำกัดที่ 250 แถวต่อเจ้าของและ 10,000 แถวต่อเว็บไซต์จนกว่าการบำรุงรักษาจะลบแถวเก่า แถวที่เพิกถอนจะมีสิทธิ์ถูกลบหลังเพิกถอน 90 วัน การล้างข้อมูลทำเป็นขั้นตอนและไม่รับประกันวันลบที่แน่นอน"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "facts_sha256": "15da79314e54f173bd048106f8d870242b448665e1dd9603786338def7355f82",
+  "title": "คีย์ส่วนบุคคลสำหรับเชื่อมต่อกับบทความที่บันทึกไว้",
+  "topic_id": "api.integration-keys"
+}

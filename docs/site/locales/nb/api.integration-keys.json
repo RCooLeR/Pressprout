@@ -1,0 +1,517 @@
+{
+  "status": "draft",
+  "locale": "nb",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "4e817045-42e2-523b-a173-cfa49f5dc35b",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Bare to artikkeloperasjoner"
+        }
+      },
+      {
+        "id": "68b46c83-efbc-5de0-af0a-736bff638249",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "En personlig Bearer-nøkkel gir tilgang til to eksisterende operasjoner: lese en lagret artikkel med GET eller HEAD på "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/content/{id}",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " og lagre utkastet med PUT på samme adresse. Lagring publiserer ikke. Nøkkelen oppretter ikke utkast, søker ikke i innholdsregisteret, leser eller velger ikke private medier, administrerer ikke nøkler via API og gir ikke MCP-tilgang."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "d64f7c3b-4c6a-557a-bcfd-cc2047ce386a",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Eierens gjeldende rettigheter gjelder"
+        }
+      },
+      {
+        "id": "97a7b5a7-61d7-5387-93b7-7f218ab87c15",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Tillatte operasjoner er "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " og eventuelt "
+                  },
+                  {
+                    "type": "text",
+                    "text": "save",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; lagring krever også lesetilgang. Hver forespørsel sjekkes mot eierens nåværende rolle og ressurstilganger. Aktivt skjema, skjulte felt, redigeringsregler og vanlig validering gjelder fortsatt. Endringer i rettigheter eller eierens legitimasjonsgenerasjon kan ugyldiggjøre eksisterende nøkler."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "8873c574-d63d-55e0-9e25-a4bdc50d4ccf",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Begrensningene virker sammen"
+        }
+      },
+      {
+        "id": "2f1d3e85-51cf-59f9-9e85-e870d67585f4",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Du kan avgrense etter språk, innholdstype og artikkel. Alle angitte begrensninger må stemme, i tillegg til eierens gjeldende rettigheter. En tom begrensning utvider ikke tilgangen. Typebegrensning gjelder også nye artikkelreferanser og hindrer at en gjenbrukbar seksjon fra en annen type legges til."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "32e273a6-0e05-5d70-9115-a10795702e3e",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Private medier er ikke tilgjengelige"
+        }
+      },
+      {
+        "id": "28a3aaa4-6bad-5ccc-813c-79c0eaa288c5",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Nøkkelen kan ikke velge en ny versjon av private medier, selv om eieren administrerer nettstedet, og gir heller ikke lesetilgang eller medievelger. Uendrede eksisterende referanser følger vanlige utkastregler. Nye referanser må oppfylle nøkkelens begrensninger. Lagring bruker eksisterende artikkel-JSON og de vanlige kontrollene av felt, layout og versjon."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "bd90acba-ce12-5c57-83ff-6ec7d4980c8d",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Eieren administrerer i Desk"
+        }
+      },
+      {
+        "id": "73c5c463-ce81-5c19-9e53-c9b496fb5227",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Åpne integrasjonsnøkler i Desk-profilen for å se eller opprette egne nøkler. Bare eieren kan opprette, rotere eller begrense en nøkkel. Operatører kan se begrensede metadata på brukerdetaljen og tilbakekalle brukerens nøkkel, men ikke utstede, rotere eller begrense den. Administrasjon krever Desk-økt og CSRF-beskyttelse."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "548ae9e6-77a2-5954-b5d2-f281f21a29c4",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Administrasjonsruter"
+        }
+      },
+      {
+        "id": "76b20553-92fc-5c4f-8b43-df66edd3ca28",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Eieren bruker GET og POST "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/session/integration-keys",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", PUT "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/session/integration-keys/{key}/policy",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", POST "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/session/integration-keys/{key}/rotate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " og DELETE "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/session/integration-keys/{key}",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Operatører har GET "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/users/{id}/integration-keys",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " og DELETE "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/users/{id}/integration-keys/{key}",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Rutene bruker Desk-økten og godtar ikke integrasjonsnøkler."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "2f6aad57-5f20-52bc-96c7-3e5556411297",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Hemmeligheten vises én gang"
+        }
+      },
+      {
+        "id": "a74df11d-99de-5e6d-93e2-3106dbb16a2d",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Etter vellykket opprettelse eller rotasjon vises Bearer-hemmeligheten én gang. Lister returnerer ikke hemmeligheten eller kontrollverdien. Formatet er "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ppk1_<UUID>_<43-character base64url secret>",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Lagre den i hemmelighetshåndteringen for tjenesten på serveren. Ikke legg den i nettleserkode, URL-er, kildekode, skjermbilder eller logger. En tapt hemmelighet kan ikke vises igjen."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "701d4198-93f0-5817-967b-285070dfb726",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Sikker transport og kontrollerte endringer"
+        }
+      },
+      {
+        "id": "557cda23-89f4-5dd7-80bd-4ace52628c89",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Send én "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Authorization: Bearer <credential>",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " fra serveren, uten "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " og Desk-informasjonskapsel. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "-forespørsler og uklare kombinasjoner av cookie og nøkkel avvises. Konfigurert admin-origin må bruke HTTPS; HTTP er bare tillatt for uttrykkelig godkjent localhost/loopback-utvikling. Rotasjon erstatter hemmeligheten straks uten overlapp og beholder omfang og utløp. Begrensning kan ikke utvide tilgang. Ved 412 må du laste inn på nytt og kontrollere. Etter mistet svar, last inn før neste handling. Endring av en eksisterende nøkkel sender sterk "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " med versjonen i listen; opprettelse har ingen tidligere versjon. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PUT",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for utkast bruker "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " med artikkelens gjeldende sterke "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " eller innholdsversjon, ikke en revisjons-ID. Ved 412 laster du inn nøkkelmetadata før du endrer nøkkelen, eller siste artikkeltilstand og "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " før du bevisst prøver å lagre på nytt."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "3053dad1-2458-56e8-b99c-beaa54e6cb9d",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Utløp, kvoter og gjenoppretting"
+        }
+      },
+      {
+        "id": "634fd521-b1d7-5c6a-8810-e8a947099756",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Sett en uttrykkelig utløpsdato høyst 90 dager fram i tid. Mottaksgrensen er 25 ikke-tilbakekalte nøkkelrader per eier og 1 000 per nettsted. Utløpte rader og rader som er ugyldige etter en endring i eierens generasjon, telles fortsatt fram til avgrenset pensjonering; utløp frigjør derfor ikke kapasitet med én gang. Pensjonering frigjør bare kapasitet for mottak, ikke for beholdte rader: grensene er 250 per eier og 10 000 per nettsted til vedlikehold sletter gamle rader. En tilbakekalt rad kan slettes 90 dager etter tilbakekallingen; oppryddingen skjer gradvis, uten en garantert dato. Desk-utlogging tilbakekaller ikke nøkkelen. Rettighetsendring, utløp eller gjenoppretting kan gjøre den ugyldig; utsted en ny etter gjenopprettingskontroll. Revisjonshistorikken inneholder ikke hemmeligheter eller artikkelinnhold, kan ryddes tidlig ved kapasitetsbehov og har ingen Desk-visning. Siste bruk forlenger ikke nøkkelen."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "facts_sha256": "15da79314e54f173bd048106f8d870242b448665e1dd9603786338def7355f82",
+  "title": "Personlige integrasjonsnøkler for lagrede artikler",
+  "topic_id": "api.integration-keys"
+}

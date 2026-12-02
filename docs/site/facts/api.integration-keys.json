@@ -1,0 +1,173 @@
+{
+  "format": "pressprout.documentation-facts",
+  "version": 1,
+  "topic_id": "api.integration-keys",
+  "facts": [
+    {
+      "id": "supported-article-operations",
+      "statement": "Personal integration keys authorize only saved-article reads with GET or HEAD /api/v1/content/{id} and versioned draft saves with PUT on that same route. They do not publish, create drafts, browse the content registry, select or read private media, manage keys, authorize MCP tools, or provide full admin-API parity. Other admin operations retain their existing credentials. Operation-catalog metadata does not itself grant authority.",
+      "evidence": [
+        {
+          "path": "docs/personal-integration-keys.md",
+          "locator": "Purpose and exact article authority"
+        },
+        {
+          "path": "internal/httpapi/personal_key_dispatch.go",
+          "locator": "personalKeyOperation"
+        }
+      ]
+    },
+    {
+      "id": "owner-authority-and-intersecting-scope",
+      "statement": "The key allowlist contains article and optionally save; save also requires article-read authority. Optional locale, content-type and article selectors are conjunctive: a request must satisfy every supplied selector, and these restrictions narrow the current owner’s live role and resource grants. The key does not replace those grants. Current role, active schema, hidden-field projection, editable-field rules and native authorization remain in force; relevant owner grant or credential-generation changes invalidate existing keys.",
+      "evidence": [
+        {
+          "path": "docs/personal-integration-keys.md",
+          "locator": "Exact article authority"
+        },
+        {
+          "path": "internal/storage/personal_key_management.go",
+          "locator": "validatePersonalKeyIssueScope"
+        },
+        {
+          "path": "internal/storage/personal_keys.go",
+          "locator": "policy scope checks"
+        }
+      ]
+    },
+    {
+      "id": "reference-and-private-media-boundaries",
+      "statement": "A key cannot select a new private-media version, even when its owner is a site operator, and it grants no private-media read or picker operation. Existing unchanged media references follow native draft rules. New article and reusable-section references are constrained by applicable locale, type and article selectors; a type-scoped key cannot add a cross-type reusable-section reference. Saving still uses the current native draft validation and layout rules.",
+      "evidence": [
+        {
+          "path": "docs/personal-integration-keys.md",
+          "locator": "Exact article authority"
+        },
+        {
+          "path": "internal/storage/editorial_authority.go",
+          "locator": "draft reference authority checks"
+        },
+        {
+          "path": "internal/storage/article_reference.go",
+          "locator": "validateNewArticleTargets"
+        },
+        {
+          "path": "internal/storage/sections.go",
+          "locator": "reusable section reference validation"
+        }
+      ]
+    },
+    {
+      "id": "desk-lifecycle-authority",
+      "statement": "Key lifecycle routes use Desk sessions, never an integration key. The owner can list, create, reduce, rotate and revoke their own keys through /api/v1/session/integration-keys routes. An operator may inspect bounded metadata and revoke a key from a managed user’s detail, but cannot create, rotate or reduce another owner’s key. Existing session and CSRF requirements protect lifecycle mutations.",
+      "evidence": [
+        {
+          "path": "docs/personal-integration-keys.md",
+          "locator": "Issue and manage; Lifecycle HTTP routes"
+        },
+        {
+          "path": "internal/httpapi/personal_keys.go",
+          "locator": "registerPersonalKeys"
+        }
+      ]
+    },
+    {
+      "id": "server-transport",
+      "statement": "Use exactly one Authorization: Bearer credential for server-to-server requests, without an Origin header or Desk session cookie. Requests carrying Origin and ambiguous cookie-plus-key combinations are refused. Configured admin origin must use HTTPS, except for the explicit localhost or loopback development allowance; reverse-proxy deployments rely on the configured origin. An insecure non-loopback Desk can continue using normal sessions, but key creation, rotation and use are unavailable; metadata inspection, reduction and revocation remain available. Caller-supplied identity headers, role names and operation-catalog labels are not credentials.",
+      "evidence": [
+        {
+          "path": "docs/personal-integration-keys.md",
+          "locator": "Transport and requests"
+        },
+        {
+          "path": "internal/httpapi/personal_key_dispatch.go",
+          "locator": "Bearer, Origin and transport checks"
+        }
+      ]
+    },
+    {
+      "id": "one-time-credential",
+      "statement": "A successful create or rotation returns the bearer credential once; listings expose neither the credential nor its digest. The credential has the form ppk1_<UUID>_<43-character base64url secret>. Store it in the integrating service’s server-side secret manager, never in browser code, URLs, source control, screenshots or logs. The server stores a SHA-256 verifier rather than the credential. Losing the one-time value means it cannot be retrieved.",
+      "evidence": [
+        {
+          "path": "docs/personal-integration-keys.md",
+          "locator": "Issue and manage"
+        },
+        {
+          "path": "internal/storage/personal_keys.go",
+          "locator": "credential creation and verifier"
+        }
+      ]
+    },
+    {
+      "id": "rotation-reduction-and-version-preconditions",
+      "statement": "Rotation atomically replaces the verifier under the same key identity, immediately invalidates the old secret with no overlap, and preserves the key scope and expiry. Reduction may remove save permission, narrow selectors or shorten expiry; it cannot widen a policy. Existing-key mutations require a strong If-Match using the listed key version; key creation has no prior key version. A draft save uses If-Match with the article’s current strong ETag/content version, not a revision ID. A 412 response means reload and review the key metadata before an intentional lifecycle retry, or reload the latest article state and ETag before deliberately retrying a draft save. A lost response or server error may follow a committed change: successfully reload keys before another lifecycle change, and revoke or rotate if the one-time secret was lost.",
+      "evidence": [
+        {
+          "path": "docs/personal-integration-keys.md",
+          "locator": "Issue and manage"
+        },
+        {
+          "path": "internal/storage/personal_key_mutations.go",
+          "locator": "rotation and policy reduction"
+        }
+      ]
+    },
+    {
+      "id": "expiry-and-capacity",
+      "statement": "Choose an explicit expiry no more than 90 days ahead. At most 25 unrevoked key rows are allowed per owner and 1,000 per site. Expired or generation-invalid rows remain in those admission counts until bounded retirement; expiry alone does not immediately free admission capacity. Retirement frees admission capacity but does not free retained-row capacity. Retained rows are separately limited to 250 per owner and 10,000 per site; inactive or retired rows continue to count until bounded maintenance deletes aged rows. Revoked rows become eligible for deletion 90 days after revocation; bounded cleanup is gradual, so deletion is not guaranteed on that exact day. Durable issuance quotas are distinct from process-local request rate limits.",
+      "evidence": [
+        {
+          "path": "docs/personal-integration-keys.md",
+          "locator": "Issue and manage"
+        },
+        {
+          "path": "internal/storage/personal_key_quota.go",
+          "locator": "retained and active quota admission"
+        }
+      ]
+    },
+    {
+      "id": "logout-generation-and-restore",
+      "statement": "Logging out of a Desk session does not revoke an independent integration key. Explicit revocation, relevant owner credential-generation changes, expiry and restore disarming invalidate a key. A native restore clears copied verifiers for every retained site and uses a fresh global restore epoch, so copied credentials remain disarmed even if account versions match. After restore verification, sign in with a fresh session and issue a new key; restoring old credential material is not a supported reactivation method.",
+      "evidence": [
+        {
+          "path": "docs/personal-integration-keys.md",
+          "locator": "Exact article authority; Audit, maintenance and restore"
+        },
+        {
+          "path": "internal/storage/personal_key_restore.go",
+          "locator": "restore disarming"
+        }
+      ]
+    },
+    {
+      "id": "native-save-and-response-authorization",
+      "statement": "A draft save uses the existing article JSON representation and the article’s current strong ETag/content version in If-Match, not a revision ID. The operation applies the native compare-and-swap save, current field and layout validation, and current owner authority. A successful response identifies the committed revision; a stale authorized save returns 412 with the current version. Reads and buffered response release recheck the live key, exact scope, owner grant, schema, revision and restore epoch. Invalid credentials do not receive draft bodies or current ETags on error or HEAD.",
+      "evidence": [
+        {
+          "path": "docs/personal-integration-keys.md",
+          "locator": "Exact article authority; Transport and requests"
+        },
+        {
+          "path": "internal/storage/editorial_authority.go",
+          "locator": "FenceEditorialDraftRelease"
+        }
+      ]
+    },
+    {
+      "id": "audit-and-observability",
+      "statement": "Key events contain bounded metadata such as site, key, actor, owner, action, outcome, version, target, correlation and time; they exclude secrets, verifier digests, labels, article bodies and raw request or error details. Lifecycle and request events use separate per-site pools of 2,000 and 8,000 rows, so request volume cannot evict lifecycle history. Pool pressure can evict events early; the 90-day cleanup is bounded and gradual, not minimum guaranteed retention. This feature has no Desk event-history viewer. Last-used time is observational, updated at most about once per minute after response output, and does not extend or reactivate a key.",
+      "evidence": [
+        {
+          "path": "docs/personal-integration-keys.md",
+          "locator": "Audit, maintenance and restore"
+        },
+        {
+          "path": "internal/storage/personal_key_events.go",
+          "locator": "event pools and metadata"
+        }
+      ]
+    }
+  ]
+}
