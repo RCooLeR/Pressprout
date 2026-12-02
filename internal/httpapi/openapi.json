@@ -13883,9 +13883,25 @@
               "type_id": {"type": "string", "format": "uuid"}, "locale": {"type": "string"},
               "path": {"type": "string", "description": "Optional proposed route checked during preview. Apply does not claim it."},
               "choices": {"type": "object", "additionalProperties": {"enum": ["local", "source"]}},
-              "mappings": {"$ref": "#/components/schemas/ContentPromotionMappings"}
+              "mappings": {"$ref": "#/components/schemas/ContentPromotionMappings"},
+              "translation_source": {"$ref":"#/components/schemas/ContentPromotionTranslationSource"}
             }
           }}
+        }
+      },
+      "ContentPromotionTranslationSource": {
+        "type":"object","additionalProperties":false,"required":["content_id","revision","version"],
+        "description":"Optional existing destination article whose native language group and seeding policy are reviewed. Requires source draft read and destination edit/create scope; it never changes an existing article's group. Document/base values must contain translated fields only. A normal full export containing shared/copy-once/excluded values is refused rather than silently normalized.",
+        "properties":{"content_id":{"type":"string","format":"uuid"},"revision":{"type":"integer","format":"int64","minimum":1},"version":{"type":"integer","format":"int64","minimum":1}}
+      },
+      "ContentPromotionTranslation": {
+        "type":"object","additionalProperties":false,"required":["content_id","revision","version","translation_group_id"],
+        "description":"Identity and permitted policy projection only. It contains neither source values nor hashes of source content. An existing source acknowledgement is retained; establishing a missing one preserves review metadata and checks its policy version.",
+        "properties":{
+          "content_id":{"type":"string","format":"uuid"},"revision":{"type":"integer","format":"int64","minimum":1},"version":{"type":"integer","format":"int64","minimum":1},
+          "translation_group_id":{"type":"string","format":"uuid"},"schema_version":{"type":"integer","format":"int64","minimum":1},
+          "seed_field_ids":{"type":"array","maxItems":1024,"items":{"type":"string","format":"uuid"}},
+          "provenance_action":{"enum":["create","establish","retain"]},"policy_version":{"type":"integer","format":"int64","minimum":1},"recorded_source_revision":{"type":"integer","format":"int64","minimum":1}
         }
       },
       "ContentPromotionMappings": {
@@ -13916,6 +13932,7 @@
                 "source_revision": {"type": "integer", "minimum": 1}
               }}},
               "conflicts": {"type": "array", "items": {"type": "string"}},
+              "translation_source":{"$ref":"#/components/schemas/ContentPromotionTranslation"},
               "local_override_paths": {"type": "array", "items": {"type": "string"}},
               "changes": {"type": "array", "items": {"type": "object", "required": ["path", "source_changed", "local_changed", "resolution"], "properties": {
                 "path": {"type": "string"}, "source_changed": {"type": "boolean"}, "local_changed": {"type": "boolean"},

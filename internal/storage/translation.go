@@ -149,10 +149,7 @@ func (s *Store) CreateTranslationDraft(ctx context.Context, in TranslationDraftI
 		}
 		// The source may gain new revisions immediately after commit. Retain
 		// exactly what the translator saw in the same transaction as the draft.
-		_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO article_quality_policies
-			(site_id,content_id,version,source_content_id,source_revision) VALUES (?,?,1,?,?)`),
-			s.id(in.SiteID), s.id(draft.ContentID), s.id(in.SourceContentID), in.SourceRevision)
-		return draft, err
+		return draft, s.insertTranslationSource(ctx, tx, in.SiteID, draft.ContentID, in.SourceContentID, in.SourceRevision)
 	})
 }
 
@@ -464,4 +461,10 @@ func rebaseOrdinals(values []FieldValue) []FieldValue {
 		next[parent]++
 	}
 	return values
+}
+
+// insertTranslationSource records exactly the source revision used at creation.
+func (s *Store) insertTranslationSource(ctx context.Context, tx *sql.Tx, site, content, source uuid.UUID, revision int64) error {
+	_, err := tx.ExecContext(ctx, s.bind("INSERT INTO article_quality_policies(site_id,content_id,version,source_content_id,source_revision) VALUES (?,?,1,?,?)"), s.id(site), s.id(content), s.id(source), revision)
+	return err
 }

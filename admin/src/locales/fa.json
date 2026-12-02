@@ -6065,5 +6065,13 @@
     "Owner permissions changed": "مجوزهای مالک تغییر کرده",
     "Disabled by restore": "غیرفعال‌شده هنگام بازیابی",
     "Owner erased": "مالک حذف شده"
+  },
+  "content-promotion-translation#screen": {
+    "Link to an existing language edition": "پیوند به یک نسخهٔ زبانی موجود",
+    "Existing language edition": "نسخهٔ زبانی موجود",
+    "Shared fields follow the selected edition; write the text independently.": "فیلدهای مشترک از نسخهٔ انتخاب‌شده پیروی می‌کنند؛ متن را مستقل بنویسید.",
+    "Source revision {revision}": "بازبینی مبدأ {revision}",
+    "Choose a different language of the destination type.": "زبان دیگری از نوع محتوای مقصد انتخاب کنید.",
+    "This package contains fields managed by the language group. Include only translated fields; shared and copy-once fields come from the selected edition.": "این بسته شامل فیلدهایی است که گروه زبان مدیریت می‌کند. فقط فیلدهای ترجمه‌شده را وارد کنید؛ فیلدهای مشترک و فیلدهایی که فقط یک‌بار کپی می‌شوند از نسخهٔ انتخاب‌شده می‌آیند."
   }
 }

@@ -6128,5 +6128,13 @@
     "All permitted languages": "كل اللغات المسموح بها",
     "All permitted articles": "كل المقالات المسموح بها",
     "Inactive keys also count toward the retained limits: {retainedOwner} per owner and {retainedSite} per site.": "تُحتسب المفاتيح غير النشطة أيضًا ضمن حدود الاحتفاظ: {retainedOwner} لكل مالك و{retainedSite} لكل موقع."
+  },
+  "content-promotion-translation#screen": {
+    "Link to an existing language edition": "ربط بإصدار لغوي موجود",
+    "Existing language edition": "الإصدار اللغوي الموجود",
+    "Shared fields follow the selected edition; write the text independently.": "تتبع الحقول المشتركة الإصدار المحدد؛ اكتب النص بصياغة مستقلة.",
+    "Source revision {revision}": "مراجعة المصدر {revision}",
+    "Choose a different language of the destination type.": "اختر لغة أخرى من نوع المحتوى الوجهة.",
+    "This package contains fields managed by the language group. Include only translated fields; shared and copy-once fields come from the selected edition.": "تتضمن هذه الحزمة حقولًا تديرها مجموعة اللغات. أدرج الحقول المترجمة فقط؛ تأتي الحقول المشتركة والحقول المنسوخة مرة واحدة من الإصدار المحدد."
   }
 }

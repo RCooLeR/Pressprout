@@ -6048,5 +6048,13 @@
     "Disabled by restore": "復元により無効",
     "Owner erased": "所有者のアカウントが削除されました",
     "Inactive keys also count toward the retained limits: {retainedOwner} per owner and {retainedSite} per site.": "無効なキーも保存数の上限に含まれます。所有者ごとに{retainedOwner}個、サイトごとに{retainedSite}個です。"
+  },
+  "content-promotion-translation#screen": {
+    "Link to an existing language edition": "既存の言語版にリンク",
+    "Existing language edition": "既存の言語版",
+    "Shared fields follow the selected edition; write the text independently.": "共有フィールドは選択した版に従います。本文は独立して作成してください。",
+    "Source revision {revision}": "ソースリビジョン {revision}",
+    "Choose a different language of the destination type.": "移行先と同じコンテンツ種別の別の言語を選んでください。",
+    "This package contains fields managed by the language group. Include only translated fields; shared and copy-once fields come from the selected edition.": "このパッケージには言語グループが管理するフィールドが含まれています。翻訳したフィールドだけを含めてください。共有フィールドと一度だけコピーするフィールドは、選択した版から引き継がれます。"
   }
 }

@@ -69,14 +69,35 @@ type ContentPromotionTerm struct {
 	Kind string    `json:"kind"`
 }
 
+// ContentPromotionTranslationSource pins an existing destination article.
+// Its native group is resolved locally, never copied from a source site.
+type ContentPromotionTranslationSource struct {
+	ContentID uuid.UUID `json:"content_id"`
+	Revision  int64     `json:"revision"`
+	Version   int64     `json:"version"`
+}
+
+// ContentPromotionTranslation contains identity and policy only, not source
+// values or their hashes. Every application rechecks native authority.
+type ContentPromotionTranslation struct {
+	ContentPromotionTranslationSource
+	TranslationGroupID     uuid.UUID   `json:"translation_group_id"`
+	SchemaVersion          int64       `json:"schema_version,omitempty"`
+	SeedFieldIDs           []uuid.UUID `json:"seed_field_ids,omitempty"`
+	ProvenanceAction       string      `json:"provenance_action,omitempty"`
+	PolicyVersion          int64       `json:"policy_version,omitempty"`
+	RecordedSourceRevision int64       `json:"recorded_source_revision,omitempty"`
+}
+
 type ContentPromotionTarget struct {
-	SourceContentID uuid.UUID                `json:"source_content_id"`
-	ContentID       uuid.UUID                `json:"content_id,omitempty"`
-	TypeID          uuid.UUID                `json:"type_id"`
-	Locale          string                   `json:"locale"`
-	Path            string                   `json:"path,omitempty"`
-	Choices         map[string]string        `json:"choices,omitempty"`
-	Mappings        ContentPromotionMappings `json:"mappings,omitzero"`
+	SourceContentID   uuid.UUID                          `json:"source_content_id"`
+	ContentID         uuid.UUID                          `json:"content_id,omitempty"`
+	TypeID            uuid.UUID                          `json:"type_id"`
+	Locale            string                             `json:"locale"`
+	Path              string                             `json:"path,omitempty"`
+	Choices           map[string]string                  `json:"choices,omitempty"`
+	Mappings          ContentPromotionMappings           `json:"mappings,omitzero"`
+	TranslationSource *ContentPromotionTranslationSource `json:"translation_source,omitempty"`
 }
 
 type ContentPromotionMappings struct {
@@ -111,6 +132,7 @@ type ContentPromotionItem struct {
 	Conflicts          []string                     `json:"conflicts,omitempty"`
 	Changes            []ContentPromotionChange     `json:"changes,omitempty"`
 	LocalOverridePaths []string                     `json:"local_override_paths,omitempty"`
+	TranslationSource  *ContentPromotionTranslation `json:"translation_source,omitempty"`
 }
 
 type ContentPromotionChange struct {

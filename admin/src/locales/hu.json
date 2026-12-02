@@ -6065,5 +6065,13 @@
     "Owner permissions changed": "A tulajdonos jogosultságai megváltoztak",
     "Disabled by restore": "Visszaállítás letiltotta",
     "Owner erased": "Tulajdonos törölve"
+  },
+  "content-promotion-translation#screen": {
+    "Link to an existing language edition": "Kapcsolás meglévő nyelvi kiadáshoz",
+    "Existing language edition": "Meglévő nyelvi kiadás",
+    "Shared fields follow the selected edition; write the text independently.": "A közös mezők a kiválasztott kiadást követik; a szöveget önállóan írja meg.",
+    "Source revision {revision}": "Forrásrevízió {revision}",
+    "Choose a different language of the destination type.": "Válasszon másik nyelvet a cél tartalomtípusából.",
+    "This package contains fields managed by the language group. Include only translated fields; shared and copy-once fields come from the selected edition.": "A csomag a nyelvi csoport által kezelt mezőket tartalmaz. Csak a lefordított mezőket vegye bele; a közös és az egyszer másolt mezők a kiválasztott kiadásból származnak."
   }
 }

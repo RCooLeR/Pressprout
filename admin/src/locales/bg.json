@@ -6065,5 +6065,13 @@
     "Owner permissions changed": "Правата на собственика са променени",
     "Disabled by restore": "Изключен при възстановяване",
     "Owner erased": "Собственикът е изтрит"
+  },
+  "content-promotion-translation#screen": {
+    "Link to an existing language edition": "Свързване към съществуващо езиково издание",
+    "Existing language edition": "Съществуващо езиково издание",
+    "Shared fields follow the selected edition; write the text independently.": "Общите полета следват избраното издание; напишете текста самостоятелно.",
+    "Source revision {revision}": "Изходна редакция {revision}",
+    "Choose a different language of the destination type.": "Изберете друг език от типа на целевото съдържание.",
+    "This package contains fields managed by the language group. Include only translated fields; shared and copy-once fields come from the selected edition.": "Този пакет съдържа полета, управлявани от езиковата група. Включете само преведените полета; общите и копираните еднократно полета идват от избраното издание."
   }
 }

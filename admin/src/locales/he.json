@@ -6081,5 +6081,13 @@
     "Owner permissions changed": "הרשאות הבעלים השתנו",
     "Disabled by restore": "הושבת בעקבות שחזור",
     "Owner erased": "הבעלים נמחק"
+  },
+  "content-promotion-translation#screen": {
+    "Link to an existing language edition": "קישור למהדורה קיימת בשפה אחרת",
+    "Existing language edition": "מהדורה קיימת בשפה אחרת",
+    "Shared fields follow the selected edition; write the text independently.": "השדות המשותפים יילקחו מהמהדורה שנבחרה; יש לנסח את הטקסט באופן עצמאי.",
+    "Source revision {revision}": "גרסת מקור {revision}",
+    "Choose a different language of the destination type.": "יש לבחור שפה אחרת מסוג התוכן של היעד.",
+    "This package contains fields managed by the language group. Include only translated fields; shared and copy-once fields come from the selected edition.": "החבילה כוללת שדות המנוהלים בקבוצת השפות. יש לכלול רק שדות מתורגמים; שדות משותפים ושדות שמועתקים פעם אחת מגיעים מהמהדורה שנבחרה."
   }
 }
