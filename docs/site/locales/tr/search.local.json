@@ -1,0 +1,283 @@
+{
+  "status": "draft",
+  "locale": "tr",
+  "body": {
+    "blocks": [
+      {
+        "attrs": {
+          "text": "Arama seçeneklerini tanıyın",
+          "level": 2
+        },
+        "id": "9bafaf64-4c98-4f51-9508-cdd870895f4b",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Pressprout’un normal anahtar kelime araması embedding modeli olmadan çalışır. Sıralı arama isteğe bağlıdır; anahtar kelime dizinini ayrı ve yeniden oluşturulabilir bir vektör diziniyle birleştirir. Desteklenen vektör motorları pgvector kullanan PostgreSQL ve yerel vektörleri kullanan MariaDB’dir. CMS’in birincil veritabanı PostgreSQL, MariaDB veya MySQL olabilir; gerekirse vektör veritabanı ayrı tutulur. MySQL 8.4 ve 9.7 desteklenen ikincil vektör motorlarından birini kullanabilir, ancak MySQL’in kendisi vektör backend’i değildir.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "99249386-912e-4c0f-ba2d-1fe3cf48e267",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Bilinen yerel profili sabitleyin",
+          "level": 2
+        },
+        "id": "a1795917-50c6-4225-90a9-16b7b188328a",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Desteklenen Ollama profilleri qwen3-embedding:0.6b, qwen3-embedding:4b, qwen3-embedding:8b ve embeddinggemma:300m’dir. Kurulu modelin tam SHA-256 digest’ini sabitleyin. Qwen3 varsayılan olarak 1024 boyut kullanır. EmbeddingGemma’nın varsayılanı 768’dir; 128, 256, 512 veya 768 kabul eder. Profil parmak izi model, digest, boyutlar ve prompt/passage biçimini içerir. Gemma’nın arama yönergeleri onu ayrı bir profil yapar. Encoder yalnızca HTTP(S) loopback origin kabul eder; varsayılan http://127.0.0.1:11434’tür. Varsayılan cosine-distance eşiği 0.64 Qwen3 ile kalibre edilmiştir, Gemma için öneri değildir.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "b589b5db-c5e4-4cc7-ad9d-2700c418678c",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Yalnızca önceden hazırlanmış modu seçin",
+          "level": 2
+        },
+        "id": "d056cc21-cad2-4210-a23a-f33a0ff239db",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Schema 263 sonrasında site çapındaki operatör Search settings içinden Use server configuration, Keyword only veya Ranked search seçebilir. Kaydedilmiş satır yoksa çalışma zamanı dağıtım yapılandırmasını izler. Keyword only bu herkese açık host için vektör erişimini kapatır. Ranked search dağıtım için zaten hazırlanmış profilin tam ID’sini kaydeder. Ayarlar birincil veritabanında tutulur ve bu veritabanına bağlı sunucu süreçlerince paylaşılır. Endpoint site operatörü yetkisi ve iyimser sürümleme ister. Servis origin’i veya kimlik bilgisi kabul etmez; desk model indirmez, sırları göstermez ve aday profil oluşturmaz.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "ded8407f-51e1-43d2-bfbe-55e5e9613d2a",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Arama metnini herkese açık içerikle sınırlayın",
+          "level": 2
+        },
+        "id": "5dea1dbd-488c-4138-afe0-4acfa6bdb55b",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Dizin; yayımlanmış makale başlıklarını, yazar özetlerini, görünür herkese açık blok metnini ve hem revizyonda hem etkin şemada açıkça aranabilir işaretlenmiş özel herkese açık metin alanlarını kullanır. Taslaklar, özel öğeler ve görüntülenmeyen kaynak blokları dışarıda kalır. Dizinleme ve son sonuç yükleme, istenen site, yayın host’u ve dille sınırlıdır; güncel herkese açık sürümler yeniden denetlenir. Okur sorgusu ve bu herkese açık pasajlar yapılandırılmış loopback encoder’a gönderilir. Operatör modeli ve ayrı vektör veritabanını sağlar. Bu sınır, verilerin hiç saklanmadığı veya kurulumun anonim olduğu anlamına gelmez.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "9255462e-18e2-4f22-9603-e9090e8588a3",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Sıralama kullanılamazsa anahtar kelimeye dönün",
+          "level": 2
+        },
+        "id": "256ab6c7-4b9e-4c8e-a8a1-030f50d284fa",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Sıralı isteklerde encoder ve dizin çağrıları sınırlıdır. Kapasite doluysa, dizin kullanılamıyor veya hazır değilse, model ya da encoder hata verirse veya arama süresi aşılırsa normal anahtar kelime sonuçları döner. Kaydedilmiş profil yoksa ya da sunucu süreciyle eşleşmiyorsa da aynı geri dönüş yapılır. İsteğe bağlı servis olmadan anahtar kelime araması kullanılabilir. Dizin hazır durumu yalnızca dizini bildirir; inference sağlığını veya sonuçların ilgisini kanıtlamaz.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "c3e4bbe0-8218-4911-a6ef-0aafe5396b97",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Host’un yapılandırılmış dillerinde arama yapın",
+          "level": 2
+        },
+        "id": "3cb797e7-69b9-43f1-a8e8-bd0cdaeda0c6",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Okur, sıralı moddan bağımsız olarak scope=all seçebilir. Dil listesi host ayarlarından gelir; istemci kendi locale listesini gönderemez. Tüm dillerde sıralı erişim soruyu bir kez embed eder ve hazır dil dizinlerinde arar. Kısmi kapsam bildirilir ve yapılandırılmış her dilden anahtar kelime adayları eklenir. Hata durumunda kapsam korunur. İlk sayfa sınırlıdır: varsayılan 20, limit 1–50, cursor yok. Kaydedilmiş çeviri grupları tek sonuca indirilir; adaylar arasında okurun dilindeki sürüm varsa tercih edilir. Ayrı ayrı yayımlanmış sürümler birlikte görünebilir; dokümantasyon sürümüne göre arama filtresi yoktur. Benzer başlık veya yollar çeviri grubu oluşturmaz. Anahtar kelime araması girilen terimleri kullanır; diller arası anlam modele ve ölçülmüş kapsama bağlıdır.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "bf988b97-c8b4-4e4a-8fb2-eafd49ae7b00",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Her dil için dizini oluşturup yenileyin",
+          "level": 2
+        },
+        "id": "d23572f8-2171-45fe-b547-de0795ec24ec",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Schema 178’den itibaren pressprout migrate mevcut özetleri indeksler. Sunulan her dil için pressprout search index --locale <locale> komutunu, sunucuyla aynı site/host kimliğini ve arama yapılandırmasını kullanarak çalıştırın. --every 5m ile başlatılan worker yayınları alabilir. Değişen sürüm sonraki tamamlanmış turdan sonra aranabilir olur; yayından kaldırma veya parola değişikliği eski eşleşmeleri sonuçlardan hemen çıkarır. Sunucu süreçlerini yeni digest ve boyutlara geçirmeden önce yeni profil dizinini tüm diller için oluşturun. İkincil vektör veritabanı yeniden oluşturulabilir. Birincil veritabanını geri yükledikten sonra o kurulumun dizinini de yeniden oluşturun. Yedekler, isteğe bağlı vektör servisi olmadan operatör ayarlarını korur ve doğrular.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "78cabfd2-2c62-4018-a199-098eb3d60265",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "İlgililiği editoryal değerlendirmeyle ölçün",
+          "level": 2
+        },
+        "id": "1fc3877e-2f96-42f4-ac33-2272d1004eed",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "pressprout search evaluate belirli bir site ve host için ilk herkese açık sayfayı, incelemecilerin yazdığı UTF-8 değerlendirmeleriyle karşılaştırır. Değerlendirmeler kanonik locale ve köke göreli herkese açık yollar kullanır; scope=all açıkça belirtilmelidir. Sınırlar: 250 vaka, vaka başına 32 ilgili yol ve 1 MiB. Rapor sıralı aramayı eşlenmiş anahtar kelime aramasıyla karşılaştırır, tüm dillerin anahtar kelime vakalarını korur, fallback veya kısmi kapsamı işaretler. Her çalıştırma değerlendirme SHA-256’sını, profil/model digest’ini, boyutları, eşiği, runtime epoch’u ve UTC zamanını tanımlar. Sorgu metni rapora girmez; ancak hash anonimleştirme değildir ve herkese açık yollar hassas olabilir. Yayın sürerken sabit bir içerik kümesinde sıralı karşılaştırın. p95, encoding dâhil ardışık CLI çağrılarını ölçer; HTTP sunumunu, eşzamanlı yükü, belleği veya dizin gecikmesini ölçmez. Çevrilmiş yollar üzerindeki recall_at_5 yol kapsamıdır, konu kapsamı değildir; yolları ve ilk isabetleri de inceleyin.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "a5d94b0c-a118-4173-b8be-335dfb52ec62",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Test fikstürlerini kalite ölçütü saymayın",
+          "level": 2
+        },
+        "id": "1c960765-252f-4953-bc8d-478608fe345c",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "İsteğe bağlı encoder sözleşmesi altı sorgu dilini ve üç sentetik İngilizce pasajı kapsar; SQL dizinlemeyi, herkese açık HTTP’yi, tüm dilleri veya ilgililiği sınamaz. Ayrı herkese açık entegrasyon sözleşmesi, 30 arayüz dilinde üç sentetik İngilizce makaleyle ve toleranslı distance 2 kullanarak bağlantıları kontrol eder. Bu, ilgililik benchmark’ı veya üretim eşiği değildir. 0.64 de Gemma için kalibre edilmiş kılavuz değildir. Yararı gerçek site soruları ve editoryal değerlendirmelerle ölçün.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "330bb721-d3cf-4001-939e-67dd08807fb6",
+        "type": "core.rich-text",
+        "version": 1
+      }
+    ],
+    "format": "pressprout.blocks",
+    "version": 1
+  },
+  "facts_sha256": "312353fbaf121fea2cc7854cac710b0af0b0162e0e085ce2aa46f2494068879c",
+  "title": "Okurlar için yerel sıralı arama",
+  "topic_id": "search.local"
+}

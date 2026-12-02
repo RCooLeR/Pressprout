@@ -1,0 +1,283 @@
+{
+  "status": "draft",
+  "locale": "ro",
+  "body": {
+    "blocks": [
+      {
+        "attrs": {
+          "text": "Alegeți modul potrivit",
+          "level": 2
+        },
+        "id": "5e5d706f-0d86-4dcd-8afb-b5bc94d28232",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Căutarea obișnuită după cuvinte-cheie în Pressprout funcționează fără un model de embeddings. Căutarea ordonată este opțională și combină indexul de cuvinte cu un index vectorial separat, reconstruibil. Motoarele vectoriale acceptate sunt PostgreSQL cu pgvector și MariaDB cu vectori nativi. Baza CMS principală poate fi PostgreSQL, MariaDB sau MySQL, iar baza vectorială poate fi separată. MySQL 8.4 și 9.7 pot folosi un motor secundar acceptat, dar MySQL însuși nu este backend vectorial.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "684f2334-1f4d-4ef0-ae57-939d9c25f4b3",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Fixați un profil local cunoscut",
+          "level": 2
+        },
+        "id": "b48b2fb5-88bf-4a5c-8a9c-dbf8b740a8bc",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Profilurile Ollama acceptate sunt qwen3-embedding:0.6b, qwen3-embedding:4b, qwen3-embedding:8b și embeddinggemma:300m. Fixați digestul SHA-256 complet al modelului instalat. Qwen3 folosește implicit 1024 dimensiuni. EmbeddingGemma folosește 768 și acceptă 128, 256, 512 sau 768. Amprenta profilului include modelul, digestul, dimensiunile și formatul prompt/passage. Instrucțiunile de căutare Gemma îl fac un profil distinct. Encoderul acceptă numai o origine HTTP(S) loopback; implicit http://127.0.0.1:11434. Pragul cosine-distance 0.64 este calibrat pentru Qwen3, nu este recomandare pentru Gemma.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "5f667922-d67c-4b49-abe9-58cf84d30d1d",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Alegeți numai un mod deja configurat",
+          "level": 2
+        },
+        "id": "f45abd1e-f7cd-4c99-bb9a-564642fe8811",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "După schema 263, operatorul întregului site poate selecta Use server configuration, Keyword only sau Ranked search în Search settings. În lipsa unui rând salvat, execuția urmează configurația deploymentului. Keyword only dezactivează căutarea vectorială pentru hostul public respectiv. Ranked search salvează ID-ul exact al profilului deja pregătit. Setările sunt în baza principală și sunt partajate de procesele conectate. Endpointul cere dreptul operatorului și folosește versionare optimistă. Nu acceptă origini de servicii sau date de autentificare: panoul nu descarcă modele, nu dezvăluie secrete și nu creează profiluri candidate.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "6d502b24-cc02-47ab-8699-3ad7798a82c2",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Limitați pasajele la conținutul public",
+          "level": 2
+        },
+        "id": "80cf083e-ec46-433a-b81f-9c823e8cabf8",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Indexul folosește titlurile articolelor publicate, extrase scrise, text vizibil din blocurile publice și câmpuri text publice personalizate marcate explicit ca fiind căutabile atât în revizie, cât și în schema activă. Ciornele, elementele private și blocurile sursă nerandate sunt excluse. Indexarea și încărcarea finală a rezultatelor sunt limitate la site-ul, hostul publicației și limba cerute; edițiile publice curente sunt reverificate. Interogarea și pasajele merg la encoderul loopback configurat. Operatorul asigură modelul și baza vectorială separată. Aceasta nu înseamnă că nu se stochează date sau că instalarea este anonimă.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "cd1416f7-251f-4f25-82ec-6471c7d2b3af",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Folosiți rezultatele după cuvinte la nevoie",
+          "level": 2
+        },
+        "id": "60732660-47c3-403a-b473-f1c93d4c4630",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Solicitările ordonate au apeluri limitate către encoder și index. Capacitatea ocupată, un index indisponibil sau nepregătit, o eroare de model sau encoder ori expirarea termenului de căutare returnează rezultate obișnuite după cuvinte-cheie. Același fallback se aplică dacă profilul salvat lipsește sau nu corespunde procesului server. Căutarea după cuvinte rămâne disponibilă fără serviciul opțional. Starea de index pregătit descrie doar indexul; nu confirmă sănătatea inferenței sau relevanța rezultatelor.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "67021b4a-bad1-4dba-8da3-25aab23ad2c0",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Căutați în limbile configurate pe host",
+          "level": 2
+        },
+        "id": "ee8d0036-e969-4135-82dd-54f645faa7fd",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Cititorul poate selecta scope=all independent de modul ordonat. Limbile provin din setările hostului; clientul nu furnizează propria listă de locale. Căutarea ordonată în toate limbile încorporează întrebarea o dată și caută în indexurile pregătite. Acoperirea parțială este raportată, iar candidații după cuvinte din toate limbile configurate sunt incluși. Fallback-ul păstrează domeniul. Prima pagină este limitată: 20 implicit, limită 1–50, fără cursor. Grupurile de traduceri înregistrate se comasează într-un rezultat și ediția în limba cititorului este preferată dacă există. Edițiile publicate separat pot apărea amândouă; nu există filtru după ediția documentației. Titlurile sau căile similare nu creează grupuri. Căutarea după cuvinte folosește termenii introduși; sensul între limbi depinde de model și acoperirea măsurată.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "ca2d9ddd-1160-4931-bdff-d973d3eed6b5",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Construiți și reîmprospătați indexul fiecărei limbi",
+          "level": 2
+        },
+        "id": "8aefd519-410e-47ae-9c74-1d7152ac2492",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "pressprout migrate începând cu schema 178 indexează extrasele existente. Pentru fiecare limbă servită, rulați pressprout search index --locale <locale> cu aceeași identitate site/host și configurație ca serverul. Un worker cu --every 5m poate prelua publicări. Edițiile schimbate devin eligibile după următoarea trecere completă; retragerea sau schimbarea parolei exclude imediat potrivirile vechi din rezultate. Construiți indexul noului profil pentru toate limbile înainte de a trece procesele la digestul și dimensiunile sale. Baza vectorială secundară poate fi reconstruită. După restaurarea bazei principale, reconstruiți indexul instalației respective. Backupurile păstrează și validează setările operatorului fără serviciul vectorial opțional.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "e7db3864-bf88-4df1-80bf-473b722f521f",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Evaluați relevanța cu judecăți editoriale",
+          "level": 2
+        },
+        "id": "c8bac1dd-0f50-4182-8135-b548a476f365",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "pressprout search evaluate compară prima pagină publică cu judecăți UTF-8 scrise de recenzori pentru un site și host anume. Judecățile folosesc locale canonice și căi publice relative la rădăcină; scope=all trebuie indicat explicit. Limite: 250 de cazuri, 32 de căi relevante pe caz și 1 MiB. Rapoartele compară căutarea ordonată cu căutarea asociată după cuvinte, păstrează cazurile de cuvinte pentru toate limbile și marchează fallback-ul ori acoperirea parțială. Fiecare rulare identifică SHA-256 al judecăților, digesturile profilului/modelului, dimensiunile, pragul, runtime epoch și momente UTC. Textul interogării este omis, dar hashul nu anonimizează, iar căile publice pot fi sensibile. Comparați secvențial pe un corpus publicat stabil; publicarea continuă. p95 acoperă apeluri CLI secvențiale inclusiv codarea, nu HTTP, încărcarea concurentă, memoria sau întârzierea indexării. recall_at_5 pe căi traduse măsoară acoperirea căilor, nu a subiectelor; examinați și căile și primele rezultate.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "a2d16a69-8e4c-4f11-9964-bbeeb6f4c0ef",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Fixture-urile nu sunt un benchmark",
+          "level": 2
+        },
+        "id": "569ad863-4f84-445a-89e6-f91d3e596008",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Contractul encoderului opțional acoperă șase limbi de interogare și trei pasaje sintetice în engleză; nu testează indexarea SQL, HTTP public, toate limbile sau relevanța. Contractul separat de integrare publică verifică legăturile în 30 de limbi de interfață cu trei articole sintetice englezești și distanța permisivă 2. Nu este benchmark de relevanță și nici prag de producție. 0.64 nu este ghid calibrat pentru Gemma. Folosiți întrebări reale și judecăți editoriale pentru a evalua utilitatea.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "a3d4184f-4919-48d3-9bd0-d88e84b30f25",
+        "type": "core.rich-text",
+        "version": 1
+      }
+    ],
+    "format": "pressprout.blocks",
+    "version": 1
+  },
+  "facts_sha256": "312353fbaf121fea2cc7854cac710b0af0b0162e0e085ce2aa46f2494068879c",
+  "title": "Căutare locală ordonată pentru cititori",
+  "topic_id": "search.local"
+}

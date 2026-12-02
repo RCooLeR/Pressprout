@@ -1,0 +1,283 @@
+{
+  "status": "draft",
+  "locale": "sk",
+  "body": {
+    "blocks": [
+      {
+        "attrs": {
+          "text": "Začnite výberom režimu",
+          "level": 2
+        },
+        "id": "1c9e4eb1-00eb-4f6f-906c-932fa813376d",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Bežné vyhľadávanie Pressprout podľa kľúčových slov funguje bez embeddingového modelu. Radené vyhľadávanie je voliteľné a spája slovný index so samostatným, obnoviteľným vektorovým indexom. Podporované sú PostgreSQL s pgvector a MariaDB s natívnymi vektormi. Primárnou databázou CMS môže byť PostgreSQL, MariaDB alebo MySQL; vektorová databáza môže byť samostatná. MySQL 8.4 a 9.7 môžu používať podporovaný sekundárny engine, samotný MySQL však nie je vektorovým backendom.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "c1da83a5-5b71-45d5-b5b5-1f8ce9be6057",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Pripnite známy lokálny profil",
+          "level": 2
+        },
+        "id": "edf7fa1b-e1fd-4dbe-a428-b50d9ad8b153",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Podporované profily Ollama sú qwen3-embedding:0.6b, qwen3-embedding:4b, qwen3-embedding:8b a embeddinggemma:300m. Pripnite celý SHA-256 digest nainštalovaného modelu. Qwen3 má predvolene 1024 dimenzií. EmbeddingGemma používa 768 a prijíma 128, 256, 512 alebo 768. Odtlačok profilu zahŕňa model, digest, dimenzie aj formát prompt/passage. Inštrukcie Gemma pre vyhľadávanie z nej robia samostatný profil. Encoder prijíma iba HTTP(S) loopback adresu, predvolene http://127.0.0.1:11434. Predvolená cosine-distance 0.64 je kalibrovaná pre Qwen3, nie odporúčanie pre Gemma.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "ad3e39b6-92f5-4712-9156-87ff334dbb9f",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Vyberte iba pripravený režim",
+          "level": 2
+        },
+        "id": "d84f60b8-e900-46fb-a075-29b6926e5515",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Od schémy 263 môže operátor celého webu v Search settings vybrať Use server configuration, Keyword only alebo Ranked search. Ak neexistuje uložený riadok, runtime sa riadi konfiguráciou nasadenia. Keyword only vypne vektorové vyhľadávanie pre tento verejný host. Ranked search uloží presné ID profilu, ktorý už bol pripravený pre nasadenie. Nastavenia sú v primárnej databáze a zdieľajú ich pripojené obslužné procesy. Endpoint vyžaduje oprávnenie operátora a používa optimistické verziovanie. Neprijíma adresu služby ani prihlasovacie údaje; panel nesťahuje modely, nezobrazuje tajomstvá ani nevytvára kandidátne profily.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "6411e153-551d-45b7-95b6-f66e8cadf655",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Zostaňte v hraniciach verejného obsahu",
+          "level": 2
+        },
+        "id": "bd067e13-0097-48c0-8cc9-fde68a85d178",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Index používa názvy publikovaných článkov, autorské výňatky, viditeľný text verejných blokov a vlastné verejné textové polia, ktoré sú výslovne označené ako vyhľadateľné v revízii aj aktívnej schéme. Návrhy, súkromné položky a nezobrazené zdrojové bloky sa vynechávajú. Indexovanie aj konečné načítanie výsledkov sú obmedzené na požadovaný web, publikačný host a jazyk; aktuálne verejné vydania sa znova kontrolujú. Otázka čitateľa aj tieto pasáže sa posielajú nastavenému loopback encoderu. Operátor pripravuje model a oddelenú vektorovú databázu. To neznamená, že sa údaje neukladajú alebo že je systém anonymný.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "39c04a5d-69d5-4b8c-96b7-d1d8dd84c1a8",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Pri probléme vráťte výsledky podľa slov",
+          "level": 2
+        },
+        "id": "8fd63f49-8b3a-43d8-b3af-47ac646ffe77",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Radené požiadavky majú obmedzené volania encoderu a indexu. Obsadená kapacita, nedostupný alebo nepripravený index, chyba modelu či encoderu alebo vypršanie lehoty vrátia bežné výsledky podľa kľúčových slov. Rovnako sa postupuje pri chýbajúcom alebo nezhodnom uloženom profile. Slovné vyhľadávanie funguje aj bez voliteľnej služby. Stav pripravenosti indexu opisuje len index; nepotvrdzuje zdravie inference ani relevantnosť výsledkov.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "52982e92-c06d-4caa-ad9d-e0fc799e30e6",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Hľadajte v jazykoch nastavených pre host",
+          "level": 2
+        },
+        "id": "dc3fed47-6f08-45f9-a03e-7e0b892e9f66",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Čitateľ môže nezávisle zvoliť scope=all. Jazyky pochádzajú z nastavení hosta, klient neodosiela vlastný zoznam locale. Radené vyhľadávanie vo všetkých jazykoch vloží otázku raz a hľadá v pripravených jazykových indexoch. Oznámi čiastočné pokrytie a pridá slovných kandidátov zo všetkých nastavených jazykov. Pri chybe zachová rozsah. Prvá stránka je obmedzená: predvolene 20, limit 1–50, bez kurzora. Zaznamenané skupiny prekladov sa spoja do jedného výsledku; ak existuje vydanie v jazyku čitateľa, dostane prednosť. Samostatne publikované vydania sa môžu zobraziť obe; filter podľa vydania dokumentácie neexistuje. Podobné názvy ani cesty nevytvárajú skupinu prekladov. Kľúčové slová sa hľadajú podľa zadaných výrazov; medzijazykový význam závisí od modelu a nameraného pokrytia.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "68ef012c-6c56-46f4-b94b-fb7444bb4eee",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Budujte index pre každý jazyk",
+          "level": 2
+        },
+        "id": "f29ff039-5262-4e19-9f0b-f1b376396fc6",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "pressprout migrate od schémy 178 indexuje existujúce výňatky. Pre každý obsluhovaný jazyk spustite pressprout search index --locale <locale> s rovnakou identitou webu/hosta a konfiguráciou ako server. Worker s --every 5m môže preberať publikácie. Zmenené vydanie sa zahrnie po ďalšom dokončenom cykle; stiahnutie alebo zmena hesla okamžite vylúči staré zhody z výsledkov. Pred prepnutím procesov na nový digest a dimenzie zostavte nový profilový index pre všetky jazyky. Sekundárnu vektorovú databázu možno obnoviť. Po obnove primárnej databázy znova zostavte index danej inštalácie. Zálohy uchovávajú a overujú nastavenia operátora bez voliteľnej vektorovej služby.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "4d6cf28a-8c2f-45de-9e4a-5ac767f147a3",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Posudzujte užitočnosť redakčne",
+          "level": 2
+        },
+        "id": "33521a0d-1b46-47d9-b4a7-06b135a44d21",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "pressprout search evaluate porovná prvú verejnú stránku s UTF-8 posudkami recenzentov pre určený web a host. Posudky používajú kanonické locale a verejné cesty relatívne ku koreňu; scope=all treba uviesť výslovne. Limity sú 250 prípadov, 32 relevantných ciest na prípad a 1 MiB. Správa porovná radené vyhľadávanie s párovým slovným hľadaním, uchová slovné prípady pre všetky jazyky a označí fallback alebo čiastočné pokrytie. Každé spustenie zaznamená SHA-256 posudkov, digest profilu/modelu, dimenzie, prah, runtime epoch a časy UTC. Text otázky sa neuvádza, ale hash neanonymizuje a verejné cesty môžu byť citlivé. Porovnávajte postupne na stabilnom publikovanom korpuse; publikovanie pokračuje. p95 zahŕňa sekvenčné CLI volania s kódovaním, nie HTTP, súbežnú záťaž, pamäť ani oneskorenie indexu. recall_at_5 na preložených cestách meria pokrytie ciest, nie tém; skontrolujte cesty aj prvé zásahy.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "23b2959f-69a9-4348-8e10-a85e2dc8a139",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Testovacie dáta nie sú benchmark",
+          "level": 2
+        },
+        "id": "63c50c57-e64f-458a-9fe5-c33e6634d883",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Voliteľná zmluva encoderu pokrýva šesť jazykov otázok a tri syntetické anglické pasáže; netestuje SQL indexovanie, verejné HTTP, všetky jazyky ani relevantnosť. Samostatná verejná integračná zmluva overuje prepojenie pre 30 jazykov rozhrania na troch syntetických článkoch a s benevolentnou vzdialenosťou 2. Nie je to benchmark relevantnosti ani produkčný prah. Hodnota 0.64 nie je kalibrovaným odporúčaním pre Gemma. Hodnoťte skutočné otázky a redakčné posudky.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "c314d5e3-e5a0-491c-a7f7-c05655b29ef9",
+        "type": "core.rich-text",
+        "version": 1
+      }
+    ],
+    "format": "pressprout.blocks",
+    "version": 1
+  },
+  "facts_sha256": "312353fbaf121fea2cc7854cac710b0af0b0162e0e085ce2aa46f2494068879c",
+  "title": "Lokálne radené vyhľadávanie pre čitateľov",
+  "topic_id": "search.local"
+}

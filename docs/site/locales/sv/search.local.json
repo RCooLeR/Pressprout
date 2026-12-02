@@ -1,0 +1,283 @@
+{
+  "status": "draft",
+  "locale": "sv",
+  "body": {
+    "blocks": [
+      {
+        "attrs": {
+          "text": "Välj sökläge efter behov",
+          "level": 2
+        },
+        "id": "dfa59b00-9254-4a55-8157-b51367fe5403",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Pressprouts vanliga sökning på nyckelord fungerar utan en embeddingmodell. Rankad sökning är ett tillval som kombinerar nyckelordsindexet med ett separat vektorindex som kan byggas om. PostgreSQL med pgvector och MariaDB med inbyggda vektorer stöds. CMS:ets primära databas kan vara PostgreSQL, MariaDB eller MySQL; vektordatabasen kan vid behov vara separat. MySQL 8.4 och 9.7 kan använda en stödd sekundär motor, men MySQL är inte i sig ett vektorbackend.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "a4608976-2e38-4915-9553-73a543572942",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Lås en känd lokal profil",
+          "level": 2
+        },
+        "id": "fb19ffc3-d86a-4280-b07c-6573b66c1aa0",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Ollama-profilerna som stöds är qwen3-embedding:0.6b, qwen3-embedding:4b, qwen3-embedding:8b och embeddinggemma:300m. Lås hela SHA-256-digesten för den installerade modellen. Qwen3 har 1024 dimensioner som standard. EmbeddingGemma använder 768 som standard och accepterar 128, 256, 512 eller 768. Profilens fingeravtryck innehåller modell, digest, dimensioner och prompt/passage-format. Gemmas sökinstruktioner gör den till en separat profil. Encodern accepterar endast en HTTP(S) loopback-adress, som standard http://127.0.0.1:11434. cosine-distance-gränsen 0.64 är kalibrerad för Qwen3, inte en rekommendation för Gemma.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "7ba78121-adb1-4b79-8cf2-f3d5a61dca40",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Välj endast ett förberett läge",
+          "level": 2
+        },
+        "id": "5a0259f5-ae2b-43ff-b223-a8e771e7eda3",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Från schema 263 kan en operatör för hela webbplatsen välja Use server configuration, Keyword only eller Ranked search i Search settings. Om ingen rad är sparad följer körningen driftsättningens konfiguration. Keyword only stänger av vektorsökning för den offentliga värden. Ranked search sparar det exakta ID:t för profilen som redan har förberetts. Inställningarna finns i den primära databasen och delas av anslutna serverprocesser. Endpointen kräver operatörsbehörighet och använder optimistisk versionshantering. Den tar inte emot tjänsteadresser eller autentiseringsuppgifter; skrivbordet hämtar inte modeller, visar inte hemligheter och skapar inga kandidatprofiler.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "13f46711-8476-4e04-870a-e7ca525210f3",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Håll indexet till offentligt innehåll",
+          "level": 2
+        },
+        "id": "5bdbb49d-303f-466d-9194-3058b200cbc9",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Indexet använder publicerade artikeltitlar, författarskrivna utdrag, synlig text i offentliga block och egna offentliga textfält som uttryckligen markerats sökbara i både revisionen och det aktiva schemat. Utkast, privata objekt och orenderade källblock utesluts. Indexering och slutlig hämtning av resultat begränsas till den begärda webbplatsen, publiceringsvärden och språket; aktuella offentliga utgåvor kontrolleras igen. Läsarens fråga och dessa offentliga textstycken skickas till den konfigurerade loopback-encodern. Operatören tillhandahåller modellen och en separat vektordatabas. Det betyder inte att inga data lagras eller att lösningen är anonym.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "233eea27-3bc6-4908-8e90-f92eab975e6f",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Visa nyckelordsresultat om rankningen fallerar",
+          "level": 2
+        },
+        "id": "64d49903-b03e-4545-bd7f-60eecdc94829",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Rangerade förfrågningar begränsar anrop till encoder och index. Upptagen kapacitet, otillgängligt eller inte färdigt index, modell- eller encoderfel eller passerad tidsgräns ger vanliga nyckelordsresultat. Detsamma gäller om den sparade profilen saknas eller inte matchar serverprocessen. Nyckelordssökning finns kvar utan tillvalstjänsten. Statusen index klart beskriver bara indexet; den visar inte att inferensen fungerar eller att resultaten är relevanta.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "5ee0c009-ad49-478c-a9a3-bcea3a205021",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Sök på värdens konfigurerade språk",
+          "level": 2
+        },
+        "id": "f4440b29-d5df-40a9-96f3-2ec786c471eb",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Läsaren kan välja scope=all oberoende av rankat läge. Språken hämtas från värdens inställningar; klienten kan inte ange en egen locale-lista. Rankad sökning över alla språk bäddar in frågan en gång och söker i färdiga språkindex. Partiell täckning rapporteras och nyckelordskandidater från samtliga konfigurerade språk tas med. Fallback behåller samma omfattning. Första sidan är begränsad: 20 som standard, gräns 1–50, ingen cursor. Registrerade översättningsgrupper slås ihop och läsarens språkversion prioriteras om den finns. Utgåvor som publicerats separat kan båda visas; det finns inget sökfilter för dokumentationsutgåva. Liknande rubriker eller sökvägar skapar ingen översättningsgrupp. Nyckelord matchas mot de inskrivna orden; betydelse över språk beror på modellen och den uppmätta täckningen.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "dc1ae9c5-c60a-4ba4-8027-d2c7e7d72d97",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Bygg ett index för varje språk",
+          "level": 2
+        },
+        "id": "1df2cd09-de42-4175-9db7-66fd0be7b8bd",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "pressprout migrate från schema 178 indexerar befintliga utdrag. Kör pressprout search index --locale <locale> för varje språk som betjänas, med samma webbplats-/värdidentitet och sökkonfiguration som servern. En worker med --every 5m kan hämta publiceringar. Ändrade utgåvor blir sökbara efter nästa slutförda körning; återkallning eller lösenordsbyte utesluter gamla träffar omedelbart från resultat. Bygg det nya profilindexet för alla språk innan processerna ändras till dess digest och dimensioner. Den sekundära vektordatabasen kan byggas om. Efter återställning av den primära databasen ska installationens index byggas om. Säkerhetskopior behåller och validerar operatörsinställningarna utan den valfria vektortjänsten.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "79f9c235-ef47-42ad-bbc8-5e54cadfde48",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Bedöm relevansen med redaktionella omdömen",
+          "level": 2
+        },
+        "id": "4d0eed10-a025-4dcf-8733-90423f2d8e6a",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "pressprout search evaluate jämför den första offentliga sidan med UTF-8-omdömen från granskare för en viss webbplats och värd. Omdömena använder kanoniska locales och offentliga sökvägar relativa till roten; scope=all måste anges uttryckligen. Gränser: 250 fall, 32 relevanta sökvägar per fall och 1 MiB. Rapporter jämför rankad sökning med parad nyckordssökning, behåller nyckelordsfall för alla språk och markerar fallback eller partiell täckning. Varje körning anger SHA-256 för omdömena, profil-/modelldigest, dimensioner, tröskel, runtime epoch och UTC-tider. Frågetexten utelämnas, men hash anonymiserar inte och offentliga sökvägar kan vara känsliga. Jämför sekventiellt på ett stabilt publicerat innehåll; publicering pågår. p95 omfattar sekventiella CLI-anrop med encoding, inte HTTP, samtidig belastning, minne eller indexeringsfördröjning. recall_at_5 för översatta sökvägar mäter sökvägstäckning, inte ämnestäckning; granska även sökvägar och första träffar.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "c9899a74-a4c0-414a-852c-38a2c5dd7416",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Fixtures är inte relevansmått",
+          "level": 2
+        },
+        "id": "7f7da9d3-4303-4f8a-ba9a-537094e82cd5",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Det valfria encoderkontraktet täcker sex frågespråk och tre syntetiska engelska textstycken; det testar inte SQL-indexering, offentlig HTTP, alla språk eller relevans. Ett separat offentligt integrationskontrakt kontrollerar kopplingen för 30 gränssnittsspråk med tre syntetiska engelska artiklar och generöst avstånd 2. Det är varken relevansbenchmark eller produktionströskel. 0.64 är inte heller kalibrerad Gemma-vägledning. Bedöm nyttan med verkliga frågor och redaktionella omdömen.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "486d07c5-f1dc-47e3-8370-9a40f1c22900",
+        "type": "core.rich-text",
+        "version": 1
+      }
+    ],
+    "format": "pressprout.blocks",
+    "version": 1
+  },
+  "facts_sha256": "312353fbaf121fea2cc7854cac710b0af0b0162e0e085ce2aa46f2494068879c",
+  "title": "Lokal rankad sökning för läsare",
+  "topic_id": "search.local"
+}

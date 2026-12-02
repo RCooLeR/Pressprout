@@ -2,7 +2,7 @@
   "format": "pressprout.documentation-source",
   "version": 1,
   "software_release": "next",
-  "docs_revision": 4,
+  "docs_revision": 5,
   "required_locales": [
     "ar",
     "bg",
@@ -537,6 +537,132 @@
         {
           "locale": "zh",
           "file": "locales/zh/operations.upgrades.json"
+        }
+      ]
+    },
+    {
+      "id": "search.local",
+      "facts": "facts/search.local.json",
+      "editions": [
+        {
+          "locale": "ar",
+          "file": "locales/ar/search.local.json"
+        },
+        {
+          "locale": "bg",
+          "file": "locales/bg/search.local.json"
+        },
+        {
+          "locale": "cs",
+          "file": "locales/cs/search.local.json"
+        },
+        {
+          "locale": "da",
+          "file": "locales/da/search.local.json"
+        },
+        {
+          "locale": "de",
+          "file": "locales/de/search.local.json"
+        },
+        {
+          "locale": "el",
+          "file": "locales/el/search.local.json"
+        },
+        {
+          "locale": "en",
+          "file": "locales/en/search.local.json"
+        },
+        {
+          "locale": "es",
+          "file": "locales/es/search.local.json"
+        },
+        {
+          "locale": "fa",
+          "file": "locales/fa/search.local.json"
+        },
+        {
+          "locale": "fi",
+          "file": "locales/fi/search.local.json"
+        },
+        {
+          "locale": "fr",
+          "file": "locales/fr/search.local.json"
+        },
+        {
+          "locale": "he",
+          "file": "locales/he/search.local.json"
+        },
+        {
+          "locale": "hr",
+          "file": "locales/hr/search.local.json"
+        },
+        {
+          "locale": "hu",
+          "file": "locales/hu/search.local.json"
+        },
+        {
+          "locale": "id",
+          "file": "locales/id/search.local.json"
+        },
+        {
+          "locale": "it",
+          "file": "locales/it/search.local.json"
+        },
+        {
+          "locale": "ja",
+          "file": "locales/ja/search.local.json"
+        },
+        {
+          "locale": "ko",
+          "file": "locales/ko/search.local.json"
+        },
+        {
+          "locale": "nb",
+          "file": "locales/nb/search.local.json"
+        },
+        {
+          "locale": "nl",
+          "file": "locales/nl/search.local.json"
+        },
+        {
+          "locale": "pl",
+          "file": "locales/pl/search.local.json"
+        },
+        {
+          "locale": "pt",
+          "file": "locales/pt/search.local.json"
+        },
+        {
+          "locale": "ro",
+          "file": "locales/ro/search.local.json"
+        },
+        {
+          "locale": "sk",
+          "file": "locales/sk/search.local.json"
+        },
+        {
+          "locale": "sv",
+          "file": "locales/sv/search.local.json"
+        },
+        {
+          "locale": "th",
+          "file": "locales/th/search.local.json"
+        },
+        {
+          "locale": "tr",
+          "file": "locales/tr/search.local.json"
+        },
+        {
+          "locale": "uk",
+          "file": "locales/uk/search.local.json"
+        },
+        {
+          "locale": "vi",
+          "file": "locales/vi/search.local.json"
+        },
+        {
+          "locale": "zh",
+          "file": "locales/zh/search.local.json"
         }
       ]
     }

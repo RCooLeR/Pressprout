@@ -1,0 +1,283 @@
+{
+  "status": "draft",
+  "locale": "pt",
+  "body": {
+    "blocks": [
+      {
+        "attrs": {
+          "text": "Entenda os dois modos de pesquisa",
+          "level": 2
+        },
+        "id": "dde9041e-7563-462d-9896-3bfc24053f17",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "A pesquisa normal por palavras-chave do Pressprout funciona sem modelo de embeddings. A pesquisa ordenada é opcional: combina o índice de palavras com um índice vetorial separado e reconstruível. Os mecanismos vetoriais suportados são PostgreSQL com pgvector e MariaDB com vetores nativos. PostgreSQL, MariaDB ou MySQL podem continuar como base principal do CMS; quando necessário, a base vetorial fica separada. MySQL 8.4 e 9.7 podem usar qualquer mecanismo secundário suportado, mas o próprio MySQL não é o backend vetorial.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "88c66217-1eec-4141-b7cf-10cc24c91ee4",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Fixe um perfil local conhecido",
+          "level": 2
+        },
+        "id": "e227311b-c8dc-4a60-8451-f232c64e6fe5",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Os perfis Ollama suportados são qwen3-embedding:0.6b, qwen3-embedding:4b, qwen3-embedding:8b e embeddinggemma:300m. Fixe o SHA-256 completo do modelo instalado. Qwen3 usa 1024 dimensões por padrão. EmbeddingGemma usa 768 e aceita 128, 256, 512 ou 768. A impressão digital do perfil inclui modelo, digest, dimensões e formato prompt/passage. As instruções de recuperação da Gemma tornam esse perfil distinto. O codificador aceita somente origem HTTP(S) loopback, por padrão http://127.0.0.1:11434. O limite cosine-distance 0.64 foi calibrado com Qwen3, não é recomendação para Gemma.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "11cf18d4-0667-4011-a44d-85620d211373",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Escolha um modo já provisionado",
+          "level": 2
+        },
+        "id": "a57ab9f0-c633-430c-8102-97622ea52642",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "A partir do esquema 263, um operador do site pode escolher Use server configuration, Keyword only ou Ranked search em Search settings. Sem linha salva, a execução segue a configuração do deployment. Keyword only desativa a recuperação vetorial para aquele host público. Ranked search salva o ID exato do perfil já provisionado. As configurações ficam na base principal e são compartilhadas pelos processos conectados. O endpoint exige a permissão de operador e usa versionamento otimista. Não aceita origens de serviço nem credenciais: o painel não baixa modelos, não revela segredos nem cria perfis candidatos.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "38c9ce5e-b089-4486-8207-22ae0b7367f1",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Restrinja os trechos ao conteúdo público",
+          "level": 2
+        },
+        "id": "0b4da3d1-ad67-434a-9753-38530c2d7a3a",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "A indexação usa títulos de artigos publicados, resumos escritos, texto visível de blocos públicos e campos de texto públicos personalizados marcados como pesquisáveis tanto na revisão quanto no esquema ativo. Rascunhos, itens privados e blocos-fonte não renderizados ficam fora. A indexação e a carga final dos resultados limitam-se ao site, host de publicação e idioma solicitados, com nova verificação das edições públicas atuais. Consulta e trechos seguem para o codificador loopback configurado. O operador provisiona o modelo e a base vetorial separada. Isso não significa que nenhum dado seja armazenado nem que a configuração seja anônima.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "4da57c2f-4128-4be5-b5f7-b59032e2d303",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Use palavras-chave como fallback",
+          "level": 2
+        },
+        "id": "f0833231-eba9-46a6-aa0d-3da2553ec805",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "As solicitações ordenadas limitam as chamadas ao codificador e ao índice. Capacidade ocupada, índice indisponível ou não pronto, falha de modelo ou codificador, ou prazo vencido resultam em busca normal por palavras-chave. O mesmo acontece se o perfil salvo estiver ausente ou divergir do processo servidor. A pesquisa por palavras continua disponível sem o serviço opcional. O estado de índice pronto descreve somente o índice; não confirma que a inferência esteja saudável nem que os resultados sejam relevantes.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "57cdebb1-feb7-4729-b5d5-66c31be55a0d",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Pesquise nos idiomas definidos pelo host",
+          "level": 2
+        },
+        "id": "1d706f94-e6cc-4a1e-a133-a2477540fcbf",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "O leitor pode optar por scope=all independentemente do modo ordenado. A lista vem das configurações do host; o cliente não fornece sua própria lista de locales. A pesquisa ordenada em todos os idiomas incorpora a pergunta uma vez e consulta índices prontos. A cobertura parcial é informada e entram candidatos por palavras de todos os idiomas configurados. O fallback preserva o mesmo escopo. A primeira página é limitada: 20 por padrão, limite 1–50, sem cursor. Grupos de tradução registrados viram um resultado, preferindo a edição no idioma do leitor quando disponível. Edições publicadas separadamente podem aparecer juntas; não há filtro de pesquisa por lançamento da documentação. Títulos ou caminhos parecidos não criam grupos. A pesquisa por palavras usa os termos digitados; o sentido entre idiomas depende do modelo e da cobertura medida.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "f1cdec1b-64e6-42d7-9ae3-6aed5828f155",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Construa e atualize cada índice",
+          "level": 2
+        },
+        "id": "213ab2ad-1275-43d1-9500-996ddae714ce",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "pressprout migrate a partir do esquema 178 indexa resumos existentes. Crie passagens ordenadas para cada idioma servido com pressprout search index --locale <locale>, usando a mesma identidade de site/host e configuração da instalação servidora. Um worker iniciado com --every 5m pode captar publicações. Edições alteradas entram após o próximo ciclo concluído; retirada ou troca de senha exclui imediatamente as correspondências antigas. Crie índices do novo perfil em todos os idiomas antes de mudar os processos para seu digest e dimensões. A base vetorial secundária é reconstruível. Depois de restaurar a base principal, reconstrua o índice daquela instalação. Backups preservam e validam configurações do operador sem exigir o serviço vetorial opcional.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "a7717e2d-79f1-4ef6-9596-907c57656960",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Avalie com julgamentos editoriais",
+          "level": 2
+        },
+        "id": "c5b65adc-3c6f-4f34-ab84-4945711a6d0a",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "pressprout search evaluate compara a primeira página pública com avaliações UTF-8 feitas para um site e host específicos. As avaliações usam locales canônicos e caminhos públicos relativos à raiz; scope=all deve ser explícito. Limites: 250 casos, 32 caminhos relevantes por caso e 1 MiB. Os relatórios comparam a pesquisa ordenada com a pesquisa por palavras pareada, mantêm casos de palavras para todos os idiomas e marcam fallback ou cobertura parcial. Cada execução registra SHA-256 das avaliações, digest de perfil/modelo, dimensões, limite, runtime epoch e horários UTC. A consulta não aparece, mas hash não é anonimização e caminhos públicos podem ser sensíveis. Compare sequencialmente sobre corpus publicado estável; publicações continuam. p95 cobre chamadas CLI sequenciais incluindo codificação, não HTTP, carga concorrente, memória ou atraso de indexação. recall_at_5 em caminhos traduzidos mede cobertura de caminhos, não de tópicos; examine caminhos e primeiros resultados.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "d36baf14-c0a6-48d0-8eb3-3eaec925e291",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Fixtures verificam integração, não relevância",
+          "level": 2
+        },
+        "id": "4ee4e78a-8962-4a5b-a719-860293b669b9",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "O contrato opcional do codificador cobre seis idiomas de consulta e três trechos sintéticos em inglês; não testa indexação SQL, HTTP público, todos os idiomas ou relevância. Um contrato separado de integração pública verifica a ligação em 30 idiomas de interface com três artigos sintéticos em inglês e distância permissiva 2. Isso não é benchmark de relevância nem limite de produção. 0.64 também não é orientação calibrada para Gemma. Use perguntas reais do site e avaliações editoriais para medir utilidade.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "05dec222-63de-426e-9326-9e3b18d16fd2",
+        "type": "core.rich-text",
+        "version": 1
+      }
+    ],
+    "format": "pressprout.blocks",
+    "version": 1
+  },
+  "facts_sha256": "312353fbaf121fea2cc7854cac710b0af0b0162e0e085ce2aa46f2494068879c",
+  "title": "Pesquisa local ordenada para leitores",
+  "topic_id": "search.local"
+}
