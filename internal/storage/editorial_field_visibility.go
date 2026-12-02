@@ -13,11 +13,15 @@ import (
 // and immutable historical revisions. Field IDs and parentage survive schema
 // updates. Types without policies need only a lookup of their active version.
 func (s *Store) VisibleEditorialValues(ctx context.Context, site, typ uuid.UUID, role string, values []FieldValue) ([]FieldValue, error) {
+	return s.visibleEditorialValues(ctx, s.db, site, typ, role, values)
+}
+
+func (s *Store) visibleEditorialValues(ctx context.Context, q rowQueryer, site, typ uuid.UUID, role string, values []FieldValue) ([]FieldValue, error) {
 	if len(values) == 0 || role == "admin" {
 		return values, nil
 	}
 	var raw []byte
-	err := s.db.QueryRowContext(ctx, s.bind(`SELECT CASE WHEN v.has_editorial_field_roles THEN v.definition END
+	err := q.QueryRowContext(ctx, s.bind(`SELECT CASE WHEN v.has_editorial_field_roles THEN v.definition END
 		FROM content_types t JOIN schema_versions v
 		ON v.type_id=t.type_id AND v.schema_version=t.active_schema_version
 		WHERE t.site_id=? AND t.type_id=?`), s.id(site), s.id(typ)).Scan(&raw)

@@ -30,6 +30,8 @@ A new account password is a newly created credential, not proof of the operator'
 
 A module management command has a request-ID receipt. A legacy module action instead invokes trusted compiled code against the specified published article revision, then records an audit entry; it has no general idempotency guarantee. Version CAS alone does not provide a request receipt. The schema import, syndication, schedule, reference, import-job, IP-rule, module and embedded-security dispatches require semantic subaction review before future machine or MCP exposure.
 
+The saved-draft read and versioned save now use a [session-fenced native authority boundary](editorial-authority.md). This hardens those browser operations without making them generally machine-ready.
+
 ## Validation and adapter use
 
 The CMS-specific `internal/operationcatalog` parser reads a bounded OpenAPI document, rejects duplicate JSON members, unknown closed classification fields, missing or duplicate operation IDs, invalid classification values and incompatible current security bindings. It verifies the actual cookie/bearer security scheme definitions as well as operation security requirements. Its lookup results are defensive copies. It is an internal core integration boundary; independent hosts do not import it as a public SDK. External tooling can consume the documented OpenAPI extension.

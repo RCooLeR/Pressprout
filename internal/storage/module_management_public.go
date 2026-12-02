@@ -98,6 +98,10 @@ func (s *Store) PrepareModuleManagement(ctx context.Context, authority ModuleMan
 }
 
 func (s *Store) lockManagementRecovery(ctx context.Context, tx *sql.Tx) (recoveryState, error) {
+	return s.lockRuntimeRecovery(ctx, tx)
+}
+
+func (s *Store) lockRuntimeRecovery(ctx context.Context, tx *sql.Tx) (recoveryState, error) {
 	var state recoveryState
 	lock := " FOR SHARE"
 	if s.engine != PostgreSQL {

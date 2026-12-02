@@ -375,7 +375,9 @@ func (s *Store) createDraftFrom(ctx context.Context, tx *sql.Tx, in CreateDraftI
 	return snap, nil
 }
 
-// SaveDraft appends an immutable snapshot. A stale ExpectedVersion returns
+// SaveDraft is a trusted native primitive for controlled local callers. HTTP
+// adapters must use explicit session-fenced SaveEditorialDraft instead; an
+// absent session must never select this primitive. SaveDraft appends an immutable snapshot. A stale ExpectedVersion returns
 // ErrConflict; invalid values return ErrInvalid, and absent identities return
 // ErrNotFound. Failed saves preserve the previous pointer and version.
 func (s *Store) SaveDraft(ctx context.Context, in SaveDraftInput) (Snapshot, error) {
