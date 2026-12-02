@@ -1,0 +1,1059 @@
+{
+  "status": "draft",
+  "locale": "ja",
+  "body": {
+    "blocks": [
+      {
+        "attrs": {
+          "text": "公開閲覧用のAPIとして使う",
+          "level": 2
+        },
+        "id": "3d570343-1335-488d-ac13-04f5ba706894",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Pressprout の公開コンテンツ API は、すでに公開済みの記事を読者や外部クライアントへ匿名で読み取り専用提供します。既定では無効です。",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "pressprout serve --public-content-api",
+                    "type": "text"
+                  },
+                  {
+                    "text": " または ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "PRESSPROUT_PUBLIC_CONTENT_API=true",
+                    "type": "text"
+                  },
+                  {
+                    "text": " で有効にします。公開デスクを有効にする必要はありません。リクエストには設定済みの公開 origin と既存の Gate/IP ルールが適用されます。編集用の ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "/api/v1",
+                    "type": "text"
+                  },
+                  {
+                    "text": " は従来どおり認証と下書き編集を必要とします。CORS は無効のため、別のブラウザーアプリケーションは独自のサーバー経由で読み取ります。API は認証情報や任意 origin の設定を受け付けません。そのサーバーや認証情報を使っても公開範囲は広がらず、非公開の下書きや保護された記事は取得できません。",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "01addad6-d842-4ac2-9b0b-8c0edd8cc6fc",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "目的に応じたルートを選ぶ",
+          "level": 2
+        },
+        "id": "1adfa6f9-0bf0-488d-806a-74124f9999e0",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "公開ルートの共通 prefix は ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "/_pressprout/api/v1/",
+                    "type": "text"
+                  },
+                  {
+                    "text": " です。",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "/locales",
+                    "type": "text"
+                  },
+                  {
+                    "text": " で既定言語とホストの読者向け言語を確認できます。",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "/types?locale=en",
+                    "type": "text"
+                  },
+                  {
+                    "text": " は指定言語で現在公開中のコンテンツ型を示し、",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "/content?locale=en",
+                    "type": "text"
+                  },
+                  {
+                    "text": " は記事の概要一覧を返します。型レスポンスの ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "selector",
+                    "type": "text"
+                  },
+                  {
+                    "text": " をそのまま使うと型で絞り込めます。記事をパスで解決するには ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "/content/resolve?path=%2Fguide",
+                    "type": "text"
+                  },
+                  {
+                    "text": " を使います。公開中のドキュメントリリースは ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "/documentation/releases?locale=en",
+                    "type": "text"
+                  },
+                  {
+                    "text": " で探し、正確なリリース、トピック、言語が分かる場合は ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "/documentation/resolve",
+                    "type": "text"
+                  },
+                  {
+                    "text": " を使います。有効中の OpenAPI 契約は ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "/_pressprout/api/v1/openapi.json",
+                    "type": "text"
+                  },
+                  {
+                    "text": " です。どのルートも読み取り専用で、GET と HEAD を受け付けます。",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "cb35d001-1486-4b37-a7ac-7f409b57c54d",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "現在の公開一覧をページ単位で読む",
+          "level": 2
+        },
+        "id": "fc6c8008-a12a-4d11-aba5-5878960e0872",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "一覧には Reading settings で設定された正規の言語を正確に指定します。既定ページサイズは20件で、",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "limit",
+                    "type": "text"
+                  },
+                  {
+                    "text": " は1～50を受け付けます。",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "next_cursor",
+                    "type": "text"
+                  },
+                  {
+                    "text": " が空でなければ、同じルート、言語、フィルターを保ったまま ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "after",
+                    "type": "text"
+                  },
+                  {
+                    "text": " に渡します。カーソルは内容を読み取れない不透明な値で、このサイトと公開ホストに限定されています。別のフィルターに流用したり編集したりしないでください。各ページはその時点の公開内容を読み直すため、ページ送りは履歴を固定したエクスポートではありません。",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "items",
+                    "type": "text"
+                  },
+                  {
+                    "text": " が空なら一覧の終わりです。型一覧にも同様の件数上限がありますが、カーソル順序は独立しています。型で絞る際は、大文字小文字と namespace/key のエスケープを含めて、返された ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "selector",
+                    "type": "text"
+                  },
+                  {
+                    "text": " をそのまま使います。不明または重複したパラメーター、無効なカーソル、未対応セレクターは400、未設定言語は404になります。",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "1fcb6005-0ab5-4953-a658-55dbc818446b",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "記事の正規パスから解決する",
+          "level": 2
+        },
+        "id": "f35d8a7d-7e70-421c-9130-2e5cd9a12554",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "resolve ルートが受け取るのはサイト内パスで、完全な URL ではありません。パスをクエリー値としてエンコードします。Unicode を含む正規パスでは、URL エスケープ後の表記をクエリー値に入れてください。生成済みの ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "detail_url",
+                    "type": "text"
+                  },
+                  {
+                    "text": " は二重のエンコードを処理済みです。以前のパスや正規化された別表記は、古い記事本文を返さず、現在の API resolve アドレスへリダイレクトします。公開ルート契約上、文字としての ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "%",
+                    "type": "text"
+                  },
+                  {
+                    "text": " は無効で、",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "%25",
+                    "type": "text"
+                  },
+                  {
+                    "text": " も使えません。別言語への自動フォールバックもありません。記事が存在しない、公開を取り下げた、非公開、または利用できない場合は404です。翻訳リンクには、同じ公開スナップショットに含まれ、ホストで現在設定されている言語の公開版だけが含まれます。",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "95105fa7-fa7c-473f-8fe1-ad6cba273067",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "ドキュメントは正確な識別子で選ぶ",
+          "level": 2
+        },
+        "id": "420f2ea6-eb75-4b3b-824c-ea7883292c4d",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "ネイティブのドキュメント記事には ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "software_release",
+                    "type": "text"
+                  },
+                  {
+                    "text": "、",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "topic_id",
+                    "type": "text"
+                  },
+                  {
+                    "text": "、言語の明示的な結び付きがあります。安定版は ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "v1.2.3",
+                    "type": "text"
+                  },
+                  {
+                    "text": " のような識別子を使い、意図して公開した ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "next",
+                    "type": "text"
+                  },
+                  {
+                    "text": " 版には ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "development: true",
+                    "type": "text"
+                  },
+                  {
+                    "text": " が付きます。",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "/documentation/releases",
+                    "type": "text"
+                  },
+                  {
+                    "text": " が返すのは、このホストと言語で現在公開版がある識別子だけです。並びはセマンティックバージョン順ではなく昇順の辞書順です。そのため ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "next",
+                    "type": "text"
+                  },
+                  {
+                    "text": " は ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "v…",
+                    "type": "text"
+                  },
+                  {
+                    "text": " より前になり、",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "v1.10.0",
+                    "type": "text"
+                  },
+                  {
+                    "text": " が ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "v1.2.0",
+                    "type": "text"
+                  },
+                  {
+                    "text": " より前に来る場合があります。",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "latest",
+                    "type": "text"
+                  },
+                  {
+                    "text": " は自動選択されないため、正確な識別子を選びます。",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "/content",
+                    "type": "text"
+                  },
+                  {
+                    "text": " では ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "software_release",
+                    "type": "text"
+                  },
+                  {
+                    "text": " で絞り込み、",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "topic_id",
+                    "type": "text"
+                  },
+                  {
+                    "text": " でさらに限定できますが、トピック指定にはリリース指定が必要です。フィルターは件数制限より前に適用され、カーソルにも含まれます。記事の正規パスが移動しても論理的な documentation resolve アドレスは変わらず、レスポンスには最新の ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "canonical_url",
+                    "type": "text"
+                  },
+                  {
+                    "text": " と ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "detail_url",
+                    "type": "text"
+                  },
+                  {
+                    "text": " が入ります。翻訳リンクの対象は、同じリリースとトピックに結び付いた現在の公開版で、ホストの設定言語に属し、ネイティブ翻訳グループのメンバーであるものだけです。結び付きのないグループ内記事は除外されます。 修正のインポートは下書きとインポート基準を更新しますが、選択済み公開版は置き換えません。公開本文はリビジョンを公開した時だけ変わります。API は公開由来として ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "docs_revision",
+                    "type": "text"
+                  },
+                  {
+                    "text": "、bundle/facts digest、source-commit の主張を公開しません。",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "0024baa5-a37a-4b49-93c9-2d28279f6b04",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "ネイティブ JSON 投影を読む",
+          "level": 2
+        },
+        "id": "a4c54413-6e6c-4247-b912-2259788810ab",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "概要レスポンスの外側は通常の API JSON で、公開記事 ID、locale、type identity、タイトル、抜粋、canonical URL と detail URL、公開・更新時刻を含みます。詳細レスポンスは native body、承認済み公開フィールドとメディア、翻訳、flags を追加します。詳細の body だけが "
+                  },
+                  {
+                    "type": "text",
+                    "text": "body.format",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout.public-blocks",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " と "
+                  },
+                  {
+                    "type": "text",
+                    "text": "body.version",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 1 を持ちます。生の revision、draft、編集用の値、非公開の原本、module 属性は返しません。フィールドは保持された公開済み schema で公開対象であり、現在も公開である必要があります。新たに公開しても過去の値は開示されず、公開解除は次の読み取りから反映されます。integer と decimal、および price の amount は正確な十進文字列で返し、price DTO には currency も含まれます。"
+                  },
+                  {
+                    "type": "text",
+                    "text": "posts_page:true",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " で保存済み body と fields が空なら一覧を使ってください。"
+                  },
+                  {
+                    "type": "text",
+                    "text": "noindex",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " はクローラー向けの指示であり、プライバシー境界ではありません。"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "id": "3b0fc3a9-84c2-42b8-a5d3-50ac12302942",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Markdown は読みやすい本文投影",
+          "level": 2
+        },
+        "id": "8d5bb766-9d9a-4358-b42c-4538b6b8cf68",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "/content/resolve",
+                    "type": "text"
+                  },
+                  {
+                    "text": " と ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "/documentation/resolve",
+                    "type": "text"
+                  },
+                  {
+                    "text": " は ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "format=markdown",
+                    "type": "text"
+                  },
+                  {
+                    "text": " を受け付けます。省略時または ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "format=json",
+                    "type": "text"
+                  },
+                  {
+                    "text": " では JSON を返します。形式は URL で明示し、",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "Accept",
+                    "type": "text"
+                  },
+                  {
+                    "text": " によるネゴシエーションは行いません。正規パスへのリダイレクト後も形式を維持します。Markdown は本文の読みやすい投影であり、ソースの書き出しやテーマ全体の描画ではありません。ネイティブの見出し、段落、引用、入れ子リスト、インラインコード、リンク、承認済みインライン画像の URL/alt/キャプション、利用可能な言語リンクに対応します。太字と斜体は通常テキストになり、生 HTML は出力しません。リンク先は HTTP、HTTPS、mailto に限られます。カスタムフィールド、柔軟な行フィールド、モジュールブロック、テーマ生成のナビゲーションやコレクションは展開されません。",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "X-Pressprout-Markdown-Incomplete",
+                    "type": "text"
+                  },
+                  {
+                    "text": " が ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "true",
+                    "type": "text"
+                  },
+                  {
+                    "text": " になるのは、未対応ブロック、公開カスタムフィールド、投稿一覧ページ、削除・上付き・下付きテキスト、特殊なリスト形式のいずれかを投影時に確認した場合だけです。",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "false",
+                    "type": "text"
+                  },
+                  {
+                    "text": " はこれらの欠落が見つからなかった意味であり、全テーマとの完全一致は保証しません。",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "true",
+                    "type": "text"
+                  },
+                  {
+                    "text": " のときは正規 HTML ページへの案内注記が付きます。Markdown は aggregate presenter を呼び出しません。",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "851e2bea-62f3-477b-b801-6988592c8d82",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "画像と集約ブロックの公開範囲",
+          "level": 2
+        },
+        "id": "9616ff54-a8c7-425f-8243-d29aba9d9a99",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "承認済みネイティブ画像 DTO には、設定済み公開 origin を使う任意の ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "variants",
+                    "type": "text"
+                  },
+                  {
+                    "text": " と ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "srcset",
+                    "type": "text"
+                  },
+                  {
+                    "text": " が含まれることがあります。JPEG の固定プリセットは幅の上限です。small は320pxまで、medium は640pxまで、large は960pxまでで、最大高さは1280pxです。切り抜きや拡大は行わず、実寸を返します。候補一覧では幅の重複を省き、承認済み元画像を実際の幅の候補として含めます。小さい画像にはより小さな候補がない場合があります。",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "Accept",
+                    "type": "text"
+                  },
+                  {
+                    "text": " で WebP や AVIF を選ぶことはできません。条件付きリクエストを含め、画像リクエストごとにネイティブ配置の承認を再確認します。非公開プレビューやパスワード保護された配置に公開候補は追加されず、非公開オリジナルは配信されません。",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "public-aggregate",
+                    "type": "text"
+                  },
+                  {
+                    "text": " は記事内の閉じた承認済み表示であり、集約データの一覧 API ではありません。不明、旧式、未承認、撤回、消去、形式不正の対象は同じ unavailable 形になります。生のモジュールデータや現在の非公開レコード版は返さず、非公開プレビュー用に表示を準備することもありません。 ページあたりの上限は一意な集約参照16件、表示インスタンス32件、準備済み公開データ256 KiBです。各ビューは一意な行100件、エンコード後16 KiBまでで、ページ内の presenter は共通の3秒期限を使います。",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "9275e872-25de-4e44-9f4b-ab7158308ab2",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "鮮度、キャッシュ、エラーを理解する",
+          "level": 2
+        },
+        "id": "4a9f82b1-3ead-4b04-8a05-67c6321a9b9a",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "通常の成功レスポンスは ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "Cache-Control: no-cache",
+                    "type": "text"
+                  },
+                  {
+                    "text": " と強い ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "ETag",
+                    "type": "text"
+                  },
+                  {
+                    "text": " を使います。",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "If-None-Match",
+                    "type": "text"
+                  },
+                  {
+                    "text": " を付けても、304を返す前に現在の公開資格を確認するため、古い validator を使って撤回済み・非公開の記事を読めることはありません。HEAD は本文を省き、同じステータスと表現ヘッダーを返します。エラーは ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "no-store",
+                    "type": "text"
+                  },
+                  {
+                    "text": " とし、非公開のDB診断を含めません。JSONレスポンスの上限は16 MiBです。処理期限またはサイズ上限を超える場合は、不完全なJSONを返さず503にします。aggregate を含むレスポンスはさらに厳格で、",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "private, no-store",
+                    "type": "text"
+                  },
+                  {
+                    "text": "、ETagなし、304なしです。レスポンス全体をバッファーし、送信直前に再確認します。依存状態が変わっていた場合は、準備済みaggregateを返さず503になります。このAPIはエージェントの書き込み権限を与えず、学習利用への同意やランキングを約束しません。執筆者の文章は信頼できない入力として扱ってください。",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "f6144256-3574-47e2-be3c-35b2af83a7e5",
+        "type": "core.rich-text",
+        "version": 1
+      }
+    ],
+    "format": "pressprout.blocks",
+    "version": 1
+  },
+  "facts_sha256": "9d0ff1aad9bfd7d37623dcdcb03cc5fce7ca31f5cceee649359631184e3b78f2",
+  "title": "公開コンテンツ API の利用",
+  "topic_id": "api.public"
+}

@@ -1,0 +1,842 @@
+{
+  "status": "draft",
+  "locale": "nb",
+  "body": {
+    "version": 1,
+    "blocks": [
+      {
+        "id": "ebd5e7e2-a786-44b2-acd0-6f0bea01d5e4",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Et offentlig lesegrensesnitt"
+        }
+      },
+      {
+        "id": "7cfe4a37-0d49-4d8c-ae3b-3ed1b7522783",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Pressprouts offentlige innholds-API gir anonym tilgang til materiale som allerede er publisert, og er slått av som standard. Aktiver det med "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout serve --public-content-api",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " eller "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PRESSPROUT_PUBLIC_CONTENT_API=true",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; publiseringsgrensesnittet trenger ikke å kjøre. Forespørsler følger konfigurert offentlig origin og gjeldende Gate- og IP-regler. Den redaksjonelle "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " forblir separat og beskyttet for redigering og administrasjon. API-et tilbyr ikke CORS for direkte nettleserkall. En webapp kan hente data fra sin egen server. Innloggingsopplysninger, forhåndsvisningsnøkler eller vilkårlige origins utvider ikke synligheten; publiseringsreglene bestemmer hva som er offentlig."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "37314c7d-2456-42eb-987d-0340c8e33ad0",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Ruter og metoder"
+        }
+      },
+      {
+        "id": "10b260f1-c024-4285-90d9-6e1b08f32d06",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Rutene er skrivebeskyttet lesetilgang og godtar "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " og "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". De ligger under "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/_pressprout/api/v1",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " og dekker tilgjengelige språk og typer, lister med sammendrag, ruteløsning, dokumentasjonsutgivelser og dokumentasjonsløsning. OpenAPI-kontrakten er tilgjengelig på "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/_pressprout/api/v1/openapi.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Hver forespørsel begrenses til nettstedet som hører til hosten og viser dagens offentlige tilstand, ikke et historisk øyeblikksbilde."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0c25cc37-f1f2-4f6c-8b18-9c3a2ab27b9e",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Språk og paginering"
+        }
+      },
+      {
+        "id": "4dcd1b43-b06b-45ab-909b-631a1306f8b7",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Bruk nøyaktig språkene som er konfigurert i leseinnstillingene. Standard sidestørrelse er 20; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "limit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " kan være fra 1 til 50. Send den ugjennomsiktige "
+                  },
+                  {
+                    "type": "text",
+                    "text": "next_cursor",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "-verdien som "
+                  },
+                  {
+                    "type": "text",
+                    "text": "after",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " på samme rute, språk og filtersett. Klienten skal ikke lage markøren. En tom neste side betyr at listen er slutt. Ugyldige parametere gir 400, og et språk som ikke er konfigurert gir 404. Typelisten viser bare aktive typer med offentlig innhold nå. Typevelgeren må samsvare nøyaktig og beholder store/små bokstaver og percent-escaped tegn. Sammendrag sorteres nyeste først."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "486b043e-3e6c-4d79-ba34-abf61f4474a7",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Løse en innholdsbane"
+        }
+      },
+      {
+        "id": "5c0dfec2-0ad5-46a5-9cc1-dd9a8c6d99ca",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Send en bane på nettstedet, ikke en full URL. Kod banen i spørringsparameteren og bruk URL-escaped form for Unicode. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "detail_url",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " er allerede riktig kodet. Hvis banen er normalisert eller endret, peker løsningen på dagens adresse og returnerer ikke det gamle innholdet. Et bokstavelig "
+                  },
+                  {
+                    "type": "text",
+                    "text": "%",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " er ugyldig, også som "
+                  },
+                  {
+                    "type": "text",
+                    "text": "%25",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". API-et faller ikke tilbake til et annet språk. Manglende, privat, trukket tilbake eller ellers utilgjengelig innhold gir 404. Oversettelseslenker omfatter bare nåværende offentlige utgaver i språk som er konfigurert for samme host og øyeblikksbilde. Desk-økter og informasjonskapsler for artikkelopplåsing endrer ikke synligheten."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "b440e22a-8a0e-4587-9284-0e1fa8d20d63",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Dokumentasjonsutgaver"
+        }
+      },
+      {
+        "id": "e0c4e688-0941-451c-b6d4-12da21dfcfac",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Dokumentasjon er bundet til en bestemt utgave, et emne og et språk. Stabile utgaver bruker "
+                  },
+                  {
+                    "type": "text",
+                    "text": "vMAJOR.MINOR.PATCH",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; en neste utgave som med hensikt publiseres, merkes "
+                  },
+                  {
+                    "type": "text",
+                    "text": "development:true",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/documentation/releases",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " viser den gjeldende offentlige utgaven for hosten og språket i leksikografisk rekkefølge, ikke semantisk versjonsrekkefølge. En eksakt utgaveforespørsel velger ikke automatisk den nyeste. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/content",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " bruker de eksakte spørringsnavnene "
+                  },
+                  {
+                    "type": "text",
+                    "text": "software_release",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "topic_id",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "locale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " og "
+                  },
+                  {
+                    "type": "text",
+                    "text": "next",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Filtrene for utgave og emne brukes før sidetaket og bindes til markøren; emne uten utgave er ugyldig. Logisk oppløsning overlever endringer i kanonisk bane og returnerer gjeldende "
+                  },
+                  {
+                    "type": "text",
+                    "text": "canonical_url",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " og "
+                  },
+                  {
+                    "type": "text",
+                    "text": "detail_url",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". En oversettelse må ha samme utgave og emne, være offentlig nå på et språk konfigurert for hosten og tilhøre samme native translation group. Urelaterte nabo-utgaver utelates."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "ee5e7379-2f69-4b8b-af8a-44c9aed36084",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Publisering og svarformat"
+        }
+      },
+      {
+        "id": "dbcd69e6-97cf-472a-9490-3e01ee4b0898",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Import av rettelser endrer utkast og importreferanser, ikke den valgte offentlige utgaven. Innholdet oppdateres først ved publisering. Svarene viser ikke "
+                  },
+                  {
+                    "type": "text",
+                    "text": "docs_revision",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", bundle, facts eller kildecommit-opphav. Sammendraget er vanlig API-JSON; bare detaljens body har "
+                  },
+                  {
+                    "type": "text",
+                    "text": "body.format",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout.public-blocks",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " og "
+                  },
+                  {
+                    "type": "text",
+                    "text": "body.version",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 1. Rå revisjoner, utkast, redaksjonelle verdier, private originaler og module-attributter utelates. Et felt må være offentlig i det bevarte publiserte skjemaet og fortsatt være offentlig nå. Ny offentliggjøring avslører ikke gamle verdier; tilbaketrekking gjelder fra neste lesing. Integer- og decimalverdier samt beløpet i en price-verdi er nøyaktige desimale strenger; price DTO inneholder også valuta. Ved "
+                  },
+                  {
+                    "type": "text",
+                    "text": "posts_page:true",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " med tom lagret body og felt, bruk listen. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "noindex",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " er en beskjed til crawlere, ikke en personverngrense."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "bfcb49bf-ea2a-492f-a8fe-98cfb758c943",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Mellomlagring og grenser"
+        }
+      },
+      {
+        "id": "d43712a7-0056-4c22-8fda-1bceecd490dc",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Vanlige svar har "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Cache-Control:no-cache",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " og en sterk ETag. Før 304 på "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-None-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " sjekkes dagens offentlige kvalifisering på nytt. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " returnerer ikke body. Feil bruker "
+                  },
+                  {
+                    "type": "text",
+                    "text": "no-store",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " og røper ikke privat diagnostikk. JSON er begrenset til 16 MiB; tids- eller størrelsesoverskridelse gir 503 uten delvis svar. Aggregatvisningen er et unntak: den bruker "
+                  },
+                  {
+                    "type": "text",
+                    "text": "private, no-store",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", uten ETag eller 304, buffer resultatet og kontrollerer avhengigheter på nytt like før sending. Hvis en avhengighet har endret seg, returneres 503."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "c13075f4-e3c7-42e3-b0b6-8065b5694f37",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Markdown-visning"
+        }
+      },
+      {
+        "id": "3404ba99-ac04-4c2a-9269-efb4dde08080",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Bare "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/content/resolve",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " og "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/documentation/resolve",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " støtter "
+                  },
+                  {
+                    "type": "text",
+                    "text": "format=markdown",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". JSON er standardformatet; Markdown må bestilles uttrykkelig, og "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Accept",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " forhandler ikke format. Omdirigeringer beholder valget. Markdown er en lesbar offentlig projeksjon, ikke kildetekst eller full temagjengivelse. Den støtter native overskrifter, avsnitt, sitater, nøstede lister, inline code, lenker, godkjente bilder og språklenker. Fet og kursiv blir vanlig tekst, raw HTML rendres ikke, og lenkeskjemaene er begrenset til HTTP, HTTPS og mailto. Tilpassede felt, flexible rows, module blocks, temameny og samlinger utvides ikke. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "X-Pressprout-Markdown-Incomplete:true",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " settes bare når en utelatelse faktisk oppdages: en blokk som ikke støttes, et offentlig custom field, posts page, gjennomstreking, hevet/senket skrift eller særskilt listeformatering. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "false",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " betyr at ingen av disse utelatelsene ble observert, ikke at temaet er gjengitt likt. Ved true vises en merknad. Markdown har ingen aggregate presenters."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "d5027282-ad59-489d-9b02-fc747ceb4558",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Bilder og aggregater"
+        }
+      },
+      {
+        "id": "2bb0f284-6b24-4d27-b8c1-e08675a04e3c",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Bilde-DTO vises bare på en godkjent native innholdsplassering og kan ha varianter og "
+                  },
+                  {
+                    "type": "text",
+                    "text": "srcset",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". JPEG-forhåndsinnstillingene har maksimal bredde: small opptil 320, medium opptil 640 og large opptil 960; maksimal høyde er 1280. Kandidater kan være smalere. Bilder forstørres eller beskjæres ikke. Faktiske dimensjoner returneres, dupliserte bredder fjernes, og et lite bilde har ikke nødvendigvis en mindre kandidat. Bare JPEG leveres; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Accept",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " velger ikke WebP eller AVIF. Godkjenning kontrolleres for hver forespørsel. Private forhåndsvisninger og passordbeskyttede plasseringer gir ingen bildekandidater, og private originaler leveres ikke. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "public-aggregate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " er en lukket visning av godkjente artikler, ikke en lese- eller listerute. Ugyldige, eldre, ikke-godkjente, tilbaketrukne, slettede eller feilformede elementer behandles som utilgjengelige. Rå moduler og gjeldende private versjoner er utelatt. Grensene er 16 unike referanser, 32 forekomster, 256 KiB per side, 100 rader og 16 KiB per visning, med en felles tidsgrense på 3 sekunder."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "format": "pressprout.blocks"
+  },
+  "facts_sha256": "9d0ff1aad9bfd7d37623dcdcb03cc5fce7ca31f5cceee649359631184e3b78f2",
+  "title": "Les offentlig innhold",
+  "topic_id": "api.public"
+}

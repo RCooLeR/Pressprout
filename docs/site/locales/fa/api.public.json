@@ -1,0 +1,842 @@
+{
+  "status": "draft",
+  "locale": "fa",
+  "body": {
+    "version": 1,
+    "blocks": [
+      {
+        "id": "68cc0c4b-0458-44ea-85be-a9ab24434f0c",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "رابط خواندنی عمومی"
+        }
+      },
+      {
+        "id": "7417a56d-8b39-4abc-a7af-917e1a266023",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "API محتوای عمومی Pressprout امکان خواندن ناشناس محتوایی را می‌دهد که قبلاً منتشر شده است و به‌صورت پیش‌فرض غیرفعال است. آن را با "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout serve --public-content-api",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " یا تنظیم "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PRESSPROUT_PUBLIC_CONTENT_API=true",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " فعال کنید؛ لازم نیست میز انتشار در حال اجرا باشد. درخواست‌ها از origin عمومی پیکربندی‌شده و قواعد فعلی Gate و IP پیروی می‌کنند. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " تحریریه برای ویرایش و مدیریت جدا و محافظت‌شده باقی می‌ماند. برای فراخوانی مستقیم از مرورگر CORS وجود ندارد؛ برنامه وب می‌تواند از سرور خودش داده‌ها را بخواند. اطلاعات اعتبارسنجی، کلیدهای پیش‌نمایش یا origin دلخواه دامنه دید را گسترش نمی‌دهند. فقط قواعد انتشار تعیین می‌کنند چه چیزی عمومی است."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "d3e6972b-57a2-4c19-9504-7f6c9368451e",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "مسیرها و روش‌ها"
+        }
+      },
+      {
+        "id": "0022632a-d60c-4087-8769-d18e59f874bb",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "مسیرها فقط برای خواندن هستند و "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " و "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " را می‌پذیرند. پیشوند آن‌ها "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/_pressprout/api/v1",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " است و زبان‌ها و نوع‌های موجود، فهرست خلاصه‌ها، حل مسیر، انتشارهای مستندات و حل مستندات را پوشش می‌دهد. قرارداد OpenAPI در "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/_pressprout/api/v1/openapi.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ارائه می‌شود. هر درخواست به سایتی محدود است که به host آن تعلق دارد و وضعیت عمومی فعلی را نشان می‌دهد، نه یک snapshot تاریخی."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "eec0f654-a11b-4cb9-b492-c0f4a2794aab",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "زبان و صفحه‌بندی"
+        }
+      },
+      {
+        "id": "a45a9fa8-7bca-4d87-ab2c-8c99c7eef6dd",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "زبان را دقیقاً مطابق تنظیمات خواندن انتخاب کنید. اندازه پیش‌فرض صفحه ۲۰ مورد است و "
+                  },
+                  {
+                    "type": "text",
+                    "text": "limit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " می‌تواند از ۱ تا ۵۰ باشد. مقدار مبهم "
+                  },
+                  {
+                    "type": "text",
+                    "text": "next_cursor",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " را در همان مسیر، زبان و مجموعه فیلترها به‌عنوان "
+                  },
+                  {
+                    "type": "text",
+                    "text": "after",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " بفرستید. کلاینت نباید cursor را بسازد یا تفسیر کند. خالی بودن صفحه بعد به معنی پایان است. پارامتر نامعتبر 400 و زبان پیکربندی‌نشده 404 می‌دهد. فهرست نوع‌ها فقط نوع‌های فعال با محتوای عمومی فعلی را نشان می‌دهد. انتخاب‌گر نوع تطبیق دقیق دارد و بزرگی حروف و نویسه‌های percent-escaped را حفظ می‌کند. خلاصه‌ها از جدید به قدیم مرتب هستند."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "31d35475-43fd-4d2b-b8bd-cd2070766038",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "حل مسیر سایت"
+        }
+      },
+      {
+        "id": "867ca0f3-3488-4bdb-8321-40731c892b47",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "مسیر سایت را بفرستید، نه URL کامل را. آن را در پارامتر query کدگذاری کنید و Unicode را به‌شکل URL-escaped بنویسید. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "detail_url",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " برگشتی از قبل کدگذاری درست را دارد. اگر مسیر عادی‌سازی یا تغییر کرده باشد، حل‌کننده نشانی فعلی را می‌دهد و متن قدیمی را برنمی‌گرداند. نویسه "
+                  },
+                  {
+                    "type": "text",
+                    "text": "%",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " حتی به‌شکل "
+                  },
+                  {
+                    "type": "text",
+                    "text": "%25",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " معتبر نیست. زبان جایگزین انتخاب نمی‌شود. محتوای مفقود، خصوصی، پس‌گرفته‌شده یا ناموجود 404 می‌دهد. پیوند ترجمه فقط نسخه‌های عمومی فعلی در زبان‌های پیکربندی‌شده برای همان host و snapshot را شامل می‌شود. نشست میز مدیریت یا cookie بازکردن مقاله دسترسی عمومی را تغییر نمی‌دهد."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "d5eba975-b582-4ec7-8f41-780b8677aab7",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "نسخه‌ها و ترجمه مستندات"
+        }
+      },
+      {
+        "id": "6bf7db13-1cd7-4918-bf68-b4c2a086395a",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "مستندات به نسخه، موضوع و زبان مشخصی وابسته‌اند. نسخه پایدار از الگوی "
+                  },
+                  {
+                    "type": "text",
+                    "text": "vMAJOR.MINOR.PATCH",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " پیروی می‌کند؛ نسخه بعدی که عمداً عمومی شده با "
+                  },
+                  {
+                    "type": "text",
+                    "text": "development:true",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " مشخص می‌شود. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/documentation/releases",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " نسخه عمومی فعلی آن host و زبان را به‌ترتیب لغوی، نه معنایی، نشان می‌دهد. درخواست نسخه دقیق به‌طور خودکار آخرین نسخه را انتخاب نمی‌کند. نام دقیق پارامترهای query برای "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/content",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " عبارت‌اند از "
+                  },
+                  {
+                    "type": "text",
+                    "text": "software_release",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "، "
+                  },
+                  {
+                    "type": "text",
+                    "text": "topic_id",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "، "
+                  },
+                  {
+                    "type": "text",
+                    "text": "locale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " و "
+                  },
+                  {
+                    "type": "text",
+                    "text": "next",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". فیلتر نسخه و موضوع پیش از سقف صفحه اعمال و به cursor متصل می‌شود؛ موضوع بدون نسخه نامعتبر است. حل منطقی پس از تغییر مسیر canonical باقی می‌ماند و "
+                  },
+                  {
+                    "type": "text",
+                    "text": "canonical_url",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " و "
+                  },
+                  {
+                    "type": "text",
+                    "text": "detail_url",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " فعلی را بازمی‌گرداند. ترجمه باید نسخه و موضوع یکسان داشته باشد، اکنون در زبان پیکربندی‌شده host عمومی باشد و عضو همان native translation group باشد. نسخه‌های خواهر بدون این پیوند کنار گذاشته می‌شوند."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "859fa88b-4504-475a-a099-7ca8813f54e2",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "انتشار و شکل پاسخ"
+        }
+      },
+      {
+        "id": "a1d791ea-4c5d-4137-8216-353f9ce0f72e",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "وارد کردن اصلاحات پیش‌نویس‌ها و نقاط مبنای ورود را تغییر می‌دهد، نه revision منتشرشده منتخب را. بدنه فقط پس از انتشار عوض می‌شود. پاسخ‌ها "
+                  },
+                  {
+                    "type": "text",
+                    "text": "docs_revision",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "، bundle، facts یا منشأ commit را فاش نمی‌کنند. پاسخ خلاصه JSON معمول API است؛ فقط بدنه پاسخ جزئیات "
+                  },
+                  {
+                    "type": "text",
+                    "text": "body.format",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " برابر "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout.public-blocks",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " و "
+                  },
+                  {
+                    "type": "text",
+                    "text": "body.version",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " برابر 1 دارد. revision خام، پیش‌نویس، مقدار تحریریه، اصل خصوصی و ویژگی‌های module برگردانده نمی‌شوند. فیلد باید در schema منتشرشده و نگه‌داری‌شده عمومی باشد و اکنون هم عمومی بماند. عمومی‌شدن جدید مقدار قدیمی را آشکار نمی‌کند؛ لغو دسترسی از خواندن بعدی اعمال می‌شود. مقدارهای integer و decimal و amount قیمت به‌شکل رشته اعشاری دقیق منتقل می‌شوند؛ DTO قیمت currency را نیز دارد. اگر "
+                  },
+                  {
+                    "type": "text",
+                    "text": "posts_page:true",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " باشد و بدنه و فیلدهای ذخیره‌شده خالی باشند، از فهرست استفاده کنید. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "noindex",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " راهنمای crawler است، نه مرز حریم خصوصی."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "9ea25ab4-9236-4328-9e6d-7af0b006d3db",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "ذخیره‌سازی و محدودیت‌ها"
+        }
+      },
+      {
+        "id": "9c7dc303-4e1c-4c8d-8ddf-cf9cc4acf4ad",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "پاسخ‌های عادی "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Cache-Control:no-cache",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " و ETag قوی دارند. پیش از پاسخ 304 به "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-None-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "، واجدشرایط‌بودن عمومی محتوا دوباره بررسی می‌شود. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " بدنه ندارد. خطاها "
+                  },
+                  {
+                    "type": "text",
+                    "text": "no-store",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " هستند و جزئیات خصوصی عیب‌یابی را نشان نمی‌دهند. JSON به ۱۶ MiB محدود است؛ عبور از زمان یا اندازه با 503 و بدون بدنه ناقص پاسخ داده می‌شود. نمای تجمیعی استثناست: "
+                  },
+                  {
+                    "type": "text",
+                    "text": "private, no-store",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " دارد، ETag و 304 ندارد، نتیجه را موقتاً نگه می‌دارد و درست پیش از ارسال وابستگی‌ها را دوباره بررسی می‌کند. تغییر وابستگی 503 می‌دهد."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "854dcf11-6ef9-4add-b24a-601d039ea4f8",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "نمای Markdown"
+        }
+      },
+      {
+        "id": "31b87244-fe6a-413b-936b-9d646375131f",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "فقط "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/content/resolve",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " و "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/documentation/resolve",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " از "
+                  },
+                  {
+                    "type": "text",
+                    "text": "format=markdown",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " پشتیبانی می‌کنند. قالب پیش‌فرض JSON است، Markdown باید صریحاً درخواست شود و "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Accept",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " قالب را مذاکره نمی‌کند. تغییرمسیر انتخاب را حفظ می‌کند. Markdown نمای عمومی خواندنی است، نه منبع اصلی یا نمایش کامل theme. عنوان‌ها و بندهای native، نقل‌قول، فهرست تو‌در‌تو، کد درون‌خطی، پیوند، تصویر تأییدشده و پیوند زبان را پشتیبانی می‌کند. پررنگ و مورب به متن عادی تبدیل می‌شوند، raw HTML رندر نمی‌شود و scheme پیوند به HTTP، HTTPS و mailto محدود است. custom fields، flexible rows، module blocks، ناوبری theme و collection گسترش نمی‌یابند. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "X-Pressprout-Markdown-Incomplete:true",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " فقط هنگامی تنظیم می‌شود که حذف block پشتیبانی‌نشده، public custom field، posts page، خط‌خورده، بالانویس/زیرنویس یا قالب‌بندی ویژه فهرست مشاهده شود. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "false",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " فقط یعنی این حذف‌ها مشاهده نشده‌اند و برابری با theme را تضمین نمی‌کند. در حالت true یادداشت نمایش داده می‌شود. Markdown aggregate presenters ندارد."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "9d0550f4-9fec-421d-90e7-7c1b697db40f",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "تصویر و نمای تجمیعی"
+        }
+      },
+      {
+        "id": "7e3f427a-4e93-4a48-ae9f-9ce7750beeed",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "DTO تصویر فقط در جایگاه محتوای native تأییدشده دیده می‌شود و ممکن است variant و "
+                  },
+                  {
+                    "type": "text",
+                    "text": "srcset",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " داشته باشد. presetهای JPEG حداکثر عرض دارند: small تا 320، medium تا 640 و large تا 960؛ حداکثر ارتفاع 1280 است. گزینه‌های واقعی ممکن است باریک‌تر باشند. تصویر بزرگ یا برش داده نمی‌شود؛ ابعاد واقعی برگردانده و عرض‌های تکراری حذف می‌شوند. تصویر کوچک شاید گزینه کوچک‌تری نداشته باشد. فقط JPEG ارائه می‌شود؛ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Accept",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "، WebP یا AVIF را انتخاب نمی‌کند. تأیید در هر درخواست بررسی می‌شود. پیش‌نمایش خصوصی یا جایگاه گذرواژه‌دار گزینه تصویر ندارد و اصل خصوصی ارائه نمی‌شود. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "public-aggregate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " نمای بسته مقاله‌های تأییدشده است، نه مسیر خواندن یا فهرست. موارد نامعتبر، قدیمی، تأییدنشده، پس‌گرفته، پاک‌شده یا بدساخت ناموجود تلقی می‌شوند. module خام و نسخه خصوصی فعلی در آن نیست. محدودیت‌ها: ۱۶ ارجاع یکتا، ۳۲ نمونه، ۲۵۶ KiB در هر صفحه، ۱۰۰ ردیف و ۱۶ KiB در هر نما، با مهلت مشترک ۳ ثانیه."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "format": "pressprout.blocks"
+  },
+  "facts_sha256": "9d0ff1aad9bfd7d37623dcdcb03cc5fce7ca31f5cceee649359631184e3b78f2",
+  "title": "خواندن محتوای عمومی",
+  "topic_id": "api.public"
+}

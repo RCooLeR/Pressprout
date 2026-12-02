@@ -1,0 +1,985 @@
+{
+  "status": "draft",
+  "locale": "bg",
+  "body": {
+    "blocks": [
+      {
+        "attrs": {
+          "text": "Достъп за четене, без редакторски права",
+          "level": 2
+        },
+        "id": "23fa45d8-4e0d-4ff9-bdab-7c760d00a08f",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Публичният API на Pressprout предоставя анонимен достъп за четене само до вече публикувани материали. По подразбиране е изключен. Включва се с ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "pressprout serve --public-content-api",
+                    "type": "text"
+                  },
+                  {
+                    "text": " или ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "PRESSPROUT_PUBLIC_CONTENT_API=true",
+                    "type": "text"
+                  },
+                  {
+                    "text": "; не е нужно да се стартира редакторският панел. Заявките минават през настроения публичен origin и действащите Gate и IP правила. Редакторският ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "/api/v1",
+                    "type": "text"
+                  },
+                  {
+                    "text": " запазва удостоверяването и редактирането на чернови. Няма CORS, затова браузърно приложение използва собствен сървър; API не приема настройки за удостоверяване или произволен origin. Нито посредникът, нито идентификационни данни разширяват публичния обхват.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "2ea5e16a-cfcd-4704-b182-76d2f51fb20c",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Открийте маршрутите за съдържание",
+          "level": 2
+        },
+        "id": "a323e8fc-831f-43aa-a51c-ac8a8703279e",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Всички маршрути са под ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "/_pressprout/api/v1/",
+                    "type": "text"
+                  },
+                  {
+                    "text": " и приемат само GET и HEAD. ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "/locales",
+                    "type": "text"
+                  },
+                  {
+                    "text": " показва езика по подразбиране и езиците за читатели на хоста. ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "/types?locale=en",
+                    "type": "text"
+                  },
+                  {
+                    "text": " открива активни типове с текущо публично съдържание; ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "/content?locale=en",
+                    "type": "text"
+                  },
+                  {
+                    "text": " връща резюмета, подредени по новост на публикацията. Точният ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "selector",
+                    "type": "text"
+                  },
+                  {
+                    "text": " от тип може да стесни списъка. ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "/content/resolve?path=%2Fguide",
+                    "type": "text"
+                  },
+                  {
+                    "text": " намира статия по каноничен път. ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "/documentation/releases?locale=en",
+                    "type": "text"
+                  },
+                  {
+                    "text": " показва налични издания, а ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "/documentation/resolve",
+                    "type": "text"
+                  },
+                  {
+                    "text": " отваря точно зададено издание, тема и език. Спецификацията е на ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "/_pressprout/api/v1/openapi.json",
+                    "type": "text"
+                  },
+                  {
+                    "text": ", когато API е включен.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "02800587-4ba3-45d1-9f42-04cf69f3e9db",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Използвайте страници с текущи резултати",
+          "level": 2
+        },
+        "id": "4c0d2f2f-7a0c-4b34-8745-361a6195e57f",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Списъкът изисква точно канонично locale, настроено в Reading settings. Страницата съдържа 20 записа по подразбиране; ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "limit",
+                    "type": "text"
+                  },
+                  {
+                    "text": " приема 1–50. Подайте непразния ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "next_cursor",
+                    "type": "text"
+                  },
+                  {
+                    "text": " като ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "after",
+                    "type": "text"
+                  },
+                  {
+                    "text": " към същия маршрут и със същите език и филтри. Курсорът е непрозрачен и обвързан със сайта и публичния хост. Страниците четат текущите публикации, а не замразен експорт; празен ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "items",
+                    "type": "text"
+                  },
+                  {
+                    "text": " завършва списъка. Типовете имат същите граници, но собствен ред на курсора. Използвайте върнатия ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "selector",
+                    "type": "text"
+                  },
+                  {
+                    "text": " точно, включително главни/малки букви и percent-escaping. Невалидни параметри или селектори връщат 400; ненастроен locale — 404.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "60a33979-3b2f-4237-a1bb-d8be45e24968",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Разрешавайте статии по каноничен път",
+          "level": 2
+        },
+        "id": "9c13e424-f121-4547-96d0-93ed5b839b93",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Resolve приема път в сайта, не пълен URL. Кодирайте пътя като query стойност; Unicode пътят първо се URL-екранира, а генерираният ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "detail_url",
+                    "type": "text"
+                  },
+                  {
+                    "text": " вече изпълнява двата слоя кодиране. Стар или нормализиран път пренасочва към текущия API resolve адрес, без да връща старото тяло. Буквалният знак ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "%",
+                    "type": "text"
+                  },
+                  {
+                    "text": ", включително ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "%25",
+                    "type": "text"
+                  },
+                  {
+                    "text": ", е невалиден. Няма автоматичен езиков fallback. Липсваща, оттеглена, частна или недостъпна публикация връща 404. Преводните връзки включват само текущи публични издания на настроените езици на хоста от същия публикационен snapshot.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "d4bb1268-eb49-4802-beed-c808ca860443",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Документацията има точни идентификатори",
+          "level": 2
+        },
+        "id": "eaa0dcd6-67c1-48a8-b28c-a31e9b5e01ca",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Статиите са свързани с точни ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "software_release",
+                    "type": "text"
+                  },
+                  {
+                    "text": ", ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "topic_id",
+                    "type": "text"
+                  },
+                  {
+                    "text": " и locale. Стабилните версии са във формат ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "vMAJOR.MINOR.PATCH",
+                    "type": "text"
+                  },
+                  {
+                    "text": "; нарочно публикуваното ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "next",
+                    "type": "text"
+                  },
+                  {
+                    "text": " има ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "development: true",
+                    "type": "text"
+                  },
+                  {
+                    "text": ". ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "/documentation/releases",
+                    "type": "text"
+                  },
+                  {
+                    "text": " открива само издания с текущо публично съдържание за този host и език. Редът е лексикографски, не по семантична версия (",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "v1.10.0",
+                    "type": "text"
+                  },
+                  {
+                    "text": " може да е пред ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "v1.2.0",
+                    "type": "text"
+                  },
+                  {
+                    "text": "). Автоматично ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "latest",
+                    "type": "text"
+                  },
+                  {
+                    "text": " няма. В ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "/content",
+                    "type": "text"
+                  },
+                  {
+                    "text": " филтърът за тема изисква release; филтрите се прилагат преди лимита и се включват в курсора. Resolve адресът остава стабилен при промяна на каноничния път и връща текущите ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "canonical_url",
+                    "type": "text"
+                  },
+                  {
+                    "text": " и ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "detail_url",
+                    "type": "text"
+                  },
+                  {
+                    "text": ". Преводите трябва да са текущи публични редакции от същите release и topic, на настроен език и в нативната група; несвързан съседен материал се пропуска. Импортът на корекция променя чернови и базови данни, не избраната публична редакция; тя се сменя едва при публикуване. API не излага ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "docs_revision",
+                    "type": "text"
+                  },
+                  {
+                    "text": ", bundle/facts digest или source-commit като произход.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "95ac747d-4281-4f48-9d0c-d96e417bf32f",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Какво съдържа JSON изгледът",
+          "level": 2
+        },
+        "id": "f8a62cb7-4d77-43bb-a2c2-3ca635c74163",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Обвивката на обобщението е обикновен API JSON с публичен ID на статията, locale, тип, заглавие, откъс, canonical и detail URL и времена за публикуване и промяна. Подробният отговор добавя native body, одобрени публични полета и медии, преводи и флагове. Само тялото на подробния отговор има "
+                  },
+                  {
+                    "type": "text",
+                    "text": "body.format",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout.public-blocks",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " и "
+                  },
+                  {
+                    "type": "text",
+                    "text": "body.version",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 1. Сурови ревизии, чернови, редакторски стойности, частни оригинали и module атрибути не се връщат. Полето трябва да е публично в запазената схема на избраната публикувана редакция и да е публично и сега. Новото му публикуване не показва стари стойности; оттеглянето важи при следващо четене. Integer и decimal стойностите, както и сумата в price, са точни десетични низове; DTO за цена съдържа и валута. При "
+                  },
+                  {
+                    "type": "text",
+                    "text": "posts_page:true",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " с празни запазени body и полета използвайте списъка. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "noindex",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " е указание към роботи, не граница за поверителност."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "id": "66a848b9-3324-4b5e-ac1d-5775371e2ebd",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Markdown е четимо подмножество",
+          "level": 2
+        },
+        "id": "daeacb08-d58d-4ae7-a1e3-c4d75d975d96",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Само ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "/content/resolve",
+                    "type": "text"
+                  },
+                  {
+                    "text": " и ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "/documentation/resolve",
+                    "type": "text"
+                  },
+                  {
+                    "text": " приемат ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "format=markdown",
+                    "type": "text"
+                  },
+                  {
+                    "text": "; иначе се връща JSON. Форматът се избира в URL, не чрез ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "Accept",
+                    "type": "text"
+                  },
+                  {
+                    "text": ", и се запазва при пренасочване. Поддържат се заглавия, абзаци, цитати, вложени списъци, inline код, връзки, одобрени inline изображения и езикови връзки. Bold/italic стават обикновен текст; суров HTML не се излъчва, а схемите на връзките са HTTP, HTTPS и mailto. Полета, гъвкави редове, модулни блокове и навигация/колекции от тема не се разгръщат. ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "X-Pressprout-Markdown-Incomplete",
+                    "type": "text"
+                  },
+                  {
+                    "text": " е ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "true",
+                    "type": "text"
+                  },
+                  {
+                    "text": " само при наблюдаван неподдържан блок, публично поле, posts-page, изтрит/superscript/subscript текст или специално форматиране на списък. ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "false",
+                    "type": "text"
+                  },
+                  {
+                    "text": " означава, че такива пропуски не са наблюдавани, не че изходът съвпада с всяка тема. При true има бележка към canonical HTML. Markdown не извиква aggregate presenters.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "b505d6a6-848f-4e7d-98c0-4fa69b7281ce",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Публичните медии и агрегати имат граници",
+          "level": 2
+        },
+        "id": "ebdad871-ff77-48be-a70d-2074e3d838bd",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Одобрени нативни image DTO могат по избор да носят ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "variants",
+                    "type": "text"
+                  },
+                  {
+                    "text": " и ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "srcset",
+                    "type": "text"
+                  },
+                  {
+                    "text": " под публичния origin. JPEG пресетите са small до 320 px ширина, medium до 640, large до 960, с максимум 1280 px височина; не се изрязва или увеличава изображението и се връщат реалните размери. Дублирани ширини се пропускат; одобреният оригинален URL може да е последен кандидат, така че малко изображение да няма по-малък вариант. ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "Accept",
+                    "type": "text"
+                  },
+                  {
+                    "text": " не избира WebP/AVIF. Одобрението се проверява при всяка заявка; частни preview/password позиции нямат публични кандидати и частният оригинал не се подава. ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "public-aggregate",
+                    "type": "text"
+                  },
+                  {
+                    "text": " е затворено одобрено представяне вътре в статия, не отделен GET/list маршрут. Невалидни, стари, оттеглени или неодобрени цели имат еднаква unavailable форма; сурови данни и текуща частна версия не се разкриват. Лимитите са 16 уникални препратки, 32 визуализирани екземпляра и 256 KiB на страница; до 100 реда и 16 KiB на изглед, с общ срок 3 секунди.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "936bb3f2-aad9-4d2f-a880-03fd119cf660",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Свежест и грешки",
+          "level": 2
+        },
+        "id": "72738ffd-cd1b-4e0c-8ba4-bbc22adcb6c8",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Обикновените отговори използват ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "Cache-Control: no-cache",
+                    "type": "text"
+                  },
+                  {
+                    "text": " и силен ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "ETag",
+                    "type": "text"
+                  },
+                  {
+                    "text": "; дори при ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "If-None-Match",
+                    "type": "text"
+                  },
+                  {
+                    "text": " публичната допустимост се проверява преди 304. HEAD връща заглавки без тяло. Грешките са ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "no-store",
+                    "type": "text"
+                  },
+                  {
+                    "text": " и не разкриват частна диагностика. JSON е до 16 MiB; срок или размер над лимита води до 503 без частичен документ. Отговор с агрегат е изключение: ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "private, no-store",
+                    "type": "text"
+                  },
+                  {
+                    "text": ", без ETag и 304; буферира се и се проверява непосредствено преди изпращане. Променена зависимост води до 503. API не дава агентски права за запис и не обещава съгласие за обучение или класиране; авторският текст е недоверено съдържание.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "8dcefdee-843c-4c1b-8a41-415683fd9584",
+        "type": "core.rich-text",
+        "version": 1
+      }
+    ],
+    "format": "pressprout.blocks",
+    "version": 1
+  },
+  "facts_sha256": "9d0ff1aad9bfd7d37623dcdcb03cc5fce7ca31f5cceee649359631184e3b78f2",
+  "title": "Публичният API за съдържание в помощ на читателя",
+  "topic_id": "api.public"
+}

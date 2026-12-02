@@ -1,0 +1,838 @@
+{
+  "status": "draft",
+  "locale": "tr",
+  "body": {
+    "version": 1,
+    "blocks": [
+      {
+        "id": "549fad3c-57e6-43b6-b6c5-614774906ea8",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Yalnızca okuma için açık API"
+        }
+      },
+      {
+        "id": "9c33a094-bd45-46b9-8fa1-f5df08545244",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Pressprout genel içerik API’si, yalnızca yayımlanmış materyalin anonim olarak okunmasını sağlar ve varsayılan olarak kapalıdır. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout serve --public-content-api",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " komutuyla veya "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PRESSPROUT_PUBLIC_CONTENT_API=true",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ayarıyla etkinleştirilir; yayın yönetim masasının çalışıyor olması gerekmez. İstekler yapılandırılmış genel origin’i ve mevcut Gate ile IP kurallarını izler. Düzenleme ve yönetim için kullanılan "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ayrı ve korumalı kalır. Tarayıcıdan doğrudan çağrı yapmak üzere CORS sunulmaz; web uygulaması verileri kendi sunucusu üzerinden okuyabilir. Kimlik bilgileri, önizleme anahtarları ve rastgele origin’ler görünürlüğü genişletmez. Hangi içeriğin açık olduğuna yayın kuralları karar verir."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "a114b833-badd-49ef-903d-ffcd58829226",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Rotalar ve yöntemler"
+        }
+      },
+      {
+        "id": "5d09b64d-2ffb-44ce-b33b-bef0e2b5ac61",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Rotalar salt okunurdur ve "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ile "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " kabul eder. Başlangıç yolu "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/_pressprout/api/v1",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " olup kullanılabilir diller ve türler, özet listeleri, yol çözümleme, dokümantasyon sürümleri ve dokümantasyon çözümleme uçlarını içerir. OpenAPI sözleşmesi "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/_pressprout/api/v1/openapi.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " adresinde sunulur. Her istek host ile ilişkili siteye bağlıdır ve geçmiş bir anlık görüntüyü değil, mevcut açık durumu gösterir."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "062b8e3e-af0a-4724-8bf5-951428d9f5ca",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Dil ve sayfalama"
+        }
+      },
+      {
+        "id": "0ce76445-bbc3-4143-b36b-95ecd4d53f94",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Okuma ayarlarında tanımlı dili aynen kullanın. Varsayılan sayfa 20 kayıt içerir; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "limit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 1 ile 50 arasında olabilir. Yanıttaki opak "
+                  },
+                  {
+                    "type": "text",
+                    "text": "next_cursor",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " değerini, aynı rota, dil ve filtrelerle "
+                  },
+                  {
+                    "type": "text",
+                    "text": "after",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " parametresine aktarın. İstemci cursor oluşturmamalı veya yorumlamamalıdır. Boş sonraki sayfa listenin sonudur. Hatalı parametreler 400, yapılandırılmamış dil 404 döndürür. Tür listesi yalnızca etkin ve şu anda açık içeriği olan türleri gösterir. Tür seçicisi tam eşleşir; harf duyarlılığı ve percent-escaped karakterler korunur. Özetler yeniden eskiye sıralanır."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "fd42c485-fb80-47fe-a85e-a71ef96b1a6a",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "İçerik yolunu çözümleme"
+        }
+      },
+      {
+        "id": "1876ddcf-bd53-4498-9045-3eaee7cef58a",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Tam URL yerine site yolunu gönderin. Yolu sorgu parametresinde kodlayın; Unicode karakterleri URL-escaped biçimde yazın. Dönen "
+                  },
+                  {
+                    "type": "text",
+                    "text": "detail_url",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " gerekli kodlamayı içerir. Yol normalleştirilmiş veya değiştirilmişse çözümleme yeni adresi verir, eski gövdeyi döndürmez. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "%25",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " olarak gönderilse bile gerçek "
+                  },
+                  {
+                    "type": "text",
+                    "text": "%",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " geçerli değildir. Dil için yedekleme yapılmaz. Olmayan, özel, yayından kaldırılmış veya erişilemeyen içerik 404 döndürür. Çeviri bağlantıları, aynı host ve snapshot içindeki yapılandırılmış dillerdeki güncel açık sürümlerle sınırlıdır. Yönetim oturumu veya makale kilidini açan cookie görünürlüğü değiştirmez."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "009850fb-43ff-4e18-a9e4-3c80f86e8fa2",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Dokümantasyon sürümleri ve çeviriler"
+        }
+      },
+      {
+        "id": "66333772-2e81-42f6-9858-3c83512e5fd6",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Dokümantasyon belirli bir sürüm, konu ve dile bağlıdır. Kararlı sürüm biçimi "
+                  },
+                  {
+                    "type": "text",
+                    "text": "vMAJOR.MINOR.PATCH",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " şeklindedir; bilerek yayımlanan sonraki sürüm "
+                  },
+                  {
+                    "type": "text",
+                    "text": "development:true",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " olarak işaretlenir. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/documentation/releases",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", host ve dil için güncel açık sürümü leksikografik sırada gösterir; bu sıra semver sırası değildir. Belirli bir sürüm istemek en yenisini seçmek anlamına gelmez. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/content",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " için kesin sorgu adları "
+                  },
+                  {
+                    "type": "text",
+                    "text": "software_release",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "topic_id",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "locale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ve "
+                  },
+                  {
+                    "type": "text",
+                    "text": "next",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " şeklindedir. Sürüm ve konu filtreleri sayfa sınırından önce uygulanır ve cursor’a bağlanır; sürüm olmadan konu belirtmek geçersizdir. Mantıksal çözümleme canonical yol değişse de çalışır ve güncel "
+                  },
+                  {
+                    "type": "text",
+                    "text": "canonical_url",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ile "
+                  },
+                  {
+                    "type": "text",
+                    "text": "detail_url",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " değerlerini döndürür. Çeviri aynı sürüm ve konuya bağlı olmalı, host için yapılandırılmış dilde şu anda açık olmalı ve aynı native translation group içinde bulunmalıdır. İlişkisiz komşu sürümler dahil edilmez."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "b8efabae-d47b-41a2-b509-97a87b2abe9f",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Yayımlama ve yanıt biçimi"
+        }
+      },
+      {
+        "id": "5ec9e6e5-c227-48c8-a83d-7e263455ea58",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Düzeltme içe aktarması taslakları ve içe aktarma referanslarını değiştirir; seçili açık sürümü değiştirmez. Gövde ancak yayımlandığında değişir. Yanıtlar "
+                  },
+                  {
+                    "type": "text",
+                    "text": "docs_revision",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", bundle, facts veya kaynak commit kökenini açığa çıkarmaz. Özet yanıt normal API JSON’udur; yalnızca ayrıntı gövdesinde "
+                  },
+                  {
+                    "type": "text",
+                    "text": "body.format",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout.public-blocks",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "body.version",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ise 1’dir. Ham revizyonlar, taslaklar, editoryal değerler, özel orijinaller ve module nitelikleri döndürülmez. Bir alanın gösterilmesi için korunan yayımlanmış şemada açık olarak tanımlanmış ve hâlâ açık olması gerekir. Sonradan açılması eski değerleri göstermez; erişimi geri çekmek sonraki okumada etkili olur. Integer ve decimal değerler ile price tutarı tam ondalık dizgeler olarak taşınır; price DTO ayrıca currency içerir. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "posts_page:true",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " iken kayıtlı gövde ve alanlar boşsa listeyi kullanın. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "noindex",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " tarayıcılara yönelik bir yönergedir, gizlilik sınırı değildir."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "2e3a1726-d188-4d2d-afc3-9f671e77bc7a",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Önbellek ve sınırlar"
+        }
+      },
+      {
+        "id": "ee25f372-f2a4-4adb-b677-2dd87812e086",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Olağan yanıtlar "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Cache-Control:no-cache",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ve güçlü bir ETag kullanır. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-None-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " için 304 dönmeden önce içerik yeniden güncel genel uygunluk kontrolünden geçer. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " gövde döndürmez. Hatalar "
+                  },
+                  {
+                    "type": "text",
+                    "text": "no-store",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " kullanır ve özel tanılama bilgisi içermez. JSON 16 MiB ile sınırlıdır; süre veya boyut aşılırsa kısmi gövde olmadan 503 döner. Toplu görünüm istisnadır: "
+                  },
+                  {
+                    "type": "text",
+                    "text": "private, no-store",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " kullanır, ETag ve 304 vermez, sonucu tamponlar ve göndermeden hemen önce bağımlılıkları yeniden kontrol eder. Bağımlılık değişmişse 503 döner."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "2794468a-2403-4d15-a9d0-d9a1bbcd1ac7",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Markdown görünümü"
+        }
+      },
+      {
+        "id": "68a1f19a-0292-49e6-a12b-e143b2720392",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "format=markdown",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " yalnızca "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/content/resolve",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ve "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/documentation/resolve",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " üzerinde desteklenir. Varsayılan JSON’dur; Markdown açıkça istenmelidir. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Accept",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " içerik biçimini seçmez ve yönlendirmeler seçimi korur. Markdown, kaynağın ya da temanın tam görüntüsünün yerine geçmeyen, okunabilir bir açık içerik izdüşümüdür. Native başlıklar, paragraflar, alıntılar, iç içe listeler, satır içi kod, bağlantılar, onaylı görseller ve dil bağlantıları desteklenir. Kalın ve italik metin düz metne dönüşür, raw HTML görüntülenmez, bağlantı şemaları HTTP, HTTPS ve mailto ile sınırlıdır. Custom fields, flexible rows, module blocks, tema gezinmesi ve koleksiyonlar genişletilmez. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "X-Pressprout-Markdown-Incomplete:true",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " yalnızca desteklenmeyen bir block, açık custom field, posts page, üstü çizili metin, üst/alt simge veya özel liste biçiminin atlandığı gözlemlenirse ayarlanır. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "false",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", bu eksiklerin görülmediğini söyler; temanın eşdeğer olduğunu garanti etmez. true olduğunda not gösterilir. Markdown aggregate presenters sağlamaz."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "209b7868-6c97-4a53-b19c-81d84c072d25",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Görseller ve toplu görünümler"
+        }
+      },
+      {
+        "id": "0d460533-df17-406f-8b84-c93654417ea1",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Görsel DTO’su yalnızca onaylanmış native içerik konumunda bulunur ve isteğe bağlı varyantlar ile "
+                  },
+                  {
+                    "type": "text",
+                    "text": "srcset",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " taşıyabilir. JPEG presetlerinin azami genişlikleri small için 320, medium için 640 ve large için 960; azami yükseklik 1280’dir. Gerçek adaylar daha dar olabilir. Görseller büyütülmez veya kırpılmaz; gerçek boyutlar döner ve yinelenen genişlikler çıkarılır. Küçük bir görselin daha küçük varyantı olmayabilir. Yalnızca JPEG sunulur; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Accept",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " WebP ya da AVIF seçmez. Onay durumu her istekte denetlenir. Özel önizlemeler ve parola korumalı konumlar görsel adayı sağlamaz; özel orijinaller sunulmaz. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "public-aggregate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", onaylanmış makalelerin kapalı görünümüdür; okuma veya listeleme rotası değildir. Geçersiz, eski, onaysız, geri çekilmiş, temizlenmiş veya bozuk öğeler kullanılamaz sayılır. Ham modüller ve güncel özel sürümler dahil edilmez. Sınırlar: sayfa başına 16 benzersiz başvuru, 32 örnek, 256 KiB; görünüm başına 100 satır, 16 KiB ve ortak 3 saniye süre sınırı."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "format": "pressprout.blocks"
+  },
+  "facts_sha256": "9d0ff1aad9bfd7d37623dcdcb03cc5fce7ca31f5cceee649359631184e3b78f2",
+  "title": "Herkese açık içeriği okuma",
+  "topic_id": "api.public"
+}

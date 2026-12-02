@@ -1,0 +1,842 @@
+{
+  "status": "draft",
+  "locale": "zh",
+  "body": {
+    "version": 1,
+    "blocks": [
+      {
+        "id": "39d9a1c1-8eaa-4fd9-bd50-c2efc0436c1d",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "面向读者的公开接口"
+        }
+      },
+      {
+        "id": "73d98f59-b08f-4226-a1b8-0b197e905a5a",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Pressprout 公共内容 API 允许匿名读取已经发布的内容，默认关闭。可用 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout serve --public-content-api",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 或 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PRESSPROUT_PUBLIC_CONTENT_API=true",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 启用；发布管理台不必保持运行。请求使用已配置的公开 origin，并遵循现有 Gate 与 IP 规则。用于编辑和管理的 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 仍是独立的受保护接口。该 API 不提供供浏览器直接调用的 CORS；网页应用可以让自己的服务器代为读取。配置凭据、预览密钥或任意 origin 都不会扩大可见范围。内容是否公开只由发布规则决定。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "8966ce65-ad1a-447a-a54d-96376fb4eb2b",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "路由与方法"
+        }
+      },
+      {
+        "id": "472aed5b-7bb5-450f-b1c4-d1c5d526981e",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "这些路由只读，仅接受 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 和 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "。统一前缀是 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/_pressprout/api/v1",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "，包含可用语言和类型、摘要列表、路径解析、文档版本以及文档解析。OpenAPI 契约通过 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/_pressprout/api/v1/openapi.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 提供。每个请求只访问与请求 host 对应的网站，呈现的是当前公开状态，而不是历史快照。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "f7b4c7c2-1e29-47f5-bcc6-90955927b8be",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "语言、过滤与分页"
+        }
+      },
+      {
+        "id": "87bde154-22c7-48e2-ad41-d1504f9fbe25",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "请使用阅读设置中配置的确切语言代码。默认每页 20 条，"
+                  },
+                  {
+                    "type": "text",
+                    "text": "limit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 可设为 1 到 50。将响应中的不透明 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "next_cursor",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 原样传给同一路由、同一语言和同一组过滤条件下的 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "after",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "；客户端不应自行构造或解读游标。下一页为空表示到达末尾。参数无效返回 400，未配置的语言返回 404。类型目录只列出当前有公开内容的启用类型。类型选择器要求精确匹配，并保留大小写及 percent-escaped 字符。摘要按发布时间从新到旧排列。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "50ce7462-d0c2-4b98-9a5c-a3afa8bc59ab",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "按网站路径解析"
+        }
+      },
+      {
+        "id": "30fba910-6565-4ef9-a4a9-80186d54cc12",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "传入网站路径，而不是完整 URL。路径应在查询参数中编码，Unicode 字符采用 URL 转义形式。返回的 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "detail_url",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 已包含所需编码。若路径被规范化或发生变更，解析结果会给出当前地址，但不会返回旧路径的正文。字面量 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "%",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 无效，即使编码成 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "%25",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 也无效。不会回退到其他语言。缺失、私有、已撤回或当前不可用的内容都返回 404。翻译链接仅包含同一 host、同一快照下当前公开且属于已配置语言的版本。管理台会话和文章解锁 cookie 不会改变内容可见性。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "9b99d09a-c8b1-46ec-a3e5-41666f4ea757",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "文档版本与翻译关系"
+        }
+      },
+      {
+        "id": "7440e2f6-661a-45a5-8730-bd773486168c",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "文档内容绑定到准确的版本、主题和语言。稳定版采用 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "vMAJOR.MINOR.PATCH",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 格式；有意公开的下一个版本会标记 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "development:true",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "。"
+                  },
+                  {
+                    "type": "text",
+                    "text": "/documentation/releases",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 返回该 host 和语言当前公开的版本，按字典序而非语义版本排序。请求指定版本时不会自动选择最新版本。"
+                  },
+                  {
+                    "type": "text",
+                    "text": "/content",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 的确切查询参数名为 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "software_release",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "、"
+                  },
+                  {
+                    "type": "text",
+                    "text": "topic_id",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "、"
+                  },
+                  {
+                    "type": "text",
+                    "text": "locale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 和 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "next",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "；版本与主题过滤先于分页上限执行，并绑定到游标；只指定主题而没有版本无效。逻辑解析在 canonical 路径变更后仍有效，并返回当前 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "canonical_url",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 与 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "detail_url",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "。翻译必须属于相同版本和主题、在该 host 配置的语言中当前公开，并共享同一个 native translation group；没有这种关联的相邻版本不会出现。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "19732592-c71c-41e9-8d46-e6b8eddde11d",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "发布变更与数据投影"
+        }
+      },
+      {
+        "id": "2b524dd5-1864-47ee-bb1e-03cf2ed79cd3",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "导入更正会更新草稿和导入基线，不会改变当前选定的已发布修订；只有发布后正文才会更新。响应不会暴露 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "docs_revision",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "、bundle、facts 或源 commit 来源。摘要响应仍是普通 API JSON；仅详情正文的 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "body.format",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 为 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout.public-blocks",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 且 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "body.version",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 为 1。API 不包含原始修订、草稿、编辑字段、私有原件或 module 属性。字段必须在保留的已发布 schema 中声明为公开，并且目前仍为公开。新近设为公开的字段不会追溯泄露旧值；撤销公开权限会从下一次读取起生效。integer 和 decimal 值以及 price 的 amount 均以精确十进制字符串传递，price DTO 还包含 currency。若 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "posts_page:true",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 且保存的正文和字段为空，请改用列表路由。"
+                  },
+                  {
+                    "type": "text",
+                    "text": "noindex",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 是给爬虫的指示，不是隐私边界。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "5ddaec57-2c08-498c-b85e-9fc10fb81401",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "缓存、条件请求与限制"
+        }
+      },
+      {
+        "id": "ccf54e77-515f-441d-ae26-95fea878dc6c",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "普通响应包含 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Cache-Control:no-cache",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 和强 ETag。对 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-None-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 返回 304 前，服务会重新检查内容此刻是否仍符合公开条件。"
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 不返回正文。错误响应使用 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "no-store",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "，且不披露私有诊断信息。JSON 最大为 16 MiB；超时或超限时返回 503，不发送部分正文。聚合视图采用不同规则：它使用 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "private, no-store",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "，不提供 ETag 或 304，先缓冲结果，并在发送前立即重新检查依赖项。如果依赖内容发生变化，则返回 503。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "5ad6879b-1f9b-4dc0-94fb-d0361cfa58c5",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Markdown 表示"
+        }
+      },
+      {
+        "id": "b73a3858-c197-49f2-af50-7c5756e549e6",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "只有 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/content/resolve",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 和 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/documentation/resolve",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 支持 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "format=markdown",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "。默认仍是 JSON，Markdown 必须显式请求，"
+                  },
+                  {
+                    "type": "text",
+                    "text": "Accept",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 不会协商格式；重定向会保留所选格式。Markdown 是便于阅读的公开投影，不是源内容，也不是完整主题渲染。它支持 native 标题、段落、引用、嵌套列表、行内代码、链接、已批准图片和语言链接。粗体及斜体会转为普通文本；不会渲染原始 HTML；链接 scheme 限于 HTTP、HTTPS 和 mailto。自定义字段、flexible rows、module blocks、主题导航和集合不会展开。只有实际观察到不支持的 block、公开自定义字段、posts page、删除线、上下标或特殊列表格式被省略时，才会设置 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "X-Pressprout-Markdown-Incomplete:true",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "。"
+                  },
+                  {
+                    "type": "text",
+                    "text": "false",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 仅表示未观察到这些列举的省略，不代表主题等价；值为 true 时会显示提示。Markdown 不提供聚合 presenters。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "59a000de-b348-4e27-8993-5c2aefc6767e",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "图片与聚合视图"
+        }
+      },
+      {
+        "id": "63e821a3-f88b-4061-be27-8c6305cc9185",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "图片 DTO 只会出现在已批准的 native 内容位置，可选包含变体和 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "srcset",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "。JPEG 预设的最大宽度分别为 small 320、medium 640、large 960，高度上限为 1280。实际候选可比这些上限窄；不放大、不裁剪。返回实际尺寸，并去掉重复宽度。小图可能没有更小的候选图。仅提供 JPEG；"
+                  },
+                  {
+                    "type": "text",
+                    "text": "Accept",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 不会选择 WebP 或 AVIF。每次请求都会重新核验批准状态。私有预览或密码保护位置不会产生图片候选，私有原件也不会被提供。"
+                  },
+                  {
+                    "type": "text",
+                    "text": "public-aggregate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 是已批准文章的封闭视图，不是普通读取或列表路由。无效、旧版、未批准、已撤回、已清除或格式错误的项目均视为不可用；不会包含原始 module 或当前私有版本。限制为每页 16 个唯一引用、32 个实例、256 KiB；每个视图最多 100 行、16 KiB，并共享 3 秒时间上限。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "format": "pressprout.blocks"
+  },
+  "facts_sha256": "9d0ff1aad9bfd7d37623dcdcb03cc5fce7ca31f5cceee649359631184e3b78f2",
+  "title": "读取公开内容",
+  "topic_id": "api.public"
+}

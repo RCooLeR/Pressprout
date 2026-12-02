@@ -1,0 +1,842 @@
+{
+  "status": "draft",
+  "locale": "id",
+  "body": {
+    "version": 1,
+    "blocks": [
+      {
+        "id": "23dd7264-d8be-4697-9839-278efe250d64",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Antarmuka baca untuk publik"
+        }
+      },
+      {
+        "id": "04e5c1bd-1412-4560-adca-1982d089040f",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "API konten publik Pressprout menyediakan akses anonim hanya ke materi yang sudah diterbitkan dan secara bawaan tidak aktif. Aktifkan dengan "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout serve --public-content-api",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " atau "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PRESSPROUT_PUBLIC_CONTENT_API=true",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; desk penerbitan tidak harus berjalan. Permintaan mengikuti origin publik yang dikonfigurasi serta aturan Gate dan IP yang berlaku. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " editorial tetap menjadi jalur terpisah dan terlindungi untuk mengedit serta mengelola konten. Tidak tersedia CORS untuk panggilan browser secara langsung. Aplikasi web dapat membaca dari servernya sendiri. Kredensial, kunci pratinjau, dan origin sembarang tidak memperluas visibilitas. Aturan publikasi tetap menjadi penentu konten yang terlihat."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "72ad0227-cca3-48f6-b7ff-9eafda521f2d",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Rute dan metode"
+        }
+      },
+      {
+        "id": "172d9515-d2d9-4353-9c7e-032a8e00e94e",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Rute bersifat baca-saja dan menerima "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " serta "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Awal rutenya "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/_pressprout/api/v1",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", mencakup bahasa dan tipe yang tersedia, daftar ringkasan, penyelesaian path, rilis dokumentasi, dan penyelesaian dokumentasi. Kontrak OpenAPI tersedia di "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/_pressprout/api/v1/openapi.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Setiap permintaan dibatasi pada situs yang terkait dengan host-nya dan menunjukkan keadaan publik saat ini, bukan snapshot historis."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "2773c5df-84c5-499c-816b-07554706e500",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Bahasa dan pagination"
+        }
+      },
+      {
+        "id": "d98b2a3a-b031-402d-b199-6830f8bb9eba",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Gunakan kode bahasa persis seperti pada pengaturan pembacaan. Ukuran halaman bawaan adalah 20; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "limit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " menerima 1 sampai 50. Teruskan "
+                  },
+                  {
+                    "type": "text",
+                    "text": "next_cursor",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " yang opak dari respons sebagai "
+                  },
+                  {
+                    "type": "text",
+                    "text": "after",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " pada rute, bahasa, dan filter yang sama. Klien tidak perlu membuat atau menafsirkan cursor. Halaman berikutnya yang kosong menandai akhir. Parameter tidak valid menghasilkan 400; bahasa yang belum dikonfigurasi menghasilkan 404. Daftar tipe hanya memuat tipe aktif yang memiliki konten publik saat ini. Pemilih tipe harus cocok persis, termasuk huruf besar/kecil dan karakter percent-escaped. Ringkasan diurutkan dari yang terbaru."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "eaec5c1c-0bef-486a-83e2-89c8673ed3ab",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Menyelesaikan path halaman"
+        }
+      },
+      {
+        "id": "37742978-ae99-481a-9e93-0a21c9060411",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Kirim path situs, bukan URL lengkap. Encode path sebagai parameter query dan gunakan bentuk URL-escaped untuk karakter Unicode. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "detail_url",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " yang dikembalikan sudah dikodekan dengan benar. Jika path berubah atau dinormalisasi, resolver memberikan alamat sekarang tanpa mengembalikan body lama. Tanda "
+                  },
+                  {
+                    "type": "text",
+                    "text": "%",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " literal tidak valid, termasuk saat dikirim sebagai "
+                  },
+                  {
+                    "type": "text",
+                    "text": "%25",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Tidak ada fallback bahasa. Konten yang hilang, privat, ditarik, atau tidak tersedia menghasilkan 404. Link terjemahan hanya mencakup edisi publik saat ini dalam bahasa yang dikonfigurasi untuk host dan snapshot yang sama. Sesi desk atau cookie pembuka artikel tidak mengubah visibilitas."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "533046d5-1022-4b0e-b9ed-9039c48560ee",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Rilis dan hubungan terjemahan"
+        }
+      },
+      {
+        "id": "03b1a8ae-2c4d-44cf-81b3-7610ceb72e91",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Dokumentasi terikat pada rilis, topik, dan bahasa yang tepat. Rilis stabil mengikuti format "
+                  },
+                  {
+                    "type": "text",
+                    "text": "vMAJOR.MINOR.PATCH",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; rilis berikutnya yang sengaja dibuka untuk publik diberi "
+                  },
+                  {
+                    "type": "text",
+                    "text": "development:true",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/documentation/releases",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " menampilkan edisi publik saat ini untuk host dan bahasa tersebut dalam urutan leksikografis, bukan semver. Permintaan rilis yang tepat tidak berarti memilih yang terbaru. Parameter query tepat untuk "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/content",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " adalah "
+                  },
+                  {
+                    "type": "text",
+                    "text": "software_release",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "topic_id",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "locale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", dan "
+                  },
+                  {
+                    "type": "text",
+                    "text": "next",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Filter rilis dan topik diterapkan sebelum batas halaman dan terikat pada cursor; topik tanpa rilis tidak valid. Resolusi logis tetap berlaku setelah path kanonis berubah dan mengembalikan "
+                  },
+                  {
+                    "type": "text",
+                    "text": "canonical_url",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " serta "
+                  },
+                  {
+                    "type": "text",
+                    "text": "detail_url",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " saat ini. Terjemahan harus berbagi rilis dan topik yang sama, sudah publik dalam bahasa host yang dikonfigurasi, dan berada di native translation group yang sama. Edisi saudara tanpa hubungan itu tidak disertakan."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "8ec9d8e5-25f5-4756-aefc-c296b9650f83",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Perubahan publikasi dan proyeksi"
+        }
+      },
+      {
+        "id": "9fd4114e-2567-4274-81b7-8415e182b042",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Impor koreksi mengubah draf dan acuan impor, bukan rilis publik yang dipilih. Body berubah setelah diterbitkan. Respons tidak membuka "
+                  },
+                  {
+                    "type": "text",
+                    "text": "docs_revision",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", bundle, facts, atau asal commit sumber. Ringkasan disajikan sebagai JSON native; body detail memakai "
+                  },
+                  {
+                    "type": "text",
+                    "text": "body.format",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout.public-blocks",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " dan "
+                  },
+                  {
+                    "type": "text",
+                    "text": "body.version",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 1. Revisi mentah, draf, nilai editorial, file sumber privat, dan atribut module tidak disertakan. Field hanya tampil jika bersifat publik pada schema terbit yang disimpan dan tetap publik sekarang. Mengubah field menjadi publik tidak membuka nilai lama; pencabutan berlaku mulai pembacaan berikutnya. Nilai integer, decimal, dan price dikirim sebagai string desimal yang akurat. Untuk "
+                  },
+                  {
+                    "type": "text",
+                    "text": "posts_page:true",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " dengan body dan field tersimpan yang kosong, gunakan daftar. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "noindex",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " adalah petunjuk bagi crawler, bukan perlindungan privasi."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "b092928f-e37f-4ba4-bd02-42efdd52c512",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Cache dan batas respons"
+        }
+      },
+      {
+        "id": "eaa5e94c-def2-4700-bc3b-608cecac5d9d",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Respons biasa menggunakan "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Cache-Control:no-cache",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " dan ETag kuat. Sebelum mengirim 304 untuk "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-None-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", layanan memeriksa kembali kelayakan publik konten saat ini. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " tidak memiliki body. Error memakai "
+                  },
+                  {
+                    "type": "text",
+                    "text": "no-store",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " dan tidak mengungkap diagnostik privat. JSON dibatasi 16 MiB; batas waktu atau ukuran yang terlampaui menghasilkan 503 tanpa body parsial. Tampilan agregat memiliki aturan khusus: memakai "
+                  },
+                  {
+                    "type": "text",
+                    "text": "private, no-store",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", tanpa ETag atau 304, menahan hasil dalam buffer, lalu memeriksa dependensi tepat sebelum pengiriman. Perubahan pada dependensi menghasilkan 503."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "ebda892e-48de-4da1-b2d2-f98d081e39c8",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Representasi Markdown"
+        }
+      },
+      {
+        "id": "9be7c156-b435-48cb-be87-1460dfa9747b",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Hanya "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/content/resolve",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " dan "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/documentation/resolve",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " yang menerima "
+                  },
+                  {
+                    "type": "text",
+                    "text": "format=markdown",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". JSON adalah format bawaan, Markdown harus diminta secara eksplisit, dan "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Accept",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " tidak menegosiasikan format. Redirect mempertahankan pilihan. Markdown adalah proyeksi publik yang mudah dibaca, bukan sumber asli atau render tema penuh. Bentuk native yang didukung mencakup judul, paragraf, kutipan, daftar bertingkat, kode inline, link, gambar yang disetujui, dan link bahasa. Tebal dan miring menjadi teks biasa; raw HTML tidak dirender; skema link dibatasi ke HTTP, HTTPS, dan mailto. Custom fields, flexible rows, module blocks, navigasi tema, dan koleksi tidak diperluas. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "X-Pressprout-Markdown-Incomplete:true",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " hanya muncul jika ditemukan penghilangan block yang tidak didukung, public custom field, posts page, coretan, superskrip/subskrip, atau format daftar khusus. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "false",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " berarti penghilangan tersebut tidak ditemukan, bukan jaminan kesetaraan tema. Saat true, pembaca mendapat catatan. Markdown tidak memiliki aggregate presenters."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "aee5daf5-cb49-4c08-866a-f301076a8947",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Gambar dan hasil agregat"
+        }
+      },
+      {
+        "id": "17519072-5804-4f1c-899d-d92591560890",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "DTO gambar hanya disediakan di posisi konten native yang disetujui, dan dapat menyertakan varian serta "
+                  },
+                  {
+                    "type": "text",
+                    "text": "srcset",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Preset JPEG menetapkan lebar maksimum: small hingga 320, medium hingga 640, dan large hingga 960; tinggi maksimum 1280. Gambar tidak dipotong atau diperbesar. Dimensi aktual dikembalikan, lebar duplikat dihilangkan, dan gambar kecil mungkin tidak memiliki kandidat lebih kecil. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Accept",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " tidak memilih WebP atau AVIF. Status persetujuan diperiksa pada setiap permintaan. Pratinjau privat atau posisi berkata sandi tidak menyediakan kandidat gambar; file asli privat tidak disajikan. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "public-aggregate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " adalah tampilan tertutup untuk artikel yang disetujui, bukan rute baca atau daftar. Item tidak valid, legacy, tidak disetujui, ditarik, dihapus, atau malformed dianggap tidak tersedia. Raw module dan versi privat saat ini juga tidak disertakan. Batasnya: 16 referensi unik, 32 instans, 256 KiB per halaman, 100 baris dan 16 KiB per tampilan, dengan batas waktu bersama 3 detik."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "format": "pressprout.blocks"
+  },
+  "facts_sha256": "9d0ff1aad9bfd7d37623dcdcb03cc5fce7ca31f5cceee649359631184e3b78f2",
+  "title": "Membaca konten publik",
+  "topic_id": "api.public"
+}

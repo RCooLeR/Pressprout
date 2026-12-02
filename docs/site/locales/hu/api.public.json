@@ -1,0 +1,842 @@
+{
+  "status": "draft",
+  "locale": "hu",
+  "body": {
+    "version": 1,
+    "blocks": [
+      {
+        "id": "75514ba4-2568-44bc-b3b4-8a4aae4bedee",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Nyilvános olvasási felület"
+        }
+      },
+      {
+        "id": "b3fb2344-58d5-4ace-a018-9044858b7b2a",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A Pressprout nyilvános tartalmi API-ja névtelen olvasást biztosít a már közzétett anyagokhoz, és alapértelmezés szerint ki van kapcsolva. A "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout serve --public-content-api",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " paranccsal vagy a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PRESSPROUT_PUBLIC_CONTENT_API=true",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " beállítással kapcsolható be; a publikálási adminisztrációnak nem kell futnia. A kérések a beállított nyilvános originen, valamint a meglévő Gate- és IP-szabályokon keresztül érkeznek. A szerkesztői "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " külön, védett felület marad a szerkesztéshez és kezeléshez. Böngészőből indított közvetlen hívásokhoz nincs CORS. A webalkalmazás a saját szerverén keresztül olvashat. A hitelesítő adatok, előnézeti kulcsok és tetszőleges origin-beállítások nem bővítik a nyilvános tartalmat; erről kizárólag a közzétételi szabályok döntenek."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "9b827f32-f0d5-483c-bac4-121c35697c8e",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Útvonalak és metódusok"
+        }
+      },
+      {
+        "id": "60f828fb-f738-44b0-85a1-2e24a2878fb1",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Az útvonalak csak olvasásra szolgálnak, és "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " vagy "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " kérést fogadnak. Alapjuk a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/_pressprout/api/v1",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; az API elérhető nyelveket és tartalomtípusokat, összefoglaló listákat, útvonal-feloldást, dokumentációs kiadásokat és dokumentációs feloldást kínál. Az OpenAPI-szerződés a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/_pressprout/api/v1/openapi.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " címen érhető el. Minden kérés a hostjához tartozó webhelyre korlátozódik, és a pillanatnyi nyilvános állapotot adja, nem előzmény-pillanatképet."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "54572eea-414a-4e77-a53d-44e114db3d07",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Nyelv, szűrés, lapozás"
+        }
+      },
+      {
+        "id": "93a381b2-4cbc-4684-9209-adb0d4dc39ba",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Pontosan az olvasási beállításokban megadott nyelvet használja. Alapértelmezésben 20 elem kerül egy oldalra; a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "limit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 1 és 50 közötti lehet. A válasz átlátszatlan "
+                  },
+                  {
+                    "type": "text",
+                    "text": "next_cursor",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " értékét ugyanahhoz az útvonalhoz, nyelvhez és szűrőkhöz adja át "
+                  },
+                  {
+                    "type": "text",
+                    "text": "after",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " értékként. A kurzort nem a kliens állítja elő. Az üres következő oldal jelzi a végét. Hibás paraméterre 400, nem konfigurált nyelvre 404 érkezik. A típuslista csak aktív, jelenleg nyilvános tartalmat tartalmazó típusokat sorol fel. A típusválasztó pontos egyezést követel, és megőrzi a kis- és nagybetűket, valamint a percent-escaped karaktereket. Az összefoglalók a legújabbtól a legrégebbi felé rendezettek."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "104dd7f7-3a71-430f-af5c-c633c5646469",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Oldalak feloldása"
+        }
+      },
+      {
+        "id": "caa00cf9-32a6-4b89-b208-47f167800b15",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Webhelybeli útvonalat küldjön, ne teljes URL-t. Az útvonalat kódolja a lekérdezési paraméterben, az Unicode karaktereket URL-escaped formában adja meg. A visszaadott "
+                  },
+                  {
+                    "type": "text",
+                    "text": "detail_url",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " már megfelelően kódolt. Ha az útvonal normalizálódott vagy megváltozott, a feloldás az aktuális címet mutatja, régi tartalmat nem ad vissza. A szó szerinti "
+                  },
+                  {
+                    "type": "text",
+                    "text": "%",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " akkor is érvénytelen, ha "
+                  },
+                  {
+                    "type": "text",
+                    "text": "%25",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " alakban szerepel. Nincs nyelvi visszaesés. A hiányzó, privát, visszavont vagy más okból elérhetetlen tartalom 404-et ad. A fordítási hivatkozások csak ugyanazon host és pillanatkép aktuális, nyilvános, konfigurált nyelvű kiadásaira mutatnak. A szerkesztői munkamenet és a cikkfeloldó cookie nem módosítja a láthatóságot."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "076fa5dd-84a6-4191-8369-551179028926",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Dokumentációs kiadások és fordítások"
+        }
+      },
+      {
+        "id": "b5c60795-4098-4b9c-84c3-189a535117a0",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A dokumentáció pontos kiadáshoz, témához és nyelvhez kötött. A stabil azonosító alakja "
+                  },
+                  {
+                    "type": "text",
+                    "text": "vMAJOR.MINOR.PATCH",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; a szándékosan nyilvánossá tett következő kiadás jelölése "
+                  },
+                  {
+                    "type": "text",
+                    "text": "development:true",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". A "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/documentation/releases",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " az adott host és nyelv jelenlegi nyilvános kiadását mutatja lexikografikus, nem szemantikus verziósorrendben. A pontos kiadás kérése nem jelenti automatikusan a legújabb kiválasztását. A "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/content",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " pontos lekérdezési azonosítói: "
+                  },
+                  {
+                    "type": "text",
+                    "text": "software_release",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "topic_id",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "locale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " és "
+                  },
+                  {
+                    "type": "text",
+                    "text": "next",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". A kiadás- és témaszűrők az oldalméret-korlát előtt érvényesülnek, a kurzor pedig ezekhez kötődik; kiadás nélkül megadott téma érvénytelen. A logikai feloldás a kanonikus útvonal változása után is működik, és az aktuális "
+                  },
+                  {
+                    "type": "text",
+                    "text": "canonical_url",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " és "
+                  },
+                  {
+                    "type": "text",
+                    "text": "detail_url",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " értékeket adja vissza. Fordítás csak azonos kiadásból és témából, ugyanazon host konfigurált nyelvének aktuális nyilvános kiadásából és azonos native translation groupból kerülhet be. A kapcsolat nélküli szomszédos kiadások kimaradnak."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "3564aeff-f797-4c26-9293-3d806dae5383",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Közzététel és válaszformátum"
+        }
+      },
+      {
+        "id": "04a16e66-7563-4fe3-82b6-aa2152658160",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A javítások importja piszkozatokat és importálási alapértékeket változtat, a kiválasztott nyilvános kiadást nem. A tartalom csak közzétételkor módosul. A válasz nem tárja fel a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "docs_revision",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " adatot, a bundle-t, a factseket vagy a forráscommit eredetét. Az összefoglalómezők natív JSON-ként érkeznek; a részletes törzs "
+                  },
+                  {
+                    "type": "text",
+                    "text": "body.format",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " értéke "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout.public-blocks",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "body.version",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " értéke 1. A nyers revíziók, piszkozatok, szerkesztési értékek, privát eredetik és module-attribútumok kimaradnak. Egy mező csak akkor látható, ha a megőrzött, közzétett sémában nyilvános és jelenleg is az. Nyilvánossá tétele nem fed fel korábbi értékeket; visszavonása a következő olvasástól érvényes. Az integer, decimal és price értékek pontos decimális karakterláncként szerepelnek. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "posts_page:true",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " és üresen mentett törzs, illetve mezők esetén a listát használja. A "
+                  },
+                  {
+                    "type": "text",
+                    "text": "noindex",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " a keresőrobotoknak szól, nem adatvédelmi határ."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "d76c2ab7-de5a-4638-951d-492aee8e6a6a",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Gyorsítótár és korlátok"
+        }
+      },
+      {
+        "id": "ed5d648e-c10e-46f1-85ea-dc0431ce1264",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A szokásos válaszok "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Cache-Control:no-cache",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " fejlécet és erős ETag-et kapnak. A "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-None-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " kérésre adott 304 előtt a rendszer újraellenőrzi a tartalom aktuális nyilvánosságát. A "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " válasz törzs nélküli. A hibák "
+                  },
+                  {
+                    "type": "text",
+                    "text": "no-store",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " módúak, és nem árulnak el privát diagnosztikai információt. A JSON mérete legfeljebb 16 MiB; idő- vagy mérettúllépéskor a válasz 503, részleges törzs nélkül. Az aggregált nézet kivétel: "
+                  },
+                  {
+                    "type": "text",
+                    "text": "private, no-store",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " szabályt használ, nincs ETag vagy 304, az eredményt puffereli, majd közvetlenül küldés előtt újra ellenőrzi a függőségeket. Ha valamelyik megváltozott, 503 érkezik."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "8f0a63c0-4689-4fe1-873c-cd9078ac0660",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Markdown megjelenítés"
+        }
+      },
+      {
+        "id": "152c0976-8259-4c62-bae0-4923907b4cca",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A "
+                  },
+                  {
+                    "type": "text",
+                    "text": "format=markdown",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " csak a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/content/resolve",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " és "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/documentation/resolve",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " útvonalon kérhető. Alapértelmezésben JSON érkezik; a Markdownot külön kell választani, az "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Accept",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " nem egyeztet formátumot. Az átirányítások megőrzik a választást. A Markdown olvasható nyilvános vetület, nem forrásanyag és nem teljes téma-renderelés. Támogatottak a natív címsorok, bekezdések, idézetek, beágyazott listák, inline code, hivatkozások, jóváhagyott képek és nyelvi hivatkozások. A félkövér és dőlt szöveg sima szöveggé válik, raw HTML nem renderelődik, a hivatkozási sémák HTTP-re, HTTPS-re és mailto-ra korlátozottak. A custom fields, flexible rows, module blocks, témabeli navigáció és gyűjtemények nem bomlanak ki. Az "
+                  },
+                  {
+                    "type": "text",
+                    "text": "X-Pressprout-Markdown-Incomplete:true",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " csak megfigyelt hiány esetén szerepel: nem támogatott block, nyilvános custom field, posts page, áthúzás, felső/alsó index vagy speciális listázás. A "
+                  },
+                  {
+                    "type": "text",
+                    "text": "false",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " csak azt jelzi, hogy ezeket a hiányokat nem figyelték meg; nem garantál teljes témaegyezést. True esetén látható figyelmeztetés jelenik meg. A Markdownnak nincsenek aggregált megjelenítői."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "be315062-b3a3-4e90-8068-5a6c5cda5181",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Képek és aggregált nézetek"
+        }
+      },
+      {
+        "id": "f343a9d2-b2d7-4bc1-bcbd-8a5914fd84e2",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Kép-DTO csak jóváhagyott natív tartalmi helyen jelenik meg, és opcionális változatokat, valamint "
+                  },
+                  {
+                    "type": "text",
+                    "text": "srcset",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " értéket tartalmazhat. A JPEG presetek legfeljebb ekkora szélességet engednek: small 320-ig, medium 640-ig, large 960-ig; a maximális magasság 1280. A tényleges változatok keskenyebbek is lehetnek. Nincs nagyítás vagy vágás. A tényleges méretek szerepelnek, a duplikált szélességek kimaradnak, és kis képhez nem feltétlenül tartozik kisebb változat. Az "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Accept",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " nem választ WebP-t vagy AVIF-et. A jóváhagyást minden kéréskor ellenőrzi a rendszer. Privát előnézeti vagy jelszóval védett hely nem ad képjelöltet, a privát eredeti fájlok pedig nem kerülnek kiszolgálásra. A "
+                  },
+                  {
+                    "type": "text",
+                    "text": "public-aggregate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " jóváhagyott cikkek zárt nézete, nem olvasási vagy listázási útvonal. Érvénytelen, örökölt, nem jóváhagyott, visszavont, törölt vagy hibás elemek nem elérhetők. Nyers modul és aktuális privát változat nincs benne. Korlátok: 16 egyedi hivatkozás, 32 előfordulás, oldalanként 256 KiB, nézetenként 100 sor és 16 KiB, közös 3 másodperces időkorlát."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "format": "pressprout.blocks"
+  },
+  "facts_sha256": "9d0ff1aad9bfd7d37623dcdcb03cc5fce7ca31f5cceee649359631184e3b78f2",
+  "title": "Nyilvános tartalom olvasása",
+  "topic_id": "api.public"
+}

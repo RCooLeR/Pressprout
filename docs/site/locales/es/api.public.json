@@ -1,0 +1,842 @@
+{
+  "status": "draft",
+  "locale": "es",
+  "body": {
+    "version": 1,
+    "blocks": [
+      {
+        "id": "d05ed6b1-7a7a-42c6-bf13-b51a5c852167",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Una superficie de lectura pública"
+        }
+      },
+      {
+        "id": "7d681293-cc01-4726-8037-60b12b57e16e",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "La API pública de contenido de Pressprout permite consultar de forma anónima material ya publicado y viene desactivada. Se habilita con "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout serve --public-content-api",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " o "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PRESSPROUT_PUBLIC_CONTENT_API=true",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; no hace falta mantener en marcha el desk de publicación. Las solicitudes usan el origen público configurado y las reglas vigentes de Gate y de IP. La API editorial "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " sigue separada y protegida para editar y administrar. No hay CORS para llamadas directas desde el navegador; una aplicación web puede pedir los datos desde su propio servidor. Añadir credenciales, claves de vista previa u orígenes arbitrarios no amplía el contenido visible. La publicación actual determina qué es público."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "03f72271-de1b-4d56-8296-3b5886ea9115",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Rutas y métodos"
+        }
+      },
+      {
+        "id": "d6a118a7-5e7f-4a33-8d16-af9a273b0991",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Las rutas aceptan únicamente "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " y "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " y comparten el prefijo "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/_pressprout/api/v1",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Incluyen idiomas y tipos disponibles, listas de resúmenes, resolución de rutas, versiones de documentación y resolución de documentación. El contrato OpenAPI se sirve en "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/_pressprout/api/v1/openapi.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Cada solicitud se limita al sitio asociado a su host y refleja el estado público actual, no una instantánea histórica."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "4a33fc1e-053a-49c4-9ed6-5929b2cccdf9",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Idiomas, filtros y páginas"
+        }
+      },
+      {
+        "id": "8a04ca97-818d-4702-b75a-21a5063733a5",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Use exactamente los idiomas configurados en los ajustes de lectura. Sin "
+                  },
+                  {
+                    "type": "text",
+                    "text": "limit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", una página trae 20 elementos; se admiten valores entre 1 y 50. Pase el "
+                  },
+                  {
+                    "type": "text",
+                    "text": "next_cursor",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " opaco de la respuesta como "
+                  },
+                  {
+                    "type": "text",
+                    "text": "after",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " en la misma ruta, idioma y conjunto de filtros. No genere cursores en el cliente. Si la página siguiente está vacía, se llegó al final. Los parámetros incorrectos dan 400 y un idioma no configurado da 404. Solo aparecen tipos activos que tengan contenido público actual. El selector de tipo es exacto y conserva mayúsculas y caracteres codificados con percent-encoding. Los resúmenes se ordenan del más reciente al más antiguo."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "744d4f10-4690-4095-a12a-7a73d1830499",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Resolver una ruta pública"
+        }
+      },
+      {
+        "id": "e345d0d0-998f-4efd-8183-e8b45f86513d",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Envíe una ruta del sitio, no una URL completa. Inclúyala codificada en el parámetro de consulta; los caracteres Unicode deben ir en la forma escapada de URL. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "detail_url",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ya contiene la codificación correcta. Si la ruta se ha normalizado o ha cambiado, la resolución indica la dirección canónica actual y no devuelve el cuerpo anterior. El signo "
+                  },
+                  {
+                    "type": "text",
+                    "text": "%",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " literal no es válido, ni siquiera enviado como "
+                  },
+                  {
+                    "type": "text",
+                    "text": "%25",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". No hay fallback de idioma. El contenido ausente, privado, retirado o no disponible responde 404. Los enlaces de traducción solo incluyen ediciones públicas actuales en idiomas configurados para el mismo host y snapshot. Las sesiones del desk y las cookies para desbloquear artículos no amplían la visibilidad."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "a1684f75-ffdb-4488-bcd7-1b7dea4a383e",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Versiones de documentación"
+        }
+      },
+      {
+        "id": "6b541237-d41d-419a-bb1e-b481c67c80f2",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "La documentación está vinculada a una versión, un tema y un idioma concretos. Las versiones estables siguen "
+                  },
+                  {
+                    "type": "text",
+                    "text": "vMAJOR.MINOR.PATCH",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; una siguiente versión que se haga pública deliberadamente se marca "
+                  },
+                  {
+                    "type": "text",
+                    "text": "development:true",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/documentation/releases",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " muestra la edición pública actual del host y el idioma solicitados, en orden lexicográfico y no semántico. Pedir una versión exacta no equivale a pedir la última. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/content",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " recibe los identificadores de consulta exactos "
+                  },
+                  {
+                    "type": "text",
+                    "text": "software_release",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "topic_id",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "locale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " y "
+                  },
+                  {
+                    "type": "text",
+                    "text": "next",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; filtra por versión y tema antes del límite, y el cursor queda ligado a esos filtros. Un tema sin versión no es válido. La resolución lógica se mantiene aunque cambie la ruta canónica y devuelve "
+                  },
+                  {
+                    "type": "text",
+                    "text": "canonical_url",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " y "
+                  },
+                  {
+                    "type": "text",
+                    "text": "detail_url",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " actuales. Una traducción debe compartir versión y tema, estar publicada ahora en un idioma configurado para el host y pertenecer al mismo grupo native de traducción. Se omiten las ediciones hermanas sin esa relación."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "fa904bd5-d94b-4bef-a72b-466dd4b1b83c",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Cambios y forma del contenido"
+        }
+      },
+      {
+        "id": "31001541-abc0-419c-a9df-765a88e80eaa",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Una importación de correcciones modifica borradores y referencias de importación, no la edición pública seleccionada; el cuerpo cambia al publicar. No se exponen "
+                  },
+                  {
+                    "type": "text",
+                    "text": "docs_revision",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", bundles, facts ni la procedencia del commit fuente. Los campos de resumen se sirven como JSON nativo; el cuerpo de detalle declara "
+                  },
+                  {
+                    "type": "text",
+                    "text": "body.format",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout.public-blocks",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " y "
+                  },
+                  {
+                    "type": "text",
+                    "text": "body.version",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 1. Se excluyen revisiones sin procesar, borradores, valores editoriales, originales privados y atributos de módulos. Un campo se publica solo si consta como público en el esquema publicado que se conserva y sigue siendo público ahora. Cambiarlo a público no revela valores antiguos; revocarlo afecta a la lectura siguiente. Los valores integer, decimal y price se transmiten como cadenas decimales exactas. Para "
+                  },
+                  {
+                    "type": "text",
+                    "text": "posts_page:true",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " sin cuerpo ni campos guardados, use la lista. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "noindex",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " es una instrucción para rastreadores, no una barrera de privacidad."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "7cdf487c-6ba3-4dda-baa8-959fe6ed7b19",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Caché y límites de respuesta"
+        }
+      },
+      {
+        "id": "4293eb50-a63b-439b-b052-dd3023ca7cfd",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Las respuestas normales incluyen "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Cache-Control:no-cache",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " y un ETag fuerte. Antes de responder 304 a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-None-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", se vuelve a comprobar si el contenido sigue siendo elegible. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " no incluye cuerpo. Los errores usan "
+                  },
+                  {
+                    "type": "text",
+                    "text": "no-store",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " y no revelan diagnósticos privados. El JSON tiene un límite de 16 MiB; superar el tiempo o el tamaño devuelve 503 sin respuesta parcial. La excepción es la vista agregada: usa "
+                  },
+                  {
+                    "type": "text",
+                    "text": "private, no-store",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", sin ETag ni 304, mantiene el resultado en búfer y vuelve a verificar justo antes de enviarlo. Si cambia alguna dependencia, responde 503."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "a2fcf355-b088-4db9-b3ad-0a7c7f3d4c31",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Proyección Markdown"
+        }
+      },
+      {
+        "id": "b993fd0b-dfaf-44b6-8493-e9a351887ab2",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Solo "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/content/resolve",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " y "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/documentation/resolve",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " aceptan "
+                  },
+                  {
+                    "type": "text",
+                    "text": "format=markdown",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". JSON es el formato predeterminado, Markdown debe solicitarse expresamente y "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Accept",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " no negocia el formato. Las redirecciones conservan la elección. Es una representación pública legible, no el contenido fuente ni una renderización completa del tema. Admite encabezados y párrafos nativos, citas, listas anidadas, código en línea, enlaces, imágenes aprobadas y enlaces de idioma. Negrita y cursiva se convierten en texto plano, no se representa HTML sin procesar y los enlaces se limitan a HTTP, HTTPS y mailto. No se expanden custom fields, flexible rows, module blocks, navegación del tema ni colecciones. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "X-Pressprout-Markdown-Incomplete:true",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " se envía únicamente si se observa una omisión de bloques no compatibles, campos personalizados públicos, una página de posts, tachado, superíndice/subíndice o formato especial de lista. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "false",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " indica que no se observó una de esas omisiones, no que el tema esté representado por completo. Cuando es true se muestra una nota. Markdown no tiene presenters agregados."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "bdfabc2c-8750-47ca-9a5d-901bf0ced6b3",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Imágenes y vistas agregadas"
+        }
+      },
+      {
+        "id": "7d4624cd-4725-4ef7-b0dd-bb29121511e2",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Un DTO de imagen solo aparece en una ubicación native aprobada; puede incluir variantes y "
+                  },
+                  {
+                    "type": "text",
+                    "text": "srcset",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Los presets JPEG fijan anchos máximos de hasta 320 píxeles para small, 640 para medium y 960 para large; la altura máxima es 1280. No se recorta ni se amplía la imagen. Se devuelven las dimensiones reales, se omiten anchos duplicados y una imagen pequeña puede no tener una variante menor. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Accept",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " no selecciona WebP ni AVIF. La aprobación se comprueba en cada solicitud. Las posiciones de vista previa privada o protegidas por contraseña no generan candidatos y los originales privados no se sirven. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "public-aggregate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " es una vista cerrada de artículos aprobados, no una ruta de lectura o listado. Elementos inválidos, heredados, no aprobados, retirados, purgados o mal formados se tratan como no disponibles. No contiene módulos sin procesar ni versiones privadas actuales. Límites: 16 referencias únicas, 32 instancias, 256 KiB por página, 100 filas y 16 KiB por vista, y un máximo compartido de tres segundos."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "format": "pressprout.blocks"
+  },
+  "facts_sha256": "9d0ff1aad9bfd7d37623dcdcb03cc5fce7ca31f5cceee649359631184e3b78f2",
+  "title": "Lectura de contenido público",
+  "topic_id": "api.public"
+}
