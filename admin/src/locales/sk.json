@@ -6096,5 +6096,13 @@
     "Disabled by restore": "Vypnutý po obnove",
     "Owner erased": "Účet vlastníka bol vymazaný",
     "Inactive keys also count toward the retained limits: {retainedOwner} per owner and {retainedSite} per site.": "Neaktívne kľúče sa tiež započítavajú do limitov uchovávania: {retainedOwner} na vlastníka a {retainedSite} na web."
+  },
+  "content-promotion-translation#screen": {
+    "Link to an existing language edition": "Prepojiť s existujúcim jazykovým vydaním",
+    "Existing language edition": "Existujúce jazykové vydanie",
+    "Shared fields follow the selected edition; write the text independently.": "Zdieľané polia preberajú hodnoty z vybraného vydania; text napíšte samostatne.",
+    "Source revision {revision}": "Zdrojová revízia {revision}",
+    "Choose a different language of the destination type.": "Vyberte iný jazyk cieľového typu obsahu.",
+    "This package contains fields managed by the language group. Include only translated fields; shared and copy-once fields come from the selected edition.": "Balík obsahuje polia spravované jazykovou skupinou. Zahrňte iba preložené polia; zdieľané a jednorazovo kopírované polia pochádzajú z vybraného vydania."
   }
 }

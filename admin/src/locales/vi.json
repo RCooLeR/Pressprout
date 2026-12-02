@@ -6048,5 +6048,13 @@
     "Disabled by restore": "Đã tắt sau khi khôi phục",
     "Owner erased": "Tài khoản chủ sở hữu đã bị xóa",
     "Inactive keys also count toward the retained limits: {retainedOwner} per owner and {retainedSite} per site.": "Khóa không hoạt động cũng được tính vào giới hạn lưu giữ: {retainedOwner} cho mỗi chủ sở hữu và {retainedSite} cho mỗi trang."
+  },
+  "content-promotion-translation#screen": {
+    "Link to an existing language edition": "Liên kết với bản ngôn ngữ hiện có",
+    "Existing language edition": "Bản ngôn ngữ hiện có",
+    "Shared fields follow the selected edition; write the text independently.": "Các trường dùng chung theo bản đã chọn; hãy tự viết nội dung.",
+    "Source revision {revision}": "Bản sửa đổi nguồn {revision}",
+    "Choose a different language of the destination type.": "Chọn ngôn ngữ khác thuộc loại nội dung đích.",
+    "This package contains fields managed by the language group. Include only translated fields; shared and copy-once fields come from the selected edition.": "Gói này chứa các trường do nhóm ngôn ngữ quản lý. Chỉ đưa các trường đã dịch vào; trường dùng chung và trường chỉ sao chép một lần sẽ lấy từ bản đã chọn."
   }
 }

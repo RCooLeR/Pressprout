@@ -6048,5 +6048,13 @@
     "Owner permissions changed": "สิทธิ์ของเจ้าของเปลี่ยนไป",
     "Disabled by restore": "ปิดใช้งานหลังการกู้คืน",
     "Owner erased": "บัญชีเจ้าของถูกลบแล้ว"
+  },
+  "content-promotion-translation#screen": {
+    "Link to an existing language edition": "เชื่อมโยงกับฉบับภาษาอื่นที่มีอยู่",
+    "Existing language edition": "ฉบับภาษาอื่นที่มีอยู่",
+    "Shared fields follow the selected edition; write the text independently.": "ฟิลด์ที่ใช้ร่วมกันจะยึดตามฉบับที่เลือก ให้เขียนเนื้อหาแยกต่างหาก",
+    "Source revision {revision}": "รีวิชันต้นทาง {revision}",
+    "Choose a different language of the destination type.": "เลือกภาษาอื่นที่เป็นประเภทเดียวกับเนื้อหาปลายทาง",
+    "This package contains fields managed by the language group. Include only translated fields; shared and copy-once fields come from the selected edition.": "แพ็กเกจนี้มีฟิลด์ที่กลุ่มภาษาดูแล ให้ใส่เฉพาะฟิลด์ที่แปลแล้ว ฟิลด์ที่ใช้ร่วมกันและฟิลด์ที่คัดลอกเพียงครั้งเดียวจะมาจากฉบับที่เลือก"
   }
 }

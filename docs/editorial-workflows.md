@@ -173,6 +173,41 @@ Reusable sections map by exact source pin. Choose a saved destination section re
 
 New exports use content package version 2 for featured image and taxonomy assignments. Receivers can still read version 1 packages. Layouts, module overrides, untyped references, and extension blocks still block the preview. Transfer is operator-managed. Key rotation and reconnecting a detached subscription require a future workflow.
 
+### Import into an existing language group
+
+The existing Content packages Desk workflow and content package preview/apply CLI can optionally link a new draft to an existing destination edition's native language group. This reuses ordinary content types, native revisions, shared-field editions, permissions, preview fingerprints and request receipts. Package formats 1 and 2 remain unchanged; omitting the selector keeps the existing transfer behavior. It adds neither a documentation content model nor a new background import engine.
+
+In Desk, select **Link to an existing language edition** and choose a readable destination article. The selection pins its saved revision and current version. JSON target files use the same optional object:
+
+~~~json
+{
+  "source_content_id": "SOURCE_ARTICLE_UUID",
+  "type_id": "DESTINATION_TYPE_UUID",
+  "locale": "uk",
+  "translation_source": {
+    "content_id": "EXISTING_DESTINATION_ARTICLE_UUID",
+    "revision": 9,
+    "version": 17
+  }
+}
+~~~
+
+The selected article is in the destination installation. Its group UUID is resolved there; a source site's group UUID is never copied. The first language can be an ordinary package create, followed by a reviewed batch targeting that saved edition. The 32-item limit accommodates 29 additional languages. Title, body structure and translated field values come from each independently authored package entry.
+
+This mode requires **both document.values and any base.values to contain only fields with the native translated policy**. A normal full version-2 export includes shared, copy-once and excluded values and is therefore not automatically a multilingual-import artifact. Preview refuses those values instead of silently discarding them. A deliberately prepared translated-only artifact, or a future explicit portable normalization/authoring adapter, is required. No automatic adapter is added here.
+
+For a new language, the destination source supplies its readable and editable shared and copy_once fields; copy-once row identities are cloned. Source-only excluded fields are not copied. Translated fields still pass native schema, conditional, field-role and reference checks. Hidden or read-only copied data is refused, as are copied article/media references the destination cannot select. On later corrections, existing destination-managed fields remain local; the transfer reconciles translated fields, title and body. Layout/module transfer limitations above remain unchanged.
+
+The transaction requires live source draft-read access and destination read/edit/create scope. There is no separate translate capability. It checks same site/type, the selected historical revision with current article CAS, current schema/policy and native locale uniqueness. Source and destination languages must differ. A source cannot also be a destination in the same batch. Existing targets must already belong to that group; this option cannot reparent unrelated articles. Purged target identities and missing/retired sources are refused using native tombstones. Source or policy changes require a fresh preview.
+
+New editions record the same selected-source provenance as native translation creation. For existing targets, preview reports whether missing provenance will be established or the matching source acknowledgement retained. Establishment checks the quality-policy version and preserves an existing review deadline. A different recorded source conflicts. Translated draft corrections do not silently acknowledge a newer source revision or erase translation-staleness/review metadata.
+
+Source field reads have a separate 16 MiB cumulative admission bound. Prepared native field documents across opted-in targets also share a 16 MiB budget, counting actual native escaping/envelope size; existing target field sizes are reserved before hydration. Preview reports an over-budget batch rather than partially applying or silently splitting it. These bounds are separate from the 16 MiB package limit and native per-document limits; they are not a process peak-memory guarantee. Source title/body is neither fetched nor hashed. Preview exposes identity/CAS, group/schema and eligible seed-field IDs.
+
+Apply still uses the reviewed fingerprint and request UUID and never publishes, assigns routes or changes menus. Exact retries return the retained receipt subject to current destination permissions. Separate reviewed batches commit independently; failure in a later batch does not roll back an earlier committed batch.
+
+Run scripts/test-storage.ps1 -ContentPackageTranslationsOnly -Engine postgres -Line floor for focused native, restore and adapter evidence. The ContentPackageTranslationsPart storage, adapters or retirement selector narrows a changed subset. The retirement contract pauses after reading the source, purges its last native group member, and verifies a stale-plan refusal without destination writes. These contracts also run in ordinary managed checks.
+
 **Acceptance.** Two sites share a product page. A local editor changes the introduction and the source updates the shared legal text. Preview distinguishes both changes and the receiving site accepts the legal text while preserving its local introduction. A staging package targeting an older production revision reports the conflict before any draft changes are applied.
 
 ## Verify existing addresses after a change

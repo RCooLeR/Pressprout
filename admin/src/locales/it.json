@@ -6080,5 +6080,13 @@
     "Disabled by restore": "Disabilitata dal ripristino",
     "Owner erased": "Account del proprietario eliminato",
     "Inactive keys also count toward the retained limits: {retainedOwner} per owner and {retainedSite} per site.": "Anche le chiavi inattive contano nei limiti di conservazione: {retainedOwner} per proprietario e {retainedSite} per sito."
+  },
+  "content-promotion-translation#screen": {
+    "Link to an existing language edition": "Collega a un’edizione esistente in un’altra lingua",
+    "Existing language edition": "Edizione esistente in un’altra lingua",
+    "Shared fields follow the selected edition; write the text independently.": "I campi condivisi seguono l’edizione selezionata; scrivi il testo in modo indipendente.",
+    "Source revision {revision}": "Revisione sorgente {revision}",
+    "Choose a different language of the destination type.": "Scegli un’altra lingua del tipo di contenuto di destinazione.",
+    "This package contains fields managed by the language group. Include only translated fields; shared and copy-once fields come from the selected edition.": "Questo pacchetto contiene campi gestiti dal gruppo linguistico. Includi solo i campi tradotti; i campi condivisi e quelli copiati una sola volta provengono dall’edizione selezionata."
   }
 }

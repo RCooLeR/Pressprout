@@ -6065,5 +6065,13 @@
     "Owner permissions changed": "Ejerens tilladelser ændret",
     "Disabled by restore": "Deaktiveret ved gendannelse",
     "Owner erased": "Ejer slettet"
+  },
+  "content-promotion-translation#screen": {
+    "Link to an existing language edition": "Knyt til en eksisterende sprogudgave",
+    "Existing language edition": "Eksisterende sprogudgave",
+    "Shared fields follow the selected edition; write the text independently.": "Delte felter følger den valgte udgave; skriv teksten selvstændigt.",
+    "Source revision {revision}": "Kilderevision {revision}",
+    "Choose a different language of the destination type.": "Vælg et andet sprog af destinationstypen.",
+    "This package contains fields managed by the language group. Include only translated fields; shared and copy-once fields come from the selected edition.": "Denne pakke indeholder felter, der administreres af sproggruppen. Medtag kun oversatte felter; delte felter og felter, der kopieres én gang, kommer fra den valgte udgave."
   }
 }

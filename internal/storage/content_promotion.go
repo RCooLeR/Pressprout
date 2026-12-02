@@ -12,11 +12,12 @@ import (
 )
 
 type preparedContentPromotion struct {
-	item     ContentPromotionItem
-	target   ContentPromotionTarget
-	entry    ContentPackageEntry
-	document ContentPromotionDocument
-	linked   bool
+	item        ContentPromotionItem
+	target      ContentPromotionTarget
+	entry       ContentPackageEntry
+	document    ContentPromotionDocument
+	linked      bool
+	translation *preparedPromotionTranslation
 }
 
 func validateContentPromotion(in ContentPromotionInput) error {
@@ -36,6 +37,9 @@ func validateContentPromotion(in ContentPromotionInput) error {
 			return ErrInvalid
 		}
 		delete(seen, target.SourceContentID)
+		if source := target.TranslationSource; source != nil && (source.ContentID == uuid.Nil || source.Revision < 1 || source.Version < 1) {
+			return ErrInvalid
+		}
 		if !target.Mappings.valid() {
 			return ErrInvalid
 		}
@@ -86,8 +90,12 @@ func (s *Store) prepareContentPromotion(ctx context.Context, tx *sql.Tx, in Cont
 	if err != nil {
 		return ContentPromotionPlan{}, nil, err
 	}
+	translations, err := s.prepareContentPromotionTranslations(ctx, tx, in, grant)
+	if err != nil {
+		return ContentPromotionPlan{}, nil, err
+	}
 	for _, entry := range entries {
-		prepared, err := s.prepareContentPromotionItem(ctx, tx, in, grant, entry, targets[entry.ContentID])
+		prepared, err := s.prepareContentPromotionItem(ctx, tx, in, grant, entry, targets[entry.ContentID], translations[entry.ContentID])
 		if err != nil {
 			return ContentPromotionPlan{}, nil, err
 		}
@@ -118,8 +126,8 @@ func (s *Store) prepareContentPromotion(ctx context.Context, tx *sql.Tx, in Cont
 	return plan, work, err
 }
 
-func (s *Store) prepareContentPromotionItem(ctx context.Context, tx *sql.Tx, in ContentPromotionInput, grant UserGrant, entry ContentPackageEntry, target ContentPromotionTarget) (preparedContentPromotion, error) {
-	work := preparedContentPromotion{entry: entry, target: target}
+func (s *Store) prepareContentPromotionItem(ctx context.Context, tx *sql.Tx, in ContentPromotionInput, grant UserGrant, entry ContentPackageEntry, target ContentPromotionTarget, translation *preparedPromotionTranslation) (preparedContentPromotion, error) {
+	work := preparedContentPromotion{entry: entry, target: target, translation: translation}
 	item := &work.item
 	item.SourceContentID, item.SourceRevision = entry.ContentID, entry.Revision
 	var linkedID uuid.UUID
@@ -144,6 +152,13 @@ func (s *Store) prepareContentPromotionItem(ctx context.Context, tx *sql.Tx, in 
 	}
 	if !grant.Allows("content.edit", target.Locale, item.ContentID) || !grant.Allows("content.read_draft", target.Locale, item.ContentID) {
 		return work, ErrPromotionForbidden
+	}
+	if translation != nil {
+		item.TranslationSource = translation.report
+		item.Conflicts = append(item.Conflicts, translation.conflicts...)
+		if len(item.Conflicts) != 0 {
+			return work, nil
+		}
 	}
 	if !in.signed && work.linked {
 		subscribed, err := s.hasSyndicationSubscription(ctx, tx, in.SiteID, item.ContentID)
@@ -182,12 +197,19 @@ func (s *Store) prepareContentPromotionItem(ctx context.Context, tx *sql.Tx, in 
 	}
 	restricted := restrictedEditFields(fields, grant.Role)
 	item.SchemaVersion = version
+	if translation != nil {
+		translation.report.SchemaVersion = version
+	}
 	schema, err := promotionDigest(fields)
 	if err != nil {
 		return work, err
 	}
 	if namespace != entry.Namespace || typeKey != entry.TypeKey || schema != entry.SchemaDigest {
 		item.Conflicts = append(item.Conflicts, "incompatible_destination_schema")
+	}
+	if translation != nil && !promotionTranslatedInput(fields, entry.Document.Values, entry.Base) {
+		item.Conflicts = append(item.Conflicts, "translation_values_must_be_translated")
+		return work, nil
 	}
 	if err = s.checkContentPromotionRoute(ctx, tx, in, target, item); err != nil {
 		return work, err
@@ -208,13 +230,27 @@ func (s *Store) prepareContentPromotionItem(ctx context.Context, tx *sql.Tx, in 
 		}
 		entry = work.entry
 		item.Action, work.document = "create", entry.Document
+		if translation != nil {
+			translation.report.ProvenanceAction = "create"
+			translation.report.RecordedSourceRevision = translation.seed.Revision
+		}
 		if promotionHasProtectedValues(restricted, entry.Document.Values) {
 			return work, ErrPromotionForbidden
 		}
 		if _, err := normalizePromotionDocument(entry.Document); err != nil {
 			item.Conflicts = append(item.Conflicts, "invalid_source_document")
 		}
-		if _, err := validateValues(fields, entry.Document.Values); err != nil {
+		createValues := entry.Document.Values
+		if translation != nil {
+			createValues, err = s.preparePromotionTranslationSeed(ctx, tx, in, grant, &work, fields)
+			if err != nil {
+				return work, err
+			}
+			if len(item.Conflicts) != 0 {
+				return work, nil
+			}
+		}
+		if _, err := validateValues(fields, createValues); err != nil {
 			item.Conflicts = append(item.Conflicts, "incompatible_field_values")
 		}
 		if len(target.Choices) != 0 {
@@ -228,11 +264,23 @@ func (s *Store) prepareContentPromotionItem(ctx context.Context, tx *sql.Tx, in 
 	if !grant.Allows("content.edit", t.locale, item.ContentID) || !grant.Allows("content.read_draft", t.locale, item.ContentID) {
 		return work, ErrPromotionForbidden
 	}
+	if translation != nil && t.groupID != translation.seed.TranslationGroupID {
+		item.Conflicts = append(item.Conflicts, "destination_translation_group_changed")
+		return work, nil
+	}
 	item.CurrentRevision, item.CurrentVersion = t.draftRevision, t.ExpectedVersion
 	item.Action = "update"
 	if t.typeID != target.TypeID || t.locale != target.Locale || t.trashed || (target.ContentID == uuid.Nil && !work.linked) {
 		item.Conflicts = append(item.Conflicts, "destination_article_identity")
 		return work, nil
+	}
+	if translation != nil {
+		if err := s.preparePromotionTranslationProvenance(ctx, tx, in.SiteID, &work); err != nil {
+			return work, err
+		}
+		if len(item.Conflicts) != 0 {
+			return work, nil
+		}
 	}
 	var priorSource uuid.UUID
 	err = tx.QueryRowContext(ctx, s.bind("SELECT source_content_id FROM content_promotion_links WHERE site_id=? AND target_content_id=?"),
@@ -296,16 +344,29 @@ func (s *Store) prepareContentPromotionItem(ctx context.Context, tx *sql.Tx, in 
 		return work, err
 	}
 	if base == nil {
-		if !bytes.Equal(rawPromotionValue(incoming), rawPromotionValue(current)) {
+		comparedIncoming, comparedCurrent := incoming, current
+		if translation != nil {
+			comparedIncoming.Values = rebaseOrdinals(slices.Clone(incoming.Values))
+			comparedCurrent.Values = rebaseOrdinals(filterTranslationValues(current.Values, translationPolicies(fields), TranslationTranslated, true))
+		}
+		if !bytes.Equal(rawPromotionValue(comparedIncoming), rawPromotionValue(comparedCurrent)) {
 			item.Conflicts = append(item.Conflicts, "source_base_revision_required")
 			return work, nil
 		}
-		base = &current
+		adoptedBase := incoming
+		if translation == nil {
+			adoptedBase = current
+		}
+		base = &adoptedBase
 	}
 	before, err := normalizePromotionDocument(*base)
 	if err != nil {
 		item.Conflicts = append(item.Conflicts, "invalid_source_base")
 		return work, nil
+	}
+	if translation != nil {
+		before.Values = promotionTranslationValues(fields, before.Values, local.Values)
+		incoming.Values = promotionTranslationValues(fields, incoming.Values, local.Values)
 	}
 	for _, document := range []ContentPromotionDocument{before, incoming, current} {
 		if _, err := validateValues(fields, document.Values); err != nil {
@@ -342,6 +403,13 @@ func (s *Store) prepareContentPromotionItem(ctx context.Context, tx *sql.Tx, in 
 		item.Conflicts = append(item.Conflicts, "merged_field_values_invalid")
 	} else if err := checkPromotionFieldEdits(fields, grant.Role, restricted, local.Values, work.document.Values); err != nil {
 		return work, err
+	}
+	if translation != nil && len(item.Conflicts) == 0 {
+		if ok, err := chargePromotionTranslationFields(translation, fields, work.document.Values); err != nil {
+			return work, err
+		} else if !ok {
+			item.Conflicts = append(item.Conflicts, "translation_materialization_limit")
+		}
 	}
 	if bytes.Equal(rawPromotionValue(work.document), rawPromotionValue(current)) {
 		item.Action = "unchanged"
@@ -526,14 +594,22 @@ func (s *Store) applyContentPromotionDraft(ctx context.Context, tx *sql.Tx, in C
 		if err != nil {
 			return receipt, err
 		}
-		draft := CreateDraftInput{SiteID: in.SiteID, TypeID: target.TypeID, ContentID: item.ContentID, OwnerID: in.ActorID, EditorID: in.ActorID,
+		var seed *Snapshot
+		var group uuid.UUID
+		referenceValues := doc.Values
+		if work.translation != nil {
+			seed = &work.translation.seed
+			group = seed.TranslationGroupID
+			referenceValues = work.translation.values
+		}
+		draft := CreateDraftInput{SiteID: in.SiteID, TypeID: target.TypeID, ContentID: item.ContentID, TranslationGroupID: group, OwnerID: in.ActorID, EditorID: in.ActorID,
 			Locale: target.Locale, Title: doc.Title, Slug: doc.Slug, Body: doc.Body, Values: doc.Values, FieldEditRole: grant.Role,
 			FeaturedImageVersionID: featuredImage, TermIDs: terms, ReferenceScope: scope}
 		if err = s.prepareDraftReferences(ctx, tx, draftReferenceWrite{site: in.SiteID, typeID: target.TypeID, content: item.ContentID,
-			locale: target.Locale, scope: scope, allowPrivateMedia: privateMedia, values: doc.Values, featuredImage: featuredImage, inlineImages: body.images}); err != nil {
+			locale: target.Locale, scope: scope, allowPrivateMedia: privateMedia, values: referenceValues, featuredImage: featuredImage, inlineImages: body.images}); err != nil {
 			return receipt, err
 		}
-		result, err = s.createDraftFrom(ctx, tx, draft, body, nil)
+		result, err = s.createDraftFrom(ctx, tx, draft, body, seed)
 		if err != nil {
 			return receipt, err
 		}
@@ -563,6 +639,11 @@ func (s *Store) applyContentPromotionDraft(ctx context.Context, tx *sql.Tx, in C
 	}
 	if result.Revision != 0 {
 		receipt.Revision, receipt.Version = result.Revision, result.Version
+	}
+	if work.translation != nil {
+		if err := s.applyPromotionTranslationProvenance(ctx, tx, in.SiteID, item.ContentID, work.translation.report); err != nil {
+			return receipt, err
+		}
 	}
 	baseline, err := normalizePromotionDocument(work.entry.Document)
 	if err != nil {

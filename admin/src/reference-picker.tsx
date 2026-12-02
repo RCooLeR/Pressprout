@@ -11,7 +11,7 @@ export function referenceID(value: string) {
   return uuid.test(value) && value !== "00000000-0000-0000-0000-000000000000" ? value.toLowerCase() : "";
 }
 
-interface ReferenceOption {id: string; label: string; inlinePrepared?: boolean; media?: MediaVersion;}
+interface ReferenceOption {id: string; label: string; inlinePrepared?: boolean; media?: MediaVersion; article?: ArticleSummary;}
 type SummaryEntry = ReferenceOption | "unavailable" | "failed";
 type ReferenceCatalog = "article" | "media";
 
@@ -118,7 +118,7 @@ export function useReferenceSummaries(catalog: ReferenceCatalog, scope: string, 
 }
 
 type Results<T = ReferenceOption> = {items: T[]; next?: string};
-type ArticleFilter = {typeKey: string; locale: string};
+type ArticleFilter = {typeKey: string; locale?: string};
 
 async function searchReferences(kind: ReferenceEditor, term: string, cursor: string | undefined, signal: AbortSignal,
   publishedOnly: boolean, articleFilter?: ArticleFilter): Promise<Results> {
@@ -127,12 +127,12 @@ async function searchReferences(kind: ReferenceEditor, term: string, cursor: str
     if (publishedOnly) params.set("state", "redirect-destinations");
     if (articleFilter) {
       params.set("type_key", articleFilter.typeKey);
-      params.set("locale", articleFilter.locale);
+      if (articleFilter.locale) params.set("locale", articleFilter.locale);
     }
     if (term) params.set("q", term);
     if (cursor) params.set("after", cursor);
     const page = await api<Results<ArticleSummary>>(`/content?${params}`, "GET", undefined, undefined, signal);
-    return {items: page.items.map(articleOption), next: page.next};
+    return {items: page.items.map(article => ({...articleOption(article), article})), next: page.next};
   }
   params.set("kind", kind);
   if (term) params.set("prefix", term);
@@ -144,7 +144,7 @@ async function searchReferences(kind: ReferenceEditor, term: string, cursor: str
 export function ReferencePicker({kind, label, value, summary, disabled, required, autoOpen, loading, loadFailed, onChange, onCancel,
   publishedOnly = false, articleFilter, selectedIDs, missingMessage, chooseLabel, imagePreview = false}: {
   kind: ReferenceEditor; label: string; value: string; summary?: ReferenceOption; disabled: boolean; required?: boolean; autoOpen: boolean;
-  loading: boolean; loadFailed: boolean; onChange: (id?: string) => void; publishedOnly?: boolean;
+  loading: boolean; loadFailed: boolean; onChange: (id?: string, article?: ArticleSummary) => void; publishedOnly?: boolean;
   onCancel?: () => void;
   selectedIDs?: ReadonlySet<string>;
   missingMessage?: string;
@@ -291,7 +291,7 @@ export function ReferencePicker({kind, label, value, summary, disabled, required
           return <li key={item.id}>
             <button type="button" disabled={item.id !== value && selectedIDs?.has(referenceID(item.id))} onClick={() => {
               setPicked(item);
-              onChange(item.id);
+              onChange(item.id, item.article);
               close();
             }}>{t(kind === "article" ? "Select {label}" : imagePicker ? "Select image version {label}" : "Select file version {label}", {label})}
               {kind === "article" && (resultLabelCounts.get(label) ?? 0) > 1 && " · " + item.id}</button>

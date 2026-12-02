@@ -6048,5 +6048,13 @@
     "Disabled by restore": "복원으로 비활성화됨",
     "Owner erased": "소유자 계정 삭제됨",
     "Inactive keys also count toward the retained limits: {retainedOwner} per owner and {retainedSite} per site.": "비활성 키도 보관 한도에 포함됩니다. 소유자당 {retainedOwner}개, 사이트당 {retainedSite}개입니다."
+  },
+  "content-promotion-translation#screen": {
+    "Link to an existing language edition": "기존 언어판에 연결",
+    "Existing language edition": "기존 언어판",
+    "Shared fields follow the selected edition; write the text independently.": "공유 필드는 선택한 언어판을 따릅니다. 본문은 별도로 작성하세요.",
+    "Source revision {revision}": "원본 리비전 {revision}",
+    "Choose a different language of the destination type.": "대상 콘텐츠 유형에 맞는 다른 언어를 선택하세요.",
+    "This package contains fields managed by the language group. Include only translated fields; shared and copy-once fields come from the selected edition.": "이 패키지에는 언어 그룹이 관리하는 필드가 포함되어 있습니다. 번역한 필드만 포함하세요. 공유 필드와 한 번만 복사되는 필드는 선택한 언어판에서 가져옵니다."
   }
 }

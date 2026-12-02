@@ -6064,5 +6064,13 @@
     "Disabled by restore": "Inaktiverad vid återställning",
     "Owner erased": "Ägarens konto raderat",
     "Inactive keys also count toward the retained limits: {retainedOwner} per owner and {retainedSite} per site.": "Inaktiva nycklar räknas också mot lagringsgränserna: {retainedOwner} per ägare och {retainedSite} per webbplats."
+  },
+  "content-promotion-translation#screen": {
+    "Link to an existing language edition": "Länka till en befintlig språkversion",
+    "Existing language edition": "Befintlig språkversion",
+    "Shared fields follow the selected edition; write the text independently.": "Delade fält följer den valda versionen; skriv texten självständigt.",
+    "Source revision {revision}": "Källrevision {revision}",
+    "Choose a different language of the destination type.": "Välj ett annat språk för målinnehållets typ.",
+    "This package contains fields managed by the language group. Include only translated fields; shared and copy-once fields come from the selected edition.": "Paketet innehåller fält som hanteras av språkgruppen. Ta bara med översatta fält; delade fält och fält som kopieras en gång hämtas från den valda versionen."
   }
 }

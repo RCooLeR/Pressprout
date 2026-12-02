@@ -6064,5 +6064,13 @@
     "Disabled by restore": "Deaktivert ved gjenoppretting",
     "Owner erased": "Eierens konto er slettet",
     "Inactive keys also count toward the retained limits: {retainedOwner} per owner and {retainedSite} per site.": "Inaktive nøkler teller også med i lagringsgrensene: {retainedOwner} per eier og {retainedSite} per nettsted."
+  },
+  "content-promotion-translation#screen": {
+    "Link to an existing language edition": "Koble til en eksisterende språkversjon",
+    "Existing language edition": "Eksisterende språkversjon",
+    "Shared fields follow the selected edition; write the text independently.": "Delte felt følger den valgte versjonen; skriv teksten selvstendig.",
+    "Source revision {revision}": "Kilderevisjon {revision}",
+    "Choose a different language of the destination type.": "Velg et annet språk for måltypen.",
+    "This package contains fields managed by the language group. Include only translated fields; shared and copy-once fields come from the selected edition.": "Denne pakken inneholder felt som språkgruppen administrerer. Ta bare med oversatte felt; delte felt og felt som kopieres én gang, hentes fra den valgte versjonen."
   }
 }

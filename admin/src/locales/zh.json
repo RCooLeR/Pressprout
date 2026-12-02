@@ -6048,5 +6048,13 @@
     "Disabled by restore": "恢复后已禁用",
     "Owner erased": "所有者账户已删除",
     "Inactive keys also count toward the retained limits: {retainedOwner} per owner and {retainedSite} per site.": "非活动密钥也计入保留上限：每位所有者 {retainedOwner} 个，每个站点 {retainedSite} 个。"
+  },
+  "content-promotion-translation#screen": {
+    "Link to an existing language edition": "关联到现有语言版本",
+    "Existing language edition": "现有语言版本",
+    "Shared fields follow the selected edition; write the text independently.": "共享字段沿用所选版本；正文请独立撰写。",
+    "Source revision {revision}": "源修订版 {revision}",
+    "Choose a different language of the destination type.": "请选择目标内容类型中的另一种语言。",
+    "This package contains fields managed by the language group. Include only translated fields; shared and copy-once fields come from the selected edition.": "此软件包包含由语言组管理的字段。请仅包含已翻译的字段；共享字段和仅复制一次的字段均来自所选版本。"
   }
 }

@@ -6080,5 +6080,13 @@
     "Disabled by restore": "Dezactivată la restaurare",
     "Owner erased": "Contul proprietarului a fost șters",
     "Inactive keys also count toward the retained limits: {retainedOwner} per owner and {retainedSite} per site.": "Cheile inactive sunt incluse și în limitele de păstrare: {retainedOwner} per proprietar și {retainedSite} per site."
+  },
+  "content-promotion-translation#screen": {
+    "Link to an existing language edition": "Leagă de o ediție existentă într-o altă limbă",
+    "Existing language edition": "Ediție existentă într-o altă limbă",
+    "Shared fields follow the selected edition; write the text independently.": "Câmpurile comune urmează ediția selectată; redactați textul în mod independent.",
+    "Source revision {revision}": "Revizia sursă {revision}",
+    "Choose a different language of the destination type.": "Alegeți altă limbă pentru tipul de conținut destinație.",
+    "This package contains fields managed by the language group. Include only translated fields; shared and copy-once fields come from the selected edition.": "Acest pachet conține câmpuri gestionate de grupul lingvistic. Includeți numai câmpurile traduse; câmpurile comune și cele copiate o singură dată provin din ediția selectată."
   }
 }

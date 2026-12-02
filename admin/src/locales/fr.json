@@ -6080,5 +6080,13 @@
     "All permitted languages": "Toutes les langues autorisées",
     "All permitted articles": "Tous les articles autorisés",
     "Inactive keys also count toward the retained limits: {retainedOwner} per owner and {retainedSite} per site.": "Les clés inactives comptent aussi dans les limites de conservation : {retainedOwner} par propriétaire et {retainedSite} par site."
+  },
+  "content-promotion-translation#screen": {
+    "Link to an existing language edition": "Lier à une édition dans une autre langue",
+    "Existing language edition": "Édition dans une autre langue",
+    "Shared fields follow the selected edition; write the text independently.": "Les champs partagés suivent l’édition sélectionnée ; rédigez le texte indépendamment.",
+    "Source revision {revision}": "Révision source {revision}",
+    "Choose a different language of the destination type.": "Choisissez une autre langue du type de contenu de destination.",
+    "This package contains fields managed by the language group. Include only translated fields; shared and copy-once fields come from the selected edition.": "Ce paquet contient des champs gérés par le groupe linguistique. Incluez uniquement les champs traduits ; les champs partagés et ceux copiés une seule fois proviennent de l’édition sélectionnée."
   }
 }

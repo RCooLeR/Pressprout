@@ -6097,5 +6097,13 @@
     "Owner permissions changed": "Oprávnění vlastníka se změnila",
     "Disabled by restore": "Zakázán při obnovení",
     "Owner erased": "Vlastník byl smazán"
+  },
+  "content-promotion-translation#screen": {
+    "Link to an existing language edition": "Propojit s existující jazykovou verzí",
+    "Existing language edition": "Existující jazyková verze",
+    "Shared fields follow the selected edition; write the text independently.": "Sdílená pole se řídí vybranou verzí; text napište samostatně.",
+    "Source revision {revision}": "Zdrojová revize {revision}",
+    "Choose a different language of the destination type.": "Vyberte jiný jazyk cílového typu obsahu.",
+    "This package contains fields managed by the language group. Include only translated fields; shared and copy-once fields come from the selected edition.": "Balíček obsahuje pole spravovaná jazykovou skupinou. Zahrňte pouze přeložená pole; sdílená pole a pole kopírovaná jednou se převezmou z vybrané verze."
   }
 }

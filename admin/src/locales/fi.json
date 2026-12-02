@@ -6065,5 +6065,13 @@
     "Owner permissions changed": "Omistajan oikeudet muuttuivat",
     "Disabled by restore": "Poistettu käytöstä palautuksen yhteydessä",
     "Owner erased": "Omistaja poistettu"
+  },
+  "content-promotion-translation#screen": {
+    "Link to an existing language edition": "Linkitä olemassa olevaan kieliversioon",
+    "Existing language edition": "Olemassa oleva kieliversio",
+    "Shared fields follow the selected edition; write the text independently.": "Jaetut kentät seuraavat valittua versiota; kirjoita teksti itsenäisesti.",
+    "Source revision {revision}": "Lähderevision {revision}",
+    "Choose a different language of the destination type.": "Valitse toinen kohdesisällön tyyppiin kuuluva kieli.",
+    "This package contains fields managed by the language group. Include only translated fields; shared and copy-once fields come from the selected edition.": "Paketti sisältää kieliryhmän hallinnoimia kenttiä. Sisällytä vain käännetyt kentät; jaetut ja vain kerran kopioitavat kentät tulevat valitusta versiosta."
   }
 }

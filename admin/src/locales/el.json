@@ -6064,5 +6064,13 @@
     "Disabled by restore": "Απενεργοποιήθηκε μετά την επαναφορά",
     "Owner erased": "Ο λογαριασμός του κατόχου διαγράφηκε",
     "Inactive keys also count toward the retained limits: {retainedOwner} per owner and {retainedSite} per site.": "Τα ανενεργά κλειδιά προσμετρώνται επίσης στα όρια διατήρησης: {retainedOwner} ανά κάτοχο και {retainedSite} ανά ιστότοπο."
+  },
+  "content-promotion-translation#screen": {
+    "Link to an existing language edition": "Σύνδεση με υπάρχουσα γλωσσική έκδοση",
+    "Existing language edition": "Υπάρχουσα γλωσσική έκδοση",
+    "Shared fields follow the selected edition; write the text independently.": "Τα κοινά πεδία ακολουθούν την επιλεγμένη έκδοση· γράψτε το κείμενο ανεξάρτητα.",
+    "Source revision {revision}": "Αναθεώρηση πηγής {revision}",
+    "Choose a different language of the destination type.": "Επιλέξτε άλλη γλώσσα του τύπου προορισμού.",
+    "This package contains fields managed by the language group. Include only translated fields; shared and copy-once fields come from the selected edition.": "Αυτό το πακέτο περιέχει πεδία που διαχειρίζεται η γλωσσική ομάδα. Συμπεριλάβετε μόνο μεταφρασμένα πεδία· τα κοινά πεδία και όσα αντιγράφονται μία φορά προέρχονται από την επιλεγμένη έκδοση."
   }
 }

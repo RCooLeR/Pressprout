@@ -27,6 +27,9 @@ param(
     [switch]$SearchSettingsOnly,
     [switch]$MeasurementOnly,
     [switch]$DocumentationImportOnly,
+    [switch]$ContentPackageTranslationsOnly,
+    [ValidateSet('all','storage','adapters','retirement')]
+    [string]$ContentPackageTranslationsPart = 'all',
     [switch]$ModuleManagementOnly,
     [switch]$CommerceQuotesOnly,
     [switch]$CommerceOrdersOnly,
@@ -144,7 +147,7 @@ if ($CommerceQuotesOnly) {
         if ($key -notin @('Engine','Line','CommerceQuotesOnly','Verbose','Debug')) { throw '-CommerceQuotesOnly uses isolated immutable quote and opposite-dependency contracts.' }
     }
 }
-$fullRun = -not $MCPSharedDraftsOnly -and -not $PersonalKeysOnly -and -not $EditorialAuthorityOnly -and -not $CommerceOrdersOnly -and -not $MeasurementOnly -and -not $CommerceQuotesOnly -and -not $RemoteMCPOnly -and -not $PublicAggregateViewsOnly -and -not $ResponsiveImagesOnly -and -not $ThemeExamplesOnly -and -not $CrawlerReadinessOnly -and -not $UpgradePlanOnly -and -not $AdminExtensionOnly -and $ScaleItems -eq 0 -and -not $BackupOnly -and -not $DiscussionFeedOnly -and -not $AccountRecoveryOnly -and -not $ThemeManagementOnly -and -not $NetworkOnly -and -not $SearchSettingsOnly -and -not $DocumentationImportOnly -and -not $SearchLanguagesOnly -and -not $ModuleManagementOnly -and -not $PublicContentOnly -and -not $MailRoutesOnly -and -not $PublicDocumentationOnly -and -not $previousReleaseOnly
+$fullRun = -not $ContentPackageTranslationsOnly -and -not $MCPSharedDraftsOnly -and -not $PersonalKeysOnly -and -not $EditorialAuthorityOnly -and -not $CommerceOrdersOnly -and -not $MeasurementOnly -and -not $CommerceQuotesOnly -and -not $RemoteMCPOnly -and -not $PublicAggregateViewsOnly -and -not $ResponsiveImagesOnly -and -not $ThemeExamplesOnly -and -not $CrawlerReadinessOnly -and -not $UpgradePlanOnly -and -not $AdminExtensionOnly -and $ScaleItems -eq 0 -and -not $BackupOnly -and -not $DiscussionFeedOnly -and -not $AccountRecoveryOnly -and -not $ThemeManagementOnly -and -not $NetworkOnly -and -not $SearchSettingsOnly -and -not $DocumentationImportOnly -and -not $SearchLanguagesOnly -and -not $ModuleManagementOnly -and -not $PublicContentOnly -and -not $MailRoutesOnly -and -not $PublicDocumentationOnly -and -not $previousReleaseOnly
 if ($useCandidate -and -not ($fullRun -or $previousReleaseOnly)) {
     throw '-CandidateReleaseBinary requires a functional run with worker restart or an upgrade rehearsal.'
 }
@@ -384,6 +387,12 @@ if ($CrawlerReadinessOnly) {
     }
 }
 
+if ($ContentPackageTranslationsPart -ne 'all' -and -not $ContentPackageTranslationsOnly) { throw '-ContentPackageTranslationsPart requires -ContentPackageTranslationsOnly.' }
+if ($ContentPackageTranslationsOnly) {
+    foreach ($key in $PSBoundParameters.Keys) {
+        if ($key -notin @('Engine','Line','ContentPackageTranslationsOnly','ContentPackageTranslationsPart','Verbose','Debug')) { throw '-ContentPackageTranslationsOnly uses managed native import, translation and restore contracts.' }
+    }
+}
 if ($MCPSharedDraftsPart -ne 'all' -and -not $MCPSharedDraftsOnly) { throw '-MCPSharedDraftsPart requires -MCPSharedDraftsOnly.' }
 if ($MCPSharedDraftsOnly) {
     foreach ($key in $PSBoundParameters.Keys) {
@@ -414,7 +423,7 @@ try {
         go test -c -o $storageBin ./internal/storage
         if ($LASTEXITCODE -ne 0) { throw 'Storage test build failed.' }
     }
-    if (-not ($MCPSharedDraftsOnly -and $MCPSharedDraftsPart -in @('storage','remaining'))) {
+    if (-not ($ContentPackageTranslationsOnly -and $ContentPackageTranslationsPart -in @('storage','retirement')) -and -not ($MCPSharedDraftsOnly -and $MCPSharedDraftsPart -in @('storage','remaining'))) {
     go test -c -o $appBin ./internal/app
     if ($LASTEXITCODE -ne 0) { throw 'CLI test build failed.' }
     }
@@ -486,7 +495,7 @@ try {
         }
         try {
             Write-Host "Starting disposable $imageName"
-            if ($MCPSharedDraftsOnly -or $PersonalKeysOnly -or $EditorialAuthorityOnly -or $CommerceOrdersOnly -or $MeasurementOnly -or $CommerceQuotesOnly -or $ResponsiveImagesOnly -or $PublicAggregateViewsOnly -or $ThemeExamplesOnly -or $CrawlerReadinessOnly -or $previousReleaseOnly -or $SearchSettingsOnly -or $DocumentationImportOnly -or $SearchLanguagesOnly -or $PublicContentOnly -or $MailRoutesOnly -or $PublicDocumentationOnly -or $ModuleManagementOnly -or $AdminExtensionOnly -or $RemoteMCPOnly -or $UpgradePlanOnly) { $imageArgs += @('--pull','never') }
+            if ($ContentPackageTranslationsOnly -or $MCPSharedDraftsOnly -or $PersonalKeysOnly -or $EditorialAuthorityOnly -or $CommerceOrdersOnly -or $MeasurementOnly -or $CommerceQuotesOnly -or $ResponsiveImagesOnly -or $PublicAggregateViewsOnly -or $ThemeExamplesOnly -or $CrawlerReadinessOnly -or $previousReleaseOnly -or $SearchSettingsOnly -or $DocumentationImportOnly -or $SearchLanguagesOnly -or $PublicContentOnly -or $MailRoutesOnly -or $PublicDocumentationOnly -or $ModuleManagementOnly -or $AdminExtensionOnly -or $RemoteMCPOnly -or $UpgradePlanOnly) { $imageArgs += @('--pull','never') }
             $containerID = docker run --rm --detach --network none @imageArgs $imageName
             if ($LASTEXITCODE -ne 0 -or $containerID -notmatch '^[a-f0-9]{64}$') { throw "Could not launch $imageName." }
             if (-not $ThemeExamplesOnly -and -not $CrawlerReadinessOnly -and -not $BackupOnly -and -not $previousReleaseOnly) {
@@ -495,7 +504,7 @@ try {
                 docker exec $containerID chmod 755 /tmp/storage.test
                 if ($LASTEXITCODE -ne 0) { throw 'Could not prepare test binaries.' }
             }
-            if (-not ($MCPSharedDraftsOnly -and $MCPSharedDraftsPart -in @('storage','remaining'))) {
+            if (-not ($ContentPackageTranslationsOnly -and $ContentPackageTranslationsPart -in @('storage','retirement')) -and -not ($MCPSharedDraftsOnly -and $MCPSharedDraftsPart -in @('storage','remaining'))) {
             docker cp $appBin "${containerID}:/tmp/app.test"
             if ($LASTEXITCODE -ne 0) { throw 'Could not copy CLI test binary.' }
             docker exec $containerID chmod 755 /tmp/app.test
@@ -721,6 +730,21 @@ try {
                 Invoke-ManagedDatabaseContract storage.test TestSearchLanguagesContract -Required
                 Invoke-ManagedDatabaseContract httpapi.test TestSearchLanguagesHTTPContract -Required
                 Invoke-ManagedDatabaseContract app.test TestSearchLanguagesEvaluationContract -Required
+                continue
+            }
+            if ($ContentPackageTranslationsOnly) {
+                Invoke-ManagedDatabaseContract storage.test TestContentPromotionTranslationRetirementContract -Required
+                if ($ContentPackageTranslationsPart -in @('all','storage')) {
+                    Invoke-ManagedDatabaseContract storage.test TestContentPromotionTranslationContract -RestoredTest TestContentPromotionTranslationRestored -Required
+                    Invoke-ManagedDatabaseContract storage.test TestContentPromotionTranslationBudgetContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestContentPromotionTranslationReferencesContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestTranslationContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestContentPromotionContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestContentPromotionFieldRolesContract -Required
+                }
+                if ($ContentPackageTranslationsPart -in @('all','adapters')) {
+                    Invoke-ManagedDatabaseContract app.test TestContentPackageTranslationCLIContract -Required
+                }
                 continue
             }
             if ($MCPSharedDraftsOnly) {
@@ -963,6 +987,13 @@ try {
                     # Documentation drafts and command registration own independent fixtures.
                     Invoke-ManagedDatabaseContract storage.test TestDocumentationImportContract -Required
                     Invoke-ManagedDatabaseContract app.test TestDocumentationImportCLIContract -Required
+
+                    # Generic content-package language grouping uses native revisions and journals.
+                    Invoke-ManagedDatabaseContract storage.test TestContentPromotionTranslationContract -RestoredTest TestContentPromotionTranslationRestored -Required
+                    Invoke-ManagedDatabaseContract storage.test TestContentPromotionTranslationRetirementContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestContentPromotionTranslationBudgetContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestContentPromotionTranslationReferencesContract -Required
+                    Invoke-ManagedDatabaseContract app.test TestContentPackageTranslationCLIContract -Required
 
                     # Remote delegation requires scoped authority, consent, and restore disarm.
                     Invoke-ManagedDatabaseContract storage.test TestRemoteMCPSharedDraftUpgrade -Upgrade -Required

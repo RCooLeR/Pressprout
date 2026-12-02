@@ -6064,5 +6064,13 @@
     "Disabled by restore": "Geri yükleme sonrası devre dışı",
     "Owner erased": "Sahibin hesabı silindi",
     "Inactive keys also count toward the retained limits: {retainedOwner} per owner and {retainedSite} per site.": "Etkin olmayan anahtarlar da saklama sınırına sayılır: sahip başına {retainedOwner}, site başına {retainedSite}."
+  },
+  "content-promotion-translation#screen": {
+    "Link to an existing language edition": "Mevcut bir dil sürümüne bağla",
+    "Existing language edition": "Mevcut dil sürümü",
+    "Shared fields follow the selected edition; write the text independently.": "Paylaşılan alanlar seçilen sürümü izler; metni bağımsız olarak yazın.",
+    "Source revision {revision}": "Kaynak revizyonu {revision}",
+    "Choose a different language of the destination type.": "Hedef içerik türünden başka bir dil seçin.",
+    "This package contains fields managed by the language group. Include only translated fields; shared and copy-once fields come from the selected edition.": "Bu paket, dil grubu tarafından yönetilen alanları içeriyor. Yalnızca çevrilmiş alanları ekleyin; paylaşılan ve tek sefer kopyalanan alanlar seçilen sürümden gelir."
   }
 }

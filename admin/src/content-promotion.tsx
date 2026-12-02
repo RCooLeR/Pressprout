@@ -2,6 +2,8 @@ import {useState} from "react";
 import {api, APIError, errorText, parseJSON, writeJSON} from "./api";
 import type {Article, ContentType} from "./api";
 import {TransferMappingFields} from "./transfer-mappings";
+import {ContentPromotionTranslation, ContentPromotionConflict} from "./content-promotion-translation";
+import type {TranslationSource} from "./content-promotion-translation";
 import type {TransferDependency, TransferMappings} from "./transfer-mappings";
 import {useMessages} from "./desk-language";
 import {defineMessages} from "./desk-language-packs";
@@ -56,7 +58,7 @@ const screenMessages = defineMessages("content-promotion#screen", [
 interface Selection {content_id: string; revision: string; base_revision: string;}
 interface Entry {content_id: string; revision: number; type_key: string; locale: string; document: {title: string};}
 interface Artifact {format: string; version: number; entries: Entry[];}
-interface Target {source_content_id: string; type_id: string; content_id?: string; locale: string; path?: string; choices?: Record<string, string>; mappings?: TransferMappings;}
+interface Target {source_content_id: string; type_id: string; content_id?: string; locale: string; path?: string; choices?: Record<string, string>; mappings?: TransferMappings; translation_source?: TranslationSource;}
 interface Change {path: string; source_changed: boolean; local_changed: boolean; resolution: string;}
 interface PlanItem {
   source_content_id: string; content_id: string; action: string; current_revision?: number;
@@ -112,7 +114,10 @@ export function ContentPromotionDesk({types, onOpen}: {types: ContentType[]; onO
   const updateSelection = (index: number, delta: Partial<Selection>) =>
     setSelections(rows => rows.map((row, i) => i === index ? {...row, ...delta} : row));
   const updateTarget = (index: number, delta: Partial<Target>) => {
-    setTargets(rows => rows.map((row, i) => i === index ? {...row, ...delta} : row));
+    const changesIdentity = Object.hasOwn(delta, "type_id") || Object.hasOwn(delta, "locale") || Object.hasOwn(delta, "content_id");
+    setTargets(rows => rows.map((row, i) => i === index ? {...row, ...delta,
+      ...(changesIdentity ? {translation_source: undefined} : {})} : row));
+    if (changesIdentity || Object.hasOwn(delta, "translation_source")) setPlan(undefined);
     setRequestID(""); setReceipt(undefined);
   };
   const exportPackage = async () => {
@@ -192,11 +197,16 @@ export function ContentPromotionDesk({types, onOpen}: {types: ContentType[]; onO
             <label className="ps-package-id">{t("Existing article ID (optional)")}<input value={target.content_id ?? ""} onChange={event => updateTarget(index, {content_id: event.target.value})}/></label>
             <label>{t("Proposed public path (optional)")}<input value={target.path ?? ""} onChange={event => updateTarget(index, {path: event.target.value})}/></label>
             </div>
+            <ContentPromotionTranslation key={`${entry.content_id}:${target.type_id}:${target.locale}:${target.content_id ?? ""}`}
+              typeID={target.type_id} typeKey={types.find(type => type.type_id === target.type_id)?.key ?? ""}
+              locale={target.locale} value={target.translation_source} disabled={busy}
+              excludedIDs={new Set(targets.map(row => row.content_id).filter((id): id is string => !!id))}
+              onChange={translation_source => updateTarget(index, {translation_source})}/>
             {item && <section className="ps-package-preview" aria-label={t("Changes for {title}", {title: entry.document.title})}>
               <p className="ps-package-outcome">{item.action || t("Review needed")}{item.current_revision ? " · " + t("Destination revision {revision}", {revision: item.current_revision}) : ""}</p>
               <TransferMappingFields dependencies={item.dependencies} mappings={target.mappings} scope={entry.content_id} locale={target.locale} disabled={busy}
                 onChange={mappings => updateTarget(index, {mappings})}/>
-              {item.conflicts?.map(conflict => <p key={conflict} role="alert">{conflict}</p>)}
+              {item.conflicts?.map(conflict => <ContentPromotionConflict key={conflict} code={conflict}/>)}
               {item.changes?.map(change => <div className="ps-package-change" key={change.path}>
                 <p>{change.path} · {[change.source_changed && t("Source changed"), change.local_changed && t("Local changed"), change.resolution].filter(Boolean).join(" · ")}</p>
                 {change.source_changed && <label>{t("Choice for {path}", {path: change.path})}<select value={target.choices?.[change.path] ?? ""} onChange={event => {

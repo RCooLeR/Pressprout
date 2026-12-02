@@ -6096,5 +6096,13 @@
     "All permitted languages": "Усі дозволені мови",
     "All permitted articles": "Усі дозволені статті",
     "Inactive keys also count toward the retained limits: {retainedOwner} per owner and {retainedSite} per site.": "Неактивні ключі також враховуються в лімітах зберігання: {retainedOwner} на власника та {retainedSite} на сайт."
+  },
+  "content-promotion-translation#screen": {
+    "Link to an existing language edition": "Зв’язати з наявною мовною редакцією",
+    "Existing language edition": "Наявна мовна редакція",
+    "Shared fields follow the selected edition; write the text independently.": "Спільні поля беруться з вибраної редакції; текст слід написати самостійно.",
+    "Source revision {revision}": "Ревізія джерела {revision}",
+    "Choose a different language of the destination type.": "Виберіть іншу мову цільового типу вмісту.",
+    "This package contains fields managed by the language group. Include only translated fields; shared and copy-once fields come from the selected edition.": "Цей пакет містить поля, якими керує мовна група. Додавайте лише перекладені поля; спільні поля та поля, що копіюються один раз, беруться з вибраної редакції."
   }
 }
