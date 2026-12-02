@@ -830,6 +830,7 @@
       "get": {
         "operationId": "listPublicContent",
         "summary": "List current public summaries",
+        "description": "Optional field.<key> equality parameters (up to four) and an integer sort require an exact type. Fields must be top-level, public and filterable in current and retained schemas. Incompatible retained editions are omitted; more than 128 eligible schema versions returns 503. These parameters cannot be combined with legacy software_release/topic_id selectors.",
         "parameters": [
           {
             "name": "locale",
@@ -849,6 +850,16 @@
               "maxLength": 385
             },
             "description": "Exact selector returned by public type discovery. Each namespace/key component is percent-escaped before query encoding; registry case is preserved."
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 129
+            },
+            "description": "Public filterable top-level integer field key, ascending; prefix with - for descending. Missing values sort last. Without sort, newest publication first."
           },
           {
             "name": "limit",
@@ -1029,6 +1040,7 @@
       "head": {
         "operationId": "listPublicContentHeaders",
         "summary": "Read the same representation headers without a body",
+        "description": "Optional field.<key> equality parameters (up to four) and an integer sort require an exact type. Fields must be top-level, public and filterable in current and retained schemas. Incompatible retained editions are omitted; more than 128 eligible schema versions returns 503. These parameters cannot be combined with legacy software_release/topic_id selectors.",
         "parameters": [
           {
             "name": "locale",
@@ -1048,6 +1060,16 @@
               "maxLength": 385
             },
             "description": "Exact selector returned by public type discovery. Each namespace/key component is percent-escaped before query encoding; registry case is preserved."
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 129
+            },
+            "description": "Public filterable top-level integer field key, ascending; prefix with - for descending. Missing values sort last. Without sort, newest publication first."
           },
           {
             "name": "limit",
