@@ -2,7 +2,7 @@
   "topic_id": "themes.development",
   "locale": "it",
   "title": "Sviluppare un tema Pressprout",
-  "facts_sha256": "4a5f91b99d7fd7b021a8011a349a463b38bf7cf7d085803f1ec1d04c984dd79c",
+  "facts_sha256": "7b927da857b87682573b263daba8dacc6fc3498ae4e49eba7cea897ffb8e961c",
   "status": "draft",
   "body": {
     "format": "pressprout.blocks",
@@ -658,6 +658,39 @@
               }
             ]
           }
+        }
+      },
+      {
+        "id": "c18adbe2-8123-4444-89af-d992509eaa90",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Anteprima un pacchetto preparato e vincola l’installazione",
+          "level": 2
+        }
+      },
+      {
+        "id": "1fdedf00-b3eb-4405-b8f0-53f273c0095c",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Per visualizzare un pacchetto di tema preparato su un’installazione locale configurata, usa pressprout serve --theme-source ./journal-theme --themes-dir ./installed-themes --watch-theme. L’anteprima mostra il pacchetto modificabile, gli asset gestiti, i token e gli esatti pacchetti genitori installati, ma non installa il tema né cambia la selezione attiva. La compilazione iniziale deve riuscire. Le richieste successive controllano al massimo una volta al secondo, riusano i digest invariati e mantengono l’ultimo candidato valido in caso di errore. Ricompila le sorgenti frontend con i relativi strumenti e aggiorna il browser. --theme-source è incompatibile con la modalità dei soli template --theme-dir; entrambe le modalità disattivano il cambio gestito e le anteprime private delle bozze sul server."
+        }
+      },
+      {
+        "id": "9c83cfd3-6740-42f7-afbe-ad4dfeda5a13",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Prima dell’installazione controlla il rapporto con release.digest, parents e installed. theme install --expected-digest DIGEST richiede il digest esatto della release verificata, compresi i pacchetti genitori. Il comando scaffold copia lo starter incluso e ne aggiorna identità e versione a 1.0.0; single.html usa gli asset reading-css e tokens."
+        }
+      },
+      {
+        "id": "c5d248a2-c469-4b88-ad0f-d69cbc3a1205",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "In templates/single.html, il selettore della lingua può iterare su .Content.Translations. Usa .TargetLocale come valore di hreflang e crea un link solo se .URL è presente. Contrassegna l’edizione corrente con aria-current=\"page\"; se una scelta non ha URL, mostra soltanto la relativa etichetta. La pubblicazione di un’edizione può aggiornare le opzioni senza ricompilare il tema."
         }
       }
     ]

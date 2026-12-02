@@ -293,6 +293,14 @@
         "id": "beb1bf47-679d-4fce-8244-afd5ebe5ef92"
       },
       {
+        "id": "de368a7d-4652-4561-90ef-56cbdb28b67f",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Kontrollér under prøven en offentlig URL, et nyere udkast af samme artikel, en oversættelse, et privat medie og en konto med begrænsede rettigheder. Sammenlign offentlig revision og kladde før og efter migration og gendannelse; mål tiden til planlægning af vedligeholdelsesvinduet."
+        }
+      },
+      {
         "type": "core.heading",
         "attrs": {
           "level": 2,
@@ -360,6 +368,14 @@
         },
         "version": 1,
         "id": "85d22e30-e2b5-4e9c-96cc-b3cf585a2410"
+      },
+      {
+        "id": "17146843-8965-4ee4-aaf8-10acde885b8c",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Kør backup fra den aktuelle gamle programfil med korrekt site-ID og rødderne til private filer og installerede themes. Opret den nye bundlemappe med eksisterende overmappe uden for begge assetmapper; brug kompatible native databaseværktøjer på operatørens betroede PATH, og kontrollér backup før migration."
+        }
       },
       {
         "type": "core.heading",

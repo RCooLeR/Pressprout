@@ -272,6 +272,23 @@
         "id": "486d07c5-f1dc-47e3-8370-9a40f1c22900",
         "type": "core.rich-text",
         "version": 1
+      },
+      {
+        "id": "8de7409e-3e45-4f43-811a-887330783d87",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Utvärdera med verkliga läsarfrågor",
+          "level": 2
+        }
+      },
+      {
+        "id": "1031ff52-a276-4036-8bd4-9547f7808dcf",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Samla in verkliga frågor på varje språk och ange de kanoniska offentliga sökvägar som redaktionen anser relevanta för varje fråga. Lämna sökvägslistan tom om webbplatsen inte kan besvara en fråga. Spara bedömningarna som UTF-8-JSON och kör pressprout search evaluate --judgments-file /private/reader-judgments.json med serverkonfigurationen. Gränserna är 250 frågor, 32 sökvägar per fråga och 1 MiB per fil. Jämför returnerade sökvägar och första träff för hybrid och paired_keyword; använd complete_hybrid och complete_paired_keyword för fullständiga vektorer. Håll partiell täckning och reservlösningar åtskilda från relevans. Recall över flera godtagbara översättningar mäter sökvägstäckning. Håll publicerat innehåll och bedömningar stabila vid jämförelser av profiler eller trösklar. Rapporten utelämnar frågetexten men behåller offentliga sökvägar och bedömningsdigest."
+        }
       }
     ],
     "format": "pressprout.blocks",

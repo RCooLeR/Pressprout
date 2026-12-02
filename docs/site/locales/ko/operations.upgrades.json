@@ -122,6 +122,15 @@
                     "text": "는 Go로 구현된 데이터 업그레이드 절차도 수행합니다."
                   }
                 ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "plan의 각 결과를 따로 읽으세요. uninitialized는 journal이 없다는 뜻이지 새 데이터베이스라는 증거가 아니므로 DB 정체를 확인하세요. schema_current는 core SQL 상태를, migration_required는 대기 중인 SQL을 나타냅니다. migrate는 Go로 구현한 데이터 업그레이드도 수행합니다. 검사 시간이 더 필요하면 --timeout 2m를 쓰되 최대 5분입니다. plan은 migration lock 없이 읽으므로 모든 쓰기를 멈춘 뒤 다시 실행해 리허설과 비교하세요. retained_disabled는 비활성 모듈의 데이터가 유지됨을 뜻합니다. blocked, dirty journal, 설명되지 않는 downgrade guard에서는 중단하세요."
+                  }
+                ]
               }
             ]
           }
@@ -315,6 +324,15 @@
                     "text": "실제 전환에서는 운영자가 유지보수를 잡고 트래픽을 비우며 모든 서버, worker, 스케줄러, 인덱서를 멈춥니다. 가져오기, 테마 설치, 파일 정리, 동시 migration도 막으세요. CLI는 운영 중인 사이트를 자동으로 유지보수 모드에 넣지 않습니다. 프로세스를 멈춰도 provider가 이미 수락한 작업은 취소되지 않습니다."
                   }
                 ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "실제 전환 전에 서버, worker, scheduler, 검색 indexer를 모두 멈추고 import, 테마 설치, 파일 회수, 동시 migration을 일시 중지하세요. 현재 executable의 backup 명령에 실제 site ID, private-file root, 설치된 theme root를 지정하세요. bundle 디렉터리는 새 경로이며 두 asset root 바깥에 있고 상위 디렉터리가 이미 있어야 합니다. 신뢰할 수 있는 운영 PATH에 native DB 도구를 준비하세요. SQL, private media/object, 부모를 포함한 전체 theme와 이전 binary를 함께 보관하고 진행 전에 복구 지점을 검증하세요."
+                  }
+                ]
               }
             ]
           }
@@ -395,6 +413,15 @@
                   {
                     "type": "text",
                     "text": "는 2초 제한이며 실패하면 503을 반환합니다. HTTP 종료는 10초 동안 연결을 정리하므로 supervisor가 충분한 종료 시간을 허용해야 합니다."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "의도한 origin, credential, storage root로 일치하는 application과 worker 빌드를 시작하세요. private operations listener를 확인하세요. healthcheck는 readiness를 조회하고 /healthz는 HTTP 프로세스가 응답함만 나타냅니다. /readyz는 2초 제한으로 설정과 DB 검사를 수행하며 실패 시 503을 반환합니다. readiness와 공개 기사, 번역, 초안, 권한, 미디어 검사가 통과할 때까지 트래픽을 열지 마세요."
                   }
                 ]
               }

@@ -439,6 +439,31 @@
             ]
           }
         }
+      },
+      {
+        "id": "5ea30b39-554e-420f-a16b-5cbf9bc37875",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Vérifier le réseau et diagnostiquer les problèmes",
+          "level": 2
+        }
+      },
+      {
+        "id": "8744e8b0-9d15-4903-aafa-01d5f88a1f69",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Avant d’ouvrir l’article, affichez l’onglet Réseau d’un profil de navigateur neuf et déconnecté. Chargez l’adresse canonique comme document principal, sans paramètre ni fragment. Cette attente concerne uniquement l’intégration de mesure Pressprout : avant le choix, elle n’envoie aucune requête à Google et vérifie les réglages sans identifiants ni cache. D’autres ressources de la page ou scripts du thème peuvent effectuer leurs propres requêtes indépendamment. Après un refus et un rechargement, cela doit rester vrai. Après consentement, vérifiez la destination GA4 : une navigation admissible produit un seul page_view et le référent reste vide. Les événements déjà envoyés ne peuvent pas être retirés."
+        }
+      },
+      {
+        "id": "9dc57387-bdb5-4456-9f2b-acb84b8f3ccf",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Sans invite, vérifiez le réglage de mesure, le choix mémorisé, l’URL, les cookies de connexion et le modèle réellement utilisé. Si l’invite fonctionne mais qu’aucune requête ne part après accord, contrôlez la console, la CSP publique, le script Google Tag, les connexions Analytics régionales nécessaires et les protections du navigateur. Pour des événements supplémentaires, examinez les scripts du thème et enhanced measurement. Vérifiez aussi l’accès clavier aux commandes de consentement."
+        }
       }
     ]
   },

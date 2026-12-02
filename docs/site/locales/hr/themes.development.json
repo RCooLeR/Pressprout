@@ -2,7 +2,7 @@
   "topic_id": "themes.development",
   "locale": "hr",
   "title": "Razvoj Pressprout teme",
-  "facts_sha256": "4a5f91b99d7fd7b021a8011a349a463b38bf7cf7d085803f1ec1d04c984dd79c",
+  "facts_sha256": "7b927da857b87682573b263daba8dacc6fc3498ae4e49eba7cea897ffb8e961c",
   "status": "draft",
   "body": {
     "format": "pressprout.blocks",
@@ -353,6 +353,15 @@
                     "text": " postavljen; prazan URL znači da izdanje nije dostupno za otvaranje. Tema ne mora održavati vlastitu kartu URL-ova prevedenih članaka. I dalje je odgovorna za pristupačan HTML i prikladan RTL raspored."
                   }
                 ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Predložak mora osigurati pristupačan markup i ispravan RTL raspored. Poveznicu na jezično izdanje izradite iz URL i Locale vrijednosti u .Content.Translations; prazan URL znači da izdanje ne postoji. Postavite odgovarajući hreflang i prikažite poveznicu samo ako URL postoji."
+                  }
+                ]
               }
             ]
           }
@@ -407,6 +416,15 @@
                   {
                     "type": "text",
                     "text": " ponovno provjerava i pohranjuje nepromjenjivi ID/verziju. Isti bajtovi mogu se sigurno instalirati više puta; različiti bajtovi pod istim ID-om/verzijom odbijaju se. Najprije instalirajte točno određenu nadređenu temu."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Při instalaci předejte přesnou hodnotu release.digest ze zprávy inspect pomocí --expected-digest. Tím vyžádáte shodu vydání včetně úplného řetězce rodičů. Kontrola nerezervuje zdrojové soubory ani nepotvrzuje totožnost vydavatele."
                   }
                 ]
               }
@@ -584,6 +602,15 @@
                   {
                     "type": "text",
                     "text": "; ne pruža browser push, frontend HMR ni ponovno učitavanje kompiliranih Go modula. Za HMR upotrijebite odvojene frontend alate, a nakon promjene modula ponovno izgradite i pokrenite host."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Za pregled pripremljenog paketa na konfiguriranoj lokalnoj instalaciji upotrijebite serve --theme-source ./journal-theme --themes-dir ./installed-themes --watch-theme. Prikazuje upravljane assets, tokens i točne instalirane roditelje, ali ne instalira paket niti mijenja odabranu temu. --theme-source radi s pripremljenim paketom, a --theme-dir s golim lokalnim predlošcima; opcije su međusobno isključive. Početno prevođenje mora uspjeti. Kasnije se kandidati provjeravaju najviše jednom u sekundi, nepromijenjeni digest se ponovno koristi, a posljednji valjani prikaz ostaje aktivan nakon pogreške. Oba razvojna načina isključuju upravljano prebacivanje i privatne preglede nacrta."
                   }
                 ]
               }

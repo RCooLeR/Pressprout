@@ -439,6 +439,31 @@
             ]
           }
         }
+      },
+      {
+        "id": "609aea53-9f54-444d-8790-adbf82531440",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Netwerkgedrag controleren en problemen opsporen",
+          "level": 2
+        }
+      },
+      {
+        "id": "71fb87e9-14c0-4bb8-a7bb-9de58a626668",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Open vóór het artikel het netwerkpaneel in een nieuw browserprofiel zonder ingelogde sessie. Laad de canonieke artikel-URL als hoofddocument, zonder query of fragment. Deze verwachting geldt alleen voor de meetintegratie van Pressprout: vóór de keuze stuurt die geen verzoeken naar Google en controleert die instellingen zonder referenties of cache. Andere paginabronnen of themascripts kunnen zelfstandig verzoeken doen. Na weigeren en opnieuw laden blijft dat zo. Controleer na toestemming de GA4-bestemming: elke geschikte navigatie hoort precies één page_view te geven en de verwijzer blijft leeg. Reeds verzonden gebeurtenissen kunnen niet worden ingetrokken."
+        }
+      },
+      {
+        "id": "04e951d5-1dae-471f-9944-d9a765947056",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Ontbreekt de prompt, controleer dan de meetinstelling, de onthouden keuze, de URL, inlogcookies en de werkelijk gebruikte artikeltemplate. Werkt de prompt wel maar komt er na toestemming geen verzoek, controleer de console, de openbare CSP, het Google Tag-script, de benodigde regionale Analytics-verbindingen en browserprivacy. Zoek extra gebeurtenissen bij andere themascripts en enhanced measurement. Controleer ook of de keuzebediening met het toetsenbord bereikbaar is."
+        }
       }
     ]
   },

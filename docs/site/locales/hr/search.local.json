@@ -234,6 +234,15 @@
                   }
                 ],
                 "type": "paragraph"
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Za evaluaciju pripremite provjerene UTF-8 prosudbe i navedite ih pomoću --judgments-file. Ograničenja su 250 slučajeva, 32 relevantne putanje po slučaju i 1 MiB; locale mora biti kanonski, a putanje relativne prema javnom hostu. Usporedite keyword i hybrid na stabilnom skupu objavljenih sadržaja. Izvješće bilježi SHA-256 judgments, profil/model i digest, dimenzije, prag, epohu i UTC vrijeme. Hash ne anonimizira upite; sekvencijalno mjerenje ne zamrzava objave, a p95 obuhvaća CLI pozive, ne HTTP prikaz ili istodobno opterećenje."
+                  }
+                ]
               }
             ],
             "type": "doc"

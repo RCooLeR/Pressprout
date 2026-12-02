@@ -2,7 +2,7 @@
   "topic_id": "projects.structure",
   "locale": "de",
   "title": "Pressprout-Projektstruktur",
-  "facts_sha256": "78b469174ce983c75fd1c94722462e8b01fa475f94598781a8112332959298cc",
+  "facts_sha256": "b6cf7a0a1af1e2e3d5e17c23436f017673fbe349a9562c7b82d2f3102bbcb194",
   "status": "draft",
   "body": {
     "format": "pressprout.blocks",
@@ -597,6 +597,23 @@
               }
             ]
           }
+        }
+      },
+      {
+        "id": "57748082-1801-4f27-9745-9e1a42fc9787",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Das unabhängige Site-Beispiel verifizieren",
+          "level": 2
+        }
+      },
+      {
+        "id": "760f2e7e-0947-412b-94a6-bcd0fa6e4d36",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Das Beispiel wird außerhalb des Core-Checkouts als eigenes Go-Modul aufgebaut. Kopiere main.go, register.go, register_test.go und module.json aus examples/site/cmd/site nach cmd/site, initialisiere das Website-Modul mit go mod init und trage Pressprout über eine lokale replace-Direktive in go.mod ein. GOWORK=off verhindert, dass eine Go-Workspace-Datei die Prüfung auf die eigene Abhängigkeitsdeklaration umlenkt. Führe GOWORK=off go test -mod=mod ./cmd/site und GOWORK=off go build -mod=mod -o site ./cmd/site aus. Danach müssen ./site module check mit valid: true zurückkehren, ./site module list example.callout aufführen und ./site version --sha256 die Prüfsumme genau dieses Programms anzeigen. Der Manifest-Digest allein erfasst den kompilierten Handler nicht. Der Test belegt den lokalen Vertrag des unabhängigen Consumers, nicht eine Veröffentlichung oder vollständige Bereitstellung. Der Beispielhandler bettet module.json ein, registriert example.callout mit ModuleWithHandlers und gibt getrimmten, nichtleeren Text zurück, den der Host escaped. Der normale Build lässt den optionalen Aegrail-Build-Tag aus; go mod tidy untersucht diesen Quellcode dennoch und benötigt dafür eine separat aufgelöste Abhängigkeit."
         }
       }
     ]

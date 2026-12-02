@@ -581,6 +581,15 @@
                     "text": " 설정을 끄며 운영자가 검토 후 명시적으로 다시 설정해야 합니다."
                   }
                 ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "활성 구성을 명시적으로 무효화하려면 site ID와 현재 expected generation을 지정해 remote-mcp disable을 실행하세요. 비활성 사이트를 다시 시작하기 전에 serve 플래그를 제거하거나 새 generation을 설정하고, client와 권한을 검토해 필요하면 다시 승인받으세요."
+                  }
+                ]
               }
             ]
           }

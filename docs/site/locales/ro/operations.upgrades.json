@@ -130,6 +130,14 @@
         "id": "f9b28e4a-b0b8-49f9-b4f5-7ddd58d60609"
       },
       {
+        "id": "3d87860d-72d7-4369-b8bb-352a4b39a26f",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Dacă planul raportează uninitialized, jurnalul lipsește; verifică identitatea reală a bazei înainte să o tratezi drept o instalare nouă. Un rezultat review_required înseamnă că inspecția s-a încheiat și trebuie analizată, nu că upgrade-ul este aprobat."
+        }
+      },
+      {
         "type": "core.heading",
         "attrs": {
           "level": 2,
@@ -293,6 +301,14 @@
         "id": "727054d0-ad2b-46fb-97f9-3efdc366f3fc"
       },
       {
+        "id": "7b4e811a-d47e-43c1-9c49-7d1ad46751b1",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "În copia izolată, verifică o adresă publică, o ciornă mai nouă și nepublicată a aceluiași articol, o ediție tradusă, un element media privat și un utilizator cu drepturi limitate. Compară atât revizia publicată, cât și cea de ciornă după upgrade, apoi repetă revenirea cu versiunea veche. Notează durata fiecărei operații pentru a dimensiona fereastra de mentenanță."
+        }
+      },
+      {
         "type": "core.heading",
         "attrs": {
           "level": 2,
@@ -321,6 +337,14 @@
         },
         "version": 1,
         "id": "a57550b0-7da4-4f7d-a04c-65737d9d3919"
+      },
+      {
+        "id": "8f869a7d-89cf-46cd-96ce-a9659cb132a9",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Cu scrierile oprite, folosește comanda backup a executabilului vechi, ID-ul real al site-ului, rădăcina fișierelor private și rădăcina temelor instalate. Alege un director de bundle nou, în afara ambelor rădăcini de active, cu directorul părinte deja creat. Pune instrumentele native compatibile pentru baza de date pe PATH-ul de încredere al operatorului și verifică punctul de recuperare înainte să continui."
+        }
       },
       {
         "type": "core.heading",
@@ -442,6 +466,14 @@
         },
         "version": 1,
         "id": "4d754a01-55f0-4ce6-b7a3-3b9bf65e070f"
+      },
+      {
+        "id": "2e19ef30-171f-4259-9bc5-ce66f443a628",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "În planul repetat, retained_disabled indică faptul că datele modulului dezactivat rămân păstrate; investighează orice altă schimbare. Rulează migrate cu acreditări de administrare a schemei, apoi check cu DSN-ul runtime. Rulează verify pentru ID-ul real al site-ului și ambele rădăcini de active din producție; aplică pașii de rebuild reluabil indicați înainte de a porni procesele."
+        }
       },
       {
         "type": "core.heading",

@@ -272,6 +272,23 @@
         "id": "3e7beceb-8c7f-4f01-a851-daf420997289",
         "type": "core.rich-text",
         "version": 1
+      },
+      {
+        "id": "7fc26a89-cf8d-4d43-a427-babfe339769e",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Évaluer avec de vraies questions de lecteurs",
+          "level": 2
+        }
+      },
+      {
+        "id": "3d382234-f0fe-45a1-bdb6-700540beb076",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Recueillez de vraies questions dans chaque langue et associez à chacune les chemins publics canoniques que la rédaction juge pertinents. Laissez la liste de chemins vide pour une question sans réponse sur le site. Enregistrez les jugements en JSON UTF-8, puis exécutez pressprout search evaluate --judgments-file /private/reader-judgments.json avec la configuration de service. Les limites sont de 250 questions, 32 chemins par question et 1 Mio par fichier. Comparez les chemins et le premier résultat des modes hybrid et paired_keyword ; pour des vecteurs complets, utilisez complete_hybrid et complete_paired_keyword. Distinguez couverture partielle et replis de la pertinence. Le rappel sur plusieurs traductions acceptables mesure la couverture des chemins. Gardez contenus publiés et jugements stables pour comparer profils ou seuils. Le rapport omet le texte des questions, mais conserve les chemins publics et l’empreinte des jugements."
+        }
       }
     ],
     "format": "pressprout.blocks",

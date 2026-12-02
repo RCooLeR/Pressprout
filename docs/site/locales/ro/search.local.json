@@ -234,6 +234,15 @@
                   }
                 ],
                 "type": "paragraph"
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Pentru evaluare pregătiți judecăți UTF-8 verificate și indicați fișierul cu --judgments-file. Limitele sunt 250 de cazuri, 32 de căi relevante pe caz și 1 MiB; locale trebuie să fie canonice, iar căile relative la rădăcina publică. Comparați keyword și hybrid pe același corpus public stabil. Raportul identifică SHA-256-ul judgements, profilul/modelul și digestul lui, dimensiunile, pragul, epoca și marcajele UTC. Hash-ul nu anonimizează interogările; comparația secvențială nu îngheață publicările, iar p95 măsoară apelurile CLI, nu randarea HTTP sau încărcarea concurentă."
+                  }
+                ]
               }
             ],
             "type": "doc"

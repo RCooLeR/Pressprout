@@ -459,6 +459,14 @@
         }
       },
       {
+        "id": "547ab8d4-4626-448f-b044-3d07d9b30fa0",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Para alterar um rascunho, GET /api/v1/content/{id} devolve o artigo atual, os dados editáveis completos e um ETag forte entre aspas. Altere o campo pretendido, preserve os restantes valores editáveis —slug, texto, campos, esquema e referências— e envie o rascunho JSON completo por PUT com esse ETag exato em If-Match. A resposta identifica a revisão guardada; a seleção pública não muda. Se o 412 disser respeito ao artigo, volte a ler o rascunho e compare; se disser respeito à chave, volte a carregar a lista de chaves. Após perder uma resposta, confirme primeiro o estado antes de repetir; uma revisão histórica não é uma precondição de escrita atual."
+        }
+      },
+      {
         "id": "03aceed9-c099-577e-a1b9-069fb479fb56",
         "type": "core.heading",
         "version": 1,

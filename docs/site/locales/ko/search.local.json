@@ -225,18 +225,18 @@
       {
         "attrs": {
           "document": {
+            "type": "doc",
             "content": [
               {
+                "type": "paragraph",
                 "content": [
                   {
-                    "text": "pressprout search evaluate는 특정 사이트와 호스트의 공개 첫 페이지를 검토자가 작성한 UTF-8 판단 자료와 비교합니다. 판단 자료에는 표준 로캘과 루트 기준 공개 경로를 사용하고 scope=all은 명시해야 합니다. 제한은 사례 250개, 사례당 관련 경로 32개, 1 MiB입니다. 보고서는 순위 검색과 짝지은 키워드 검색을 비교하고 모든 언어의 키워드 사례를 유지하며 fallback이나 부분 범위를 표시합니다. 실행마다 판단 자료 SHA-256, 프로필/모델 다이제스트, 차원, 임계값, runtime epoch, UTC 시각을 기록합니다. 질의 텍스트는 빠지지만 해시는 익명화가 아니며 공개 경로도 민감할 수 있습니다. 게시가 계속되는 동안 안정된 공개 코퍼스에서 순차 비교하세요. p95는 인코딩을 포함한 순차 CLI 호출을 다루며 HTTP 렌더링, 동시 부하, 메모리, 인덱싱 지연은 제외합니다. 번역 경로의 recall_at_5는 경로 범위이지 주제 범위가 아닙니다. 반환 경로와 첫 적중도 확인하세요.",
-                    "type": "text"
+                    "type": "text",
+                    "text": "각 언어의 실제 질문과 편집자가 관련 있다고 판단한 canonical 공개 경로를 UTF-8 JSON에 기록하세요. 사이트가 답할 수 없는 질문은 빈 목록으로 포함합니다. 서빙 설정으로 pressprout search evaluate --judgments-file /private/reader-judgments.json을 실행하세요. 제한은 질문 250개, 질문당 경로 32개, 파일 1 MiB입니다. hybrid와 paired_keyword의 반환 경로 및 첫 결과를 비교하고 fallback이나 부분 범위를 관련성과 구분하세요. 프로필이나 임계값을 비교할 때 공개 콘텐츠를 고정하세요. 보고서는 질문 텍스트는 제외하지만 공개 경로와 judgments digest를 남기므로 hash는 익명화가 아닙니다."
                   }
-                ],
-                "type": "paragraph"
+                ]
               }
-            ],
-            "type": "doc"
+            ]
           }
         },
         "id": "94d1b366-ffd7-4c58-9f0e-42b7e6fb1767",

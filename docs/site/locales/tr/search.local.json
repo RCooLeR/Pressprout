@@ -225,18 +225,18 @@
       {
         "attrs": {
           "document": {
+            "type": "doc",
             "content": [
               {
+                "type": "paragraph",
                 "content": [
                   {
-                    "text": "pressprout search evaluate belirli bir site ve host için ilk herkese açık sayfayı, incelemecilerin yazdığı UTF-8 değerlendirmeleriyle karşılaştırır. Değerlendirmeler kanonik locale ve köke göreli herkese açık yollar kullanır; scope=all açıkça belirtilmelidir. Sınırlar: 250 vaka, vaka başına 32 ilgili yol ve 1 MiB. Rapor sıralı aramayı eşlenmiş anahtar kelime aramasıyla karşılaştırır, tüm dillerin anahtar kelime vakalarını korur, fallback veya kısmi kapsamı işaretler. Her çalıştırma değerlendirme SHA-256’sını, profil/model digest’ini, boyutları, eşiği, runtime epoch’u ve UTC zamanını tanımlar. Sorgu metni rapora girmez; ancak hash anonimleştirme değildir ve herkese açık yollar hassas olabilir. Yayın sürerken sabit bir içerik kümesinde sıralı karşılaştırın. p95, encoding dâhil ardışık CLI çağrılarını ölçer; HTTP sunumunu, eşzamanlı yükü, belleği veya dizin gecikmesini ölçmez. Çevrilmiş yollar üzerindeki recall_at_5 yol kapsamıdır, konu kapsamı değildir; yolları ve ilk isabetleri de inceleyin.",
-                    "type": "text"
+                    "type": "text",
+                    "text": "Her dilde gerçek soruları ve editörlerin ilgili bulduğu canonical herkese açık yolları UTF-8 JSON dosyasına yazın; sitenin yanıtlayamadığı bir soru için boş liste kullanın. Sunucu yapılandırmasıyla şu komutu çalıştırın: pressprout search evaluate --judgments-file /private/reader-judgments.json. Sınırlar 250 soru, soru başına 32 yol ve dosya için 1 MiB’dir. hybrid ile paired_keyword yollarını ve ilk isabeti karşılaştırın; fallback veya kısmi kapsamı ilgililikten ayrı değerlendirin. Profil ya da eşik karşılaştırırken yayımlanmış içeriği sabit tutun. Rapor sorgu metnini çıkarır ancak kamuya açık yolları ve judgment digest’ini içerir; hash anonimleştirme değildir."
                   }
-                ],
-                "type": "paragraph"
+                ]
               }
-            ],
-            "type": "doc"
+            ]
           }
         },
         "id": "a5d94b0c-a118-4173-b8be-335dfb52ec62",

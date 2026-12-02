@@ -362,7 +362,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Dokumentation är knuten till en exakt utgåva, ett ämne och ett språk. Stabil versionsidentitet följer "
+                    "text": "Endast äldre dokumentationsimporter binder exakt utgåva, ämne och språk. "
                   },
                   {
                     "type": "text",
@@ -498,6 +498,14 @@
               }
             ]
           }
+        }
+      },
+      {
+        "id": "a00a1809-874a-42f1-80d8-dbbeceb48e6e",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "De äldre rutterna /documentation/releases och /documentation/resolve listar eller löser endast artiklar med en bevarad dokumentationsimportbindning."
         }
       },
       {
@@ -1478,11 +1486,44 @@
             ]
           }
         }
+      },
+      {
+        "id": "33aa1ff3-6d22-49bd-ac08-8ffe996ffe9d",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Navigering, filter och offentlig sökning",
+          "level": 2
+        }
+      },
+      {
+        "id": "2c88ee5f-8cc9-4eb1-876f-4e7acff8f682",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "GET /_pressprout/api/v1/navigation?locale=en&location=primary returnerar locale, location och behöriga navigeringsobjekt i ordning. Förutom primary godtas platser som det aktiva temat deklarerar. En deklarerad plats kan vara tom om ingen tilldelad meny matchar. Serverns OpenAPI-specifikation finns på /_pressprout/api/v1/openapi.json. Kombinera till exempel"
+        }
+      },
+      {
+        "id": "5b9e306f-5e98-47a6-96a4-40b6e626400a",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "För vanliga innehållstyper från innehållspaket använder du den exakt upptäckta typväljaren och högst fyra parametrar filter.<field-key>. Varje filter gäller ett offentligt, filtrerbart toppnivåfält av typen text eller heltal; villkoren kombineras med AND. Heltal måste anges som kanoniska decimaltal. sort=<key> eller sort=-<key> sorterar ett offentligt filtrerbart heltalsfält; saknade värden hamnar sist i båda riktningarna. Aktiva och bevarade scheman måste tillåta samma fältidentitet och typ. Markörer binder fältpolicy, val och återställningsepok. Filtren kan inte kombineras med de äldre väljarna software_release eller topic_id. En felaktig fråga ger 400; en typ utan offentlig version för värd och språk ger 404. Exempelschemat site.documentation deklarerar software_release, section_key och display_order. Example: filter.software_release=v0.1.0&filter.section_key=guide&sort=display_order."
+        }
+      },
+      {
+        "id": "e7622842-d1ac-4dd2-8153-7be52f6d76e5",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Nyckelordssökning använder GET /_pressprout/api/v1/search?locale=en&q=reading. Ange exakt konfigurerat språk; q måste innehålla sökbar text, vara högst 256 UTF-8-byte och innehålla upp till åtta olika inhemska söktermer. Nyckelordsläget returnerar aktuella offentliga sammanfattningar med nyaste först och kan begränsas till en exakt typ före sidindelning. Sidstorleken är 20 som standard och högst 50. Fortsättningsmarkören binder fråga, språk, typ, värd, webbplats, policy och återställningsepok. Hybridläget returnerar bara första sidan, godtar varken type eller after och anger faktiskt läge och eventuell reservlösning. Sökningen godtar inga generella fältfilter; svaren använder no-store utan validatorer eller 304. För hybridläget kan du till exempel anropa GET /_pressprout/api/v1/search?locale=en&q=reading&mode=hybrid. Sidstorleken kan vara 1 till 50."
+        }
       }
     ],
     "format": "pressprout.blocks"
   },
-  "facts_sha256": "9a901e3b629f6cad886b21166e47f244c5a0dc9855012968cf96c183f8d80cc9",
+  "facts_sha256": "8b9ce6da13bf9e5496b86c1d43a784acfb905f246e26bf9e854402a89656c0ff",
   "title": "Läsa offentligt innehåll",
   "topic_id": "api.public"
 }

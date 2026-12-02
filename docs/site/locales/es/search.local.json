@@ -272,6 +272,23 @@
         "id": "908eff89-b2aa-4817-b31b-4dfb0e9a5957",
         "type": "core.rich-text",
         "version": 1
+      },
+      {
+        "id": "ee8e5c88-f296-4692-8d67-eba51765599b",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Evalúa con preguntas reales de lectores",
+          "level": 2
+        }
+      },
+      {
+        "id": "a3fe5815-d88f-4e41-87d1-b2164da2bab7",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Recopila preguntas reales en cada idioma e indica para cada una las rutas públicas canónicas que el equipo editorial considera pertinentes. Deja la lista de rutas vacía si el sitio no puede responder a una pregunta. Guarda los juicios en JSON UTF-8 y ejecuta pressprout search evaluate --judgments-file /private/reader-judgments.json con la configuración del servidor. Los límites son 250 preguntas, 32 rutas por pregunta y 1 MiB por archivo. Compara las rutas devueltas y el primer resultado de hybrid y paired_keyword; para vectores completos usa complete_hybrid y complete_paired_keyword. Separa la cobertura parcial y las alternativas de la relevancia. El recall en varias traducciones aceptables mide la cobertura de rutas. Mantén estables el contenido publicado y los juicios al comparar perfiles o umbrales. El informe omite el texto de las preguntas, pero conserva las rutas públicas y el digest de los juicios."
+        }
       }
     ],
     "format": "pressprout.blocks",

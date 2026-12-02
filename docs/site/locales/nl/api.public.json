@@ -362,7 +362,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Documentatie is gekoppeld aan een specifieke release, een onderwerp en een taal. Stabiele releases gebruiken "
+                    "text": "Alleen oudere documentatie-imports binden exact de release, het onderwerp en de taal. "
                   },
                   {
                     "type": "text",
@@ -498,6 +498,14 @@
               }
             ]
           }
+        }
+      },
+      {
+        "id": "a58f33c9-3ecd-4b58-9925-ded4f1153a77",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "De oudere routes /documentation/releases en /documentation/resolve geven alleen artikelen weer met een behouden documentatie-importbinding."
         }
       },
       {
@@ -1504,11 +1512,44 @@
             ]
           }
         }
+      },
+      {
+        "id": "7547cadd-0600-4ae7-b64c-fd854864c191",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Navigatie, filters en zoeken",
+          "level": 2
+        }
+      },
+      {
+        "id": "e07489ca-bd1a-4daf-aa02-600fffdf0f9b",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "GET /_pressprout/api/v1/navigation?locale=en&location=primary retourneert locale, location en de geordende, toegestane navigatie-items. Naast primary zijn locaties toegestaan die het actieve thema declareert. Een gedeclareerde locatie kan leeg zijn als er geen passend menu aan is toegewezen. De OpenAPI-specificatie van de server staat op /_pressprout/api/v1/openapi.json. Combineer bijvoorbeeld"
+        }
+      },
+      {
+        "id": "0d80da03-d05a-4362-a6ef-85b728730b9c",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Voor gewone inhoudstypen uit contentpakketten gebruik je exact de ontdekte typeselector en maximaal vier parameters filter.<field-key>. Elke filter betreft een openbaar, filterbaar tekst- of integer veld op het hoogste niveau; filters worden gecombineerd met AND. Integers moeten canonieke decimale waarden zijn. sort=<key> of sort=-<key> sorteert op een openbaar filterbaar integer veld; ontbrekende waarden komen in beide richtingen achteraan. Zowel het actieve als het bewaarde schema moet dezelfde veldidentiteit en hetzelfde type toestaan. Cursors binden veldbeleid, selecties en herstel-epoch. Deze filters werken niet samen met de oudere selectors software_release of topic_id. Een ongeldige query geeft 400; een type zonder openbare editie voor deze host en taal geeft 404. Het voorbeeldschema site.documentation declareert software_release, section_key en display_order. Example: filter.software_release=v0.1.0&filter.section_key=guide&sort=display_order."
+        }
+      },
+      {
+        "id": "69dd3dbf-bb5e-4ea8-b8c1-b7858a985855",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Zoeken op trefwoorden gaat via GET /_pressprout/api/v1/search?locale=en&q=reading. De taal moet exact overeenkomen met een ingestelde taal; q bevat doorzoekbare tekst, is maximaal 256 UTF-8-bytes lang en bevat hoogstens acht verschillende native zoektermen. De trefwoordmodus retourneert actuele openbare samenvattingen, nieuwste eerst, en kan vóór paginering op een exact type worden beperkt. De standaardpagina bevat 20 resultaten, maximaal 50. De vervolgcursor bindt query, taal, type, host, site, beleid en herstel-epoch. De hybride modus geeft alleen de eerste pagina, accepteert geen type of after en meldt de werkelijke modus en eventuele terugval. Zoeken accepteert geen algemene veldfilters; antwoorden gebruiken no-store, zonder validators of 304. Voor hybride zoeken gebruik je bijvoorbeeld GET /_pressprout/api/v1/search?locale=en&q=reading&mode=hybrid. De paginagrootte loopt van 1 tot 50."
+        }
       }
     ],
     "format": "pressprout.blocks"
   },
-  "facts_sha256": "9a901e3b629f6cad886b21166e47f244c5a0dc9855012968cf96c183f8d80cc9",
+  "facts_sha256": "8b9ce6da13bf9e5496b86c1d43a784acfb905f246e26bf9e854402a89656c0ff",
   "title": "Openbare inhoud lezen",
   "topic_id": "api.public"
 }

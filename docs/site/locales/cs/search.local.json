@@ -234,6 +234,15 @@
                   }
                 ],
                 "type": "paragraph"
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Pro vyhodnocení připravte ověřené UTF-8 judgments a předejte je přes --judgments-file. Platí limity 250 případů, 32 relevantních cest na případ a 1 MiB; locale musí být kanonické a cesty relativní vůči veřejnému hostu. Porovnávejte keyword a hybrid na stabilním souboru publikací. Zpráva obsahuje SHA-256 judgments, profil/model a digest, rozměry, práh, epochu a časy UTC. Hash není anonymizace dotazů; sekvenční měření nezmrazí publikace a p95 se týká CLI volání, nikoli HTTP vykreslení nebo souběžné zátěže."
+                  }
+                ]
               }
             ],
             "type": "doc"

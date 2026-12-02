@@ -381,6 +381,36 @@
       },
       {
         "attrs": {
+          "level": 2,
+          "text": "Hledejte zveřejněný obsah"
+        },
+        "id": "f921d92d-8fb2-4133-932d-78e10e424bf0",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "GET /_pressprout/api/v1/search?locale=en&q=reading prohledává stejný veřejný index klíčových slov jako běžné vyhledávání webu. Jazyk musí přesně odpovídat nastavení čtení na tomto hostu; dotaz je povinný, má nejvýše 256 bajtů UTF-8 a osm různých vyhledávaných výrazů. Režim keywords vrací aktuální veřejná shrnutí od nejnovější publikace. Přesný selector z /types lze použít před výběrem stránky a pokračovat přes after a next_cursor se stejným dotazem, jazykem a typem. mode=hybrid žádá nakonfigurovanou hybridní službu, ale vrací jen první stránku a nepřijímá type ani after. Odpověď uvádí skutečný mode; fallback=true znamená, že služba nebyla dostupná nebo byla vypnutá a použilo se hledání klíčových slov. Vyhledávání nepodporuje filter.<field>; pro filtrování polí použijte /content."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "id": "a143fb58-c8a4-4d14-8ba9-89cb405ec285",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
           "text": "Používejte kanonickou cestu článku",
           "level": 2
         },
@@ -638,6 +668,15 @@
                   }
                 ],
                 "type": "paragraph"
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "U běžných článků typu Documentation použijte přesný selektor typu a filtry vlastních polí ve tvaru filter.<field-key>. Filtrovat lze jen zveřejněná pole nejvyšší úrovně označená jako filtrovatelná; nejvýše čtyři podmínky se kombinují pomocí AND. Řazení sort=<key> nebo sort=-<key> přijímá pouze veřejné filtrovatelné celočíselné pole a záznamy bez hodnoty zůstávají na konci v obou směrech. Aktivní i uchované schéma musí povolovat stejné pole a druh hodnoty. Kurzor je svázán s politikou polí, výběrem a epochou obnovy. Tyto filtry nelze kombinovat s legacy parametry software_release nebo topic_id. Starší specializovaný import dokumentace vyžaduje zachované vazby importovaných vydání; pouze pro ně jsou určeny trasy /documentation/releases a /documentation/resolve. Běžný typ Documentation takovou vazbu automaticky nemá. Příklad webu používá u běžného typu Documentation textová pole software_release a section_key a celočíselné display_order: použijte filter.software_release, filter.section_key a sort=display_order. Jde o filtry současného typu a jeho veřejných polí. Starší trasy /documentation/releases a /documentation/resolve fungují pro záznamy se zachovanými legacy vazbami importu."
+                  }
+                ]
               }
             ],
             "type": "doc"
@@ -1643,7 +1682,7 @@
     "format": "pressprout.blocks",
     "version": 1
   },
-  "facts_sha256": "9a901e3b629f6cad886b21166e47f244c5a0dc9855012968cf96c183f8d80cc9",
+  "facts_sha256": "8b9ce6da13bf9e5496b86c1d43a784acfb905f246e26bf9e854402a89656c0ff",
   "title": "Veřejné API obsahu pro čtenáře",
   "topic_id": "api.public"
 }

@@ -273,6 +273,31 @@
         }
       },
       {
+        "id": "8f63dcb8-3013-4133-9ce2-eac6786e7898",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Uji pilihan pengunjung dan telusuri masalah",
+          "level": 2
+        }
+      },
+      {
+        "id": "b68240db-c30e-4f11-a087-9c6c548a78eb",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Uji sebagai pembaca dengan profil browser baru yang tidak memiliki cookie autentikasi Desk. Buka URL utama canonical artikel publik secara lengkap sebagai dokumen tingkat atas, tanpa query atau fragment, lalu tampilkan panel Network sebelum memuat. Sebelum pengunjung memilih, integrasi Pressprout ini semestinya mengirim nol permintaan ke Google; skrip tema lain dapat mengirim permintaan secara terpisah. Setelah pengunjung mengizinkan, pastikan host mengirim tepat satu page_view melalui integrasi ini untuk setiap navigasi dokumen yang memenuhi syarat, berisi path artikel dengan page_referrer kosong. Skrip lain mungkin mengirim permintaan atau peristiwa tambahan."
+        }
+      },
+      {
+        "id": "74750239-1d47-4f4f-acf1-f198863af56f",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Jika integrasi ini tidak mengirim permintaan setelah diizinkan, periksa console, CSP, dan kontrol privasi browser. Jika ada permintaan atau peristiwa tambahan yang tidak diharapkan, periksa enhanced measurement dan skrip tepercaya lain di tema; keduanya dapat berjalan terpisah dari pengiriman host. Jika prompt tidak muncul, periksa apakah pengaturan aktif, pilihan tersimpan, cookie autentikasi Desk, dan template yang benar."
+        }
+      },
+      {
         "id": "d63ad7a9-1c73-5ad7-a49c-b7350a245b5d",
         "type": "core.heading",
         "version": 1,

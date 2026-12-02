@@ -2,7 +2,7 @@
   "topic_id": "projects.structure",
   "locale": "tr",
   "title": "Pressprout proje yapısı",
-  "facts_sha256": "78b469174ce983c75fd1c94722462e8b01fa475f94598781a8112332959298cc",
+  "facts_sha256": "b6cf7a0a1af1e2e3d5e17c23436f017673fbe349a9562c7b82d2f3102bbcb194",
   "status": "draft",
   "body": {
     "format": "pressprout.blocks",
@@ -451,6 +451,31 @@
               }
             ]
           }
+        }
+      },
+      {
+        "id": "bbd286a8-4be3-4e94-9d30-1cf859f6968f",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Site özel çalıştırılabilir dosyasını doğrulayın",
+          "level": 2
+        }
+      },
+      {
+        "id": "3ebdd9da-a556-467d-b257-97458cc28944",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Site kökünde önce GOWORK=off go test -mod=mod ./cmd/site, ardından GOWORK=off go build -mod=mod -o site ./cmd/site çalıştırın. GOWORK=off üst dizindeki workspace seçimini kapatır; böylece test sitenin kendi go.mod bağımlılığını kullanır. Sonra ./site module check ve ./site module list and ./site version --sha256 komutlarını çalıştırın. Beklenen sonuç valid: true ve listede example.callout bulunmasıdır. Yoksa hangi ikiliyi çalıştırdığınızı ve giriş noktasının register değerini host.Run işlevine iletip iletmediğini kontrol edin. register.go içinde builder.ModuleWithHandlers, example.callout kimliğini renderCallout işlevine bağlar; //go:embed module.json manifesti ikiliye gömer. Manifest kimliği ile handler anahtarı birebir aynı olmalıdır."
+        }
+      },
+      {
+        "id": "534a7d19-a5eb-4f44-b93d-112fff594dc6",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Teslimde komutun SHA-256 çıktısını çalıştırılabilir dosyanın checksum değeriyle karşılaştırın; core, site ve kit kaynak kimliklerini, yerel değişiklik durumunu, araç zincirini ve frontend kilit dosyalarını kaydedin. Manifest özeti bütün handler kodunu tanımlamaz; ikili checksum çalıştırılabilir dosyayı tanımlar. Örneğin normal build tarifi isteğe bağlı Aegrail tümleştirmesini dışarıda bırakır; go mod tidy ise o build-tag kaynağını da inceler ve bağımlılığının ayrıca çözülmesini gerektirir."
         }
       },
       {

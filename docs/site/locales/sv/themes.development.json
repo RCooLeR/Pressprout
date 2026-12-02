@@ -2,7 +2,7 @@
   "topic_id": "themes.development",
   "locale": "sv",
   "title": "Utveckla ett Pressprout-tema",
-  "facts_sha256": "4a5f91b99d7fd7b021a8011a349a463b38bf7cf7d085803f1ec1d04c984dd79c",
+  "facts_sha256": "7b927da857b87682573b263daba8dacc6fc3498ae4e49eba7cea897ffb8e961c",
   "status": "draft",
   "body": {
     "format": "pressprout.blocks",
@@ -658,6 +658,39 @@
               }
             ]
           }
+        }
+      },
+      {
+        "id": "448cc71f-2fbb-4061-8979-6bbed4796d01",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Förhandsgranska ett förberett paket och lås installationen",
+          "level": 2
+        }
+      },
+      {
+        "id": "0d2fee60-80ff-4405-9382-dad37e30cfba",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "För att förhandsgranska ett förberett temapaket på en konfigurerad lokal installation använder du pressprout serve --theme-source ./journal-theme --themes-dir ./installed-themes --watch-theme. Det visar det redigerbara paketet, hanterade resurser, tokens och de exakta installerade överordnade temana, men installerar inte paketet eller ändrar det aktiva valet. Den första kompileringen måste lyckas. Senare förfrågningar kontrollerar högst en gång per sekund, återanvänder oförändrade digestvärden och behåller den senaste giltiga kandidaten vid fel. Bygg om frontendkällorna med deras egna verktyg och uppdatera webbläsaren. --theme-source kan inte kombineras med det enkla malläget --theme-dir; båda utvecklingslägena stänger av hanterat temabyte och privata förhandsvisningar av utkast på servern."
+        }
+      },
+      {
+        "id": "50e801b1-ed3f-480e-bb5c-e345d2ccf736",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Kontrollera inspektionsrapportens release.digest, parents och installed före installation. theme install --expected-digest DIGEST kräver exakt digest för den granskade versionen, inklusive överordnade paket. En scaffold kopierar startaren med uppdaterad identitet och version 1.0.0; single.html använder reading-css och tokens."
+        }
+      },
+      {
+        "id": "fb216e7f-2743-4e75-9a4b-3425ab94f2fe",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "I templates/single.html kan språkvalet gå igenom .Content.Translations. Använd .TargetLocale som värde för hreflang och skapa bara en länk när .URL finns. Markera den aktuella versionen med aria-current=\"page”; visa endast etiketten för ett val utan URL. Publicering av en språkversion kan uppdatera alternativen utan att temat byggs om."
         }
       }
     ]

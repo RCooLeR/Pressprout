@@ -2,7 +2,7 @@
   "topic_id": "themes.development",
   "locale": "sk",
   "title": "Vývoj témy Pressprout",
-  "facts_sha256": "4a5f91b99d7fd7b021a8011a349a463b38bf7cf7d085803f1ec1d04c984dd79c",
+  "facts_sha256": "7b927da857b87682573b263daba8dacc6fc3498ae4e49eba7cea897ffb8e961c",
   "status": "draft",
   "body": {
     "format": "pressprout.blocks",
@@ -353,6 +353,15 @@
                     "text": " vyplnené; prázdna URL znamená, že niet vydania na otvorenie. Téma nemusí viesť vlastnú mapu URL preložených článkov. Za prístupné značky a vhodné rozloženie RTL však zodpovedá téma."
                   }
                 ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Šablóna zodpovedá aj za prístupnú značku a správne rozloženie RTL. Odkaz na jazykové vydanie vytvorte z URL a Locale v .Content.Translations; prázdna URL znamená, že nie je kam prejsť. Nastavte správny hreflang a odkaz zobrazte iba vtedy, keď URL existuje."
+                  }
+                ]
               }
             ]
           }
@@ -407,6 +416,15 @@
                   {
                     "type": "text",
                     "text": " znovu validuje a uloží nemenný balík ID/verzie. Rovnaké bajty možno bezpečne nainštalovať znova; iné bajty pod rovnakým ID/verziou sa odmietnu. Najprv nainštalujte pripnutého rodiča."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Výstup inspect obsahuje release.digest, rodičovské balíky a údaj installed. Pri inštalácii použite --expected-digest s presnou hodnotou z kontroly, aby sa vyžadoval zhodný digest vydania vrátane celého reťazca rodičov. Kontrola nerezervuje zdrojové súbory a nepotvrdzuje pravosť vydavateľa."
                   }
                 ]
               }
@@ -584,6 +602,24 @@
                   {
                     "type": "text",
                     "text": "; neposiela aktualizácie do prehliadača, neposkytuje frontend HMR ani znovu nenačítava skompilované moduly Go. Na HMR použite samostatné frontendové nástroje; po zmene modulov hostiteľa zostavte a reštartujte."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Na náhľad pripraveného balíka použite serve --theme-source ./journal-theme --themes-dir ./installed-themes --watch-theme na nakonfigurovanej miestnej inštalácii. Ukazuje spravované assets, tokens aj presné nainštalované rodiče, no balík neinštaluje ani nemení výber témy webu. theme-source pracuje s pripraveným balíkom, theme-dir s holými miestnymi šablónami; tieto voľby sa nedajú kombinovať."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Úvodná kompilácia musí uspieť. Pri ďalších požiadavkách hostiteľ kontroluje zdroj najviac raz za sekundu, znovu použije nezmenený digest a pri chybe zachová posledného platného kandidáta. Frontend zostavte jeho vlastnými nástrojmi a obnovte prehliadač. Oba vývojové režimy vypínajú spravované prepínanie tém a súkromné náhľady konceptov."
                   }
                 ]
               }

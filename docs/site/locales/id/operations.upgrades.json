@@ -122,6 +122,15 @@
                     "text": " juga menjalankan prosedur peningkatan data yang diimplementasikan dengan Go."
                   }
                 ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Baca setiap hasil plan: uninitialized berarti journal tidak ada, bukan bukti database baru; periksa identitas DB terlebih dahulu. schema_current menjelaskan status SQL inti dan migration_required mencantumkan SQL tertunda. migrate juga menjalankan peningkatan data yang ditulis dalam Go. Gunakan --timeout 2m bila perlu; batas maksimal lima menit. Plan hanya membaca tanpa migration lock, jadi jalankan ulang setelah semua penulis berhenti dan bandingkan dengan hasil latihan. retained_disabled berarti data modul yang dinonaktifkan tetap disimpan. Hentikan rencana blocked, journal kotor, atau downgrade guard yang tidak terjelaskan."
+                  }
+                ]
               }
             ]
           }
@@ -354,6 +363,15 @@
                     "text": " pada root aktual."
                   }
                 ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Sebelum cutover, hentikan server, worker, scheduler, dan indexer pencarian; jeda import, pemasangan tema, reclamation file, serta migrasi lain. Dengan executable saat ini, buat backup menggunakan site ID sebenarnya, root file privat, dan root tema terpasang. Direktori bundle harus baru, berada di luar kedua root aset, dan memiliki direktori induk yang sudah ada. Sediakan alat database native pada PATH operator tepercaya. Simpan SQL, media/objek privat, seluruh tema beserta parent, dan biner lama bersama-sama; verifikasi recovery point sebelum lanjut."
+                  }
+                ]
               }
             ]
           }
@@ -434,6 +452,15 @@
                   {
                     "type": "text",
                     "text": " memiliki batas dua detik dan mengembalikan 503 bila gagal. Shutdown HTTP menguras selama sepuluh detik; atur supervisor agar memberi waktu penghentian yang cukup."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Jalankan build aplikasi dan worker yang cocok dengan origin, credential, dan root penyimpanan yang dituju. Periksa listener operasi privat: healthcheck memeriksa kesiapan; /healthz hanya menunjukkan proses HTTP merespons; /readyz menjalankan pemeriksaan konfigurasi dan database dengan batas dua detik lalu memberi 503 jika gagal. Jangan buka trafik sebelum readiness serta uji artikel publik, terjemahan, draf, izin, dan media berhasil."
                   }
                 ]
               }

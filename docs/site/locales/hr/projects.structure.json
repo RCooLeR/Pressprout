@@ -2,7 +2,7 @@
   "topic_id": "projects.structure",
   "locale": "hr",
   "title": "Struktura projekta Pressprout",
-  "facts_sha256": "78b469174ce983c75fd1c94722462e8b01fa475f94598781a8112332959298cc",
+  "facts_sha256": "b6cf7a0a1af1e2e3d5e17c23436f017673fbe349a9562c7b82d2f3102bbcb194",
   "status": "draft",
   "body": {
     "format": "pressprout.blocks",
@@ -321,6 +321,15 @@
                   {
                     "type": "text",
                     "text": " ne označuje javnu distribuciju za preuzimanje; uklanjanje replace ne čini recept preuzimljivim. Koristite Go verziju navedenu u checkoutu jezgre. Zamjena čita aktualne datoteke, uključujući promjene koje nisu commitane."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Primjer example.callout registrira modul pomoću ModuleWithHandlers. Za provjeru neovisnog potrošača kopirajte main.go, register.go, register_test.go i module.json, postavite GOWORK=off, izgradite s lokalnim replace te provjerite module check, module list i version --sha256. To potvrđuje samo lokalni ugovor primjera. renderCallout vraća neprazan, obrezan plain text koji host escapira prije prikaza."
                   }
                 ]
               }

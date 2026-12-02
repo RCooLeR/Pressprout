@@ -2,7 +2,7 @@
   "topic_id": "themes.development",
   "locale": "pt",
   "title": "Desenvolvimento de temas no Pressprout",
-  "facts_sha256": "4a5f91b99d7fd7b021a8011a349a463b38bf7cf7d085803f1ec1d04c984dd79c",
+  "facts_sha256": "7b927da857b87682573b263daba8dacc6fc3498ae4e49eba7cea897ffb8e961c",
   "status": "draft",
   "body": {
     "format": "pressprout.blocks",
@@ -658,6 +658,39 @@
               }
             ]
           }
+        }
+      },
+      {
+        "id": "dfda6916-6a49-4417-a801-47b559051628",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Pré-visualizar pacote preparado e fixar a instalação revista",
+          "level": 2
+        }
+      },
+      {
+        "id": "45aeabb7-4569-4dc5-9d0c-8e1b5e75ddd2",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Para pré-visualizar um pacote de tema preparado numa instalação local configurada, use pressprout serve --theme-source ./journal-theme --themes-dir ./installed-themes --watch-theme. Apresenta o pacote editável, assets geridos, tokens e temas pais instalados exatos, mas não instala o pacote nem altera a seleção ativa. A compilação inicial tem de ser bem-sucedida. Os pedidos seguintes verificam no máximo uma vez por segundo, reutilizam digests sem alterações e mantêm o último candidato válido quando há erros. Reconstrua as fontes frontend com as respetivas ferramentas e atualize o browser. --theme-source é incompatível com o modo de modelos sem preparação --theme-dir; ambos os modos desativam a troca gerida e pré-visualizações privadas de rascunhos no servidor."
+        }
+      },
+      {
+        "id": "3e3d60fb-6fad-479e-afa5-943a26d1ad26",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Antes de instalar, consulte o relatório com release.digest, parents e installed. theme install --expected-digest DIGEST exige o digest exato da versão revista, incluindo os temas pais. O scaffold copia o starter incluído e atualiza identidade e versão para 1.0.0; single.html usa reading-css e tokens."
+        }
+      },
+      {
+        "id": "d33b94ec-b8d0-457c-b021-054d210a652e",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Em templates/single.html, o seletor de idioma pode percorrer .Content.Translations. Use .TargetLocale como valor de hreflang e crie uma ligação apenas se .URL estiver presente. Marque a edição atual com aria-current=\"page\"; se uma opção não tiver URL, apresente apenas a respetiva etiqueta. A publicação de uma edição linguística pode atualizar as opções sem reconstruir o tema."
         }
       }
     ]

@@ -272,6 +272,36 @@
         }
       },
       {
+        "attrs": {
+          "level": 2,
+          "text": "Pretražite objavljeni sadržaj"
+        },
+        "id": "8abcecff-a4e2-41a1-ad39-ab94b187158e",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "GET /_pressprout/api/v1/search?locale=en&q=reading pretražuje isti javni indeks ključnih riječi kao obična pretraga web-mjesta. Locale mora biti točno konfiguriran; upit je ograničen na 256 UTF-8 bajtova i osam različitih pojmova. Keyword vraća aktualne javne sažetke, najnovije objavljene prve, a opcionalni selector type primjenjuje se prije prve stranice. Nastavite s after i next_cursor uz isti upit, jezik i tip. mode=hybrid poziva konfiguriranu hibridnu uslugu, ali vraća samo prvu stranicu i ne prima type ni after. Polje mode pokazuje stvarni način rada, a fallback=true znači da je usluga nedostupna ili isključena pa su vraćeni rezultati keyword. Filtri filter.<field> nisu podržani u pretraživanju; za njih koristite /content."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "id": "1f3affd1-1edc-4e07-9816-6d26c6b4a1ff",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
         "id": "6c8a14b3-615f-4d6a-af36-d729f6573792",
         "type": "core.heading",
         "version": 1,
@@ -418,7 +448,7 @@
                   },
                   {
                     "type": "text",
-                    "text": "software_release",
+                    "text": "software_release Za obične članke vrste Documentation odaberite točan selector vrste i filtre prilagođenih polja oblika filter.<field-key>. Primjerna shema web-mjesta ima tekstna polja software_release i section_key te cjelobrojni display_order; primjer su filter.software_release, filter.section_key i sort=display_order. To su filtri trenutačne vrste i njezinih javnih polja. Naslijeđene rute /documentation/releases i /documentation/resolve zahtijevaju zadržane legacy veze uvezenih zapisa.",
                     "marks": [
                       {
                         "type": "code"
@@ -1482,7 +1512,7 @@
     ],
     "format": "pressprout.blocks"
   },
-  "facts_sha256": "9a901e3b629f6cad886b21166e47f244c5a0dc9855012968cf96c183f8d80cc9",
+  "facts_sha256": "8b9ce6da13bf9e5496b86c1d43a784acfb905f246e26bf9e854402a89656c0ff",
   "title": "Čitanje javnog sadržaja",
   "topic_id": "api.public"
 }

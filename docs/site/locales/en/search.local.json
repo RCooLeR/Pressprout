@@ -2,282 +2,596 @@
   "status": "draft",
   "locale": "en",
   "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
     "blocks": [
       {
-        "attrs": {
-          "text": "Choose the search you need",
-          "level": 2
-        },
         "id": "f3a365f8-0c2f-4a47-ad59-c501d41a6675",
         "type": "core.heading",
-        "version": 1
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Start with a question readers actually ask"
+        }
       },
       {
-        "attrs": {
-          "document": {
-            "content": [
-              {
-                "content": [
-                  {
-                    "text": "Pressprout keyword search works without an embedding model. Ranked search is optional: it combines the keyword index with a separate, rebuildable vector index. Supported vector engines are PostgreSQL with pgvector and MariaDB with native vectors. PostgreSQL, MariaDB, or MySQL can remain the primary CMS database, with a separate vector database when needed. MySQL 8.4 and 9.7 can use either supported secondary engine; MySQL itself is not the vector backend.",
-                    "type": "text"
-                  }
-                ],
-                "type": "paragraph"
-              }
-            ],
-            "type": "doc"
-          }
-        },
         "id": "9440db00-8049-4ab8-996c-042ad62e2f5c",
         "type": "core.rich-text",
-        "version": 1
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Suppose a guide is titled “Repair a puncture” and a reader asks “How do I fix a flat?” First search the public site in its usual keyword mode and note the returned paths. Ranked search can match related wording by combining keyword retrieval with vectors of published passages. A useful rollout answers more of your readers’ questions while still returning ordinary keyword results if the model is busy."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "You need an existing Pressprout site and publication host, published examples in each reader language, an operator for Desk settings and a loopback Ollama service. Keyword-only installations need no model. Keep the primary CMS database on its normal engine. Provision a separate rebuildable vector database using PostgreSQL with pgvector or MariaDB with native vectors. A MySQL primary can use either secondary."
+                  }
+                ]
+              }
+            ]
+          }
+        }
       },
       {
-        "attrs": {
-          "text": "Pin a known local profile",
-          "level": 2
-        },
         "id": "0405334a-35a3-4e27-9188-5184f3ba9aec",
         "type": "core.heading",
-        "version": 1
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Pin the model the server will actually call"
+        }
       },
       {
-        "attrs": {
-          "document": {
-            "content": [
-              {
-                "content": [
-                  {
-                    "text": "Supported Ollama profiles are qwen3-embedding:0.6b, qwen3-embedding:4b, qwen3-embedding:8b, and embeddinggemma:300m. Pin the installed model’s full SHA-256 digest. Qwen3 defaults to 1024 dimensions. EmbeddingGemma defaults to 768 and accepts 128, 256, 512, or 768. A profile fingerprint includes model, digest, dimensions, and prompt/passage format. Gemma’s retrieval instructions make it a distinct profile. The encoder accepts only an HTTP(S) loopback origin, default http://127.0.0.1:11434. The 0.64 cosine-distance default is calibrated with Qwen3, not Gemma.",
-                    "type": "text"
-                  }
-                ],
-                "type": "paragraph"
-              }
-            ],
-            "type": "doc"
-          }
-        },
         "id": "e266309a-2150-482a-b4c6-c701c0a8e054",
         "type": "core.rich-text",
-        "version": 1
-      },
-      {
-        "attrs": {
-          "text": "Select a provisioned mode",
-          "level": 2
-        },
-        "id": "b4a69d8d-0bb1-48e8-bd48-55cd63a9c35c",
-        "type": "core.heading",
-        "version": 1
-      },
-      {
+        "version": 1,
         "attrs": {
           "document": {
+            "type": "doc",
             "content": [
               {
+                "type": "paragraph",
                 "content": [
                   {
-                    "text": "After schema 263, a site-wide operator can choose Use server configuration, Keyword only, or Ranked search in Search settings. With no saved row, runtime follows deployment configuration. Keyword only disables vector retrieval for that public host. Ranked search saves the exact profile ID already provisioned for deployment. Settings live in the primary database and are shared by serving processes connected to it. The endpoint requires the site-wide operator grant and optimistic versioning. It accepts no service origin or credentials; the desk cannot download models, expose credentials, or build candidate profiles.",
-                    "type": "text"
+                    "type": "text",
+                    "text": "Install a supported Ollama tag and read the full digest of that installed tag from "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET /api/tags",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " at the encoder’s loopback origin. The default is "
+                  },
+                  {
+                    "type": "text",
+                    "text": "http://127.0.0.1:11434",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Store the digest in "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PRESSPROUT_SEARCH_MODEL_DIGEST",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and the secondary DSN in the private file named by "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PRESSPROUT_SEARCH_VECTOR_DSN_FILE",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". The indexer needs write privileges on the secondary. Give serving processes read access."
                   }
-                ],
-                "type": "paragraph"
-              }
-            ],
-            "type": "doc"
-          }
-        },
-        "id": "500565de-f2a3-44a9-9255-fcf028e06c57",
-        "type": "core.rich-text",
-        "version": 1
-      },
-      {
-        "attrs": {
-          "text": "Keep passages within the public boundary",
-          "level": 2
-        },
-        "id": "c2e4a1ab-e09e-4830-aaad-f834a2dfc266",
-        "type": "core.heading",
-        "version": 1
-      },
-      {
-        "attrs": {
-          "document": {
-            "content": [
+                ]
+              },
               {
+                "type": "paragraph",
                 "content": [
                   {
-                    "text": "Ranked indexing uses published article titles, authored excerpts, visible public block text, and custom public text fields explicitly marked searchable in both the revision and active schema. Drafts, private items, and unrendered source blocks are excluded. Indexing and final result hydration are scoped to the requested site, publication host, and locale, and current public editions are checked again. Reader queries and these public passages go to the configured loopback encoder. The operator provisions its model and separate vector database; the desk does not hold their credentials. This does not mean no data is stored or that the setup is anonymous.",
-                    "type": "text"
-                  }
-                ],
-                "type": "paragraph"
-              }
-            ],
-            "type": "doc"
-          }
-        },
-        "id": "7bb7eb86-f23e-4969-8326-c92c4cbdd67d",
-        "type": "core.rich-text",
-        "version": 1
-      },
-      {
-        "attrs": {
-          "text": "Fall back to keyword results when needed",
-          "level": 2
-        },
-        "id": "3fb53a07-d063-4efe-8b5d-de68635c5cb2",
-        "type": "core.heading",
-        "version": 1
-      },
-      {
-        "attrs": {
-          "document": {
-            "content": [
-              {
-                "content": [
+                    "type": "text",
+                    "text": "Supported Qwen3 tags are "
+                  },
                   {
-                    "text": "Ranked requests make bounded encoder and index calls. Busy capacity, an unavailable or unready index, model or encoder failure, or a retrieval deadline returns ordinary keyword results. The same fallback applies if the saved profile is missing or does not match the serving process. Keyword search remains available without the optional service. Index-ready status reports index readiness only; it does not establish that inference is healthy or that results are relevant.",
-                    "type": "text"
-                  }
-                ],
-                "type": "paragraph"
-              }
-            ],
-            "type": "doc"
-          }
-        },
-        "id": "24ff7fc2-c9ad-46f8-b3b7-d83c24b49ec4",
-        "type": "core.rich-text",
-        "version": 1
-      },
-      {
-        "attrs": {
-          "text": "Search the host’s configured languages",
-          "level": 2
-        },
-        "id": "96031f26-6c72-4b27-90ad-9ee58ed77e6d",
-        "type": "core.heading",
-        "version": 1
-      },
-      {
-        "attrs": {
-          "document": {
-            "content": [
-              {
-                "content": [
+                    "type": "text",
+                    "text": "qwen3-embedding:0.6b",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
                   {
-                    "text": "Readers may opt into scope=all independently of ranked mode. The host’s configured reader languages determine the scope; clients cannot submit their own locale list. Ranked all-language retrieval embeds the question once and searches ready language indexes. Partial coverage is reported, with keyword candidates from every configured language included. Failures preserve all-language scope. The first page is bounded: 20 by default, limit 1–50, with no cursor. Recorded translation groups collapse to one result and prefer the reader-language edition when present. Separately published releases may both appear; there is no documentation-release search filter. Matching titles or paths do not create translation groups. Keyword matching uses entered words; cross-language meaning depends on the selected model and measured coverage.",
-                    "type": "text"
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "qwen3-embedding:4b",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "qwen3-embedding:8b",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Their default width is 1,024. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "embeddinggemma:300m",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " defaults to 768 and accepts 128, 256, 512 or 768. Remove an inherited 1,024 setting when switching to Gemma. The model, full digest, width and prompt format identify the profile. Build every served language for a new profile before selecting it."
                   }
-                ],
-                "type": "paragraph"
+                ]
               }
-            ],
-            "type": "doc"
+            ]
           }
-        },
-        "id": "8fe0d389-0cc8-4829-9d57-ce9ad2a4f970",
-        "type": "core.rich-text",
-        "version": 1
+        }
       },
       {
-        "attrs": {
-          "text": "Build and refresh each language index",
-          "level": 2
-        },
         "id": "e6ff508b-7a37-4026-9e5a-2b46b3b546ae",
         "type": "core.heading",
-        "version": 1
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Build an index for each reader language"
+        }
       },
       {
-        "attrs": {
-          "document": {
-            "content": [
-              {
-                "content": [
-                  {
-                    "text": "pressprout migrate from schema 178 indexes existing excerpts. Build ranked passages for each served language with pressprout search index --locale <locale>, using the same site/host identity and search configuration as serving. A worker started with --every 5m can pick up publications. Changed editions become eligible after the next completed pass; withdrawal or a password change excludes old matches from results immediately. Build a new profile’s index for every served language before switching serving processes to its digest and dimensions. The secondary vector database is rebuildable; after restoring the primary database, rebuild that installation’s index. Backups retain and validate saved operator settings without requiring the optional vector service.",
-                    "type": "text"
-                  }
-                ],
-                "type": "paragraph"
-              }
-            ],
-            "type": "doc"
-          }
-        },
         "id": "80256baf-fa68-41fc-a7df-3bf0fc23e67e",
         "type": "core.rich-text",
-        "version": 1
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "With the same primary database, site and publication host settings as the server, run "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout search index --locale en",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Repeat with the canonical locale of each other configured language. Manually configured installations supply the same "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--site-id",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--host-id",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " to the indexer and server. A completed pass reports the articles it embedded or reused."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "For ongoing publication, run "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout search index --locale en --every 5m",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " in a supervised worker, with one worker per language you serve. New or changed editions become eligible after a completed pass. Withdrawals and password changes stop old matches immediately. After a native restore, rebuild the vectors for the restored installation. When upgrading from schema 178, run the usual migration to index existing excerpts before rebuilding language indexes."
+                  }
+                ]
+              }
+            ]
+          }
+        }
       },
       {
+        "id": "c2e4a1ab-e09e-4830-aaad-f834a2dfc266",
+        "type": "core.heading",
+        "version": 1,
         "attrs": {
-          "text": "Evaluate against published site judgments",
-          "level": 2
-        },
+          "level": 2,
+          "text": "Know which text reaches the encoder"
+        }
+      },
+      {
+        "id": "7bb7eb86-f23e-4969-8326-c92c4cbdd67d",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "The indexer sends published titles, authored excerpts and visible public block text. For placed custom fields, both the revision’s schema and the active schema must allow the public text field to be searchable. Drafts, private items and unrendered source blocks stay outside passage indexing. Reader query text also goes to the configured local encoder. Results are checked again against the current public edition, site, publication host and locale."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "b4a69d8d-0bb1-48e8-bd48-55cd63a9c35c",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Select the profile and check one public result"
+        }
+      },
+      {
+        "id": "500565de-f2a3-44a9-9255-fcf028e06c57",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "On schema 263 or newer, a site-wide operator opens Settings → Search settings. Choose Use server configuration to follow the deployment, Keyword only to disable vector retrieval on that public host, or Ranked search to pin the currently provisioned profile. The choice is saved in the primary database and shared by its serving processes. Desk shows the effective mode and each language index’s readiness."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Open "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/_pressprout/en/search?q=puncture&mode=hybrid",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " on the publication host, adjusting the locale and query. Inspect the actual result paths and open an article. Try a title you know is published, then a question with different wording. Index readiness tells you that the index is available. A successful ranked request also depends on the encoder responding in time."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "96031f26-6c72-4b27-90ad-9ee58ed77e6d",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Try more than one reader language"
+        }
+      },
+      {
+        "id": "8fe0d389-0cc8-4829-9d57-ce9ad2a4f970",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Add "
+                  },
+                  {
+                    "type": "text",
+                    "text": "scope=all",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " or choose Include other site languages on the search page. Pressprout uses the host’s configured reader languages. The reader cannot pass an arbitrary language list. Recorded translations share one result, preferring a retrieved edition in the reader’s language. Separately published articles or releases can both appear. There is no documentation-release filter."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "The all-language page returns up to 20 results by default, accepts "
+                  },
+                  {
+                    "type": "text",
+                    "text": "limit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " from 1 to 50, and has no next-page cursor. Ranked mode embeds the question once. If only some language indexes are ready, the page reports partial coverage and includes keyword candidates from all configured languages. A full fallback keeps that same language scope."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
         "id": "e65b4d46-dd40-4d15-ba60-055a02737843",
         "type": "core.heading",
-        "version": 1
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Judge results against the same public corpus"
+        }
       },
       {
-        "attrs": {
-          "document": {
-            "content": [
-              {
-                "content": [
-                  {
-                    "text": "pressprout search evaluate compares the public first page with reviewer-authored UTF-8 judgments for a specific site and host. Judgments use canonical locales and root-relative public paths; scope=all is explicit. Limits are 250 cases, 32 relevant paths per case, and 1 MiB. Reports compare ranked with paired keyword search, retain keyword cases for all locales, and mark fallback or partial coverage. Each run identifies the judgments SHA-256, profile/model digest, dimensions, threshold, runtime epoch, and UTC timestamps. Query text is omitted, but a hash is not anonymization and public paths may be sensitive. Compare sequentially on a stable published corpus; publishing is not frozen. p95 covers sequential CLI calls including encoding, not HTTP rendering, concurrent load, memory, or indexing delay. recall_at_5 across translated paths measures path coverage, not distinct-topic coverage; review returned paths and first-hit measures too.",
-                    "type": "text"
-                  }
-                ],
-                "type": "paragraph"
-              }
-            ],
-            "type": "doc"
-          }
-        },
         "id": "545476d9-680f-4b0f-ae44-039dc8d6440a",
         "type": "core.rich-text",
-        "version": 1
-      },
-      {
-        "attrs": {
-          "text": "Treat fixtures as wiring checks",
-          "level": 2
-        },
-        "id": "0ff0a982-dbe0-4122-89ab-26035a2e5f7a",
-        "type": "core.heading",
-        "version": 1
-      },
-      {
+        "version": 1,
         "attrs": {
           "document": {
+            "type": "doc",
             "content": [
               {
+                "type": "paragraph",
                 "content": [
                   {
-                    "text": "The opt-in encoder contract covers six query languages and three synthetic English passages; it does not exercise SQL indexing, public HTTP, all languages, or relevance. A separate public integration contract checks wiring across 30 interface languages with three synthetic English articles and permissive distance 2. This is not a relevance benchmark or production threshold. The 0.64 value is not calibrated Gemma guidance. Use real site questions and editorial judgments to assess usefulness.",
-                    "type": "text"
+                    "type": "text",
+                    "text": "Collect real questions in each language. For each, list the canonical public paths an editor considers relevant. Include a question this site cannot answer and give it an empty list. Save the judgments as UTF-8 JSON, then run "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout search evaluate --judgments-file /private/reader-judgments.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " with the serving configuration. Limits are 250 questions, 32 paths per question and 1 MiB per file."
                   }
-                ],
-                "type": "paragraph"
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Compare the returned paths and first hit for "
+                  },
+                  {
+                    "type": "text",
+                    "text": "hybrid",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "paired_keyword",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Use "
+                  },
+                  {
+                    "type": "text",
+                    "text": "complete_hybrid",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "complete_paired_keyword",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for comparisons with complete vectors. Separate partial coverage and fallbacks from relevance. Recall over several acceptable translations measures path coverage. Keep published content and judgments stable when comparing profiles or thresholds. The report omits query text but retains public paths and a judgments digest."
+                  }
+                ]
               }
-            ],
-            "type": "doc"
+            ]
           }
-        },
+        }
+      },
+      {
+        "id": "3fb53a07-d063-4efe-8b5d-de68635c5cb2",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Diagnose keyword fallback"
+        }
+      },
+      {
+        "id": "24ff7fc2-c9ad-46f8-b3b7-d83c24b49ec4",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "If keywords work but the ranked wording never finds a result, first compare the saved profile with the profile on every serving process. Check the digest, dimensions, vector engine, host and language receipt. A missing or mismatched profile, busy encoder, unavailable index or retrieval timeout can all cause keyword results. Provision or rebuild the missing piece, then deliberately reselect the intended profile in Desk if it changed."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0ff0a982-dbe0-4122-89ab-26035a2e5f7a",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Choose a threshold from site results"
+        }
+      },
+      {
         "id": "534b5f29-33c7-414a-a202-94dea8374d69",
         "type": "core.rich-text",
-        "version": 1
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "The default maximum cosine distance of 0.64 was calibrated with Qwen3. Measure Gemma separately. A lower distance accepts fewer semantic matches. The evaluation’s sequential retrieval timing includes encoding and excludes HTTP rendering, concurrent traffic and indexing lag. The six-language encoder fixture and the 30-language public wiring fixture use three synthetic English texts. Neither supplies relevance judgments for your own site."
+                  }
+                ]
+              }
+            ]
+          }
+        }
       }
-    ],
-    "format": "pressprout.blocks",
-    "version": 1
+    ]
   },
   "facts_sha256": "312353fbaf121fea2cc7854cac710b0af0b0162e0e085ce2aa46f2494068879c",
-  "title": "Local ranked search for readers",
+  "title": "Set up and evaluate local ranked reader search",
   "topic_id": "search.local"
 }

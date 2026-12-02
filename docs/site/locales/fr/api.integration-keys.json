@@ -459,6 +459,14 @@
         }
       },
       {
+        "id": "a2bcd693-8afc-4bdd-a1d6-a2861a6b4e63",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Pour modifier un brouillon, GET /api/v1/content/{id} renvoie l’article actuel, ses données éditables complètes et son ETag fort entre guillemets. Changez le champ voulu, conservez les autres valeurs modifiables — slug, texte, champs, mise en page et références — puis envoyez le brouillon JSON complet avec PUT et cet ETag exact dans If-Match. La réponse identifie la révision enregistrée ; la sélection publique ne change pas. Pour un 412 sur l’article, relisez le brouillon et comparez les changements ; pour un 412 sur la clé, rechargez la liste des clés. Après une réponse perdue, vérifiez d’abord l’état avant de réessayer ; un numéro de révision historique n’est pas une précondition d’écriture actuelle."
+        }
+      },
+      {
         "id": "bd2ec36c-8f0f-52c7-8629-67b8ded43897",
         "type": "core.heading",
         "version": 1,

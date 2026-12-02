@@ -459,6 +459,14 @@
         }
       },
       {
+        "id": "753c8710-4340-4429-bf09-d0cb8c926565",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Per modificare una bozza, GET /api/v1/content/{id} restituisce l’articolo corrente, tutti i dati modificabili e un ETag forte tra virgolette. Cambia il campo previsto, conserva gli altri valori editabili —slug, testo, campi, layout e riferimenti— e invia con PUT la bozza JSON completa usando quell’ETag esatto in If-Match. La risposta identifica la revisione salvata; la selezione pubblica non cambia. Se il 412 riguarda l’articolo, rileggi la bozza e confronta; se riguarda la chiave, ricarica l’elenco delle chiavi. Dopo una risposta persa, controlla prima lo stato; un numero di revisione storico non è una precondizione di scrittura corrente."
+        }
+      },
+      {
         "id": "1d247824-ab52-54d5-9935-9f80f3a02624",
         "type": "core.heading",
         "version": 1,

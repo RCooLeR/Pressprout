@@ -459,6 +459,14 @@
         }
       },
       {
+        "id": "8de2c8aa-a378-4336-909d-d67a4aa29c07",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Para cambiar un borrador, GET /api/v1/content/{id} devuelve el artículo actual, sus datos editables completos y un ETag fuerte entre comillas. Cambia el campo previsto, conserva los demás valores editables —slug, cuerpo, campos, diseño y referencias— y envía el borrador JSON completo mediante PUT con ese ETag exacto en If-Match. La respuesta identifica la revisión guardada; la selección pública no cambia. Si el 412 corresponde al artículo, vuelve a leer el borrador y compara; si corresponde a la clave, vuelve a cargar la lista de claves. Tras perder una respuesta, comprueba primero el estado antes de reintentar; una revisión histórica no sirve como precondición de escritura actual."
+        }
+      },
+      {
         "id": "2154e2b9-1011-568f-8217-137f320099a3",
         "type": "core.heading",
         "version": 1,

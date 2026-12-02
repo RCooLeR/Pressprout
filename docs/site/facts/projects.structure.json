@@ -35,13 +35,31 @@
     },
     {
       "id": "source-versus-state",
-      "statement": "Source control does not contain a running site's complete state. Preserve SQL, private media and objects, the exact installed theme closure, and separately protected deployment secrets and configuration. Core release documentation sources live in docs/site; a consuming website imports an explicit checked bundle as native drafts. Ordinary application startup does not import documentation, seed content or activate a theme. The separate site init command is for initializing a new installation.",
-      "evidence": [{"path": "docs/upgrades-and-deployment.md", "locator": "Supported operating baseline; Rehearse and deploy"}, {"path": "docs/release-documentation.md", "locator": "Import a topic as native drafts"}, {"path": "docs/site/README.md", "locator": "Authored release documentation"}]
+      "statement": "Source control does not contain a running site's complete state. Preserve SQL, private media and objects, the exact installed theme closure, and separately protected deployment secrets and configuration. Core release documentation sources live in docs/site. A consuming website prepares ordinary content packages from the checked sources and imports them as native drafts. Publication is a separate editorial action. Ordinary application startup does not import documentation, seed content or activate a theme. The separate site init command is for initializing a new installation.",
+      "evidence": [{"path": "docs/upgrades-and-deployment.md", "locator": "Supported operating baseline; Rehearse and deploy"}, {"path": "docs/release-documentation.md", "locator": "Release documentation bundles"}, {"path": "docs/site/README.md", "locator": "Authored release documentation"}]
     },
     {
       "id": "verify-and-identify",
       "statement": "The independent-site example tests and builds using only public core imports, then exercises module check, module list and version --sha256. These checks prove the example's local consumer contract, not a published distribution or complete deployment. Record exact site/core/kit source identities, dirty state, module inventory, frontend locks, toolchain, theme identities and executable checksum for delivery. A module manifest digest does not identify all handler code; the executable checksum identifies the binary. A local replacement requires a separately identified source snapshot. The example's normal build recipe excludes the optional Aegrail integration; go mod tidy also examines that optional build-tag source and needs its separately resolved dependency.",
       "evidence": [{"path": "examples/site/external_test.go", "locator": "TestExternalConsumer"}, {"path": "examples/site/README.md", "locator": "Local development in a separate Go project"}, {"path": "docs/build-provenance.md", "locator": "Build provenance for a custom host"}, {"path": "docs/upgrades-and-deployment.md", "locator": "Inspect the candidate before changing the installation"}]
+    },
+    {
+      "id": "example-callout",
+      "statement": "The independent consumer test copies main.go, register.go, register_test.go and module.json from examples/site/cmd/site, sets GOWORK=off, builds with a local replacement, checks that module check reports valid and module list includes example.callout, and compares version --sha256 with the binary checksum. The example embeds its manifest and registers example.callout with ModuleWithHandlers. renderCallout returns trimmed nonempty plain text for the host to escape.",
+      "evidence": [
+        {
+          "path": "examples/site/external_test.go",
+          "locator": "TestExternalConsumer"
+        },
+        {
+          "path": "examples/site/cmd/site/register.go",
+          "locator": "register; renderCallout"
+        },
+        {
+          "path": "examples/site/cmd/site/module.json",
+          "locator": "example.callout"
+        }
+      ]
     }
   ]
 }

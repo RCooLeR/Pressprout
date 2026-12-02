@@ -439,6 +439,31 @@
             ]
           }
         }
+      },
+      {
+        "id": "292ae7ac-eb95-4692-b4de-a55fbdec22dc",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Kontroller nettverket og feilsøk",
+          "level": 2
+        }
+      },
+      {
+        "id": "905445f4-5ecb-4419-b2e0-efa39ab709a8",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Åpne nettverkspanelet i en ny nettleserprofil uten innlogging før du laster artikkelen. Bruk den kanoniske artikkeladressen som hoveddokument uten query eller fragment. Dette gjelder bare Pressprouts måleintegrasjon: før valget sender den ingen forespørsler til Google og kontrollerer innstillinger uten legitimasjon eller cache. Andre sideelementer eller temascript kan sende egne forespørsler uavhengig. Etter avslag og ny lasting skal det fortsatt være slik. Etter samtykke kontrollerer du GA4-målet: hver kvalifiserte navigering skal gi nøyaktig én page_view, og referenten skal være tom. Hendelser som allerede er sendt, kan ikke trekkes tilbake."
+        }
+      },
+      {
+        "id": "ced63db8-e71b-4f62-9919-fbaf49f6d995",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Hvis meldingen mangler, kontroller måleinnstillingen, lagret valg, URL, innloggingskapsler og den faktiske artikkelmalen. Hvis meldingen vises, men ingen Google-forespørsel sendes etter samtykke, undersøker du konsollen, offentlig CSP, Google Tag-skriptet, nødvendige regionale Analytics-tilkoblinger og nettleserens personvernkontroller. Ekstra hendelser kan komme fra andre temascript eller enhanced measurement. Kontroller også at valgene kan brukes med tastatur."
+        }
       }
     ]
   },

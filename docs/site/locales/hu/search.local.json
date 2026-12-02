@@ -234,6 +234,15 @@
                   }
                 ],
                 "type": "paragraph"
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Az értékeléshez készítsen ellenőrzött UTF-8 ítéleteket, és adja meg a fájlt a --judgments-file kapcsolóval. A korlát 250 eset, esetenként 32 releváns útvonal és 1 MiB; a locale értékek kanonikusak, az útvonalak pedig a nyilvános host gyökeréhez képestiek legyenek. A keyword és hybrid módot ugyanazon stabil publikált tartalmon hasonlítsa össze. A jelentés rögzíti a judgments SHA-256 értékét, a profilt/modellt és digestjét, a dimenziókat, küszöböt, epochát és UTC időpontokat. A hash nem anonimizálja a lekérdezéseket; a szekvenciális mérés nem fagyasztja be a publikációkat, a p95 pedig a CLI hívásokat méri, nem a HTTP megjelenítést vagy párhuzamos terhelést."
+                  }
+                ]
               }
             ],
             "type": "doc"

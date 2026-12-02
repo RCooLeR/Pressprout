@@ -459,6 +459,14 @@
         }
       },
       {
+        "id": "38e26e3d-34a4-46a8-aace-923d97b1ddb9",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "När du ändrar ett utkast returnerar GET /api/v1/content/{id} den aktuella artikeln, alla redigerbara data och en stark ETag inom citationstecken. Ändra det avsedda fältet, behåll övriga värden —slug, brödtext, fält, layout och referenser— och skicka hela JSON-utkastet med PUT och exakt samma ETag i If-Match. Svaret identifierar den sparade revisionen; det offentliga valet ändras inte. Vid 412 för artikeln läser du in utkastet igen och jämför; vid 412 för nyckeln läser du in nyckellistan igen. Efter ett förlorat svar kontrollerar du först läget; en historisk revisionsnummer är ingen aktuell skrivförutsättning."
+        }
+      },
+      {
         "id": "85332f40-78ec-5b1c-95b8-c22323c283cc",
         "type": "core.heading",
         "version": 1,

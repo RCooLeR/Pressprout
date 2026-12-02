@@ -354,6 +354,23 @@
         "version": 1
       },
       {
+        "id": "2847b8cd-1e86-4a09-bd7f-35bdab24d54b",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "公開記事を検索する",
+          "level": 2
+        }
+      },
+      {
+        "id": "5fc396ab-d40e-451c-90fe-d1ca70206d79",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "検索ボックスを追加するには、同じ API ベースに GET /search?locale=en&q=reading を送ります。q には検索可能な文字列を含め、256 UTF-8 バイト以内かつ異なるネイティブ用語は 8 個までにします。キーワードモードは新しい順に公開概要を返し、ページングの前に検出した type の正確な selector を指定できます。after で続けるときは query、locale、type を変えないでください。構成済み hybrid サービスの限定された最初のページには mode=hybrid を追加し、mode と fallback で結果の取得方法を確認します。hybrid は type selector と継続パラメーターを受け付けません。フィールドで絞る場合は content list を使います。検索応答は Cache-Control: no-store で validator を返しません。"
+        }
+      },
+      {
         "attrs": {
           "text": "記事の正規パスから解決する",
           "level": 2
@@ -413,6 +430,15 @@
                   }
                 ],
                 "type": "paragraph"
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "通常の site.documentation 種別では、type discovery が返した正確な selector を選びます。1セクションの目次には filter.software_release=v1.0.0 と filter.section_key=getting-started、および sort=display_order を使います。公開され、フィルター可能なトップレベルのテキストまたは整数フィールドに、最大4つの完全一致フィルターを組み合わせられます。整数は canonical な10進文字列で指定します。sort 値の欠落は最後に並び、降順は sort キーの前に - を付けます。現在のスキーマと各公開版が保持するスキーマの両方で、同じ ID と kind のフィールドが許可されている必要があります。フィールドポリシーを変えたら最初のページから取り直します。旧式 selector をフィールドフィルターや sort と混在させないでください。旧ルートには保持済みインポートバインディングが必要です。不正な filter/cursor は400、未設定 locale または公開版のない type は404を返します。"
+                  }
+                ]
               }
             ],
             "type": "doc"
@@ -1691,7 +1717,7 @@
     "format": "pressprout.blocks",
     "version": 1
   },
-  "facts_sha256": "9a901e3b629f6cad886b21166e47f244c5a0dc9855012968cf96c183f8d80cc9",
+  "facts_sha256": "8b9ce6da13bf9e5496b86c1d43a784acfb905f246e26bf9e854402a89656c0ff",
   "title": "公開コンテンツ API の利用",
   "topic_id": "api.public"
 }

@@ -2,7 +2,7 @@
   "topic_id": "projects.structure",
   "locale": "fi",
   "title": "Pressprout-projektin rakenne",
-  "facts_sha256": "78b469174ce983c75fd1c94722462e8b01fa475f94598781a8112332959298cc",
+  "facts_sha256": "b6cf7a0a1af1e2e3d5e17c23436f017673fbe349a9562c7b82d2f3102bbcb194",
   "status": "draft",
   "body": {
     "format": "pressprout.blocks",
@@ -450,6 +450,15 @@
                   {
                     "type": "text",
                     "text": " säilyttää vakio-Deskin. Tämä on tarkistettava build-aikainen integraatio, ei editorin tekemä JavaScriptin lataus käytön aikana."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Esimerkki example.callout rekisteröi moduulin ModuleWithHandlers-toiminnolla. Itsenäisen kuluttajan sopimuksen tarkistamiseksi kopioi main.go, register.go, register_test.go ja module.json, aseta GOWORK=off, rakenna paikallisella replace-määrityksellä ja tarkista komennoilla module check, module list ja version --sha256. Tämä todistaa vain paikallisen esimerkin sopimuksen. renderCallout palauttaa ei-tyhjän, reunavälit poistetun plain text -tekstin, jonka host escapettaa ennen näyttämistä."
                   }
                 ]
               }

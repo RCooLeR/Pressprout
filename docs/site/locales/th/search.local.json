@@ -225,18 +225,18 @@
       {
         "attrs": {
           "document": {
+            "type": "doc",
             "content": [
               {
+                "type": "paragraph",
                 "content": [
                   {
-                    "text": "pressprout search evaluate เปรียบเทียบหน้าแรกสาธารณะกับ judgment แบบ UTF-8 ที่ผู้ตรวจทำขึ้นสำหรับไซต์และ host ที่ระบุ judgment ใช้ canonical locale และ public path ที่อ้างอิงจาก root; ต้องระบุ scope=all อย่างชัดเจน ข้อจำกัดคือ 250 กรณี 32 path ที่เกี่ยวข้องต่อกรณี และ 1 MiB รายงานเทียบการค้นหาแบบจัดอันดับกับการค้นหาคำที่จับคู่กัน เก็บกรณีคำของทุกภาษา และทำเครื่องหมาย fallback หรือ coverage บางส่วน แต่ละรอบระบุ SHA-256 ของ judgment, profile/model digest, มิติ, threshold, runtime epoch และเวลา UTC ไม่แสดงข้อความคำถาม แต่ hash ไม่ใช่การทำให้ไม่ระบุตัวตนและ public path อาจอ่อนไหว ให้เปรียบเทียบตามลำดับบนคลังข้อมูลที่เผยแพร่คงที่; การเผยแพร่ยังดำเนินต่อ p95 ครอบคลุม CLI ที่เรียกตามลำดับรวม encoding แต่ไม่รวม HTTP, โหลดพร้อมกัน, หน่วยความจำ หรือความล่าช้าการทำดัชนี recall_at_5 บน path ที่แปลแล้ววัดความครอบคลุมของ path ไม่ใช่หัวข้อ ควรตรวจ path และผลลัพธ์แรกด้วย",
-                    "type": "text"
+                    "type": "text",
+                    "text": "รวบรวมคำถามจริงในแต่ละภาษา พร้อม path สาธารณะแบบ canonical ที่บรรณาธิการเห็นว่าเกี่ยวข้องลงในไฟล์ JSON แบบ UTF-8 เพิ่มคำถามที่ไซต์ตอบไม่ได้โดยใช้รายการว่าง รันตามการตั้งค่าของเซิร์ฟเวอร์ด้วย pressprout search evaluate --judgments-file /private/reader-judgments.json ขีดจำกัดคือ 250 กรณี 32 path ต่อกรณี และไฟล์ 1 MiB เปรียบเทียบ path และผลลัพธ์แรกของ hybrid กับ paired_keyword แยก fallback หรือ coverage บางส่วนออกจากความเกี่ยวข้อง คง corpus ที่เผยแพร่ไว้เดิมเมื่อต้องเทียบโปรไฟล์หรือ threshold รายงานไม่เก็บข้อความคำถามแต่ยังเก็บ public path และ digest ของ judgments; hash ไม่ใช่การทำให้ไม่ระบุตัวตน"
                   }
-                ],
-                "type": "paragraph"
+                ]
               }
-            ],
-            "type": "doc"
+            ]
           }
         },
         "id": "295ad690-ce1a-4446-ba32-d974d8a274ad",

@@ -115,44 +115,9 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "JSON-asetus "
-                  },
-                  {
-                    "type": "text",
-                    "text": "shared_article_operations",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " puuttuu tai on "
-                  },
-                  {
-                    "type": "text",
-                    "text": "false",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", jolloin vanha lupafingerprint säilyy. Operaattorin on otettava se käyttöön nimenomaisesti odotetun version compare-and-swap-muutoksella ja käynnistettävä jokainen palveleva prosessi uudelleen samalla tiedostolla. Asennus tai käynnistys ei aktivoi toimintoa automaattisesti. Muutos mitätöi vanhan version odottavat pyynnöt ja myönnetyt luvat."
+                    "text": "Rekisteröi julkinen asiakas sekä issuer ja resource käyttöönoton JSON-asetustiedostoon. Jätä shared_article_operations ja shared_article_history arvoon false, kun käytetään vain valittujen kenttien työkaluja. Aseta shared_article_operations=true, kun täysi luku ja luonnoksen tallennus halutaan tarjolle; historia vaatii molemmat asetukset true-arvoon. Suorita ensin pressprout remote-mcp status --site-id \"$PRESSPROUT_SITE_ID\" ja kirjaa sukupolvi. Suorita sitten remote-mcp configure --site-id \"$PRESSPROUT_SITE_ID\" --expected-generation GENERATION --config-file CONFIG_FILE juuri tuota sukupolvea vasten. Käynnistä jokainen MCP-pyyntöjä palveleva prosessi uudelleen siten, että serve --remote-mcp-config-file CONFIG_FILE käyttää tarkistettua asetustiedostoa. Asennus tai tavallinen käynnistys ei aktivoi asetusta. Jokainen muutos kasvattaa sukupolvea ja mitätöi vanhat odottavat pyynnöt sekä valtuudet."
                   }
                 ]
-              },
-              {
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Erillinen shared_article_history-asetus edellyttää, että shared_article_operations=true. Ylläpitäjän on muutettava asetusta erikseen odotettua määritysversiota vasten ja käynnistettävä uudelleen kaikki MCP-pyyntöjä palvelevat prosessit."
-                  }
-                ],
-                "type": "paragraph"
               }
             ]
           }
@@ -249,44 +214,9 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Molemmat oikeudet ovat oletuksena poissa käytöstä. Deskissä oikeutettu käyttäjä hyväksyy nimenomaisesti valitun artikkelin ja sen nykyisen version. Pyydetyt käyttöoikeudet ovat "
-                  },
-                  {
-                    "type": "text",
-                    "text": "article:full-read",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " ja "
-                  },
-                  {
-                    "type": "text",
-                    "text": "article:save",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "; tallennus edellyttää koko artikkelin lukemista. Pelkän lukuoikeuden käyttäjä voi sallia täyden lukemisen, mutta ei tallennusta tai vanhoja muokkausoikeuksia. Yhteys ei laajenna hänen nykyisiä oikeuksiaan."
+                    "text": "Täyden lukemisen ja tallennuksen valinnat ovat oletuksena poissa käytöstä. Deskissä oikeutettu käyttäjä tarkistaa asiakkaan nimen, tilin, resourcen ja callbackin ja valitsee sitten tallennetun artikkelin nykyisen version. Asiakkaan on pyydettävä erikseen article:full-read- ja article:save-oikeutta; tallennus vaatii täyden lukemisen. Pelkän lukuoikeuden käyttäjä voi hyväksyä täyden lukemisen ja historian, mutta ei tallennusta tai vanhoja muokkausoikeuksia vaativia valintoja. Historia edellyttää, että shared_article_history on asetettu, asiakas pyytää article:full-read- ja article:history-oikeudet ja käyttäjä hyväksyy molemmat. Aiempi legacy-, full-read- tai save-oikeus ei sisällä history-oikeutta."
                   }
                 ]
-              },
-              {
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Asiakkaan on pyydettävä erikseen article:history- ja article:full-read-oikeudet, ja muokkaajan on hyväksyttävä molemmat. Oletuksena molemmat ovat poissa käytöstä. Aiemmat legacy-, full-read- tai save-oikeudet eivät sisällä history-oikeutta."
-                  }
-                ],
-                "type": "paragraph"
               }
             ]
           }
@@ -314,103 +244,29 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "get_saved_article",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " palauttaa yhden TextContent-viestin, jonka JSON-objektissa ovat "
-                  },
-                  {
-                    "type": "text",
-                    "text": "etag",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " ja "
-                  },
-                  {
-                    "type": "text",
-                    "text": "article",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Työkalu ei ota artikkelin tunnistetta, sillä yhteys on jo sidottu valintaan. "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Tallennusta varten kutsu "
-                  },
-                  {
-                    "type": "text",
-                    "text": "save_draft",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " ja lähetä "
-                  },
-                  {
-                    "type": "text",
-                    "text": " natiivin luonnoksen muokattavat kentät sekä lukemisesta saatu täsmälleen lainattu vahva "
-                  },
-                  {
-                    "type": "text",
-                    "text": "ETag",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " "
-                  },
-                  {
-                    "type": "text",
-                    "text": "if_match",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "-kentässä. Desk käyttää samaa natiivia validointia ja compare-and-swap-tarkistusta; tallennus ei koskaan julkaise. Asiakas voi lukea oman tallennuksensa. Ulkopuolinen muutos tai toisen yhteyden tallennus edellyttää uutta hyväksyntää. Jos tulos on epäselvä, yhdistä uudelleen ja lue artikkeli ennen kuin päätät yrittää uudestaan; kirjoitusta ei saa uusia automaattisesti."
+                    "text": "Kutsu get_saved_article tyhjillä {}-argumenteilla: yhteys on jo sidottu valittuun artikkeliin. Vastaus sisältää yhden TextContent-viestin, jonka JSONissa ovat article ja etag. Säilytä yhdessä koko nykyinen oikeuksien mukainen luonnos ja lukemisen vahva ETag täsmälleen lainauksineen. Se on nykyisen tallennuksen ennakkoehto; historiallisen version ETag ei käy."
                   }
                 ]
               },
               {
+                "type": "paragraph",
                 "content": [
                   {
-                    "text": "list_article_revisions ja get_article_revision toimivat vain valitussa artikkelissa eivätkä ota vastaan artikkelin tunnistetta. Luettelo hyväksyy valinnaisen positiivisen before-arvon ja limit-arvon 1–100 (oletus 20), palauttaa yhteenvedot uusimmasta alkaen ja poissulkevan seuraavan kohdistimen; tietoja haettaessa revision on oltava positiivinen. Palvelin palauttaa säilytetyn version tallennetun rakenteen ja hyväksyjän nykyisten kenttien katseluoikeuksien mukaisesti; uusin versio voi sisältää nykyisen luonnoksen. Työkalut eivät palauta nykyisen luonnoksen ETag-arvoa, palauta tai julkaise versioita, toimita yksityistä mediaa eivätkä lue viitattuja artikkeleita. Tämän saman yhteyden onnistunut save_draft siirtää valittua versiota eteenpäin ja säilyttää nimenomaisen history-oikeuden. Desk-muutos, myös omistajan tekemä, tai toisen yhteyden tallennus on tämän valtuutuksen ulkopuolinen muutos ja edellyttää uutta suostumusta.",
-                    "type": "text"
+                    "type": "text",
+                    "text": "Kun tallennusoikeus on myönnetty, valmistele koko muokattava luonnos: muuta haluttua kenttää ja säilytä muut arvot, kuten runko, slug, termit, kenttäarvot, asettelu, featured image ja moduulin ohitukset. Lähetä täydellinen draft save_draft-työkalulla ja kopioi if_match-kenttään lukemisen tarkka ETag lainausmerkkeineen. Natiivit kenttä- ja asettelutarkistukset pätevät; tallennus muuttaa luonnosta eikä julkaise sitä. Lue onnistunut tulos saman yhteyden kautta; se voi seurata omaa tallennustaan ja säilyttää erikseen myönnetyn history-oikeuden. Deskissä tehty muutos tai toisen yhteyden tallennus vaatii uuden hyväksynnän. Jos tulos on epävarma, lue ensin nykytila äläkä yritä tallennusta automaattisesti uudelleen."
                   }
-                ],
-                "type": "paragraph"
+                ]
               }
             ]
           }
+        }
+      },
+      {
+        "id": "55c359f9-ac4e-4023-90ef-f21291e856c2",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Kun käyttäjä on erikseen hyväksynyt article:full-read- ja article:history-oikeudet, käytä valittuun artikkeliin työkaluja list_article_revisions ja get_article_revision. Kumpikaan ei ota article ID:tä. Kutsu esimerkiksi list_article_revisions syötteellä {\"limit\":5}; tulokset ovat uusimmasta vanhimpaan. Jatka käyttämällä palautettua next-arvoa yksinomaisena before-arvona. before-arvon on oltava positiivinen; limit on 1–100 ja oletusarvo 20. Anna listasta saatu positiivinen revision get_article_revision-työkalulle. Uusin säilytetty versio voi sisältää myös nykyisen luonnoksen. Palvelin suodattaa tallennetun tilannekuvan voimassa olevan skeeman ja nykyisten kenttien katseluoikeuksien mukaan. Historiatiedoissa ei ole nykyisen luonnoksen ETag-arvoa eikä niillä voi palauttaa tai julkaista versiota."
         }
       },
       {
@@ -465,7 +321,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Odotettava pyyntö vanhenee viidessä minuutissa, valtuutuskoodi viimeistään minuutissa ja yhteys viimeistään viidessätoista minuutissa tai sitä hyväksyneen Desk-istunnon päättyessä. Uloskirjautuminen, lupien muutos, peruutus, vanheneminen, palautus tai asetusten version muutos katkaisee käyttöoikeuden aiemmin. Refresh tokeneita ei ole. Natiivi palautus poistaa etä-MCP-asetuksen käytöstä; operaattorin on tarkistettava ja määritettävä se uudelleen."
+                    "text": "Odottava pyyntö vanhenee viidessä minuutissa, valtuutuskoodi viimeistään minuutissa ja yhteys viimeistään viidessätoista minuutissa tai sitä hyväksyneen Desk-istunnon päättyessä. Uloskirjautuminen, lupien muutos, peruutus, vanheneminen, palautus tai asetusten version muutos katkaisee käyttöoikeuden aiemmin. Refresh tokeneita ei ole. Poista yhteys käytöstä ajamalla pressprout remote-mcp disable --site-id \"$PRESSPROUT_SITE_ID\" --expected-generation CURRENT_GENERATION nykyistä sukupolvea vasten; ennen käytöstä poistetun sivuston käynnistämistä poista serve-valitsin tai määritä tietoisesti uusi sukupolvi. Natiivi palautus poistaa etä-MCP-asetuksen käytöstä; operaattorin on tarkistettava ja määritettävä se uudelleen."
                   }
                 ]
               }
@@ -614,6 +470,23 @@
               }
             ]
           }
+        }
+      },
+      {
+        "id": "867ef0ed-9187-45da-974d-970676a87f85",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Yhteysvirheiden vianmääritys",
+          "level": 2
+        }
+      },
+      {
+        "id": "fd4ea522-17e6-44a0-90b0-b8cd36a7ead4",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Jos valtuutus epäonnistuu, varmista, että jokainen palveleva prosessi käyttää samaa aktiivista asetustiedostoa ja sukupolvea. Vertaa issuer- ja resource-arvoja Desk-palvelun HTTPS-alkuperään, täsmällisesti rekisteröityyn redirect URI:in (myös loopback-porttiin), S256 PKCE -tukeen, pyydettyihin oikeuksiin ja hyväksyjän nykyisiin valtuuksiin. Jos työkalu puuttuu, tarkista kolme erillistä päätöstä: käyttöönoton asetukset, asiakkaan pyyntö ja käyttäjän suostumus. Vanhat SSE GET/DELETE- ja istunnolliset asiakkaat eivät ole yhteensopivia; päätepiste käyttää tilatonta Streamable HTTP:tä. Kuormitusvirheissä muista, että prosessissa on vain yksi suuri natiivi payload-paikka. Lähes enimmäiskokoisen synteettisen vastauksen testissä muistihuippu oli noin 1 GiB, joten varaa reilusti muistia jo yksittäiselle toiminnolle."
         }
       }
     ]

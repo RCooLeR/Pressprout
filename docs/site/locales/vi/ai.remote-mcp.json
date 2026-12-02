@@ -589,6 +589,15 @@
                     "text": "; người vận hành cần xem lại và cấu hình lại rõ ràng."
                   }
                 ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Để vô hiệu hóa rõ ràng cấu hình đang hoạt động, chạy remote-mcp disable với ID site và expected generation hiện tại. Trước khi khởi động lại site đã tắt, gỡ flag serve hoặc đặt generation mới; xem lại client và quyền, rồi yêu cầu phê duyệt mới nếu cần."
+                  }
+                ]
               }
             ]
           }

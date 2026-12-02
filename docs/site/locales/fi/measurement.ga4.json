@@ -27,46 +27,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Pressprout voi lähettää Google Analytics 4:ään suoria sivun katselutietoja vasta, kun kävijä antaa siihen suostumuksen. Ylläpitäjä asettaa koko sivustoa koskevan tunnisteen Deskissä kohdassa Analytics > Measurement; artikkeleille ei ole omia kytkimiä. Mittaus on pois käytöstä uudessa asennuksessa ja tavallisen palautuksen jälkeen. Pressproutin itse ylläpitämät tilastot toimivat erillään. Tunniste on julkinen lähetyskohde, ei salaisuus eikä todiste Google-kohteen omistuksesta. Muoto on "
-                  },
-                  {
-                    "type": "text",
-                    "text": "G-",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " ja sen perässä 1–32 ASCII-isolla latinalaisella kirjaimella "
-                  },
-                  {
-                    "type": "text",
-                    "text": "A–Z",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " tai numerolla "
-                  },
-                  {
-                    "type": "text",
-                    "text": "0–9",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "."
+                    "text": "Pressprout voi lähettää Google Analytics 4:ään suoria sivun katselutietoja vasta, kun kävijä antaa siihen suostumuksen. Ylläpitäjä asettaa koko sivustoa koskevan tunnisteen Deskissä kohdassa Analytics > Measurement; artikkeleille ei ole omia kytkimiä. Mittaus on pois käytöstä uudessa asennuksessa ja tavallisen palautuksen jälkeen. Pressproutin itse ylläpitämät tilastot toimivat erillään. Tunniste on julkinen lähetyskohde, ei salaisuus eikä todiste Google-kohteen omistuksesta. Muoto on G- ja sen perässä 1–32 ASCII-isolla latinalaisella kirjaimella A–Z tai numerolla 0–9."
                   }
                 ]
               }
@@ -126,46 +87,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Oletusarvoinen artikkelipohja sisältää mittauspaikan. Oman teeman on sijoitettava "
-                  },
-                  {
-                    "type": "text",
-                    "text": "{{.Measurement}}",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " artikkelin HTML-elementtiin "
-                  },
-                  {
-                    "type": "text",
-                    "text": "<head>",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Teeman manifestissa voi ilmoittaa vaatimuksen isännän ominaisuudelle "
-                  },
-                  {
-                    "type": "text",
-                    "text": "measurement.ga4-consent",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "; ilmoitus ei korvaa pakollista paikkaa. Deskin diagnostiikka tarkistaa vain yhden oletusartikkelin. Tila ”Löytyi” vahvistaa tämän esimerkin, ei kaikkia vaihtoehtoisia tai ehdollisia pohjia. Jos paikka puuttuu, isäntä ei lisää mittausta kyseiselle sivulle."
+                    "text": "Oletusarvoinen artikkelipohja sisältää mittauspaikan. Oman teeman on sijoitettava {{.Measurement}} artikkelin HTML-elementtiin <head>. Teeman manifestissa voi ilmoittaa vaatimuksen isännän ominaisuudelle measurement.ga4-consent; ilmoitus ei korvaa pakollista paikkaa. Deskin diagnostiikka tarkistaa vain yhden oletusartikkelin. Tila ”Löytyi” vahvistaa tämän esimerkin, ei kaikkia vaihtoehtoisia tai ehdollisia pohjia. Jos paikka puuttuu, isäntä ei lisää mittausta kyseiselle sivulle."
                   }
                 ]
               }
@@ -195,46 +117,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Selainintegraatio toimii vain Pressproutin itsensä näyttämillä kelvollisilla julkisilla artikkeleilla. Se jättää pois URL-osoitteet, joissa on kyselyparametreja "
-                  },
-                  {
-                    "type": "text",
-                    "text": "?",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "-merkin jälkeen tai URL-fragmentti "
-                  },
-                  {
-                    "type": "text",
-                    "text": "#",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "-merkin jälkeen, Desk-kirjautumisevästeet sekä "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Authorization",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "-otsakkeen sisältävät pyynnöt. Esikatselut, yksityiset tai salasanalla suojatut artikkelit, arkistot, haut, julkaisuluettelot ja upotetut kehykset eivät kuulu mukaan. Erillinen julkista sisältö-APIa käyttävä käyttöliittymä ei saa mittausta automaattisesti; toiminto kuuluu Pressproutin omaan sivunäkymään."
+                    "text": "Selainintegraatio toimii vain Pressproutin itsensä näyttämillä kelvollisilla julkisilla artikkeleilla. Se jättää pois URL-osoitteet, joissa on kyselyparametreja ?-merkin jälkeen tai URL-fragmentti #-merkin jälkeen, Desk-kirjautumisevästeet sekä Authorization-otsakkeen sisältävät pyynnöt. Esikatselut, yksityiset tai salasanalla suojatut artikkelit, arkistot, haut, julkaisuluettelot ja upotetut kehykset eivät kuulu mukaan. Erillinen julkista sisältö-APIa käyttävä käyttöliittymä ei saa mittausta automaattisesti; toiminto kuuluu Pressproutin omaan sivunäkymään."
                   }
                 ]
               }
@@ -248,7 +131,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Tarkistus ennen Google-koodia"
+          "text": "Testaa ensimmäinen käynti lukijana"
         }
       },
       {
@@ -273,6 +156,31 @@
         }
       },
       {
+        "id": "a64ecc99-81cd-4506-afa3-f027fcfd3712",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Vianmääritys: valinta tai pyyntö puuttuu",
+          "level": 2
+        }
+      },
+      {
+        "id": "400fcbba-fc5d-441c-ab79-9d065e6a3871",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Jos valintaa ei näy, tarkista tallennettu Measurement-asetus, selaimeen muistettu valinta, artikkelin ensisijainen kanoninen julkinen URL-osoite, Desk-todennusevästeet ja käytössä oleva artikkelipohja. Desk-istuntoevästeellä tehty pyyntö suljetaan tarkoituksella pois. Testaa uudessa uloskirjautuneessa profiilissa avaamalla natiivi julkinen artikkeli ylimmän tason dokumenttina ilman query-parametreja tai URL-fragmenttia."
+        }
+      },
+      {
+        "id": "f5f32700-2d97-421e-9565-c4cedb508725",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Jos tämän Pressprout-integraation Google-pyyntö puuttuu suostumuksen jälkeen, tarkista selaimen konsoli, julkisen sivuston Content Security Policy sekä selaimen tietosuojan hallinta. Salli Google tag -skripti ja soveltuvat alueelliset Analytics-yhteydet käyttöönoton käytännön mukaan. Selvitä odottamattomat lisäpyynnöt ja -tapahtumat erikseen tarkistamalla GA4:n enhanced measurement ja teeman muut luotetut skriptit; ne toimivat hostin Pressprout-lähetyksestä riippumatta."
+        }
+      },
+      {
         "id": "23e02949-889a-5be6-8dc5-a390c8a6254a",
         "type": "core.heading",
         "version": 1,
@@ -294,33 +202,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Suostumuksen jälkeen integraatio sallii analytiikan mutta pitää mainontaa koskevan suostumuksen hylättynä; Google signals ja mainosten personointi pysyvät pois käytöstä. Integraatio poistaa käytöstä oman automaattisen sivun katselun lähetyksensä, minkä jälkeen isäntä pyytää nimenomaisesti yhden "
-                  },
-                  {
-                    "type": "text",
-                    "text": "page_view",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "-tapahtuman kutakin kelvollista asiakirjan navigointia kohti. Tapahtumassa ovat sivuston alkuperä ja artikkelin polku ilman URL-parametreja tai fragmenttia; "
-                  },
-                  {
-                    "type": "text",
-                    "text": "page_referrer",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " on tyhjä. Polku voi itsessään paljastaa henkilön. Tämä kuvaa isännän asetusta ja tapahtumaa, ei Googlen ulkoisen skriptin kaikkea toimintaa."
+                    "text": "Suostumuksen jälkeen integraatio sallii analytiikan mutta pitää mainontaa koskevan suostumuksen hylättynä; Google signals ja mainosten personointi pysyvät pois käytöstä. Integraatio poistaa käytöstä oman automaattisen sivun katselun lähetyksensä, minkä jälkeen isäntä pyytää nimenomaisesti yhden page_view-tapahtuman kutakin kelvollista asiakirjan navigointia kohti. Tapahtumassa ovat sivuston alkuperä ja artikkelin polku ilman URL-parametreja tai fragmenttia; page_referrer on tyhjä. Polku voi itsessään paljastaa henkilön. Tämä kuvaa isännän asetusta ja tapahtumaa, ei Googlen ulkoisen skriptin kaikkea toimintaa."
                   }
                 ]
               }
@@ -380,59 +262,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Tavallinen palautus poistaa mittauksen käytöstä. Ylläpitäjän on otettava se uudelleen käyttöön ja tallennettava valinta. Uusi koko asennuksen palautustunniste mitätöi aiemmat selaimeen tallennetut valinnat, joten kävijät valitsevat uudelleen; jo lähetettyjä tietoja se ei poista. Sisäänrakennettu ilmoitus mukautuu näytön kokoon ja toimii näppäimistöllä. Teemat voivat muotoilla luokkia "
-                  },
-                  {
-                    "type": "text",
-                    "text": "rcooler-measurement-prompt",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", "
-                  },
-                  {
-                    "type": "text",
-                    "text": "rcooler-measurement-actions",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", "
-                  },
-                  {
-                    "type": "text",
-                    "text": "rcooler-measurement-action",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " ja "
-                  },
-                  {
-                    "type": "text",
-                    "text": "rcooler-measurement-preferences",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Julkisen CSP:n on sallittava Google tag -skripti ja tarvittavat Analytics-yhteydet. Asetus ei määritä GTM:ää, mainontaa tai muita analytiikkapalveluja, arvioi lakien noudattamista eikä hallitse teeman itsenäisiä skriptejä tai Google-tilin asetuksia. Tämä asetus ei muuta Deskin CSP-käytäntöä eikä hyväksy mielivaltaista skriptiä tai HTML:ää. Tarkista Google-asetukset, kuten enhanced measurement, ja testaa käytössä oleva teema julkaisuympäristössä. Tuleva mainonta tai muu palveluntarjoaja tarvitsee erillisen, nimenomaisen suostumuksen."
+                    "text": "Tavallinen palautus poistaa mittauksen käytöstä. Ylläpitäjän on otettava se uudelleen käyttöön ja tallennettava valinta. Uusi koko asennuksen palautustunniste mitätöi aiemmat selaimeen tallennetut valinnat, joten kävijät valitsevat uudelleen; jo lähetettyjä tietoja se ei poista. Sisäänrakennettu ilmoitus mukautuu näytön kokoon ja toimii näppäimistöllä. Teemat voivat muotoilla luokkia rcooler-measurement-prompt, rcooler-measurement-actions, rcooler-measurement-action ja rcooler-measurement-preferences. Julkisen CSP:n on sallittava Google tag -skripti ja tarvittavat Analytics-yhteydet. Asetus ei määritä GTM:ää, mainontaa tai muita analytiikkapalveluja, arvioi lakien noudattamista eikä hallitse teeman itsenäisiä skriptejä tai Google-tilin asetuksia. Tämä asetus ei muuta Deskin CSP-käytäntöä eikä hyväksy mielivaltaista skriptiä tai HTML:ää. Tarkista Google-asetukset, kuten enhanced measurement, ja testaa käytössä oleva teema julkaisuympäristössä. Tuleva mainonta tai muu palveluntarjoaja tarvitsee erillisen, nimenomaisen suostumuksen."
                   }
                 ]
               }

@@ -27,46 +27,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "A Pressprout a látogató beleegyezése után közvetlen oldalmegtekintési adatokat küldhet a Google Analytics 4-nek. Az üzemeltető a Desk → Analytics > Measurement alatt egyetlen, az egész webhelyre érvényes azonosítót ad meg; nincs cikkenkénti kapcsoló. Új telepítéskor és szokásos visszaállítás után a mérés ki van kapcsolva. A Pressprout saját üzemeltetésű statisztikája ettől független. Az azonosító nyilvános küldési cél, nem titok és nem bizonyítja egy Google-erőforrás tulajdonjogát. Formátuma "
-                  },
-                  {
-                    "type": "text",
-                    "text": "G-",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", majd 1–32 nagy ASCII latin betű "
-                  },
-                  {
-                    "type": "text",
-                    "text": "A–Z",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " vagy számjegy "
-                  },
-                  {
-                    "type": "text",
-                    "text": "0–9",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "."
+                    "text": "A Pressprout a látogató beleegyezése után közvetlen oldalmegtekintési adatokat küldhet a Google Analytics 4-nek. Az üzemeltető a Desk → Analytics > Measurement alatt egyetlen, az egész webhelyre érvényes azonosítót ad meg; nincs cikkenkénti kapcsoló. Új telepítéskor és szokásos visszaállítás után a mérés ki van kapcsolva. A Pressprout saját üzemeltetésű statisztikája ettől független. Az azonosító nyilvános küldési cél, nem titok és nem bizonyítja egy Google-erőforrás tulajdonjogát. Formátuma G-, majd 1–32 nagy ASCII latin betű A–Z vagy számjegy 0–9."
                   }
                 ]
               }
@@ -96,7 +57,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "A mentéshez a beállítások aktuális verziója szükséges. Ha egy másik üzemeltető előbb módosítja őket, a Desk ütközést jelez, és megőrzi a nem mentett változtatásokat, amíg kifejezetten újra nem töltöd az oldalt és el nem veted azokat. Minden sikeres mentés új verziót hoz létre, így a látogatóknak újra választaniuk kell. A kikapcsolás akkor lép életbe, amikor az aktív böngészőkód az időszakos ellenőrzés során észleli; a már elküldött kérések nem vonhatók vissza. A látogató engedélyezhet, elutasíthat vagy újra megnyithatja a választófelületet."
+                    "text": "A mentéshez a beállítások aktuális verziója szükséges. Ha egy másik üzemeltető előbb módosítja őket, a Desk ütközést jelez, és megőrzi a nem mentett változtatásokat, amíg kifejezetten újra nem tölti az oldalt, és el nem veti azokat. Minden sikeres mentés új verziót hoz létre, így a látogatóknak újra választaniuk kell. A kikapcsolás akkor lép életbe, amikor az aktív böngészőkód az időszakos ellenőrzés során észleli; a már elküldött kérések nem vonhatók vissza. A látogató engedélyezhet, elutasíthat vagy újra megnyithatja a választófelületet."
                   }
                 ]
               }
@@ -126,46 +87,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Az alapértelmezett cikk-sablon tartalmaz mérési helyet. Az egyéni témának a "
-                  },
-                  {
-                    "type": "text",
-                    "text": "{{.Measurement}}",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " elemet a cikk HTML "
-                  },
-                  {
-                    "type": "text",
-                    "text": "<head>",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " elemébe kell helyeznie. A téma manifestje megkövetelheti a gazdagép "
-                  },
-                  {
-                    "type": "text",
-                    "text": "measurement.ga4-consent",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " képességét; ez nem váltja ki a kötelező mérési helyet. A Desk diagnosztikája csak egy alapértelmezett cikkmintát vizsgál. A „Jelen van” csak ezt a mintát igazolja, nem minden alternatív vagy feltételes sablont. Ha hiányzik a hely, a gazdagép nem illeszti be a mérést az oldalra."
+                    "text": "Az alapértelmezett cikk-sablon tartalmaz mérési helyet. Az egyéni témának a {{.Measurement}} elemet a cikk HTML <head> elemébe kell helyeznie. A téma manifestje megkövetelheti a gazdagép measurement.ga4-consent képességét; ez nem váltja ki a kötelező mérési helyet. A Desk diagnosztikája csak egy alapértelmezett cikkmintát vizsgál. A „Jelen van” csak ezt a mintát igazolja, nem minden alternatív vagy feltételes sablont. Ha hiányzik a hely, a gazdagép nem illeszti be a mérést az oldalra."
                   }
                 ]
               }
@@ -195,46 +117,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "A böngészős integráció csak a Pressprout által megjelenített, mérésre alkalmas nyilvános cikkeken fut. Kizárja a "
-                  },
-                  {
-                    "type": "text",
-                    "text": "?",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " utáni paramétereket vagy "
-                  },
-                  {
-                    "type": "text",
-                    "text": "#",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " utáni töredéket tartalmazó URL-eket, a Desk hitelesítési sütijeit, valamint a "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Authorization",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " fejléces kéréseket. Nem tartoznak ide az előnézetek, a privát vagy jelszóval védett cikkek, archívumok, keresési és bejegyzéslista-oldalak, illetve a beágyazott keretek. A nyilvános tartalmi API-t használó külön felület nem kap automatikusan mérést; ez az integráció a natív oldalkiszolgálás része."
+                    "text": "A böngészős integráció csak a Pressprout által megjelenített, mérésre alkalmas nyilvános cikkeken fut. Kizárja a ? utáni paramétereket vagy # utáni töredéket tartalmazó URL-eket, a Desk hitelesítési sütijeit, valamint a Authorization fejléces kéréseket. Nem tartoznak ide az előnézetek, a privát vagy jelszóval védett cikkek, archívumok, keresési és bejegyzéslista-oldalak, illetve a beágyazott keretek. A nyilvános tartalmi API-t használó külön felület nem kap automatikusan mérést; ez az integráció a natív oldalkiszolgálás része."
                   }
                 ]
               }
@@ -248,7 +131,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Ellenőrzés a Google betöltése előtt"
+          "text": "Tesztelje olvasóként az első látogatást"
         }
       },
       {
@@ -264,12 +147,37 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "A Google szkriptjének betöltése előtt a webhely saját böngészőkódja hitelesítési adatok és gyorsítótárazás nélkül lekéri az aktuális beállításokat, majd ellenőrzi a cikk nyilvános jogosultságát. Összeveti a GA4 célt, a beállítások generációját és a visszaállítási azonosítót. A látogató választását a böngésző helyi tárhelye őrzi meg erre a webhelyre, ezekhez az értékekhez kötve. A tárhely törlése eltávolítja a választ; ha nem menthető, a mérés nem indul el. Kifejezett beleegyezés előtt nem történik Google-kérés."
+                    "text": "Nyissa meg a böngésző Hálózat paneljét, mielőtt betölti a cikket. A Pressprout integrációja hitelesítés és gyorsítótárazás nélkül ellenőrzi az aktuális célhelyet, beállítási generációt, visszaállítási korszakot és a nyilvános jogosultságot. Mielőtt választana, ennek a Pressprout-integrációnak nem szabad Google-kérést küldenie; egy témába épített, ettől független szkript saját maga is küldhet kéréseket. A visszautasítás után frissítse ugyanazt a cikket, és nyissa meg újra a beállításokat. A választás a böngészőben ehhez a webhelyhez, célhoz, generációhoz és visszaállítási korszakhoz kötve tárolódik. A helyi tárhely törlése új választást indít. Ha a böngésző nem tudja elmenteni, a mérés kikapcsolva marad."
                   }
                 ]
               }
             ]
           }
+        }
+      },
+      {
+        "id": "90ca4062-9291-4706-be26-9c378228c3be",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Hibaelhárítás: nem jelenik meg a választás vagy a kérés",
+          "level": 2
+        }
+      },
+      {
+        "id": "04e525af-7960-4e88-93d3-f81f052eeda7",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Ha nem jelenik meg a választási felület, ellenőrizze a mentett Measurement-beállítást, a korábban tárolt választást, a cikk elsődleges, kanonikus nyilvános URL-jét, a Desk hitelesítési sütijeit és a ténylegesen használt cikk-sablont. A Deskbe bejelentkezett böngésző kizárása szándékos; próbálja új, kijelentkezett profilban, felső szintű natív nyilvános cikket megnyitva, query és fragment nélkül."
+        }
+      },
+      {
+        "id": "7790efcf-c562-40be-aa91-a99121729c09",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Ha az engedélyezés után ennek a Pressprout-integrációnak nincs Google-kérése, ellenőrizze a böngésző konzolját, a nyilvános oldal Content Security Policy szabályait és a böngésző adatvédelmi vezérlőit. A telepítés szabályzata szerint engedélyezze a Google tag szkriptjét és az alkalmazandó regionális Analytics-kapcsolatokat. A további Google-kérések és események kivizsgálásakor külön ellenőrizze a GA4 enhanced measurement beállításait és az egyéb, megbízható témaszkripteket; ezek ettől a gazdagép-integrációtól függetlenek."
         }
       },
       {
@@ -294,33 +202,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "A beleegyezés után az integráció bekapcsolja az elemzést, de a hirdetési hozzájárulást elutasított állapotban hagyja; a Google signals és a hirdetések személyre szabása kikapcsolva marad. Az integráció letiltja a saját automatikus oldalmegtekintés-küldését, majd a gazdagép kifejezetten egy "
-                  },
-                  {
-                    "type": "text",
-                    "text": "page_view",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " eseményt kér minden alkalmas dokumentumnavigációhoz. Az esemény a webhely eredetét és a cikk útvonalát tartalmazza URL-paraméterek és töredék nélkül; a "
-                  },
-                  {
-                    "type": "text",
-                    "text": "page_referrer",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " üres. Az útvonal önmagában is azonosíthat valakit, ezért vizsgáld felül az URL-eket. Ez a gazdagép beállítását és eseményét írja le, nem a Google külső szkriptjének minden működését."
+                    "text": "Nyissa meg újra a vezérlőket, és engedélyezze az elemzést a jogosult cikken. Ellenőrizze a hálózati kérést a kiválasztott GA4-célhelyen. A Pressprout integrációja kikapcsolja a Google automatikus oldalmegtekintését, és jogosult dokumentumnavigációnként egyetlen saját page_view eseményt kér. Ennek az integrációnak a page_location értéke az eredetből és a cikk útvonalából áll, a page_referrer üres. Maga a cikkútvonal is azonosíthat személyeket. A hirdetési hozzájárulás továbbra is elutasított; a Google signals és a hirdetések személyre szabása a Pressprout gazdagépbeállításában kikapcsolva marad. Ha az engedélyezés után ennél az integrációnál nincs kérés, ellenőrizze a konzolt, a CSP-t és a böngésző adatvédelmi beállításait. Ha ezen felül további Google-kérések vagy események jelennek meg, külön vizsgálja meg a GA4 fokozott mérést és a témában futó egyéb szkripteket; azok a Pressprout gazdagépének eseményküldésétől függetlenül működhetnek."
                   }
                 ]
               }
@@ -380,59 +262,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "A szokásos visszaállítás kikapcsolja a mérést. Az üzemeltetőnek kifejezetten újra kell engedélyeznie és mentenie. Az egész telepítés új visszaállítási azonosítója érvényteleníti a böngészőben tárolt korábbi választásokat, így a látogatóknak újra dönteniük kell; a korábban elküldött adatokat nem törli vissza. A beépített tájékoztató alkalmazkodik a képernyőhöz, és billentyűzettel kezelhető. A témák formázhatják a "
-                  },
-                  {
-                    "type": "text",
-                    "text": "rcooler-measurement-prompt",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", "
-                  },
-                  {
-                    "type": "text",
-                    "text": "rcooler-measurement-actions",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", "
-                  },
-                  {
-                    "type": "text",
-                    "text": "rcooler-measurement-action",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " és "
-                  },
-                  {
-                    "type": "text",
-                    "text": "rcooler-measurement-preferences",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " elemeket. A nyilvános CSP-nek engedélyeznie kell a Google tag szkriptet és a szükséges Analytics-kapcsolatokat. A beállítás nem konfigurál GTM-et, hirdetéseket vagy más elemzőket, nem ad jogi megfelelőségi minősítést, és nem irányítja a téma külön szkriptjeit vagy a Google-fiók beállításait. Ez a beállítás nem módosítja a Desk CSP-szabályzatát, és nem fogad el tetszőleges szkriptet vagy HTML-t. Ellenőrizd a Google-beállításokat, például az enhanced measurement értékét, és próbáld ki a tényleges témát a közzétett környezetben. A későbbi hirdetési vagy más szolgáltatói célhoz külön, kifejezett hozzájárulás szükséges."
+                    "text": "A szokásos visszaállítás kikapcsolja a mérést. Az üzemeltetőnek kifejezetten újra kell engedélyeznie és mentenie. Az egész telepítés új visszaállítási azonosítója érvényteleníti a böngészőben tárolt korábbi választásokat, így a látogatóknak újra dönteniük kell; a korábban elküldött adatokat nem törli vissza. A beépített tájékoztató alkalmazkodik a képernyőhöz, és billentyűzettel kezelhető. A témák formázhatják a rcooler-measurement-prompt, rcooler-measurement-actions, rcooler-measurement-action és rcooler-measurement-preferences elemeket. A nyilvános CSP-nek engedélyeznie kell a Google tag szkriptet és a szükséges Analytics-kapcsolatokat. A beállítás nem konfigurál GTM-et, hirdetéseket vagy más elemzőket, nem ad jogi megfelelőségi minősítést, és nem irányítja a téma külön szkriptjeit vagy a Google-fiók beállításait. Ez a beállítás nem módosítja a Desk CSP-szabályzatát, és nem fogad el tetszőleges szkriptet vagy HTML-t. Ellenőrizd a Google-beállításokat, például az enhanced measurement értékét, és próbáld ki a tényleges témát a közzétett környezetben. A későbbi hirdetési vagy más szolgáltatói célhoz külön, kifejezett hozzájárulás szükséges."
                   }
                 ]
               }

@@ -293,6 +293,14 @@
         "id": "75b3be5e-c03f-487a-af74-60c0c7482687"
       },
       {
+        "id": "81418bb6-6673-46e8-bcef-fa9b8fd3f77b",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Pendant la répétition, vérifiez une URL publique, un brouillon plus récent du même article, une édition traduite, un média privé et un compte aux droits limités. Comparez les versions publique et brouillon avant et après migration puis après restauration ; notez les durées pour dimensionner la fenêtre."
+        }
+      },
+      {
         "type": "core.heading",
         "attrs": {
           "level": 2,
@@ -321,6 +329,14 @@
         },
         "version": 1,
         "id": "9746a239-327c-49ea-bc2c-735eedfc2b90"
+      },
+      {
+        "id": "0d83ccf7-9e15-4d5d-8f74-c322e4848b63",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Lancez backup depuis l’ancien exécutable actif avec l’identifiant exact du site et les racines des fichiers privés et des thèmes installés. Créez le nouveau répertoire de bundle, parent existant, hors des deux racines de ressources ; utilisez des outils natifs de base de données compatibles sur le PATH opérateur de confiance, puis vérifiez le backup avant migration."
+        }
       },
       {
         "type": "core.heading",

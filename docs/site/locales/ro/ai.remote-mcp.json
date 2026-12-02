@@ -77,6 +77,14 @@
         }
       },
       {
+        "id": "b894b95a-0271-4a98-86c2-97747e4c9b9f",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Înainte de activare, decide ce trebuie să facă serviciul cu articolul selectat. Cere article:full-read pentru o verificare fără modificări; adaugă article:save numai dacă serviciul trebuie să editeze ciorna; solicită article:history împreună cu full-read doar dacă trebuie să citească versiuni păstrate. De pildă, o verificare periodică a titlului nu are nevoie de save sau history."
+        }
+      },
+      {
         "id": "85cdc3a8-988b-42b3-a9b5-46af807f6e0d",
         "type": "core.heading",
         "version": 1,
@@ -713,6 +721,40 @@
               }
             ]
           }
+        }
+      },
+      {
+        "id": "d7809817-465a-405f-98bd-463add0f1096",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Depanați conexiunea și apelurile refuzate",
+          "level": 2
+        }
+      },
+      {
+        "id": "2a341a9b-3f53-4723-b6ab-50b2e5f54c0d",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Dacă lipsește un instrument, verifică separat opt-in-ul din configurația deployment, scope-urile cerute de client și acordul utilizatorului pentru articolul selectat. Compară fișierul și generația active pe fiecare proces MCP; toate trebuie pornite din nou cu aceeași configurație. Dacă un apel este ocupat, serializează operațiile mari: fiecare proces are un singur slot activ pentru payload. După un rezultat incert al salvării, reconectează-te și citește articolul înainte de a decide dacă reîncerci; nu repeta automat."
+        }
+      },
+      {
+        "id": "6661daa2-9710-4bd0-9a2b-0d9b219e75ff",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Închideți sau reînnoiți accesul",
+          "level": 2
+        }
+      },
+      {
+        "id": "cf863e6a-ad66-476a-9b36-0787fee5d9d8",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Pentru a opri accesul, retrage acordul din Desk și revocă înregistrarea clientului dacă nu va mai fi folosită. Conexiunea expiră în cel mult 15 minute și nu are refresh token; reconectarea cere o nouă aprobare pentru articolul și versiunea curente. Operatorul poate dezactiva integrarea cu remote-mcp disable, folosind ID-ul site-ului și generația curentă a configurației. Restaurarea dezarmează configurația; verific-o și configureaz-o din nou explicit înainte de restartul proceselor."
         }
       }
     ]

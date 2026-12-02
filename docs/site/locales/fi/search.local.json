@@ -234,6 +234,15 @@
                   }
                 ],
                 "type": "paragraph"
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Valmistele arviointia varten tarkistetut UTF-8-arviot ja osoita tiedosto --judgments-file-valitsimella. Rajat ovat 250 tapausta, 32 osuvaa polkua tapausta kohti ja 1 MiB; locale-arvojen on oltava kanonisia ja polkujen suhteessa julkiseen juureen. Vertaa keyword- ja hybriditilaa samalla vakaalla julkaistulla aineistolla. Raportti tallentaa judgments SHA-256 -tiivisteen, profiilin/mallin ja digestin, mitat, rajan, epochan ja UTC-ajat. Hash ei anonymisoi kyselyitä; peräkkäinen mittaus ei jäädytä julkaisuja, ja p95 kuvaa CLI-kutsuja, ei HTTP-renderöintiä tai rinnakkaista kuormaa."
+                  }
+                ]
               }
             ],
             "type": "doc"

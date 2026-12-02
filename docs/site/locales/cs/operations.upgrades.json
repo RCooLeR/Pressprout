@@ -366,6 +366,14 @@
         "id": "65604af1-499c-44ca-8842-6872a66b7dd8"
       },
       {
+        "id": "75ea580a-8dae-42c5-a627-d9e1e6025d57",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Po zastavení zápisů spusťte příkaz backup z právě používaného spustitelného souboru se skutečným site ID, kořenem soukromých souborů a kořenem instalovaných témat. Zvolte nový adresář balíčku mimo oba kořeny a ověřte, že jeho nadřazený adresář již existuje; kompatibilní nativní nástroje databáze musí být na důvěryhodném PATH. Bod obnovy před migrací ověřte."
+        }
+      },
+      {
         "type": "core.heading",
         "attrs": {
           "level": 2,

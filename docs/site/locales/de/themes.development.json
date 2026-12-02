@@ -2,7 +2,7 @@
   "topic_id": "themes.development",
   "locale": "de",
   "title": "Pressprout-Themes entwickeln",
-  "facts_sha256": "4a5f91b99d7fd7b021a8011a349a463b38bf7cf7d085803f1ec1d04c984dd79c",
+  "facts_sha256": "7b927da857b87682573b263daba8dacc6fc3498ae4e49eba7cea897ffb8e961c",
   "status": "draft",
   "body": {
     "format": "pressprout.blocks",
@@ -658,6 +658,39 @@
               }
             ]
           }
+        }
+      },
+      {
+        "id": "4c55066a-0013-4cb9-8755-70e60fb738f1",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Vorbereitetes Theme testen und Installation fixieren",
+          "level": 2
+        }
+      },
+      {
+        "id": "372df64c-4a5b-47cb-9d36-ee7b38cd8134",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Für die Vorschau eines vorbereiteten Theme-Pakets auf einer konfigurierten lokalen Installation verwendest du pressprout serve --theme-source ./journal-theme --themes-dir ./installed-themes --watch-theme. Das zeigt das editierbare Paket samt verwalteten Assets, Tokens und exakt installierten Elternpaketen, installiert es aber nicht und ändert die aktive Auswahl nicht. Der erste Build muss gelingen. Spätere Anfragen prüfen höchstens einmal pro Sekunde, nutzen unveränderte Digests erneut und behalten bei Fehlern den letzten gültigen Kandidaten. Baue Frontend-Quellen mit ihrem eigenen Werkzeug neu und aktualisiere den Browser. --theme-source und der einfache Vorlagenmodus --theme-dir schließen einander aus; beide Entwicklungsmodi deaktivieren verwalteten Wechsel und private Entwurfsvorschauen auf dem Server."
+        }
+      },
+      {
+        "id": "dd0939b9-ad23-4b44-a121-b7799accd375",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Prüfe vor der Installation den Bericht mit release.digest, parents und installed. theme install --expected-digest DIGEST verlangt den geprüften Release-Digest samt Elternpaketen. Ein Scaffold kopiert den Starter mit aktualisierter Identität und Version 1.0.0; single.html nutzt reading-css und tokens."
+        }
+      },
+      {
+        "id": "e17d8272-7b5b-4cc6-89c1-1dba4ac4b358",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Der Sprachwähler in templates/single.html kann .Content.Translations ausgeben. Verwende .TargetLocale als hreflang-Wert und erstelle einen Link nur, wenn .URL vorhanden ist. Kennzeichne die aktuelle Ausgabe mit aria-current=\"page\"; bei einer Auswahl ohne URL zeigst du nur die Bezeichnung. Ein veröffentlichter Sprachartikel kann die verfügbaren Optionen ohne Theme-Neubau ändern."
         }
       }
     ]

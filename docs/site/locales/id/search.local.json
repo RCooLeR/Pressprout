@@ -225,18 +225,18 @@
       {
         "attrs": {
           "document": {
+            "type": "doc",
             "content": [
               {
+                "type": "paragraph",
                 "content": [
                   {
-                    "text": "pressprout search evaluate membandingkan halaman publik pertama dengan penilaian UTF-8 buatan peninjau untuk situs dan host tertentu. Penilaian memakai locale kanonis dan jalur publik relatif root; scope=all harus eksplisit. Batas: 250 kasus, 32 jalur relevan per kasus, dan 1 MiB. Laporan membandingkan pencarian berperingkat dengan pencarian kata berpasangan, mempertahankan kasus kata untuk semua bahasa, dan menandai fallback atau cakupan parsial. Setiap proses mencatat SHA-256 penilaian, digest profil/model, dimensi, ambang, runtime epoch, dan waktu UTC. Teks kueri tidak disertakan, tetapi hash bukan anonimisasi dan jalur publik bisa sensitif. Bandingkan secara berurutan pada korpus terbit yang stabil; penerbitan tidak dihentikan. p95 mencakup panggilan CLI berurutan termasuk encoding, bukan HTTP, beban serentak, memori, atau keterlambatan indeks. recall_at_5 pada jalur terjemahan mengukur cakupan jalur, bukan topik; tinjau jalur dan hasil pertama juga.",
-                    "type": "text"
+                    "type": "text",
+                    "text": "Kumpulkan pertanyaan nyata per bahasa beserta path publik canonical yang dianggap relevan oleh editor dalam berkas JSON UTF-8; sertakan satu pertanyaan yang tidak dapat dijawab situs dengan daftar kosong. Jalankan sesuai konfigurasi server: pressprout search evaluate --judgments-file /private/reader-judgments.json. Batasnya 250 kasus, 32 path per kasus, dan 1 MiB. Bandingkan path dan hit pertama untuk hybrid dan paired_keyword; pisahkan fallback atau cakupan parsial dari relevansi. Jaga korpus publik tetap sama saat membandingkan profil atau ambang. Laporan menghilangkan teks query tetapi menyimpan path publik dan digest penilaian; hash bukan anonimisasi."
                   }
-                ],
-                "type": "paragraph"
+                ]
               }
-            ],
-            "type": "doc"
+            ]
           }
         },
         "id": "aab0948d-0ff7-4b23-b2e6-2cfe8a35ac58",

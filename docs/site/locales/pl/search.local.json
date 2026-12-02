@@ -234,6 +234,15 @@
                   }
                 ],
                 "type": "paragraph"
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Do ewaluacji przygotuj sprawdzone sądy w pliku UTF-8 i przekaż go przez --judgments-file. Obowiązują limity: 250 przypadków, 32 istotne ścieżki na przypadek i 1 MiB; locale muszą być kanoniczne, a ścieżki względne wobec publicznego hosta. Porównuj keyword i hybrid na tym samym stabilnym zbiorze publikacji. Raport zapisuje SHA-256 judgments, profil/model i jego digest, wymiary, próg, epokę oraz czasy UTC. Hash nie anonimizuje zapytań; pomiar sekwencyjny nie zamraża publikacji, a p95 dotyczy wywołań CLI, nie renderowania HTTP ani obciążenia równoległego."
+                  }
+                ]
               }
             ],
             "type": "doc"

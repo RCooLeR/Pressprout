@@ -11,7 +11,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "What this setting enables"
+          "text": "Choose the article and destination"
         }
       },
       {
@@ -27,76 +27,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Pressprout can send direct Google Analytics 4 page measurements after a visitor allows them. A site-wide operator sets one measurement ID in Desk under Analytics > Measurement; it is not a per-article switch. Fresh installations and native restores leave it disabled. Pressprout’s self-hosted statistics are independent. The ID is a public destination, not a credential or proof of ownership of a Google property. It must be "
-                  },
-                  {
-                    "type": "text",
-                    "text": "G-",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " followed by 1–32 ASCII uppercase Latin letters ("
-                  },
-                  {
-                    "type": "text",
-                    "text": "A–Z",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ") or digits ("
-                  },
-                  {
-                    "type": "text",
-                    "text": "0–9",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "). This direct GA4 integration is not required for publishing."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "111c0ad3-0f99-4a89-9d45-972655e9f5bf",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Save settings carefully"
-        }
-      },
-      {
-        "id": "d3fd7b30-a81f-4d22-8ac6-59a16adefe74",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Saves require the current settings version. A concurrent edit creates a conflict instead of overwriting newer settings, and Desk keeps your unsaved edits until you explicitly reload and discard them. Each successful save advances the version and requires visitors to choose again. A change to disabled is applied when the active browser integration next observes the settings; it does not recall requests already sent. The runtime’s periodic check and its delay are described below."
+                    "text": "Use a published article whose canonical public URL you can open while signed out, a site-wide operator account and the GA4 measurement ID for the intended web stream. Pressprout can send an explicit page view for each eligible article navigation after the visitor allows analytics. Native site statistics work independently. A fresh installation starts with Google measurement disabled."
                   }
                 ]
               }
@@ -110,7 +41,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Confirm the theme has a slot"
+          "text": "Place the measurement slot in the theme"
         }
       },
       {
@@ -126,7 +57,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "The built-in default article template includes the measurement slot. A custom theme must place "
+                    "text": "The built-in default article template already includes the slot. In a custom article template, place "
                   },
                   {
                     "type": "text",
@@ -139,7 +70,7 @@
                   },
                   {
                     "type": "text",
-                    "text": " in the article "
+                    "text": " inside its existing "
                   },
                   {
                     "type": "text",
@@ -152,7 +83,7 @@
                   },
                   {
                     "type": "text",
-                    "text": ". Its manifest may declare a requirement for the host capability "
+                    "text": ". Check every alternative article layout that should offer measurement, including conditional routes through the template. A theme package can require the "
                   },
                   {
                     "type": "text",
@@ -165,7 +96,68 @@
                   },
                   {
                     "type": "text",
-                    "text": "; this does not replace the required slot. Desk’s diagnostic tests one sample default article. “Present” confirms that sample only, not every alternate or conditional template. A theme that omits the slot receives no host integration on that page."
+                    "text": " capability."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Check the default-article diagnostic in Desk. A missing slot points to the prepared theme. An unknown result means the sample could not be checked. A present result establishes that the sampled default article emitted the slot. Open an actual article for each layout you intend to measure."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "111c0ad3-0f99-4a89-9d45-972655e9f5bf",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Enable the intended GA4 destination"
+        }
+      },
+      {
+        "id": "d3fd7b30-a81f-4d22-8ac6-59a16adefe74",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "In Desk, open Analytics → Measurement. Select Enable Google Analytics, enter the Measurement ID, and choose Save changes. The ID begins with "
+                  },
+                  {
+                    "type": "text",
+                    "text": "G-",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " followed by 1–32 uppercase letters or digits. Check the complete value against your stream. A syntactically valid ID can still belong to the wrong destination."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "If another operator saves first, Desk keeps your unsaved edit and shows a conflict. Note your intended change. Choose Reload settings (Discard changes), compare the saved destination and reapply the edit only if it is still needed. Each successful save advances the settings version and asks visitors to choose again."
                   }
                 ]
               }
@@ -179,7 +171,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Only eligible public articles receive it"
+          "text": "Open an eligible page as a reader"
         }
       },
       {
@@ -195,33 +187,16 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "The browser integration runs only on eligible native public article pages. It excludes URLs with query parameters or a fragment after "
-                  },
+                    "text": "Use a fresh signed-out browser profile and the complete canonical article address, without a query string or fragment. Open it as the top-level document. An operator testing in the browser used for Desk can miss the prompt because a Desk authentication cookie excludes the request."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
                   {
                     "type": "text",
-                    "text": "#",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", Desk authentication cookies, and requests carrying "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Authorization",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Previews, private or password-protected articles, archives, search and posts pages are excluded, as are iframes. A separate frontend that consumes the public content API is not automatically measured; this integration is part of the native page presentation."
+                    "text": "Test against a native public article. Private or password-protected content, previews, search pages, archives and posts pages fall outside this integration. A separate frontend consuming the public content API must implement its own measurement. The native runtime also declines to start in an iframe."
                   }
                 ]
               }
@@ -235,7 +210,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "A visitor must choose before Google loads"
+          "text": "Verify the first visit and the decline path"
         }
       },
       {
@@ -251,7 +226,16 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Before loading Google’s script, the site’s own browser code fetches current settings and article eligibility without credentials or caching. It checks the destination, settings generation and restore identifier. Visitors may allow, decline or reopen the controls. Their choice is stored in the browser’s local storage for this site and bound to the destination, settings generation and restore identifier. Clearing storage removes it. If the choice cannot be stored, measurement does not start. No Google request is made before an affirmative choice is saved."
+                    "text": "Open the browser’s Network panel before loading the article. The Pressprout runtime checks the current destination, settings generation, restore epoch and public eligibility through uncached first-party requests without credentials. Before you choose, this integration should have made no request to Google."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Decline, reload the same article and reopen its preferences. The choice is stored in the browser for this site, destination, generation and restore epoch. Clearing local storage starts the choice again. If the browser cannot persist the choice, analytics stays off."
                   }
                 ]
               }
@@ -265,7 +249,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "What the host sends after consent"
+          "text": "Allow one article view and inspect the event"
         }
       },
       {
@@ -281,7 +265,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "After consent, the integration enables analytics while leaving advertising consent denied; Google signals and ad personalization remain disabled in its configuration. The integration disables its own automatic page-view behavior, then the host explicitly requests one "
+                    "text": "Reopen the controls and allow analytics on the eligible article. Inspect the network request for the selected GA4 destination. Pressprout disables Google’s automatic page view and explicitly requests one "
                   },
                   {
                     "type": "text",
@@ -294,20 +278,16 @@
                   },
                   {
                     "type": "text",
-                    "text": " for each eligible document navigation. The event uses the site origin and article path without query parameters or fragment, and an empty "
-                  },
+                    "text": " per eligible document navigation. Its page location contains the origin and article path, and its page referrer is empty. Article paths themselves can identify people."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
                   {
                     "type": "text",
-                    "text": "page_referrer",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". A path can itself identify someone, so review URL design. These controls describe the host’s settings and event, not all behavior of Google’s third-party script."
+                    "text": "Advertising consent remains denied, with Google signals and ad personalization disabled in the host configuration. If you observe additional events or Google requests before the choice, inspect other scripts in the trusted theme and the property’s enhanced measurement settings. These can operate independently of the host dispatch."
                   }
                 ]
               }
@@ -321,7 +301,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Withdrawal and periodic checks"
+          "text": "Check withdrawal in a second tab"
         }
       },
       {
@@ -337,37 +317,16 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Visitors can reopen the controls and decline. Withdrawal, a choice changed in another tab, invalidation after a page change, or restoration from the back-forward cache causes denial and reload where the integration is active. While active, the browser code checks settings about every 10 seconds, with a 4-second fetch timeout. A failed check triggers denial and reload; browser throttling or suspension can delay detection. Requests already sent cannot be recalled, and Google may receive a consent update during withdrawal. There is no Google request before the first affirmative choice."
+                    "text": "With the first article still active, open the same site in a second tab, reopen the preferences and decline. The integration responds to withdrawal and cross-tab choice changes by requesting denial and reloading active pages. A consent update may reach Google during withdrawal. Requests already sent remain sent."
                   }
                 ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "411329d1-dd2f-45e5-aec8-d373ae215aee",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Native restore asks visitors again"
-        }
-      },
-      {
-        "id": "586868ef-6173-4ca4-8584-8087e7e875bb",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
+              },
               {
                 "type": "paragraph",
                 "content": [
                   {
                     "type": "text",
-                    "text": "A native restore disables measurement, and an operator must explicitly re-enable and save it afterward. Restore creates a fresh installation-wide restore identifier, invalidating remembered browser choices so visitors must choose again. This does not recover or retract data sent before restore."
+                    "text": "While active, the page normally rechecks settings about every ten seconds with a four-second fetch timeout. Failed checks trigger denial and reload. Browser suspension can delay those checks. Repeat the signed-out test after returning via the browser’s Back button as well."
                   }
                 ]
               }
@@ -381,7 +340,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Presentation, keyboard use, and CSP"
+          "text": "Troubleshoot a missing prompt or request"
         }
       },
       {
@@ -397,11 +356,20 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "The built-in prompt is responsive and keyboard accessible. Custom themes can style "
+                    "text": "If there is no prompt, check the saved setting, remembered choice, URL, sign-in cookies and actual template first. If the prompt works but the allowed page sends no request, inspect the browser console and the public site’s Content Security Policy. Permit the Google tag script and the applicable regional Analytics collection connections according to the deployment’s policy. Review browser privacy controls too."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A custom theme can style "
                   },
                   {
                     "type": "text",
-                    "text": "rcooler-measurement-prompt",
+                    "text": ".rcooler-measurement-prompt",
                     "marks": [
                       {
                         "type": "code"
@@ -414,7 +382,7 @@
                   },
                   {
                     "type": "text",
-                    "text": "rcooler-measurement-actions",
+                    "text": ".rcooler-measurement-actions",
                     "marks": [
                       {
                         "type": "code"
@@ -427,7 +395,7 @@
                   },
                   {
                     "type": "text",
-                    "text": "rcooler-measurement-action",
+                    "text": ".rcooler-measurement-action",
                     "marks": [
                       {
                         "type": "code"
@@ -440,7 +408,7 @@
                   },
                   {
                     "type": "text",
-                    "text": "rcooler-measurement-preferences",
+                    "text": ".rcooler-measurement-preferences",
                     "marks": [
                       {
                         "type": "code"
@@ -449,7 +417,37 @@
                   },
                   {
                     "type": "text",
-                    "text": ". A restrictive public Content Security Policy must allow the Google tag script and applicable Analytics collection connections. This setting does not alter Desk’s CSP and accepts no raw script or HTML. Review Google property settings such as enhanced measurement, then check the actual theme and deployment."
+                    "text": ". Check that a keyboard user can reach the choice controls and reopen them after dismissing the prompt."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "411329d1-dd2f-45e5-aec8-d373ae215aee",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Repeat the check after restore"
+        }
+      },
+      {
+        "id": "586868ef-6173-4ca4-8584-8087e7e875bb",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A native restore disables measurement across the restored configuration. Review the active theme and destination, enable the intended ID again in Desk and repeat the visit as a reader. The new restore epoch prevents the browser from silently reusing a choice made before recovery."
                   }
                 ]
               }
@@ -463,7 +461,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Know what remains outside this integration"
+          "text": "Keep reporting and other tags separate"
         }
       },
       {
@@ -479,7 +477,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "This setting provides direct GA4 page measurement only. It does not configure GTM, Google Ads, Microsoft Clarity, UET, conversion uploads or provider reporting APIs. Independent scripts in a trusted theme and Google account settings can add behavior that Pressprout does not control. This is not a legal-compliance determination. Keep any future advertising or other-provider consent purpose separate and explicit."
+                    "text": "The Measurement setting accepts one direct GA4 ID. Google Tag Manager, Google Ads, conversion uploads, Microsoft Clarity, UET and provider reporting APIs require separate integrations. Desk accepts no arbitrary tracking HTML here. Review third-party behavior and the site’s consent requirements for the deployment you operate."
                   }
                 ]
               }
@@ -490,6 +488,6 @@
     ]
   },
   "facts_sha256": "ccc016b310b4863a2392ec241c50b67818875a83faef226d7e1b9346900e7499",
-  "title": "Configure optional GA4 measurement",
+  "title": "Enable GA4 on public articles and verify visitor consent",
   "topic_id": "measurement.ga4"
 }

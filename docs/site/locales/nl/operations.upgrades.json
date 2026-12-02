@@ -293,6 +293,14 @@
         "id": "9a2cf2fc-24a0-467b-b2a8-b6605ecc1f17"
       },
       {
+        "id": "e43a71c3-ea74-43cd-abe5-3f34b1ef1f06",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Controleer tijdens de repetitie een openbare URL, een nieuwer concept van hetzelfde artikel, een vertaalde editie, privémedia en een account met beperkte rechten. Vergelijk de openbare en conceptrevisie vóór en na migratie en herstel; noteer de tijd om het onderhoudsvenster te bepalen."
+        }
+      },
+      {
         "type": "core.heading",
         "attrs": {
           "level": 2,
@@ -321,6 +329,14 @@
         },
         "version": 1,
         "id": "9a9866e3-5d5d-4546-baf6-cdd952c69220"
+      },
+      {
+        "id": "64995cfe-8163-45e2-b60b-6c1f2a7335a7",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Voer backup uit met het huidige oude programma, het echte site-ID en de roots voor privébestanden en geïnstalleerde thema’s. Maak de nieuwe bundelmap met bestaande bovenliggende map buiten beide assetroots; gebruik compatibele native databasetools via het vertrouwde operator-PATH en controleer de back-up vóór de migratie."
+        }
       },
       {
         "type": "core.heading",

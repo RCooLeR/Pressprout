@@ -122,6 +122,15 @@
                     "text": " còn chạy các quy trình nâng cấp dữ liệu được triển khai bằng Go."
                   }
                 ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Đọc từng kết quả của plan: uninitialized nghĩa là thiếu journal, không có nghĩa chắc chắn là cơ sở dữ liệu mới; hãy xác minh danh tính DB trước. schema_current mô tả SQL lõi, migration_required liệt kê SQL còn chờ. migrate cũng chạy nâng cấp dữ liệu viết bằng Go. Khi cần thêm thời gian, dùng --timeout 2m, tối đa năm phút. Plan chỉ đọc và không lấy khóa migration; chạy lại sau khi dừng toàn bộ tiến trình ghi rồi so với kết quả diễn tập. retained_disabled nghĩa là dữ liệu module bị tắt vẫn được giữ. Dừng nếu plan blocked, journal bẩn hoặc downgrade guard không giải thích được."
+                  }
+                ]
               }
             ]
           }
@@ -315,6 +324,15 @@
                     "text": "Khi đổi thật, người vận hành phải lên lịch bảo trì, rút lưu lượng, dừng tất cả server, worker, lịch tác vụ và bộ lập chỉ mục; chặn nhập dữ liệu, cài giao diện, dọn tệp và migration đồng thời. CLI không tự đưa site đang chạy vào bảo trì; dừng tiến trình không hủy thao tác provider đã nhận. Sau khi ngừng ghi, tạo và xác minh điểm phục hồi bằng tệp cũ cùng thư mục tệp riêng tư và giao diện đã cài thực tế. Giữ SQL, media/đối tượng riêng tư và tập giao diện chính xác; bảo vệ bí mật riêng."
                   }
                 ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Trước cutover, dừng máy chủ, worker, scheduler và search indexer; tạm ngưng import, cài theme, thu hồi tệp và migration cạnh tranh. Dùng executable hiện tại chạy backup với site ID thực, thư mục tệp riêng tư và thư mục theme đã cài. Thư mục bundle phải mới, nằm ngoài cả hai root asset và có thư mục cha tồn tại. Chuẩn bị công cụ DB native trên PATH đáng tin cậy của vận hành. Giữ cùng nhau SQL, media/đối tượng riêng tư, toàn bộ theme cùng parent và binary cũ; xác minh điểm phục hồi trước khi tiếp tục."
+                  }
+                ]
               }
             ]
           }
@@ -434,6 +452,15 @@
                   {
                     "type": "text",
                     "text": " có hạn hai giây và trả 503 khi thất bại. HTTP shutdown drain trong mười giây; cấu hình supervisor chờ đủ thời gian kết thúc."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Khởi chạy application và worker cùng phiên bản với origin, credential và root lưu trữ dự kiến. Kiểm tra operations listener riêng: healthcheck hỏi trạng thái sẵn sàng; /healthz chỉ xác nhận tiến trình HTTP đang phản hồi; /readyz chạy kiểm tra cấu hình và DB trong hai giây, trả 503 nếu lỗi. Chỉ mở lưu lượng sau khi readiness và thử nghiệm bài công khai, bản dịch, bản nháp, quyền và media đều đạt."
                   }
                 ]
               }

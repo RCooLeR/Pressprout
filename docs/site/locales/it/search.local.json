@@ -272,6 +272,23 @@
         "id": "b57101ad-64ac-4197-9a97-1abf80d3eeb9",
         "type": "core.rich-text",
         "version": 1
+      },
+      {
+        "id": "ee793540-ba1c-471e-adad-afb296fa4a44",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Valuta con domande reali dei lettori",
+          "level": 2
+        }
+      },
+      {
+        "id": "982c899d-3cfc-4d85-9cee-a5803bae2107",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Raccogli domande reali in ogni lingua e associa a ciascuna i percorsi pubblici canonici ritenuti pertinenti dalla redazione. Lascia vuoto l’elenco dei percorsi se il sito non può rispondere a una domanda. Salva i giudizi in JSON UTF-8 e poi esegui pressprout search evaluate --judgments-file /private/reader-judgments.json con la configurazione del server. I limiti sono 250 domande, 32 percorsi per domanda e 1 MiB per file. Confronta percorsi e primo risultato per hybrid e paired_keyword; per vettori completi usa complete_hybrid e complete_paired_keyword. Distingui copertura parziale e fallback dalla pertinenza. Il richiamo su più traduzioni accettabili misura la copertura dei percorsi. Mantieni stabili contenuti pubblicati e giudizi quando confronti profili o soglie. Il report omette il testo delle domande ma conserva i percorsi pubblici e il digest dei giudizi."
+        }
       }
     ],
     "format": "pressprout.blocks",

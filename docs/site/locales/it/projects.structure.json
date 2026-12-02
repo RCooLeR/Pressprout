@@ -2,7 +2,7 @@
   "topic_id": "projects.structure",
   "locale": "it",
   "title": "Struttura di un progetto Pressprout",
-  "facts_sha256": "78b469174ce983c75fd1c94722462e8b01fa475f94598781a8112332959298cc",
+  "facts_sha256": "b6cf7a0a1af1e2e3d5e17c23436f017673fbe349a9562c7b82d2f3102bbcb194",
   "status": "draft",
   "body": {
     "format": "pressprout.blocks",
@@ -601,6 +601,23 @@
               }
             ]
           }
+        }
+      },
+      {
+        "id": "4a74028f-62c2-42cc-bbea-aa10e9782288",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Verificare l’esempio di sito indipendente",
+          "level": 2
+        }
+      },
+      {
+        "id": "46be0dbb-3f13-4385-b232-cbc59aedf878",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "L’esempio viene compilato fuori dal repository core come modulo Go separato. Copia main.go, register.go, register_test.go e module.json da examples/site/cmd/site a cmd/site, inizializza il modulo del sito con go mod init e aggiungi Pressprout a go.mod con una sostituzione locale. GOWORK=off impedisce a un workspace Go di deviare la verifica dalla dichiarazione delle dipendenze del sito. Esegui GOWORK=off go test -mod=mod ./cmd/site e GOWORK=off go build -mod=mod -o site ./cmd/site. Poi ./site module check deve restituire valid: true, ./site module list deve includere example.callout e ./site version --sha256 deve identificare il checksum del programma compilato. Il digest del manifesto non identifica da solo l’handler compilato. Il test verifica il contratto locale del consumer indipendente, non una distribuzione pubblicata o un deployment completo. L’esempio incorpora module.json, registra example.callout con ModuleWithHandlers e restituisce testo non vuoto senza spazi esterni, che l’host provvederà a fare l’escape. La compilazione normale esclude il tag opzionale Aegrail; go mod tidy esamina comunque quel codice e richiede la risoluzione separata della dipendenza."
         }
       }
     ]

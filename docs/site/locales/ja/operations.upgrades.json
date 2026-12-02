@@ -119,6 +119,15 @@
                   }
                 ],
                 "type": "paragraph"
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "計画の各項目を読み分けます。uninitialized は journal がないことを示し、新規データベースとは限らないため、DB の識別情報を確認してください。schema_current は core SQL の状態、migration_required は未適用 SQL を示します。migrate は Go 実装のデータ更新も実行します。検査に時間が必要なら --timeout 2m を指定できます（上限5分）。plan はロックなしの読み取りです。書き込みを止めた後に再実行して演習結果と比較してください。retained_disabled は無効なモジュールのデータが残る状態です。blocked、dirty journal、説明できない downgrade guard があれば停止します。"
+                  }
+                ]
               }
             ],
             "type": "doc"
@@ -261,6 +270,15 @@
                   }
                 ],
                 "type": "paragraph"
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "本番切り替え前に、サーバー、worker、scheduler、検索 indexer を停止し、import、テーマ導入、ファイル回収、並行 migration を一時停止します。現行 executable の backup で実際の site ID、private-file root、installed-theme root を指定します。bundle 出力先は新規で、両 asset root の外にあり、親ディレクトリが存在する必要があります。信頼できる operator PATH に native DB ツールを用意し、SQL、private media/object、親を含むテーマ一式、旧 binary を揃えてください。進む前に復旧点を検証します。"
+                  }
+                ]
               }
             ],
             "type": "doc"
@@ -369,6 +387,15 @@
                   }
                 ],
                 "type": "paragraph"
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "対象の origin、credential、storage root を設定して一致する application と worker を起動します。private operations listener を確認してください。healthcheck は readiness を問い合わせ、/healthz は HTTP プロセスの応答だけを示し、/readyz は2秒の期限で設定と DB を検査して失敗時に503を返します。readiness と公開記事、翻訳、下書き、権限、media の確認が通るまでトラフィックを戻さないでください。"
+                  }
+                ]
               }
             ],
             "type": "doc"

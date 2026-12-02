@@ -272,6 +272,36 @@
         }
       },
       {
+        "attrs": {
+          "level": 2,
+          "text": "Vyhľadajte zverejnený obsah"
+        },
+        "id": "ca99a111-a7a1-40f7-9dec-15b0b0446495",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "GET /_pressprout/api/v1/search?locale=en&q=reading prehľadáva rovnaký verejný index kľúčových slov ako bežné vyhľadávanie webu. Jazyk musí presne zodpovedať nastaveniu čítania na tomto hoste; dotaz je povinný, má najviac 256 bajtov UTF-8 a osem rôznych hľadaných výrazov. Režim keywords vracia aktuálne verejné súhrny od najnovšieho zverejnenia. Presný selector z /types možno použiť pred výberom stránky a pokračovať cez after a next_cursor pri rovnakom dotaze, jazyku a type. mode=hybrid žiada nakonfigurovanú hybridnú službu, ale vracia iba prvú stránku a neprijíma type ani after. Odpoveď uvádza skutočný mode; fallback=true znamená, že služba nebola dostupná alebo bola vypnutá a použilo sa vyhľadávanie kľúčových slov. Vyhľadávanie nepodporuje filter.<field>; na filtrovanie polí použite /content."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "id": "304b670a-36be-45fe-8e84-a207b0ef2f50",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
         "id": "6d506aab-04d0-46c9-a5d5-55747a558587",
         "type": "core.heading",
         "version": 1,
@@ -493,6 +523,15 @@
                   {
                     "type": "text",
                     "text": ". Preklad musí zdieľať vydanie aj tému, byť teraz verejný v jazyku nakonfigurovanom pre host a patriť do rovnakej native translation group. Nesúvisiace susedné vydania sa vynechajú."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Pri bežných článkoch typu Documentation použite presný selektor typu a filtre vlastných polí v tvare filter.<field-key>. Filtrovať možno iba publikované polia najvyššej úrovne, ktoré povoľujú filtrovanie; najviac štyri podmienky sa kombinujú pomocou AND. Triedenie sort=<key> alebo sort=-<key> prijíma iba verejné filtrovatelné celočíselné pole a záznamy bez hodnoty zostanú na konci v oboch smeroch. Aktívna aj zachovaná schéma musia povoľovať rovnaké pole a druh hodnoty. Kurzor sa viaže na politiku polí, výber a epochu obnovy. Tieto filtre nemožno kombinovať s legacy parametrami software_release alebo topic_id. Starší špecializovaný import dokumentácie vyžaduje zachované väzby importovaných vydaní; iba pre ne sú určené trasy /documentation/releases a /documentation/resolve. Bežný typ Documentation takúto väzbu automaticky nemá. Príklad webu má pri bežnom type Documentation textové polia software_release a section_key a celé display_order: použite filter.software_release, filter.section_key a sort=display_order. Ide o filtre aktuálneho typu a jeho verejných polí. Staršie trasy /documentation/releases a /documentation/resolve fungujú pre záznamy so zachovanými legacy väzbami importu."
                   }
                 ]
               }
@@ -1469,7 +1508,7 @@
     ],
     "format": "pressprout.blocks"
   },
-  "facts_sha256": "9a901e3b629f6cad886b21166e47f244c5a0dc9855012968cf96c183f8d80cc9",
+  "facts_sha256": "8b9ce6da13bf9e5496b86c1d43a784acfb905f246e26bf9e854402a89656c0ff",
   "title": "Čítanie verejného obsahu",
   "topic_id": "api.public"
 }

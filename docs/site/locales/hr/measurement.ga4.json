@@ -264,12 +264,20 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Prije učitavanja Googleove skripte kôd samog web-mjesta dohvaća trenutačne postavke bez vjerodajnica i bez predmemorije te provjerava je li članak javan. Uspoređuje GA4 odredište, generaciju postavki i identifikator obnove. Odabir posjetitelja sprema se u lokalnu pohranu preglednika za ovo web-mjesto i veže uz te vrijednosti. Brisanje pohrane uklanja odabir; ako ga nije moguće spremiti, mjerenje ne počinje. Googleu se ne šalje zahtjev prije izričitog pristanka."
+                    "text": "Prije učitavanja Googleove skripte kôd samog web-mjesta dohvaća trenutačne postavke bez vjerodajnica i bez predmemorije te provjerava je li članak javan. Uspoređuje GA4 odredište, generaciju postavki i identifikator obnove. Odabir posjetitelja sprema se u lokalnu pohranu preglednika za ovo web-mjesto i veže uz te vrijednosti. Brisanje pohrane uklanja odabir; ako ga nije moguće spremiti, mjerenje ne počinje. Prije izričitog pristanka integracija Pressprouta ne šalje zahtjeve Googleu; ta tvrdnja opisuje samo ovu integraciju, a ne sve resurse koje stranica može učitati. Neovisne skripte teme ili zasebno konfigurirane skripte mogu slati vlastite zahtjeve."
                   }
                 ]
               }
             ]
           }
+        }
+      },
+      {
+        "id": "e9a79885-43e7-401b-99af-d5da9a0bba92",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Za provjeru otvorite novi profil preglednika bez prijave, otvorite ploču Network prije navigacije i učitajte kanonski URL članka kao glavni dokument, bez parametara ili fragmenta. Zasebno provjerite nepredmemorirane first-party provjere integracije; nakon odbijanja ponovno učitajte članak i otvorite postavke. Potvrdite da integracija nije poslala zahtjeve Googleu prije pristanka."
         }
       },
       {
@@ -329,6 +337,14 @@
         }
       },
       {
+        "id": "c209acd0-43b8-4dd5-be4d-fe2f9bf84a85",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Nakon pristanka u ploči Network provjerite odabrano GA4 odredište i točno jedan page_view ove integracije za svaku prihvatljivu navigaciju. Provjerite da page_location sadrži samo origin i put članka, a da je page_referrer prazan."
+        }
+      },
+      {
         "id": "18becf0a-7608-59a3-b939-fb71ce32800d",
         "type": "core.heading",
         "version": 1,
@@ -356,6 +372,31 @@
               }
             ]
           }
+        }
+      },
+      {
+        "id": "cc0c8315-7c42-499f-b823-203651de33c1",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Otklanjanje poteškoća s obavijesti i zahtjevima",
+          "level": 2
+        }
+      },
+      {
+        "id": "c011bd6c-3a07-4340-92aa-9023e96bff23",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Ako se obavijest ne prikazuje, provjerite spremljenu postavku i GA4 ID, zapamćeni odabir, URL bez queryja ili fragmenta, Desk kolačić za prijavu i stvarni predložak članka, uključujući slot u headu. Ako obavijest radi, ali integracija nakon pristanka ne šalje zahtjev, provjerite konzolu, javni CSP za skriptu Google tag i regionalnu Analytics krajnju točku te postavke privatnosti preglednika."
+        }
+      },
+      {
+        "id": "2a758be7-0284-40eb-8aa5-09ecb9853cc7",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Ako se pojavljuju dodatni događaji ili zahtjevi Googleu prije odabira, zasebno pregledajte neovisne skripte pouzdane teme i postavke enhanced measurement u Googleu. Oni mogu djelovati izvan integracije Pressprouta i nisu pod njezinom kontrolom."
         }
       },
       {

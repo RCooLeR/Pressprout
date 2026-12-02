@@ -2,7 +2,7 @@
   "topic_id": "themes.development",
   "locale": "id",
   "title": "Mengembangkan tema Pressprout",
-  "facts_sha256": "4a5f91b99d7fd7b021a8011a349a463b38bf7cf7d085803f1ec1d04c984dd79c",
+  "facts_sha256": "7b927da857b87682573b263daba8dacc6fc3498ae4e49eba7cea897ffb8e961c",
   "status": "draft",
   "body": {
     "format": "pressprout.blocks",
@@ -667,6 +667,14 @@
               }
             ]
           }
+        }
+      },
+      {
+        "id": "9632af24-7bc0-48f3-aea2-afe57c3eb6ae",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Untuk melihat pratinjau paket siap yang dapat diedit tanpa memasang atau mengubah pilihan situs, jalankan pressprout serve --theme-source ./journal-theme --themes-dir ./installed-themes --watch-theme. Kompilasi awal harus berhasil; permintaan berikutnya memeriksa perubahan yang memenuhi syarat kira-kira sekali per detik, menggunakan ulang digest yang sama, dan mempertahankan renderer valid terakhir setelah kesalahan. Jalur ini menyediakan asset terkelola, token, dan parent terpasang yang tepat. --theme-dir memuat template lokal biasa tanpa asset terkelola atau pewarisan paket, sehingga tidak dapat me-resolve template yang memanggil asset. Kedua mode pengembangan menonaktifkan pratinjau draf privat dan pergantian tema terkelola. Di laporan inspect, periksa release.digest, parent yang tepat, dan status installed; lalu berikan release.digest yang ditinjau itu kepada theme install --expected-digest agar rilis beserta rantai parent-nya diwajibkan. Tampilkan pilihan bahasa dengan markup HTML yang aksesibel dan isi hreflang dengan locale tujuan. Jangan buat tautan saat URL kosong; uji juga tata letak kanan-ke-kiri untuk bahasa yang memerlukannya."
         }
       }
     ]

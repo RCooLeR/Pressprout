@@ -225,18 +225,18 @@
       {
         "attrs": {
           "document": {
+            "type": "doc",
             "content": [
               {
+                "type": "paragraph",
                 "content": [
                   {
-                    "text": "pressprout search evaluate 将特定网站和主机的公开搜索结果的第一页与评审者编写的 UTF-8 判断数据比较。判断数据使用规范 locale 和相对根目录的公开路径；scope=all 必须显式指定。输入上限为 250 个案例、每例 32 个相关路径和 1 MiB。报告将排序搜索与配对关键词搜索比较，保留所有语言的关键词案例，并标出回退或部分覆盖。每次运行记录判断数据 SHA-256、配置/模型 digest、维度、阈值、runtime epoch 和 UTC 时间。报告省略查询文本，但 hash 不等于匿名化，公开路径也可能敏感。应在稳定的已发布内容上顺序比较；发布操作不会暂停。p95 统计包含编码的顺序 CLI 调用，不包括 HTTP 渲染、并发负载、内存或索引延迟。翻译路径上的 recall_at_5 衡量路径覆盖率，不是主题覆盖率；还要检查实际路径和首个命中结果。",
-                    "type": "text"
+                    "type": "text",
+                    "text": "将各语言的真实问题及编辑认为相关的 canonical 公共路径保存为 UTF-8 JSON；也加入站点无法回答的问题并使用空列表。按服务配置运行 pressprout search evaluate --judgments-file /private/reader-judgments.json。上限为 250 个案例、每个案例 32 条路径、文件 1 MiB。比较 hybrid 与 paired_keyword 返回的路径和首个命中，并将 fallback 或部分覆盖与相关性区分开。比较配置或阈值时保持公开内容语料不变。报告不保留查询文本，但会保留公共路径和判断集 digest；hash 并不等于匿名化。"
                   }
-                ],
-                "type": "paragraph"
+                ]
               }
-            ],
-            "type": "doc"
+            ]
           }
         },
         "id": "b9f0dc96-410b-4b67-8177-e8421cf93119",

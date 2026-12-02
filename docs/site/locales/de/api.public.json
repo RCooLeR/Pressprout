@@ -451,7 +451,7 @@
               {
                 "content": [
                   {
-                    "text": "Native Dokumentationsartikel sind an exakte ",
+                    "text": "Ältere Dokumentationsimporte binden exakt ",
                     "type": "text"
                   },
                   {
@@ -633,6 +633,14 @@
         "id": "efdd23f9-f8d9-480a-8609-69bb21fb7eb8",
         "type": "core.rich-text",
         "version": 1
+      },
+      {
+        "id": "9cf44e6e-fe1c-442a-a518-641e1ad7a155",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Die Legacy-Routen /documentation/releases und /documentation/resolve listen oder lösen nur Artikel mit einer erhaltenen Dokumentationsimportbindung auf."
+        }
       },
       {
         "attrs": {
@@ -1612,12 +1620,45 @@
             ]
           }
         }
+      },
+      {
+        "id": "47834e7e-a04f-4ecf-955b-6dfc74aee41e",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Navigation, Suche und Feldfilter",
+          "level": 2
+        }
+      },
+      {
+        "id": "c7b4052e-0fb6-4100-b95d-f7754223616f",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "GET /_pressprout/api/v1/navigation?locale=en&location=primary liefert locale, location und geordnete, zugelassene Navigationseinträge. Neben primary sind Orte erlaubt, die das aktive Theme deklariert. Ein deklarierter Ort kann leer sein, wenn kein zugewiesenes oder passendes Menü besteht. Die laufende OpenAPI-Spezifikation steht unter /_pressprout/api/v1/openapi.json. Zum Beispiel kombiniert"
+        }
+      },
+      {
+        "id": "8382e02e-68ff-4089-b7a1-cf37885f5cee",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Für gewöhnliche Content-Paket-Artikel nutze den exakten entdeckten Typselektor und höchstens vier filter.<field-key>-Parameter. Sie filtern öffentliche, filterbare Text- oder Ganzzahlfelder der obersten Ebene; die Bedingungen werden mit AND kombiniert. Ganzzahlen brauchen kanonische Dezimalschreibweise. sort=<key> oder sort=-<key> sortiert ein öffentliches filterbares Ganzzahlfeld; fehlende Werte stehen bei beiden Richtungen zuletzt. Aktives und behaltenes Schema müssen dieselbe Feldidentität und denselben Typ zulassen. Cursor binden Feldrichtlinie, Auswahl und Restore-Epoch. Diese Filter lassen sich nicht mit den Legacy-Selektoren software_release oder topic_id kombinieren. Ungültige Abfragen liefern 400; ohne öffentliche Typausgabe für Host und Sprache kommt 404. Das Beispielschema site.documentation deklariert software_release, section_key und display_order. Example: filter.software_release=v0.1.0&filter.section_key=guide&sort=display_order."
+        }
+      },
+      {
+        "id": "64fba5f4-9234-4e19-9b3e-df102a3e6cce",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "GET /_pressprout/api/v1/search?locale=en&q=reading sucht veröffentlichte Artikel. locale muss exakt konfiguriert sein; q muss Suchtext enthalten, höchstens 256 UTF-8-Bytes umfassen und kann bis zu acht verschiedene native Suchbegriffe enthalten. Die Stichwortsuche liefert aktuelle öffentliche Zusammenfassungen, neueste zuerst, und kann vor der Seitennavigation auf einen exakten Typ beschränkt werden. Standard sind 20 Treffer, höchstens 50. Der Cursor bindet Abfrage, Sprache, Typ, Host, Site, Richtlinie und Restore-Epoch. Hybrid liefert nur die erste Seite, akzeptiert weder type noch after und meldet tatsächlichen Modus und Fallback. Suche akzeptiert keine allgemeinen Feldfilter; Antworten verwenden no-store ohne Validatoren oder 304. Mit mode=hybrid rufst du etwa GET /_pressprout/api/v1/search?locale=en&q=reading&mode=hybrid auf. Die Seitengröße kann zwischen 1 und 50 liegen."
+        }
       }
     ],
     "format": "pressprout.blocks",
     "version": 1
   },
-  "facts_sha256": "9a901e3b629f6cad886b21166e47f244c5a0dc9855012968cf96c183f8d80cc9",
+  "facts_sha256": "8b9ce6da13bf9e5496b86c1d43a784acfb905f246e26bf9e854402a89656c0ff",
   "title": "Öffentliche Inhalts-API für Leser",
   "topic_id": "api.public"
 }

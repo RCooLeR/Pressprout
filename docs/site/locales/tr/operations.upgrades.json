@@ -122,6 +122,15 @@
                     "text": " ayrıca Go dilinde uygulanmış veri yükseltme yordamlarını çalıştırır."
                   }
                 ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Plan alanlarını tek tek okuyun: uninitialized journal bulunmadığını belirtir; veritabanının yeni olduğunu kanıtlamaz, önce kimliğini doğrulayın. schema_current çekirdek SQL durumunu, migration_required bekleyen SQL’i gösterir. migrate ayrıca Go ile yazılmış veri yükseltmelerini çalıştırır. Daha uzun inceleme için en çok beş dakikaya kadar --timeout 2m kullanın. Plan migration kilidi almaz; yazanlar durduktan sonra yeniden çalıştırıp prova sonucuyla karşılaştırın. retained_disabled, devre dışı modül verisinin tutulduğunu belirtir. blocked, kirli journal veya açıklanamayan downgrade korumasında durun."
+                  }
+                ]
               }
             ]
           }
@@ -354,6 +363,15 @@
                     "text": " gerçek köklerde çalışsın."
                   }
                 ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Canlı geçişten önce sunucuları, worker’ları, zamanlayıcıları ve arama indexer’larını durdurun; importları, tema kurulumunu, dosya temizliğini ve eşzamanlı migration’ları askıya alın. Eski executable ile gerçek site ID, özel dosya kökü ve kurulu tema kökünü kullanarak backup alın. Bundle dizini yeni olmalı, iki asset kökünün dışında ve mevcut bir üst dizinin altında bulunmalıdır. Güvenilir işletmen yolunda yerel veritabanı araçları bulundurun; SQL’i, özel medya/nesneleri, tema paketlerini ve eski ikiliyi birlikte koruyun. İlerlemeden önce kurtarma noktasını doğrulayın."
+                  }
+                ]
               }
             ]
           }
@@ -434,6 +452,15 @@
                   {
                     "type": "text",
                     "text": " iki saniye içinde yanıt vermeli, başarısızlıkta 503 dönmelidir. HTTP kapanışı on saniye bağlantıları boşaltır; supervisor’a yeterli sonlanma süresi verin."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Eşleşen uygulama ve worker’ları hedeflenen origin, kimlik bilgisi ve depolama kökleriyle başlatın. Özel operations listener’ı denetleyin: healthcheck hazırlığı sorgular, /healthz yalnızca HTTP sürecinin yanıt verdiğini gösterir; /readyz ise yapılandırma ve veritabanı kontrollerini iki saniyede yürütür ve başarısızlıkta 503 döndürür. Hazırlık ile kamuya açık makale, çeviri, taslak, izin ve medya kontrolleri geçmeden trafiği açmayın."
                   }
                 ]
               }

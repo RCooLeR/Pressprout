@@ -273,6 +273,31 @@
         }
       },
       {
+        "id": "f3d51c8a-4d04-496d-a538-69aff8c77ab3",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Ziyaretçi iznini sınayın ve sorun giderin",
+          "level": 2
+        }
+      },
+      {
+        "id": "f634f594-eef5-47a1-8c9d-bef6fdb94a89",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Desk kimlik doğrulama çerezi bulunmayan yeni bir tarayıcı profilinde okuyucu olarak sınayın. Genel makalenin birincil canonical adresini tam olarak, sorgu veya parça içermeden üst düzey belge olarak açın ve yüklemeden önce Network panelini gösterin. Ziyaretçi seçiminden önce Pressprout entegrasyonunun Google’a sıfır istek göndermesi beklenir; temadaki başka scriptler bağımsız istek yapabilir. İzin verdikten sonra ana makinenin bu entegrasyon üzerinden her uygun gezinmede makale yolunu taşıyan ve page_referrer değeri boş olan tek bir page_view gönderdiğini doğrulayın. Diğer scriptler ek olay veya istek gönderebilir."
+        }
+      },
+      {
+        "id": "fdbb5c93-c6f5-435d-83d7-06a73e3616fc",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Bu entegrasyon izin verildikten sonra hiç istek göndermiyorsa console’u, CSP’yi ve tarayıcının gizlilik kontrollerini inceleyin. Beklenmeyen ek istek veya olaylar varsa enhanced measurement ayarlarını ve temadaki diğer güvenilir scriptleri araştırın; bunlar ana makinenin gönderiminden bağımsız çalışabilir. Prompt görünmüyorsa ayarın etkinliğini, kaydedilmiş tercihi, Desk kimlik doğrulama çerezlerini ve gerçek şablonu kontrol edin."
+        }
+      },
+      {
         "id": "1fabf2dc-6bf9-50ba-ad3a-35652b5082f2",
         "type": "core.heading",
         "version": 1,

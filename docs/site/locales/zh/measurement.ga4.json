@@ -273,6 +273,31 @@
         }
       },
       {
+        "id": "11b5df97-73fa-4ca1-adab-41e96c6bad18",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "以读者身份测试并排查问题",
+          "level": 2
+        }
+      },
+      {
+        "id": "c8575fdc-ec61-4b51-9d3d-13710cc697d0",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "使用不含 Desk 身份验证 Cookie 的全新浏览器配置文件，以读者身份测试。将公开文章的主 canonical URL 完整地作为顶层文档打开，不带 query 或 fragment，并在加载前打开 Network 面板。访客选择前，预期仅此 Pressprout 集成向 Google 发送 0 个请求；主题中的其他脚本可能独立发送请求。允许后，确认主机通过此集成在每次符合条件的文档导航时发送一个 page_view，包含文章路径且 page_referrer 为空。其他脚本可能发送额外事件或请求。"
+        }
+      },
+      {
+        "id": "a8083e55-8691-4b99-a9f1-d28a12d21b48",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "允许后若此集成本身没有发送请求，请检查 console、CSP 和浏览器隐私控制。若出现预期之外的额外请求或事件，请检查 enhanced measurement 设置以及主题中的其他可信脚本；它们可能独立于主机发送逻辑运行。若没有提示，先检查设置是否启用、是否记住旧选择、Desk 身份验证 Cookie 和实际使用的模板。"
+        }
+      },
+      {
         "id": "9f8c882a-ff26-5dab-b5ea-6e892db88f68",
         "type": "core.heading",
         "version": 1,

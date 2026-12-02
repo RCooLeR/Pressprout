@@ -1,0 +1,185 @@
+{
+  "topic_id": "writing.articles",
+  "locale": "da",
+  "title": "Skriv, gennemgå og udgiv en artikel",
+  "facts_sha256": "f286eb2a4e2334a3b6786210f833a6b92e66948b642b4e8d9fc3bf60e676486a",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "attrs": {
+          "text": "Vælg først indholdets sprogudgave",
+          "level": 2
+        },
+        "id": "f28dc716-c493-4092-bb34-6a832e99b5a4",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Åbn Artikler, vælg Ny artikel, og vælg indholdstype og sprog. Skriv titel og brødtekst, og udfyld de felter, typen kræver. En kort besked — for eksempel nye åbningstider med en underrubrik og et afsnit — er nok til at prøve forløbet. Hvilke felter der findes, afhænger af webstedets opsætning."
+        },
+        "id": "8132767e-9047-447a-b228-99333c64c3f2",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Vælg Opret kladde. Når du senere ændrer artiklen, vælger du Gem kladde. Hver vellykket lagring opretter en komplet, uforanderlig revision. Den gemte kladde og den offentlige version er adskilte: en ny lagring ændrer ikke i sig selv det, besøgende ser."
+        },
+        "id": "74c779c9-f9d3-4553-ba2e-321ba6a8a863",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "id": "eef0a27c-8b7f-494a-b523-d9dc253d5d66",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Hver sprogudgave er en selvstændig artikel med egne revisioner, publiceringsstatus, reviewhistorik og planer. Kontrollér hvert sprog, der skal med i en flersproget lancering: publicering af én udgave gør ikke de andre offentlige. En værdi, der kopieres én gang, bliver ikke synkroniseret senere. En ændring af en delt værdi skal gemmes og publiceres i hver berørt udgave. Formelt review er kun nødvendigt, hvis den pågældende udgave allerede er omfattet af reviewforløbet."
+        }
+      },
+      {
+        "id": "d4e3946f-fbed-468b-a624-aea083e0d092",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Den kompakte vælger “Article languages” åbner en sammenkædet sprogudgave og viser dens publiceringsstatus. Hvis du har rettighederne, viser “Add translation” de sprog på webstedet, der endnu ikke har en udgave. Handlingen vises ikke for et sprog, der allerede har en udgave, eller hvis du mangler adgang."
+        }
+      },
+      {
+        "attrs": {
+          "text": "Gem før forhåndsvisning og gennemgang",
+          "level": 2
+        },
+        "id": "7a7664d2-d67a-4c88-9a3d-6be046b68b2f",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Nogle felter er skrivebeskyttede eller skjulte. De samme regler gælder for ældre revisioner, og serveren kontrollerer dem ved lagring; læse- og redigeringsrettigheder er adskilt fra indstillingen for, om feltet vises i offentlige temaer."
+        },
+        "id": "29a59b7b-6843-42da-9ce3-dad88fb18e7a",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Når kladden er gemt, kan du oprette et forhåndsvisningslink i publiceringsfeltet. Åbn linket, og kontrollér titel, tekst, felter og layout. Linket viser den valgte, gemte revision. Gem eventuelle nye ændringer, før du opretter et nyt link; en forhåndsvisning af en ældre revision viser ikke de seneste ændringer."
+        },
+        "id": "6146bd4d-1854-4dab-ab89-c46b39e6236d",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "id": "725f5b57-6bbf-48b2-9642-1ecac0bf32ee",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Eksempel: Revision 3 er offentlig, mens revision 4 er din nye kladde. Forhåndsvisning af revision 4 viser forslaget, men læserne ser stadig revision 3. Først når du vælger Publicér, bliver den valgte, gemte revision den offentlige. Et forhåndsvisningslink publicerer ikke artiklen."
+        }
+      },
+      {
+        "id": "3e67ff7d-9f04-4aea-9482-493940d08722",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Under “Preview options” kan du vælge en installeret theme-version og kontrollere det samme indhold med en anden præsentation."
+        }
+      },
+      {
+        "attrs": {
+          "text": "Gem den version, der skal kontrolleres, og bed derefter om en redaktionel gennemgang. Du kan vælge en reviewer og skrive en note om, hvad der skal undersøges. Beslutningen gælder præcis den angivne revision. Hvis revision 4 godkendes, og du bagefter gemmer revision 5, følger godkendelsen ikke med."
+        },
+        "id": "0f268b54-ca35-4f1f-a0b2-2f7e02c4a191",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "id": "6e26424a-63ad-4fc8-a7aa-9c707b8dc154",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Review er valgfrit, indtil artiklen har en reviewpost. Derefter kræver publicering og planlægning godkendelse af den nøjagtige valgte revision. Hvis du gemmer en ny revision efter godkendelsen, skal du bede om en ny gennemgang. Reviewerens beslutning publicerer ikke artiklen."
+        }
+      },
+      {
+        "attrs": {
+          "text": "Publicér nu eller planlæg en revision",
+          "level": 2
+        },
+        "id": "8670eec2-7cdc-4f5b-894b-d1070947fb22",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Vil du publicere nu, skal du kontrollere den gemte kladde og publiceringsvalgene og derefter vælge Publicér. Vælg den konkrete revision og det tidspunkt, Desk viser, hvis publiceringen skal ske senere. Kontrollér den viste tidszone. En planlægning er knyttet til en bestemt revision og et tidspunkt; en senere lagring ændrer ikke den planlagte revision."
+        },
+        "id": "bbbbb399-704a-46ca-a2d4-2a64431eb2c1",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "id": "7d503de3-5556-4531-9acc-28f25d55f0fd",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Hvis revision 5 er planlagt til i morgen, og du bagefter gemmer revision 6, er det fortsat revision 5, der er planlagt. Opdatér handlingen udtrykkeligt, hvis revision 6 skal publiceres, og få den godkendt, når reviewforløbet kræver det."
+        }
+      },
+      {
+        "id": "275ddf1c-185a-4c17-8791-60c4a6571c18",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Ved skift til eller fra sommertid kan et lokalt klokkeslæt forekomme to gange eller slet ikke eksistere. Hvis Desk viser to UTC-forskydninger, skal du vælge den ønskede forekomst. Vælg et gyldigt tidspunkt, hvis klokkeslættet springes over. Kontrollér eller annullér planen i planlægningsfeltet, før du regner med, at den er ændret."
+        }
+      },
+      {
+        "id": "a7748aad-4a41-4b17-a38f-e68fb62ceebf",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Du kan også planlægge tilbagetrækning af den offentlige udgave. Den planlagte handling angiver tilbagetrækningen og tidspunktet; senere ændringer af kladden ændrer ikke tilbagetrækningen."
+        }
+      },
+      {
+        "id": "ac43a17e-d2b0-4f3b-8cd8-8018aaa4d2a0",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Gendan arbejde og løs redigeringskonflikter",
+          "level": 2
+        }
+      },
+      {
+        "attrs": {
+          "text": "Efter en afbrydelse kan Desk tilbyde en lokal kopi af ændringer, der ikke er gemt. Kopien ligger i browseren og er knyttet til din konto og artiklen. Gennemgå den, før du gendanner den; den er ikke en serverrevision. Gendannelse kræver, at browserens lager stadig er tilgængeligt. Hvis Desk melder, at det ikke er tilfældet, skal du gemme en serverkladde, så snart du kan."
+        },
+        "id": "9c95a5f0-6e77-4642-9eb5-41b2785406b2",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "id": "268c9280-fbf6-4fd1-ad2d-6756794c78b1",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Hvis en anden redaktør gemte, mens du arbejdede, afviser Desk din forældede lagring. Hent den aktuelle serverversion, sammenlign den med dine ændringer, og vælg selv, hvordan overlappende ændringer skal løses. Du kan for eksempel beholde din rettelse af åbningstiderne og samtidig bruge kollegaens rettede titel. Overskriv ikke den nyere revision uden at sammenligne først."
+        }
+      },
+      {
+        "id": "a47fc41e-8abd-4087-bb65-4b940437eac9",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Revisionshistorikken viser gemte snapshots til sammenligning. Gendannelse af et tidligere snapshot opretter en ny kladde; den gamle planlægning starter ikke igen. Du kan trække en publicering tilbage uden at slette revisionshistorikken. En ny publicering kræver en separat handling.Gendannelse er en kladdehandling: det gendannede indhold publiceres ikke. Publicér det separat, hvis det skal være offentligt."
+        }
+      }
+    ]
+  }
+}

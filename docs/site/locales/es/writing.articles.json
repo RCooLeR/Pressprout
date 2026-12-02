@@ -1,0 +1,185 @@
+{
+  "topic_id": "writing.articles",
+  "locale": "es",
+  "title": "Redacta, revisa y publica un artículo",
+  "facts_sha256": "f286eb2a4e2334a3b6786210f833a6b92e66948b642b4e8d9fc3bf60e676486a",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "version": 1,
+        "id": "ea5c9270-bd5f-4beb-8b1d-15130abef29f",
+        "attrs": {
+          "text": "Empieza por la edición adecuada",
+          "level": 2
+        },
+        "type": "core.heading"
+      },
+      {
+        "version": 1,
+        "id": "85319157-9c57-4bf1-b23e-45eec647cc25",
+        "attrs": {
+          "text": "Para crear una ficha, abre Artículos, elige Nuevo artículo y selecciona el tipo de contenido y el idioma. Escribe el título y el cuerpo, y completa los campos obligatorios del tipo. Para probar el flujo basta un aviso breve —por ejemplo, el nuevo horario de apertura, con un encabezado y un párrafo—; los campos concretos dependen de cómo esté configurado el sitio."
+        },
+        "type": "core.paragraph"
+      },
+      {
+        "version": 1,
+        "id": "fb87b75f-b40d-4333-bb3f-99bca2f83bb5",
+        "attrs": {
+          "text": "Elige Crear borrador. Para los cambios posteriores, usa Guardar borrador. Cada guardado correcto crea una revisión completa e inmutable. El borrador guardado y la edición pública son estados diferentes: guardar texto nuevo no cambia lo que ven los visitantes."
+        },
+        "type": "core.paragraph"
+      },
+      {
+        "id": "b74617ed-77c6-493d-8ca4-bfdd294f9f06",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Cada edición lingüística es un artículo independiente, con sus propias revisiones, estado de publicación, historial de revisión y programación. Comprueba por separado cada idioma previsto para un lanzamiento multilingüe: publicar una edición no publica las demás. Los valores copiados una sola vez no se sincronizan después; un cambio en un valor compartido debe guardarse y publicarse en cada edición afectada. Solo se requiere una aprobación formal si esa edición ya ha entrado en el flujo de revisión."
+        }
+      },
+      {
+        "id": "1f4fa9d4-32eb-4c8c-ba98-e934899cc953",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "El selector compacto « Article languages » abre una edición vinculada y muestra su estado de publicación. Si tienes permiso, « Add translation » ofrece los idiomas del sitio que todavía no tienen edición. La opción no aparece para un idioma que ya tiene edición ni si no tienes autorización."
+        }
+      },
+      {
+        "version": 1,
+        "id": "e9c4e2b9-9247-42de-aa5e-0acd7384e4a8",
+        "attrs": {
+          "text": "Guarda antes de previsualizar o solicitar revisión",
+          "level": 2
+        },
+        "type": "core.heading"
+      },
+      {
+        "version": 1,
+        "id": "d552be10-c558-4bb5-9a36-975d21e65873",
+        "attrs": {
+          "text": "Algunos campos pueden ser de solo lectura u ocultos. Las mismas reglas se aplican a las revisiones anteriores y el servidor las comprueba al guardar; los permisos actuales para leer y editar son independientes de que el campo aparezca en los temas públicos."
+        },
+        "type": "core.paragraph"
+      },
+      {
+        "version": 1,
+        "id": "933d76cd-2b01-4943-9195-ed702b8d7098",
+        "attrs": {
+          "text": "Después de guardar, solicita un enlace de vista previa desde el cuadro de publicación. Ábrelo y comprueba el título, el cuerpo, los campos y la presentación. El enlace muestra la revisión guardada seleccionada. Si has hecho más cambios, guárdalos antes de crear otra vista previa; un enlace de una revisión anterior no sirve para aprobar el texto nuevo."
+        },
+        "type": "core.paragraph"
+      },
+      {
+        "id": "d3bd30c8-a681-44a8-ba73-a517d8de86d8",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Ejemplo: la revisión 3 está publicada y la revisión 4 es el borrador nuevo. La vista previa de la revisión 4 permite comprobar los cambios, pero los lectores siguen viendo la revisión 3. Solo la acción Publicar cambia la selección pública a la revisión guardada elegida. Crear una vista previa no publica el artículo."
+        }
+      },
+      {
+        "id": "102dfd11-5d35-4dbd-9af6-6ee3ed948db0",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "En « Preview options » puedes elegir una versión de tema instalada para revisar el mismo contenido con otra presentación."
+        }
+      },
+      {
+        "version": 1,
+        "id": "913b8c81-d62b-442d-9276-985101c3dfe3",
+        "attrs": {
+          "text": "Cuando hayas guardado la versión que debe revisarse, solicita una revisión editorial. Puedes asignar a una persona y añadir una nota con lo que debe comprobar. La decisión corresponde a esa revisión concreta. Si después de aprobar la revisión 4 guardas la revisión 5, la nueva versión no hereda la aprobación."
+        },
+        "type": "core.paragraph"
+      },
+      {
+        "id": "13175ff5-8d33-45cc-8a12-13a06506c568",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Mientras el artículo no tenga un registro de revisión, esta es opcional. Desde que existe un registro, para publicar o programar hace falta aprobar exactamente la revisión elegida. Si guardas otra revisión después de la aprobación, solicita una nueva revisión. La decisión del revisor no publica el artículo."
+        }
+      },
+      {
+        "version": 1,
+        "id": "221ff1bc-5280-4c3f-a1c3-eee31aa0036f",
+        "attrs": {
+          "text": "Publica ahora o programa una revisión",
+          "level": 2
+        },
+        "type": "core.heading"
+      },
+      {
+        "version": 1,
+        "id": "4b290cf4-3688-4c81-a7dc-d706a794fa75",
+        "attrs": {
+          "text": "Para publicar ahora, comprueba el borrador guardado y los controles de publicación, y selecciona Publicar. Para publicarlo más tarde, selecciona la revisión concreta y la hora indicada en Desk; verifica la zona horaria que muestra la interfaz. Una programación queda asociada a una revisión y a un instante: guardar después otra revisión no modifica lo que ya está programado."
+        },
+        "type": "core.paragraph"
+      },
+      {
+        "id": "49585397-9e43-45fa-833f-18edbb030581",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Si programas la revisión 5 para mañana y luego guardas la revisión 6, seguirá programada la revisión 5. Cambia expresamente la acción programada si debe publicarse la revisión 6 y solicita su aprobación cuando el flujo editorial lo requiera."
+        }
+      },
+      {
+        "id": "d3b88433-dae0-4eed-bb61-78dbd0acb107",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Con el cambio de hora, una hora local puede repetirse o no llegar a existir. Si Desk ofrece dos desplazamientos UTC, elige el que corresponda al momento deseado. Para una hora omitida, selecciona una hora válida. Comprueba o cancela la programación desde sus controles antes de dar por hecho que ha cambiado."
+        }
+      },
+      {
+        "id": "fb87d9dc-5a5e-4dad-8fd0-8be07591df43",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "También puedes programar la retirada de la edición pública. La acción identifica una retirada y un momento concretos; los cambios posteriores del borrador no modifican esa retirada programada."
+        }
+      },
+      {
+        "id": "9a880969-5386-4b54-9a95-2194fa93fd4f",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Recupera el trabajo y resuelve conflictos",
+          "level": 2
+        }
+      },
+      {
+        "version": 1,
+        "id": "f8f0d631-33b8-427b-9ae2-219d9fe7d754",
+        "attrs": {
+          "text": "Tras una interrupción, Desk puede ofrecer una copia local de los cambios sin guardar, almacenada en el navegador y vinculada a tu cuenta y al artículo. Revísala antes de recuperarla: no es una revisión guardada en el servidor. La recuperación depende de que siga disponible el almacenamiento del navegador; si Desk indica que no lo está, guarda un borrador en el servidor cuanto antes."
+        },
+        "type": "core.paragraph"
+      },
+      {
+        "id": "17129c76-6d55-412d-971b-79beb3007c64",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Si otra persona guardó cambios mientras editabas, Desk rechaza tu guardado obsoleto. Carga la versión actual del servidor, compárala con tus cambios y decide explícitamente qué conservar en los puntos solapados. Por ejemplo, puedes mantener tu párrafo corregido sobre horarios y adoptar el título que corrigió tu compañero. No sobrescribas la versión reciente sin compararla."
+        }
+      },
+      {
+        "id": "669f3fc8-8987-4e57-a7dc-46c80ee5e87c",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "El historial permite comparar instantáneas guardadas. Al restaurar una revisión antigua se crea un borrador nuevo; no se reactiva su programación anterior. Puedes retirar una publicación conservando el historial, pero para volver a publicarla hace falta una acción de publicación independiente. Restaurar una revisión es una operación de borrador: el contenido restaurado no se publica. Si quieres hacerlo público, publícalo por separado."
+        }
+      }
+    ]
+  }
+}

@@ -2,7 +2,7 @@
   "topic_id": "projects.structure",
   "locale": "ar",
   "title": "بنية مشروع Pressprout",
-  "facts_sha256": "78b469174ce983c75fd1c94722462e8b01fa475f94598781a8112332959298cc",
+  "facts_sha256": "b6cf7a0a1af1e2e3d5e17c23436f017673fbe349a9562c7b82d2f3102bbcb194",
   "status": "draft",
   "body": {
     "format": "pressprout.blocks",
@@ -507,6 +507,31 @@
               }
             ]
           }
+        }
+      },
+      {
+        "id": "97d01e94-1472-4ee5-8e0a-293472fc3fec",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "تحقق من تنفيذ الموقع المستقل",
+          "level": 2
+        }
+      },
+      {
+        "id": "59d49318-7a70-4872-b458-7ee58ab91627",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "من جذر الموقع شغّل GOWORK=off go test -mod=mod ./cmd/site ثم GOWORK=off go build -mod=mod -o site ./cmd/site. يعطّل GOWORK=off اختيار مساحة عمل أعلى المجلد كي يختبر الأمر اعتماد go.mod الخاص بموقعك. بعدها شغّل ./site module check و./site module list and ./site version --sha256؛ ينبغي أن تكون valid: true وأن تظهر example.callout. إذا غابت، فتحقق من الملف التنفيذي الذي شغلته ومن تمرير register إلى host.Run في نقطة الدخول. يستخدم register.go التوجيه builder.ModuleWithHandlers لربط example.callout بالدالة renderCallout، مع تضمين module.json عبر //go:embed module.json. يجب أن يتطابق معرّف البيان ومفتاح المعالج حرفياً."
+        }
+      },
+      {
+        "id": "aa429318-fac1-4de6-b7f9-aec30fdbceb5",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "قارن SHA-256 الذي يعرضه الأمر ببصمة الملف التنفيذي عند تسليمه، وسجّل مصدر core والموقع والـkit وحالة التغييرات المحلية وسلسلة الأدوات وملفات قفل الواجهة. بصمة بيان الوحدة لا تحدد كل شيفرة المعالجات، لذا بصمة الملف التنفيذي هي التي تحدد الباينري. تبني وصفة المثال الأساسية دون تكامل Aegrail الاختياري؛ أما go mod tidy فيفحص شيفرة ذلك الوسم ويحتاج اعتمادها المحلول بشكل مستقل."
         }
       },
       {

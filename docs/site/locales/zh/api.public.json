@@ -272,6 +272,23 @@
         }
       },
       {
+        "id": "31c4dae8-20d8-4bd1-a087-bd4a7522042f",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "搜索已发布文章",
+          "level": 2
+        }
+      },
+      {
+        "id": "506a929d-8378-46d6-9fff-945e76124d3f",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "要添加搜索框，请向同一 API 基址请求 GET /search?locale=en&q=reading。q 必须包含可搜索文本，长度不超过 256 个 UTF-8 字节，且不同原生词项最多八个。关键词模式按发布时间从新到旧返回公开摘要，分页前可使用发现到的精确 type selector。通过 after 继续时，保持 query、locale 和 type 不变。要从已配置的 hybrid 服务获取受限的第一页，请添加 mode=hybrid，并查看 mode 与 fallback 字段以了解结果来源。hybrid 不接受 type selector 或续页参数；字段筛选请使用内容列表。搜索响应采用 Cache-Control: no-store，不提供 validator。"
+        }
+      },
+      {
         "id": "50ce7462-d0c2-4b98-9a5c-a3afa8bc59ab",
         "type": "core.heading",
         "version": 1,
@@ -333,6 +350,15 @@
                   {
                     "type": "text",
                     "text": " 也无效。不会回退到其他语言。缺失、私有、已撤回或当前不可用的内容都返回 404。翻译链接仅包含同一 host、同一快照下当前公开且属于已配置语言的版本。管理台会话和文章解锁 cookie 不会改变内容可见性。"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "对于常规 site.documentation 类型，使用类型发现接口返回的精确 type selector。要列出某个章节目录，使用 filter.software_release=v1.0.0、filter.section_key=getting-started 和 sort=display_order。最多可组合四个精确相等筛选器，字段必须是顶层、公开、可筛选的文本或整数。整数请使用 canonical 十进制字符串；缺少 sort 值的项目排在最后，降序排序在 sort 键前加 -。活动 schema 与每个发布版本保留的 schema 都必须允许相同身份和类型的字段。字段策略变化后从新第一页开始。旧式路由 selector 需要保留的导入绑定，不能与字段筛选器或 sort 混用。格式错误的 filter 或 cursor 返回 400；未配置的 locale 或该语言下没有公开版本的 type 返回 404。"
                   }
                 ]
               }
@@ -1469,7 +1495,7 @@
     ],
     "format": "pressprout.blocks"
   },
-  "facts_sha256": "9a901e3b629f6cad886b21166e47f244c5a0dc9855012968cf96c183f8d80cc9",
+  "facts_sha256": "8b9ce6da13bf9e5496b86c1d43a784acfb905f246e26bf9e854402a89656c0ff",
   "title": "读取公开内容",
   "topic_id": "api.public"
 }

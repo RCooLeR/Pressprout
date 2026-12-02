@@ -144,6 +144,14 @@
         }
       },
       {
+        "id": "6bdad65c-85b4-4350-89a9-c8e4941f6669",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Aktuálny uložený článok načítajte cez GET /api/v1/content/{id}; HEAD overí verziu bez tela. Odpoveď obsahuje článok a silný ETag v úvodzovkách. Uložte cez PUT na tú istú cestu a tento ETag bez zmeny vložte do If-Match. Odošlite celý upraviteľný obsah: zmeňte zamýšľané pole, ale ponechajte nezmenené slug, body, field values, terms, layout, featured image a module overrides. Číslo revision z histórie nie je podmienkou uloženia. Po 412 načítajte najnovší koncept a porovnajte zmeny; ak sa odpoveď stratila, najprv overte výsledok, pretože uloženie už mohlo prebehnúť."
+        }
+      },
+      {
         "id": "a984d572-25d9-547e-9275-6075373346c6",
         "type": "core.heading",
         "version": 1,
@@ -437,7 +445,7 @@
                   },
                   {
                     "type": "text",
-                    "text": "om alebo verziou obsahu článku, nie ID revízie. Po 412 znova načítajte metadáta kľúča pred jeho zmenou alebo najnovší stav článku a "
+                    "text": " v úvodzovkách z odpovede GET; číslo revision nie je podmienkou If-Match. Po 412 znova načítajte metadáta kľúča pred jeho zmenou alebo najnovší stav článku a "
                   },
                   {
                     "type": "text",

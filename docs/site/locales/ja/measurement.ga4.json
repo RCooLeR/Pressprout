@@ -273,6 +273,31 @@
         }
       },
       {
+        "id": "3d19cd62-3c44-434e-b867-73079a1bbdd9",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "読者としてテストし、問題を調べる",
+          "level": 2
+        }
+      },
+      {
+        "id": "3ccade4e-9b02-430d-9438-5765881f486f",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Desk の認証 cookie がない新しいブラウザープロファイルで読者として確認します。公開記事のプライマリな canonical URL を、query や fragment なしで完全なトップレベル文書として開き、読み込み前に Network パネルを表示してください。訪問者が選択する前、この Pressprout 連携から Google への要求は0件が期待結果です。テーマ内の他のスクリプトは独自に要求を送る場合があります。許可後は、対象となる文書遷移ごとに、この連携を通じてホストが page_view を1件送信し、記事パスを含み page_referrer が空であることを確認します。他のスクリプトは追加のイベントや要求を送る場合があります。"
+        }
+      },
+      {
+        "id": "979b3c9d-947f-4e63-985d-f01e27c289ba",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "許可後にこの連携から要求がない場合は、console、CSP、ブラウザーのプライバシー制御を確認します。想定外の追加要求やイベントがある場合は、enhanced measurement とテーマ内の他の信頼済みスクリプトを調べてください。これらはホストの送信とは独立して動作する場合があります。prompt がない場合は、設定の有効化、保存済み選択、Desk 認証 cookie、実際のテンプレートを先に確認します。"
+        }
+      },
+      {
         "id": "c346f2a0-043f-4583-9201-05bab2656974",
         "type": "core.heading",
         "version": 1,

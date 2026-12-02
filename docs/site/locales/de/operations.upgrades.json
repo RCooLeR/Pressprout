@@ -293,6 +293,14 @@
         "id": "c94099ab-cf3c-4b6c-92d1-05dfa5a3c870"
       },
       {
+        "id": "e0280c58-9426-4bb8-9507-af015c96c0b5",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Probe im selben Artikel mit öffentlicher URL, neuerem unveröffentlichtem Entwurf, Übersetzung, privatem Medium und begrenztem Benutzer durchführen. Öffentliche und Entwurfsrevision vor und nach Migration sowie nach Restore vergleichen; die gemessenen Zeiten für das Wartungsfenster festhalten."
+        }
+      },
+      {
         "type": "core.heading",
         "attrs": {
           "level": 2,
@@ -321,6 +329,14 @@
         },
         "version": 1,
         "id": "fe051645-5c59-45da-bb4f-2197a2dc240f"
+      },
+      {
+        "id": "f4b5bd79-600c-402b-afd8-f232d6fec34a",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Die backup-Funktion der alten Programmdatei mit echter Site-ID sowie den Wurzeln privater Dateien und installierter Themes ausführen. Das neue Bundle-Verzeichnis mit vorhandenem Elternordner außerhalb beider Asset-Wurzeln anlegen, kompatible native Datenbankwerkzeuge auf dem vertrauenswürdigen Operator-PATH nutzen und das fertige Backup vor der Migration prüfen."
+        }
       },
       {
         "type": "core.heading",

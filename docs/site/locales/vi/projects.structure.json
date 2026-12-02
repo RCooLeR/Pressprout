@@ -2,7 +2,7 @@
   "topic_id": "projects.structure",
   "locale": "vi",
   "title": "Cấu trúc dự án Pressprout",
-  "facts_sha256": "78b469174ce983c75fd1c94722462e8b01fa475f94598781a8112332959298cc",
+  "facts_sha256": "b6cf7a0a1af1e2e3d5e17c23436f017673fbe349a9562c7b82d2f3102bbcb194",
   "status": "draft",
   "body": {
     "format": "pressprout.blocks",
@@ -502,6 +502,31 @@
               }
             ]
           }
+        }
+      },
+      {
+        "id": "9eb671a7-bbf5-4fe2-abc8-70b8dc59d086",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Xác minh tệp thực thi riêng của site",
+          "level": 2
+        }
+      },
+      {
+        "id": "baaf413a-ce3e-414e-b74f-de28d7330401",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Từ thư mục gốc của site, chạy GOWORK=off go test -mod=mod ./cmd/site rồi GOWORK=off go build -mod=mod -o site ./cmd/site. GOWORK=off tắt việc chọn workspace ở thư mục cha để phép kiểm tra dùng dependency trong go.mod của site. Tiếp theo chạy ./site module check và ./site module list and ./site version --sha256. Kết quả mong đợi là valid: true và danh sách có example.callout. Nếu thiếu, hãy kiểm tra đúng binary đang chạy và entry point có truyền register cho host.Run hay không. Trong register.go, builder.ModuleWithHandlers nối ID example.callout với hàm renderCallout; //go:embed module.json nhúng manifest vào binary. ID trong manifest và khóa handler phải khớp chính xác."
+        }
+      },
+      {
+        "id": "e28d8b8e-3f2d-405f-9fbd-36bc6fb9ef64",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Khi bàn giao, so sánh SHA-256 mà lệnh trả về với checksum của tệp thực thi; ghi lại định danh chính xác của nguồn core, site và kit, trạng thái sửa đổi cục bộ, toolchain và lockfile frontend. Digest manifest không xác định toàn bộ mã handler; checksum binary xác định tệp thực thi. Công thức build thông thường của ví dụ không gồm tích hợp Aegrail tùy chọn, nhưng go mod tidy vẫn xét mã có build tag đó và cần dependency được giải quyết riêng."
         }
       },
       {

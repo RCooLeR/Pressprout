@@ -2,7 +2,7 @@
   "topic_id": "projects.structure",
   "locale": "hu",
   "title": "Pressprout projektfelépítése",
-  "facts_sha256": "78b469174ce983c75fd1c94722462e8b01fa475f94598781a8112332959298cc",
+  "facts_sha256": "b6cf7a0a1af1e2e3d5e17c23436f017673fbe349a9562c7b82d2f3102bbcb194",
   "status": "draft",
   "body": {
     "format": "pressprout.blocks",
@@ -321,6 +321,15 @@
                   {
                     "type": "text",
                     "text": " modulútvonal nem letölthető nyilvános terjesztést jelöl, ezért a replace eltávolítása nem teszi letölthetővé a leírást. A core checkoutban deklarált Go-verziót használja. A csere a jelenlegi fájlokat olvassa, a commitolatlan módosításokat is."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Az example.callout példa ModuleWithHandlers használatával regisztrálja a modult. A független fogyasztói szerződés ellenőrzéséhez másolja a main.go, register.go, register_test.go és module.json fájlokat, állítsa be a GOWORK=off értéket, buildeljen helyi replace használatával, majd ellenőrizze a module check, module list és version --sha256 parancsokat. Ez csak a helyi példa szerződését igazolja. A renderCallout nem üres, levágott plain textet ad vissza, amelyet a host jelenítés előtt escape-el."
                   }
                 ]
               }

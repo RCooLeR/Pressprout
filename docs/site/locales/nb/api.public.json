@@ -362,7 +362,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Dokumentasjon er bundet til en bestemt utgave, et emne og et språk. Stabile utgaver bruker "
+                    "text": "Bare eldre dokumentasjonsimporter knytter nøyaktig utgave, emne og språk sammen. "
                   },
                   {
                     "type": "text",
@@ -498,6 +498,14 @@
               }
             ]
           }
+        }
+      },
+      {
+        "id": "ad33dbe6-218c-4588-a652-1a2df8646ab3",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "De eldre rutene /documentation/releases og /documentation/resolve viser eller løser bare artikler som beholder en dokumentasjonsimportbinding."
         }
       },
       {
@@ -1478,11 +1486,44 @@
             ]
           }
         }
+      },
+      {
+        "id": "1a8df272-53ea-4554-94a3-c98de857e694",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Navigasjon, filtre og offentlig søk",
+          "level": 2
+        }
+      },
+      {
+        "id": "7e83fca2-9610-42dc-ac8c-3308c8495dae",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "GET /_pressprout/api/v1/navigation?locale=en&location=primary returnerer locale, location og kvalifiserte navigasjonselementer i riktig rekkefølge. I tillegg til primary godtas plasseringer som det aktive temaet har deklarert. En deklarert plassering kan være tom hvis ingen tilordnet meny samsvarer. Serverens OpenAPI-spesifikasjon ligger på /_pressprout/api/v1/openapi.json. Kombiner for eksempel"
+        }
+      },
+      {
+        "id": "fc1ca300-fa0d-4954-82d5-b708936cf407",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "For vanlige innholdstyper fra innholdspakker bruker du den nøyaktige oppdagede typeselektoren og opptil fire parametere filter.<field-key>. Hvert filter gjelder et offentlig, filtrerbart toppnivåfelt av typen tekst eller heltall; filtrene kombineres med AND. Heltall må bruke kanonisk desimalformat. sort=<key> eller sort=-<key> sorterer et offentlig filtrerbart heltallsfelt; manglende verdier kommer sist i begge retninger. Både aktivt og beholdt skjema må tillate samme feltidentitet og type. Markører binder feltregler, valg og gjenopprettingsepoke. Filtrene kan ikke brukes sammen med de eldre velgerne software_release eller topic_id. En ugyldig forespørsel gir 400; en type uten offentlig versjon for vert og språk gir 404. Eksempelskjemaet site.documentation deklarerer software_release, section_key og display_order. Example: filter.software_release=v0.1.0&filter.section_key=guide&sort=display_order."
+        }
+      },
+      {
+        "id": "6e7dba00-49ef-4d53-9a62-0014c8f84fb3",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Søk etter nøkkelord bruker GET /_pressprout/api/v1/search?locale=en&q=reading. Oppgi nøyaktig konfigurert språk; q må inneholde søkbar tekst, være på høyst 256 UTF-8-byte og inneholde opptil åtte ulike native søkeord. Nøkkelordsøk returnerer gjeldende offentlige sammendrag med nyeste først og kan begrenses til en nøyaktig type før paginering. Sidestørrelsen er som standard 20 og høyst 50. Fortsettelsesmarkøren binder søk, språk, type, vert, nettsted, policy og gjenopprettingsepoke. Hybridmodus returnerer bare første side, godtar ikke type eller after og oppgir faktisk modus og eventuell reservefunksjon. Søk støtter ingen generelle feltfiltre; svar bruker no-store uten validatorer eller 304. For hybridmodus kan du for eksempel kalle GET /_pressprout/api/v1/search?locale=en&q=reading&mode=hybrid. Sidestørrelsen kan være fra 1 til 50."
+        }
       }
     ],
     "format": "pressprout.blocks"
   },
-  "facts_sha256": "9a901e3b629f6cad886b21166e47f244c5a0dc9855012968cf96c183f8d80cc9",
+  "facts_sha256": "8b9ce6da13bf9e5496b86c1d43a784acfb905f246e26bf9e854402a89656c0ff",
   "title": "Les offentlig innhold",
   "topic_id": "api.public"
 }

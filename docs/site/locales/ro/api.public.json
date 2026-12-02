@@ -272,6 +272,36 @@
         }
       },
       {
+        "attrs": {
+          "level": 2,
+          "text": "Căutare în materialele publicate"
+        },
+        "id": "30846434-d775-498f-a83b-1a055cc23ff2",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "GET /_pressprout/api/v1/search?locale=en&q=reading caută în același index public de cuvinte-cheie folosit de căutarea site-ului. Locale trebuie să fie configurată exact, iar interogarea poate avea cel mult 256 de octeți UTF-8 și opt termeni diferiți. Căutarea keyword întoarce rezumate publice curente în ordinea publicării, iar selectorul type opțional se aplică înaintea primei pagini; after și next_cursor continuă căutarea cu aceleași criterii. mode=hybrid cere serviciul hibrid configurat, dar oferă numai prima pagină și nu acceptă type sau after. Răspunsul mode arată modul efectiv; fallback=true indică rezultate keyword dacă serviciul lipsește ori este dezactivat. Pentru filtre de câmp folosiți /content, deoarece search nu acceptă filter.<field>."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "id": "28513100-9427-4fb7-abf5-769f96055739",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
         "id": "a72e2804-71f9-4053-9f4d-3c19b0f776e8",
         "type": "core.heading",
         "version": 1,
@@ -418,7 +448,7 @@
                   },
                   {
                     "type": "text",
-                    "text": "software_release",
+                    "text": "software_release Pentru articolele obișnuite de tip Documentation, folosește selectorul exact al tipului și filtrele câmpurilor personalizate în forma filter.<field-key>. Schema exemplului de site are câmpurile text software_release și section_key și întregul display_order; exemplu: filter.software_release, filter.section_key și sort=display_order. Sunt filtre pentru tipul curent și câmpurile sale publice. Traseele vechi /documentation/releases și /documentation/resolve cer legăturile păstrate de importul legacy.",
                     "marks": [
                       {
                         "type": "code"
@@ -1469,7 +1499,7 @@
     ],
     "format": "pressprout.blocks"
   },
-  "facts_sha256": "9a901e3b629f6cad886b21166e47f244c5a0dc9855012968cf96c183f8d80cc9",
+  "facts_sha256": "8b9ce6da13bf9e5496b86c1d43a784acfb905f246e26bf9e854402a89656c0ff",
   "title": "Citirea conținutului public",
   "topic_id": "api.public"
 }

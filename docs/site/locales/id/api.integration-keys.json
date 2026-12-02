@@ -496,6 +496,15 @@
                     "text": "Tetapkan masa berlaku paling lama 90 hari. Batas penerimaan adalah 25 baris kunci yang belum dicabut per pemilik dan 1.000 per situs. Baris yang kedaluwarsa atau tidak valid akibat perubahan generasi pemilik tetap dihitung sampai dipensiunkan melalui pemeliharaan terbatas; kedaluwarsa saja tidak langsung membebaskan kapasitas penerimaan. Pensiun hanya membebaskan kapasitas penerimaan, bukan kapasitas baris tersimpan: batasnya 250 per pemilik dan 10.000 per situs sampai pemeliharaan menghapus baris yang sudah lama. Baris yang dicabut dapat dihapus 90 hari setelah pencabutan; pembersihan berlangsung bertahap dan tanggal tepat tidak dijamin. Keluar dari Desk tidak mencabut kunci. Perubahan izin, kedaluwarsa, atau pemulihan dapat membatalkannya; buat kunci baru setelah verifikasi pemulihan. Audit tidak berisi rahasia atau isi artikel, dapat kehilangan peristiwa lebih awal saat kapasitas penuh, dan tidak memiliki tampilan Desk. Waktu penggunaan terakhir tidak memperpanjang kunci."
                   }
                 ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Tetapkan waktu kedaluwarsa eksplisit paling lama 90 hari. Setiap pemilik dibatasi 25 kunci yang belum dicabut dan setiap situs 1.000. Batas baris tersimpan terpisah: 250 per pemilik dan 10.000 per situs. Kedaluwarsa atau perubahan generation tidak langsung membebaskan kapasitas penerimaan; pemeliharaan terbatas menghapus baris secara bertahap. Baris yang dicabut memenuhi syarat dihapus 90 hari kemudian, tetapi penghapusan tepat pada hari itu tidak dijamin. Daftar tidak menampilkan secret atau digest; waktu penggunaan terakhir hanya informasi observasional dan tidak memperpanjang masa kunci."
+                  }
+                ]
               }
             ]
           }

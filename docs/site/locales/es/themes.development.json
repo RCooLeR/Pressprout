@@ -2,7 +2,7 @@
   "topic_id": "themes.development",
   "locale": "es",
   "title": "Desarrollar un tema para Pressprout",
-  "facts_sha256": "4a5f91b99d7fd7b021a8011a349a463b38bf7cf7d085803f1ec1d04c984dd79c",
+  "facts_sha256": "7b927da857b87682573b263daba8dacc6fc3498ae4e49eba7cea897ffb8e961c",
   "status": "draft",
   "body": {
     "format": "pressprout.blocks",
@@ -658,6 +658,39 @@
               }
             ]
           }
+        }
+      },
+      {
+        "id": "60ff050e-f8f8-4e8a-b152-5158011c715a",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Previsualizar paquetes preparados y fijar la instalación",
+          "level": 2
+        }
+      },
+      {
+        "id": "2b361e0c-1a3d-4e3c-9144-70209f9e330c",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Para previsualizar un paquete preparado en una instalación local configurada, usa pressprout serve --theme-source ./journal-theme --themes-dir ./installed-themes --watch-theme. Muestra el paquete editable, recursos administrados, tokens y temas padre instalados exactos, pero no lo instala ni cambia la selección activa. La compilación inicial debe completarse. Las solicitudes posteriores comprueban como máximo una vez por segundo, reutilizan las huellas sin cambios y conservan el último candidato válido si hay errores. Reconstruye las fuentes del frontend con sus herramientas y actualiza el navegador. --theme-source no se combina con el modo de plantillas sin preparar --theme-dir; ambos modos desactivan el cambio administrado y las vistas privadas de borradores en el servidor."
+        }
+      },
+      {
+        "id": "330b68e2-9915-42bc-a2f2-43bf86149469",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Antes de instalar, revisa el informe con release.digest, parents e installed. theme install --expected-digest DIGEST exige la huella exacta de la versión revisada, incluidos sus temas padre. El scaffolding copia el starter incluido y actualiza su identidad y versión a 1.0.0; single.html usa reading-css y tokens."
+        }
+      },
+      {
+        "id": "2d7cb62b-629b-45ad-8bdc-c8af2f438288",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "En templates/single.html, el selector de idioma puede recorrer .Content.Translations. Usa .TargetLocale como valor de hreflang y crea un enlace solo cuando exista .URL. Marca la edición actual con aria-current=\"page\"; si una opción no tiene URL, muestra solo su etiqueta. Publicar una edición lingüística puede actualizar las opciones sin reconstruir el tema."
         }
       }
     ]

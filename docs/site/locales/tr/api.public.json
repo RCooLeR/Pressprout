@@ -272,6 +272,23 @@
         }
       },
       {
+        "id": "5e1a20f7-8acd-4437-bed3-7a47885e1b2d",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Yayımlanmış makalelerde arama yapın",
+          "level": 2
+        }
+      },
+      {
+        "id": "9935632a-e49a-449d-9583-c4da57956bf2",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Bir arama kutusu eklemek için aynı API tabanında GET /search?locale=en&q=reading isteği gönderin. q, aranabilir metin içermeli; 256 UTF-8 baytını ve sekiz farklı doğal terimi aşmamalıdır. Anahtar sözcük modu kamuya açık özetleri en yeniden eskiye döndürür ve sayfalama öncesinde keşfedilen tam type selector değerini kabul eder. after ile devam ederken sorguyu, dili ve türü aynı tutun. Yapılandırılmış hibrit hizmetten sınırlı ilk sayfayı almak için mode=hybrid ekleyin; sonucun nasıl üretildiğini mode ve fallback alanlarından anlayın. Hibrit mod tür seçicisi veya devam parametresi almaz; alan filtreleri için içerik listesini kullanın. Arama yanıtları Cache-Control: no-store kullanır ve validator göndermez."
+        }
+      },
+      {
         "id": "fd42c485-fb80-47fe-a85e-a71ef96b1a6a",
         "type": "core.heading",
         "version": 1,
@@ -333,6 +350,15 @@
                   {
                     "type": "text",
                     "text": " geçerli değildir. Dil için yedekleme yapılmaz. Olmayan, özel, yayından kaldırılmış veya erişilemeyen içerik 404 döndürür. Çeviri bağlantıları, aynı host ve snapshot içindeki yapılandırılmış dillerdeki güncel açık sürümlerle sınırlıdır. Yönetim oturumu veya makale kilidini açan cookie görünürlüğü değiştirmez."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Normal site.documentation türünde, tür keşfinin döndürdüğü tam type selector değerini kullanın; bir bölümün içindekiler listesi için filter.software_release=v1.0.0 ve filter.section_key=getting-started ile sort=display_order ekleyin. Üst düzey, herkese açık ve filtrelenebilir metin veya tamsayı alanlarında en fazla dört eşitlik filtresi birleştirilebilir. Tamsayıyı canonical ondalık dizeyle verin; eksik sort değerleri sonda yer alır, azalan sıralama için sort anahtarının başına - koyun. Hem etkin şema hem de her yayının saklanan şeması aynı kimlik ve türdeki alana izin vermelidir. Alan politikası değişince yeni bir ilk sayfadan başlayın. Eski route selector’larını alan filtreleri veya sort ile birleştirmeyin; bunlar saklanmış içe aktarma bağlantısı gerektirir. Bozuk filtre veya cursor 400, yapılandırılmamış locale ya da o locale’de kamuya açık sürümü olmayan tür 404 döndürür."
                   }
                 ]
               }
@@ -1465,7 +1491,7 @@
     ],
     "format": "pressprout.blocks"
   },
-  "facts_sha256": "9a901e3b629f6cad886b21166e47f244c5a0dc9855012968cf96c183f8d80cc9",
+  "facts_sha256": "8b9ce6da13bf9e5496b86c1d43a784acfb905f246e26bf9e854402a89656c0ff",
   "title": "Herkese açık içeriği okuma",
   "topic_id": "api.public"
 }

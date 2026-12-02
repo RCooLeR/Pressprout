@@ -581,6 +581,15 @@
                     "text": " 設定を無効にするため、運用担当者が確認して明示的に再設定する必要があります。"
                   }
                 ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "稼働中の構成を明示的に無効にするには、site ID と現在の expected generation を指定して remote-mcp disable を実行します。無効化したサイトを再起動する前に serve フラグを外すか新しい generation を設定し、クライアントと権限を確認して必要に応じて再承認を得ます。"
+                  }
+                ]
               }
             ]
           }

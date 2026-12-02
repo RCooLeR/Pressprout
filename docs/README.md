@@ -2,7 +2,9 @@
 
 Pressprout is a self-hosted publishing system in development, written in Go. A site owner defines content types and custom fields, an editor publishes independently in each language, and a designer installs a theme without rebuilding the server. A single installation runs against MySQL, MariaDB, or PostgreSQL. All types share immutable revisions with versioned JSON fields. Fields declared filterable are indexed for the current public selection.
 
-This specification defines the intended behavior before implementation. The first release target is one site per installation. Database versions, package formats and interfaces described here are design targets until their acceptance scenarios pass.
+For task-oriented guides, start with the [release documentation index](site/README.md). It links the authored chapters, an [illustrated article workflow](site/illustrations.md), and copyable examples for development, operations and ordinary documentation imports.
+
+The architecture documents below include implemented contracts and design targets. The first release target is one site per installation. Treat a design target as available only when its implementation and acceptance criteria are complete; a documentation draft is not a release approval.
 
 ## Design documents
 
@@ -135,7 +137,7 @@ Each party is trusted for one thing. The last column names what holds the line, 
 | Compiled Go module | Run in process with the application's privileges | Nothing can be withheld, since native code cannot be sandboxed | The operator's custom build; declared capabilities make its use reviewable |
 | Operator | Install, configure, migrate and restore | Act without a record | Host access and the audit trail |
 | Identity provider | Prove that a browser controls one exact issuer and subject | Choose which local account that opens, grant a role, or link an identity by its email address | A link made by a local operator or by the password-confirmed account holder, pinned to that account's credential and session; site-local grants |
-| External editorial AI client | Read the fields shared for one saved revision, list eligible covers when granted and submit one proposal | Save an article, publish it or spend the site's image-generation allowance | A short-lived revision-bound MCP grant, rechecked editorial permissions, editor review and explicit operator approval for generation |
+| External editorial AI client | Read selected saved fields, or the full saved article and retained history when explicitly consented; save a native draft only with save consent | Switch to an unapproved article, publish, exceed current field permissions or select new private media | A short-lived revision-bound MCP grant, explicit operation consent, current permission checks and conditional native writes; publication remains a separate editorial action |
 | External provider | Receive the minimum data its job needs | Decide publication or access, or be assumed to have accepted a message | The outbox, idempotency keys and signature checks |
 | Imported content | Be stored as data | Execute as shortcodes, PHP or scripts | The sanitizer, mapped renderers and quarantine of unresolved data |
 

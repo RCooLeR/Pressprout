@@ -459,6 +459,14 @@
         }
       },
       {
+        "id": "75af8cee-9a10-4b4b-8646-8d1804f78a37",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Når du endrer et utkast, returnerer GET /api/v1/content/{id} den gjeldende artikkelen, alle redigerbare data og en sterk ETag i anførselstegn. Endre feltet du vil, behold de øvrige verdiene —slug, tekst, feltverdier, layout og referanser— og send hele JSON-utkastet med PUT og nøyaktig samme ETag i If-Match. Svaret angir den lagrede revisjonen; den offentlige utgaven endres ikke. Ved 412 for artikkelen leser du utkastet på nytt og sammenligner; ved 412 for nøkkelen laster du nøkkellisten på nytt. Etter et tapt svar kontrollerer du status før du prøver igjen; et historisk revisjonsnummer er ikke en aktuell skriveforutsetning."
+        }
+      },
+      {
         "id": "3053dad1-2458-56e8-b99c-beaa54e6cb9d",
         "type": "core.heading",
         "version": 1,

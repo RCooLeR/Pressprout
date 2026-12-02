@@ -38,7 +38,7 @@
         "type": "core.paragraph",
         "version": 1,
         "attrs": {
-          "text": "A parancs csak a csomag szerkezetét ellenőrzi; a bizonyítékokat és a forrással való kapcsolatukat neked kell ellenőrizned."
+          "text": "Ez a parancs csak a csomag szerkezetét ellenőrzi; a bizonyítékokat és a forrással való kapcsolatukat Önnek kell ellenőriznie."
         }
       },
       {
@@ -63,7 +63,7 @@
         "type": "core.paragraph",
         "version": 1,
         "attrs": {
-          "text": "A draft mód hiányzó edition fájlokat is megenged. A --release-ready minden témához approved kiadást követel meg mind a 30 szállított nyilvános felületi nyelven. Az ellenőrző a megadott állapotot olvassa, de nem igazolja a műszaki helyességet, az emberi felülvizsgálatot vagy a természetes nyelvhasználatot. Kezelje külön a draft, technically-checked, language-reviewed és approved szakaszokat; a műszaki pontosságot és a nyelvi minőséget külön vizsgálja. A javítás növeli a docs_revision értékét, miközben a software_release next vagy stabil vMAJOR.MINOR.PATCH azonosító marad. Dokumentációs javításért ne mozgassa el a szoftvercímkét. A bundle nem tartalmaz saját hash-t. A pressprout docs validate és a pressprout docs bundle nem importálnak cikkeket, nem készítenek menüt és nem kapcsolják be a közzétételt; a címke ellenőrzése és az ellenőrzések bizonyítéka külön kiadási feladat."
+          "text": "A draft mód hiányzó edition fájlokat is megenged. A --release-ready minden témához approved kiadást követel meg mind a 30 szállított nyilvános felületi nyelven. Az ellenőrző a megadott állapotot olvassa, de nem igazolja a műszaki helyességet, az emberi felülvizsgálatot vagy a természetes nyelvhasználatot. Kezelje külön a draft, technically-checked, language-reviewed és approved szakaszokat; a műszaki pontosságot és a nyelvi minőséget külön vizsgálja. A javítás növeli a docs_revision értékét, miközben a software_release next vagy stabil vMAJOR.MINOR.PATCH azonosító marad. Dokumentációs javítás miatt ne módosítsa a szoftver címkéjét. A bundle nem tartalmaz saját hash-t. A pressprout docs validate és a pressprout docs bundle nem importálnak cikkeket, nem készítenek menüt és nem kapcsolják be a közzétételt; a címke ellenőrzése és az ellenőrzések bizonyítéka külön kiadási feladat."
         }
       },
       {
@@ -97,7 +97,7 @@
         "type": "core.paragraph",
         "version": 1,
         "attrs": {
-          "text": "Az opcionális go run ./tools/docs-content eszköz offline működik. Adja meg vagy a --source-dir SOURCE_DIR és --source-commit SOFTWARE_COMMIT párost, vagy a --bundle BUNDLE_FILE értéket, továbbá a --schema SCHEMA_FILE, --source-id SOURCE_UUID, --topic TOPIC_ID és --anchor-locale LOCALE paramétereket. Kezdje a --phase anchor beállítással és egy új --output-dir könyvtárral. Az eszköz package.json és targets.json fájlokat készít a meglévő tartalomcsomag-előnézethez és -alkalmazáshoz. Mentse el az egyetlen bejegyzésből álló alkalmazási nyugtát. Ezután használja a --phase editions és --anchor-receipt RECEIPT_FILE beállítást; a --locales további nyelveket választhat ki. Az eszköz csak fájlokat készít: nem csatlakozik webhelyhez és nem ment cikkeket. --release-ready nélkül az adapter elfogadja az érvényes draft kiadásokat; a kapcsolóval a teljes csomagnak ugyanazt a 30 nyelvre és deklarált állapotokra vonatkozó feltételt kell teljesítenie."
+          "text": "Az opcionális go run ./tools/docs-content eszköz offline működik. Adja meg vagy a --source-dir SOURCE_DIR és --source-commit SOFTWARE_COMMIT párost, vagy a --bundle BUNDLE_FILE értéket, továbbá a --schema SCHEMA_FILE, --source-id SOURCE_UUID, --topic TOPIC_ID és --anchor-locale LOCALE paramétereket. Kezdje a --phase anchor beállítással és egy új --output-dir könyvtárral. Az eszköz package.json és targets.json fájlokat készít a meglévő tartalomcsomag-előnézethez és -alkalmazáshoz. Őrizze meg az egyetlen bejegyzésű alkalmazás nyugtáját. Ezután használja a --phase editions és --anchor-receipt RECEIPT_FILE beállítást; a --locales további nyelveket választhat ki. Az eszköz csak fájlokat készít: nem csatlakozik webhelyhez és nem ment cikkeket. --release-ready nélkül az adapter elfogadja az érvényes draft kiadásokat; a kapcsolóval a teljes csomagnak ugyanazt a 30 nyelvre és deklarált állapotokra vonatkozó feltételt kell teljesítenie. Az előnézet ellenőrzése után a csomagot a szokásos alkalmazási paranccsal, a célwebhelyen érvényes jogosultságokkal alkalmazza."
         }
       },
       {

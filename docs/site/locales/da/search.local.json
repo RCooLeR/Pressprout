@@ -272,6 +272,23 @@
         "id": "5d97a723-43a3-446b-a300-d880aa72b8c5",
         "type": "core.rich-text",
         "version": 1
+      },
+      {
+        "id": "a0cbde70-28be-4af8-924c-1333d9b08f57",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Evaluér med virkelige læserspørgsmål",
+          "level": 2
+        }
+      },
+      {
+        "id": "c065a3e0-8254-4a11-a5e2-7b83b9a08053",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Indsaml virkelige spørgsmål på hvert sprog, og angiv for hvert spørgsmål de kanoniske offentlige stier, som redaktionen mener er relevante. Lad listen være tom, hvis sitet ikke kan besvare et spørgsmål. Gem vurderingerne som UTF-8-JSON, og kør pressprout search evaluate --judgments-file /private/reader-judgments.json med serverens konfiguration. Grænserne er 250 spørgsmål, 32 stier pr. spørgsmål og 1 MiB pr. fil. Sammenlign returnerede stier og første hit for hybrid og paired_keyword; brug complete_hybrid og complete_paired_keyword til komplette vektorer. Adskil delvis dækning og fallback fra relevans. Recall på flere acceptable oversættelser måler stidækningen. Hold publiceret indhold og vurderinger stabile ved sammenligning af profiler eller tærskler. Rapporten udelader spørgsmålsteksten, men indeholder offentlige stier og en digest af vurderingerne."
+        }
       }
     ],
     "format": "pressprout.blocks",

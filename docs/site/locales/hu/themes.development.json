@@ -2,7 +2,7 @@
   "topic_id": "themes.development",
   "locale": "hu",
   "title": "Pressprout-témák fejlesztése",
-  "facts_sha256": "4a5f91b99d7fd7b021a8011a349a463b38bf7cf7d085803f1ec1d04c984dd79c",
+  "facts_sha256": "7b927da857b87682573b263daba8dacc6fc3498ae4e49eba7cea897ffb8e961c",
   "status": "draft",
   "body": {
     "format": "pressprout.blocks",
@@ -357,6 +357,15 @@
                     "text": " rendelkezésre áll; az üres URL azt jelenti, hogy nincs megnyitható kiadás. A témának nem kell saját URL-térképet fenntartania a lefordított cikkekhez. A hozzáférhető jelölés és a megfelelő RTL-elrendezés továbbra is a téma felelőssége."
                   }
                 ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A sablon felelőssége a hozzáférhető markup és a megfelelő RTL-elrendezés is. Másik nyelvi kiadás linkjéhez használja a .Content.Translations URL és Locale értékeit; az üres URL azt jelenti, hogy nincs megnyitható kiadás. Állítson be megfelelő hreflang értéket, és csak meglévő URL esetén jelenítsen meg linket."
+                  }
+                ]
               }
             ]
           }
@@ -411,6 +420,15 @@
                   {
                     "type": "text",
                     "text": " újra validál, majd változtathatatlan ID/verzió csomagot tárol. Azonos bájtok ismételt telepítése biztonságos; eltérő bájtok azonos ID/verzió mellett elutasításra kerülnek. Először a rögzített szülőt telepítsd."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Telepítéskor adja át az inspect jelentés pontos release.digest értékét a --expected-digest kapcsolóval. Így a kiadás teljes szülőlánccal együtt ellenőrizhető. Az inspect nem foglalja le a forrásfájlokat, és nem igazolja a kiadó személyazonosságát."
                   }
                 ]
               }
@@ -588,6 +606,15 @@
                   {
                     "type": "text",
                     "text": " kapcsolóval együtt használatos; nem nyújt böngészős push frissítést, frontend HMR-t vagy a fordított Go-modulok újratöltését. HMR-hez külön frontend eszközöket használj, a fordított modulok módosításakor pedig építsd újra és indítsd újra a hostot."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Előkészített csomag előnézetéhez konfigurált helyi telepítésen használja a serve --theme-source ./journal-theme --themes-dir ./installed-themes --watch-theme parancsot. Megjeleníti a kezelt assets elemeket, tokeneket és pontosan telepített szülőket, de nem telepíti a csomagot és nem módosítja a kiválasztott témát. A --theme-source előkészített csomaggal, a --theme-dir egyszerű helyi sablonokkal működik; a két mód nem kombinálható. Az első fordításnak sikerülnie kell; a későbbi kérések legfeljebb másodpercenként ellenőrzik a jelölteket, újrahasználják a változatlan digestet, hiba esetén pedig megtartják az utolsó érvényes megjelenítést. Mindkét fejlesztői mód letiltja a kezelt témaváltást és a privát piszkozat-előnézetet."
                   }
                 ]
               }

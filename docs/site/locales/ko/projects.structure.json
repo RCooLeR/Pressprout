@@ -2,7 +2,7 @@
   "topic_id": "projects.structure",
   "locale": "ko",
   "title": "Pressprout 프로젝트 구조",
-  "facts_sha256": "78b469174ce983c75fd1c94722462e8b01fa475f94598781a8112332959298cc",
+  "facts_sha256": "b6cf7a0a1af1e2e3d5e17c23436f017673fbe349a9562c7b82d2f3102bbcb194",
   "status": "draft",
   "body": {
     "format": "pressprout.blocks",
@@ -511,6 +511,31 @@
               }
             ]
           }
+        }
+      },
+      {
+        "id": "905950af-768a-4a2a-b002-3ac8651c24b0",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "사이트 전용 실행 파일을 검증하세요",
+          "level": 2
+        }
+      },
+      {
+        "id": "c5ca5e23-2217-469f-8b26-a27542f2f3ba",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "사이트 루트에서 GOWORK=off go test -mod=mod ./cmd/site를 실행한 뒤 GOWORK=off go build -mod=mod -o site ./cmd/site를 실행하세요. GOWORK=off는 상위 디렉터리의 workspace 선택을 비활성화해 사이트 자체 go.mod의 의존성을 사용하게 합니다. 이어서 ./site module check와 ./site module list and ./site version --sha256를 실행하세요. 기대 결과는 valid: true이고 목록에 example.callout이 나타나는 것입니다. 없다면 실행한 바이너리와 진입점이 register를 host.Run에 전달하는지 확인하세요. register.go에서 builder.ModuleWithHandlers가 example.callout을 renderCallout 함수에 연결하고 //go:embed module.json이 manifest를 바이너리에 포함합니다. manifest ID와 handler 키는 정확히 일치해야 합니다."
+        }
+      },
+      {
+        "id": "b643fabe-ab20-41d6-99fc-af2b97741c03",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "인계할 때 명령의 SHA-256을 실행 파일 checksum과 비교하고 core, site, kit의 정확한 소스 식별자, 로컬 변경 상태, toolchain, frontend lockfile을 기록하세요. manifest digest는 모든 handler 코드를 식별하지 않으며 바이너리는 checksum으로 식별합니다. 예제의 일반 빌드 레시피는 선택형 Aegrail 통합을 제외하지만, go mod tidy는 해당 build-tag 소스도 확인하므로 의존성을 별도로 해결해야 합니다."
         }
       },
       {

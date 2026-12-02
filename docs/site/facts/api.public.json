@@ -15,7 +15,7 @@
     },
     {
       "id": "public-read-routes",
-      "statement": "Public read requests use GET and HEAD. Configured browser access also supports validated OPTIONS preflights on those same eight routes; this adds no visitor write operation. Readers can retrieve site branding and date conventions, discover configured locales and currently public content types, list current article summaries, resolve an article, discover documentation releases, and resolve a release/topic/locale edition. The endpoint family is under `/_pressprout/api/v1`; the public specification is `/_pressprout/api/v1/openapi.json`. Source: `docs/public-content-api.md:7,11-22`; OpenAPI `paths`.",
+      "statement": "Public read requests use GET and HEAD. Configured browser access also supports validated OPTIONS preflights on those same public API routes; this adds no visitor write operation. Readers can retrieve navigation for an active-theme location, site branding and date conventions, discover configured locales and currently public content types, list current article summaries, resolve an article, discover documentation releases, and resolve a release/topic/locale edition. The endpoint family is under `/_pressprout/api/v1`; the public specification is `/_pressprout/api/v1/openapi.json`. Source: `docs/public-content-api.md:7,11-22`; OpenAPI `paths`.",
       "evidence": [
         {
           "path": "docs/public-content-api.md",
@@ -65,7 +65,7 @@
     },
     {
       "id": "documentation-identities",
-      "statement": "Native documentation editions bind exact `software_release`, `topic_id`, and locale. Stable release identities use `vMAJOR.MINOR.PATCH`; deliberately published `next` editions set `development: true`. `/documentation/releases` lists only releases with a current public edition for this host and configured locale, in ascending lexical order—not semantic-version order. Readers select an exact identity; there is no automatic `latest`. `/content` can filter by `software_release` and `topic_id`; a topic filter requires a release, filters apply before `limit`, and cursors bind every filter. A logical documentation resolve address remains stable if the canonical article route changes and returns current `canonical_url` and `detail_url`. Its translation links require current public editions bound to the same release and topic, in configured host locales, and members of the native translation group; an unbound public group sibling is omitted. Source: `docs/public-content-api.md:32-38`; OpenAPI `/content`, `/documentation/releases`, `/documentation/resolve`, `DocumentationIdentity`.",
+      "statement": "Legacy documentation imports bind exact `software_release`, `topic_id`, and locale. Stable release identities use `vMAJOR.MINOR.PATCH`; deliberately published `next` editions set `development: true`. `/documentation/releases` lists only releases with a current public edition for this host and configured locale, in ascending lexical order—not semantic-version order. Readers select an exact identity; there is no automatic `latest`. `/content` can filter by `software_release` and `topic_id`; a topic filter requires a release, filters apply before `limit`, and cursors bind every filter. A logical documentation resolve address remains stable if the canonical article route changes and returns current `canonical_url` and `detail_url`. Its translation links require current public editions bound to the same release and topic, in configured host locales, and members of the native translation group; an unbound public group sibling is omitted. Source: `docs/public-content-api.md:32-38`; OpenAPI `/content`, `/documentation/releases`, `/documentation/resolve`, `DocumentationIdentity`.",
       "evidence": [
         {
           "path": "docs/public-content-api.md",
@@ -168,6 +168,56 @@
         {
           "path": "internal/httpserver/content_api.go",
           "locator": "write"
+        }
+      ]
+    },
+    {
+      "id": "ordinary-field-queries",
+      "statement": "For ordinary content package articles, use the exact discovered type selector and up to four filter.<field-key> parameters for exact public, filterable top-level text or integer fields. Filters combine with AND. Integers use canonical decimal strings. sort=<key> or sort=-<key> orders a public, filterable integer, with missing values last in either direction. Both active and retained schemas must permit the same field identity and kind. Cursors bind field policy, selections and restore epoch. Field queries cannot be combined with legacy software_release or topic_id selectors. A malformed query returns 400 and a type with no public edition for the host and locale returns 404. The example site/documentation schema declares software_release, section_key and display_order.",
+      "evidence": [
+        {
+          "path": "docs/public-content-api.md",
+          "locator": "Filter ordinary content types; Select documentation releases"
+        },
+        {
+          "path": "internal/httpserver/public_field_content.go",
+          "locator": "servePublicFieldContent"
+        },
+        {
+          "path": "examples/content-types/documentation/schema.json",
+          "locator": "display_order"
+        }
+      ]
+    },
+    {
+      "id": "theme-navigation",
+      "statement": "GET /_pressprout/api/v1/navigation?locale=en&location=primary returns locale, location and ordered eligible items. Locations include primary and those declared by the active theme; a declared location without an assigned or matching menu can be empty. The running server exposes its public OpenAPI schema under /_pressprout/api/v1/openapi.json.",
+      "evidence": [
+        {
+          "path": "internal/httpserver/content_api.go",
+          "locator": "ServeHTTP"
+        },
+        {
+          "path": "internal/httpserver/public_navigation.go",
+          "locator": "serveNavigation"
+        },
+        {
+          "path": "docs/public-content-api.md",
+          "locator": "Navigation"
+        }
+      ]
+    },
+    {
+      "id": "public-search",
+      "statement": "GET /_pressprout/api/v1/search?locale=en&q=reading returns current public summaries. The exact configured locale and searchable query are required, with up to 256 UTF-8 bytes and eight distinct native search terms. Keyword results are newest first and can use an exact type before pagination. Page size defaults to 20, range 1 through 50. Continuations bind the query, locale, type, host, site, policy and restore epoch. Hybrid mode returns only a first page, accepts neither type nor after, and reports the actual mode and fallback. Search accepts no generic field filters. Search responses use no-store and omit validators and 304.",
+      "evidence": [
+        {
+          "path": "internal/httpserver/public_content_search.go",
+          "locator": "servePublicSearch"
+        },
+        {
+          "path": "docs/public-content-api.md",
+          "locator": "GET /_pressprout/api/v1/search?locale=en&q=reading"
         }
       ]
     }
