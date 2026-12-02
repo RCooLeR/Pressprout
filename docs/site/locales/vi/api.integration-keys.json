@@ -470,6 +470,15 @@
                     "text": "Đặt thời hạn rõ ràng không quá 90 ngày. Giới hạn tiếp nhận là 25 hàng khóa chưa bị thu hồi mỗi chủ sở hữu và 1.000 mỗi trang. Hàng đã hết hạn hoặc mất hiệu lực do thay đổi thế hệ của chủ sở hữu vẫn được tính cho đến khi bảo trì giới hạn đưa chúng ra khỏi diện sử dụng; hết hạn không giải phóng sức chứa tiếp nhận ngay lập tức. Việc đưa ra khỏi diện sử dụng chỉ giải phóng giới hạn tiếp nhận, không giải phóng sức chứa hàng lưu trữ: giới hạn là 250 hàng mỗi chủ sở hữu và 10.000 mỗi trang cho đến khi bảo trì xóa hàng cũ. Hàng bị thu hồi đủ điều kiện xóa sau 90 ngày kể từ khi thu hồi; việc dọn dẹp diễn ra từng bước và không đảm bảo ngày xóa chính xác. Đăng xuất Desk không thu hồi khóa. Thay đổi quyền, hết hạn hoặc khôi phục có thể làm khóa mất hiệu lực; sau khi xác minh khôi phục, hãy cấp khóa mới. Nhật ký kiểm toán không chứa bí mật hoặc nội dung bài viết, có thể mất sự kiện sớm khi thiếu dung lượng và không có trang xem trong Desk. Thời điểm dùng gần nhất không kéo dài hạn khóa."
                   }
                 ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Đặt thời hạn hết hạn rõ ràng, không quá 90 ngày. Mỗi chủ sở hữu có tối đa 25 key chưa thu hồi và mỗi site tối đa 1.000. Giới hạn bản ghi lưu giữ riêng biệt: 250 mỗi chủ sở hữu và 10.000 mỗi site. Hết hạn hoặc đổi generation không giải phóng ngay khả năng cấp mới; bảo trì có giới hạn sẽ dọn dần. Bản ghi đã thu hồi đủ điều kiện xóa sau 90 ngày, nhưng không đảm bảo xóa đúng ngày đó. Danh sách không hiển thị secret hay digest; thời điểm dùng gần nhất chỉ để quan sát và không gia hạn key."
+                  }
+                ]
               }
             ]
           }

@@ -2,7 +2,7 @@
   "topic_id": "projects.structure",
   "locale": "he",
   "title": "מבנה פרויקט Pressprout",
-  "facts_sha256": "78b469174ce983c75fd1c94722462e8b01fa475f94598781a8112332959298cc",
+  "facts_sha256": "b6cf7a0a1af1e2e3d5e17c23436f017673fbe349a9562c7b82d2f3102bbcb194",
   "status": "draft",
   "body": {
     "format": "pressprout.blocks",
@@ -515,6 +515,31 @@
               }
             ]
           }
+        }
+      },
+      {
+        "id": "24c0d70d-8333-4321-b427-a79a94d7b745",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "אמתו את קובץ ההרצה של האתר",
+          "level": 2
+        }
+      },
+      {
+        "id": "bd55f006-e4a6-4856-8cea-35c2a2f05671",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "משורש האתר הריצו GOWORK=off go test -mod=mod ./cmd/site ואז GOWORK=off go build -mod=mod -o site ./cmd/site. ההגדרה GOWORK=off מבטלת בחירת workspace גבוה יותר, כך שהבדיקה משתמשת בתלויות go.mod של האתר. לאחר מכן הריצו ./site module check ואת ./site module list and ./site version --sha256. התוצאה הצפויה היא valid: true והופעת example.callout. אם היא חסרה, בדקו איזה בינארי הרצתם והאם נקודת הכניסה מעבירה register אל host.Run. ב-register.go, builder.ModuleWithHandlers קושר את example.callout לפונקציה renderCallout, ו-//go:embed module.json מטמיע את ה-manifest בבינארי. מזהה ה-manifest ומפתח ה-handler חייבים להתאים בדיוק."
+        }
+      },
+      {
+        "id": "55234a2b-cba5-4de7-a793-78b47fdcd435",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "במסירה השוו את SHA-256 שמחזיר הכלי ל-checksum של קובץ ההרצה ורשמו את זהויות המקור המדויקות של core, האתר וה-kit, מצב העץ המקומי, שרשרת הכלים וקובצי הנעילה של הממשק. digest של manifest אינו מזהה את כל קוד ה-handlers; checksum הבינארי מזהה את קובץ ההרצה. מתכון הבנייה הרגיל של הדוגמה אינו כולל את שילוב Aegrail האופציונלי; go mod tidy עדיין בודק את קוד ה-build-tag שלו ולכן זקוק לתלות נפרדת."
         }
       },
       {

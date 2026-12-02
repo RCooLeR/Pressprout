@@ -2,7 +2,7 @@
   "topic_id": "themes.development",
   "locale": "da",
   "title": "Udvikling af et Pressprout-tema",
-  "facts_sha256": "4a5f91b99d7fd7b021a8011a349a463b38bf7cf7d085803f1ec1d04c984dd79c",
+  "facts_sha256": "7b927da857b87682573b263daba8dacc6fc3498ae4e49eba7cea897ffb8e961c",
   "status": "draft",
   "body": {
     "format": "pressprout.blocks",
@@ -658,6 +658,39 @@
               }
             ]
           }
+        }
+      },
+      {
+        "id": "057720d9-ec6b-4453-acea-efb1aec23023",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Forhåndsvis en klargjort pakke, og fastlås installationen",
+          "level": 2
+        }
+      },
+      {
+        "id": "5ca39381-3621-4fcc-bbad-83f37dc4701a",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Til forhåndsvisning af en klargjort theme-pakke på en konfigureret lokal installation skal du bruge pressprout serve --theme-source ./journal-theme --themes-dir ./installed-themes --watch-theme. Det viser den redigerbare pakke, administrerede assets, tokens og de præcise installerede parent-pakker, men installerer ikke pakken og ændrer ikke den aktive udvælgelse. Den første kompilering skal lykkes. Senere forespørgsler kontrollerer højst én gang i sekundet, genbruger uændrede digests og beholder den senest gyldige kandidat ved fejl. Byg frontendkilder igen med deres egne værktøjer, og opdatér browseren. --theme-source kan ikke bruges sammen med den rå skabelontilstand --theme-dir; begge udviklingstilstande deaktiverer administreret temaskift og private forhåndsvisninger af kladder på serveren."
+        }
+      },
+      {
+        "id": "851ea065-725e-49d6-a00f-5d137bff9d1d",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Kontrollér rapportens release.digest, parents og installed før installation. theme install --expected-digest DIGEST kræver den nøjagtige kontrollerede release-digest inklusive parent-pakkerne. Et scaffold kopierer starteren med opdateret identitet og version 1.0.0; single.html bruger reading-css og tokens."
+        }
+      },
+      {
+        "id": "ef9e6f9b-0c57-44db-860e-a951b4aeef76",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "I templates/single.html kan sprogmenuen gennemløbe .Content.Translations. Brug .TargetLocale som værdi for hreflang, og opret kun et link, når .URL findes. Markér den aktuelle udgave med aria-current=\"page\"; vis kun etiketten for et valg uden URL. Publicering af en sprogudgave kan opdatere valgene uden at bygge themet igen."
         }
       }
     ]

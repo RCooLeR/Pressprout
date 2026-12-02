@@ -2,7 +2,7 @@
   "topic_id": "projects.structure",
   "locale": "ja",
   "title": "Pressprout プロジェクトの構成",
-  "facts_sha256": "78b469174ce983c75fd1c94722462e8b01fa475f94598781a8112332959298cc",
+  "facts_sha256": "b6cf7a0a1af1e2e3d5e17c23436f017673fbe349a9562c7b82d2f3102bbcb194",
   "status": "draft",
   "body": {
     "format": "pressprout.blocks",
@@ -546,6 +546,31 @@
               }
             ]
           }
+        }
+      },
+      {
+        "id": "7c38f2ef-945b-47d9-8d31-a720a08c08ec",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "サイト専用の実行ファイルを検証する",
+          "level": 2
+        }
+      },
+      {
+        "id": "c00a241a-4a36-4657-a64f-04cfbbd7a05a",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "サイトのルートで GOWORK=off go test -mod=mod ./cmd/site を実行し、続けて GOWORK=off go build -mod=mod -o site ./cmd/site を実行します。GOWORK=off は親ディレクトリの workspace 選択を無効にし、サイト自身の go.mod に記載した依存関係で検証します。その後 ./site module check と ./site module list and ./site version --sha256 を実行します。期待される結果は valid: true で、一覧に example.callout が表示されることです。表示されない場合は、実行したバイナリと entry point から host.Run へ register を渡しているか確認します。 register.go の builder.ModuleWithHandlers が example.callout を renderCallout に結び付け、//go:embed module.json が manifest をバイナリに埋め込みます。manifest ID と handler キーは完全に一致させます。"
+        }
+      },
+      {
+        "id": "0e441d77-edfe-4a9c-9316-a038d84b69b5",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "引き渡し時にはコマンドの SHA-256 と実行ファイルの checksum を比べ、core、site、kit の正確なソース識別子、作業ツリーの変更状態、toolchain、frontend の lockfile を記録してください。manifest digest はすべての handler コードを特定せず、実行ファイルは checksum で特定します。通常のサンプルビルドは任意の Aegrail 連携を除外しますが、go mod tidy はその build-tag ソースも調べるため、依存関係を別途解決する必要があります。"
         }
       },
       {

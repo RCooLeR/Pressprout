@@ -251,6 +251,36 @@
         }
       },
       {
+        "attrs": {
+          "level": 2,
+          "text": "Αναζητήστε δημοσιευμένο περιεχόμενο"
+        },
+        "id": "ce54b753-5a5a-4e60-b827-dfb013e25876",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "GET /_pressprout/api/v1/search?locale=en&q=reading αναζητά στο ίδιο δημόσιο ευρετήριο λέξεων-κλειδιών με την κανονική αναζήτηση του ιστότοπου. Το locale πρέπει να είναι ακριβώς ρυθμισμένο· το υποχρεωτικό ερώτημα περιορίζεται σε 256 byte UTF-8 και οκτώ διαφορετικούς όρους. Το keyword επιστρέφει τρέχουσες δημόσιες περιλήψεις με πρώτες τις νεότερες δημοσιεύσεις. Ο ακριβής selector type από το /types μπορεί να εφαρμοστεί πριν από την πρώτη σελίδα· after και next_cursor συνεχίζουν με το ίδιο ερώτημα, locale και type. Το mode=hybrid ζητά την ενεργή υβριδική υπηρεσία, αλλά επιστρέφει μόνο την πρώτη σελίδα και δεν δέχεται type ή after. Τα mode και fallback δείχνουν την πραγματική λειτουργία· fallback=true σημαίνει ότι χρησιμοποιήθηκαν αποτελέσματα keyword επειδή η υπηρεσία δεν ήταν διαθέσιμη ή ήταν απενεργοποιημένη. Για φίλτρα πεδίων χρησιμοποιήστε /content."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "id": "7012e6e0-ed13-4ab2-96e1-4a4ccd4a440c",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
         "id": "bbf580b3-dc5f-4d05-a121-1a1ec6b13740",
         "type": "core.heading",
         "version": 1,
@@ -397,7 +427,7 @@
                   },
                   {
                     "type": "text",
-                    "text": "software_release",
+                    "text": "software_release Για τα συνηθισμένα άρθρα τύπου Documentation χρησιμοποιήστε τον ακριβή selector του τύπου και φίλτρα προσαρμοσμένων πεδίων της μορφής filter.<field-key>. Το παράδειγμα σχήματος έχει τα κειμενικά πεδία software_release και section_key και το ακέραιο display_order· χρησιμοποιήστε filter.software_release, filter.section_key και sort=display_order. Τα φίλτρα αφορούν τον τρέχοντα τύπο και τα δημόσια πεδία του. Οι παλιές διαδρομές /documentation/releases και /documentation/resolve χρειάζονται τις διατηρημένες legacy συνδέσεις της εισαγωγής.",
                     "marks": [
                       {
                         "type": "code"
@@ -1452,7 +1482,7 @@
     ],
     "format": "pressprout.blocks"
   },
-  "facts_sha256": "9a901e3b629f6cad886b21166e47f244c5a0dc9855012968cf96c183f8d80cc9",
+  "facts_sha256": "8b9ce6da13bf9e5496b86c1d43a784acfb905f246e26bf9e854402a89656c0ff",
   "title": "Ανάγνωση δημόσιου περιεχομένου",
   "topic_id": "api.public"
 }

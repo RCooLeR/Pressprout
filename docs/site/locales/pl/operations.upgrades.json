@@ -323,6 +323,14 @@
         "id": "d9b6b98d-36cd-4205-bc70-d926e75a58ff"
       },
       {
+        "id": "b0bcc32f-1272-42e5-9796-5173f10d5485",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Po zatrzymaniu zapisów uruchom polecenie backup bieżącego pliku wykonywalnego, podając rzeczywiste site ID, katalog prywatnych plików i katalog zainstalowanych motywów. Wskaż nowy katalog pakietu poza oboma katalogami zasobów i sprawdź, czy jego katalog nadrzędny już istnieje; zgodne natywne narzędzia bazy danych muszą znajdować się na zaufanej ścieżce PATH. Zweryfikuj punkt odzyskiwania przed migracją."
+        }
+      },
+      {
         "type": "core.heading",
         "attrs": {
           "level": 2,

@@ -272,6 +272,23 @@
         }
       },
       {
+        "id": "5ee9a5c2-043b-4dd2-bf16-410128936d2e",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Tìm kiếm bài viết đã xuất bản",
+          "level": 2
+        }
+      },
+      {
+        "id": "42e87ab8-58a9-496f-8f59-af99cc77d9b0",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Để thêm hộp tìm kiếm, gửi GET /search?locale=en&q=reading tới cùng base API. q phải có văn bản có thể tìm được, tối đa 256 byte UTF-8 và tám thuật ngữ gốc khác nhau. Chế độ từ khóa trả về bản tóm tắt công khai theo thứ tự mới nhất trước và nhận selector type chính xác đã khám phá trước khi phân trang. Khi tiếp tục với after, giữ nguyên query, locale và type. Để lấy trang đầu có giới hạn từ dịch vụ hybrid đã cấu hình, thêm mode=hybrid; xem các trường mode và fallback để biết kết quả được tạo ra thế nào. Hybrid không nhận selector type hoặc tham số tiếp tục; dùng danh sách nội dung để lọc trường. Phản hồi tìm kiếm dùng Cache-Control: no-store và không cấp validator."
+        }
+      },
+      {
         "id": "62f9a1f0-7766-44fe-9167-d0106924cce8",
         "type": "core.heading",
         "version": 1,
@@ -333,6 +350,15 @@
                   {
                     "type": "text",
                     "text": ". Không fallback sang ngôn ngữ khác. Nội dung thiếu, riêng tư, đã rút hoặc không còn khả dụng trả 404. Liên kết dịch chỉ chứa phiên bản công khai hiện tại trong các ngôn ngữ đã cấu hình cho cùng host và snapshot. Phiên desk và cookie mở khóa bài viết không làm thay đổi khả năng hiển thị."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Với loại nội dung thông thường site.documentation, hãy chọn selector type chính xác do bước khám phá loại trả về; mục lục một phần dùng filter.software_release=v1.0.0 và filter.section_key=getting-started cùng sort=display_order. Có thể kết hợp tối đa bốn bộ lọc bằng nhau trên trường văn bản hoặc số nguyên cấp cao nhất, công khai và cho phép lọc. Dùng chuỗi thập phân chuẩn cho số nguyên; giá trị sort thiếu nằm cuối, thêm dấu - trước khóa sort để sắp xếp giảm dần. Cả lược đồ hiện hành và lược đồ được lưu trong từng bản xuất bản phải cho phép trường cùng định danh và kiểu. Khi chính sách trường thay đổi, bắt đầu lại từ trang đầu. Không trộn selector tuyến cũ với bộ lọc trường hoặc sort; tuyến cũ cần liên kết nhập liệu được giữ lại. Bộ lọc hoặc cursor sai trả 400; locale chưa cấu hình hoặc loại không có phiên bản công khai trả 404."
                   }
                 ]
               }
@@ -1482,7 +1508,7 @@
     ],
     "format": "pressprout.blocks"
   },
-  "facts_sha256": "9a901e3b629f6cad886b21166e47f244c5a0dc9855012968cf96c183f8d80cc9",
+  "facts_sha256": "8b9ce6da13bf9e5496b86c1d43a784acfb905f246e26bf9e854402a89656c0ff",
   "title": "Đọc nội dung công khai",
   "topic_id": "api.public"
 }

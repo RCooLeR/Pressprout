@@ -4,15 +4,18 @@
   "body": {
     "blocks": [
       {
-        "attrs": {
-          "text": "Public content reading",
-          "level": 2
-        },
         "id": "6fb582c1-b4ff-4fa0-8cad-2f693ab553d3",
         "type": "core.heading",
-        "version": 1
+        "version": 1,
+        "attrs": {
+          "text": "1. Connect an anonymous reader to the public origin",
+          "level": 2
+        }
       },
       {
+        "id": "b7caaabb-5083-4433-9fb6-e5560e12d606",
+        "type": "core.rich-text",
+        "version": 1,
         "attrs": {
           "document": {
             "type": "doc",
@@ -22,7 +25,16 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Pressprout’s public content API provides anonymous read-only access to already public material and is disabled by default. Enable it with "
+                    "text": "This walkthrough builds a reader that discovers a published article, opens its JSON body and checks for a newer version. You need a configured local Pressprout site, its public origin, a configured reading language and at least one public article in that language. The development examples companion contains a shell session using curl and jq."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Start the site with its usual configuration and "
                   },
                   {
                     "type": "text",
@@ -35,7 +47,7 @@
                   },
                   {
                     "type": "text",
-                    "text": " or "
+                    "text": ", or set "
                   },
                   {
                     "type": "text",
@@ -48,7 +60,7 @@
                   },
                   {
                     "type": "text",
-                    "text": "; the publishing desk need not run. Requests use the configured public origin and existing Gate/IP rules. The editorial "
+                    "text": " at startup. The public API is off by default. It works independently of the publishing desk and uses the configured public origin and the site’s Gate and IP rules. A server-side client can start reading immediately. Keep editorial operations on the separate authenticated "
                   },
                   {
                     "type": "text",
@@ -61,953 +73,25 @@
                   },
                   {
                     "type": "text",
-                    "text": " remains separate and authenticated for draft editing. Cross-origin browser applications may read directly when their exact public origins are configured; same-origin browser reads need no CORS setting. A separate-origin app without an allowlist can use its own server. The API remains anonymous and has no credential setting. A browser origin or proxy never changes publication eligibility: drafts and protected articles remain private."
+                    "text": " interface."
                   }
                 ]
               }
             ]
           }
-        },
-        "id": "b7caaabb-5083-4433-9fb6-e5560e12d606",
-        "type": "core.rich-text",
-        "version": 1
-      },
-      {
-        "attrs": {
-          "text": "Find the right route",
-          "level": 2
-        },
-        "id": "1cab9959-3ebd-4b5e-b234-4c56c36ba888",
-        "type": "core.heading",
-        "version": 1
-      },
-      {
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "The public routes sit below "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/_pressprout/api/v1/",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/locales",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " lists configured reader locales; "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/types?locale=en",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " discovers types with current public content, and "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/content?locale=en",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " lists summaries. Use a returned "
-                  },
-                  {
-                    "type": "text",
-                    "text": "selector",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " to filter by type. "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/content/resolve?path=%2Fguide",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " resolves an article, while "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/documentation/releases?locale=en",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " and "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/documentation/resolve",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " discover and resolve documentation editions. The enabled API publishes its OpenAPI contract at "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/_pressprout/api/v1/openapi.json",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Content reads use "
-                  },
-                  {
-                    "type": "text",
-                    "text": "GET",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " and "
-                  },
-                  {
-                    "type": "text",
-                    "text": "HEAD",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". A browser may send "
-                  },
-                  {
-                    "type": "text",
-                    "text": "OPTIONS",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " only to preflight a CORS request for an allowed origin."
-                  }
-                ]
-              }
-            ]
-          }
-        },
-        "id": "a5c64c9a-5308-416f-ada9-642c74724c81",
-        "type": "core.rich-text",
-        "version": 1
-      },
-      {
-        "attrs": {
-          "text": "Page through the current public catalogue",
-          "level": 2
-        },
-        "id": "f869e08d-7b1e-4003-b296-af860c2e602b",
-        "type": "core.heading",
-        "version": 1
-      },
-      {
-        "attrs": {
-          "document": {
-            "content": [
-              {
-                "content": [
-                  {
-                    "text": "List requests require an exact canonical locale from Reading settings. Pages default to 20; ",
-                    "type": "text"
-                  },
-                  {
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ],
-                    "text": "limit",
-                    "type": "text"
-                  },
-                  {
-                    "text": " accepts 1–50. Pass a nonempty ",
-                    "type": "text"
-                  },
-                  {
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ],
-                    "text": "next_cursor",
-                    "type": "text"
-                  },
-                  {
-                    "text": " as ",
-                    "type": "text"
-                  },
-                  {
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ],
-                    "text": "after",
-                    "type": "text"
-                  },
-                  {
-                    "text": " on the same endpoint with identical locale and filters. Cursors are opaque and site/host scoped. Each page reads current publications, not a frozen export; an empty ",
-                    "type": "text"
-                  },
-                  {
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ],
-                    "text": "items",
-                    "type": "text"
-                  },
-                  {
-                    "text": " list ends the list. Type discovery uses the same bounds and its own cursor order. Use the exact returned type ",
-                    "type": "text"
-                  },
-                  {
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ],
-                    "text": "selector",
-                    "type": "text"
-                  },
-                  {
-                    "text": ", preserving case and percent-escaping. Unknown or repeated parameters, invalid cursors, or unsupported selectors return 400; unconfigured locales return 404.",
-                    "type": "text"
-                  }
-                ],
-                "type": "paragraph"
-              }
-            ],
-            "type": "doc"
-          }
-        },
-        "id": "862171ee-dd54-4884-bb66-4c52f1ac2a21",
-        "type": "core.rich-text",
-        "version": 1
-      },
-      {
-        "attrs": {
-          "text": "Resolve the canonical article path",
-          "level": 2
-        },
-        "id": "5713532b-6be4-4ee4-a143-f27d0afda617",
-        "type": "core.heading",
-        "version": 1
-      },
-      {
-        "attrs": {
-          "document": {
-            "content": [
-              {
-                "content": [
-                  {
-                    "text": "The resolve endpoint takes a site path, not a full URL. Encode that path as a query value. For a Unicode canonical path, first use its escaped URL spelling inside the query value; generated ",
-                    "type": "text"
-                  },
-                  {
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ],
-                    "text": "detail_url",
-                    "type": "text"
-                  },
-                  {
-                    "text": " links already apply both encoding layers. A former or normalized path redirects to the current API resolve address without returning the former article body. Literal percent signs are invalid under the publication route rules, including ",
-                    "type": "text"
-                  },
-                  {
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ],
-                    "text": "%25",
-                    "type": "text"
-                  },
-                  {
-                    "text": ". The API does not guess another language when a requested route is absent. Missing, withdrawn, private, and otherwise unavailable articles return 404. Translation links in a response include only current public editions in configured host locales from the same publication snapshot.",
-                    "type": "text"
-                  }
-                ],
-                "type": "paragraph"
-              }
-            ],
-            "type": "doc"
-          }
-        },
-        "id": "4060d579-3841-4757-892f-aa2619adedef",
-        "type": "core.rich-text",
-        "version": 1
-      },
-      {
-        "attrs": {
-          "text": "Choose documentation editions by exact identity",
-          "level": 2
-        },
-        "id": "a8eaf536-3ed6-416d-af5b-a1851529f882",
-        "type": "core.heading",
-        "version": 1
-      },
-      {
-        "attrs": {
-          "document": {
-            "content": [
-              {
-                "content": [
-                  {
-                    "text": "Native documentation articles carry an explicit ",
-                    "type": "text"
-                  },
-                  {
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ],
-                    "text": "software_release",
-                    "type": "text"
-                  },
-                  {
-                    "text": ", ",
-                    "type": "text"
-                  },
-                  {
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ],
-                    "text": "topic_id",
-                    "type": "text"
-                  },
-                  {
-                    "text": ", and locale binding. Stable releases use identities such as ",
-                    "type": "text"
-                  },
-                  {
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ],
-                    "text": "v1.2.3",
-                    "type": "text"
-                  },
-                  {
-                    "text": "; deliberately published ",
-                    "type": "text"
-                  },
-                  {
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ],
-                    "text": "next",
-                    "type": "text"
-                  },
-                  {
-                    "text": " documentation is marked with ",
-                    "type": "text"
-                  },
-                  {
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ],
-                    "text": "development: true",
-                    "type": "text"
-                  },
-                  {
-                    "text": ". ",
-                    "type": "text"
-                  },
-                  {
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ],
-                    "text": "/documentation/releases",
-                    "type": "text"
-                  },
-                  {
-                    "text": " discovers only identities that have a current public edition for this host and configured locale. Its order is ascending lexical order, not semantic-version order: ",
-                    "type": "text"
-                  },
-                  {
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ],
-                    "text": "next",
-                    "type": "text"
-                  },
-                  {
-                    "text": " comes before ",
-                    "type": "text"
-                  },
-                  {
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ],
-                    "text": "v…",
-                    "type": "text"
-                  },
-                  {
-                    "text": ", and ",
-                    "type": "text"
-                  },
-                  {
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ],
-                    "text": "v1.10.0",
-                    "type": "text"
-                  },
-                  {
-                    "text": " may sort before ",
-                    "type": "text"
-                  },
-                  {
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ],
-                    "text": "v1.2.0",
-                    "type": "text"
-                  },
-                  {
-                    "text": ". Select an exact identity; there is no inferred ",
-                    "type": "text"
-                  },
-                  {
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ],
-                    "text": "latest",
-                    "type": "text"
-                  },
-                  {
-                    "text": ". On ",
-                    "type": "text"
-                  },
-                  {
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ],
-                    "text": "/content",
-                    "type": "text"
-                  },
-                  {
-                    "text": ", ",
-                    "type": "text"
-                  },
-                  {
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ],
-                    "text": "software_release",
-                    "type": "text"
-                  },
-                  {
-                    "text": " can filter a list and ",
-                    "type": "text"
-                  },
-                  {
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ],
-                    "text": "topic_id",
-                    "type": "text"
-                  },
-                  {
-                    "text": " can narrow it further, but a topic requires a release. These filters apply before the page limit and are bound into the cursor. A documentation resolve address stays stable if an editor changes the article route, while the response returns current ",
-                    "type": "text"
-                  },
-                  {
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ],
-                    "text": "canonical_url",
-                    "type": "text"
-                  },
-                  {
-                    "text": " and ",
-                    "type": "text"
-                  },
-                  {
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ],
-                    "text": "detail_url",
-                    "type": "text"
-                  },
-                  {
-                    "text": ". Importing a correction changes drafts and import baselines, not the selected public revision. The public body changes only when a revision is published; the API exposes no ",
-                    "type": "text"
-                  },
-                  {
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ],
-                    "text": "docs_revision",
-                    "type": "text"
-                  },
-                  {
-                    "text": ", bundle/facts digest, or source-commit claim as publication provenance. Documentation translations must be current public editions bound to the same release and topic, configured for the host, and members of the native translation group; an unbound sibling is omitted.",
-                    "type": "text"
-                  }
-                ],
-                "type": "paragraph"
-              }
-            ],
-            "type": "doc"
-          }
-        },
-        "id": "16168e5f-7dbc-4ee2-9eb6-a562ff75bacb",
-        "type": "core.rich-text",
-        "version": 1
-      },
-      {
-        "attrs": {
-          "text": "Read the native JSON projection",
-          "level": 2
-        },
-        "id": "bf7d20d2-1e91-4d5f-8705-359833a11892",
-        "type": "core.heading",
-        "version": 1
-      },
-      {
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "The summary response is ordinary API JSON with the public article ID, locale, type identity, title, excerpt, canonical and detail URLs, and publication and update times. A detail response adds the native body, approved public fields and media, translations, and flags. Only the detail body's body.format is pressprout.public-blocks and its body.version is 1. Raw revisions, drafts, editorial values, private originals, and module attributes are omitted. A field must be public in the retained published schema and remain public now; newly exposing it does not reveal old values, and revocation applies on the next read. Integer and decimal values, plus the amount of a price value, are exact decimal strings; a price DTO also includes currency. For posts_page:true with an empty saved body and fields, use the list route. noindex is crawler guidance, not a privacy boundary."
-                  }
-                ]
-              }
-            ]
-          }
-        },
-        "id": "61b675af-26e7-4533-83bb-d1924b03e1a2",
-        "type": "core.rich-text",
-        "version": 1
-      },
-      {
-        "attrs": {
-          "text": "Use Markdown as a readable body view",
-          "level": 2
-        },
-        "id": "dcb27c88-879f-49b5-896f-31d05d01f013",
-        "type": "core.heading",
-        "version": 1
-      },
-      {
-        "attrs": {
-          "document": {
-            "content": [
-              {
-                "content": [
-                  {
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ],
-                    "text": "/content/resolve",
-                    "type": "text"
-                  },
-                  {
-                    "text": " and ",
-                    "type": "text"
-                  },
-                  {
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ],
-                    "text": "/documentation/resolve",
-                    "type": "text"
-                  },
-                  {
-                    "text": " accept ",
-                    "type": "text"
-                  },
-                  {
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ],
-                    "text": "format=markdown",
-                    "type": "text"
-                  },
-                  {
-                    "text": "; omit ",
-                    "type": "text"
-                  },
-                  {
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ],
-                    "text": "format",
-                    "type": "text"
-                  },
-                  {
-                    "text": " or use ",
-                    "type": "text"
-                  },
-                  {
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ],
-                    "text": "format=json",
-                    "type": "text"
-                  },
-                  {
-                    "text": " for JSON. Format selection is explicit in the URL; the server does not negotiate from ",
-                    "type": "text"
-                  },
-                  {
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ],
-                    "text": "Accept",
-                    "type": "text"
-                  },
-                  {
-                    "text": ", and canonical redirects preserve the selected format. Markdown is a readable body projection, not a source export or a full theme render. It supports native headings, paragraphs, quotations, nested lists, inline code, links, approved inline image URLs with alt text and captions, and available language links. Bold and italic become plain text. Raw HTML is not emitted; links are limited to HTTP, HTTPS, and mailto. Custom field values, flexible field rows, module-specific blocks, and theme-generated navigation or collections are not expanded. The ",
-                    "type": "text"
-                  },
-                  {
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ],
-                    "text": "X-Pressprout-Markdown-Incomplete",
-                    "type": "text"
-                  },
-                  {
-                    "text": " header is true only when the projection observes unsupported block content, public custom fields, a posts-page listing, deleted/superscript/subscript text, or special list formatting. ",
-                    "type": "text"
-                  },
-                  {
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ],
-                    "text": "false",
-                    "type": "text"
-                  },
-                  {
-                    "text": " means none of those omissions was observed; it does not promise equivalence to every theme. When the header is true, a visible note points to the canonical HTML page. Markdown does not invoke aggregate presenters.",
-                    "type": "text"
-                  }
-                ],
-                "type": "paragraph"
-              }
-            ],
-            "type": "doc"
-          }
-        },
-        "id": "12e24ca3-8960-44e9-9b33-6d97f4063d37",
-        "type": "core.rich-text",
-        "version": 1
-      },
-      {
-        "attrs": {
-          "text": "Understand approved images and aggregate blocks",
-          "level": 2
-        },
-        "id": "6cd11d0b-eec0-4880-a641-c6e6cb7ea63d",
-        "type": "core.heading",
-        "version": 1
-      },
-      {
-        "attrs": {
-          "document": {
-            "content": [
-              {
-                "content": [
-                  {
-                    "text": "Approved native image DTOs may contain optional ",
-                    "type": "text"
-                  },
-                  {
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ],
-                    "text": "variants",
-                    "type": "text"
-                  },
-                  {
-                    "text": " and ",
-                    "type": "text"
-                  },
-                  {
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ],
-                    "text": "srcset",
-                    "type": "text"
-                  },
-                  {
-                    "text": " using the configured public origin. The output is JPEG only, with maximum widths of up to 320 pixels for small, 640 for medium, and 960 for large; the maximum height is 1280 pixels. They do not crop or upscale and report actual dimensions. Candidate lists omit duplicate widths and include the approved source at its actual width; a small source can have no smaller candidate. ",
-                    "type": "text"
-                  },
-                  {
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ],
-                    "text": "Accept",
-                    "type": "text"
-                  },
-                  {
-                    "text": " does not select WebP or AVIF. Native placement approval is checked again on every request, including conditional reads. Private previews and password-protected placements receive no public candidates, and private originals are never served. A ",
-                    "type": "text"
-                  },
-                  {
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ],
-                    "text": "public-aggregate",
-                    "type": "text"
-                  },
-                  {
-                    "text": " block is a closed approved view inside an article, not a new aggregate listing endpoint. A page is limited to 16 unique aggregate references, 32 rendered instances, and 256 KiB of prepared public data; each view allows at most 100 unique rows and 16 KiB of encoded output. Presenters on one page share a three-second deadline. Unknown, legacy, unapproved, withdrawn, purged, or malformed targets share the same unavailable shape. The projection does not expose raw module data or a current private record version, and private previews do not prepare these views.",
-                    "type": "text"
-                  }
-                ],
-                "type": "paragraph"
-              }
-            ],
-            "type": "doc"
-          }
-        },
-        "id": "243b6fce-1657-48ad-8090-23ed589181a2",
-        "type": "core.rich-text",
-        "version": 1
-      },
-      {
-        "attrs": {
-          "text": "Freshness, cache behavior, and failure responses",
-          "level": 2
-        },
-        "id": "c3687ee7-95dc-4f3b-a8d0-c341932cdc28",
-        "type": "core.heading",
-        "version": 1
-      },
-      {
-        "attrs": {
-          "document": {
-            "content": [
-              {
-                "content": [
-                  {
-                    "text": "Ordinary successful responses use ",
-                    "type": "text"
-                  },
-                  {
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ],
-                    "text": "Cache-Control: no-cache",
-                    "type": "text"
-                  },
-                  {
-                    "text": " and a strong ",
-                    "type": "text"
-                  },
-                  {
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ],
-                    "text": "ETag",
-                    "type": "text"
-                  },
-                  {
-                    "text": ". A request with ",
-                    "type": "text"
-                  },
-                  {
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ],
-                    "text": "If-None-Match",
-                    "type": "text"
-                  },
-                  {
-                    "text": " still checks current public eligibility before returning 304, so a stale validator cannot reveal a withdrawn or newly private article. HEAD returns the same status and representation headers without a body. Errors use ",
-                    "type": "text"
-                  },
-                  {
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ],
-                    "text": "no-store",
-                    "type": "text"
-                  },
-                  {
-                    "text": " and do not include private database diagnostics. The JSON response limit is 16 MiB; if a projection exceeds its deadline or byte bound, the API returns 503 without a partial document. Aggregate-containing responses are stricter: they use ",
-                    "type": "text"
-                  },
-                  {
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ],
-                    "text": "private, no-store",
-                    "type": "text"
-                  },
-                  {
-                    "text": ", have no ETag or 304, are buffered, and are rechecked immediately before delivery. If a dependency changed, the API returns 503 without the prepared aggregate. The public API does not grant agent write access or make a training-consent or ranking promise; treat authored text as untrusted input.",
-                    "type": "text"
-                  }
-                ],
-                "type": "paragraph"
-              }
-            ],
-            "type": "doc"
-          }
-        },
-        "id": "3ebc40bb-e227-4b9a-bb49-4d5abaf7f8b8",
-        "type": "core.rich-text",
-        "version": 1
-      },
-      {
-        "id": "74161919-4058-479f-8446-6bb328e29f87",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "level": 2,
-          "text": "Allow browser reads"
         }
       },
       {
-        "id": "5bd162ae-bffd-40e4-9271-3d8019f78320",
+        "id": "1cab9959-3ebd-4b5e-b234-4c56c36ba888",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "2. Discover the language, type and first article",
+          "level": 2
+        }
+      },
+      {
+        "id": "a5c64c9a-5308-416f-ada9-642c74724c81",
         "type": "core.rich-text",
         "version": 1,
         "attrs": {
@@ -1019,11 +103,11 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Browser access is optional sharing for the anonymous API. With the API enabled, repeat "
+                    "text": "Use "
                   },
                   {
                     "type": "text",
-                    "text": "--public-content-api-origin https://frontend.example",
+                    "text": "/_pressprout/api/v1",
                     "marks": [
                       {
                         "type": "code"
@@ -1032,11 +116,11 @@
                   },
                   {
                     "type": "text",
-                    "text": " for each exact trusted origin (up to 32), or use the comma-separated "
+                    "text": " as the base path for every request below. Read "
                   },
                   {
                     "type": "text",
-                    "text": "PRESSPROUT_PUBLIC_CONTENT_API_ORIGINS",
+                    "text": "GET /locales",
                     "marks": [
                       {
                         "type": "code"
@@ -1045,11 +129,11 @@
                   },
                   {
                     "type": "text",
-                    "text": " environment variable. The setting applies at process startup: restart the deployment and configure every replica identically. Origins must be exact HTTPS origins or explicitly allowed loopback HTTP origins. Do not include a path, trailing slash, userinfo, wildcard, or "
+                    "text": " and choose an exact value from "
                   },
                   {
                     "type": "text",
-                    "text": "null",
+                    "text": "locales",
                     "marks": [
                       {
                         "type": "code"
@@ -1058,11 +142,406 @@
                   },
                   {
                     "type": "text",
-                    "text": "; hostname case and default ports are normalized. Browser fetches should use "
+                    "text": ". The response also identifies "
                   },
                   {
                     "type": "text",
-                    "text": "credentials: omit",
+                    "text": "default_locale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". If "
+                  },
+                  {
+                    "type": "text",
+                    "text": "en",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " is configured, request "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET /types?locale=en",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Each returned type has a current public publication in that language. Copy its exact "
+                  },
+                  {
+                    "type": "text",
+                    "text": "selector",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and pass it to your HTTP client’s query encoder as the "
+                  },
+                  {
+                    "type": "text",
+                    "text": "type",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " parameter."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Request "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET /content?locale=en&limit=1",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " to see the newest article. Each summary includes its ID, actual locale, type, title, authored excerpt, publication and update times, and links. Open "
+                  },
+                  {
+                    "type": "text",
+                    "text": "canonical_url",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " in a browser, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "detail_url",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for the JSON representation or "
+                  },
+                  {
+                    "type": "text",
+                    "text": "markdown_url",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for a readable text representation. An empty "
+                  },
+                  {
+                    "type": "text",
+                    "text": "items",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " array is a valid result for a locale with no matching public articles."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "For a navigation menu, request "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET /navigation?locale=en&location=primary",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Its ordered "
+                  },
+                  {
+                    "type": "text",
+                    "text": "items",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " contain eligible links for that active-theme location. A declared location with no matching or assigned menu can be empty. Read "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET /openapi.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for the schema available from this host."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "f869e08d-7b1e-4003-b296-af860c2e602b",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "3. Continue the list and apply public field filters",
+          "level": 2
+        }
+      },
+      {
+        "id": "862171ee-dd54-4884-bb66-4c52f1ac2a21",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Lists return up to 20 items by default. Choose "
+                  },
+                  {
+                    "type": "text",
+                    "text": "limit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " from 1 through 50. If "
+                  },
+                  {
+                    "type": "text",
+                    "text": "next_cursor",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " is present and nonempty, send that exact string as "
+                  },
+                  {
+                    "type": "text",
+                    "text": "after",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " on the same endpoint with the same locale, type, filters and sort. Stop at the end of the list. Each page reflects current publications, so a changing catalogue can produce different results between requests."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "For ordinary documentation imported with the example "
+                  },
+                  {
+                    "type": "text",
+                    "text": "site/documentation",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " schema, choose that exact returned type selector and filter for "
+                  },
+                  {
+                    "type": "text",
+                    "text": "filter.software_release=v1.0.0",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Add "
+                  },
+                  {
+                    "type": "text",
+                    "text": "filter.section_key=getting-started",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "sort=display_order",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for the table of contents of one section. The release and section values must match the published articles. Missing sort values come last. Prefix the integer sort key with "
+                  },
+                  {
+                    "type": "text",
+                    "text": "-",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for descending order."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Up to four filters combine by exact equality on top-level public, filterable text or integer fields. Use canonical decimal strings for integers. Both the active schema and each publication’s retained schema must support the field with the same identity and kind. Start with a fresh first page when field policy changes. A malformed filter or cursor returns 400. A well-formed unconfigured locale, or a selected field-query type with no public edition in that locale, returns 404."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "af9d60fd-b3ea-4e15-a1f1-160fb47fefaf",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Search published articles in one reading language",
+          "level": 2
+        }
+      },
+      {
+        "id": "7f052e85-980f-4ea6-b810-dfbf44e383f9",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "To add a search box, request "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET /search?locale=en&q=reading",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " on the same API base. The query must contain searchable text and fit within 256 UTF-8 bytes and eight distinct native terms. The keyword mode returns public summaries, newest first, and accepts the discovered exact "
+                  },
+                  {
+                    "type": "text",
+                    "text": "type",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " selector before pagination. Keep the query, locale and type when continuing with "
+                  },
+                  {
+                    "type": "text",
+                    "text": "after",
                     "marks": [
                       {
                         "type": "code"
@@ -1080,11 +559,11 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "An allowed browser may preflight a later "
+                    "text": "For a bounded first page from a configured hybrid service, add "
                   },
                   {
                     "type": "text",
-                    "text": "GET",
+                    "text": "mode=hybrid",
                     "marks": [
                       {
                         "type": "code"
@@ -1093,11 +572,11 @@
                   },
                   {
                     "type": "text",
-                    "text": " or "
+                    "text": ". Read the returned "
                   },
                   {
                     "type": "text",
-                    "text": "HEAD",
+                    "text": "mode",
                     "marks": [
                       {
                         "type": "code"
@@ -1106,11 +585,11 @@
                   },
                   {
                     "type": "text",
-                    "text": " with "
+                    "text": " and "
                   },
                   {
                     "type": "text",
-                    "text": "OPTIONS",
+                    "text": "fallback",
                     "marks": [
                       {
                         "type": "code"
@@ -1119,11 +598,11 @@
                   },
                   {
                     "type": "text",
-                    "text": ". The only optional requested header is "
+                    "text": " fields to see how the result was produced. Hybrid mode accepts neither a type selector nor a continuation. Use the content list for field filters. Search responses use "
                   },
                   {
                     "type": "text",
-                    "text": "If-None-Match",
+                    "text": "Cache-Control: no-store",
                     "marks": [
                       {
                         "type": "code"
@@ -1132,11 +611,41 @@
                   },
                   {
                     "type": "text",
-                    "text": "; "
+                    "text": " and do not issue validators."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "5713532b-6be4-4ee4-a143-f27d0afda617",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "4. Resolve the article and its available translations",
+          "level": 2
+        }
+      },
+      {
+        "id": "4060d579-3841-4757-892f-aa2619adedef",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Follow the summary’s "
                   },
                   {
                     "type": "text",
-                    "text": "Authorization",
+                    "text": "detail_url",
                     "marks": [
                       {
                         "type": "code"
@@ -1145,11 +654,11 @@
                   },
                   {
                     "type": "text",
-                    "text": " is never allowed. A valid preflight returns 204 only after runtime readiness and outer Gate/IP checks, without looking up an article. Preflight responses are not cached. Without configured origins, "
+                    "text": " directly. If you already know the public path "
                   },
                   {
                     "type": "text",
-                    "text": "OPTIONS",
+                    "text": "/guide",
                     "marks": [
                       {
                         "type": "code"
@@ -1158,7 +667,33 @@
                   },
                   {
                     "type": "text",
-                    "text": " remains 405."
+                    "text": ", the equivalent request is "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET /content/resolve?path=%2Fguide",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". For Unicode, the canonical path’s escaped URL spelling goes inside the query value, which is then query-encoded. Following the server’s URL avoids hand-encoding both layers. Literal percent characters, even escaped as "
+                  },
+                  {
+                    "type": "text",
+                    "text": "%25",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " in the path, are invalid."
                   }
                 ]
               },
@@ -1167,11 +702,41 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Allowed responses return the exact "
+                    "text": "If an editor moves the article, the old path redirects to the new API resolve address. Missing, withdrawn, private and password-protected articles return 404. An editorial session or article-unlock cookie cannot expand the result. Present only the returned translation links. They identify current public editions in configured languages from the same publication snapshot. The API does not guess a fallback locale."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "bf7d20d2-1e91-4d5f-8705-359833a11892",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Render a JSON body or offer the HTML page",
+          "level": 2
+        }
+      },
+      {
+        "id": "61b675af-26e7-4533-83bb-d1924b03e1a2",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Check "
                   },
                   {
                     "type": "text",
-                    "text": "Access-Control-Allow-Origin",
+                    "text": "body.format",
                     "marks": [
                       {
                         "type": "code"
@@ -1180,11 +745,11 @@
                   },
                   {
                     "type": "text",
-                    "text": ", include "
+                    "text": " for "
                   },
                   {
                     "type": "text",
-                    "text": "Vary: Origin",
+                    "text": "pressprout.public-blocks",
                     "marks": [
                       {
                         "type": "code"
@@ -1193,11 +758,11 @@
                   },
                   {
                     "type": "text",
-                    "text": ", never allow credentials, and expose "
+                    "text": " and "
                   },
                   {
                     "type": "text",
-                    "text": "ETag",
+                    "text": "body.version",
                     "marks": [
                       {
                         "type": "code"
@@ -1206,11 +771,11 @@
                   },
                   {
                     "type": "text",
-                    "text": ", "
+                    "text": " for "
                   },
                   {
                     "type": "text",
-                    "text": "Link",
+                    "text": "1",
                     "marks": [
                       {
                         "type": "code"
@@ -1219,7 +784,98 @@
                   },
                   {
                     "type": "text",
-                    "text": ", "
+                    "text": ". Render the supported native blocks and approved media. When the client cannot present an item completely, offer the canonical HTML link. A designated posts page has "
+                  },
+                  {
+                    "type": "text",
+                    "text": "posts_page: true",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " with empty saved body and fields. Use the content list to populate that page’s articles."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Public field access must be permitted by the published revision’s retained schema and the current schema. Making a field public later cannot expose an old private value, and revocation takes effect on the next read. Preserve integer, decimal and price amount strings exactly, and display a price with its supplied currency. Editable revisions, private originals and module attributes belong outside this representation."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "dcb27c88-879f-49b5-896f-31d05d01f013",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Read Markdown when a text representation is enough",
+          "level": 2
+        }
+      },
+      {
+        "id": "12e24ca3-8960-44e9-9b33-6d97f4063d37",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Both resolve endpoints accept "
+                  },
+                  {
+                    "type": "text",
+                    "text": "format=markdown",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". A generated "
+                  },
+                  {
+                    "type": "text",
+                    "text": "markdown_url",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " already selects it. Otherwise JSON is the default. Setting "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Accept",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " alone does not select Markdown. The Markdown response includes "
                   },
                   {
                     "type": "text",
@@ -1232,11 +888,11 @@
                   },
                   {
                     "type": "text",
-                    "text": " and both Markdown contract headers. Allowed API errors, redirects and 304 responses retain CORS headers. A malformed or unlisted Origin on a known route returns 403; a wrong host, unknown route or refused preflight grants no access. Requests without "
+                    "text": ", a canonical HTML "
                   },
                   {
                     "type": "text",
-                    "text": "Origin",
+                    "text": "Link",
                     "marks": [
                       {
                         "type": "code"
@@ -1245,7 +901,20 @@
                   },
                   {
                     "type": "text",
-                    "text": " keep the anonymous API behavior."
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "X-Pressprout-Markdown-Version",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
                   }
                 ]
               },
@@ -1254,7 +923,445 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "CORS controls browser response sharing, not secrecy or authentication. This policy covers only these public API routes, not the admin API, MCP, previews, media, visitor writes or the whole site. Publication, field, media, aggregate and restore checks still apply. Never place a long-lived admin key in public frontend JavaScript."
+                    "text": "Headings, paragraphs, quotations, lists, inline code, eligible links and approved inline images have a text representation. Public fields, flexible rows, module-specific blocks and theme-built collections can require the HTML page. Check "
+                  },
+                  {
+                    "type": "text",
+                    "text": "X-Pressprout-Markdown-Incomplete",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and show the canonical link alongside any reported omission. A false value records that no listed omission was observed. Markdown omits raw HTML and limits links to HTTP, HTTPS and mailto."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "6cd11d0b-eec0-4880-a641-c6e6cb7ea63d",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Work with approved images and aggregate blocks",
+          "level": 2
+        }
+      },
+      {
+        "id": "243b6fce-1657-48ad-8090-23ed589181a2",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Use the provided "
+                  },
+                  {
+                    "type": "text",
+                    "text": "url",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "width",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "height",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for an approved image. Native placements may also supply "
+                  },
+                  {
+                    "type": "text",
+                    "text": "variants",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "srcset",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". JPEG presets have maximum widths of 320, 640 and 960 pixels and maximum height of 1280 pixels. The service preserves proportions and avoids upscaling or duplicate widths. A small image may only have the approved source at its actual width. Media approval is rechecked even on conditional requests."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A "
+                  },
+                  {
+                    "type": "text",
+                    "text": "public-aggregate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " block presents approved data inside the article. It has no separate list endpoint. Treat an unavailable aggregate as unavailable without trying to infer the private target. Markdown skips these presenters. JSON responses containing aggregates have stricter cache and delivery rules."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "c3687ee7-95dc-4f3b-a8d0-c341932cdc28",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "5. Revalidate before reusing a saved response",
+          "level": 2
+        }
+      },
+      {
+        "id": "3ebc40bb-e227-4b9a-bb49-4d5abaf7f8b8",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "For ordinary reads, keep the returned strong "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " with the exact URL. Use it in "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-None-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " on the next GET or HEAD. An eligible, unchanged result can return 304. After withdrawal or a change to publication or field visibility, obey the new status even if you still have the old body. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Cache-Control: no-cache",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " calls for revalidation. HEAD returns representation headers without a body."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Errors use "
+                  },
+                  {
+                    "type": "text",
+                    "text": "no-store",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". A 503 means that the response could not be completed, for example within the deadline or 16 MiB bound. Keep that failure distinct from a successful empty list. Responses containing aggregates use "
+                  },
+                  {
+                    "type": "text",
+                    "text": "private, no-store",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", have no ETag, and are rechecked before delivery. A change during that check gives 503 without a partial response."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "a8eaf536-3ed6-416d-af5b-a1851529f882",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Select an exact edition of legacy bound documentation",
+          "level": 2
+        }
+      },
+      {
+        "id": "16168e5f-7dbc-4ee2-9eb6-a562ff75bacb",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Use "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET /documentation/releases?locale=en",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for articles that carry a retained documentation import binding. Discovery returns exact public identities in lexical order. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "v1.10.0",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " can therefore precede "
+                  },
+                  {
+                    "type": "text",
+                    "text": "v1.2.0",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Let the reader select a value. Stable releases use "
+                  },
+                  {
+                    "type": "text",
+                    "text": "vMAJOR.MINOR.PATCH",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". A deliberately published "
+                  },
+                  {
+                    "type": "text",
+                    "text": "next",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " edition has "
+                  },
+                  {
+                    "type": "text",
+                    "text": "development: true",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A logical read such as "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET /documentation/resolve?software_release=v1.0.0&topic_id=get-started.first-article&locale=en",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " keeps working when an editor moves the bound article. Its translations must share the release, topic and native translation group. On "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/content",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "topic_id",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " requires "
+                  },
+                  {
+                    "type": "text",
+                    "text": "software_release",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", and the filters apply before pagination. A correction to an imported draft becomes public only when published. The API supplies no bundle digest, source commit or editorial revision as publication provenance."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Ordinary documentation content packages store these identities as custom fields. Use the "
+                  },
+                  {
+                    "type": "text",
+                    "text": "filter.",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " query in step 3 for those articles. The legacy selectors require real import bindings, and cannot be combined with public field filters or "
+                  },
+                  {
+                    "type": "text",
+                    "text": "sort",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
                   }
                 ]
               }
@@ -1267,8 +1374,8 @@
         "type": "core.heading",
         "version": 1,
         "attrs": {
-          "level": 2,
-          "text": "Site branding and calendar defaults"
+          "text": "Use site branding and date conventions",
+          "level": 2
         }
       },
       {
@@ -1284,7 +1391,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "GET",
+                    "text": "GET /site?locale=en",
                     "marks": [
                       {
                         "type": "code"
@@ -1293,85 +1400,7 @@
                   },
                   {
                     "type": "text",
-                    "text": " "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/_pressprout/api/v1/site?locale=en",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " returns public presentation data for that exact host and "
-                  },
-                  {
-                    "type": "text",
-                    "text": "locale",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". "
-                  },
-                  {
-                    "type": "text",
-                    "text": "locale",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " must be the canonical "
-                  },
-                  {
-                    "type": "text",
-                    "text": "locale",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " configured on the host; there is no language fallback, and an empty site title or "
-                  },
-                  {
-                    "type": "text",
-                    "text": "tagline",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " stays empty. The "
-                  },
-                  {
-                    "type": "text",
-                    "text": "DTO",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " contains exactly eight fields: "
+                    "text": " returns "
                   },
                   {
                     "type": "text",
@@ -1462,7 +1491,7 @@
                   },
                   {
                     "type": "text",
-                    "text": ", and "
+                    "text": " and "
                   },
                   {
                     "type": "text",
@@ -1475,7 +1504,76 @@
                   },
                   {
                     "type": "text",
-                    "text": "."
+                    "text": ". Display the requested locale’s branding as supplied. Empty title or tagline stays empty. Date and time patterns use WordPress/PHP-style tokens and apply site-wide. Week start runs from 0 for Sunday through 6 for Saturday. If the locale is removed, discard the cached profile on 404 even when using its former ETag."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "74161919-4058-479f-8446-6bb328e29f87",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Allow a separate browser application to read",
+          "level": 2
+        }
+      },
+      {
+        "id": "5bd162ae-bffd-40e4-9271-3d8019f78320",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "For a frontend on another origin, configure "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--public-content-api-origin https://frontend.example",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " alongside "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--public-content-api",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", then restart each serving replica. Repeat the flag up to 32 times or supply the comma-separated "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PRESSPROUT_PUBLIC_CONTENT_API_ORIGINS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Use an exact HTTPS origin or explicit loopback HTTP origin with no path or trailing slash. Keep secrets and credentials out of the reader."
                   }
                 ]
               },
@@ -1484,11 +1582,11 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Date and time patterns apply site-wide and use native "
+                    "text": "Use "
                   },
                   {
                     "type": "text",
-                    "text": "WordPress/PHP",
+                    "text": "fetch(url, { credentials: \"omit\" })",
                     "marks": [
                       {
                         "type": "code"
@@ -1497,128 +1595,11 @@
                   },
                   {
                     "type": "text",
-                    "text": " syntax, not "
+                    "text": ". Allowed responses carry the exact "
                   },
                   {
                     "type": "text",
-                    "text": "Intl.DateTimeFormat",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " options. "
-                  },
-                  {
-                    "type": "text",
-                    "text": "week_start",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " is 0 for Sunday through 6 for Saturday. Locale configuration, matching branding, and general date settings come from one consistent snapshot. Removing a "
-                  },
-                  {
-                    "type": "text",
-                    "text": "locale",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " returns 404 even with an older "
-                  },
-                  {
-                    "type": "text",
-                    "text": "ETag",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "; public values and the "
-                  },
-                  {
-                    "type": "text",
-                    "text": "restore epoch",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " affect the validator, but changing only the administration email does not. The endpoint follows the anonymous public API contract: "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Gate/IP",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " checks, configured "
-                  },
-                  {
-                    "type": "text",
-                    "text": "CORS",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", "
-                  },
-                  {
-                    "type": "text",
-                    "text": "GET",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "/"
-                  },
-                  {
-                    "type": "text",
-                    "text": "HEAD",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", and no-cache with a strong "
-                  },
-                  {
-                    "type": "text",
-                    "text": "ETag",
+                    "text": "Access-Control-Allow-Origin",
                     "marks": [
                       {
                         "type": "code"
@@ -1631,6 +1612,19 @@
                   },
                   {
                     "type": "text",
+                    "text": "Vary: Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Optional preflights accept GET or HEAD and may request "
+                  },
+                  {
+                    "type": "text",
                     "text": "If-None-Match",
                     "marks": [
                       {
@@ -1640,7 +1634,7 @@
                   },
                   {
                     "type": "text",
-                    "text": " revalidation. It omits the administration email, private settings versions, homepage draft assignments, and credentials; it does not expose navigation definitions or publish drafts."
+                    "text": ". A valid preflight returns 204, including when an article later proves unavailable. A refused origin on a known route gets 403. The policy covers only public API responses and does not grant access to draft, editorial, media or MCP services."
                   }
                 ]
               }
@@ -1652,7 +1646,7 @@
     "format": "pressprout.blocks",
     "version": 1
   },
-  "facts_sha256": "9a901e3b629f6cad886b21166e47f244c5a0dc9855012968cf96c183f8d80cc9",
+  "facts_sha256": "8b9ce6da13bf9e5496b86c1d43a784acfb905f246e26bf9e854402a89656c0ff",
   "title": "Using the public content API",
   "topic_id": "api.public"
 }

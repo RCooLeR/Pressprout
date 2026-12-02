@@ -2,7 +2,7 @@
   "topic_id": "themes.development",
   "locale": "nb",
   "title": "Utvikle et Pressprout-tema",
-  "facts_sha256": "4a5f91b99d7fd7b021a8011a349a463b38bf7cf7d085803f1ec1d04c984dd79c",
+  "facts_sha256": "7b927da857b87682573b263daba8dacc6fc3498ae4e49eba7cea897ffb8e961c",
   "status": "draft",
   "body": {
     "format": "pressprout.blocks",
@@ -658,6 +658,39 @@
               }
             ]
           }
+        }
+      },
+      {
+        "id": "68b5fd40-e5d5-4942-9d5a-86bf308ca5e1",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Forhåndsvis en klargjort pakke og bind installasjonen til kontrollert digest",
+          "level": 2
+        }
+      },
+      {
+        "id": "27a94e4b-e56c-411e-a91f-bb00f452488e",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "For forhåndsvisning av en klargjort temapakke på en konfigurert lokal installasjon bruker du pressprout serve --theme-source ./journal-theme --themes-dir ./installed-themes --watch-theme. Dette viser den redigerbare pakken, administrerte ressurser, tokens og de nøyaktige installerte foreldretemaene, men installerer ikke pakken og endrer ikke aktivt valg. Den første kompileringen må lykkes. Senere forespørsler sjekker høyst én gang i sekundet, gjenbruker uendrede digestverdier og beholder siste gyldige kandidat ved feil. Bygg frontendkildene på nytt med egne verktøy, og oppdater nettleseren. --theme-source kan ikke kombineres med den enkle malmodusen --theme-dir; begge utviklingsmodusene deaktiverer administrert temabytte og private forhåndsvisninger av utkast på serveren."
+        }
+      },
+      {
+        "id": "bfbb0618-7c6d-4417-8507-df6170ebd8c9",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Kontroller rapportens release.digest, parents og installed før installasjon. theme install --expected-digest DIGEST krever nøyaktig digest for den kontrollerte utgaven, inkludert foreldretemaene. En scaffold kopierer starteren med oppdatert identitet og versjon 1.0.0; single.html bruker reading-css og tokens."
+        }
+      },
+      {
+        "id": "e9a3c595-55db-4a8e-97f1-9710a0c415db",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "I templates/single.html kan språkvelgeren gå gjennom .Content.Translations. Bruk .TargetLocale som hreflang-verdi, og opprett bare en lenke hvis .URL finnes. Merk den gjeldende versjonen med aria-current=\"page\"; vis bare etiketten for et valg uten URL. Publisering av en språkversjon kan oppdatere valgene uten å bygge temaet på nytt."
         }
       }
     ]

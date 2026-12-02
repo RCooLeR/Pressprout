@@ -2,7 +2,7 @@
   "topic_id": "themes.development",
   "locale": "fi",
   "title": "Pressprout-teeman kehittäminen",
-  "facts_sha256": "4a5f91b99d7fd7b021a8011a349a463b38bf7cf7d085803f1ec1d04c984dd79c",
+  "facts_sha256": "7b927da857b87682573b263daba8dacc6fc3498ae4e49eba7cea897ffb8e961c",
   "status": "draft",
   "body": {
     "format": "pressprout.blocks",
@@ -353,6 +353,15 @@
                     "text": " on annettu; tyhjä URL tarkoittaa, ettei avattavaa versiota ole. Teeman ei siis tarvitse ylläpitää omaa karttaa käännettyjen artikkelien URL-osoitteista. Saavutettava merkkaus ja asianmukainen RTL-asettelu ovat silti teeman vastuulla."
                   }
                 ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Mallipohjan tulee huolehtia saavutettavasta merkinnästä ja oikeasta RTL-asettelusta. Luo linkki toiseen kieliversioon .Content.Translations-arvojen URL ja Locale avulla; tyhjä URL tarkoittaa, ettei avattavaa versiota ole. Aseta oikea hreflang ja näytä linkki vain, kun URL on annettu."
+                  }
+                ]
               }
             ]
           }
@@ -420,6 +429,15 @@
                   {
                     "type": "text",
                     "text": "-valitsimen kanssa; se ei tarjoa selaimen push-päivityksiä, frontend-HMR:ää eikä käännettyjen Go-moduulien uudelleenlatausta. Käytä HMR:ään erillisiä frontend-työkaluja ja rakenna sekä käynnistä host uudelleen moduulimuutosten jälkeen."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Valmistellun paketin esikatseluun käytä määritetyssä paikallisessa asennuksessa komentoa serve --theme-source ./journal-theme --themes-dir ./installed-themes --watch-theme. Se näyttää hallitut assets-tiedostot, tokens-arvot ja täsmälliset asennetut vanhemmat asentamatta pakettia tai vaihtamatta sivuston teemavalintaa. --theme-source käsittelee valmisteltua pakettia; --theme-dir lataa paljaita paikallisia malleja. Valinnat ovat keskenään poissulkevia. Ensikäännöksen on onnistuttava; myöhemmät pyynnöt tarkistavat tilanteen enintään kerran sekunnissa, käyttävät muuttumatonta digest-arvoa uudelleen ja säilyttävät viimeisen kelvollisen ehdokkaan virheen jälkeen."
                   }
                 ]
               }
@@ -649,6 +667,15 @@
                   {
                     "type": "text",
                     "text": " palauttaa aiemman valinnan (mahdollisesti sisäänrakennetun teeman), kun sille annetaan sivuston ID, odotettu generaatio ja teemahakemisto. Tietokantaa tai sovelluksen binääriä se ei palauta."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "inspect-raportti sisältää release.digest-arvon, vanhemmat ja installed-tilan. Välitä tarkka digest theme install -komennolle --expected-digest-valitsimella, jotta myös koko vanhempien ketju täsmää. Tarkastus ei varaa lähdetiedostoja eikä todista julkaisijan aitoutta."
                   }
                 ]
               }

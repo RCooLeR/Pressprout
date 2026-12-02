@@ -225,18 +225,18 @@
       {
         "attrs": {
           "document": {
+            "type": "doc",
             "content": [
               {
+                "type": "paragraph",
                 "content": [
                   {
-                    "text": "pressprout search evaluate so sánh trang công khai đầu tiên với bộ đánh giá UTF-8 do người duyệt viết cho site và host cụ thể. Bộ đánh giá dùng locale chuẩn và đường dẫn công khai tương đối với thư mục gốc; phải nêu rõ scope=all. Giới hạn là 250 trường hợp, 32 đường dẫn liên quan mỗi trường hợp và 1 MiB. Báo cáo so sánh tìm kiếm xếp hạng với tìm kiếm từ khóa ghép cặp, giữ các trường hợp từ khóa cho mọi ngôn ngữ, đồng thời đánh dấu fallback hoặc độ phủ một phần. Mỗi lượt ghi SHA-256 của bộ đánh giá, digest hồ sơ/mô hình, số chiều, ngưỡng, runtime epoch và thời điểm UTC. Văn bản truy vấn bị lược bỏ, nhưng hash không phải ẩn danh và đường dẫn công khai có thể nhạy cảm. So sánh tuần tự trên tập nội dung đã xuất bản ổn định; việc xuất bản vẫn tiếp diễn. p95 bao gồm các lần gọi CLI tuần tự và encoding, không gồm HTTP, tải đồng thời, bộ nhớ hoặc độ trễ lập chỉ mục. recall_at_5 trên đường dẫn dịch đo độ phủ đường dẫn, không phải chủ đề; hãy xem cả đường dẫn và kết quả đầu tiên.",
-                    "type": "text"
+                    "type": "text",
+                    "text": "Thu thập câu hỏi thực tế ở từng ngôn ngữ cùng đường dẫn công khai canonical mà biên tập viên thấy liên quan trong tệp JSON UTF-8; thêm câu hỏi site không thể trả lời với danh sách rỗng. Chạy theo cấu hình phục vụ: pressprout search evaluate --judgments-file /private/reader-judgments.json. Giới hạn là 250 trường hợp, 32 đường dẫn mỗi trường hợp và 1 MiB mỗi tệp. So sánh đường dẫn và kết quả đầu tiên của hybrid với paired_keyword; tách fallback hoặc độ phủ một phần khỏi mức liên quan. Giữ nguyên tập nội dung đã xuất bản khi so hồ sơ hoặc ngưỡng. Báo cáo bỏ văn bản truy vấn nhưng giữ đường dẫn công khai và digest đánh giá; hash không phải ẩn danh hóa."
                   }
-                ],
-                "type": "paragraph"
+                ]
               }
-            ],
-            "type": "doc"
+            ]
           }
         },
         "id": "c22ffa0a-c204-46b7-a369-f0b22dc8238f",

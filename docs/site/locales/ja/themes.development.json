@@ -2,7 +2,7 @@
   "topic_id": "themes.development",
   "locale": "ja",
   "title": "Pressprout テーマの開発",
-  "facts_sha256": "4a5f91b99d7fd7b021a8011a349a463b38bf7cf7d085803f1ec1d04c984dd79c",
+  "facts_sha256": "7b927da857b87682573b263daba8dacc6fc3498ae4e49eba7cea897ffb8e961c",
   "status": "draft",
   "body": {
     "format": "pressprout.blocks",
@@ -663,6 +663,14 @@
               }
             ]
           }
+        }
+      },
+      {
+        "id": "ef6cb3a6-8064-4da5-a422-16ae6aa03850",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "編集可能な準備済みパッケージを、インストールもサイト選択の変更もせずにプレビューするには pressprout serve --theme-source ./journal-theme --themes-dir ./installed-themes --watch-theme を実行します。初回コンパイルは成功する必要があります。その後、対象リクエストは約1秒に1回変更を確認し、digest が不変なら再利用し、エラー時は最後に有効だった renderer を保持します。この方式は管理対象 asset、token、正確にインストールされた親パッケージを提供します。--theme-dir は管理 asset やパッケージ継承のない素のローカルテンプレートを読み込み、asset を呼ぶテンプレートを解決できません。両開発モードで非公開下書きプレビューと管理テーマ切り替えは無効です。inspect レポートで release.digest、正確な親、installed 状態を確認し、そのままの確認済み release.digest を theme install --expected-digest に渡して、リリースと親の閉包を要求します。 言語選択をアクセシブルな HTML マークアップで表示し、遷移先の locale を hreflang に設定します。URL が空ならリンクを作らず、必要な言語の RTL レイアウトも確認してください。"
         }
       }
     ]

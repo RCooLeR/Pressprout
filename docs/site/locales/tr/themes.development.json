@@ -2,7 +2,7 @@
   "topic_id": "themes.development",
   "locale": "tr",
   "title": "Pressprout teması geliştirme",
-  "facts_sha256": "4a5f91b99d7fd7b021a8011a349a463b38bf7cf7d085803f1ec1d04c984dd79c",
+  "facts_sha256": "7b927da857b87682573b263daba8dacc6fc3498ae4e49eba7cea897ffb8e961c",
   "status": "draft",
   "body": {
     "format": "pressprout.blocks",
@@ -659,6 +659,14 @@
               }
             ]
           }
+        }
+      },
+      {
+        "id": "59484b49-75d3-4968-b1aa-cf334c96f760",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Hazır ve düzenlenebilir bir paketi kurmadan veya site seçimini değiştirmeden önizlemek için pressprout serve --theme-source ./journal-theme --themes-dir ./installed-themes --watch-theme çalıştırın. İlk derleme başarılı olmalıdır; uygun istekler yaklaşık saniyede bir değişikliği kontrol eder, değişmeyen digest değerini yeniden kullanır ve hata sonrası son geçerli renderer’ı tutar. Bu yol yönetilen varlıkları, tokenları ve tam kurulu üst paketleri sağlar. --theme-dir yönetilen varlık veya paket kalıtımı olmayan yalın yerel şablonları yükler ve asset çağıran şablonları çözemez. Her iki geliştirme kipi özel taslak önizlemesini ve yönetilen tema değiştirmeyi kapatır. Inspect raporundaki release.digest değerini, tam üst paketleri ve installed durumunu inceleyin; sonra aynı gözden geçirilmiş release.digest değerini theme install --expected-digest seçeneğine vererek sürüm ve üst zincirinin doğrulanmasını zorunlu kılın. Dil seçeneklerini erişilebilir HTML işaretlemesiyle sunun ve hedef locale değerini hreflang içinde belirtin. Boş URL için bağlantı oluşturmayın; sağdan sola dillerin düzenini de sınayın."
         }
       }
     ]

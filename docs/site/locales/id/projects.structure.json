@@ -2,7 +2,7 @@
   "topic_id": "projects.structure",
   "locale": "id",
   "title": "Struktur proyek Pressprout",
-  "facts_sha256": "78b469174ce983c75fd1c94722462e8b01fa475f94598781a8112332959298cc",
+  "facts_sha256": "b6cf7a0a1af1e2e3d5e17c23436f017673fbe349a9562c7b82d2f3102bbcb194",
   "status": "draft",
   "body": {
     "format": "pressprout.blocks",
@@ -511,6 +511,31 @@
               }
             ]
           }
+        }
+      },
+      {
+        "id": "c156f9c3-bc51-4f32-8cf0-f0491b41cf68",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Verifikasi executable khusus situs",
+          "level": 2
+        }
+      },
+      {
+        "id": "b06e8f44-8970-40ef-b19a-83b4ccc4ba16",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Dari akar situs, jalankan GOWORK=off go test -mod=mod ./cmd/site lalu GOWORK=off go build -mod=mod -o site ./cmd/site. GOWORK=off menonaktifkan pemilihan workspace di direktori induk agar pengujian memakai dependensi go.mod milik situs. Setelah itu jalankan ./site module check dan ./site module list and ./site version --sha256. Hasil yang diharapkan adalah valid: true dan example.callout tercantum. Jika tidak, periksa biner yang dijalankan dan pastikan entry point meneruskan register ke host.Run. Di register.go, builder.ModuleWithHandlers menghubungkan ID example.callout ke fungsi renderCallout; //go:embed module.json menyertakan manifest ke dalam biner. ID manifest dan kunci handler harus sama persis."
+        }
+      },
+      {
+        "id": "6ce2bb44-0dce-4810-8215-6c19d9c82d9d",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Saat menyerahkan aplikasi, bandingkan SHA-256 keluaran dengan checksum executable dan catat identitas sumber core, situs, dan kit yang tepat, status perubahan lokal, toolchain, serta lockfile frontend. Digest manifest tidak mengidentifikasi semua kode handler; checksum executable mengidentifikasi biner. Resep build normal contoh tidak menyertakan integrasi Aegrail opsional, sedangkan go mod tidy juga memeriksa sumber build-tag tersebut sehingga dependensinya harus diselesaikan terpisah."
         }
       },
       {

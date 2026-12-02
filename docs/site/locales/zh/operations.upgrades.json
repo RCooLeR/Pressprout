@@ -119,6 +119,15 @@
                     "type": "text"
                   }
                 ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "逐项读取计划结果：uninitialized 表示迁移日志不存在，并不必然代表新数据库；先核对数据库身份。schema_current 描述核心 SQL 状态，migration_required 列出待执行 SQL。migrate 还会运行用 Go 编写的数据升级。检查需要更长时间时可指定 --timeout 2m，最长五分钟。计划只是无锁读取，停止所有写入者后应重新运行并与演练结果比较。retained_disabled 表示停用模块的数据仍保留。遇到 blocked、日志异常或无法解释的降级保护时应停止。"
+                  }
+                ]
               }
             ]
           }
@@ -290,6 +299,15 @@
                     "type": "text"
                   }
                 ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "正式切换前，停止服务进程、工作进程、调度器和搜索索引器，并暂停导入、主题安装、文件回收及并发迁移。使用当前可执行文件运行 backup，指定真实 site ID、私有文件根目录和已安装主题根目录。bundle 目录必须是新目录，位于两个 asset 根目录之外，且其父目录已存在。确保可信的运维 PATH 中有原生数据库工具；将 SQL、私有媒体/对象、完整主题及父包和旧二进制一起保留。继续之前验证恢复点。"
+                  }
+                ]
               }
             ]
           }
@@ -396,6 +414,15 @@
                   {
                     "text": " 表示 HTTP 进程是否响应。",
                     "type": "text"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "按预期 origin、凭据与存储根目录启动匹配的应用和工作进程。检查私有 operations listener：healthcheck 查询就绪状态；/healthz 只说明 HTTP 进程有响应；/readyz 在两秒时限内检查配置和数据库，失败时返回 503。就绪检查及公开文章、翻译、草稿、权限、媒体验证通过前不要恢复流量。"
                   }
                 ]
               }

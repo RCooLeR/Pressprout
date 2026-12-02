@@ -2,7 +2,7 @@
   "topic_id": "themes.development",
   "locale": "pl",
   "title": "Tworzenie motywu Pressprout",
-  "facts_sha256": "4a5f91b99d7fd7b021a8011a349a463b38bf7cf7d085803f1ec1d04c984dd79c",
+  "facts_sha256": "7b927da857b87682573b263daba8dacc6fc3498ae4e49eba7cea897ffb8e961c",
   "status": "draft",
   "body": {
     "format": "pressprout.blocks",
@@ -353,6 +353,33 @@
                     "text": " jest ustawiony; pusty adres oznacza, że nie ma wydania do otwarcia. Motyw nie musi utrzymywać własnej mapy adresów tłumaczonych artykułów. Nadal odpowiada za dostępne znaczniki i właściwy układ RTL."
                   }
                 ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Do podglądu przygotowanego pakietu użyj serve --theme-source ./journal-theme --themes-dir ./installed-themes --watch-theme na skonfigurowanej instalacji lokalnej. Tryb pokazuje zarządzane assets, tokens i dokładne zainstalowane wersje rodziców, ale nie instaluje pakietu ani nie zmienia wyboru motywu witryny. theme-source i theme-dir są rozłączne: pierwszy dotyczy przygotowanego pakietu, drugi prostych szablonów."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Początkowa kompilacja musi się udać. Przy kolejnych żądaniach host sprawdza pakiet najwyżej raz na sekundę, ponownie wykorzystuje niezmieniony digest i zachowuje ostatniego poprawnego kandydata po błędzie. Osobno przebuduj frontend jego własnymi narzędziami i odśwież przeglądarkę. Oba tryby programistyczne wyłączają zarządzane przełączanie motywu oraz prywatne podglądy szkiców."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Szablon odpowiada też za dostępną składnię i prawidłowy układ RTL. Link do innej wersji językowej buduj z URL i Locale w .Content.Translations; pusty URL oznacza, że nie ma dokąd przejść. Ustaw właściwy hreflang i wyświetl link tylko wtedy, gdy URL istnieje."
+                  }
+                ]
               }
             ]
           }
@@ -407,6 +434,15 @@
                   {
                     "type": "text",
                     "text": " ponownie waliduje i zapisuje niezmienny pakiet ID/wersja. Identyczne bajty można instalować ponownie; inne pod tym samym ID i wersją są odrzucane. Najpierw zainstaluj przypiętego rodzica."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Raport inspect zawiera release.digest, wersje rodziców i informację installed. Po sprawdzeniu przekaż tę dokładną wartość do theme install przez --expected-digest, aby instalacja wymagała zgodnego digestu wydania wraz z całym łańcuchem rodziców. To wiąże instalację z obejrzanym pakietem; inspekcja sama nie rezerwuje plików źródłowych i nie potwierdza autentyczności wydawcy."
                   }
                 ]
               }
@@ -515,6 +551,24 @@
                   {
                     "type": "text",
                     "text": " z ID witryny, oczekiwaną generacją i katalogiem motywów przywraca poprzedni wybór, czasem motyw wbudowany. Nie cofa zmian w bazie ani pliku wykonywalnym aplikacji."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Tryb watch-theme z theme-dir służy do prostych lokalnych szablonów na istniejącej instalacji z normalną bazą danych i konfiguracją witryny. Pierwszy szablon musi się skompilować. Późniejsze żądania sprawdzają zmiany najwyżej raz na sekundę; błędy odczytu lub kompilacji pozostawiają ostatni poprawny renderer i trafiają do logu. Po edycji odśwież przeglądarkę."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Ten tryb nie zapewnia push, frontend HMR ani ponownego builda Go. Nie korzysta też z dziedziczenia zainstalowanych pakietów ani z zarządzanej usługi assets. Jeżeli szablon wywołuje asset, zainstaluj przygotowany pakiet zwykłą ścieżką. Zmiana modułu Go wymaga przebudowania i ponownego uruchomienia hosta."
                   }
                 ]
               }

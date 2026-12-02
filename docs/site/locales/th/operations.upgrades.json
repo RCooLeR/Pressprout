@@ -119,6 +119,15 @@
                     "type": "text"
                   }
                 ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "อ่านผลของ plan แยกทีละรายการ: uninitialized หมายถึงไม่มี journal ไม่ได้แปลว่าฐานข้อมูลใหม่ ให้ตรวจสอบ identity ของ DB ก่อน schema_current อธิบาย SQL ของ core ส่วน migration_required ระบุ SQL ที่ค้างอยู่ migrate ยังรันการอัปเกรดข้อมูลที่เขียนด้วย Go ได้ด้วย หากต้องใช้เวลาตรวจนานขึ้นให้กำหนด --timeout 2m โดยสูงสุดห้านาที plan เป็นการอ่านโดยไม่ล็อก migration จึงต้องรันซ้ำหลังหยุดตัวเขียนและเทียบกับผลซ้อม retained_disabled หมายถึงยังเก็บข้อมูลของโมดูลที่ปิดไว้ ให้หยุดเมื่อพบ blocked, journal ที่ผิดปกติ หรือ downgrade guard ที่อธิบายไม่ได้"
+                  }
+                ]
               }
             ]
           }
@@ -290,6 +299,15 @@
                     "type": "text"
                   }
                 ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "ก่อน cutover ให้หยุด server, worker, scheduler และ search indexer ทั้งหมด พร้อมพัก import การติดตั้งธีม การเก็บกวาดไฟล์ และ migration อื่น ใช้ executable ปัจจุบันสั่ง backup โดยระบุ site ID จริง รากไฟล์ส่วนตัว และรากธีมที่ติดตั้ง โฟลเดอร์ bundle ต้องเป็นโฟลเดอร์ใหม่ อยู่นอก asset root ทั้งสองแห่ง และมีโฟลเดอร์แม่อยู่ก่อนแล้ว เตรียมเครื่องมือฐานข้อมูล native ใน PATH ที่ผู้ดูแลเชื่อถือ เก็บ SQL, media/object ส่วนตัว ธีมพร้อม parent ทั้งชุด และ binary เก่าไว้ด้วยกัน ตรวจสอบจุดกู้คืนให้เสร็จก่อนดำเนินการ"
+                  }
+                ]
               }
             ]
           }
@@ -396,6 +414,15 @@
                   {
                     "text": " แสดงว่าโปรเซส HTTP ตอบสนองหรือไม่",
                     "type": "text"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "เริ่ม application และ worker รุ่นที่ตรงกันพร้อม origin, credential และ root จัดเก็บตามที่ตั้งใจ ตรวจ operations listener ส่วนตัว: healthcheck สอบถามความพร้อม /healthz แสดงเพียงว่า HTTP process ตอบสนอง ส่วน /readyz ตรวจ config และฐานข้อมูลภายในสองวินาทีและตอบ 503 เมื่อไม่ผ่าน อย่าเปิด traffic จน readiness และการทดสอบบทความสาธารณะ คำแปล draft สิทธิ์ และ media ผ่านทั้งหมด"
                   }
                 ]
               }

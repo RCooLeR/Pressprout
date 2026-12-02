@@ -470,6 +470,15 @@
                     "text": "En fazla 90 gün sonrasına açık bir son kullanma tarihi belirleyin. Kabul sınırı, sahip başına iptal edilmemiş 25 anahtar satırı ve site başına 1.000 satırdır. Süresi dolan veya sahip neslindeki değişiklik nedeniyle geçersiz kalan satırlar sınırlı bakım tarafından emekliye ayrılana kadar sayılmaya devam eder; bu nedenle süre sonu kabul kapasitesini hemen boşaltmaz. Emekliye ayırma yalnızca kabul kapasitesini boşaltır, saklanan satır kapasitesini değil: eski satırlar bakım tarafından silinene kadar sınırlar sahip başına 250, site başına 10.000’dir. İptal edilen satırlar iptalden 90 gün sonra silinmeye uygun olur; temizlik kademeli olduğundan kesin gün garanti edilmez. Desk’ten çıkış anahtarı iptal etmez. İzin değişikliği, süre sonu veya geri yükleme anahtarı geçersiz kılabilir; geri yükleme doğrulamasından sonra yenisini oluşturun. Denetim kayıtları gizli değer veya makale içeriği tutmaz; kapasite baskısında erken silinebilir ve Desk ekranı yoktur. Son kullanım zamanı süreyi uzatmaz."
                   }
                 ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "En fazla 90 gün sonrasına açık bir sona erme tarihi belirleyin. Sahip başına iptal edilmemiş en çok 25, site başına 1.000 anahtar olabilir. Saklanan kayıt sınırları ayrıdır: sahip başına 250 ve site başına 10.000. Süre sonu veya generation değişikliği kabul kapasitesini hemen boşaltmaz; sınırlı bakım kayıtları kademeli siler. İptal edilen kayıt 90 gün sonra silinmeye uygun olur, ancak tam o gün silinmesi garanti edilmez. Listeler sırrı veya digest değerini göstermez; son kullanım zamanı gözlemseldir ve anahtar süresini uzatmaz."
+                  }
+                ]
               }
             ]
           }

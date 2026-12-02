@@ -2,7 +2,7 @@
   "topic_id": "projects.structure",
   "locale": "fr",
   "title": "Structure d’un projet Pressprout",
-  "facts_sha256": "78b469174ce983c75fd1c94722462e8b01fa475f94598781a8112332959298cc",
+  "facts_sha256": "b6cf7a0a1af1e2e3d5e17c23436f017673fbe349a9562c7b82d2f3102bbcb194",
   "status": "draft",
   "body": {
     "format": "pressprout.blocks",
@@ -597,6 +597,23 @@
               }
             ]
           }
+        }
+      },
+      {
+        "id": "c8c87c60-c6f8-427b-82ff-16d5868c70d8",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Vérifier l’exemple de site indépendant",
+          "level": 2
+        }
+      },
+      {
+        "id": "f1b3ec24-63bb-4281-bd87-4558cfb19d04",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "L’exemple se construit hors du dépôt core comme module Go distinct. Copiez main.go, register.go, register_test.go et module.json depuis examples/site/cmd/site vers cmd/site, initialisez le module du site avec go mod init et ajoutez Pressprout à go.mod au moyen d’un remplacement local. GOWORK=off empêche un workspace Go de détourner la vérification de la déclaration de dépendance du site. Lancez GOWORK=off go test -mod=mod ./cmd/site puis GOWORK=off go build -mod=mod -o site ./cmd/site. Ensuite ./site module check doit renvoyer valid: true, ./site module list doit inclure example.callout, et ./site version --sha256 doit donner l’empreinte du binaire construit. L’empreinte du manifeste seule n’identifie pas le gestionnaire compilé. Ce test vérifie le contrat local du client Go indépendant, pas une distribution publiée ni un déploiement complet. L’exemple intègre module.json, enregistre example.callout avec ModuleWithHandlers et renvoie un texte non vide après suppression des espaces ; l’hôte l’échappe. Le build ordinaire exclut le tag optionnel Aegrail ; go mod tidy examine néanmoins ce code et exige sa dépendance résolue séparément."
         }
       }
     ]

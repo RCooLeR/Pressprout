@@ -54,72 +54,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Suorita migraatiot erikseen huoltoikkunassa. Tarkista ehdokas komennoilla "
-                  },
-                  {
-                    "type": "text",
-                    "text": "version --sha256",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " ja "
-                  },
-                  {
-                    "type": "text",
-                    "text": "upgrade plan --sha256",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Suunnitelma lukee tietokantaa runtime-tunnuksilla: oletuksena 30 sekuntia, enintään viisi minuuttia asetuksella "
-                  },
-                  {
-                    "type": "text",
-                    "text": "--timeout",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Se näyttää journalin tilan, odottavien SQL-muutosten hashit, käännettyjen ja asennettujen moduulien tunnisteet sekä jatkettavat vaiheet muuttamatta tietoja. Suunnitelma on hetkellinen luku eikä lukitse migraatioita. Aja se uudelleen, kun kaikki kirjoittajat on pysäytetty; aiempi tulos voi olla jo vanhentunut. "
-                  },
-                  {
-                    "type": "text",
-                    "text": "schema_current",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " tai tyhjä SQL-luettelo ei todista sisällön eheyttä, varmuuskopioita, teemoja, ulkoisia vaikutuksia eikä käyttöönoton valmiutta. "
-                  },
-                  {
-                    "type": "text",
-                    "text": "migrate",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " suorittaa myös Go-kielellä toteutettuja tietojen päivitysrutiineja."
+                    "text": "Tila uninitialized tarkoittaa, ettei core-migraatiojournalia ole; se ei yksin todista, että tietokanta on uusi tai tyhjä. migration_required ilmoittaa odottavasta skeemapäivityksestä. review_required edellyttää tarkastusta ja harjoitusta, ja blocked on ratkaistava ennen jatkamista. Suorita migraatiot erikseen huoltoikkunassa. Tarkista ehdokas komennoilla version --sha256 ja upgrade plan --sha256. Suunnitelma lukee tietokantaa runtime-tunnuksilla: oletuksena 30 sekuntia, enintään viisi minuuttia asetuksella --timeout. Se näyttää journalin tilan, odottavien SQL-muutosten hashit, käännettyjen ja asennettujen moduulien tunnisteet sekä jatkettavat vaiheet muuttamatta tietoja. Suunnitelma on hetkellinen luku eikä lukitse migraatioita. Aja se uudelleen, kun kaikki kirjoittajat on pysäytetty; aiempi tulos voi olla jo vanhentunut. schema_current tai tyhjä SQL-luettelo ei todista sisällön eheyttä, varmuuskopioita, teemoja, ulkoisia vaikutuksia eikä käyttöönoton valmiutta. migrate suorittaa myös Go-kielellä toteutettuja tietojen päivitysrutiineja."
                   }
                 ]
               }

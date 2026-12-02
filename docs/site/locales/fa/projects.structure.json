@@ -2,7 +2,7 @@
   "topic_id": "projects.structure",
   "locale": "fa",
   "title": "ساختار پروژه Pressprout",
-  "facts_sha256": "78b469174ce983c75fd1c94722462e8b01fa475f94598781a8112332959298cc",
+  "facts_sha256": "b6cf7a0a1af1e2e3d5e17c23436f017673fbe349a9562c7b82d2f3102bbcb194",
   "status": "draft",
   "body": {
     "format": "pressprout.blocks",
@@ -515,6 +515,31 @@
               }
             ]
           }
+        }
+      },
+      {
+        "id": "caa4d69f-3736-4361-996d-001af02291d6",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "اجرای مستقل سایت را بررسی کنید",
+          "level": 2
+        }
+      },
+      {
+        "id": "a5f56e01-d326-4664-91ca-691c310979c7",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "از ریشهٔ سایت GOWORK=off go test -mod=mod ./cmd/site و سپس GOWORK=off go build -mod=mod -o site ./cmd/site را اجرا کنید. GOWORK=off انتخاب workspace بالادستی را غیرفعال می‌کند تا این بررسی وابستگی ثبت‌شده در go.mod خود سایت را بیازماید. سپس ./site module check و ./site module list and ./site version --sha256 را اجرا کنید؛ انتظار می‌رود valid: true باشد و example.callout در فهرست بیاید. اگر نبود، فایل اجرایی‌ای را که اجرا کرده‌اید و ارسال register به host.Run در نقطهٔ ورود بررسی کنید. در register.go، builder.ModuleWithHandlers شناسهٔ example.callout را به تابع renderCallout وصل می‌کند و //go:embed module.json مانیفست را در باینری می‌گنجاند. شناسهٔ manifest و کلید handler باید دقیقاً یکسان باشند."
+        }
+      },
+      {
+        "id": "e5791914-a47c-47c8-9729-bdcdd5eea259",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "هنگام تحویل، SHA-256 خروجی را با checksum فایل اجرایی مقایسه و هویت دقیق منبع core و سایت و kit، وضعیت تغییرات محلی، نسخهٔ ابزارها و lockfileهای frontend را ثبت کنید. digest مانیفست همهٔ کد handlerها را مشخص نمی‌کند؛ checksum باینری برای شناسایی executable است. دستور عادی مثال ادغام اختیاری Aegrail را وارد build نمی‌کند، اما go mod tidy آن منبع build-tag را هم بررسی می‌کند و به وابستگی جداگانه نیاز دارد."
         }
       },
       {

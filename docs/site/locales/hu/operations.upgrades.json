@@ -54,72 +54,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "A migrációkat külön, karbantartási ablakban futtassa. Vizsgálja meg a jelöltet a "
-                  },
-                  {
-                    "type": "text",
-                    "text": "version --sha256",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " és "
-                  },
-                  {
-                    "type": "text",
-                    "text": "upgrade plan --sha256",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " segítségével. A terv runtime adatokkal olvas, alapból 30 másodpercig vár, "
-                  },
-                  {
-                    "type": "text",
-                    "text": "--timeout",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " legfeljebb öt perc. Naplót, függő SQL-t, modulazonosítókat és folytatható lépéseket mutat, de nem módosít. A terv egy pillanatnyi állapotot olvas, migrációs zárolás nélkül. Futtassa újra az összes író leállítása után; a korábbi eredmény addigra elavulhat. A "
-                  },
-                  {
-                    "type": "text",
-                    "text": "schema_current",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " vagy üres SQL-lista nem bizonyítja a tartalom épségét, a mentések, témák vagy külső műveletek helyességét, illetve az üzemkészséget. A "
-                  },
-                  {
-                    "type": "text",
-                    "text": "migrate",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " a Go nyelven megírt adatfrissítési eljárásokat is futtat."
+                    "text": "Az uninitialized állapot azt jelzi, hogy nincs core migration journal; önmagában nem bizonyítja, hogy üres vagy új adatbázist vizsgál. A migration_required jelzi a függő sémafrissítést. A review_required külön ellenőrzést és próbát kér, a blocked állapotot pedig a folytatás előtt meg kell oldani. A migrációkat külön, karbantartási ablakban futtassa. Vizsgálja meg a jelöltet a version --sha256 és upgrade plan --sha256 segítségével. A terv runtime adatokkal olvas, alapból 30 másodpercig vár, --timeout legfeljebb öt perc. Naplót, függő SQL-t, modulazonosítókat és folytatható lépéseket mutat, de nem módosít. A terv egy pillanatnyi állapotot olvas, migrációs zárolás nélkül. Futtassa újra az összes író leállítása után; a korábbi eredmény addigra elavulhat. A schema_current vagy üres SQL-lista nem bizonyítja a tartalom épségét, a mentések, témák vagy külső műveletek helyességét, illetve az üzemkészséget. A migrate a Go nyelven megírt adatfrissítési eljárásokat is futtat."
                   }
                 ]
               }

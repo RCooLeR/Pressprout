@@ -2,7 +2,7 @@
   "topic_id": "projects.structure",
   "locale": "th",
   "title": "โครงสร้างโปรเจกต์ Pressprout",
-  "facts_sha256": "78b469174ce983c75fd1c94722462e8b01fa475f94598781a8112332959298cc",
+  "facts_sha256": "b6cf7a0a1af1e2e3d5e17c23436f017673fbe349a9562c7b82d2f3102bbcb194",
   "status": "draft",
   "body": {
     "format": "pressprout.blocks",
@@ -451,6 +451,31 @@
               }
             ]
           }
+        }
+      },
+      {
+        "id": "5f471850-5ad6-4fcc-9e2a-b8d67e3631ef",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "ตรวจสอบ executable ที่สร้างสำหรับไซต์",
+          "level": 2
+        }
+      },
+      {
+        "id": "302a7e1f-1b0d-4b15-8537-15547ae931cd",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "จากรากของไซต์ รัน GOWORK=off go test -mod=mod ./cmd/site แล้วตามด้วย GOWORK=off go build -mod=mod -o site ./cmd/site ค่า GOWORK=off ปิดการเลือก workspace จากไดเรกทอรีแม่ เพื่อให้การทดสอบใช้ dependency ใน go.mod ของไซต์ จากนั้นรัน ./site module check และ ./site module list and ./site version --sha256 ผลที่คาดคือ valid: true และพบ example.callout หากไม่พบ ให้ตรวจว่าเรียก binary ใด และ entry point ส่ง register ให้ host.Run หรือไม่ ใน register.go, builder.ModuleWithHandlers ผูก example.callout เข้ากับฟังก์ชัน renderCallout และ //go:embed module.json ฝัง manifest ไว้ใน binary ค่า ID ใน manifest และ key ของ handler ต้องตรงกันทุกตัวอักษร"
+        }
+      },
+      {
+        "id": "71f33dc2-1594-4fa2-ab7c-50d9c87542ea",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "เมื่อนำส่ง ให้เปรียบเทียบ SHA-256 ที่คำสั่งคืนมากับ checksum ของ executable และบันทึกตัวระบุแหล่งที่มาที่แน่นอนของ core, site และ kit สถานะการแก้ไขในเครื่อง toolchain และไฟล์ lock ของ frontend digest ของ manifest ไม่ได้ระบุโค้ด handler ทั้งหมด แต่ checksum ระบุ binary ได้ สูตร build ปกติของตัวอย่างไม่รวมการเชื่อมต่อ Aegrail ที่เป็นตัวเลือก อย่างไรก็ตาม go mod tidy ยังตรวจแหล่งที่มี build tag นี้และต้องแก้ dependency แยกต่างหาก"
         }
       },
       {

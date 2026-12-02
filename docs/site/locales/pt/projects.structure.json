@@ -2,7 +2,7 @@
   "topic_id": "projects.structure",
   "locale": "pt",
   "title": "Estrutura de um projeto Pressprout",
-  "facts_sha256": "78b469174ce983c75fd1c94722462e8b01fa475f94598781a8112332959298cc",
+  "facts_sha256": "b6cf7a0a1af1e2e3d5e17c23436f017673fbe349a9562c7b82d2f3102bbcb194",
   "status": "draft",
   "body": {
     "format": "pressprout.blocks",
@@ -593,6 +593,23 @@
               }
             ]
           }
+        }
+      },
+      {
+        "id": "3711f81e-8020-4ba2-8fb2-42506716b50a",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Verificar o exemplo de site independente",
+          "level": 2
+        }
+      },
+      {
+        "id": "2472f202-a4e3-4ae7-8ed8-47abff0976a9",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "O exemplo é construído fora do repositório core como módulo Go separado. Copie main.go, register.go, register_test.go e module.json de examples/site/cmd/site para cmd/site, inicialize o módulo do site com go mod init e adicione Pressprout a go.mod com uma substituição local. GOWORK=off impede que um workspace Go desvie a verificação da declaração de dependências do site. Execute GOWORK=off go test -mod=mod ./cmd/site e GOWORK=off go build -mod=mod -o site ./cmd/site. Em seguida, ./site module check deve devolver valid: true, ./site module list deve incluir example.callout e ./site version --sha256 deve identificar o checksum desse executável. O digest do manifesto não identifica por si só o handler compilado. Este teste valida o contrato local do consumidor independente, não uma distribuição publicada nem uma implantação completa. O exemplo incorpora module.json, regista example.callout com ModuleWithHandlers e devolve texto não vazio sem espaços exteriores para o host escapar. A compilação normal exclui a flag opcional Aegrail, mas go mod tidy também examina esse código e exige que a dependência separada seja resolvida."
         }
       }
     ]

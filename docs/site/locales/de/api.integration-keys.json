@@ -472,6 +472,14 @@
         }
       },
       {
+        "id": "7bcb90e7-c0ef-4ba1-a3f0-3fb9c168b361",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Beim Entwurfs-Update sollte GET /api/v1/content/{id} den aktuellen Artikel mit vollständigen bearbeitbaren Daten und starkem, zitiertem ETag liefern. Ändere das gewünschte Feld, übernimm alle anderen editierbaren Werte wie Slug, Text, Felder, Layout und Referenzen und sende den vollständigen JSON-Entwurf per PUT mit genau diesem ETag in If-Match. Die Antwort nennt die gespeicherte Revision; die öffentliche Auswahl bleibt unverändert. Bei 412 für den Artikel lies den Entwurf erneut und vergleiche ihn; bei 412 für eine Schlüsseländerung lade die Schlüsselliste neu. Nach verlorener Antwort zuerst den Zustand prüfen; eine Revisionsnummer aus dem Verlauf ist keine aktuelle Schreibvorbedingung."
+        }
+      },
+      {
         "id": "e2d41964-ed46-53eb-a20f-7d93823108b8",
         "type": "core.heading",
         "version": 1,

@@ -2,7 +2,7 @@
   "topic_id": "projects.structure",
   "locale": "el",
   "title": "Δομή έργου Pressprout",
-  "facts_sha256": "78b469174ce983c75fd1c94722462e8b01fa475f94598781a8112332959298cc",
+  "facts_sha256": "b6cf7a0a1af1e2e3d5e17c23436f017673fbe349a9562c7b82d2f3102bbcb194",
   "status": "draft",
   "body": {
     "format": "pressprout.blocks",
@@ -416,6 +416,15 @@
                   {
                     "type": "text",
                     "text": " διατηρεί το τυπικό Desk. Πρόκειται για ελεγμένη ενσωμάτωση κατά τη μεταγλώττιση, όχι για μεταφόρτωση JavaScript από συντάκτη κατά την εκτέλεση."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Το παράδειγμα example.callout καταχωρίζει το module με ModuleWithHandlers. Για να ελέγξετε τη σύμβαση ανεξάρτητου καταναλωτή, αντιγράψτε τα main.go, register.go, register_test.go και module.json, ορίστε GOWORK=off, κάντε build με το τοπικό replace και ελέγξτε module check, module list και version --sha256. Αυτό επιβεβαιώνει μόνο το τοπικό παράδειγμα. Το renderCallout επιστρέφει μη κενό, περικομμένο plain text, το οποίο ο host κάνει escape πριν την εμφάνιση."
                   }
                 ]
               }

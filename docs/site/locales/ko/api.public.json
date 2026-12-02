@@ -272,6 +272,23 @@
         }
       },
       {
+        "id": "2a7faa20-4316-44c9-92c9-028db5cc9f82",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "게시된 기사 검색하기",
+          "level": 2
+        }
+      },
+      {
+        "id": "8176a32b-fc30-4d0b-b7b4-32119c21882c",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "검색 상자를 추가하려면 같은 API 기반으로 GET /search?locale=en&q=reading을 요청하세요. q에는 검색 가능한 텍스트가 있어야 하며 UTF-8 256바이트와 서로 다른 네이티브 용어 8개를 넘으면 안 됩니다. 키워드 모드는 공개 요약을 최신순으로 반환하고 페이지를 나누기 전에 발견된 정확한 type selector를 받습니다. after로 이어갈 때 query, locale, type을 그대로 유지하세요. 설정된 hybrid 서비스의 제한된 첫 페이지를 원하면 mode=hybrid를 추가하고 mode와 fallback 필드에서 결과 생성 방식을 확인하세요. hybrid는 type selector나 이어보기 값을 받지 않습니다. 필드 필터에는 콘텐츠 목록을 사용하세요. 검색 응답은 Cache-Control: no-store이며 validator를 보내지 않습니다."
+        }
+      },
+      {
         "id": "7845e4ff-17fe-4d22-bdcc-917de7121c23",
         "type": "core.heading",
         "version": 1,
@@ -333,6 +350,15 @@
                   {
                     "type": "text",
                     "text": "로 보낸 경우에도 유효한 경로가 아닙니다. 다른 로캘로 대체하지 않습니다. 누락, 비공개, 철회 또는 그 밖에 현재 이용할 수 없는 콘텐츠는 404입니다. 번역 링크는 같은 host와 스냅샷에서 현재 공개된, 구성된 로캘만 포함합니다. 편집 데스크 세션이나 글 잠금 해제 쿠키도 공개 여부를 바꾸지 않습니다."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "일반 site.documentation 유형에서는 유형 검색이 반환한 정확한 type selector를 사용하세요. 한 섹션의 목차에는 filter.software_release=v1.0.0, filter.section_key=getting-started와 sort=display_order를 사용합니다. 공개되고 필터 가능한 최상위 텍스트 또는 정수 필드에 최대 4개의 동등 필터를 결합할 수 있습니다. 정수는 canonical 10진 문자열로 전달하세요. sort 값이 없는 항목은 마지막에 오며 내림차순은 sort 키 앞에 -를 붙입니다. 활성 스키마와 각 게시본에 보존된 스키마 모두 동일한 ID와 kind의 필드를 허용해야 합니다. 필드 정책이 바뀌면 첫 페이지부터 다시 시작하세요. 레거시 route selector를 필드 필터나 sort와 섞지 마세요. 레거시 경로에는 보존된 가져오기 바인딩이 필요합니다. 잘못된 filter/cursor는 400, 구성되지 않은 locale이나 공개 버전이 없는 type은 404를 반환합니다."
                   }
                 ]
               }
@@ -1465,7 +1491,7 @@
     ],
     "format": "pressprout.blocks"
   },
-  "facts_sha256": "9a901e3b629f6cad886b21166e47f244c5a0dc9855012968cf96c183f8d80cc9",
+  "facts_sha256": "8b9ce6da13bf9e5496b86c1d43a784acfb905f246e26bf9e854402a89656c0ff",
   "title": "공개 콘텐츠 읽기",
   "topic_id": "api.public"
 }

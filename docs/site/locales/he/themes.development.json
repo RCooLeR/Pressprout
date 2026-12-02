@@ -2,7 +2,7 @@
   "topic_id": "themes.development",
   "locale": "he",
   "title": "פיתוח ערכת עיצוב ל־Pressprout",
-  "facts_sha256": "4a5f91b99d7fd7b021a8011a349a463b38bf7cf7d085803f1ec1d04c984dd79c",
+  "facts_sha256": "7b927da857b87682573b263daba8dacc6fc3498ae4e49eba7cea897ffb8e961c",
   "status": "draft",
   "body": {
     "format": "pressprout.blocks",
@@ -667,6 +667,14 @@
               }
             ]
           }
+        }
+      },
+      {
+        "id": "4e5fe84a-fc9f-4cf7-8fc6-8c7da4cf58ef",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "כדי להציג חבילה מוכנה וניתנת לעריכה בלי להתקין אותה או לשנות את בחירת האתר, הריצו pressprout serve --theme-source ./journal-theme --themes-dir ./installed-themes --watch-theme. הקומפילציה הראשונה חייבת להצליח; בקשות כשירות בודקות שינוי בערך פעם בשנייה, משתמשות שוב ב-digest ללא שינוי ומשאירות את ה-renderer התקין האחרון אחרי שגיאה. מסלול זה מספק assets מנוהלים, tokens והורים מותקנים מדויקים. --theme-dir טוען תבניות מקומיות חשופות ללא assets מנוהלים או ירושת חבילות, ואינו יכול לפתור תבניות הקוראות ל-asset. בשני מצבי הפיתוח תצוגות מקדימות פרטיות של טיוטות והחלפה מנוהלת מושבתות. בדוח inspect בדקו את release.digest, את ההורים המדויקים ואת מצב installed; העבירו את אותו release.digest שנבדק אל theme install --expected-digest כדי לדרוש את המהדורה ואת סגירת ההורים שלה. הציגו את בחירות השפה בסימון HTML נגיש והגדירו את שפת היעד ב-hreflang. בדקו פריסה מתאימה מימין לשמאל בעברית ואל תיצרו קישור כאשר URL ריק."
         }
       }
     ]

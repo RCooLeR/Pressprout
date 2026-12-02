@@ -128,42 +128,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "A JSON-konfiguráció "
-                  },
-                  {
-                    "type": "text",
-                    "text": "shared_article_operations",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " beállítása hiányzik vagy "
-                  },
-                  {
-                    "type": "text",
-                    "text": "false",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", így megmarad a régi jogosultsági ujjlenyomat. Az üzemeltetőnek kifejezetten, a várt generációval végzett compare-and-swap művelettel kell engedélyeznie, majd minden kiszolgáló folyamatot újra kell indítania ugyanazzal a fájllal. A telepítés és az indítás nem kapcsolja be automatikusan. A változás érvényteleníti a korábbi generáció függő kéréseit és engedélyeit."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "A külön shared_article_history beállítás csak shared_article_operations=true mellett működik. Az üzemeltetőnek ezt kifejezetten, a várt konfigurációs generáció megadásával kell engedélyeznie, majd újra kell indítania az összes MCP-kérést kiszolgáló folyamatot."
+                    "text": "A JSON-konfigurációban regisztrálja az issuert, a resource-t és a nyilvános klienst. A selected-field eszközökhöz hagyja false értéken a shared_article_operations és shared_article_history beállítást. Teljes olvasás és piszkozatmentés felkínálásához kapcsolja true értékre a shared_article_operations beállítást; előzményekhez mindkettőt true értékre kell állítani. Először futtassa a pressprout remote-mcp status --site-id \"$PRESSPROUT_SITE_ID\" parancsot, és jegyezze fel a generációt. Ezután a pontos generációval hajtsa végre a remote-mcp configure --site-id \"$PRESSPROUT_SITE_ID\" --expected-generation GENERATION --config-file CONFIG_FILE parancsot. Minden MCP-kérést kiszolgáló folyamatot indítson újra úgy, hogy a serve --remote-mcp-config-file CONFIG_FILE a felülvizsgált fájlt használja. A telepítés vagy indítás nem aktiválja automatikusan a beállításokat. Minden konfigurációs módosítás előrelépteti a generációt, és érvényteleníti a régi függő kéréseket és engedélyeket."
                   }
                 ]
               }
@@ -275,42 +240,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Mindkét jogosultság alapértelmezésben ki van kapcsolva. A Deskben megfelelő joggal rendelkező felhasználó kifejezetten jóváhagyja a kiválasztott cikket és annak aktuális verzióját. A kért hatókörök: "
-                  },
-                  {
-                    "type": "text",
-                    "text": "article:full-read",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " és "
-                  },
-                  {
-                    "type": "text",
-                    "text": "article:save",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "; a mentéshez teljes olvasás kell. A csak olvasási joggal rendelkező felhasználó a teljes olvasást engedélyezheti, mentést vagy régi szerkesztési jogokat nem. A kapcsolat nem bővíti a jelenlegi jogosultságait."
-                  }
-                ]
-              },
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Az ügyfélnek külön kérnie kell az article:history és article:full-read jogosultságot, és a szerkesztőnek mindkettőt jóvá kell hagynia. Alapértelmezésben mindkettő ki van kapcsolva. A meglévő legacy, full-read vagy save jogosultság nem foglalja magában a history elérést."
+                    "text": "A teljes olvasás és mentés választása alapértelmezés szerint kikapcsolt. A Deskben a megfelelő jogosultságú felhasználó ellenőrzi a kliens nevét, fiókját, resource-át és callbackjét, majd kiválasztja a mentett cikket és annak aktuális verzióját. A kliensnek külön kell kérnie az article:full-read és article:save jogosultságot; a mentéshez teljes olvasás is kell. A csak olvasási jogú felhasználó teljes olvasást és előzményeket jóváhagyhat, mentést vagy szerkesztési jogosultságot igénylő régi műveletet nem. History-hozzáféréshez a konfigurációban a shared_article_history is legyen engedélyezve, a kliens kérje az article:full-read és article:history hatókört, a felhasználó pedig mindkettőt hagyja jóvá. Régi legacy, full-read vagy save engedély nem ad automatikusan history-hozzáférést."
                   }
                 ]
               }
@@ -340,93 +270,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "A "
-                  },
-                  {
-                    "type": "text",
-                    "text": "get_saved_article",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " egy "
-                  },
-                  {
-                    "type": "text",
-                    "text": "TextContent",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " elemet ad vissza, benne "
-                  },
-                  {
-                    "type": "text",
-                    "text": "etag",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " és "
-                  },
-                  {
-                    "type": "text",
-                    "text": "article",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " mezőjű JSON-objektummal. Cikkazonosítót nem kér, mert a kapcsolat már a kiválasztott cikkhez kötött. "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Mentéshez a "
-                  },
-                  {
-                    "type": "text",
-                    "text": "save_draft",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " eszközzel"
-                  },
-                  {
-                    "type": "text",
-                    "text": " native szerkeszthető piszkozatmezőket és az olvasáskor kapott, pontosan idézett erős ETag-et kell elküldeni az "
-                  },
-                  {
-                    "type": "text",
-                    "text": "if_match",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " mezőben. A Desk natív ellenőrzése és compare-and-swap szabálya érvényes; publikálás soha nem történik. A kapcsolat a saját mentését visszaolvashatja. Külső módosítás vagy másik kapcsolat mentése új jóváhagyást igényel. Bizonytalan eredménynél csatlakozzon újra, olvassa be a cikket, és csak ezután döntsön az ismétlésről; automatikus újrapróbálás nincs."
+                    "text": "A get_saved_article eszközt üres {} bemenettel hívja: a kapcsolathoz már hozzá van kötve a kiválasztott cikk. A válasz egy TextContent elem; a benne lévő JSON article és etag mezőt tartalmaz. Tartsa együtt a teljes, a szerkesztési jogosultságok szerint látható piszkozatot és az idézőjeleket is tartalmazó erős ETag-et. Olvasáskor az etag aktuális előfeltétel, history-válaszból nem vehető át."
                   }
                 ]
               },
@@ -434,13 +278,21 @@
                 "type": "paragraph",
                 "content": [
                   {
-                    "text": "A list_article_revisions és get_article_revision kizárólag a kiválasztott cikkre vonatkozik, és nem fogad cikkazonosítót. A lista opcionális pozitív before értéket és 1–100 közötti limitet fogad (alapérték 20), a legújabb összefoglalókat adja előre, kizárólagos következő kurzorral; a részlethez pozitív revision szükséges. A szerver a megőrzött verziót az eltárolt sémával és a jóváhagyó felhasználó aktuális mező-láthatósági jogosultságaival adja vissza; a legutóbbi verzió az aktuális vázlatot is tartalmazhatja. Az eszközök nem adják vissza az aktuális vázlat ETag-jét, nem állítanak vissza vagy tesznek közzé verziót, nem szolgálnak ki privát médiát és nem olvasnak hivatkozott cikket. Az ezen a kapcsolaton végrehajtott sikeres save_draft továbblépteti a kiválasztott verziót és megtartja a kifejezetten megadott history-jogot. A Deskben végzett módosítás, a tulajdonosé is, vagy egy másik kapcsolat mentése külső változás, ezért új jóváhagyás kell.",
-                    "type": "text"
+                    "type": "text",
+                    "text": "Mentési engedéllyel készítse elő a teljes szerkeszthető piszkozatot: módosítsa a kívánt mezőt, a többi módosítható adatot – például törzset, slugot, taxonómiát, mezőértékeket, elrendezést, kiemelt képet és modul-felülírásokat – őrizze meg, majd a teljes draft bemenetet küldje a save_draft eszközzel. Az if_match értékébe az olvasás pontos, idézőjeles ETag-je kerüljön. A natív mező- és elrendezés-ellenőrzések érvényesek; a mentés piszkozatot módosít, nem publikál. Siker után ugyanazon kapcsolaton olvassa vissza az eredményt; a kapcsolat a saját mentését követni tudja, és a kifejezetten megadott előzményjogot megtartja. Másik Desk-módosítás vagy kapcsolati mentés új jóváhagyást igényel. Bizonytalan válasz esetén először olvassa vissza az aktuális állapotot; ne próbálja automatikusan újra a mentést."
                   }
                 ]
               }
             ]
           }
+        }
+      },
+      {
+        "id": "946ddcac-be40-4e11-9d40-1c953b0c9dca",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Miután a felhasználó külön jóváhagyta az article:full-read és article:history jogosultságot, a kiválasztott cikkhez használja a list_article_revisions és get_article_revision eszközöket; egyik sem fogad article ID-t. A list_article_revisions például a {\"limit\":5} bemenettel hívható meg, és a legújabb összefoglalókkal kezd. A folytatáshoz a visszaadott next értéket kizáró before értékként küldje vissza. A before legyen pozitív, a limit 1–100 közötti; alapértelmezése 20. A listában szereplő pozitív revision értéket adja át a get_article_revision eszköznek. A legújabb megőrzött változat a jelenlegi piszkozatot is tartalmazhatja. A szerver a tárolt pillanatképet az aktuális séma és a mezők megtekintésére vonatkozó jelenlegi jogosultságok szerint szűri. Az előzményadatban nincs élő piszkozat-ETag, és az eszközök nem állítanak vissza vagy tesznek közzé változatot."
         }
       },
       {
@@ -495,7 +347,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "A függő jóváhagyási kérés öt perc, az authorization code legfeljebb egy perc, a kapcsolat pedig legfeljebb tizenöt perc után jár le, illetve korábban a Desk-munkamenettel. Kijelentkezés, jogosultságváltozás, visszavonás, lejárat, visszaállítás vagy új konfigurációs generáció előbb is megszüntetheti a hozzáférést. Refresh token nincs. A native restore kikapcsolja az MCP-konfigurációt; az üzemeltetőnek ellenőriznie és kifejezetten újra beállítania kell."
+                    "text": "A függő jóváhagyási kérés öt perc, az authorization code legfeljebb egy perc, a kapcsolat pedig legfeljebb tizenöt perc után jár le, illetve korábban a Desk-munkamenettel. Kijelentkezés, jogosultságváltozás, visszavonás, lejárat, visszaállítás vagy új konfigurációs generáció előbb is megszüntetheti a hozzáférést. Refresh token nincs. A távoli kapcsolat letiltásához futtassa a pressprout remote-mcp disable --site-id \"$PRESSPROUT_SITE_ID\" --expected-generation CURRENT_GENERATION parancsot a jelenlegi generációval; letiltott webhely újraindítása előtt távolítsa el a serve kapcsolót, vagy tudatosan konfiguráljon új generációt. A native restore kikapcsolja az MCP-konfigurációt; az üzemeltetőnek ellenőriznie és kifejezetten újra beállítania kell."
                   }
                 ]
               }
@@ -631,6 +483,23 @@
               }
             ]
           }
+        }
+      },
+      {
+        "id": "e5a047bc-d9c2-46e1-8ea3-01057a5125a0",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Hibaelhárítási ellenőrzések",
+          "level": 2
+        }
+      },
+      {
+        "id": "507ba98e-032e-4c87-8055-f69df9ba338c",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Ha a hitelesítés vagy az engedélyezés sikertelen, ellenőrizze, hogy minden szolgáló folyamat ugyanazt az aktív konfigurációs fájlt és generációt használja. Hasonlítsa össze az issuer és resource értékét a Desk HTTPS eredetével, a pontosan regisztrált redirect URI-t – loopbacknél a portot is –, az S256 PKCE támogatást, a kért hatóköröket és a jóváhagyó aktuális jogait. Ha egy eszköz hiányzik, külön ellenőrizze a három döntést: üzemeltetői konfiguráció, klienskérés és felhasználói hozzájárulás. A régi SSE GET/DELETE és állapottartó kliensek nem kompatibilisek; a végpont állapotmentes Streamable HTTP-t használ. Terhelési hibánál vegye figyelembe, hogy folyamatonként egy nagy natív payload futhat, és a szintetikus majdnem maximális válasz kb. 1 GiB memóriát ért el; egyetlen nagy kéréshez is hagyjon jelentős headroomot."
         }
       }
     ]

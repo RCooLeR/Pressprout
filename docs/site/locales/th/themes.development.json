@@ -2,7 +2,7 @@
   "topic_id": "themes.development",
   "locale": "th",
   "title": "การพัฒนาธีม Pressprout",
-  "facts_sha256": "4a5f91b99d7fd7b021a8011a349a463b38bf7cf7d085803f1ec1d04c984dd79c",
+  "facts_sha256": "7b927da857b87682573b263daba8dacc6fc3498ae4e49eba7cea897ffb8e961c",
   "status": "draft",
   "body": {
     "format": "pressprout.blocks",
@@ -667,6 +667,14 @@
               }
             ]
           }
+        }
+      },
+      {
+        "id": "c9b43115-ccf6-414c-8865-86f19fc9cbc3",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "หากต้องการดูตัวอย่างแพ็กเกจที่เตรียมแล้วและแก้ไขได้ โดยไม่ติดตั้งหรือเปลี่ยนการเลือกของไซต์ ให้รัน pressprout serve --theme-source ./journal-theme --themes-dir ./installed-themes --watch-theme การคอมไพล์ครั้งแรกต้องสำเร็จ คำขอที่เข้าเกณฑ์ตรวจการเปลี่ยนแปลงประมาณวินาทีละครั้ง ใช้ digest เดิมซ้ำเมื่อไม่เปลี่ยน และคง renderer ที่ถูกต้องล่าสุดเมื่อเกิดข้อผิดพลาด เส้นทางนี้รองรับ asset ที่จัดการแล้ว token และ parent ที่ติดตั้งตรงรุ่น --theme-dir โหลดเฉพาะ template ในเครื่องแบบเปล่า ไม่มี asset ที่จัดการหรือการสืบทอดแพ็กเกจ จึง resolve template ที่เรียก asset ไม่ได้ ทั้งสองโหมดพัฒนาปิดการดูตัวอย่าง draft ส่วนตัวและการสลับธีมแบบจัดการ ในรายงาน inspect ให้ตรวจ release.digest, parent ที่ตรงกัน และสถานะ installed จากนั้นส่ง release.digest ที่ตรวจแล้วแบบเดิมให้ theme install --expected-digest เพื่อบังคับใช้รีลีสและสาย parent ที่ตรวจไว้ แสดงตัวเลือกภาษาด้วย HTML ที่เข้าถึงได้ และกำหนด locale ปลายทางใน hreflang อย่าสร้างลิงก์เมื่อ URL ว่าง และทดสอบการจัดวาง RTL สำหรับภาษาที่ต้องใช้"
         }
       }
     ]

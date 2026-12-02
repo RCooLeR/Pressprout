@@ -272,6 +272,23 @@
         "id": "05dec222-63de-426e-9326-9e3b18d16fd2",
         "type": "core.rich-text",
         "version": 1
+      },
+      {
+        "id": "fea4d1d7-6d7b-4125-8a65-7251bdaa48da",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Avalie com perguntas reais de leitores",
+          "level": 2
+        }
+      },
+      {
+        "id": "73f0f197-c958-4177-9aa1-0a8e7d41fecc",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Recolha perguntas reais em cada idioma e associe a cada uma os caminhos públicos canónicos que a equipa editorial considera relevantes. Deixe a lista vazia quando o site não tiver resposta para uma pergunta. Guarde os juízos em JSON UTF-8 e execute pressprout search evaluate --judgments-file /private/reader-judgments.json com a configuração do servidor. Os limites são 250 perguntas, 32 caminhos por pergunta e 1 MiB por ficheiro. Compare os caminhos devolvidos e o primeiro resultado de hybrid e paired_keyword; para vetores completos, use complete_hybrid e complete_paired_keyword. Separe cobertura parcial e alternativas da relevância. O recall em várias traduções aceitáveis mede a cobertura dos caminhos. Mantenha estáveis o conteúdo publicado e os juízos ao comparar perfis ou limites. O relatório omite o texto das perguntas, mas conserva os caminhos públicos e o digest dos juízos."
+        }
       }
     ],
     "format": "pressprout.blocks",

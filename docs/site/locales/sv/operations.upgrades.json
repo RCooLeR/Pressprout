@@ -293,6 +293,14 @@
         "id": "07d81e62-fbe3-4fbf-974f-cb69a8f57a21"
       },
       {
+        "id": "011bf4bc-7f8c-4044-a58b-fec93e29dc6e",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Kontrollera under repetitionen en offentlig URL, ett nyare utkast av samma artikel, en översatt version, ett privat mediaobjekt och ett konto med begränsade rättigheter. Jämför offentlig revision och utkast före och efter migrering och återställning; mät tiden för att planera underhållsfönstret."
+        }
+      },
+      {
         "type": "core.heading",
         "attrs": {
           "level": 2,
@@ -321,6 +329,14 @@
         },
         "version": 1,
         "id": "a8e05337-a076-43b6-8463-94396cee7b4a"
+      },
+      {
+        "id": "c01ef671-2621-4d52-891d-a7fef8a9d2eb",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Kör backup från den aktuella äldre körbara filen med webbplatsens faktiska ID och rötterna för privata filer och installerade teman. Skapa den nya bundlekatalogen med befintlig överkatalog utanför båda resursrötterna; använd kompatibla inbyggda databasverktyg via operatörens betrodda PATH och kontrollera säkerhetskopian före migrering."
+        }
       },
       {
         "type": "core.heading",

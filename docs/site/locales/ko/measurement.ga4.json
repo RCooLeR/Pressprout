@@ -273,6 +273,31 @@
         }
       },
       {
+        "id": "6b3e70d4-0db1-46c3-b680-8d0eb4c4725d",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "독자로 테스트하고 문제를 해결하세요",
+          "level": 2
+        }
+      },
+      {
+        "id": "3aedb426-b8da-4af2-b573-29d53a0254d2",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Desk 인증 cookie가 없는 새 브라우저 프로필에서 독자 관점으로 테스트하세요. 공개 기사의 기본 canonical URL을 query나 fragment 없이 최상위 문서로 완전히 열고 로드 전에 Network 패널을 표시합니다. 방문자가 선택하기 전에는 이 Pressprout 통합이 Google에 보내는 요청이 0건이어야 합니다. 테마의 다른 스크립트는 독립적으로 요청을 보낼 수 있습니다. 허용 후에는 적격 문서 이동마다 이 통합을 통해 host가 page_view 하나를 보내고 기사 경로를 포함하며 page_referrer는 비어 있는지 확인하세요. 다른 스크립트는 추가 이벤트나 요청을 보낼 수 있습니다."
+        }
+      },
+      {
+        "id": "68c15965-12f6-4817-bc1f-d63bc8a3aa76",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "허용 후 이 통합의 요청이 없다면 console, CSP, 브라우저 개인정보 보호 제어를 확인하세요. 예상하지 않은 추가 요청이나 이벤트가 있으면 enhanced measurement 설정과 테마의 다른 신뢰된 스크립트를 조사하세요. 이는 host 전송과 별개로 동작할 수 있습니다. prompt가 없다면 설정 활성화, 저장된 선택, Desk 인증 cookie, 실제 템플릿부터 확인하세요."
+        }
+      },
+      {
         "id": "93b413c0-9285-56dc-8f87-2eccb579ce1a",
         "type": "core.heading",
         "version": 1,

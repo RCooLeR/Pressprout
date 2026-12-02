@@ -2,7 +2,7 @@
   "topic_id": "projects.structure",
   "locale": "sk",
   "title": "Štruktúra projektu Pressprout",
-  "facts_sha256": "78b469174ce983c75fd1c94722462e8b01fa475f94598781a8112332959298cc",
+  "facts_sha256": "b6cf7a0a1af1e2e3d5e17c23436f017673fbe349a9562c7b82d2f3102bbcb194",
   "status": "draft",
   "body": {
     "format": "pressprout.blocks",
@@ -57,6 +57,24 @@
                   {
                     "type": "text",
                     "text": ". Výsledok spustí bežné CLI, server aj worker bez úpravy jadra."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Vlastný hostiteľ založte ako samostatný modul Go príkazom go mod init example.org/my-site. Súbory go.mod a go.sum patria do jeho koreňa. Malý spustiteľný súbor v cmd/site/ importuje pressprout/pkg/host a výslovne registruje dôveryhodné moduly. Výsledný binárny súbor stále poskytuje bežné CLI, server aj worker; jadro Pressprout netreba upravovať."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Odporúčané adresáre sú cmd/site/, modules/<module-name>/, themes/<theme-name>/ s pripraveným podadresárom theme/, config/ na príklady bez tajomstiev a deploy/ na konfiguráciu nasadenia. Ide o organizáciu projektu, nie o adresáre, ktoré Pressprout automaticky vyhľadá alebo vytvorí."
                   }
                 ]
               }
@@ -262,6 +280,24 @@
                     "text": ". Go moduly bežia s oprávneniami procesu hostiteľa; deklarácie schopností nesandboxujú natívny kód. Zmena kompilovaného správania Go vyžaduje nové zostavenie a reštart."
                   }
                 ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Moduly webu importujú verejný balík pressprout/pkg/extension, obsahujú module.json a handlery registrujú výslovne cez builder. Nezávislý web nemá importovať pressprout/internal. Go kód modulov beží s oprávneniami procesu hostiteľa; deklarácie schopností natívny kód nesandboxujú."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Zmena skompilovaného správania Go vyžaduje nové zostavenie a reštart. Verejné balíky sú zmluvným rozhraním pre konzumentov; interné importy nie sú stabilné API."
+                  }
+                ]
               }
             ]
           }
@@ -344,6 +380,24 @@
                     "text": " neoznačuje verejnú distribúciu na stiahnutie, preto odstránenie replace recept na stiahnutie nezmení. Použite verziu Go z checkoutu jadra. Náhrada číta aktuálne súbory vrátane necommitnutých zmien."
                   }
                 ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Na lokálny vývoj použite go mod edit -require=pressprout@v0.0.0 -replace=pressprout=/path/to/Pressprout a nahraďte cestu skutočným checkoutom. v0.0.0 je len lokálna zástupná verzia; názov modulu pressprout neukazuje na verejne dostupnú distribúciu."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Používajte verziu Go uvedenú v checkoute jadra. Replace číta aktuálne súbory vrátane necommitnutých zmien, preto pri odovzdávaní zaznamenajte ich pôvod. Bežné zostavenie príkladu nezahŕňa voliteľnú integráciu Aegrail, no go mod tidy skúma aj jej zdroj s build tagom, takže túto závislosť treba vyriešiť osobitne."
+                  }
+                ]
               }
             ]
           }
@@ -385,6 +439,24 @@
                   {
                     "type": "text",
                     "text": ", šablóny, partials, voliteľné správy témy a deklarované zostavené assety. Nainštalujte ho postupom pre témy a samostatne aktivujte presné ID a verziu; každá verzia je nový nemenný balík. Príklady používajú React, Vue, Bootstrap s jQuery, Svelte a HTMX a zachovávajú natívny obsah vykresľovaný na serveri i jazykové voľby. Správanie v prehliadači nepotrebuje osobitnú mapu prekladov článkov."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Front-endové zdroje a nástroje ponechajte mimo obmedzeného pripraveného balíka. Balík obsahuje theme.json, šablóny, partials, správy témy a deklarované zostavené assets. Inštalácia vytvorí nemenný balík ID/verzie; iný obsah pod rovnakým ID/verziou sa odmietne. Potomok pinne presnú verziu rodiča, preto najskôr nainštalujte rodiča."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Príklady React, Vue, Bootstrap s jQuery, Svelte a HTMX zachovávajú natívne serverové vykreslenie aj jazykové odkazy. Téma nepotrebuje vlastnú mapu URL preklady."
                   }
                 ]
               }
@@ -467,6 +539,24 @@
                   {
                     "type": "text",
                     "text": " zachová štandardný Desk. Ide o kontrolovanú integráciu pri zostavení, nie nahrávanie JavaScriptu editorom počas prevádzky."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Vlastné operátorské rozhranie zostavte samostatne cez verejný admin SDK. Hostiteľ môže načítať vložený bundle cez host.LoadAdminBundle, odovzdať ho do host.RunWithOptions a opísať skompilované moduly pomocou host.DescribeAdminModules. Ide o integráciu kontrolovanú pri zostavovaní, nie o nahrávanie JavaScriptu redaktorom za behu. Bežný host.Run ponecháva štandardný Desk."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Príklad example.callout registruje modul cez ModuleWithHandlers. Na kontrolu nezávislého konzumenta skopírujte main.go, register.go, register_test.go a module.json, nastavte GOWORK=off, zostavte s lokálnym replace a overte module check, module list a version --sha256. Potvrdzuje to iba lokálny kontrakt príkladu. renderCallout vracia neprázdny orezaný plain text, ktorý hostiteľ pred zobrazením escapuje."
                   }
                 ]
               }
@@ -596,6 +686,33 @@
                   {
                     "type": "text",
                     "text": ")"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Zdrojový kód neobsahuje celý stav spusteného webu. Zálohujte databázu, súkromné médiá a objekty, presnú sadu nainštalovaných verzií tém a oddelene chránené tajomstvá i konfiguráciu nasadenia. Bežné spustenie aplikácie neimportuje dokumentáciu ani nezasieva obsah."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Dokumentácia jadra pochádza z docs/site. Konzument z nej pripraví bežné balíky obsahu a importuje ich ako natívne koncepty; publikovanie je samostatné redakčné rozhodnutie."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Pri odovzdávaní zaznamenajte presnú identitu a stav repozitárov webu, jadra a modulov, inventár modulov, front-end lockfile, toolchain, verzie tém a SHA-256 binárneho súboru. Digest manifestu modulu neidentifikuje celý kód handlera. Lokálny replace treba spojiť s presne určeným zdrojovým snapshotom."
                   }
                 ]
               }

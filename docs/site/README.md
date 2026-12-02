@@ -4,12 +4,42 @@ This directory is the core-owned source for release documentation. `catalog.json
 lists the topics, facts packets and independently authored language editions.
 A website consumes a checked bundle; these files do not seed a running site.
 
-The authoring corpus covers `documentation.authoring`, `themes.development`,
-`projects.structure`, `operations.upgrades`, `search.local`, `api.public` and
-`measurement.ga4` `api.integration-keys` and `ai.remote-mcp` in
-all 30 shipped interface languages. Its editions remain `draft`. They have received automated structural and editorial checks,
-not completed language or release approval.
-These nine topics are not the complete product documentation inventory.
+The authoring corpus covers ten topics in all 30 shipped interface languages.
+English guides are written and checked against implementation first. The other
+editions are independently rewritten from the same facts and reviewed English,
+with phrasing and organization suited to each language. Their status remains
+`draft`; structural and source checks do not establish completed human language
+or release approval. These topics are not the complete product documentation
+inventory.
+
+## Read the guides and examples
+
+| Topic | English article source | Practical companion |
+| --- | --- | --- |
+| Write, review and publish | [Article workflow](locales/en/writing.articles.json) | [Illustrated walkthrough](illustrations.md) |
+| Build a site-owned executable | [Project structure](locales/en/projects.structure.json) | [Development examples](examples/development.md#build-a-site-executable-that-registers-a-block) |
+| Develop and install a theme | [Theme development](locales/en/themes.development.json) | [Language chooser and theme release](examples/development.md#add-a-language-chooser-to-a-prepared-theme) |
+| Read published content headlessly | [Public API](locales/en/api.public.json) | [HTTP and browser examples](examples/development.md#read-a-published-article-over-the-public-api) |
+| Upgrade and recover | [Upgrade workflow](locales/en/operations.upgrades.json) | [Upgrade rehearsal](examples/operations.md#rehearse-an-upgrade) |
+| Configure local vector search | [Local search](locales/en/search.local.json) | [Indexing and reader judgments](examples/operations.md#index-and-evaluate-local-reader-search) |
+| Enable consent-gated GA4 | [Measurement](locales/en/measurement.ga4.json) | [Theme slot and browser checks](examples/operations.md#place-and-check-the-ga4-slot) |
+| Connect a server job | [Personal integration keys](locales/en/api.integration-keys.json) | [Read and save a draft](examples/operations.md#fetch-a-private-draft-then-save-one-change) |
+| Connect an AI client | [Remote MCP](locales/en/ai.remote-mcp.json) | [Registration and tool requests](examples/operations.md#register-a-remote-mcp-client-and-inspect-its-tools) |
+| Author release documentation | [Documentation workflow](locales/en/documentation.authoring.json) | [Ordinary content-package import](examples/documentation.md) |
+
+The JSON files are the authored article sources used by the importer. The
+Markdown companions provide fenced, copyable code and the screenshots alongside
+those sources. Code examples use placeholder identities and domains and state
+their prerequisites; source and syntax review is distinct from executing them
+against a configured installation. Screenshot provenance and refresh guidance
+are in [assets/README.md](assets/README.md).
+
+The current portable JSON format accepts text, headings, rich text and lists.
+It does not carry screenshot bytes or standalone code blocks. These companion
+files are not imported automatically. Use ordinary media and content editing on
+the consuming site to include them in its documentation pages.
+
+## Validate and prepare a release
 
 Compute a facts pin with `pressprout docs facts`, review editions against that
 pin, then validate or package the directory using the exact software commit:

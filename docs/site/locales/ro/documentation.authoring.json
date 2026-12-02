@@ -30,7 +30,7 @@
         "type": "core.paragraph",
         "version": 1,
         "attrs": {
-          "text": "Înainte de redactare, verificați structura pachetului de fapte cu pressprout docs facts --file FACTS_FILE --topic TOPIC_ID. Scrieți independent fiecare versiune lingvistică pe baza faptelor confirmate, apoi verificați din nou afirmațiile față de sursă. După această comparație, copiați facts_sha256 în ediție drept amprentă. Dacă se schimbă faptele sau dovezile, amprentă vechi devine invalid; asamblarea nu îl actualizează în mod tacit. topic_id comun leagă edițiile, fără să impună același număr de paragrafe ori aceeași ordine a titlurilor."
+          "text": "Înainte de redactare, verificați structura pachetului de fapte cu pressprout docs facts --file FACTS_FILE --topic TOPIC_ID. Scrieți independent fiecare versiune lingvistică pe baza faptelor confirmate, apoi verificați din nou afirmațiile față de sursă. După această comparație, copiați facts_sha256 în ediție drept amprentă. Dacă se schimbă faptele sau dovezile, amprenta veche devine invalidă; asamblarea nu îl actualizează în mod tacit. topic_id comun leagă edițiile, fără să impună același număr de paragrafe ori aceeași ordine a titlurilor."
         }
       },
       {
@@ -97,7 +97,7 @@
         "type": "core.paragraph",
         "version": 1,
         "attrs": {
-          "text": "Instrumentul opțional go run ./tools/docs-content funcționează offline. Furnizează fie --source-dir SOURCE_DIR împreună cu --source-commit SOFTWARE_COMMIT, fie --bundle BUNDLE_FILE, precum și --schema SCHEMA_FILE, --source-id SOURCE_UUID, --topic TOPIC_ID și --anchor-locale LOCALE. Începe cu --phase anchor și un director --output-dir nou. Se vor crea package.json și targets.json pentru comenzile existente de previzualizare și aplicare a pachetelor de conținut. Păstrează chitanța de aplicare cu o singură intrare. Apoi folosește --phase editions cu --anchor-receipt RECEIPT_FILE; --locales poate selecta limbi suplimentare. Instrumentul doar pregătește fișiere: nu se conectează la site și nu salvează articole. Fără --release-ready, adaptorul acceptă ediții draft valide; cu opțiunea, întregul bundle trebuie să îndeplinească aceeași condiție pentru 30 de limbi și stări declarate."
+          "text": "Instrumentul opțional go run ./tools/docs-content funcționează offline. Furnizează fie --source-dir SOURCE_DIR împreună cu --source-commit SOFTWARE_COMMIT, fie --bundle BUNDLE_FILE, precum și --schema SCHEMA_FILE, --source-id SOURCE_UUID, --topic TOPIC_ID și --anchor-locale LOCALE. Începe cu --phase anchor și un director --output-dir nou. Se vor crea package.json și targets.json pentru comenzile existente de previzualizare și aplicare a pachetelor de conținut. Păstrează chitanța de aplicare cu o singură intrare. Apoi folosește --phase editions cu --anchor-receipt RECEIPT_FILE; --locales poate selecta limbi suplimentare. Instrumentul doar pregătește fișiere: nu se conectează la site și nu salvează articole. Fără --release-ready, adaptorul acceptă ediții draft valide; cu opțiunea, întregul bundle trebuie să îndeplinească aceeași condiție pentru 30 de limbi și stări declarate. După ce verifici previzualizarea pachetului pregătit, aplică-l prin comanda obișnuită, cu drepturile curente asupra site-ului de destinație."
         }
       },
       {

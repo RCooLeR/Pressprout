@@ -323,6 +323,14 @@
         "id": "2987609a-440d-4968-b50e-c2da8b0e18a1"
       },
       {
+        "id": "301d1c35-ae41-47bf-afe3-819098d2c43b",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Po zastavení zápisov spustite príkaz backup z aktuálne nasadeného programu so skutočným site ID, koreňom súkromných súborov a koreňom nainštalovaných tém. Zvoľte nový adresár balíka mimo oboch koreňov a overte, že jeho nadradený adresár už existuje; kompatibilné natívne nástroje databázy musia byť na dôveryhodnom PATH. Bod obnovy pred migráciou overte."
+        }
+      },
+      {
         "type": "core.heading",
         "attrs": {
           "level": 2,

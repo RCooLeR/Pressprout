@@ -272,6 +272,36 @@
         }
       },
       {
+        "attrs": {
+          "level": 2,
+          "text": "Hae julkaistua sisältöä"
+        },
+        "id": "3f61b651-620a-4857-89e7-002c2d457a23",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "GET /_pressprout/api/v1/search?locale=en&q=reading hakee samasta julkisesta avainsanaindeksistä kuin sivuston tavallinen haku. Locale-arvon on vastattava hostin lukukieliasetusta; kysely on enintään 256 UTF-8-tavua ja kahdeksan eri termiä. keyword-tila palauttaa nykyiset julkiset yhteenvedot uusimmasta julkaisusta alkaen; tarkka type-valitsin rajaa ennen ensimmäistä sivua. after ja next_cursor jatkavat samoilla ehdoilla. mode=hybrid pyytää määritettyä hybridipalvelua mutta palauttaa vain ensimmäisen sivun eikä hyväksy type- tai after-parametreja. mode näyttää todellisen tilan; fallback=true tarkoittaa avainsanatuloksia, kun palvelu on poissa käytöstä. Search ei tue filter.<field>-suodattimia; käytä kenttähakuun /content-reittiä."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "id": "8835aa16-7520-42b2-ae44-59d5e5edb69d",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
         "id": "c19aa4b3-52d5-460f-9cbf-2be60fb660c5",
         "type": "core.heading",
         "version": 1,
@@ -493,6 +523,15 @@
                   {
                     "type": "text",
                     "text": "-osoitteet. Käännöksen pitää kuulua samaan julkaisuun ja aiheeseen, olla nyt julkinen hostiin määritetyllä kielellä ja olla samassa natiivissa käännösryhmässä. Irtonaiset sisarjulkaisut jätetään pois."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Esimerkin Documentation-tyypissä kentät software_release ja section_key ovat tekstiä ja display_order kokonaisluku. Käytä niitä muodossa filter.software_release, filter.section_key ja sort=display_order tavallisen tyypin yhteydessä. Vanhat documentation-reitit vaativat erikseen säilytetyt tuontisidokset."
                   }
                 ]
               }
@@ -1469,7 +1508,7 @@
     ],
     "format": "pressprout.blocks"
   },
-  "facts_sha256": "9a901e3b629f6cad886b21166e47f244c5a0dc9855012968cf96c183f8d80cc9",
+  "facts_sha256": "8b9ce6da13bf9e5496b86c1d43a784acfb905f246e26bf9e854402a89656c0ff",
   "title": "Julkisen sisällön lukeminen",
   "topic_id": "api.public"
 }

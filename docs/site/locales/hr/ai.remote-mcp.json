@@ -77,6 +77,14 @@
         }
       },
       {
+        "id": "96ba9003-a66c-4cf3-9ef2-b2f3cebf1fcd",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Prije uključivanja odredite što usluga treba raditi s odabranim člankom. Zatražite article:full-read za provjeru bez izmjena; dodajte article:save samo ako usluga treba uređivati nacrt; zatražite article:history uz full-read samo ako treba čitati sačuvane verzije. Primjerice, periodična provjera naslova ne treba save ni history."
+        }
+      },
+      {
         "id": "dd037bde-0a11-4344-bfab-2ef49568b91f",
         "type": "core.heading",
         "version": 1,
@@ -740,6 +748,40 @@
               }
             ]
           }
+        }
+      },
+      {
+        "id": "417c48b4-e408-4af1-adaa-d3c143468677",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Otklonite odbijenu vezu ili zauzet poziv",
+          "level": 2
+        }
+      },
+      {
+        "id": "51456533-4ab4-47b1-9602-ea759f024a57",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Ako nedostaje alat, zasebno provjerite opt-in u deployment konfiguraciji, scopeove koje je zatražio klijent i suglasnost urednika za odabrani članak. Usporedite aktivnu datoteku i generaciju na svakom MCP procesu; svi se moraju ponovno pokrenuti s istom konfiguracijom. Ako je veliki poziv zauzet, serijalizirajte takve operacije: svaki proces ima jedan aktivni payload slot. Nakon neizvjesnog ishoda spremanja ponovno se povežite i pročitajte članak prije odluke o novom pokušaju; nemojte automatski ponavljati."
+        }
+      },
+      {
+        "id": "b28cf950-226e-4eb8-9d3a-e2f84066971c",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Zatvorite ili obnovite pristup",
+          "level": 2
+        }
+      },
+      {
+        "id": "af3d06e1-e0b0-48ee-be05-1595657b73df",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Da biste zatvorili pristup, opozovite suglasnost u Desk-u i uklonite registraciju klijenta ako se više neće rabiti. Veza istječe za najviše 15 minuta i nema refresh token; ponovno povezivanje traži novo odobrenje za članak i trenutačnu verziju. Operator može isključiti integraciju naredbom remote-mcp disable uz ID web-mjesta i trenutačnu generaciju konfiguracije. Obnova razoružava konfiguraciju; provjerite je i ponovno izričito postavite prije ponovnog pokretanja procesa."
         }
       }
     ]

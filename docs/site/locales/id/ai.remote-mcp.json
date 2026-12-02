@@ -598,6 +598,15 @@
                     "text": "; operator harus meninjau dan mengaturnya lagi secara eksplisit."
                   }
                 ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Untuk membatalkan konfigurasi aktif secara eksplisit, jalankan remote-mcp disable dengan ID situs dan expected generation saat ini. Sebelum memulai ulang situs yang dinonaktifkan, hapus flag serve atau tetapkan generation baru; tinjau klien dan izin, lalu minta persetujuan baru bila diperlukan."
+                  }
+                ]
               }
             ]
           }

@@ -293,6 +293,14 @@
         "id": "ce53eebe-c94d-4989-bb6e-04dbe8da82ac"
       },
       {
+        "id": "84f5af06-cf74-4d3c-b961-296d89045621",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Durante el ensayo comprueba una URL pública, un borrador más reciente del mismo artículo, una edición traducida, un medio privado y una cuenta con permisos limitados. Compara las revisiones pública y de borrador antes y después de migrar y restaurar; anota los tiempos para dimensionar la ventana."
+        }
+      },
+      {
         "type": "core.heading",
         "attrs": {
           "level": 2,
@@ -321,6 +329,14 @@
         },
         "version": 1,
         "id": "d3fefce9-ef94-4dc6-891e-91b2ab1cadea"
+      },
+      {
+        "id": "5a656507-7756-4159-98e1-2cdae489c99f",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Ejecuta backup desde el ejecutable antiguo activo con el ID real del sitio y las raíces de archivos privados y temas instalados. Crea la nueva carpeta del bundle con su directorio padre existente fuera de ambas raíces de recursos; usa herramientas nativas compatibles de base de datos en el PATH de operaciones confiable y verifica la copia antes de migrar."
+        }
       },
       {
         "type": "core.heading",

@@ -293,6 +293,14 @@
         "id": "87a9cb50-2c85-420f-a96f-5bae9de4d5ca"
       },
       {
+        "id": "b07c3bb6-c946-4101-833f-bf9c6ec48d5c",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Durante la prova verifica un URL pubblico, una bozza più recente dello stesso articolo, un’edizione tradotta, un media privato e un account con permessi limitati. Confronta le revisioni pubblica e bozza prima e dopo migrazione e ripristino; annota i tempi per dimensionare la finestra."
+        }
+      },
+      {
         "type": "core.heading",
         "attrs": {
           "level": 2,
@@ -321,6 +329,14 @@
         },
         "version": 1,
         "id": "8c184b0f-7c80-450e-92f5-fd595d30aee9"
+      },
+      {
+        "id": "222ddae6-f21d-41ac-8022-07973369c8c1",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Esegui backup dal vecchio eseguibile corrente con l’ID reale del sito e le radici dei file privati e dei temi installati. Crea la nuova directory bundle, con cartella padre esistente, fuori da entrambe le radici degli asset; usa strumenti nativi compatibili di database nel PATH operatore attendibile e verifica il backup prima della migrazione."
+        }
       },
       {
         "type": "core.heading",

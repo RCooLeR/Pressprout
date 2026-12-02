@@ -581,6 +581,15 @@
                     "text": " 配置，运维人员必须检查并明确重新配置。"
                   }
                 ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "要明确使当前配置失效，请使用站点 ID 和当前 expected generation 运行 remote-mcp disable。重启已停用站点前移除 serve flag 或设置新的 generation；检查客户端与权限，并在需要时重新取得批准。"
+                  }
+                ]
               }
             ]
           }

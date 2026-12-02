@@ -144,6 +144,14 @@
         }
       },
       {
+        "id": "682618dc-03ca-4544-a7d7-3edac840692f",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Aby odczytać bieżący zapisany artykuł, wyślij GET /api/v1/content/{id}; HEAD pozwala sprawdzić wersję bez pobierania treści. Odpowiedź zawiera artykuł i silny ETag w cudzysłowie. Zapisz przez PUT na tym samym adresie i przekaż ten ETag bez zmian w If-Match. Wyślij pełny zestaw edytowalnych danych: zmień zamierzone pole, ale zachowaj niezmienione slug, body, field values, terms, layout, featured image i module overrides. Numer revision z historii nie jest warunkiem zapisu. Po 412 odczytaj najnowszy szkic i porównaj zmiany; jeśli odpowiedź zaginęła, najpierw sprawdź wynik, bo zapis mógł się udać."
+        }
+      },
+      {
         "id": "a51aa3ea-adab-506f-ad32-137c59372b1e",
         "type": "core.heading",
         "version": 1,
@@ -437,7 +445,7 @@
                   },
                   {
                     "type": "text",
-                    "text": "iem lub wersją treści artykułu, a nie identyfikatorem rewizji. Po 412 wczytaj ponownie dane klucza przed jego zmianą albo najnowszy stan artykułu i "
+                    "text": " w cudzysłowie z odpowiedzi GET; numer revision nie jest warunkiem If-Match. Po 412 wczytaj ponownie dane klucza przed jego zmianą albo najnowszy stan artykułu i "
                   },
                   {
                     "type": "text",

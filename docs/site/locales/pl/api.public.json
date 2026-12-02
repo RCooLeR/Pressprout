@@ -272,6 +272,36 @@
         }
       },
       {
+        "attrs": {
+          "level": 2,
+          "text": "Wyszukaj opublikowane treści"
+        },
+        "id": "4b64a3c8-31c8-482d-839d-93d317a79ca9",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "GET /_pressprout/api/v1/search?locale=en&q=reading przeszukuje ten sam publiczny indeks słów kluczowych co wyszukiwarka witryny. Język musi dokładnie odpowiadać skonfigurowanemu językowi czytelników; zapytanie może mieć do 256 bajtów UTF-8 i zawierać osiem różnych wyszukiwanych słów. Wyniki trybu keyword to aktualne publiczne podsumowania, od najnowszej publikacji; dokładny selector z /types można zastosować przed wyborem strony i kontynuować przez after z next_cursor, zachowując to samo zapytanie, język i typ. mode=hybrid uruchamia skonfigurowaną usługę hybrydową, ale zwraca tylko pierwszą stronę i nie przyjmuje type ani after. Pola mode i fallback w odpowiedzi pokazują rzeczywiście użyty tryb; gdy usługa jest wyłączona lub niedostępna, fallback oznacza użycie wyszukiwania keyword. Wyszukiwanie nie obsługuje filter.<field>; do filtrowania pól użyj /content."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "id": "d6d1cadf-5980-4a9d-bf5d-b079361bf17b",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
         "id": "94eb2feb-c437-4177-87d3-d72d8c0fece5",
         "type": "core.heading",
         "version": 1,
@@ -493,6 +523,15 @@
                   {
                     "type": "text",
                     "text": ". Tłumaczenie musi należeć do tego samego wydania i tematu, być teraz publiczne w języku skonfigurowanym dla hosta i należeć do tej samej natywnej translation group. Niepowiązane wydania siostrzane są pomijane."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "W przypadku zwykłych artykułów typu Documentation użyj dokładnego selektora typu oraz filtrów pól dodatkowych w postaci filter.<field-key>. Filtruj tylko opublikowane pola najwyższego poziomu, które dopuszczają filtrowanie; maksymalnie cztery warunki łączą się przez AND. Sortowanie sort=<key> lub sort=-<key> działa wyłącznie dla publicznego, filtrowalnego pola całkowitego, a rekordy bez wartości pozostają na końcu w obu kierunkach. Aktywny i zachowany schemat muszą dopuszczać to samo pole i ten sam rodzaj danych. Kursor wiąże politykę pól, wybór oraz epokę przywracania. Filtrów tych nie można łączyć z legacy parametrami software_release ani topic_id. Starszy specjalizowany import dokumentacji korzysta z zachowanych powiązań importowanych wydań; tylko wtedy trasy /documentation/releases i /documentation/resolve rozwiązują dokładne tożsamości. Nie zakładaj, że zwykły typ Documentation otrzymuje takie powiązanie automatycznie. Przykładowy schemat witryny dla zwykłego typu Documentation ma tekstowe pola software_release i section_key oraz całkowite display_order: użyj filter.software_release, filter.section_key i sort=display_order. To filtrowanie dotyczy aktualnego typu i jego publicznych pól. Starsze trasy /documentation/releases i /documentation/resolve działają dla rekordów z zachowanymi powiązaniami legacy importu."
                   }
                 ]
               }
@@ -1469,7 +1508,7 @@
     ],
     "format": "pressprout.blocks"
   },
-  "facts_sha256": "9a901e3b629f6cad886b21166e47f244c5a0dc9855012968cf96c183f8d80cc9",
+  "facts_sha256": "8b9ce6da13bf9e5496b86c1d43a784acfb905f246e26bf9e854402a89656c0ff",
   "title": "Odczyt treści publicznych",
   "topic_id": "api.public"
 }

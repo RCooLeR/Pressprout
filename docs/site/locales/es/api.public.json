@@ -341,7 +341,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "La documentación está vinculada a una versión, un tema y un idioma concretos. Las versiones estables siguen "
+                    "text": "Las importaciones documentales heredadas vinculan exactamente la versión, el tema y el idioma. "
                   },
                   {
                     "type": "text",
@@ -477,6 +477,14 @@
               }
             ]
           }
+        }
+      },
+      {
+        "id": "51e2a644-956e-44ca-9318-c77035c608bf",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Las rutas heredadas /documentation/releases y /documentation/resolve solo enumeran o resuelven artículos que conservan un vínculo de importación documental."
         }
       },
       {
@@ -1444,11 +1452,44 @@
             ]
           }
         }
+      },
+      {
+        "id": "fe06e4e7-376d-4eeb-8ce1-bc2994690d74",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Navegación, filtros y búsqueda pública",
+          "level": 2
+        }
+      },
+      {
+        "id": "60428591-8fff-4576-a39b-ac7210146178",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "GET /_pressprout/api/v1/navigation?locale=en&location=primary devuelve locale, location y los elementos de navegación válidos en orden. Además de primary, admite ubicaciones declaradas por el tema activo. Una ubicación declarada puede estar vacía si no hay un menú asignado que coincida. La especificación OpenAPI del servidor está en /_pressprout/api/v1/openapi.json. Por ejemplo, combina"
+        }
+      },
+      {
+        "id": "0a2104eb-1506-45de-af81-9d3f854789b0",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Para artículos de tipos normales importados mediante paquetes de contenido, usa el selector de tipo descubierto exactamente y hasta cuatro parámetros filter.<field-key>. Cada filtro se aplica a un campo público y filtrable de nivel superior, de texto o entero; se combinan con AND. Los enteros usan decimal canónico. sort=<key> o sort=-<key> ordena por un entero público filtrable; los valores ausentes quedan al final en ambos sentidos. Los esquemas activo y retenido deben permitir la misma identidad y tipo de campo. Los cursores vinculan política de campos, selecciones y época de restauración. Estos filtros no se combinan con los selectores heredados software_release o topic_id. Una consulta incorrecta devuelve 400; un tipo sin edición pública para este host e idioma devuelve 404. El esquema de ejemplo site.documentation declara software_release, section_key y display_order. Example: filter.software_release=v0.1.0&filter.section_key=guide&sort=display_order."
+        }
+      },
+      {
+        "id": "32c15b7b-e049-4d18-aaef-09fb0bea5ac3",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "GET /_pressprout/api/v1/search?locale=en&q=reading busca artículos públicos. locale debe ser exacto y estar configurado; q debe contener texto buscable, ocupar como máximo 256 bytes UTF-8 y tener hasta ocho términos nativos distintos. El modo de palabras clave devuelve resúmenes públicos actuales, del más nuevo al más antiguo, y puede limitarse a un tipo exacto antes de paginar. El tamaño predeterminado es 20 y el máximo 50. El cursor vincula consulta, idioma, tipo, host, sitio, política y época de restauración. El modo híbrido solo devuelve la primera página, no acepta type ni after e informa del modo real y de cualquier alternativa. La búsqueda no admite filtros genéricos de campos; las respuestas usan no-store sin validadores ni 304. Para usar el modo híbrido, por ejemplo, llama a GET /_pressprout/api/v1/search?locale=en&q=reading&mode=hybrid. El tamaño de página puede ser de 1 a 50."
+        }
       }
     ],
     "format": "pressprout.blocks"
   },
-  "facts_sha256": "9a901e3b629f6cad886b21166e47f244c5a0dc9855012968cf96c183f8d80cc9",
+  "facts_sha256": "8b9ce6da13bf9e5496b86c1d43a784acfb905f246e26bf9e854402a89656c0ff",
   "title": "Lectura de contenido público",
   "topic_id": "api.public"
 }

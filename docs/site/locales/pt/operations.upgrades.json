@@ -293,6 +293,14 @@
         "id": "e57126d8-536e-44af-a184-31c26558a022"
       },
       {
+        "id": "f13e6a1b-72c9-407c-b220-95a07b9e11be",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "No ensaio, confirme um URL público, um rascunho mais recente do mesmo artigo, uma edição traduzida, um ficheiro privado e uma conta com permissões limitadas. Compare as revisões pública e de rascunho antes e depois da migração e do restauro; registe a duração para dimensionar a janela."
+        }
+      },
+      {
         "type": "core.heading",
         "attrs": {
           "level": 2,
@@ -360,6 +368,14 @@
         },
         "version": 1,
         "id": "ac8818ad-1f5c-46a2-be6b-0a9cf12d157d"
+      },
+      {
+        "id": "5e742349-b2d8-4725-8205-e61e3e961c5a",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Execute backup a partir do executável antigo atual com o ID real do site e as raízes de ficheiros privados e temas instalados. Crie o novo diretório de bundle, com pasta-pai existente, fora de ambas as raízes de assets; use ferramentas nativas compatíveis de base de dados no PATH de operações confiável e verifique a cópia antes da migração."
+        }
       },
       {
         "type": "core.heading",

@@ -272,6 +272,23 @@
         "id": "7983b410-f17c-4b32-b5fe-5e8008a7247b",
         "type": "core.rich-text",
         "version": 1
+      },
+      {
+        "id": "7768ea6c-753a-4bd9-b876-c6a3e7c8e59c",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Mit echten Leserfragen evaluieren",
+          "level": 2
+        }
+      },
+      {
+        "id": "9b0d36d0-afd1-4cde-9bda-21e307794e8b",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Sammle echte Fragen aus jeder Sprache und notiere je Frage die kanonischen öffentlichen Pfade, die Redakteure als passend ansehen. Für unbeantwortbare Fragen bleibt die Pfadliste leer. Speichere die Urteile als UTF-8-JSON und führe mit der aktiven Serverkonfiguration pressprout search evaluate --judgments-file /private/reader-judgments.json aus. Die Grenzen liegen bei 250 Fragen, 32 Pfaden je Frage und 1 MiB pro Datei. Vergleiche ausgegebene Pfade und den ersten Treffer für hybrid und paired_keyword; für vollständige Vektoren nutze complete_hybrid und complete_paired_keyword. Trenne Teilabdeckung und Fallbacks von der Relevanzbewertung. Recall über mehrere akzeptable Übersetzungen misst die Pfadabdeckung. Halte veröffentlichte Inhalte und Urteile bei Profil- oder Schwellenwertvergleichen stabil. Der Bericht lässt die Frage selbst weg, enthält aber öffentliche Pfade und einen Urteils-Digest."
+        }
       }
     ],
     "format": "pressprout.blocks",

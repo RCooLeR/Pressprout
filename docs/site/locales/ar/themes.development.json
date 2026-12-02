@@ -2,7 +2,7 @@
   "topic_id": "themes.development",
   "locale": "ar",
   "title": "تطوير سمة Pressprout",
-  "facts_sha256": "4a5f91b99d7fd7b021a8011a349a463b38bf7cf7d085803f1ec1d04c984dd79c",
+  "facts_sha256": "7b927da857b87682573b263daba8dacc6fc3498ae4e49eba7cea897ffb8e961c",
   "status": "draft",
   "body": {
     "format": "pressprout.blocks",
@@ -671,6 +671,14 @@
               }
             ]
           }
+        }
+      },
+      {
+        "id": "f4b4a734-4b27-4e5f-a429-daf797da55b6",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "لمعاينة حزمة معدّة قابلة للتحرير دون تثبيتها أو تغيير اختيار الموقع، شغّل pressprout serve --theme-source ./journal-theme --themes-dir ./installed-themes --watch-theme. يجب أن ينجح التجميع الأول؛ وفي الطلبات التالية تُفحص التغييرات المؤهلة مرة في الثانية تقريباً، وتُعاد استخدام البصمة غير المتغيرة ويظل آخر عارض صالح فعالاً بعد الخطأ. هذا المسار يدير الأصول والرموز والأصل الأب المثبت بدقة. أما --theme-dir فيحمّل قوالب محلية عارية بلا أصول مُدارة أو وراثة الحزم؛ ولا يمكنه عرض القوالب التي تستدعي asset. في وضعي التطوير تتوقف معاينات المسودات الخاصة والتبديل المُدار. افحص قيمة release.digest والآباء الدقيقين وحالة installed في تقرير الفحص، ثم مرر release.digest المراجع كما هو إلى theme install --expected-digest؛ يتحقق التثبيت من الإصدار وسلسلة آبائه. اجعل رابط كل إصدار لغة متاحاً بعلامات HTML يمكن الوصول إليها، وضع locale الوجهة في hreflang. تحقّق من تخطيط RTL الملائم للعربية ومن عدم إنشاء رابط عندما يكون URL فارغاً."
         }
       }
     ]

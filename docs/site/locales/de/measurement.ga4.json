@@ -439,6 +439,31 @@
             ]
           }
         }
+      },
+      {
+        "id": "dc86be11-8ab8-4908-afe6-b937d948b76a",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Netzwerkverhalten prüfen und Fehler eingrenzen",
+          "level": 2
+        }
+      },
+      {
+        "id": "4c81122a-d8f6-4069-9958-cac8313c5ebf",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Öffne vor dem Artikel die Netzwerkansicht eines frischen, abgemeldeten Browserprofils und lade die kanonische Artikeladresse als Hauptdokument ohne Query oder Fragment. Diese Erwartung gilt nur für die Pressprout-Messintegration: Vor der Auswahl sendet sie keine Google-Anfrage und prüft Einstellungen ohne Zugangsdaten und Cache. Andere Seiten- oder Theme-Skripte können unabhängig davon eigene Anfragen auslösen. Nach Ablehnung und erneutem Laden muss es dabei bleiben. Nach Zustimmung prüfst du das GA4-Ziel und erwartest genau ein page_view pro geeigneter Seitennavigation; der Seitenverweis bleibt leer. Gesendete Ereignisse können nicht zurückgerufen werden."
+        }
+      },
+      {
+        "id": "ec9a2655-b3f4-439f-a223-6b40496c5d15",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Erscheint keine Abfrage, prüfe Messungseinstellung, gespeicherte Auswahl, URL, Anmelde-Cookies und tatsächlich verwendetes Artikeltemplate. Erscheint die Abfrage, aber keine Google-Anfrage, kontrolliere Browserkonsole, öffentliche CSP, Google-Tag-Skript, zuständige regionale Analytics-Verbindungen und Browser-Datenschutz. Prüfe zusätzliche Ereignisse auf Theme-Skripte und Enhanced Measurement. Bediene die Entscheidungstasten außerdem mit der Tastatur."
+        }
       }
     ]
   },

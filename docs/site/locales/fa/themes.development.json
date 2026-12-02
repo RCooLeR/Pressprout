@@ -2,7 +2,7 @@
   "topic_id": "themes.development",
   "locale": "fa",
   "title": "توسعهٔ پوستهٔ Pressprout",
-  "facts_sha256": "4a5f91b99d7fd7b021a8011a349a463b38bf7cf7d085803f1ec1d04c984dd79c",
+  "facts_sha256": "7b927da857b87682573b263daba8dacc6fc3498ae4e49eba7cea897ffb8e961c",
   "status": "draft",
   "body": {
     "format": "pressprout.blocks",
@@ -667,6 +667,14 @@
               }
             ]
           }
+        }
+      },
+      {
+        "id": "bebaa604-ecef-41fc-a422-1e87302b83ca",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "برای پیش‌نمایش بستهٔ آمادهٔ قابل‌ویرایش بدون نصب یا تغییر انتخاب سایت، اجرا کنید: pressprout serve --theme-source ./journal-theme --themes-dir ./installed-themes --watch-theme. کامپایل نخست باید موفق شود؛ درخواست‌های واجد شرایط بعدی تقریباً هر ثانیه تغییر را می‌سنجند، digest بدون تغییر را دوباره به کار می‌گیرند و پس از خطا آخرین renderer معتبر را نگه می‌دارند. این مسیر assetها، tokenها و والدهای دقیقاً نصب‌شده را فراهم می‌کند. --theme-dir فقط قالب محلی خام بدون asset مدیریت‌شده یا وراثت بسته می‌خواند و قالب‌های فراخوان asset را resolve نمی‌کند. هر دو حالت توسعه، پیش‌نمایش خصوصی draft و تغییر پوستهٔ مدیریت‌شده را غیرفعال می‌کنند. در گزارش inspect، release.digest و والدهای دقیق و وضعیت installed را بررسی کنید؛ سپس همان release.digest بازبینی‌شده را به theme install --expected-digest بدهید تا نصب انتشار و زنجیرهٔ والد آن را الزام کند. گزینه‌های زبان را با نشانه‌گذاری HTML در دسترس ارائه کنید و locale مقصد را در hreflang قرار دهید. چیدمان راست‌به‌چپ را برای فارسی بررسی کنید و وقتی URL خالی است پیوند نسازید."
         }
       }
     ]

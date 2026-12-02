@@ -2,7 +2,7 @@
   "topic_id": "projects.structure",
   "locale": "ro",
   "title": "Structura unui proiect Pressprout",
-  "facts_sha256": "78b469174ce983c75fd1c94722462e8b01fa475f94598781a8112332959298cc",
+  "facts_sha256": "b6cf7a0a1af1e2e3d5e17c23436f017673fbe349a9562c7b82d2f3102bbcb194",
   "status": "draft",
   "body": {
     "format": "pressprout.blocks",
@@ -467,6 +467,15 @@
                   {
                     "type": "text",
                     "text": " obișnuit păstrează Desk-ul standard. Este o integrare verificată la build, nu o încărcare de JavaScript de către editor în timpul rulării."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Exemplul example.callout înregistrează modulul cu ModuleWithHandlers. Pentru contractul de consumator independent, copiați main.go, register.go, register_test.go și module.json, setați GOWORK=off, construiți cu replace local și verificați module check, module list și version --sha256. Asta verifică doar exemplul local. renderCallout întoarce plain text nenul, fără spații la capete; host-ul îl escapează înainte de afișare."
                   }
                 ]
               }

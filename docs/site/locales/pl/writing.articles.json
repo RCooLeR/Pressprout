@@ -1,0 +1,319 @@
+{
+  "topic_id": "writing.articles",
+  "locale": "pl",
+  "title": "Twórz, sprawdzaj i publikuj artykuły",
+  "facts_sha256": "f286eb2a4e2334a3b6786210f833a6b92e66948b642b4e8d9fc3bf60e676486a",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "attrs": {
+          "text": "Zanim zaczniesz",
+          "level": 2
+        },
+        "id": "8282d60e-ca7d-4820-afdd-9496a4331ec7",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Ten poradnik prowadzi od pierwszego szkicu do publikacji, a następnie pokazuje, jak bezpiecznie wprowadzać poprawki. Potrzebujesz dostępu do panelu redakcyjnego oraz uprawnień do tworzenia lub edycji wybranego typu treści i wersji językowej. Publikowanie, tłumaczenie, recenzja i planowanie zależą od Twoich uprawnień. Brak określonej czynności nie oznacza, że szkic został utracony."
+        },
+        "id": "29528033-3e03-495d-bca8-78169e5ab7a0",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Podczas pracy mogą istnieć trzy różne stany: niezapisane zmiany w przeglądarce, zapisana na serwerze wersja robocza i wcześniejsza wersja widoczna dla czytelników. Zapis aktualizuje szkic, a publikacja osobno wskazuje, którą zapisaną wersję otrzymują czytelnicy."
+        },
+        "id": "946624d7-309a-4bfc-a797-354a05648c01",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Wybierz właściwe wydanie",
+          "level": 2
+        },
+        "id": "a8cf403d-2789-454e-9519-2fc081d51711",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "1. Otwórz Artykuły i wybierz dodawanie nowego artykułu. Wskaż typ treści oraz język. Typ określa aktywny schemat pól i narzędzia edycji, a język identyfikuje konkretne wydanie artykułu."
+        },
+        "id": "77776155-1da4-4a6c-938c-2a1bc36d50a1",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "2. Wpisz tytuł i treść, a potem uzupełnij wymagane pola typu. Na początek możesz przygotować krótkie ogłoszenie, na przykład „Nowe godziny otwarcia”, z jednym akapitem i nagłówkiem. Nazwy i wymagania pól zależą od typu treści w Twojej witrynie."
+        },
+        "id": "6aa07946-bc02-4d9d-81c7-54698b51cfab",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "3. Utwórz szkic. Przy kolejnych zmianach używaj polecenia zapisania wersji roboczej. Każdy udany zapis tworzy niezmienną rewizję. Jeśli inne wydanie artykułu jest już opublikowane, zapis nowego szkicu go nie zmienia."
+        },
+        "id": "60533f68-36cc-4bdd-a5a1-df2e6a589a75",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Pole może być edytowalne, tylko do odczytu lub ukryte zgodnie z Twoimi bieżącymi uprawnieniami. Serwer sprawdza dostęp także do starszych rewizji. Ustawienie Public in themes osobno określa publiczne wyświetlanie pola: sama widoczność w edytorze nie oznacza, że zobaczą je odwiedzający."
+        },
+        "id": "ff1560dc-6861-4429-ba96-12b3098f89c9",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Zapisz przed podglądem",
+          "level": 2
+        },
+        "id": "25bfdfc7-12b4-4eac-9d8c-b64ae0c9f549",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Zapisz szkic, a następnie w sekcji publikacji utwórz link podglądu. Odnosi się on do dokładnie tej zapisanej rewizji. Otwórz link i sprawdź tytuł, treść, pola oraz układ. Podgląd nie publikuje artykułu."
+        },
+        "id": "b5f3f273-af24-4eb1-854d-d0652bcd4762",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Jeśli po zapisie wprowadzisz kolejne zmiany, zapisz je przed utworzeniem następnego linku. Nie zatwierdzaj nowej treści na podstawie podglądu wcześniejszej rewizji. W opcjach podglądu możesz wybrać zainstalowane wydanie motywu, aby sprawdzić ten sam artykuł w innym projekcie."
+        },
+        "id": "5a4d596b-38b7-4a5d-8655-aa42153588f7",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Załóżmy, że rewizja 3 jest opublikowana, a rewizja 4 to nowy szkic. Podgląd rewizji 4 pokaże proponowane zmiany, lecz zwykli czytelnicy nadal będą widzieć rewizję 3. Dopiero publikacja rewizji 4 zmieni publiczny artykuł."
+        },
+        "id": "9684b334-4fa4-4011-a557-7d73596e78cd",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Poproś o sprawdzenie gotowego szkicu",
+          "level": 2
+        },
+        "id": "7b098b0a-d74b-4ae0-b93b-355a4f71f7d8",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Po zapisaniu otwórz narzędzia recenzji redakcyjnej. Poproś o sprawdzenie konkretnej zapisanej rewizji, opcjonalnie wskaż recenzenta i dodaj notatkę z opisem tego, co należy zweryfikować. Recenzent może zatwierdzić tę rewizję albo poprosić o poprawki. Sama decyzja recenzenta nie publikuje artykułu."
+        },
+        "id": "f279a4dc-2862-446e-adb4-9280d75ce108",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Dopóki artykuł nie ma żadnego wpisu recenzji, zatwierdzenie nie jest wymagane do publikacji. Po pierwszej prośbie powstaje wpis recenzji i od tej chwili publikacja lub zaplanowanie wymaga zatwierdzenia dokładnie wybranej rewizji. Ta zasada obowiązuje także po zakończeniu pierwszej recenzji."
+        },
+        "id": "c4232c13-38a1-44c5-ad09-5125b15bdead",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Jeśli zatwierdzono rewizję 4, a następnie zapiszesz rewizję 5, nowy szkic nie dziedziczy wcześniejszego zatwierdzenia. Przed publikacją lub zaplanowaniem poproś o sprawdzenie zmienionej wersji. Dzięki temu decyzja dotycząca jednego tekstu nie zatwierdza później innej treści."
+        },
+        "id": "9d1deea2-43d1-492c-bafd-abe90a9b6329",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Opublikuj teraz lub zaplanuj wersję",
+          "level": 2
+        },
+        "id": "f959eeca-6428-40ce-a889-760ef5b9a759",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Aby opublikować od razu, sprawdź zapisany szkic i ustawienia publikacji, a następnie wybierz publikowanie. Publicznym wydaniem stanie się dokładnie wskazana zapisana rewizja. Historia szkiców pozostanie dostępna do porównania i przywracania."
+        },
+        "id": "4831f254-d2d9-405a-92e9-d9e49782a970",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Aby opublikować później, wybierz zapisaną rewizję i ustaw termin w narzędziach planowania. Sprawdź strefę czasową pokazywaną przez panel. Harmonogram wskazuje konkretną rewizję i chwilę; nie oznacza „opublikuj najnowszy szkic w tym czasie”."
+        },
+        "id": "adddcb30-14b7-478d-86a4-16f61aae83c6",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Jeśli zaplanujesz rewizję 5 na jutro, a potem zapiszesz rewizję 6, nadal zaplanowana będzie rewizja 5. Gdy ma zostać opublikowana rewizja 6, jawnie zmień zaplanowaną czynność i spełnij wymagania recenzji dla tej rewizji."
+        },
+        "id": "dc3bda56-c90d-4068-b52c-4d4b85b1567b",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Podczas zmiany czasu lokalna godzina może wystąpić dwa razy albo nie wystąpić wcale. Gdy panel pokazuje dwa przesunięcia UTC, wybierz właściwe wystąpienie. Dla pominiętej godziny ustaw inną poprawną porę. Zanim uznasz, że harmonogram się zmienił, sprawdź go lub anuluj w narzędziach planowania."
+        },
+        "id": "6567b01c-2888-494e-b2fa-d856f10a52b7",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Pracuj z różnymi językami",
+          "level": 2
+        },
+        "id": "bafd9e85-78a2-4c48-b008-068464bbb4a1",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "W zapisanym artykule otwórz wybór języka, aby przejść do powiązanego wydania. Kompaktowy wybór pokazuje dostępne wersje i ich stan publikacji. Jeśli masz uprawnienia do tłumaczenia, polecenie dodania tłumaczenia udostępnia języki witryny, dla których nie ma jeszcze wydania."
+        },
+        "id": "83e0d9bd-415d-4578-b0a3-044d71ffca74",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Każde wydanie językowe ma osobną tożsamość artykułu, własne zapisane rewizje, stan publikacji, historię recenzji i harmonogram. Publikacja angielskiego ogłoszenia nie publikuje jego polskiej wersji. Przy premierze wielojęzycznej sprawdź każde planowane wydanie."
+        },
+        "id": "0b43373a-1ceb-4a46-b1cc-12dbb25a1da0",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Definicje pól dodatkowych określają, czy wartość tłumaczy się osobno, jest współdzielona, kopiowana jednorazowo czy pomijana. Jednorazowe kopiowanie daje tylko wartość początkową; późniejsze zmiany nie są synchronizowane. Nową wspólną wartość trzeba redakcyjnie zapisać i opublikować w każdym wydaniu, którego dotyczy. Formalne zatwierdzenie jest wymagane tylko w wydaniach objętych procesem recenzji."
+        },
+        "id": "5f0f42da-a4d2-4287-a2c0-f10462f7ba1b",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Odzyskaj przerwaną lub konfliktową pracę",
+          "level": 2
+        },
+        "id": "a6a2f6e3-77d9-4736-92f9-c748a9934898",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Panel może zachować w tej przeglądarce kopię niezapisanych zmian, powiązaną z kontem i artykułem. Po przerwie dokładnie sprawdź proponowaną kopię przed jej zastosowaniem. To nie jest wersja zapisana na serwerze ani zamiennik polecenia zapisania szkicu."
+        },
+        "id": "cc7aaafd-e7a1-45e4-b306-7fb54f44b285",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Odzyskiwanie zależy od dostępności lokalnego magazynu przeglądarki. Jeśli panel zgłasza, że magazyn jest niedostępny, jak najszybciej zapisz szkic na serwerze. Kopia pozostawiona w innej przeglądarce lub usunięta wraz z danymi przeglądarki może nie być tutaj dostępna."
+        },
+        "id": "20bcfd62-acf7-4948-9818-52969839fae0",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Jeśli podczas Twojej pracy inny redaktor zapisał artykuł, nieaktualny zapis zostanie odrzucony. Wczytaj bieżącą wersję serwerową, porównaj ją ze swoimi zmianami i jawnie rozstrzygnij nakładające się edycje przed ponownym zapisem. Na przykład możesz zachować poprawiony przez siebie akapit o godzinach otwarcia, a zarazem pozostawić korektę tytułu wprowadzoną przez współpracownika, jeśli porównanie to uzasadnia. Nie odrzucaj nowszego szkicu serwerowego tylko po to, by zniknął komunikat o konflikcie."
+        },
+        "id": "90c2abfd-ec95-414c-b13e-9497f3f3fa3b",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Porównaj historię i przywróć szkic",
+          "level": 2
+        },
+        "id": "bb18d769-f1d7-4265-ab85-86f5749a1957",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Otwórz historię rewizji i porównaj zapisane migawki. W zależności od bieżących uprawnień porównanie może obejmować tytuł, adres, układ, wersję schematu, treść i pola dodatkowe. Numery rewizji pomagają odróżnić zapisany szkic od opublikowanego tekstu."
+        },
+        "id": "4dd3a9e6-f7be-4153-83d1-de96bde91aa7",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Przywrócenie rewizji jako nowego szkicu kopiuje wybraną historyczną treść do nowej rewizji. Nie cofa historii artykułu ani od razu nie zmienia publikacji. Sprawdź wynik i spełnij aktualne wymagania pól, a następnie opublikuj lub zaplanuj go osobno."
+        },
+        "id": "a1e169d4-ce20-4d36-80c4-6d64ef025ac5",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Wycofaj publikację, zachowując historię",
+          "level": 2
+        },
+        "id": "e13ed613-c75b-4bd8-b5a5-4eb4266a68c3",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Wybierz wycofanie, gdy bieżące publiczne wydanie nie powinno być już dostępne czytelnikom. Artykuł traci publiczną dostępność, ale zapisane rewizje i historia szkiców pozostają. Wycofanie można też zaplanować na osobny termin."
+        },
+        "id": "e9c7b3a6-06d2-4ecb-b6b3-6c7208863f03",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Aby później ponownie udostępnić artykuł, wybierz i opublikuj właściwą zapisaną rewizję. W przypadku tłumaczenia osobno sprawdź pozostałe wydania językowe: wycofanie jednej wersji nie określa stanu publikacji innych."
+        },
+        "id": "896d1574-785e-40ab-a196-2b167fbc873e",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Gdy czynność jest niedostępna",
+          "level": 2
+        },
+        "id": "55b6e433-20fc-4da1-a6a1-6ea4e2e7d498",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Jeśli podgląd się nie otwiera, najpierw sprawdź, czy zapisałeś ostatnie zmiany. Jeśli publikacja lub planowanie jest zablokowane po rozpoczęciu recenzji, sprawdź zatwierdzenie dokładnie wybranej rewizji. Jeśli brakuje samej czynności, poproś operatora witryny o sprawdzenie uprawnień dla typu treści, języka i tej czynności. To różne przyczyny: ponowny zapis tego samego szkicu nie nada uprawnień i nie zatwierdzi recenzji."
+        },
+        "id": "355051d1-3c2b-40fe-b689-e248a026bab5",
+        "type": "core.paragraph",
+        "version": 1
+      }
+    ]
+  }
+}

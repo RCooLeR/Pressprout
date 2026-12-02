@@ -2,7 +2,7 @@
   "topic_id": "projects.structure",
   "locale": "nb",
   "title": "Strukturen i et Pressprout-prosjekt",
-  "facts_sha256": "78b469174ce983c75fd1c94722462e8b01fa475f94598781a8112332959298cc",
+  "facts_sha256": "b6cf7a0a1af1e2e3d5e17c23436f017673fbe349a9562c7b82d2f3102bbcb194",
   "status": "draft",
   "body": {
     "format": "pressprout.blocks",
@@ -601,6 +601,23 @@
               }
             ]
           }
+        }
+      },
+      {
+        "id": "beecfac9-7f47-437c-954d-60473cfc7a6f",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Kontroller det uavhengige site-eksempelet",
+          "level": 2
+        }
+      },
+      {
+        "id": "faff932d-0039-4b95-89c9-4b44fa7f8f8c",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Eksempelet bygges utenfor core-repositoriet som en egen Go-modul. Kopier main.go, register.go, register_test.go og module.json fra examples/site/cmd/site til cmd/site, initialiser nettstedmodulen med go mod init og legg Pressprout til i go.mod med en lokal replace. GOWORK=off hindrer at et Go-workspace leder kontrollen bort fra nettstedets egen avhengighetserklæring. Kjør GOWORK=off go test -mod=mod ./cmd/site og GOWORK=off go build -mod=mod -o site ./cmd/site. Deretter skal ./site module check returnere valid: true, ./site module list skal inneholde example.callout, og ./site version --sha256 skal identifisere kontrollsummen til den bygde kjørbare filen. Manifestets digest identifiserer ikke alene den kompilerte handleren. Testen bekrefter den lokale consumer-kontrakten, ikke en publisert distribusjon eller full utrulling. Eksempelet embedder module.json, registrerer example.callout med ModuleWithHandlers og returnerer trimmet, ikke-tom tekst som verten escaper. Den vanlige byggingen utelater den valgfrie Aegrail-taggen; go mod tidy undersøker likevel den koden og krever at den separate avhengigheten løses."
         }
       }
     ]

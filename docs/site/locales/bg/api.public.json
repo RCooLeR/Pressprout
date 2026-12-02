@@ -381,6 +381,36 @@
       },
       {
         "attrs": {
+          "level": 2,
+          "text": "Търсене в публикуваното съдържание"
+        },
+        "id": "78524188-5210-42f7-ae37-8e19b882a173",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "GET /_pressprout/api/v1/search?locale=en&q=reading търси в същия публичен индекс от ключови думи като обикновеното търсене на сайта. Езикът трябва точно да е настроеният за хоста; заявката е до 256 UTF-8 байта и осем различни термина. keyword режимът връща текущи публични резюмета по време на публикуване, а изборът type по желание се прилага преди първата страница; after и next_cursor продължават със същите условия. mode=hybrid заявява настроената хибридна услуга, но връща само първа страница и не приема type или after. mode показва реалния режим; fallback=true означава keyword резултати, когато услугата не е налична или е изключена. За полеви филтри използвайте /content, защото search не приема filter.<field>."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "id": "2534903f-7191-4154-8c21-a952bffdbc66",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
           "text": "Разрешавайте статии по каноничен път",
           "level": 2
         },
@@ -473,7 +503,7 @@
                         "type": "code"
                       }
                     ],
-                    "text": "software_release",
+                    "text": "software_release За обикновени статии от тип Documentation използвайте точния selector на типа и филтри за персонализирани полета във формат filter.<field-key>. Примерната схема на сайта има текстови полета software_release и section_key и цяло display_order; задайте filter.software_release, filter.section_key и sort=display_order. Това са филтри за текущия тип и публичните му полета. Старите маршрути /documentation/releases и /documentation/resolve изискват запазени legacy връзки от импорта.",
                     "type": "text"
                   },
                   {
@@ -1643,7 +1673,7 @@
     "format": "pressprout.blocks",
     "version": 1
   },
-  "facts_sha256": "9a901e3b629f6cad886b21166e47f244c5a0dc9855012968cf96c183f8d80cc9",
+  "facts_sha256": "8b9ce6da13bf9e5496b86c1d43a784acfb905f246e26bf9e854402a89656c0ff",
   "title": "Публичният API за съдържание в помощ на читателя",
   "topic_id": "api.public"
 }

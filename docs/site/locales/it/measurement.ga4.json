@@ -439,6 +439,31 @@
             ]
           }
         }
+      },
+      {
+        "id": "404737af-feee-4c20-91b9-fcf769e4b0b6",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Verificare la rete e diagnosticare i problemi",
+          "level": 2
+        }
+      },
+      {
+        "id": "e947c0a1-39c8-4fc4-8ee4-66d2d3aa68ed",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Prima di aprire l’articolo, mostra il pannello di rete di un nuovo profilo browser senza accesso. Carica l’indirizzo canonico come documento principale, senza query né frammento. Questa aspettativa riguarda solo l’integrazione di misurazione Pressprout: prima della scelta non invia richieste a Google e verifica le impostazioni senza credenziali né cache. Altre risorse della pagina o script del tema possono generare richieste indipendenti. Dopo il rifiuto e un nuovo caricamento, la situazione deve restare invariata. Dopo il consenso, controlla la destinazione GA4: ogni navigazione idonea deve produrre un solo page_view e il referrer deve essere vuoto. Gli eventi già inviati non possono essere ritirati."
+        }
+      },
+      {
+        "id": "8794e48c-7e2a-48ce-a5a7-e9f02f466d82",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Se il prompt non appare, verifica impostazione di misurazione, scelta memorizzata, URL, cookie di accesso e template effettivo dell’articolo. Se il prompt compare ma dopo il consenso non parte alcuna richiesta, controlla console, CSP pubblica, script Google Tag, connessioni regionali di Analytics necessarie e protezioni del browser. Per eventi aggiuntivi, esamina gli altri script del tema e enhanced measurement. Controlla anche che i controlli siano raggiungibili da tastiera."
+        }
       }
     ]
   },

@@ -174,6 +174,14 @@
         }
       },
       {
+        "id": "fab1a874-8896-4d48-9171-fb9dbc4c72e7",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Otwórz rzeczywisty publiczny artykuł w każdym alternatywnym lub warunkowym układzie, który ma podlegać pomiarowi; diagnostyka Desk sprawdza tylko próbkę szablonu domyślnego."
+        }
+      },
+      {
         "id": "1d521ac3-2ee0-5e85-ac15-a363e4c677aa",
         "type": "core.heading",
         "version": 1,
@@ -240,6 +248,14 @@
               }
             ]
           }
+        }
+      },
+      {
+        "id": "d1aaf9ea-bf99-4230-b657-6b3e9502a240",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Test wykonaj w nowym profilu przeglądarki bez zalogowania do Desk, otwierając pełny kanoniczny adres publicznego artykułu bez ? ani # jako dokument najwyższego poziomu. Cookie Desk w profilu operatora może wykluczyć żądanie."
         }
       },
       {

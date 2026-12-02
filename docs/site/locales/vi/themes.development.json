@@ -2,7 +2,7 @@
   "topic_id": "themes.development",
   "locale": "vi",
   "title": "Phát triển giao diện Pressprout",
-  "facts_sha256": "4a5f91b99d7fd7b021a8011a349a463b38bf7cf7d085803f1ec1d04c984dd79c",
+  "facts_sha256": "7b927da857b87682573b263daba8dacc6fc3498ae4e49eba7cea897ffb8e961c",
   "status": "draft",
   "body": {
     "format": "pressprout.blocks",
@@ -667,6 +667,14 @@
               }
             ]
           }
+        }
+      },
+      {
+        "id": "367e2993-c8db-4d91-9d93-6df3e7177a54",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Để xem trước gói đã chuẩn bị có thể chỉnh sửa mà không cài đặt hoặc đổi lựa chọn site, chạy pressprout serve --theme-source ./journal-theme --themes-dir ./installed-themes --watch-theme. Lần biên dịch đầu phải thành công; request đủ điều kiện kiểm tra thay đổi khoảng mỗi giây, dùng lại digest không đổi và giữ renderer hợp lệ gần nhất nếu có lỗi. Luồng này cung cấp asset quản lý, token và các gói cha đã cài đặt chính xác. --theme-dir chỉ tải template cục bộ thuần, không có asset quản lý hay kế thừa gói, nên không phân giải được template gọi asset. Cả hai chế độ phát triển đều tắt xem trước bản nháp riêng tư và chuyển theme được quản lý. Trong báo cáo inspect, kiểm tra release.digest, các gói cha chính xác và trạng thái installed; sau đó truyền chính release.digest đã duyệt cho theme install --expected-digest để yêu cầu đúng bản phát hành cùng chuỗi gói cha. Hiển thị lựa chọn ngôn ngữ bằng markup HTML dễ truy cập và đặt locale đích vào hreflang. Không tạo liên kết khi URL trống; kiểm tra cả bố cục RTL cho ngôn ngữ cần thiết."
         }
       }
     ]

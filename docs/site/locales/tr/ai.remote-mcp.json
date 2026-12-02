@@ -581,6 +581,15 @@
                     "text": " yapılandırmasını devre dışı bırakır; operatör inceleyip açıkça yeniden yapılandırmalıdır."
                   }
                 ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Etkin yapılandırmayı açıkça geçersiz kılmak için site kimliği ve geçerli expected generation ile remote-mcp disable komutunu çalıştırın. Devre dışı siteyi yeniden başlatmadan önce serve bayrağını kaldırın veya yeni bir generation ayarlayın; istemcileri ve izinleri inceleyip gerekirse yeniden onay alın."
+                  }
+                ]
               }
             ]
           }

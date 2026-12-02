@@ -1,0 +1,185 @@
+{
+  "topic_id": "writing.articles",
+  "locale": "pt",
+  "title": "Escreva, reveja e publique um artigo",
+  "facts_sha256": "f286eb2a4e2334a3b6786210f833a6b92e66948b642b4e8d9fc3bf60e676486a",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "7a343c87-d838-4208-8a0e-6397b26c5575",
+        "attrs": {
+          "level": 2,
+          "text": "Comece pela edição no idioma certo"
+        },
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "id": "2bb48420-7f63-45db-8ce3-704208bfbd5a",
+        "attrs": {
+          "text": "Para criar um artigo, abra Artigos, escolha Novo artigo e indique o tipo de conteúdo e o idioma. Escreva o título e o texto e preencha os campos obrigatórios desse tipo. Para experimentar o processo, um aviso curto — por exemplo, os novos horários de funcionamento com um subtítulo e um parágrafo — é suficiente; os campos disponíveis dependem da configuração do site."
+        },
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "id": "8e872261-811a-433e-bd5e-7d5f771a50d8",
+        "attrs": {
+          "text": "Escolha Criar rascunho. Nas alterações seguintes, use Guardar rascunho. Cada gravação bem-sucedida cria uma revisão completa e imutável. O rascunho guardado e a versão publicada são estados separados: guardar texto novo não altera o que os visitantes veem."
+        },
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "id": "77abaf8a-aed2-4e8c-9921-e126674bf5e4",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Cada edição linguística é um artigo separado, com revisões, estado de publicação, histórico de revisão e agendamentos próprios. Confirme cada idioma previsto para um lançamento multilingue: publicar uma edição não publica as restantes. Os valores copiados uma única vez não são sincronizados depois; uma alteração a um valor partilhado tem de ser guardada e publicada em cada edição afetada. Só é necessária aprovação formal se essa edição já tiver entrado no fluxo de revisão."
+        }
+      },
+      {
+        "id": "8167ce16-a12a-4ee3-8fb0-37218ae0634d",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "O seletor compacto « Article languages » abre uma edição associada e mostra o respetivo estado de publicação. Se tiver autorização, « Add translation » apresenta os idiomas do site que ainda não têm uma edição. A opção não aparece para um idioma que já tenha edição ou quando não tem permissão."
+        }
+      },
+      {
+        "id": "a45289f7-59b1-4cab-9b9b-a26c151d48a7",
+        "attrs": {
+          "level": 2,
+          "text": "Guarde antes da pré-visualização e da revisão"
+        },
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "id": "c0bcaef5-c7e9-425a-bc24-4d1d5e40a6c7",
+        "attrs": {
+          "text": "Alguns campos podem ser só de leitura ou estar ocultos. As mesmas regras aplicam-se às revisões antigas e o servidor verifica-as ao guardar; as permissões atuais de leitura e edição são distintas da apresentação do campo nos temas públicos."
+        },
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "id": "9bfb2346-9666-4fbd-9f03-f70a7d8b4a2a",
+        "attrs": {
+          "text": "Depois de guardar, peça uma ligação de pré-visualização na caixa de publicação. Abra-a e verifique o título, o texto, os campos e a apresentação. A ligação mostra a revisão guardada selecionada. Se ainda houver alterações por guardar, guarde-as antes de criar outra pré-visualização; uma ligação da revisão anterior não valida o texto novo."
+        },
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "id": "7d7b7c87-01bc-4ccb-8373-1ce3ccedf90c",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Exemplo: a revisão 3 está publicada e a revisão 4 é o novo rascunho. A pré-visualização da revisão 4 permite conferir as alterações, mas os leitores continuam a ver a revisão 3. Só a ação Publicar muda a seleção pública para a revisão guardada escolhida. Criar uma pré-visualização não publica o artigo."
+        }
+      },
+      {
+        "id": "a5018a61-497c-41cc-a7f9-c4c8a7b2ba7c",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Em « Preview options », pode escolher uma versão de tema instalada para verificar o mesmo conteúdo com outra apresentação."
+        }
+      },
+      {
+        "id": "fe14c340-7a09-4e76-8b61-a36633a6364e",
+        "attrs": {
+          "text": "Quando a versão a rever estiver guardada, peça uma revisão editorial. Pode indicar uma pessoa responsável e acrescentar uma nota com os aspetos a verificar. A decisão diz respeito àquela revisão específica. Se guardar a revisão 5 depois de a revisão 4 ter sido aprovada, a revisão nova não herda a aprovação."
+        },
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "id": "fdbc68d2-ce5d-4424-a60c-5dfa4786b0d2",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Enquanto o artigo não tiver um registo de revisão, a revisão é opcional. Assim que esse registo existir, publicar ou agendar exige aprovação da revisão exata escolhida. Se guardar outra revisão depois da aprovação, peça uma nova revisão. A decisão do revisor não publica o artigo."
+        }
+      },
+      {
+        "id": "63992d93-85b3-48a7-b40d-f9b9dd6d61f5",
+        "attrs": {
+          "level": 2,
+          "text": "Publique agora ou agende uma revisão"
+        },
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "id": "af19a094-8026-41dd-b5b8-b070fd9ab5b0",
+        "attrs": {
+          "text": "Para publicar de imediato, confirme o rascunho guardado e as opções de publicação e escolha Publicar. Para publicar mais tarde, selecione a revisão exata e a hora indicada no Desk; confirme o fuso horário apresentado. O agendamento fica associado a uma revisão e a um instante. Guardar mais tarde outra revisão não altera a que já está agendada."
+        },
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "id": "841a6e08-1c75-4c0b-a273-d6b9bdc2e6da",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Se agendar a revisão 5 para amanhã e depois guardar a revisão 6, continuará agendada a revisão 5. Altere explicitamente a ação agendada se quiser publicar a revisão 6 e peça a sua aprovação, quando o fluxo editorial o exigir."
+        }
+      },
+      {
+        "id": "68662b9a-1ae8-4fe9-b700-b9034509d73c",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Numa mudança de horário, uma hora local pode ocorrer duas vezes ou não existir. Se o Desk apresentar duas diferenças UTC, escolha a correspondente ao instante pretendido. Se a hora tiver sido omitida, escolha uma hora válida. Consulte ou cancele a ação nos controlos de agendamento antes de presumir que foi alterada."
+        }
+      },
+      {
+        "id": "f119af25-c3e9-48e4-84bd-770257630b98",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Também pode agendar a retirada da edição pública. A ação identifica uma retirada e um instante específicos; alterações posteriores ao rascunho não alteram a retirada agendada."
+        }
+      },
+      {
+        "id": "c0b3d9bb-d7ee-49fc-9751-a8c3ae153ca7",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Recupere o trabalho e resolva conflitos",
+          "level": 2
+        }
+      },
+      {
+        "id": "a8d8da36-c795-47ab-8932-f0a28298ff86",
+        "attrs": {
+          "text": "Depois de uma interrupção, o Desk pode oferecer uma cópia local das alterações por guardar, mantida no browser e associada à sua conta e ao artigo. Examine-a antes de a recuperar: não é uma revisão guardada no servidor. A recuperação depende da disponibilidade do armazenamento do browser; se o Desk indicar que está indisponível, guarde um rascunho no servidor assim que puder."
+        },
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "id": "e8078052-ecd7-43fb-8228-00915bf65317",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Se outra pessoa tiver guardado alterações enquanto trabalhava, o Desk rejeita a sua gravação desatualizada. Carregue a versão atual do servidor, compare-a com as suas alterações e decida explicitamente como resolver os trechos sobrepostos. Por exemplo, mantenha o seu parágrafo corrigido sobre horários e aproveite o título atualizado pelo colega. Não substitua a versão recente sem a comparar."
+        }
+      },
+      {
+        "id": "c2eb7aeb-7caa-4148-adf6-afb7219440ac",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "O histórico permite comparar instantâneos guardados. Restaurar um instantâneo antigo cria um novo rascunho; não reativa o respetivo agendamento anterior. Pode retirar uma publicação sem apagar o histórico, mas uma nova publicação exige uma ação própria. Restaurar uma revisão é uma operação de rascunho: o conteúdo restaurado não é publicado. Para o tornar público, publique-o separadamente."
+        }
+      }
+    ]
+  }
+}

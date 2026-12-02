@@ -1,0 +1,185 @@
+{
+  "topic_id": "writing.articles",
+  "locale": "sv",
+  "title": "Skriv, granska och publicera en artikel",
+  "facts_sha256": "f286eb2a4e2334a3b6786210f833a6b92e66948b642b4e8d9fc3bf60e676486a",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "beb90691-3f66-4228-ad70-fedc554dfb83",
+        "attrs": {
+          "level": 2,
+          "text": "Välj artikelns språkversion"
+        },
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "id": "0e4212d1-ea32-4d1a-8ac6-0181cf012c20",
+        "attrs": {
+          "text": "Öppna Artiklar, välj Ny artikel och ange innehållstyp och språk. Skriv rubrik och brödtext och fyll i typens obligatoriska fält. Ett kort meddelande — till exempel nya öppettider med en mellanrubrik och ett stycke — räcker för att prova arbetsflödet. Vilka fält som visas beror på webbplatsens inställningar."
+        },
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "id": "08cb4f2b-06ca-4723-ae5b-83d997c45ac8",
+        "attrs": {
+          "text": "Välj Skapa utkast. När du ändrar artikeln senare väljer du Spara utkast. Varje lyckad sparning skapar en fullständig, oföränderlig revision. Det sparade utkastet och den offentliga versionen är separata lägen: en ny sparning ändrar inte vad besökarna ser."
+        },
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "id": "6d6acddd-f037-4f44-9ec6-5fbd85e7d861",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Varje språkversion är en egen artikel med egna revisioner, publiceringsstatus, granskningshistorik och scheman. Kontrollera varje språk som ska ingå i en flerspråkig lansering: publicering av en version gör inte de andra offentliga. Ett värde som kopieras en gång synkroniseras inte senare. Ändringar av ett delat värde måste sparas och publiceras i varje berörd språkversion. Formellt godkännande krävs bara om språkversionen redan ingår i granskningsflödet."
+        }
+      },
+      {
+        "id": "b8a02819-ed0e-4e6b-bd6e-94b4b592a43d",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Den kompakta väljaren ”Article languages” öppnar en länkad språkversion och visar dess publiceringsstatus. Om du har behörighet visar ”Add translation” de webbplatsspråk som ännu saknar en version. Åtgärden visas inte för ett språk som redan har en version eller om du saknar rätt behörighet."
+        }
+      },
+      {
+        "id": "3e7dc3e1-5f48-4bf6-bf0c-0609ed2f375a",
+        "attrs": {
+          "level": 2,
+          "text": "Spara innan du förhandsgranskar eller begär granskning"
+        },
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "id": "2f162f93-8621-44e2-82e3-c77a886c4974",
+        "attrs": {
+          "text": "Vissa fält kan vara skrivskyddade eller dolda. Samma regler gäller för äldre revisioner och kontrolleras av servern när du sparar; aktuell läs- och redigeringsbehörighet är separat från om fältet visas i offentliga teman."
+        },
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "id": "09b8efd2-258a-43ff-ae4b-d5acb7b74665",
+        "attrs": {
+          "text": "När utkastet har sparats kan du skapa en förhandsvisningslänk i publiceringsrutan. Öppna länken och kontrollera rubrik, text, fält och layout. Länken visar den valda, sparade revisionen. Spara nya ändringar innan du skapar en ny förhandsvisning; en länk till en äldre revision visar inte den senaste texten."
+        },
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "id": "1239e63c-4226-4b42-8c1c-1662201f9b39",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Exempel: revision 3 är publicerad och revision 4 är det nya utkastet. Förhandsvisningen av revision 4 visar ändringarna för granskning, men läsarna ser fortfarande revision 3. Först när du väljer Publicera blir den valda, sparade revisionen offentlig. En förhandsvisning publicerar inte artikeln."
+        }
+      },
+      {
+        "id": "c6752d49-26a6-47d8-af0d-fc1ba5c91441",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Under ”Preview options” kan du välja en installerad temaversion och kontrollera samma innehåll med en annan utformning."
+        }
+      },
+      {
+        "id": "67c6a0a3-c32f-4b93-a0b4-e8ad40220560",
+        "attrs": {
+          "text": "Spara versionen som ska granskas och begär sedan en redaktionell granskning. Du kan välja en granskare och lägga till en anteckning om vad som ska kontrolleras. Beslutet gäller den angivna revisionen. Om revision 4 godkänns och du sedan sparar revision 5 följer godkännandet inte med."
+        },
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "id": "9f3dfa2a-44ef-4acb-969d-6632c972073b",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Granskning är frivillig tills artikeln får sin första granskningspost. Därefter kräver publicering och schemaläggning godkännande av exakt den valda revisionen. Om du sparar en ny revision efter godkännandet behöver den granskas på nytt. Granskarens beslut publicerar inte artikeln."
+        }
+      },
+      {
+        "id": "5580dddd-36f2-4963-8912-9e0350986096",
+        "attrs": {
+          "level": 2,
+          "text": "Publicera nu eller schemalägg en revision"
+        },
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "id": "5f50d5cd-cf59-4b7f-aba7-45ecc31da44c",
+        "attrs": {
+          "text": "Om du vill publicera direkt kontrollerar du det sparade utkastet och publiceringsalternativen och väljer sedan Publicera. För senare publicering väljer du den specifika revisionen och tidpunkten som Desk visar. Kontrollera tidszonen. En schemalagd åtgärd är knuten till en revision och ett klockslag. En senare sparning ändrar inte den revision som redan har schemalagts."
+        },
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "id": "f5df547a-adad-4a21-a21c-9c184699d879",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Om revision 5 är schemalagd till i morgon och du därefter sparar revision 6 ligger revision 5 fortfarande i schemat. Ändra den schemalagda åtgärden uttryckligen om revision 6 ska publiceras. Begär dess godkännande när arbetsflödet kräver det."
+        }
+      },
+      {
+        "id": "46b3f48b-d25b-42c3-8bb0-449ded725602",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Vid övergången till eller från sommartid kan en lokal tid inträffa två gånger eller inte finnas alls. Om Desk visar två UTC-förskjutningar väljer du den avsedda förekomsten. Välj en giltig tid om klockslaget hoppas över. Kontrollera eller avbryt schemat i schemaläggningskontrollerna innan du utgår från att det har ändrats."
+        }
+      },
+      {
+        "id": "993eb98e-adb4-4fa0-b029-e5f0b870810e",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Du kan också schemalägga att den offentliga språkversionen tas bort. Den schemalagda åtgärden anger en borttagning och en tidpunkt; senare ändringar i utkastet ändrar inte den planerade borttagningen."
+        }
+      },
+      {
+        "id": "22145e19-394d-4e29-a87d-c99589451151",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Återställ arbete och lös redigeringskonflikter",
+          "level": 2
+        }
+      },
+      {
+        "id": "d46ef3fe-4962-4025-9939-4fca3b796b31",
+        "attrs": {
+          "text": "Efter ett avbrott kan Desk erbjuda en lokal kopia av osparade ändringar, lagrad i webbläsaren och knuten till ditt konto och artikeln. Granska kopian innan du återställer den; den är inte en sparad serverrevision. Återställningen kräver att webbläsarens lagring fortfarande finns kvar. Om Desk säger att lagringen inte är tillgänglig bör du spara ett serverutkast så snart du kan."
+        },
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "id": "d6c453b4-3c25-4d8d-944e-04c190b96c7a",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Om en annan redaktör sparade medan du arbetade avvisar Desk din inaktuella sparning. Läs in den aktuella serverversionen, jämför den med dina ändringar och bestäm uttryckligen hur överlappande ändringar ska lösas. Du kan till exempel behålla ditt korrigerade stycke om öppettider och samtidigt använda kollegans korrigerade rubrik. Skriv inte över den nyare revisionen utan att först jämföra."
+        }
+      },
+      {
+        "id": "758be0b1-10a3-4867-bfe4-b01cded685f4",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Revisionshistoriken låter dig jämföra sparade ögonblicksbilder. Om du återställer en äldre ögonblicksbild skapas ett nytt utkast; det gamla schemat återupptas inte. Du kan ta bort en publicering utan att radera historiken. En ny publicering kräver en separat åtgärd. Återställning är en utkaståtgärd: det återställda innehållet publiceras inte. Publicera det separat om det ska bli offentligt."
+        }
+      }
+    ]
+  }
+}

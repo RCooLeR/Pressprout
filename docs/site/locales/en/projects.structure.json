@@ -2,7 +2,7 @@
   "topic_id": "projects.structure",
   "locale": "en",
   "title": "Pressprout project structure",
-  "facts_sha256": "78b469174ce983c75fd1c94722462e8b01fa475f94598781a8112332959298cc",
+  "facts_sha256": "b6cf7a0a1af1e2e3d5e17c23436f017673fbe349a9562c7b82d2f3102bbcb194",
   "status": "draft",
   "body": {
     "format": "pressprout.blocks",
@@ -13,7 +13,7 @@
         "type": "core.heading",
         "version": 1,
         "attrs": {
-          "text": "Choose host and organize the site",
+          "text": "Build a site around a trusted Go module",
           "level": 2
         }
       },
@@ -30,11 +30,11 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Use the stock Pressprout executable for built-in behavior and prepared themes. If the site needs trusted Go handlers, give it a small executable that imports "
+                    "text": "For a site that uses the built-in modules and a prepared theme, run the stock Pressprout executable. Choose a site-owned executable when you need to register Go code, such as a renderer for a custom article block. This walkthrough builds the repository’s "
                   },
                   {
                     "type": "text",
-                    "text": "pressprout/pkg/host",
+                    "text": "example.callout",
                     "marks": [
                       {
                         "type": "code"
@@ -43,7 +43,675 @@
                   },
                   {
                     "type": "text",
-                    "text": " and passes explicit module-registration functions to "
+                    "text": " module in a separate project and checks that the resulting CLI can see it."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "You need a local Pressprout checkout, the Go toolchain specified in its "
+                  },
+                  {
+                    "type": "text",
+                    "text": "go.mod",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", and a new directory outside that checkout. The commands use a POSIX shell. The build and inventory steps run locally before you configure a database."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0c52e1f0-6956-4c7a-bf81-658a8b5773c6",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "1. Create the site project",
+          "level": 2
+        }
+      },
+      {
+        "id": "294baf5e-feef-4eb4-8bc5-40b6dcea326d",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Start in the empty site directory. Set "
+                  },
+                  {
+                    "type": "text",
+                    "text": "CORE",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " to the absolute path of your Pressprout checkout. Copy the four small example files into the site command, including its test and the manifest that Go embeds when it builds."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "24bed25c-fb07-487f-a804-c3ba8a0ba01f",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Copy "
+                  },
+                  {
+                    "type": "text",
+                    "text": "main.go",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "register.go",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "register_test.go",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "module.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " from "
+                  },
+                  {
+                    "type": "text",
+                    "text": "examples/site/cmd/site/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " into "
+                  },
+                  {
+                    "type": "text",
+                    "text": "cmd/site/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". At the site root run "
+                  },
+                  {
+                    "type": "text",
+                    "text": "go mod init example.org/my-site",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Set the dependency with "
+                  },
+                  {
+                    "type": "text",
+                    "text": "go mod edit -require=pressprout@v0.0.0 \"-replace=pressprout=$CORE\"",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". The development examples companion includes the copy and build commands as one shell recipe."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "8abbd0e3-8ab2-4af9-ad4a-9280867f2795",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Open the new "
+                  },
+                  {
+                    "type": "text",
+                    "text": "go.mod",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". It should name your site and point "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " at the checkout you selected. The local replacement reads the files on disk, including working-tree changes. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "v0.0.0",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " is a placeholder. Removing the replacement leaves Go with a module name that has no public download location."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "80a5957b-70a1-4802-8add-259a0123811b",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "2. Follow the block from the manifest to the host",
+          "level": 2
+        }
+      },
+      {
+        "id": "f05dca61-0c56-4ed0-91ca-3b77713c9d85",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Open "
+                  },
+                  {
+                    "type": "text",
+                    "text": "cmd/site/module.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". It declares the trusted module "
+                  },
+                  {
+                    "type": "text",
+                    "text": "example.callout",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and version 1 of its block. In "
+                  },
+                  {
+                    "type": "text",
+                    "text": "register.go",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", the embed directive includes that manifest in the executable. The registration function connects the declared block ID to a renderer using the public "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout/pkg/extension",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " package."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "a160fd25-734c-4625-a650-9af5b8a2e25f",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Look for "
+                  },
+                  {
+                    "type": "text",
+                    "text": "//go:embed module.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " above "
+                  },
+                  {
+                    "type": "text",
+                    "text": "moduleFiles",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". In "
+                  },
+                  {
+                    "type": "text",
+                    "text": "builder.ModuleWithHandlers",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", the entry "
+                  },
+                  {
+                    "type": "text",
+                    "text": "\"example.callout\": renderCallout",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " binds the manifest ID to the Go function. Changing only the spelling on one side breaks this connection."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "6614aa4b-4cc0-457c-9228-bd1bafce2eee",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Follow "
+                  },
+                  {
+                    "type": "text",
+                    "text": "renderCallout",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " in the same file. It decodes the block’s "
+                  },
+                  {
+                    "type": "text",
+                    "text": "text",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " attribute, trims whitespace, rejects empty text, and returns plain text for the host to escape. In "
+                  },
+                  {
+                    "type": "text",
+                    "text": "main.go",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.Run(ctx, os.Args, os.Stdout, register)",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " connects registration to the ordinary CLI, server and worker. Include any migrations declared by your own module in its embedded files. Use the public SDK so the site can build as an independent Go module."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Compiled handlers run with the privileges of the host process. Review their implementation as well as their capability declarations. Rebuild the executable and restart the running process when you change a handler."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0a99a9bb-e7eb-467f-8e5f-b1fcae19da0d",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "3. Build and identify the executable",
+          "level": 2
+        }
+      },
+      {
+        "id": "38dcb21a-9954-4bc4-aa07-cd66a2b3b3ec",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "From the site root, run "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GOWORK=off go test -mod=mod ./cmd/site",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GOWORK=off go build -mod=mod -o site ./cmd/site",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Disabling workspace selection makes this check exercise the site’s own dependency declaration. Run "
+                  },
+                  {
+                    "type": "text",
+                    "text": "./site module check",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "./site module list",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "./site version --sha256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " on that executable."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "32159b6e-4019-4ecd-8914-8d8323cfb00d",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Expect "
+                  },
+                  {
+                    "type": "text",
+                    "text": "module check",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " to return "
+                  },
+                  {
+                    "type": "text",
+                    "text": "\"valid\": true",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "module list",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " to include "
+                  },
+                  {
+                    "type": "text",
+                    "text": "example.callout",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". If the module is absent, check which binary you invoked and whether its entry point passes "
+                  },
+                  {
+                    "type": "text",
+                    "text": "register",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " to "
                   },
                   {
                     "type": "text",
@@ -56,7 +724,20 @@
                   },
                   {
                     "type": "text",
-                    "text": ". It runs the usual CLI, server, and worker; Pressprout core stays untouched."
+                    "text": ". The "
+                  },
+                  {
+                    "type": "text",
+                    "text": "sha256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " value in the version output identifies the executable you actually built. A module manifest digest alone cannot identify the Go handler compiled alongside it."
                   }
                 ]
               },
@@ -65,7 +746,50 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "A recommended layout is "
+                    "text": "This recipe uses the default build tags. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "go mod tidy",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " also considers the optional Aegrail-tagged source, which has a separately resolved dependency. For reproducible delivery, record the site, core and kit source identities and dirty state, module inventory, toolchain, dependency locks, theme versions and executable checksum. Keep the identified core source available to rebuild a local replacement."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "f1ea45cf-ecbb-4661-a0b2-39d4e8b82ef4",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "4. Give the theme its own build directory",
+          "level": 2
+        }
+      },
+      {
+        "id": "d71d5d3d-c5b7-4397-824b-88224c2d298f",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Once the site grows, keep "
                   },
                   {
                     "type": "text",
@@ -82,7 +806,7 @@
                   },
                   {
                     "type": "text",
-                    "text": "modules/<module-name>/",
+                    "text": "modules/",
                     "marks": [
                       {
                         "type": "code"
@@ -91,11 +815,11 @@
                   },
                   {
                     "type": "text",
-                    "text": " for trusted module source, "
+                    "text": " for site-owned Go packages, "
                   },
                   {
                     "type": "text",
-                    "text": "themes/<theme-name>/",
+                    "text": "themes/",
                     "marks": [
                       {
                         "type": "code"
@@ -104,7 +828,7 @@
                   },
                   {
                     "type": "text",
-                    "text": " for frontend source and a prepared-theme subfolder, "
+                    "text": " for frontend projects, "
                   },
                   {
                     "type": "text",
@@ -117,7 +841,7 @@
                   },
                   {
                     "type": "text",
-                    "text": " for non-secret examples, and "
+                    "text": " for non-secret examples and "
                   },
                   {
                     "type": "text",
@@ -130,7 +854,7 @@
                   },
                   {
                     "type": "text",
-                    "text": " for operator-owned deployment settings. Keep "
+                    "text": " for operator configuration. Keep "
                   },
                   {
                     "type": "text",
@@ -156,15 +880,149 @@
                   },
                   {
                     "type": "text",
-                    "text": " at the Go module root and retain each frontend manifest and exact lockfile. This folder layout is recommended, not enforced; Pressprout does not scan these directories."
+                    "text": " at the site root. These locations organize your work. Registration in Go and an explicit theme source path tell Pressprout what to use."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "41af7dc7-d08d-434d-a91c-36f865cc7b26",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "For example, "
                   },
                   {
                     "type": "text",
-                    "text": " In this suggested layout, the prepared theme package belongs at "
+                    "text": "themes/reading-room/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
                   },
                   {
                     "type": "text",
-                    "text": "themes/<theme-name>/theme/",
+                    "text": " can hold "
+                  },
+                  {
+                    "type": "text",
+                    "text": "package.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "package-lock.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "src/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and the prepared "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " package. Inside that package, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "theme.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " declares entrypoints and assets. Place templates in "
+                  },
+                  {
+                    "type": "text",
+                    "text": "templates/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", reusable fragments in "
+                  },
+                  {
+                    "type": "text",
+                    "text": "partials/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", interface messages in "
+                  },
+                  {
+                    "type": "text",
+                    "text": "locales/",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and built files in "
+                  },
+                  {
+                    "type": "text",
+                    "text": "assets/",
                     "marks": [
                       {
                         "type": "code"
@@ -182,16 +1040,7 @@
         }
       },
       {
-        "id": "80a5957b-70a1-4802-8add-259a0123811b",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "text": "Use the public SDK safely",
-          "level": 2
-        }
-      },
-      {
-        "id": "f05dca61-0c56-4ed0-91ca-3b77713c9d85",
+        "id": "8e5dc5b6-1d5a-4262-bf84-9eda0810e47a",
         "type": "core.rich-text",
         "version": 1,
         "attrs": {
@@ -203,11 +1052,11 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Site modules import "
+                    "text": "In "
                   },
                   {
                     "type": "text",
-                    "text": "pressprout/pkg/extension",
+                    "text": "examples/themes/reading-room-react",
                     "marks": [
                       {
                         "type": "code"
@@ -216,11 +1065,11 @@
                   },
                   {
                     "type": "text",
-                    "text": ", embed "
+                    "text": ", React adds reading controls to articles rendered by Go templates. Its sibling examples use Vue, Bootstrap with jQuery, Svelte and HTMX. Keep the exact frontend lockfile with its source. Build declared assets into "
                   },
                   {
                     "type": "text",
-                    "text": "module.json",
+                    "text": "theme/assets/",
                     "marks": [
                       {
                         "type": "code"
@@ -229,11 +1078,11 @@
                   },
                   {
                     "type": "text",
-                    "text": " and declared migrations, and explicitly register handlers through the builder. Use public packages, never "
+                    "text": ", then inspect and install only the prepared "
                   },
                   {
                     "type": "text",
-                    "text": "pressprout/internal",
+                    "text": "theme/",
                     "marks": [
                       {
                         "type": "code"
@@ -242,132 +1091,7 @@
                   },
                   {
                     "type": "text",
-                    "text": ". Go modules run with host-process privileges; capability declarations do not sandbox native code. Changes to compiled Go behavior require rebuilding and restarting the executable."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "0c52e1f0-6956-4c7a-bf81-658a8b5773c6",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "text": "Develop against a local core checkout",
-          "level": 2
-        }
-      },
-      {
-        "id": "294baf5e-feef-4eb4-8bc5-40b6dcea326d",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "The separate-site example uses "
-                  },
-                  {
-                    "type": "text",
-                    "text": "go mod init example.org/my-site",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " and "
-                  },
-                  {
-                    "type": "text",
-                    "text": "go mod edit -require=pressprout@v0.0.0 -replace=pressprout=/path/to/Pressprout",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Substitute the real checkout path. "
-                  },
-                  {
-                    "type": "text",
-                    "text": "v0.0.0",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " is a local placeholder, not a published release. Module path "
-                  },
-                  {
-                    "type": "text",
-                    "text": "pressprout",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " does not identify a fetchable public distribution, so removing replace does not make the recipe downloadable. Use the Go version declared by core. The replacement reads current files, including uncommitted changes."
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "f1ea45cf-ecbb-4661-a0b2-39d4e8b82ef4",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "text": "Build a bounded theme package",
-          "level": 2
-        }
-      },
-      {
-        "id": "d71d5d3d-c5b7-4397-824b-88224c2d298f",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
-              {
-                "type": "paragraph",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "Keep frontend source and tooling separate from the prepared theme package. It contains "
-                  },
-                  {
-                    "type": "text",
-                    "text": "theme.json",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", templates, partials, optional theme messages, and declared built assets. Install through the theme workflow, then activate the exact ID and version separately; each new version is immutable. Examples use React, Vue, Bootstrap with jQuery, Svelte, and HTMX while keeping native server-rendered content and language choices. Browser behavior needs no separate article-translation map."
+                    "text": " directory. Activate its exact ID and version separately. Changed release bytes need a new version. Native publication links already supply the article’s available language editions."
                   }
                 ]
               }
@@ -380,7 +1104,7 @@
         "type": "core.heading",
         "version": 1,
         "attrs": {
-          "text": "Build a custom operator desk",
+          "text": "When the operator desk also needs custom code",
           "level": 2
         }
       },
@@ -397,46 +1121,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "A custom operator interface uses the public admin SDK and a deployment-owned, independently built bundle. A custom host can snapshot embedded output with "
-                  },
-                  {
-                    "type": "text",
-                    "text": "host.LoadAdminBundle",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " and pass it to "
-                  },
-                  {
-                    "type": "text",
-                    "text": "host.RunWithOptions",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "; "
-                  },
-                  {
-                    "type": "text",
-                    "text": "host.DescribeAdminModules",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " describes that build's compiled module contract. Ordinary "
+                    "text": "The ordinary "
                   },
                   {
                     "type": "text",
@@ -449,7 +1134,46 @@
                   },
                   {
                     "type": "text",
-                    "text": " keeps the stock Desk. This is reviewed build-time integration, not runtime JavaScript upload by an editor."
+                    "text": " entry point includes the stock Desk. For a deployment-owned desk, build the operator interface separately with the public admin SDK. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.DescribeAdminModules",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " supplies the contract for the modules compiled into that host. Embed the reviewed build output, load its snapshot with "
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.LoadAdminBundle",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", and pass it to "
+                  },
+                  {
+                    "type": "text",
+                    "text": "host.RunWithOptions",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Deliver desk changes through this build process."
                   }
                 ]
               }
@@ -462,7 +1186,7 @@
         "type": "core.heading",
         "version": 1,
         "attrs": {
-          "text": "Keep source separate from site state",
+          "text": "What to keep with an installation",
           "level": 2
         }
       },
@@ -479,24 +1203,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Version control does not hold a running site's complete state. Preserve SQL, private media and objects, the exact installed-theme closure, and separately protected deployment secrets and configuration. Core release-documentation sources live in "
-                  },
-                  {
-                    "type": "text",
-                    "text": "docs/site",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "; a consuming site imports an explicit checked bundle as native drafts. Normal startup does not import docs, seed content, or activate a theme."
-                  },
-                  {
-                    "type": "text",
-                    "text": " To initialize a new installation, run "
+                    "text": "A site repository and a working binary let you reproduce the application code. To recover the running site, also preserve its SQL data, private media and objects, exact installed theme packages and their parents, and separately protected configuration and secrets. Use "
                   },
                   {
                     "type": "text",
@@ -509,41 +1216,20 @@
                   },
                   {
                     "type": "text",
-                    "text": "."
+                    "text": " when initializing a new installation. Starting an existing server leaves content and theme selection under their normal workflows."
                   }
                 ]
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "0a99a9bb-e7eb-467f-8e5f-b1fcae19da0d",
-        "type": "core.heading",
-        "version": 1,
-        "attrs": {
-          "text": "Verify and record provenance",
-          "level": 2
-        }
-      },
-      {
-        "id": "32159b6e-4019-4ecd-8914-8d8323cfb00d",
-        "type": "core.rich-text",
-        "version": 1,
-        "attrs": {
-          "document": {
-            "type": "doc",
-            "content": [
+              },
               {
                 "type": "paragraph",
                 "content": [
                   {
                     "type": "text",
-                    "text": "The independent-site example tests and builds with public core imports only, then runs "
+                    "text": "Core release-documentation sources live in "
                   },
                   {
                     "type": "text",
-                    "text": "module check",
+                    "text": "docs/site",
                     "marks": [
                       {
                         "type": "code"
@@ -552,54 +1238,7 @@
                   },
                   {
                     "type": "text",
-                    "text": ", "
-                  },
-                  {
-                    "type": "text",
-                    "text": "module list",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", and "
-                  },
-                  {
-                    "type": "text",
-                    "text": "version --sha256",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". These prove its local consumer contract, not a published distribution or full deployment. Record exact "
-                  },
-                  {
-                    "type": "text",
-                    "text": "site, core, and kit"
-                  },
-                  {
-                    "type": "text",
-                    "text": " source identities, dirty state, module inventory, frontend locks, toolchain, theme identities, and executable checksum. A manifest digest does not identify all handler code; the binary checksum identifies the executable. A local replacement needs a separately identified source snapshot. The normal build excludes optional Aegrail; "
-                  },
-                  {
-                    "type": "text",
-                    "text": "go mod tidy",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " also examines its optional build-tag source and needs that dependency resolved separately."
+                    "text": ". An operator can prepare ordinary content packages from checked documentation sources and import them as native drafts at a chosen time. Starting the site or compiling a new host does not publish those articles."
                   }
                 ]
               }

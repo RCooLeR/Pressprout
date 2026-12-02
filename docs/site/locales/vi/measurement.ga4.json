@@ -273,6 +273,31 @@
         }
       },
       {
+        "id": "56d09a36-6e9f-4ebd-89ff-bbd5a9bd1748",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Kiểm tra lựa chọn và xử lý sự cố",
+          "level": 2
+        }
+      },
+      {
+        "id": "3c10042b-f689-4ddf-93e8-04a2ad1cdd5e",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Kiểm tra với tư cách độc giả trong hồ sơ trình duyệt mới không có cookie xác thực Desk. Mở URL chính, canonical của bài công khai ở dạng tài liệu cấp cao nhất, không có query hay fragment; mở bảng Network trước khi tải. Trước khi khách chọn, riêng tích hợp Pressprout này được kỳ vọng gửi 0 request tới Google; script khác của theme có thể gửi độc lập. Sau khi cho phép, xác nhận host gửi đúng một page_view qua tích hợp này cho mỗi lần điều hướng đủ điều kiện, có path bài viết và page_referrer để trống. Script khác có thể gửi thêm sự kiện hoặc request."
+        }
+      },
+      {
+        "id": "25a9d782-074f-47d7-8739-0b9358421389",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Nếu riêng tích hợp này không gửi request sau khi đã cho phép, kiểm tra console, CSP và các điều khiển quyền riêng tư của trình duyệt. Nếu có request hoặc sự kiện bổ sung ngoài dự kiến, kiểm tra enhanced measurement và script đáng tin cậy khác trong theme; chúng có thể hoạt động độc lập với lượt gửi của host. Nếu không thấy prompt, kiểm tra thiết lập đã bật, lựa chọn đã lưu, cookie xác thực Desk và template thực tế."
+        }
+      },
+      {
         "id": "0e301155-660b-52ec-9f3b-abef1ac76974",
         "type": "core.heading",
         "version": 1,

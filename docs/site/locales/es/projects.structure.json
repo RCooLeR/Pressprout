@@ -2,7 +2,7 @@
   "topic_id": "projects.structure",
   "locale": "es",
   "title": "Estructura de un proyecto Pressprout",
-  "facts_sha256": "78b469174ce983c75fd1c94722462e8b01fa475f94598781a8112332959298cc",
+  "facts_sha256": "b6cf7a0a1af1e2e3d5e17c23436f017673fbe349a9562c7b82d2f3102bbcb194",
   "status": "draft",
   "body": {
     "format": "pressprout.blocks",
@@ -597,6 +597,23 @@
               }
             ]
           }
+        }
+      },
+      {
+        "id": "ccc929c3-7ffb-40d0-b6c4-77f530103dcd",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Verifica el ejemplo de sitio independiente",
+          "level": 2
+        }
+      },
+      {
+        "id": "8b1c919c-6bee-4223-a6dc-ae5802d9f113",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "El ejemplo se construye fuera del repositorio core como un módulo Go independiente. Copia main.go, register.go, register_test.go y module.json de examples/site/cmd/site a cmd/site, inicializa el módulo del sitio con go mod init y añade Pressprout a go.mod mediante un reemplazo local. GOWORK=off impide que un workspace de Go desvíe la comprobación de la declaración de dependencias del sitio. Ejecuta GOWORK=off go test -mod=mod ./cmd/site y después GOWORK=off go build -mod=mod -o site ./cmd/site. A continuación, ./site module check debe devolver valid: true, ./site module list debe incluir example.callout y ./site version --sha256 debe identificar con su suma de comprobación el ejecutable que acabas de compilar. El digest del manifiesto no identifica por sí solo el handler compilado. La prueba acredita el contrato local del consumidor independiente, no una distribución publicada ni un despliegue completo. El ejemplo incorpora module.json, registra example.callout con ModuleWithHandlers y devuelve texto no vacío sin espacios exteriores para que el host lo escape. La compilación normal excluye la etiqueta opcional Aegrail, pero go mod tidy también examina ese código y requiere resolver su dependencia por separado."
         }
       }
     ]

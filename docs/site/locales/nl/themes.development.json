@@ -2,7 +2,7 @@
   "topic_id": "themes.development",
   "locale": "nl",
   "title": "Een Pressprout-thema ontwikkelen",
-  "facts_sha256": "4a5f91b99d7fd7b021a8011a349a463b38bf7cf7d085803f1ec1d04c984dd79c",
+  "facts_sha256": "7b927da857b87682573b263daba8dacc6fc3498ae4e49eba7cea897ffb8e961c",
   "status": "draft",
   "body": {
     "format": "pressprout.blocks",
@@ -658,6 +658,39 @@
               }
             ]
           }
+        }
+      },
+      {
+        "id": "0899a729-16f3-4ec4-b615-bb24b2c58f91",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Een voorbereid pakket bekijken en installatie vastzetten",
+          "level": 2
+        }
+      },
+      {
+        "id": "1411c0e9-5cdd-48d5-9303-823040248f44",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Gebruik voor een voorbeeld van een voorbereid themapakket op een geconfigureerde lokale installatie pressprout serve --theme-source ./journal-theme --themes-dir ./installed-themes --watch-theme. Dit toont het bewerkbare pakket, beheerde assets, tokens en de exacte geïnstalleerde bovenliggende thema’s, zonder het te installeren of de actieve selectie te wijzigen. De eerste compilatie moet slagen. Latere verzoeken controleren hoogstens eenmaal per seconde, hergebruiken ongewijzigde digests en behouden bij fouten de laatste geldige kandidaat. Bouw frontendbronnen opnieuw met hun eigen gereedschap en vernieuw de browser. --theme-source kan niet samen met de kale sjabloonmodus --theme-dir worden gebruikt; beide ontwikkelmodi schakelen beheerde themakeuze en privévoorbeelden van concepten op de server uit."
+        }
+      },
+      {
+        "id": "792d74f4-cf08-479e-a235-c9985b5a1a3d",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Controleer vóór installatie het inspectierapport met release.digest, parents en installed. theme install --expected-digest DIGEST vereist de exacte digest van de beoordeelde release, inclusief bovenliggende pakketten. Een scaffold kopieert de meegeleverde starter met bijgewerkte identiteit en versie 1.0.0; single.html gebruikt reading-css en tokens."
+        }
+      },
+      {
+        "id": "bd729490-c91b-4e91-9466-03a0dfa86633",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "In templates/single.html kan de taalkiezer door .Content.Translations lopen. Gebruik .TargetLocale als waarde voor hreflang en maak alleen een link als .URL aanwezig is. Markeer de huidige editie met aria-current=\"page”; toon voor een keuze zonder URL alleen het label. Door een editie te publiceren kunnen de keuzes veranderen zonder het thema opnieuw te bouwen."
         }
       }
     ]

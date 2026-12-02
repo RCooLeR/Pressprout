@@ -459,6 +459,14 @@
         }
       },
       {
+        "id": "705a4392-fb5f-41a3-bade-cf9266099e40",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Primjer tijeka: usluga čita trenutačni nacrt putem GET /api/v1/content/{id}, zadržava jaki ETag iz odgovora, mijenja samo naslov i metodom PUT ponovno šalje sva sačuvana uređiva polja u JSON tijelu. Uspješan odgovor označava novu reviziju; javni članak ostaje na već odabranoj reviziji. Nakon 412 ponovno učitajte i usporedite stanje prije namjernog ponovnog spremanja. Ako odgovor nedostaje, provjerite stanje članka prije novog pokušaja."
+        }
+      },
+      {
         "id": "caf2e879-9c9d-53e1-97c5-ef8298104604",
         "type": "core.heading",
         "version": 1,
@@ -486,6 +494,14 @@
               }
             ]
           }
+        }
+      },
+      {
+        "id": "c53ed7e6-5f8f-4dc5-9ac2-67db29a039d0",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Revizijski događaji sadrže ograničene metapodatke o web-mjestu, ključu, akteru, vlasniku, radnji, ishodu, verziji, cilju, korelaciji i vremenu. Ne uključuju tajne, sažetke provjere, oznake, tijela članaka ni sirove zahtjeve i pogreške. Zasebni skupovi po web-mjestu čuvaju 2.000 lifecycle i 8.000 request događaja; pritisak kapaciteta može ih ranije izbaciti, a postupno čišćenje nakon 90 dana ne jamči minimalno čuvanje. Desk nema pregled povijesti događaja. Last-used je samo informativan, ažurira se najviše otprilike jednom u minuti nakon slanja odgovora i ne produljuje ključ."
         }
       }
     ]

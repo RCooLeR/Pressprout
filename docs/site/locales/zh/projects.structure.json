@@ -2,7 +2,7 @@
   "topic_id": "projects.structure",
   "locale": "zh",
   "title": "Pressprout 项目结构",
-  "facts_sha256": "78b469174ce983c75fd1c94722462e8b01fa475f94598781a8112332959298cc",
+  "facts_sha256": "b6cf7a0a1af1e2e3d5e17c23436f017673fbe349a9562c7b82d2f3102bbcb194",
   "status": "draft",
   "body": {
     "format": "pressprout.blocks",
@@ -472,6 +472,31 @@
               }
             ]
           }
+        }
+      },
+      {
+        "id": "8ad82a71-1f59-4dd5-a6cd-5b9418402839",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "验证站点专用可执行文件",
+          "level": 2
+        }
+      },
+      {
+        "id": "31c6c4f2-e3f9-46e0-98c0-85bf466688c0",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "在站点根目录运行 GOWORK=off go test -mod=mod ./cmd/site，然后运行 GOWORK=off go build -mod=mod -o site ./cmd/site。GOWORK=off 会关闭对上级 workspace 的选择，使检查使用站点自己的 go.mod 依赖。接着运行 ./site module check 和 ./site module list and ./site version --sha256。预期结果是 valid: true，且列表包含 example.callout。若未出现，请确认运行的是哪个二进制，并检查入口是否将 register 传给 host.Run。 在 register.go 中，builder.ModuleWithHandlers 将 example.callout 绑定到 renderCallout 函数；//go:embed module.json 会把 manifest 嵌入二进制文件。manifest ID 与 handler 键必须完全一致。"
+        }
+      },
+      {
+        "id": "4f621709-3ec8-4118-a9d3-ff77c8947792",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "交付时将命令返回的 SHA-256 与可执行文件 checksum 比较，并记录 core、site、kit 的精确源码标识、本地修改状态、工具链和前端锁文件。manifest digest 不会标识全部 handler 代码；二进制由 checksum 标识。示例的常规构建配方不包含可选 Aegrail 集成，但 go mod tidy 仍会检查该 build-tag 源码，因此需要单独解析其依赖。"
         }
       },
       {

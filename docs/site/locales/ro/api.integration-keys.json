@@ -472,6 +472,14 @@
         }
       },
       {
+        "id": "18def38b-8f08-41f4-b4f6-707dfc12205e",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Exemplu de flux: un serviciu citește ciorna curentă cu GET /api/v1/content/{id}, păstrează ETag-ul puternic din răspuns, schimbă doar titlul și retrimite toate câmpurile editabile păstrate în corpul JSON prin PUT. Un răspuns reușit identifică revizia nouă; articolul public rămâne pe revizia deja selectată. La 412, reîncarcă și compară starea înainte de o nouă salvare intenționată. Dacă răspunsul lipsește, verifică starea articolului înainte de retry."
+        }
+      },
+      {
         "id": "131483e3-5186-5269-abb3-bfdd9df237fb",
         "type": "core.heading",
         "version": 1,
@@ -499,6 +507,14 @@
               }
             ]
           }
+        }
+      },
+      {
+        "id": "6108d182-7446-47a4-a024-27344afd75ca",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Evenimentele de audit conțin metadate limitate despre site, cheie, actor, proprietar, acțiune, rezultat, versiune, țintă, corelație și timp. Nu includ secretele, digesturile verificatoarelor, etichetele, corpurile articolelor ori cereri și erori brute. Pool-urile separate per site păstrează 2.000 de evenimente lifecycle și 8.000 de request; presiunea capacității poate evacua evenimente mai devreme, iar curățarea graduală de 90 de zile nu garantează retenție minimă. Desk nu are vizualizator de istoric al evenimentelor. Last-used este doar observațional, se actualizează cel mult aproximativ o dată pe minut după trimiterea răspunsului și nu prelungește cheia."
         }
       }
     ]

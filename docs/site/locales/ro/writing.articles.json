@@ -1,0 +1,319 @@
+{
+  "topic_id": "writing.articles",
+  "locale": "ro",
+  "title": "Creează, verifică și publică un articol",
+  "facts_sha256": "f286eb2a4e2334a3b6786210f833a6b92e66948b642b4e8d9fc3bf60e676486a",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "attrs": {
+          "text": "Înainte să începi",
+          "level": 2
+        },
+        "id": "614588df-937c-47b4-b827-19c3ed2c9888",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Acest ghid te conduce de la primul proiect la publicarea articolului și apoi arată cum să faci modificări în siguranță. Ai nevoie de acces la Desk și de permisiunea de a crea sau edita tipul de conținut și ediția lingvistică alese. Publicarea, traducerea, verificarea editorială și programarea depind de permisiunile tale. Dacă o acțiune lipsește, nu înseamnă că proiectul s-a pierdut."
+        },
+        "id": "15aae2cc-dfc4-45eb-a423-5b0b5c34d221",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "În timpul lucrului pot exista trei stări distincte: modificări nesalvate în browser, o revizie de proiect salvată pe server și o revizie mai veche pe care o văd cititorii. Salvarea actualizează proiectul. Publicarea este o acțiune separată care alege revizia salvată ce va fi afișată public."
+        },
+        "id": "d7c8e25d-fbf9-4f8f-9e56-25a029a51ea6",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Alege ediția potrivită",
+          "level": 2
+        },
+        "id": "3ac4b6c5-3326-4143-9e28-63b93bc90aab",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "1. Deschide Articole și alege crearea unui articol nou. Selectează tipul de conținut și limba. Tipul stabilește schema activă a câmpurilor și instrumentele editorului; limba identifică ediția articolului."
+        },
+        "id": "57fef2e4-7f06-43ae-a24f-263dbbece229",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "2. Adaugă un titlu și textul, apoi completează câmpurile obligatorii ale tipului. Pentru primul exercițiu, poți folosi un anunț scurt, de pildă „Program nou de lucru”, cu un titlu și un paragraf. Numele și cerințele câmpurilor depind de tipul de conținut configurat pe site."
+        },
+        "id": "b2b4b056-d40d-46a7-899b-dce68de55c22",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "3. Creează proiectul. Pentru modificările următoare, folosește salvarea proiectului. Fiecare salvare reușită produce o revizie imuabilă. Dacă o altă ediție a articolului este deja publicată, salvarea proiectului nou nu schimbă ce văd cititorii."
+        },
+        "id": "a298fa7e-f9f4-4950-a8f9-467e57f91180",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "În funcție de permisiunile curente, un câmp poate fi editabil, doar pentru citire sau ascuns. Serverul verifică aceste reguli și când citești revizii vechi. Setarea Public in themes controlează separat afișarea publică; vizibilitatea unui câmp în editor nu înseamnă că valoarea lui va apărea pentru vizitatori."
+        },
+        "id": "f52eacf3-7cb2-43e5-96a1-a3569b0e2609",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Salvează înainte de previzualizare",
+          "level": 2
+        },
+        "id": "1a3ae5d8-805d-4293-9b07-64dc948b8c47",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Salvează proiectul, apoi creează un link de previzualizare în zona de publicare. Linkul se referă la revizia salvată exactă. Deschide-l și verifică titlul, textul, câmpurile și aspectul. Crearea previzualizării nu publică articolul."
+        },
+        "id": "98d5d0e5-e691-4f59-8ff2-20b0e82eced3",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Dacă ai făcut alte modificări după salvare, salvează-le înainte de a genera o nouă previzualizare. Nu folosi previzualizarea unei revizii anterioare pentru a aproba textul nou. În opțiunile de previzualizare poți alege o versiune de temă instalată pentru a verifica același conținut cu alt design."
+        },
+        "id": "088cf8ad-560f-41c7-addb-8270ab2e8af7",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "De exemplu, revizia 3 poate fi publică, iar revizia 4 poate fi proiectul nou. Previziunea reviziei 4 arată schimbările propuse, dar vizitatorii obișnuiți primesc în continuare revizia 3. Publicarea reviziei 4 este acțiunea care schimbă articolul public."
+        },
+        "id": "20fb979e-14cd-4173-ac58-27636a4e9eeb",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Cere verificarea proiectului pregătit",
+          "level": 2
+        },
+        "id": "af5af3c0-7740-4bd2-af96-479552af19ca",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "După salvare, deschide controalele de verificare editorială. Cere verificarea unei revizii salvate anume, selectează opțional un recenzor și adaugă o notă cu detaliile de verificat. Recenzorul poate aproba revizia sau poate cere modificări. Decizia de verificare nu publică articolul."
+        },
+        "id": "7043f132-befe-4494-8683-1544737648fa",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Cât timp articolul nu are nicio înregistrare de verificare, aprobarea nu este obligatorie pentru publicare. Prima cerere creează înregistrarea; de atunci, publicarea sau programarea necesită aprobarea reviziei selectate exact. Cerința rămâne valabilă și după încheierea primei verificări."
+        },
+        "id": "3b2157ab-5bdd-4d6d-8868-71e8fb4c460f",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Dacă revizia 4 a fost aprobată și apoi salvezi revizia 5, proiectul nou nu moștenește aprobarea. Cere verificarea versiunii modificate înainte de a o publica sau programa. Astfel, o decizie despre un text nu aprobă accidental alt text."
+        },
+        "id": "a4112f76-dd0f-44f1-942c-d596b7e8d88a",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Publică acum sau programează o revizie",
+          "level": 2
+        },
+        "id": "f23458af-b211-4cd6-b6c4-842ea9404239",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Pentru publicare imediată, verifică proiectul salvat și controalele de publicare, apoi alege publicarea. Devine publică exact revizia salvată selectată. Istoricul proiectului rămâne disponibil pentru comparare sau restaurare ulterioară."
+        },
+        "id": "54e00d76-727f-4b7e-ae8f-c345da2d4a76",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Pentru publicare ulterioară, selectează revizia salvată și setează termenul în controalele de programare. Verifică fusul orar afișat în Desk. Programarea indică o revizie și un moment exacte; nu înseamnă „publică cel mai nou proiect existent atunci”."
+        },
+        "id": "a35bb7f7-19f7-48e5-afef-720471dbb730",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Dacă programezi revizia 5 pentru mâine și salvezi apoi revizia 6, programarea rămâne legată de revizia 5. Dacă vrei să intre în vigoare revizia 6, modifică explicit acțiunea programată și îndeplinește cerința de verificare aplicabilă acelei revizii."
+        },
+        "id": "5ade6b7d-1561-45ab-ae0b-59f04d5d4deb",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "La schimbarea orei, ora locală poate apărea de două ori sau poate să nu existe. Când Desk afișează două decalaje UTC, alege apariția dorită. Pentru o oră omisă, selectează un moment valid diferit. Verifică sau anulează programarea din controalele dedicate înainte să presupui că s-a schimbat."
+        },
+        "id": "fbf10030-e4cd-4b44-88f1-2fe93134d969",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Lucrează cu ediții în mai multe limbi",
+          "level": 2
+        },
+        "id": "307cd425-5ead-4cec-8f3a-9b8d6fb289bc",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Dintr-un articol salvat, deschide selectorul de limbi ca să treci la o ediție asociată. Selectorul compact afișează edițiile disponibile și starea publicării lor. Dacă permisiunile tale permit traducerea, adăugarea unei traduceri oferă limbile site-ului care nu au încă o ediție."
+        },
+        "id": "1c1658e5-31fe-4c06-9fc7-92eb8ab446fb",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Fiecare ediție lingvistică are propria identitate de articol, propriile revizii salvate, stare publică, istoric al verificărilor și programare. Publicarea anunțului în engleză nu publică ediția în română. Înainte de o lansare multilingvă, verifică separat fiecare ediție dorită."
+        },
+        "id": "64a8e3d3-42d9-492c-87d1-ffc102fa2159",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Definițiile câmpurilor personalizate stabilesc dacă o valoare se traduce independent, este comună, se copiază o singură dată sau se exclude. Copierea unică oferă doar o valoare de pornire; schimbările ulterioare nu se sincronizează. O valoare comună nouă trebuie salvată și publicată editorial în fiecare ediție afectată. Aprobarea formală este necesară numai pentru edițiile care au intrat în fluxul de verificare."
+        },
+        "id": "108ac7d4-ec40-4809-b04e-5e3d4ffa3051",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Recuperează munca întreruptă sau aflată în conflict",
+          "level": 2
+        },
+        "id": "348bb1b4-5310-4ffc-9f1f-70420c8aac95",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Desk poate păstra în acest browser o copie recuperabilă a modificărilor nesalvate, asociată contului și contextului articolului. După o întrerupere, examinează copia oferită înainte să o aplici. Nu este o revizie salvată pe server și nu înlocuiește salvarea proiectului."
+        },
+        "id": "e2f2d885-ae78-4311-9b06-fe508e9d913f",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Recuperarea depinde de disponibilitatea stocării locale a browserului. Dacă Desk anunță că stocarea nu este disponibilă, salvează cât mai curând un proiect pe server. O copie rămasă în alt browser sau ștearsă odată cu datele browserului nu este garantat că va fi disponibilă aici."
+        },
+        "id": "1d42b343-73e3-4a30-96de-ad43b7f6353e",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Dacă alt editor a salvat articolul în timp ce lucrai, salvarea învechită este respinsă. Încarcă versiunea curentă de pe server, compar-o cu modificările tale și rezolvă explicit diferențele suprapuse înainte să salvezi din nou. De exemplu, poți păstra paragraful tău corectat despre program și corectura de titlu a colegului dacă comparația susține ambele modificări. Nu elimina proiectul mai nou de pe server doar ca să dispară mesajul de conflict."
+        },
+        "id": "c574c59b-4b65-4957-86f3-bb66d3ec757a",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Compară istoricul și restaurează ca proiect",
+          "level": 2
+        },
+        "id": "324b15bf-5813-45a1-b929-e1e81429216d",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Deschide istoricul reviziilor și compară instantaneele salvate. În funcție de accesul curent, comparația poate include titlul, slugul, aspectul, versiunea schemei, textul și câmpurile personalizate. Numerele reviziilor te ajută să deosebești proiectul salvat de textul publicat în prezent."
+        },
+        "id": "269a1f93-9a64-45e2-9045-61554a831b4e",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Restaurarea unei revizii ca proiect nou copiază conținutul istoric selectat într-o revizie nouă. Nu întoarce istoricul articolului înapoi și nu modifică imediat articolul public. Verifică rezultatul, rezolvă cerințele curente ale câmpurilor, apoi publică sau programează separat."
+        },
+        "id": "5198e35c-fd57-4a41-8b29-9d4c325da15b",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Retrage articolul fără să-i ștergi istoricul",
+          "level": 2
+        },
+        "id": "f1e1ed39-adea-415c-89e1-737e4488ca4f",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Alege retragerea când ediția publică actuală nu mai trebuie să fie disponibilă cititorilor. Articolul își pierde eligibilitatea publică, însă reviziile salvate și istoricul proiectului se păstrează. Poți programa retragerea ca acțiune separată."
+        },
+        "id": "6f7cef90-dd13-43cd-8b19-b34628cb5b59",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Pentru a reveni ulterior la livrarea publică, selectează și publică revizia salvată dorită. La un articol tradus, verifică separat celelalte ediții; retragerea unei singure versiuni nu stabilește starea de publicare a tuturor."
+        },
+        "id": "1c9c7f44-2a50-4431-90e1-ab9e6c1b7c9e",
+        "type": "core.paragraph",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Când o acțiune nu este disponibilă",
+          "level": 2
+        },
+        "id": "d7a31958-114b-4513-9181-1305f37faee1",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Dacă previzualizarea nu se deschide, verifică mai întâi dacă ultimele modificări au fost salvate. Dacă publicarea sau programarea este blocată după ce a început verificarea, verifică aprobarea reviziei selectate exact. Dacă acțiunea lipsește complet, cere operatorului site-ului să verifice permisiunile pentru tipul de conținut, limbă și acțiunea respectivă. Sunt cauze diferite: repetarea salvării aceluiași proiect nu acordă permisiuni și nu aprobă o verificare."
+        },
+        "id": "30429aa1-3cfd-4208-9480-23056890608e",
+        "type": "core.paragraph",
+        "version": 1
+      }
+    ]
+  }
+}

@@ -2,7 +2,7 @@
   "topic_id": "projects.structure",
   "locale": "bg",
   "title": "Структура на проект Pressprout",
-  "facts_sha256": "78b469174ce983c75fd1c94722462e8b01fa475f94598781a8112332959298cc",
+  "facts_sha256": "b6cf7a0a1af1e2e3d5e17c23436f017673fbe349a9562c7b82d2f3102bbcb194",
   "status": "draft",
   "body": {
     "format": "pressprout.blocks",
@@ -450,6 +450,15 @@
                   {
                     "type": "text",
                     "text": " запазва стандартния Desk. Това е преглеждана build-time интеграция, не качване на JavaScript от редактор при работа."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Примерът example.callout регистрира модула чрез ModuleWithHandlers. За независимата потребителска проверка копирайте main.go, register.go, register_test.go и module.json, задайте GOWORK=off, изградете с локален replace и проверете module check, module list и version --sha256. Това проверява само локалния пример. renderCallout връща непразен plain text без водещи и крайни интервали; хостът го ескейпва преди показване."
                   }
                 ]
               }

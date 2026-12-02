@@ -272,6 +272,23 @@
         "id": "62665b7b-4aba-4f16-9528-541c56b82b73",
         "type": "core.rich-text",
         "version": 1
+      },
+      {
+        "id": "f275096c-3fcf-4177-b108-2180f898dcf7",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Evaluer med ekte leserspørsmål",
+          "level": 2
+        }
+      },
+      {
+        "id": "25e9a743-5cbf-4de9-b4d6-6761e80420ab",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Samle inn ekte spørsmål på hvert språk og oppgi de kanoniske offentlige banene redaksjonen mener er relevante for hvert spørsmål. La listen over baner være tom hvis nettstedet ikke kan svare. Lagre vurderingene som UTF-8-JSON, og kjør pressprout search evaluate --judgments-file /private/reader-judgments.json med serverkonfigurasjonen. Grensene er 250 spørsmål, 32 baner per spørsmål og 1 MiB per fil. Sammenlign banene som returneres og første treff for hybrid og paired_keyword; bruk complete_hybrid og complete_paired_keyword for fullstendige vektorer. Skill delvis dekning og reservevalg fra relevans. Recall på flere akseptable oversettelser måler banedekning. Hold publisert innhold og vurderinger stabile når du sammenligner profiler eller terskler. Rapporten utelater spørsmålsteksten, men beholder offentlige baner og vurderingsdigest."
+        }
       }
     ],
     "format": "pressprout.blocks",

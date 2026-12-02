@@ -2,7 +2,7 @@
   "topic_id": "themes.development",
   "locale": "cs",
   "title": "Vývoj motivu Pressprout",
-  "facts_sha256": "4a5f91b99d7fd7b021a8011a349a463b38bf7cf7d085803f1ec1d04c984dd79c",
+  "facts_sha256": "7b927da857b87682573b263daba8dacc6fc3498ae4e49eba7cea897ffb8e961c",
   "status": "draft",
   "body": {
     "format": "pressprout.blocks",
@@ -353,6 +353,24 @@
                     "text": " vyplněné; prázdná adresa znamená, že není co otevřít. Motiv nemusí udržovat vlastní mapu URL přeložených článků. Za přístupné značky a vhodné rozložení RTL ale stále odpovídá motiv."
                   }
                 ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Kontrola může vypsat release.digest, přesné rodiče a informaci, zda je stejný balíček instalován. Při instalaci předejte digest z prověřeného výstupu pomocí --expected-digest; tím se vyžaduje totožný digest včetně celého řetězce rodičů. Samotný inspect nerezervuje upravitelné zdrojové soubory ani nepotvrzuje totožnost vydavatele."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Šablona odpovídá také za přístupnou značku a správné rozvržení RTL. Odkaz na jazykovou verzi vytvořte z URL a Locale v .Content.Translations; prázdné URL znamená, že není kam přejít. Nastavte odpovídající hreflang a odkaz zobrazte jen tehdy, když URL existuje."
+                  }
+                ]
               }
             ]
           }
@@ -407,6 +425,15 @@
                   {
                     "type": "text",
                     "text": " znovu ověří a uloží neměnný balíček ID/verze. Shodné bajty lze bezpečně nainstalovat znovu; jiné bajty se stejným ID a verzí jsou odmítnuty. Nejdříve nainstalujte připnutého rodiče."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Kontrola může vypsat release.digest, přesné rodiče a informaci, zda je stejný balíček instalován. Při instalaci předejte digest z prověřeného výstupu pomocí --expected-digest; tím se vyžaduje totožný digest včetně celého řetězce rodičů. Samotný inspect nerezervuje upravitelné zdrojové soubory ani nepotvrzuje totožnost vydavatele."
                   }
                 ]
               }
@@ -517,6 +544,24 @@
                     "text": " s ID webu, očekávanou generací a adresářem motivů obnoví předchozí výběr, případně vestavěný motiv. Nevrací databázi ani binární soubor aplikace."
                   }
                 ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Pro připravený balíček použijte serve --theme-source ./journal-theme --themes-dir ./installed-themes --watch-theme na nakonfigurované místní instalaci. Zpřístupní řízené assets, tokens a přesné instalované rodiče, ale balíček neinstaluje ani nemění výběr tématu pro web. theme-source je příprava balíčku; theme-dir načítá holé místní šablony. Tyto volby nelze kombinovat."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Po prvním úspěšném překladu host kontroluje připravený zdroj nejvýše jednou za sekundu, znovu používá nezměněné digests a při chybě ponechá posledního platného kandidáta. Front-end sestavte jeho vlastními nástroji a obnovte prohlížeč. Oba vývojové režimy vypínají řízené přepínání témat i soukromé náhledy konceptů."
+                  }
+                ]
               }
             ]
           }
@@ -584,6 +629,24 @@
                   {
                     "type": "text",
                     "text": "; neposílá aktualizace do prohlížeče, neposkytuje frontend HMR ani nenačítá znovu zkompilované moduly Go. Pro HMR použijte samostatné frontendové nástroje a změněné moduly znovu sestavte a restartujte hostitele."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Pro připravený balíček použijte serve --theme-source ./journal-theme --themes-dir ./installed-themes --watch-theme na nakonfigurované místní instalaci. Zpřístupní řízené assets, tokens a přesné instalované rodiče, ale balíček neinstaluje ani nemění výběr tématu pro web. theme-source je příprava balíčku; theme-dir načítá holé místní šablony. Tyto volby nelze kombinovat."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Po prvním úspěšném překladu host kontroluje připravený zdroj nejvýše jednou za sekundu, znovu používá nezměněné digests a při chybě ponechá posledního platného kandidáta. Front-end sestavte jeho vlastními nástroji a obnovte prohlížeč. Oba vývojové režimy vypínají řízené přepínání témat i soukromé náhledy konceptů."
                   }
                 ]
               }

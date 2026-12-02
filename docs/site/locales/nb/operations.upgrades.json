@@ -293,6 +293,14 @@
         "id": "85c6a792-bace-4da2-b10a-045dabf0621d"
       },
       {
+        "id": "d34f8439-fcf8-4dba-9e17-c8d753594032",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Kontroller under øvelsen en offentlig URL, et nyere utkast av samme artikkel, en oversatt versjon, et privat medium og en konto med begrensede rettigheter. Sammenlign offentlig revisjon og utkast før og etter migrering og gjenoppretting; mål tiden for å planlegge vedlikeholdsvinduet."
+        }
+      },
+      {
         "type": "core.heading",
         "attrs": {
           "level": 2,
@@ -321,6 +329,14 @@
         },
         "version": 1,
         "id": "9326e645-d1a6-4bfd-a5db-731ed7479d1f"
+      },
+      {
+        "id": "d2a10958-dd78-4499-bb09-e5f2dadf9a5f",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Kjør backup fra den gjeldende gamle kjørbare filen med riktig nettsted-ID og røttene for private filer og installerte temaer. Opprett den nye bundlemappen med eksisterende overmappe utenfor begge ressursrøttene; bruk kompatible native databaseverktøy på operatørens betrodde PATH, og kontroller kopien før migrering."
+        }
       },
       {
         "type": "core.heading",

@@ -439,6 +439,31 @@
             ]
           }
         }
+      },
+      {
+        "id": "cb4f929e-800a-4db7-8937-fead94ef0cc4",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Kontrollera nätverket och felsök",
+          "level": 2
+        }
+      },
+      {
+        "id": "4b345cbd-4eda-468f-a48d-65295eb94267",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Öppna nätverkspanelen i en ny webbläsarprofil utan inloggning innan du läser in artikeln. Använd den kanoniska artikeladressen som huvuddokument utan fråga eller fragment. Detta gäller endast Pressprouts mätintegration: före valet skickar den inga begäranden till Google och kontrollerar inställningar utan autentiseringsuppgifter eller cache. Andra sidresurser eller temascript kan skicka egna begäranden oberoende. Efter avböjande och omladdning ska det fortfarande gälla. Efter samtycke kontrollerar du GA4-destinationen: varje kvalificerad navigering ska ge exakt ett page_view och referenten ska vara tom. Händelser som redan har skickats kan inte återkallas."
+        }
+      },
+      {
+        "id": "ba40f4ca-60d9-4479-acce-d47fadcb3e08",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Om prompten saknas kontrollerar du mätinställningen, det sparade valet, URL:en, inloggningscookies och den faktiska artikelmallen. Om prompten visas men ingen Google-begäran skickas efter samtycke granskar du konsolen, offentlig CSP, Google Tag-skriptet, nödvändiga regionala Analytics-anslutningar och webbläsarens sekretessinställningar. Extra händelser kan komma från andra temascript eller enhanced measurement. Kontrollera också att valen kan nås med tangentbordet."
+        }
       }
     ]
   },

@@ -439,6 +439,31 @@
             ]
           }
         }
+      },
+      {
+        "id": "27a98782-8ce6-4274-93f2-c46032d454d1",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Comprobar la red y diagnosticar problemas",
+          "level": 2
+        }
+      },
+      {
+        "id": "8b2aef27-54de-46d0-8538-2a8cd3f97dd8",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Antes de abrir el artículo, muestra el panel de red de un perfil nuevo del navegador con la sesión cerrada. Carga la dirección canónica como documento principal, sin parámetros ni fragmentos. Esta expectativa solo se aplica a la integración de medición de Pressprout: antes de elegir, no envía solicitudes a Google y comprueba los ajustes sin credenciales ni caché. Otros recursos de la página o scripts del tema pueden generar solicitudes independientes. Tras rechazar y volver a cargar, debe seguir sin haberlas. Después de aceptar, comprueba el destino de GA4: cada navegación apta debe producir un único page_view y el referente debe estar vacío. Los eventos ya enviados no se pueden retirar."
+        }
+      },
+      {
+        "id": "9358169c-ab2d-48b4-8a06-dc3b139c10bb",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Si no aparece el aviso, comprueba el ajuste de medición, la elección guardada, la URL, las cookies de acceso y la plantilla de artículo real. Si aparece el aviso pero no hay solicitudes tras aceptar, revisa la consola, la CSP pública, el script de Google Tag, las conexiones regionales de Analytics necesarias y los controles de privacidad del navegador. Si hay eventos adicionales, revisa otros scripts del tema y enhanced measurement. Comprueba también el acceso por teclado a los controles."
+        }
       }
     ]
   },

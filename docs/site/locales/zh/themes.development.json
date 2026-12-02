@@ -2,7 +2,7 @@
   "topic_id": "themes.development",
   "locale": "zh",
   "title": "Pressprout 主题开发",
-  "facts_sha256": "4a5f91b99d7fd7b021a8011a349a463b38bf7cf7d085803f1ec1d04c984dd79c",
+  "facts_sha256": "7b927da857b87682573b263daba8dacc6fc3498ae4e49eba7cea897ffb8e961c",
   "status": "draft",
   "body": {
     "format": "pressprout.blocks",
@@ -671,6 +671,14 @@
               }
             ]
           }
+        }
+      },
+      {
+        "id": "ec89f211-471b-4043-8064-352c50dedc83",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "要预览可编辑的已准备主题包，而不安装它或更改站点选择，请运行 pressprout serve --theme-source ./journal-theme --themes-dir ./installed-themes --watch-theme。首次编译必须成功；后续符合条件的请求约每秒检查一次更改，digest 未变时会复用，并在出错后保留最近一次有效 renderer。此模式提供受管理的 asset、token 和精确安装的父包。--theme-dir 只加载没有受管理 asset 或包继承的裸本地模板，因此无法解析调用 asset 的模板。两种开发模式都会停用私有草稿预览和受管理主题切换。在 inspect 报告中检查 release.digest、精确父包与 installed 状态，然后将审核过的 release.digest 原样传给 theme install --expected-digest，以要求安装该版本及其父包闭包。 使用无障碍 HTML 标记呈现语言选项，并将目标 locale 写入 hreflang。URL 为空时不要创建链接；还要检查需要 RTL 的语言布局。"
         }
       }
     ]

@@ -346,111 +346,16 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Lähetä palvelimelta "
-                  },
+                    "text": "Käytä palvelimen HTTP-asiakasta määritettyyn HTTPS Desk-alkuperään. Lähetä GET /api/v1/content/{id} -pyynnössä yksi Authorization: Bearer <credential> -otsake ilman Origin-otsaketta ja Desk-istuntoevästettä; tällaiset tai epäselvästi yhdistetyt tunnisteet hylätään. Vastaus sisältää omistajan ja kenttäoikeuksien mukaisen nykyisen artikkelin sekä vahvan, lainausmerkit sisältävän ETag-otsakkeen. HEAD tarkistaa saman version ilman runkoa. Käsittele vastausta yksityisenä luonnoksena."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
                   {
                     "type": "text",
-                    "text": "Authorization: Bearer <credential>",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " ilman "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Origin",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "-otsaketta tai Desk-evästettä. "
-                  },
-                  {
-                    "type": "text",
-                    "text": "Origin",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "-pyynnöt ja epäselvä eväste+avain-yhdistelmä hylätään. HTTPS on pakollinen; HTTP-poikkeus koskee vain sallittua localhost- tai loopback-kehitystä. Kierrätys vaihtaa salaisuuden heti ilman päällekkäisyyttä ja säilyttää rajaukset sekä vanhenemisen. 412 edellyttää uutta latausta ja oikeuksien tarkistamista. Kadonneen vastauksen jälkeen lataa tila ennen uutta muutosta. Olemassa olevan avaimen muutos lähettää vahvan "
-                  },
-                  {
-                    "type": "text",
-                    "text": "If-Match",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "-otsakkeen luettelon avainversiolla; luomisella ei ole aiempaa versiota. Luonnoksen "
-                  },
-                  {
-                    "type": "text",
-                    "text": "PUT",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " käyttää "
-                  },
-                  {
-                    "type": "text",
-                    "text": "If-Match",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "-otsakkeessa artikkelin nykyistä vahvaa "
-                  },
-                  {
-                    "type": "text",
-                    "text": "ETag",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "-tunnistetta tai sisältöversiota, ei revisiotunnusta. Vastauksen 412 jälkeen lataa avaimen tiedot uudelleen ennen muutosta tai artikkelin uusin tila ja "
-                  },
-                  {
-                    "type": "text",
-                    "text": "ETag",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " ennen harkittua tallennuksen uusintaa."
+                    "text": "Tallenna muutos lukemastasi muokattavasta objektista: muuta haluttua kenttää ja säilytä muu muokattava sisältö. Kun esimerkiksi vaihdat otsikon, siirrä mukana slug, runko, kenttäarvot, termit, asettelu, featured image ja moduulin ohitukset. Lähetä koko natiivi artikkeli-JSON osoitteeseen PUT /api/v1/content/{id} ja aseta luettu tarkka ETag If-Match-otsakkeeseen; revisionumero ei käy ennakkoehdoksi. Onnistunut vastaus kertoo tallennetun revision; julkiseksi valittu versio ei muutu. 412 tarkoittaa, että luonnos on voinut muuttua: hae uusin tila, vertaa suunniteltua muutosta ja yritä uudelleen vasta harkinnan jälkeen. Jos vastaus katoaa, lue tulos ensin, sillä tallennus on voinut onnistua. Avaimen käyttöoikeuden muutoksessa käytetään erikseen listan nykyistä versiota; 412 edellyttää listan uudelleenlatausta. Kierrätys mitätöi vanhan salaisuuden heti ilman päällekkäistä käyttöaikaa."
                   }
                 ]
               }
@@ -480,7 +385,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Aseta vanheneminen enintään 90 päivän päähän. Vastaanottoraja on 25 peruuttamatonta avainriviä omistajaa ja 1 000 sivustoa kohden. Vanhentuneet tai omistajan sukupolven muutoksen mitätöimät rivit lasketaan mukaan rajattuun käytöstä poistamiseen asti, joten vanheneminen ei heti vapauta vastaanottokapasiteettia. Käytöstä poisto vapauttaa vain vastaanottorajan mukaista tilaa, ei säilytettävien rivien kapasiteettia: säilytysrajat ovat 250 omistajaa ja 10 000 sivustoa kohden, kunnes ylläpito poistaa vanhat rivit. Mitätöity rivi voidaan poistaa 90 päivän kuluttua mitätöinnistä; siivous on asteittaista eikä tarkkaa päivää taata. Deskistä uloskirjautuminen ei mitätöi avainta. Oikeusmuutos, vanheneminen tai palautus mitätöi sen; tarkistuksen jälkeen luo uusi. Auditointi ei sisällä salaisuuksia tai artikkeleita, ja kapasiteettipaine voi lyhentää historiaa. Deskissä ei ole tapahtumahistoriaa; viimeisin käyttö ei pidennä avainta."
+                    "text": "Aseta vanheneminen enintään 90 päivän päähän. Vastaanottoraja on 25 peruuttamatonta avainriviä omistajaa ja 1 000 sivustoa kohden. Vanhentuneet tai omistajan sukupolven muutoksen mitätöimät rivit lasketaan mukaan rajattuun käytöstä poistamiseen asti, joten vanheneminen ei heti vapauta vastaanottokapasiteettia. Käytöstä poisto vapauttaa vain vastaanottorajan mukaista tilaa, ei säilytettävien rivien kapasiteettia: säilytysrajat ovat 250 omistajaa ja 10 000 sivustoa kohden, kunnes ylläpito poistaa vanhat rivit. Mitätöity rivi voidaan poistaa 90 päivän kuluttua mitätöinnistä; siivous on asteittaista eikä tarkkaa päivää taata. Deskistä uloskirjautuminen ei mitätöi avainta. Oikeusmuutos, vanheneminen tai palautus mitätöi sen; tarkistuksen jälkeen luo uusi. Auditointi ei sisällä salaisuuksia tai artikkeleita, ja kapasiteettipaine voi lyhentää historiaa. Deskissä ei ole tapahtumahistoriaa; viimeisin käyttö ei pidennä avainta. Pyyntöjen nopeusraja on erillinen ja prosessikohtainen. Hallinta- ja pyyntötapahtumia säilytetään erillisissä rajatuissa tapahtumapoolissa; vilkas käyttö voi poistaa tapahtumia jo ennen asteittaista 90 päivän siivousta."
                   }
                 ]
               }

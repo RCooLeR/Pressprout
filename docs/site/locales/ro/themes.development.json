@@ -2,7 +2,7 @@
   "topic_id": "themes.development",
   "locale": "ro",
   "title": "Dezvoltarea temelor Pressprout",
-  "facts_sha256": "4a5f91b99d7fd7b021a8011a349a463b38bf7cf7d085803f1ec1d04c984dd79c",
+  "facts_sha256": "7b927da857b87682573b263daba8dacc6fc3498ae4e49eba7cea897ffb8e961c",
   "status": "draft",
   "body": {
     "format": "pressprout.blocks",
@@ -353,6 +353,15 @@
                     "text": " este prezent; un URL gol înseamnă că nu există o ediție de deschis. Tema nu are nevoie de o hartă proprie a URL-urilor articolelor traduse. Marcajul accesibil și aspectul RTL potrivit rămân responsabilitatea temei."
                   }
                 ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Șablonul trebuie să folosească marcaj accesibil și un aspect RTL corect. Pentru o ediție lingvistică folosiți URL și Locale din .Content.Translations; un URL gol înseamnă că nu există ediție spre care să navigați. Setați hreflang potrivit și afișați linkul doar când URL-ul există."
+                  }
+                ]
               }
             ]
           }
@@ -407,6 +416,15 @@
                   {
                     "type": "text",
                     "text": " validează din nou și stochează ID-ul/versiunea imuabilă. Octeții identici pot fi reinstalați; alți octeți sub același ID/versiune sunt refuzați. Instalează mai întâi părintele fixat."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "La instalare, transmiteți exact release.digest din raportul inspect prin --expected-digest. Astfel se verifică digestul ediției împreună cu întregul lanț de părinți; inspect nu rezervă fișierele sursă și nu dovedește autenticitatea editorului."
                   }
                 ]
               }
@@ -584,6 +602,15 @@
                   {
                     "type": "text",
                     "text": "; nu oferă push în browser, HMR frontend sau reîncărcare de module Go compilate. Folosește instrumente frontend separate pentru HMR și reconstruiește și repornește gazda după schimbarea modulelor compilate."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Pentru a previzualiza un pachet pregătit, folosește serve --theme-source ./journal-theme --themes-dir ./installed-themes --watch-theme pe o instalare locală configurată. Modul afișează assets gestionate, tokens și părinții instalați exacți, fără să instaleze pachetul sau să schimbe tema selectată. --theme-source și --theme-dir sunt incompatibile: primul lucrează cu un pachet pregătit, al doilea cu șabloane locale simple. Compilarea inițială trebuie să reușească; apoi cererile verifică cel mult o dată pe secundă, reutilizează digestul neschimbat și păstrează ultimul candidat valid după eroare. Ambele moduri dezactivează comutarea gestionată și previzualizarea privată a proiectelor."
                   }
                 ]
               }

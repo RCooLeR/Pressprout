@@ -459,6 +459,14 @@
         }
       },
       {
+        "id": "db2b081c-79ef-4e24-8353-0a6317be2d2c",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Voor een conceptbewerking retourneert GET /api/v1/content/{id} het huidige artikel, alle bewerkbare gegevens en een sterke ETag tussen aanhalingstekens. Wijzig het bedoelde veld, behoud de overige bewerkbare waarden —slug, tekst, velden, layout en verwijzingen— en stuur met PUT het volledige JSON-concept met precies die ETag in If-Match. De reactie noemt de opgeslagen revisie; de openbare selectie verandert niet. Bij 412 voor het artikel laad je het concept opnieuw en vergelijk je wijzigingen; bij 412 voor de sleutel laad je de sleutellijst opnieuw. Controleer na een verloren antwoord eerst de toestand; een historisch revisienummer is geen actuele schrijfvoorwaarde."
+        }
+      },
+      {
         "id": "3a8ada23-74d4-5ed1-b2cb-8b079aa8e323",
         "type": "core.heading",
         "version": 1,

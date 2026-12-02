@@ -52,6 +52,42 @@
       "id": "validation-scope",
       "statement": "Successful preflight checks package and renderer compatibility. It does not establish the quality of the design, complete accessibility, a correct language chooser for every site, or browser behavior. Exercise publication-driven links, empty language choices, Arabic RTL and the frontend behavior before release. Publishing an article updates the public site without rebuilding the theme.",
       "evidence": [{"path": "docs/theme-compatibility.md", "locator": "Inspect before installing"}, {"path": "internal/rendering/render.go", "locator": "ArticleTranslation"}, {"path": "internal/app/local_theme_watch_test.go", "locator": "TestLocalThemeWatchRetainsValidHTTPPresentation"}]
+    },
+    {
+      "id": "prepared-preview",
+      "statement": "On a configured local installation, serve --theme-source ./journal-theme --themes-dir ./installed-themes --watch-theme previews an editable prepared package, managed assets, tokens and exact installed parents without installing or changing the site selection. Initial compilation must succeed. Later requests check at most once per second, reuse unchanged digests and retain the last valid candidate after errors. Rebuild frontend source using its own tooling and refresh. The prepared source and bare template flags are mutually exclusive. Both development modes disable managed switching and private draft previews on the serving process.",
+      "evidence": [
+        {
+          "path": "docs/prepared-theme-preview.md",
+          "locator": "Preview a prepared theme package"
+        },
+        {
+          "path": "internal/app/serve.go",
+          "locator": "serveCommand"
+        }
+      ]
+    },
+    {
+      "id": "reviewed-digest-install",
+      "statement": "The inspection report contains release.digest, parents and installed. theme install accepts --expected-digest to require the reviewed release digest including its parent closure. A scaffold copies the bundled starter with an updated identity and version 1.0.0; its single.html uses the reading-css and tokens assets.",
+      "evidence": [
+        {
+          "path": "internal/themes/capabilities.go",
+          "locator": "Inspection"
+        },
+        {
+          "path": "internal/app/theme_commands.go",
+          "locator": "themeCommand"
+        },
+        {
+          "path": "themes/bundle.go",
+          "locator": "Starter"
+        },
+        {
+          "path": "themes/starter-1.2.0/templates/single.html",
+          "locator": "reading-css"
+        }
+      ]
     }
   ]
 }

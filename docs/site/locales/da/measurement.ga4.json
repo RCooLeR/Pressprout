@@ -439,6 +439,31 @@
             ]
           }
         }
+      },
+      {
+        "id": "e23b7e8a-0138-4c9f-be6e-11a088ff4e72",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Kontrollér netværket, og find fejl",
+          "level": 2
+        }
+      },
+      {
+        "id": "bcbe1ba5-f8f4-4e58-a3db-c8d8356f4b43",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Åbn browserens netværkspanel i en ny profil uden login, før du indlæser artiklen. Brug den kanoniske artikeladresse som hoveddokument uden query eller fragment. Dette gælder kun Pressprouts måleintegration: før valget sender den ingen anmodninger til Google og kontrollerer indstillinger uden legitimationsoplysninger eller cache. Andre sideaktiver eller theme-scripts kan sende egne anmodninger uafhængigt. Efter afvisning og genindlæsning skal det stadig gælde. Efter samtykke kontrolleres GA4-destinationen: hver egnet navigation skal give præcis ét page_view, og henviseren er tom. Allerede sendte hændelser kan ikke trækkes tilbage."
+        }
+      },
+      {
+        "id": "4c7d54be-c46f-48dc-810c-5f6a76483ff3",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Hvis prompten mangler, skal du kontrollere måleindstillingen, det huskede valg, URL’en, login-cookies og den faktiske artikeltemplate. Hvis prompten virker, men der ikke sendes en Google-anmodning efter samtykke, kontrollerer du konsol, offentlig CSP, Google Tag-script, relevante regionale Analytics-forbindelser og browserens privatlivsindstillinger. Ekstra hændelser kan komme fra andre theme-scripts eller enhanced measurement. Kontrollér også, at valgene kan bruges med tastatur."
+        }
       }
     ]
   },

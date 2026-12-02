@@ -174,6 +174,14 @@
         }
       },
       {
+        "id": "b66b5fb6-a046-444e-ae63-79183c6571f6",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Otvorte skutočný verejný článok v každom alternatívnom alebo podmienenom rozložení, ktoré chcete merať; diagnostika Desk kontroluje iba vzorku predvolenej šablóny."
+        }
+      },
+      {
         "id": "983e3f82-88b1-50d2-9242-e35e667429d5",
         "type": "core.heading",
         "version": 1,
@@ -240,6 +248,14 @@
               }
             ]
           }
+        }
+      },
+      {
+        "id": "7a9bf57b-cc0a-4a33-9d73-1c5909063cf4",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Test vykonajte v novom profile prehliadača bez prihlásenia do Desk a otvorte úplnú kanonickú adresu verejného článku bez ? a # ako dokument najvyššej úrovne. Cookie Desk v profile operátora môže požiadavku vylúčiť."
         }
       },
       {

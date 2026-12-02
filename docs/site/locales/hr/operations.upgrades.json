@@ -130,6 +130,14 @@
         "id": "e4234e62-3713-4c68-94c1-48df8cdc5601"
       },
       {
+        "id": "06e17aa0-6bf7-4755-8d80-c27cd3067c25",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Ako plan vrati uninitialized, nedostaje dnevnik jezgre; provjerite identitet stvarne baze prije nego što je proglasite novom instalacijom. review_required znači da je pregled dovršen i da ga treba proučiti, a ne da je nadogradnja odobrena."
+        }
+      },
+      {
         "type": "core.heading",
         "attrs": {
           "level": 2,
@@ -293,6 +301,14 @@
         "id": "9da932a8-fa5c-4560-ad80-8c145b824617"
       },
       {
+        "id": "f6dfed3b-bc7e-420a-8d32-d6856e9a8f71",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Na izoliranoj kopiji provjerite javni URL, noviji neobjavljeni nacrt istog članka, prevedeno izdanje, privatni medij i korisnika s ograničenim ovlastima. Nakon nadogradnje usporedite javnu i nacrtnu verziju, a zatim uvježbajte povratak starom datotekom. Zabilježite trajanje oba postupka kako biste odredili potreban prozor održavanja."
+        }
+      },
+      {
         "type": "core.heading",
         "attrs": {
           "level": 2,
@@ -360,6 +376,14 @@
         },
         "version": 1,
         "id": "a736b7ce-10da-42af-b144-14374ec8badc"
+      },
+      {
+        "id": "27ec50a8-5b11-4f31-bb09-9c2c4f79965c",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Dok su zapisi zaustavljeni, uporabite naredbu backup stare izvršne datoteke, stvarni ID web-mjesta te korijenske mape privatnih datoteka i instaliranih tema. Odaberite novu bundle mapu izvan obje korijenske mape resursa; njezina roditeljska mapa mora već postojati. Postavite kompatibilne izvorne alate baze na pouzdani PATH operatora i provjerite točku oporavka prije nastavka."
+        }
       },
       {
         "type": "core.heading",
@@ -442,6 +466,14 @@
         },
         "version": 1,
         "id": "89de9e82-df7c-4a25-9637-066128b90227"
+      },
+      {
+        "id": "9fd0d4b6-4987-42cb-ba3e-cd6bfae75f3c",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "U ponovljenom planu retained_disabled znači da podaci onemogućenog modula ostaju sačuvani; istražite svaku drugu neočekivanu promjenu. Pokrenite migrate s ovlastima za upravljanje shemom, zatim check s runtime DSN-om. Pokrenite verify za stvarni ID web-mjesta i obje produkcijske korijenske mape resursa te dovršite navedene ponovljive rebuild korake prije pokretanja procesa."
+        }
       },
       {
         "type": "core.heading",

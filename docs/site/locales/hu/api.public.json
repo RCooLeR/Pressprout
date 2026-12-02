@@ -272,6 +272,36 @@
         }
       },
       {
+        "attrs": {
+          "level": 2,
+          "text": "Közzétett tartalom keresése"
+        },
+        "id": "b4564d98-a5d6-41c6-a1ca-3fb35800b0fa",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A GET /_pressprout/api/v1/search?locale=en&q=reading a webhely szokásos keresőjével azonos nyilvános kulcsszóindexet használja. A locale pontosan egyezzen a hoston beállított nyelvvel; a lekérdezés legfeljebb 256 UTF-8 bájt és nyolc különböző keresőkifejezés lehet. A keyword aktuális nyilvános összefoglalókat ad, a legújabb közzététellel kezdve; az opcionális type selector az első oldal előtt érvényesül. Az after és next_cursor ugyanazzal a lekérdezéssel, nyelvvel és típussal folytat. A mode=hybrid a beállított hibrid szolgáltatást hívja, de csak az első oldalt adja vissza, type és after nélkül. A mode mutatja a tényleges működést, a fallback=true pedig azt, hogy a szolgáltatás hiányzott vagy tiltott volt, ezért keyword eredmények érkeztek. A keresés nem támogatja a filter.<field> szűrőket; mezőkhöz használja a /content végpontot."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "id": "9b47701a-6050-4062-b84a-3cb1b720976d",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
         "id": "104dd7f7-3a71-430f-af5c-c633c5646469",
         "type": "core.heading",
         "version": 1,
@@ -418,7 +448,7 @@
                   },
                   {
                     "type": "text",
-                    "text": "software_release",
+                    "text": "software_release A szokásos Documentation típusú cikkekhez használja a pontos típusselectort és a filter.<field-key> alakú egyéni mezőszűrőket. A példaséma szöveges software_release és section_key mezőt, valamint egész display_order mezőt tartalmaz; például filter.software_release, filter.section_key és sort=display_order. Ezek az aktuális típus nyilvános mezőit szűrik. A korábbi /documentation/releases és /documentation/resolve útvonalakhoz megőrzött legacy importkapcsolatok szükségesek.",
                     "marks": [
                       {
                         "type": "code"
@@ -1473,7 +1503,7 @@
     ],
     "format": "pressprout.blocks"
   },
-  "facts_sha256": "9a901e3b629f6cad886b21166e47f244c5a0dc9855012968cf96c183f8d80cc9",
+  "facts_sha256": "8b9ce6da13bf9e5496b86c1d43a784acfb905f246e26bf9e854402a89656c0ff",
   "title": "Nyilvános tartalom olvasása",
   "topic_id": "api.public"
 }

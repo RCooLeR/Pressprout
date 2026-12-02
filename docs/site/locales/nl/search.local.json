@@ -272,6 +272,23 @@
         "id": "adba185c-48a6-4f5a-a174-800a04bb5c9b",
         "type": "core.rich-text",
         "version": 1
+      },
+      {
+        "id": "24ecead7-d697-4b5f-a881-c3db881a9130",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Evalueren met echte lezersvragen",
+          "level": 2
+        }
+      },
+      {
+        "id": "08748581-27cf-424d-a278-06b6df55499e",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Verzamel echte vragen in elke taal en noteer per vraag de canonieke openbare paden die redacteuren relevant vinden. Laat de padenlijst leeg als de site een vraag niet kan beantwoorden. Sla de beoordelingen op als UTF-8-JSON en voer met de serverconfiguratie pressprout search evaluate --judgments-file /private/reader-judgments.json uit. De limieten zijn 250 vragen, 32 paden per vraag en 1 MiB per bestand. Vergelijk de geretourneerde paden en eerste treffer voor hybrid en paired_keyword; gebruik voor volledige vectoren complete_hybrid en complete_paired_keyword. Houd gedeeltelijke dekking en terugval gescheiden van relevantie. Recall over meerdere aanvaardbare vertalingen meet de paddekking. Houd gepubliceerde inhoud en beoordelingen stabiel bij het vergelijken van profielen of drempels. Het rapport laat de vraagtekst weg, maar bevat openbare paden en een digest van de beoordelingen."
+        }
       }
     ],
     "format": "pressprout.blocks",
