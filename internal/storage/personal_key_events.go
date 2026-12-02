@@ -49,7 +49,7 @@ func validPersonalKeyEvent(e PersonalKeyEvent) bool {
 	if e.Version < 0 || e.Version > PersonalKeyMaxVersion {
 		return false
 	}
-	if e.Operation != "" && e.Operation != PersonalKeyArticle && e.Operation != PersonalKeySave && e.Operation != "unsupported" {
+	if e.Operation != "" && e.Operation != PersonalKeyArticle && e.Operation != PersonalKeySave && e.Operation != PersonalKeyHistory && e.Operation != "unsupported" {
 		return false
 	}
 	switch e.Reason {
@@ -70,12 +70,12 @@ func validPersonalKeyEvent(e PersonalKeyEvent) bool {
 	if e.Pool != "request" {
 		return false
 	}
-	if e.Action != "refused" && (e.KeyID == uuid.Nil || e.ActorID == uuid.Nil || e.ActorID != e.OwnerID || e.Version < 1 || (e.Operation != PersonalKeyArticle && e.Operation != PersonalKeySave)) {
+	if e.Action != "refused" && (e.KeyID == uuid.Nil || e.ActorID == uuid.Nil || e.ActorID != e.OwnerID || e.Version < 1 || (e.Operation != PersonalKeyArticle && e.Operation != PersonalKeySave && e.Operation != PersonalKeyHistory)) {
 		return false
 	}
 	switch e.Action {
 	case "read_prepared":
-		return (e.Operation == PersonalKeyArticle || e.Operation == PersonalKeySave) && e.Outcome == "prepared"
+		return (e.Operation == PersonalKeyArticle || e.Operation == PersonalKeySave || e.Operation == PersonalKeyHistory) && e.Outcome == "prepared"
 	case "save_committed":
 		return e.Operation == PersonalKeySave && e.Outcome == "committed"
 	case "release_authorized":

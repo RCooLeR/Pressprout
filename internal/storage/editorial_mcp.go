@@ -32,6 +32,7 @@ type EditorialMCPScope struct {
 	ShareArtwork  bool `json:"share_artwork"`
 	ShareFullRead bool `json:"share_full_read,omitempty"`
 	ShareSave     bool `json:"share_save,omitempty"`
+	ShareHistory  bool `json:"share_history,omitempty"`
 }
 
 type EditorialMCPBinding struct {
@@ -92,7 +93,7 @@ func (b EditorialMCPBinding) valid() bool {
 // IssueEditorialMCP replaces any existing connection after checking the acting
 // session, its live grant and the exact saved draft. The bearer is returned once.
 func (s *Store) IssueEditorialMCP(ctx context.Context, b EditorialMCPBinding, scope EditorialMCPScope) (EditorialMCPConnection, string, error) {
-	if !b.valid() || b.Version < 1 || b.DraftRevision < 1 || scope == (EditorialMCPScope{}) || scope.ShareFullRead || scope.ShareSave {
+	if !b.valid() || b.Version < 1 || b.DraftRevision < 1 || scope == (EditorialMCPScope{}) || scope.ShareFullRead || scope.ShareSave || scope.ShareHistory {
 		return EditorialMCPConnection{}, "", ErrInvalid
 	}
 	var secret [32]byte

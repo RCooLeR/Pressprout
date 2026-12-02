@@ -373,7 +373,7 @@
         "dispatch": "direct",
         "machine_http": "unsupported",
         "admin_mcp": "unsupported"
-      },"summary":"Approve one saved article and selected fields","parameters":[{"$ref":"#/components/parameters/origin"}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"required":["pending_id","review_context","content_id","version","revision","text","seo","media"],"properties":{"pending_id":{"type":"string","format":"uuid"},"review_context":{"type":"string"},"content_id":{"type":"string","format":"uuid"},"version":{"type":"integer","format":"int64","minimum":1},"revision":{"type":"integer","format":"int64","minimum":1},"text":{"type":"boolean"},"seo":{"type":"boolean"},"media":{"type":"boolean"},"full_read":{"type":"boolean","default":false,"description":"Complete permitted saved article; explicitly requested article:full-read scope only."},"save":{"type":"boolean","default":false,"description":"Versioned draft save; requires full_read and requested article:save scope."}}}}}},"responses":{"200":{"description":"One-time registered client redirect; do not cache."},"default":{"$ref":"#/components/responses/Problem"}}}
+      },"summary":"Approve one saved article and selected fields","parameters":[{"$ref":"#/components/parameters/origin"}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"required":["pending_id","review_context","content_id","version","revision","text","seo","media"],"properties":{"pending_id":{"type":"string","format":"uuid"},"review_context":{"type":"string"},"content_id":{"type":"string","format":"uuid"},"version":{"type":"integer","format":"int64","minimum":1},"revision":{"type":"integer","format":"int64","minimum":1},"text":{"type":"boolean"},"seo":{"type":"boolean"},"media":{"type":"boolean"},"full_read":{"type":"boolean","default":false,"description":"Complete permitted saved article; explicitly requested article:full-read scope only."},"save":{"type":"boolean","default":false,"description":"Versioned draft save; requires full_read and requested article:save scope."},"history":{"type":"boolean","default":false,"description":"Retained private revision list/read; requires full_read and explicitly requested article:history scope."}}}}}},"responses":{"200":{"description":"One-time registered client redirect; do not cache."},"default":{"$ref":"#/components/responses/Problem"}}}
     },
     "/remote-mcp/pending/deny": {
       "post": {"operationId":"remoteMCPDeny",
@@ -4108,7 +4108,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "content",
-          "credential": "cookie_session",
+          "credential": "cookie_or_personal_key",
           "scope": "article",
           "interaction": "business",
           "effects": [
@@ -4118,9 +4118,17 @@
           "replay": "read_again",
           "registration": "base",
           "dispatch": "direct",
-          "machine_http": "unsupported",
-          "admin_mcp": "unsupported"
+          "machine_http": "personal_key",
+          "admin_mcp": "remote_oauth",
+          "editorial_mcp": [
+            {
+              "transport": "remote_editorial",
+              "tool": "list_article_revisions",
+              "relation": "shared_authority"
+            }
+          ]
         },
+        "security": [{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}],
         "summary": "List revision summaries in reverse order",
         "parameters": [
           {
@@ -4203,7 +4211,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "content",
-          "credential": "cookie_session",
+          "credential": "cookie_or_personal_key",
           "scope": "article",
           "interaction": "business",
           "effects": [
@@ -4213,9 +4221,17 @@
           "replay": "read_again",
           "registration": "base",
           "dispatch": "direct",
-          "machine_http": "unsupported",
-          "admin_mcp": "unsupported"
+          "machine_http": "personal_key",
+          "admin_mcp": "remote_oauth",
+          "editorial_mcp": [
+            {
+              "transport": "remote_editorial",
+              "tool": "get_article_revision",
+              "relation": "shared_authority"
+            }
+          ]
         },
+        "security": [{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}],
         "summary": "Read a retained historical revision",
         "parameters": [],
         "responses": {
@@ -13439,12 +13455,12 @@
       },
       "RemoteMCPPending": {
         "type":"object","additionalProperties":false,
-        "required":["can_share_legacy","can_full_read","can_save","account","review_context","pending_id","client_name","client_id","redirect_uri","resource","requested_scopes","expires_at"],
+        "required":["can_share_legacy","can_full_read","can_save","can_history","account","review_context","pending_id","client_name","client_id","redirect_uri","resource","requested_scopes","expires_at"],
         "properties":{
-          "can_share_legacy":{"type":"boolean"},"can_full_read":{"type":"boolean"},"can_save":{"type":"boolean"},
+          "can_share_legacy":{"type":"boolean"},"can_full_read":{"type":"boolean"},"can_save":{"type":"boolean"},"can_history":{"type":"boolean"},
           "account":{"type":"string"},"review_context":{"type":"string"},"pending_id":{"type":"string","format":"uuid"},
           "client_name":{"type":"string"},"client_id":{"type":"string"},"redirect_uri":{"type":"string","format":"uri"},"resource":{"type":"string","format":"uri"},
-          "requested_scopes":{"type":"array","uniqueItems":true,"items":{"type":"string","enum":["article:text","article:seo","article:media","article:full-read","article:save"]}},
+          "requested_scopes":{"type":"array","uniqueItems":true,"items":{"type":"string","enum":["article:text","article:seo","article:media","article:full-read","article:save","article:history"]}},
           "expires_at":{"type":"string","format":"date-time"}
         }
       },
@@ -13455,7 +13471,7 @@
           "approved_at":{"type":"string","format":"date-time"},"expires_at":{"type":"string","format":"date-time"},"revoked":{"type":"boolean"},
           "scope":{"type":"object","additionalProperties":false,"required":["share_text","share_seo","share_media","share_artwork"],"properties":{
             "share_text":{"type":"boolean"},"share_seo":{"type":"boolean"},"share_media":{"type":"boolean"},"share_artwork":{"type":"boolean","const":false},
-            "share_full_read":{"type":"boolean","default":false},"share_save":{"type":"boolean","default":false}
+            "share_full_read":{"type":"boolean","default":false},"share_save":{"type":"boolean","default":false},"share_history":{"type":"boolean","default":false}
           }}
         }
       },
@@ -17516,13 +17532,14 @@
     "operations": {
       "type": "array",
       "minItems": 1,
-      "maxItems": 2,
+      "maxItems": 3,
       "uniqueItems": true,
       "items": {
         "type": "string",
         "enum": [
           "article",
-          "save"
+          "save",
+          "history"
         ]
       },
       "description": "save requires explicitly including article; no wildcard or other operations."
@@ -17678,6 +17695,7 @@
     "items",
     "available",
     "can_create_read",
+    "can_create_history",
     "can_create_save",
     "limits"
   ],
@@ -17702,6 +17720,7 @@
         "https_required"
       ]
     },
+    "can_create_history": {"type":"boolean"},
     "can_create_read": {
       "type": "boolean"
     },

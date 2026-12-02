@@ -32,6 +32,8 @@ func TestOperationCatalogCurrentContracts(t *testing.T) {
 		{"signIn", operationcatalog.AuthenticationFlow, "self", "no_general_guarantee", "human_secret"},
 		{"listArticles", operationcatalog.CookieSession, "editorial", "read_again", ""},
 		{"save", operationcatalog.CookieOrPersonalKey, "article", "conditional_version", "if_match"},
+		{"listRevisions", operationcatalog.CookieOrPersonalKey, "article", "read_again", ""},
+		{"getRevision", operationcatalog.CookieOrPersonalKey, "article", "read_again", ""},
 		{"publish", operationcatalog.CookieSession, "article", "conditional_version", "if_match"},
 		{"setManagedUserGrant", operationcatalog.CookieSession, "user", "conditional_version", "if_match"},
 		{"getAnalyticsSummary", operationcatalog.CookieSession, "site", "read_again", ""},
@@ -58,19 +60,17 @@ func TestOperationCatalogCurrentContracts(t *testing.T) {
 			}
 		})
 	}
+	reviewedTools := map[string]string{"article": "get_saved_article", "save": "save_draft", "listRevisions": "list_article_revisions", "getRevision": "get_article_revision"}
 	for _, entry := range catalog.Operations() {
-		if entry.ID == "article" || entry.ID == "save" {
+		tool, reviewed := reviewedTools[entry.ID]
+		if reviewed {
 			if entry.Metadata.MachineHTTP != operationcatalog.PersonalKey || entry.Metadata.Credential != operationcatalog.CookieOrPersonalKey {
 				t.Fatalf("reviewed personal key adapter missing for %s", entry.ID)
 			}
 		} else if entry.Metadata.MachineHTTP != operationcatalog.Unsupported {
 			t.Fatalf("unreviewed machine operation %s", entry.ID)
 		}
-		if entry.ID == "article" || entry.ID == "save" {
-			tool := "get_saved_article"
-			if entry.ID == "save" {
-				tool = "save_draft"
-			}
+		if reviewed {
 			if entry.Metadata.AdminMCP != operationcatalog.RemoteOAuth || len(entry.Metadata.EditorialMCP) != 1 || entry.Metadata.EditorialMCP[0] != (operationcatalog.MCPRelation{Transport: "remote_editorial", Tool: tool, Relation: "shared_authority"}) {
 				t.Fatalf("reviewed shared authority adapter missing for %s", entry.ID)
 			}

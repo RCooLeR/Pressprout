@@ -1,4 +1,12 @@
 {
+  "features/article-history/messages": {
+    "Read revision history": "Revisiegeschiedenis lezen",
+    "Keys can read saved articles, read revision history or save drafts. They cannot publish. Your current account permissions always apply.": "Sleutels kunnen opgeslagen artikelen en hun revisiegeschiedenis lezen of concepten opslaan. Ze kunnen niet publiceren. De huidige rechten van je account zijn altijd van toepassing.",
+    "History includes earlier titles, bodies and fields you can currently access. It does not allow restoring or publishing.": "De geschiedenis bevat eerdere titels, teksten en velden waartoe je nu toegang hebt. Herstellen of publiceren is hiermee niet mogelijk.",
+    "History access requires full read and applies only to this article.": "Toegang tot de geschiedenis vereist volledige leesrechten en geldt alleen voor dit artikel.",
+    "Choose at least one permission.": "Kies ten minste één recht.",
+    "Your current account cannot create an article-reading or history-reading key.": "Je huidige account kan geen sleutel maken om artikelen of hun geschiedenis te lezen."
+  },
   "account-field-exports": {
     "Export my profile fields": "Exporteren van mijn profielvelden",
     "Loading saved field groups…": "Het laden van gered veldgroepen ...",

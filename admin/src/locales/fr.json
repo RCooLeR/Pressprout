@@ -1,4 +1,12 @@
 {
+  "features/article-history/messages": {
+    "Read revision history": "Lire l’historique des révisions",
+    "Keys can read saved articles, read revision history or save drafts. They cannot publish. Your current account permissions always apply.": "Les clés peuvent lire les articles enregistrés et leur historique ou enregistrer des brouillons. Elles ne peuvent pas publier. Les autorisations actuelles de votre compte s’appliquent toujours.",
+    "History includes earlier titles, bodies and fields you can currently access. It does not allow restoring or publishing.": "L’historique contient les anciens titres, textes et champs auxquels vous avez actuellement accès. Il ne permet ni de restaurer ni de publier.",
+    "History access requires full read and applies only to this article.": "L’accès à l’historique exige une lecture complète et ne concerne que cet article.",
+    "Choose at least one permission.": "Choisissez au moins une autorisation.",
+    "Your current account cannot create an article-reading or history-reading key.": "Votre compte actuel ne peut pas créer de clé de lecture des articles ou de leur historique."
+  },
   "account-field-exports": {
     "Export my profile fields": "Exporter mes champs de profil",
     "Loading saved field groups…": "Télécharger les groupes de champ sauvés...",

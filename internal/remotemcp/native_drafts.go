@@ -25,6 +25,7 @@ type nativeSaveInput struct {
 // Native tools expose one text representation. Returning the same large draft
 // in structuredContent as well would duplicate it in the SDK response.
 func (s *Server) registerNativeTools(server *mcp.Server, scope storage.EditorialMCPScope, remote storage.RemoteMCPAuthority) {
+	s.registerHistoryTools(server, scope, remote)
 	service := editorialservice.Service{Store: s.Store, Layouts: s.Layouts}
 	schema := map[string]any{"type": "object", "additionalProperties": false, "properties": map[string]any{}}
 	readonly := &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: new(false)}

@@ -47,6 +47,8 @@ param(
     [switch]$MCPSharedDraftsOnly,
     [ValidateSet('all','storage','app','remaining')]
     [string]$MCPSharedDraftsPart='all',
+    [ValidateSet('TestEditorialHistoryUpgrade','TestEditorialHistoryRestoreSource','TestRemoteMCPHistoryProtocolContract','TestPersonalKeyHTTPContract')]
+    [string[]]$MCPSharedDraftsContract = @(),
     [switch]$SearchLanguagesOnly,
     [switch]$PublicContentOnly,
     [switch]$CrawlerReadinessOnly,
@@ -215,6 +217,7 @@ function New-ContractDatabase([ValidateSet('ps_', 'up_')][string]$Prefix) {
 
 function Invoke-ManagedDatabaseContract([string]$Binary, [string]$TestName, [switch]$Upgrade, [switch]$Pair, [switch]$Required,
     [ValidatePattern('^Test[A-Za-z0-9]+$')][string]$RestoredTest) {
+    if ($MCPSharedDraftsOnly -and $MCPSharedDraftsContract.Count -gt 0 -and $TestName -notin $MCPSharedDraftsContract) { return }
     $owned = [Collections.Generic.List[string]]::new()
     $previousDatabase = $env:PRESSPROUT_TEST_DATABASE
     $previousDSN = $env:PRESSPROUT_TEST_DSN
@@ -403,9 +406,10 @@ if ($ContentPackageTranslationsOnly) {
     }
 }
 if ($MCPSharedDraftsPart -ne 'all' -and -not $MCPSharedDraftsOnly) { throw '-MCPSharedDraftsPart requires -MCPSharedDraftsOnly.' }
+if ($MCPSharedDraftsContract.Count -gt 0 -and -not $MCPSharedDraftsOnly) { throw '-MCPSharedDraftsContract requires -MCPSharedDraftsOnly.' }
 if ($MCPSharedDraftsOnly) {
     foreach ($key in $PSBoundParameters.Keys) {
-        if ($key -notin @('Engine','Line','MCPSharedDraftsOnly','MCPSharedDraftsPart','Verbose','Debug')) { throw '-MCPSharedDraftsOnly uses isolated native OAuth editorial and legacy compatibility contracts.' }
+        if ($key -notin @('Engine','Line','MCPSharedDraftsOnly','MCPSharedDraftsPart','MCPSharedDraftsContract','Verbose','Debug')) { throw '-MCPSharedDraftsOnly uses isolated native OAuth editorial and legacy compatibility contracts.' }
     }
 }
 if ($RemoteMCPOnly) {
@@ -477,6 +481,7 @@ try {
         $env:PRESSPROUT_TEST_UPGRADE = '0'
         $isPostgres = $databaseEngine -eq 'postgres'
         if ($isPostgres) {
+            $serverArgs = @()
             $env:POSTGRES_PASSWORD = $credential
             $imageArgs = @('-e','POSTGRES_PASSWORD','-e',"POSTGRES_DB=$fixtureDB")
             $probe = "pg_isready -q -h 127.0.0.1 -U postgres -d $fixtureDB"
@@ -485,6 +490,8 @@ try {
             $createRestored = 'createdb -U postgres pressprout_restore'
             $restore = "pg_dump -U postgres -Fc -f /tmp/pressprout.dump $fixtureDB && createdb -U postgres pressprout_restore && pg_restore --exit-on-error -U postgres -d pressprout_restore /tmp/pressprout.dump"
         } else {
+            # Native logical snapshots can require six-byte JSON field escapes.
+            $serverArgs = @('--max-allowed-packet=128M')
             $env:MYSQL_ROOT_PASSWORD = $credential
             $imageArgs = @('-e','MYSQL_ROOT_PASSWORD','-e',"MYSQL_DATABASE=$fixtureDB")
             $dsnBase = "root:${credential}@tcp(127.0.0.1:3306)/"
@@ -505,7 +512,7 @@ try {
         try {
             Write-Host "Starting disposable $imageName"
             if ($RepositoryContentPackagesOnly -or $ContentPackageTranslationsOnly -or $MCPSharedDraftsOnly -or $PersonalKeysOnly -or $EditorialAuthorityOnly -or $CommerceOrdersOnly -or $MeasurementOnly -or $CommerceQuotesOnly -or $ResponsiveImagesOnly -or $PublicAggregateViewsOnly -or $ThemeExamplesOnly -or $CrawlerReadinessOnly -or $previousReleaseOnly -or $SearchSettingsOnly -or $DocumentationImportOnly -or $SearchLanguagesOnly -or $PublicContentOnly -or $MailRoutesOnly -or $PublicDocumentationOnly -or $ModuleManagementOnly -or $AdminExtensionOnly -or $RemoteMCPOnly -or $UpgradePlanOnly) { $imageArgs += @('--pull','never') }
-            $containerID = docker run --rm --detach --network none @imageArgs $imageName
+            $containerID = docker run --rm --detach --network none @imageArgs $imageName @serverArgs
             if ($LASTEXITCODE -ne 0 -or $containerID -notmatch '^[a-f0-9]{64}$') { throw "Could not launch $imageName." }
             if (-not $ThemeExamplesOnly -and -not $CrawlerReadinessOnly -and -not $BackupOnly -and -not $previousReleaseOnly) {
                 docker cp $storageBin "${containerID}:/tmp/storage.test"
@@ -773,6 +780,9 @@ try {
             if ($MCPSharedDraftsOnly) {
                 if ($MCPSharedDraftsPart -ne 'app') {
                     if ($MCPSharedDraftsPart -ne 'remaining') { Invoke-ManagedDatabaseContract storage.test TestRemoteMCPSharedDraftUpgrade -Upgrade -Required }
+                    if ($MCPSharedDraftsPart -ne 'remaining') { Invoke-ManagedDatabaseContract storage.test TestEditorialHistoryUpgrade -Upgrade -Required }
+                    Invoke-ManagedDatabaseContract storage.test TestEditorialHistoryContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestEditorialHistoryRestoreSource -RestoredTest TestEditorialHistoryRestored -Required
                     Invoke-ManagedDatabaseContract storage.test TestRemoteMCPSharedDraftContract -RestoredTest TestRemoteMCPSharedDraftRestored -Required
                     Invoke-ManagedDatabaseContract storage.test TestRemoteMCPEditorialReferencesContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestRemoteMCPAuthorityContract -Required
@@ -781,6 +791,8 @@ try {
                     Invoke-ManagedDatabaseContract httpapi.test TestRemoteMCPReadOnlyConsentHTTPContract -Required
                     Invoke-ManagedDatabaseContract app.test TestRemoteMCPConsentContract -Required
                     Invoke-ManagedDatabaseContract app.test TestRemoteMCPNativeProtocolContract -Required
+                    Invoke-ManagedDatabaseContract app.test TestRemoteMCPHistoryProtocolContract -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestPersonalKeyHTTPContract -Required
                 }
                 continue
             }

@@ -1,4 +1,12 @@
 {
+  "features/article-history/messages": {
+    "Read revision history": "Čítať históriu revízií",
+    "Keys can read saved articles, read revision history or save drafts. They cannot publish. Your current account permissions always apply.": "Kľúče môžu čítať uložené články a históriu revízií alebo ukladať koncepty. Nemôžu publikovať. Vždy platia aktuálne oprávnenia vášho účtu.",
+    "History includes earlier titles, bodies and fields you can currently access. It does not allow restoring or publishing.": "História obsahuje staršie názvy, texty a polia, ku ktorým máte teraz prístup. Neumožňuje obnovenie ani publikovanie.",
+    "History access requires full read and applies only to this article.": "Prístup k histórii vyžaduje úplné oprávnenie na čítanie a platí len pre tento článok.",
+    "Choose at least one permission.": "Vyberte aspoň jedno oprávnenie.",
+    "Your current account cannot create an article-reading or history-reading key.": "Váš aktuálny účet nemôže vytvoriť kľúč na čítanie článkov alebo ich histórie."
+  },
   "account-field-exports": {
     "Export my profile fields": "Exportovať moje profily",
     "Loading saved field groups…": "Nahrávanie uložených poľných skupín...",

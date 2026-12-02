@@ -44,9 +44,9 @@ func (a EditorialAuthority) valid() bool {
 	case EditorialSession:
 		return a.ActorID != uuid.Nil && a.OAuth == (RemoteMCPAuthority{}) && a.SessionDigest != [32]byte{} && a.KeyID == uuid.Nil && a.KeyDigest == [32]byte{} && a.KeyVersion == 0 && a.Operation == ""
 	case EditorialPersonalKey:
-		return a.ActorID != uuid.Nil && a.OAuth == (RemoteMCPAuthority{}) && a.SessionDigest == [32]byte{} && a.KeyID != uuid.Nil && a.KeyDigest != [32]byte{} && a.KeyVersion > 0 && a.KeyVersion <= PersonalKeyMaxVersion && (a.Operation == PersonalKeyArticle || a.Operation == PersonalKeySave)
+		return a.ActorID != uuid.Nil && a.OAuth == (RemoteMCPAuthority{}) && a.SessionDigest == [32]byte{} && a.KeyID != uuid.Nil && a.KeyDigest != [32]byte{} && a.KeyVersion > 0 && a.KeyVersion <= PersonalKeyMaxVersion && (a.Operation == PersonalKeyArticle || a.Operation == PersonalKeySave || a.Operation == PersonalKeyHistory)
 	case EditorialOAuth:
-		return a.ActorID == uuid.Nil && a.SessionDigest == [32]byte{} && a.KeyID == uuid.Nil && a.KeyDigest == [32]byte{} && a.KeyVersion == 0 && a.OAuth.SiteID == a.SiteID && a.OAuth.valid() && (a.Operation == PersonalKeyArticle || a.Operation == PersonalKeySave)
+		return a.ActorID == uuid.Nil && a.SessionDigest == [32]byte{} && a.KeyID == uuid.Nil && a.KeyDigest == [32]byte{} && a.KeyVersion == 0 && a.OAuth.SiteID == a.SiteID && a.OAuth.valid() && (a.Operation == PersonalKeyArticle || a.Operation == PersonalKeySave || a.Operation == PersonalKeyHistory)
 	default:
 		return false
 	}
@@ -211,7 +211,7 @@ func (s *Store) editorialResult(ctx context.Context, tx *sql.Tx, a EditorialAuth
 // lock is shared, so independent readers and saves may proceed together; grant
 // mutation/revocation is ordered against them. No exclusive item lock is needed.
 func (s *Store) ReadEditorialDraft(ctx context.Context, a EditorialAuthority, id uuid.UUID) (EditorialDraftResult, error) {
-	if !a.valid() {
+	if !a.valid() || a.Kind != EditorialSession && a.Operation != PersonalKeyArticle && a.Operation != PersonalKeySave {
 		return EditorialDraftResult{}, ErrEditorialCredentials
 	}
 	if id == uuid.Nil {

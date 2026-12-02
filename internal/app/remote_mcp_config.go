@@ -14,6 +14,7 @@ import (
 
 type remoteMCPFile struct {
 	SharedArticleOperations bool   `json:"shared_article_operations"`
+	SharedArticleHistory    bool   `json:"shared_article_history"`
 	Issuer                  string `json:"issuer"`
 	Resource                string `json:"resource"`
 	Clients                 []struct {
@@ -37,9 +38,15 @@ func loadRemoteMCPFile(path string, loopback bool) (*oauthserver.Server, error) 
 	if jsonv2.Unmarshal(data, &file, jsonv2.RejectUnknownMembers(true)) != nil {
 		return nil, errors.New("invalid remote MCP configuration")
 	}
+	if file.SharedArticleHistory && !file.SharedArticleOperations {
+		return nil, errors.New("shared_article_history requires shared_article_operations")
+	}
 	cfg := oauthserver.Config{Issuer: file.Issuer, Resource: file.Resource, Scopes: []string{"article:text", "article:seo", "article:media"}, AllowLoopbackHTTP: loopback}
 	if file.SharedArticleOperations {
 		cfg.Scopes = append(cfg.Scopes, "article:full-read", "article:save")
+	}
+	if file.SharedArticleHistory {
+		cfg.Scopes = append(cfg.Scopes, "article:history")
 	}
 	for _, c := range file.Clients {
 		cfg.Clients = append(cfg.Clients, oauthserver.Client{ID: c.ID, Name: c.Name, RedirectURIs: c.RedirectURIs})

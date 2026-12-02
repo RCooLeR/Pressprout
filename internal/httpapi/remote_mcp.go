@@ -66,7 +66,7 @@ func (a *API) remoteMCPPending(w http.ResponseWriter, r *http.Request, principal
 		failure(w, err)
 		return
 	}
-	writeJSON(w, 200, map[string]any{"can_share_legacy": permissions.CanShareLegacy, "can_full_read": permissions.CanFullRead, "can_save": permissions.CanSave, "account": principal.Username, "review_context": remoteMCPReviewContext(digest, p.ID), "pending_id": p.ID, "client_name": client.Name, "client_id": client.ID, "redirect_uri": p.RedirectURI, "resource": p.Resource, "requested_scopes": strings.Split(p.RequestedScopes, " "), "expires_at": p.ExpiresAt})
+	writeJSON(w, 200, map[string]any{"can_share_legacy": permissions.CanShareLegacy, "can_full_read": permissions.CanFullRead, "can_save": permissions.CanSave, "can_history": permissions.CanHistory, "account": principal.Username, "review_context": remoteMCPReviewContext(digest, p.ID), "pending_id": p.ID, "client_name": client.Name, "client_id": client.ID, "redirect_uri": p.RedirectURI, "resource": p.Resource, "requested_scopes": strings.Split(p.RequestedScopes, " "), "expires_at": p.ExpiresAt})
 }
 func remoteMCPReviewContext(session [32]byte, pending uuid.UUID) string {
 	mac := hmac.New(sha256.New, session[:])
@@ -113,6 +113,7 @@ func (a *API) remoteMCPApprove(w http.ResponseWriter, r *http.Request, p access.
 		Media         bool      `json:"media"`
 		FullRead      bool      `json:"full_read"`
 		Save          bool      `json:"save"`
+		History       bool      `json:"history"`
 	}
 	if !decode(w, r, &in, 4096) {
 		return
@@ -131,7 +132,7 @@ func (a *API) remoteMCPApprove(w http.ResponseWriter, r *http.Request, p access.
 		failure(w, err)
 		return
 	}
-	_, err = a.store.ApproveRemoteMCP(r.Context(), storage.RemoteMCPApproval{SiteID: a.siteID, PendingID: pending.ID, ActorID: p.UserID, ContentID: in.ContentID, SessionDigest: session, BrowserDigest: browser, Configuration: a.remoteMCP.Protocol.Fingerprint(), Generation: a.remoteMCP.Generation, CodeDigest: digest, ContentVersion: in.Version, DraftRevision: in.Revision, Scope: storage.EditorialMCPScope{ShareText: in.Text, ShareSEO: in.SEO, ShareMedia: in.Media, ShareFullRead: in.FullRead, ShareSave: in.Save}})
+	_, err = a.store.ApproveRemoteMCP(r.Context(), storage.RemoteMCPApproval{SiteID: a.siteID, PendingID: pending.ID, ActorID: p.UserID, ContentID: in.ContentID, SessionDigest: session, BrowserDigest: browser, Configuration: a.remoteMCP.Protocol.Fingerprint(), Generation: a.remoteMCP.Generation, CodeDigest: digest, ContentVersion: in.Version, DraftRevision: in.Revision, Scope: storage.EditorialMCPScope{ShareText: in.Text, ShareSEO: in.SEO, ShareMedia: in.Media, ShareFullRead: in.FullRead, ShareSave: in.Save, ShareHistory: in.History}})
 	if err != nil {
 		failure(w, err)
 		return

@@ -1,6 +1,6 @@
 # Personal integration keys
 
-Personal integration keys are an owner-managed server-to-server credential for two existing saved-article operations: read a private draft with GET (or HEAD) /api/v1/content/{id}, and save its versioned draft with PUT on the same path. They do not publish articles, create drafts, browse the content registry, read/select private media, manage keys, or authorize MCP tools. Other admin operations continue to use their existing credential paths. The operation catalog records this limited support; its metadata does not authorize requests.
+Personal integration keys are an owner-managed server-to-server credential for saved-article operations: read a private draft with GET (or HEAD) /api/v1/content/{id}, save its versioned draft with PUT on the same path, or explicitly read retained history with GET (or HEAD) /api/v1/content/{id}/revisions and /api/v1/content/{id}/revisions/{revision}. They do not publish articles, create drafts, browse the content registry, read/select private media, manage keys, or authorize MCP tools. Other admin operations continue to use their existing credential paths. The operation catalog records this limited support; its metadata does not authorize requests.
 
 ## Issue and manage
 
@@ -14,7 +14,9 @@ Rotation atomically replaces the verifier under the same key identity and increm
 
 ## Exact article authority
 
-The allowlist contains article and optionally save. Save requires article as well, because the supported authoring operation reads the current draft before applying its existing native compare-and-swap save. Locale, type and article selectors are optional and conjunctive. They narrow, rather than replace, the live owner's role and resource grants. A particular article must match every supplied selector. Hidden field projection and editable field rules use the current role and active schema. Current grant changes invalidate older credentials through the owner's credential version, including custom-role capability changes affecting holders.
+Choose article, history, or both; save additionally requires article. History is independent: existing article/save keys gain no history permission, and a history-only key cannot read or save through the current-article endpoint. The latest retained revision can contain the current body, so history is still private-body access. Locale, type and article selectors are optional and conjunctive. They narrow, rather than replace, the live owner's role and resource grants. A particular article must match every supplied selector. Hidden field projection and editable field rules use the current role and active schema. Current grant changes invalidate older credentials through the owner's credential version, including custom-role capability changes affecting holders.
+
+History lists use an optional positive before revision and limit from 1 to 100 (default 20). They return native summaries newest first and an exclusive next cursor. Detail decodes the retained schema and applies today's live private field permissions. Responses remain private, no-store and carry no current-draft ETag; HEAD returns no body. Missing revisions and buffered results pass the same final authority fence. History grants no revision restore, private-media delivery or referenced-article read operation.
 
 Single-session logout does not revoke an independent integration key. Recovery-address changes and adding a federation login do not automatically revoke keys either. Explicit key revocation, relevant credential-generation changes, expiry and restore disarming do. Always revoke a suspected exposed key directly.
 

@@ -1,4 +1,12 @@
 {
+  "features/article-history/messages": {
+    "Read revision history": "Đọc lịch sử phiên bản",
+    "Keys can read saved articles, read revision history or save drafts. They cannot publish. Your current account permissions always apply.": "Khóa có thể đọc bài viết đã lưu và lịch sử phiên bản hoặc lưu bản nháp. Khóa không thể xuất bản. Quyền hiện tại của tài khoản bạn luôn được áp dụng.",
+    "History includes earlier titles, bodies and fields you can currently access. It does not allow restoring or publishing.": "Lịch sử gồm các tiêu đề, nội dung và trường trước đây mà bạn hiện có quyền truy cập. Tính năng này không cho phép khôi phục hoặc xuất bản.",
+    "History access requires full read and applies only to this article.": "Truy cập lịch sử cần quyền đọc đầy đủ và chỉ áp dụng cho bài viết này.",
+    "Choose at least one permission.": "Chọn ít nhất một quyền.",
+    "Your current account cannot create an article-reading or history-reading key.": "Tài khoản hiện tại của bạn không thể tạo khóa để đọc bài viết hoặc lịch sử của bài viết."
+  },
   "account-field-exports": {
     "Export my profile fields": "Xuất khẩu Profile Fields",
     "Loading saved field groups…": "Loading saved field groups (Tải các nhóm trường được lưu)",

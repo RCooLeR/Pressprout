@@ -27,6 +27,7 @@ const (
 	PersonalKeyMaxVersion          int64 = 9007199254740991
 	PersonalKeyArticle                   = "article"
 	PersonalKeySave                      = "save"
+	PersonalKeyHistory                   = "history"
 )
 
 var ErrPersonalKeyQuota = errors.New("personal integration key quota reached")
@@ -81,11 +82,14 @@ func policyOperations(bits uint8) []string {
 	if bits&2 != 0 {
 		result = append(result, PersonalKeySave)
 	}
+	if bits&4 != 0 {
+		result = append(result, PersonalKeyHistory)
+	}
 	return result
 }
 
 func normalizePersonalKeyPolicy(in PersonalKeyPolicy, now time.Time) (personalKeyPolicy, error) {
-	if len(in.Operations) < 1 || len(in.Operations) > 2 || in.ExpiresAt.IsZero() {
+	if len(in.Operations) < 1 || len(in.Operations) > 3 || in.ExpiresAt.IsZero() {
 		return personalKeyPolicy{}, ErrInvalid
 	}
 	out := personalKeyPolicy{locale: in.Scope.Locale, expires: in.ExpiresAt.UTC().Truncate(time.Microsecond)}
@@ -96,6 +100,8 @@ func normalizePersonalKeyPolicy(in PersonalKeyPolicy, now time.Time) (personalKe
 			bit = 1
 		case PersonalKeySave:
 			bit = 2
+		case PersonalKeyHistory:
+			bit = 4
 		default:
 			return personalKeyPolicy{}, ErrInvalid
 		}
@@ -143,7 +149,7 @@ func (p personalKeyPolicy) public() PersonalKeyPolicy {
 	return out
 }
 func (p personalKeyPolicy) allows(operation string) bool {
-	return operation == PersonalKeyArticle && p.operations&1 != 0 || operation == PersonalKeySave && p.operations&3 == 3
+	return operation == PersonalKeyArticle && p.operations&1 != 0 || operation == PersonalKeySave && p.operations&3 == 3 || operation == PersonalKeyHistory && p.operations&4 != 0
 }
 func (p personalKeyPolicy) covers(status ContentStatus) bool {
 	return (p.locale == "" || p.locale == status.Locale) && (p.typ == uuid.Nil || p.typ == status.TypeID) && (p.content == uuid.Nil || p.content == status.ContentID)

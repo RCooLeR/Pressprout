@@ -21,6 +21,9 @@ func TestPersonalKeyAdapterAllowlist(t *testing.T) {
 		{"GET", "GET /api/v1/content/{id}", storage.PersonalKeyArticle},
 		{"HEAD", "GET /api/v1/content/{id}", storage.PersonalKeyArticle},
 		{"PUT", "PUT /api/v1/content/{id}", storage.PersonalKeySave},
+		{"GET", "GET /api/v1/content/{id}/revisions", storage.PersonalKeyHistory},
+		{"HEAD", "GET /api/v1/content/{id}/revisions/{revision}", storage.PersonalKeyHistory},
+		{"POST", "POST /api/v1/content/{id}/revisions/{revision}/restore", ""},
 		{"POST", "POST /api/v1/content/{id}/publish", ""},
 		{"GET", "GET /api/v1/content", ""},
 		{"GET", "GET /api/v1/session/integration-keys", ""},
@@ -127,6 +130,87 @@ func TestPersonalKeyHTTPContract(t *testing.T) {
 	if stale.Header().Get("ETag") != versionTag(2) {
 		t.Fatal("authorized key CAS missing current ETag")
 	}
+	// Existing keys never gain retained-body access. History is independently
+	// selected and its native representation does not carry a current ETag.
+	request("GET", path+"/revisions", "", issued.Credential, "", nil, false, 401)
+	create["operations"] = []string{storage.PersonalKeyHistory}
+	historyIssued := request("POST", lifecycle, session.Token, "", "", create, true, 201)
+	var history storage.IssuedPersonalKey
+	must(json.Unmarshal(historyIssued.Body.Bytes(), &history))
+	request("GET", path, "", history.Credential, "", nil, false, 401)
+	request("PUT", path, "", history.Credential, versionTag(2), draft, false, 401)
+	request("POST", path+"/revisions/1/restore", "", history.Credential, versionTag(2), nil, false, 401)
+	for _, credential := range []string{"", history.Credential} {
+		cookie := ""
+		if credential == "" {
+			cookie = session.Token
+		}
+		page := request("GET", path+"/revisions?limit=1", cookie, credential, "", nil, false, 200)
+		var revisions struct {
+			Items []storage.RevisionSummary `json:"items"`
+			Next  int64                     `json:"next"`
+		}
+		must(json.Unmarshal(page.Body.Bytes(), &revisions))
+		if len(revisions.Items) != 1 || revisions.Items[0].Revision != 2 || revisions.Next != 2 {
+			t.Fatal("history page did not retain native cursor")
+		}
+		retained := request("GET", path+"/revisions/1", cookie, credential, "", nil, false, 200)
+		var detail map[string]json.RawMessage
+		must(json.Unmarshal(retained.Body.Bytes(), &detail))
+		if string(detail["title"]) != `"Private article"` || detail["article"] != nil || detail["etag"] != nil || retained.Header().Get("ETag") != "" || retained.Header().Get("Cache-Control") != "private, no-store" {
+			t.Fatal("history detail changed native representation")
+		}
+		for _, suffix := range []string{"/revisions", "/revisions/1"} {
+			head := request("HEAD", path+suffix, cookie, credential, "", nil, false, 200)
+			if head.Body.Len() != 0 || head.Header().Get("ETag") != "" {
+				t.Fatal("history HEAD exposed content or current ETag")
+			}
+		}
+		for _, query := range []string{"limit=0", "limit=101", "limit=1&limit=2", "before=0", "before=01", "before=1&before=2"} {
+			request("GET", path+"/revisions?"+query, cookie, credential, "", nil, false, 422)
+		}
+		for _, selector := range []string{"0", "01", "-1", "999999"} {
+			request("GET", path+"/revisions/"+selector, cookie, credential, "", nil, false, 404)
+		}
+	}
+	request("GET", path+"/revisions", "", history.Credential, "", nil, true, 403)
+	request("GET", path+"/revisions", session.Token, history.Credential, "", nil, false, 400)
+	t.Run("maximum-valid-snapshot", func(t *testing.T) {
+		must := func(err error) {
+			t.Helper()
+			if err != nil {
+				t.Fatal(err)
+			}
+		}
+		largeType, largeField := uuid.New(), uuid.New()
+		must(store.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: largeType, Namespace: "keys", Key: "large", Label: "Large history", Fields: []storage.FieldDefinition{{ID: largeField, Key: "large", Kind: "text"}}}))
+		// Exercise the native body maximum and combined snapshot maximum with
+		// six-byte escaped field text; body/title share the field payload budget.
+		// The encoded ceiling is a response bound, not a peak-memory guarantee.
+		const largeTitle = "Maximum retained snapshot"
+		largeBody := []byte(`{"legacy":"` + strings.Repeat("a", storage.MaxJSONBytes-len(`{"legacy":""}`)) + `"}`)
+		largeText := strings.Repeat("\x01", storage.MaxSnapshotBytes-len(largeBody)-len(largeTitle))
+		large, err := store.CreateDraft(ctx, storage.CreateDraftInput{SiteID: site, TypeID: largeType, OwnerID: admin, EditorID: admin, Locale: "en", Title: largeTitle, Body: largeBody, Values: []storage.FieldValue{{ID: uuid.New(), FieldID: largeField, Kind: "text", State: "scalar", Text: &largeText}}})
+		must(err)
+		if len(largeBody) != storage.MaxJSONBytes || len(largeBody)+len(largeTitle)+len(largeText) != storage.MaxSnapshotBytes {
+			t.Fatal("fixture does not reach native body and aggregate maxima")
+		}
+		largePath := "/api/v1/content/" + large.ContentID.String() + "/revisions/1"
+		request("GET", largePath, "", history.Credential, "", nil, false, 404)
+		create["scope"] = storage.PersonalKeyScope{Locale: "en", TypeID: &largeType, ContentID: &large.ContentID}
+		issued := request("POST", lifecycle, session.Token, "", "", create, true, 201)
+		var key storage.IssuedPersonalKey
+		must(json.Unmarshal(issued.Body.Bytes(), &key))
+		response := request("GET", largePath, "", key.Credential, "", nil, false, 200)
+		var result struct {
+			Body   json.RawMessage      `json:"body"`
+			Values []storage.FieldValue `json:"values"`
+		}
+		must(json.Unmarshal(response.Body.Bytes(), &result))
+		if !bytes.Equal(result.Body, largeBody) || len(result.Values) != 1 || result.Values[0].Text == nil || *result.Values[0].Text != largeText || response.Body.Len() <= 6*len(largeText) || response.Body.Len() > storage.MaxFieldsDocumentBytes+6*storage.MaxJSONBytes+(1<<20) {
+			t.Fatal("maximum valid retained snapshot was truncated or rejected")
+		}
+	})
 	rotatedResponse := request("POST", lifecycle+"/"+issued.Key.ID.String()+"/rotate", session.Token, "", versionTag(1), map[string]any{}, true, 200)
 	var rotated storage.IssuedPersonalKey
 	must(json.Unmarshal(rotatedResponse.Body.Bytes(), &rotated))

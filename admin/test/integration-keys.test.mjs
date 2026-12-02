@@ -21,4 +21,36 @@ test("key reductions keep exact expiry and cannot widen any existing restriction
   assert.equal(validKeyForm({...form,name:"😀".repeat(81)},90,now),false);
   const readOnly=editKey({...key,policy:{...key.policy,operations:["article"]}});
   assert.equal(validKeyForm({...readOnly,save:true},90,now),false);
+  assert.equal(validKeyForm({...readOnly,history:true},90,now),false);
+});
+
+test("revision history is explicit and can be issued without current draft access", async () => {
+  const {editKey,keyPolicy,localDateTime,validKeyForm} = await model();
+  const now=Date.now();
+  const form={...editKey(),name:"History reader",expires:localDateTime(new Date(now+86400000).toISOString())};
+  assert.deepEqual(keyPolicy(form).operations,["article"]);
+  assert.equal(form.history,false);
+  const history={...form,read:false,history:true};
+  assert.deepEqual(keyPolicy(history).operations,["history"]);
+  assert.equal(validKeyForm(history,90,now),true);
+  assert.equal(keyPolicy({...history,save:true}),undefined);
+  assert.equal(keyPolicy({...history,history:false}),undefined);
+  assert.deepEqual(keyPolicy({...form,history:true,save:true}).operations,["article","history","save"]);
+});
+
+test("reducing history access cannot grant draft access or resurrect a removed permission", async () => {
+  const {editKey,keyPolicy,validKeyForm} = await model();
+  const now=Date.now(),expires_at=new Date(now+86400000).toISOString();
+  const historyKey={name:"History reader",policy:{operations:["history"],scope:{content_id:"selected"},expires_at}};
+  const form=editKey(historyKey);
+  assert.equal(form.read,false);
+  assert.equal(form.history,true);
+  assert.equal(validKeyForm(form,90,now),true);
+  assert.equal(validKeyForm({...form,read:true},90,now),false);
+  assert.equal(validKeyForm({...form,save:true},90,now),false);
+  const full=editKey({...historyKey,policy:{...historyKey.policy,operations:["article","history","save"]}});
+  const reduced={...full,read:false,save:false};
+  assert.equal(validKeyForm(reduced,90,now),true);
+  assert.deepEqual(keyPolicy(reduced).operations,["history"]);
+  assert.equal(validKeyForm({...reduced,history:false},90,now),false);
 });

@@ -224,7 +224,7 @@ func validateMetadata(m Metadata) error {
 		return errors.New("invalid effect or precondition classification")
 	}
 	if m.AdminMCP == RemoteOAuth {
-		if m.Credential != CookieOrPersonalKey || m.Registration != BaseRegistration || m.Scope != "article" || m.Interaction != "business" || len(m.EditorialMCP) != 1 || m.EditorialMCP[0].Transport != "remote_editorial" || m.EditorialMCP[0].Relation != "shared_authority" || !oneOf(m.EditorialMCP[0].Tool, "get_saved_article", "save_draft") {
+		if m.Credential != CookieOrPersonalKey || m.Registration != BaseRegistration || m.Scope != "article" || m.Interaction != "business" || len(m.EditorialMCP) != 1 || m.EditorialMCP[0].Transport != "remote_editorial" || m.EditorialMCP[0].Relation != "shared_authority" || !oneOf(m.EditorialMCP[0].Tool, "get_saved_article", "save_draft", "list_article_revisions", "get_article_revision") {
 			return errors.New("remote OAuth readiness requires the reviewed shared article authority")
 		}
 		return nil
@@ -377,17 +377,12 @@ func Parse(raw []byte) (*Catalog, error) {
 				return nil, fmt.Errorf("credential classification disagrees with OpenAPI for %s", entry.ID)
 			}
 			if metadata.Credential == CookieOrPersonalKey {
-				if path != "/content/{id}" || !((entry.ID == "article" && method == "get") || (entry.ID == "save" && method == "put")) || !validPersonalKeySecurityScheme(doc.Components.SecuritySchemes) {
+				if reviewedSharedTool(entry.ID, method, path) == "" || !validPersonalKeySecurityScheme(doc.Components.SecuritySchemes) {
 					return nil, errors.New("personal key adapter is not an explicitly reviewed operation")
 				}
 			}
 			if metadata.AdminMCP == RemoteOAuth {
-				tool := ""
-				if path == "/content/{id}" && entry.ID == "article" && method == "get" {
-					tool = "get_saved_article"
-				} else if path == "/content/{id}" && entry.ID == "save" && method == "put" {
-					tool = "save_draft"
-				}
+				tool := reviewedSharedTool(entry.ID, method, path)
 				if tool == "" || metadata.EditorialMCP[0].Tool != tool {
 					return nil, errors.New("remote OAuth adapter is not an explicitly reviewed shared operation")
 				}
@@ -412,4 +407,19 @@ func Parse(raw []byte) (*Catalog, error) {
 		catalog.byRoute[o.Pattern()] = i
 	}
 	return catalog, nil
+}
+
+func reviewedSharedTool(id, method, path string) string {
+	switch {
+	case id == "article" && method == "get" && path == "/content/{id}":
+		return "get_saved_article"
+	case id == "save" && method == "put" && path == "/content/{id}":
+		return "save_draft"
+	case id == "listRevisions" && method == "get" && path == "/content/{id}/revisions":
+		return "list_article_revisions"
+	case id == "getRevision" && method == "get" && path == "/content/{id}/revisions/{revision}":
+		return "get_article_revision"
+	default:
+		return ""
+	}
 }

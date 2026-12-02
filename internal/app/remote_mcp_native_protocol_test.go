@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -22,7 +23,9 @@ import (
 
 // TestRemoteMCPNativeProtocolContract uses a real host and native-format
 // grant, then reads and saves through each supported protocol version.
-func TestRemoteMCPNativeProtocolContract(t *testing.T) {
+func TestRemoteMCPNativeProtocolContract(t *testing.T)  { runNativeProtocolContract(t, false) }
+func TestRemoteMCPHistoryProtocolContract(t *testing.T) { runNativeProtocolContract(t, true) }
+func runNativeProtocolContract(t *testing.T, history bool) {
 	engine, dsn := ManagedTestDatabase(t)
 	ctx := t.Context()
 	must := func(err error) {
@@ -49,6 +52,9 @@ func TestRemoteMCPNativeProtocolContract(t *testing.T) {
 	must(err)
 	configFile := filepath.Join(dir, "oauth.json")
 	config := `{"issuer":"https://desk.example/oauth","resource":"https://desk.example/mcp","shared_article_operations":true,"clients":[{"id":"client","name":"Client","redirect_uris":["https://client.example/cb"]}]}`
+	if history {
+		config = strings.Replace(config, `"shared_article_operations":true`, `"shared_article_operations":true,"shared_article_history":true`, 1)
+	}
 	must(os.WriteFile(configFile, []byte(config), 0600))
 	protocol, err := loadRemoteMCPFile(configFile, false)
 	must(err)
@@ -58,9 +64,13 @@ func TestRemoteMCPNativeProtocolContract(t *testing.T) {
 	browser := sha256.Sum256([]byte("native protocol browser"))
 	code := sha256.Sum256([]byte("native protocol code"))
 	must(store.CreateUserSession(ctx, identity.SiteID, actor.UserID, actor.Version, session, time.Now().Add(time.Hour)))
-	pending, err := store.CreateRemoteMCPPending(ctx, storage.RemoteMCPPending{SiteID: identity.SiteID, ID: uuid.New(), Generation: state.Generation, Configuration: protocol.Fingerprint(), BrowserDigest: browser, ClientID: "client", RedirectURI: "https://client.example/cb", Resource: "https://desk.example/mcp", Challenge: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", RequestedScopes: "article:full-read article:save"})
+	scopes := "article:full-read article:save"
+	if history {
+		scopes += " article:history"
+	}
+	pending, err := store.CreateRemoteMCPPending(ctx, storage.RemoteMCPPending{SiteID: identity.SiteID, ID: uuid.New(), Generation: state.Generation, Configuration: protocol.Fingerprint(), BrowserDigest: browser, ClientID: "client", RedirectURI: "https://client.example/cb", Resource: "https://desk.example/mcp", Challenge: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", RequestedScopes: scopes})
 	must(err)
-	grant, err := store.ApproveRemoteMCP(ctx, storage.RemoteMCPApproval{SiteID: identity.SiteID, PendingID: pending.ID, ActorID: actor.UserID, ContentID: article.ContentID, SessionDigest: session, BrowserDigest: browser, Configuration: protocol.Fingerprint(), Generation: state.Generation, CodeDigest: code, ContentVersion: article.Version, DraftRevision: article.Revision, Scope: storage.EditorialMCPScope{ShareFullRead: true, ShareSave: true}})
+	grant, err := store.ApproveRemoteMCP(ctx, storage.RemoteMCPApproval{SiteID: identity.SiteID, PendingID: pending.ID, ActorID: actor.UserID, ContentID: article.ContentID, SessionDigest: session, BrowserDigest: browser, Configuration: protocol.Fingerprint(), Generation: state.Generation, CodeDigest: code, ContentVersion: article.Version, DraftRevision: article.Revision, Scope: storage.EditorialMCPScope{ShareFullRead: true, ShareSave: true, ShareHistory: history}})
 	must(err)
 	token, tokenDigest, err := oauthserver.NewSecret(nil)
 	must(err)
@@ -74,7 +84,7 @@ func TestRemoteMCPNativeProtocolContract(t *testing.T) {
 	must(err)
 	server := httptest.NewServer(handler)
 	defer server.Close()
-	rpc := func(t *testing.T, version, method string, params map[string]any) map[string]json.RawMessage {
+	rpcStatus := func(t *testing.T, version, method string, params map[string]any, status int) map[string]json.RawMessage {
 		t.Helper()
 		if params == nil {
 			params = map[string]any{}
@@ -102,8 +112,11 @@ func TestRemoteMCPNativeProtocolContract(t *testing.T) {
 		defer res.Body.Close()
 		raw, err := io.ReadAll(io.LimitReader(res.Body, 1<<20))
 		must(err)
-		if res.StatusCode != http.StatusOK {
+		if res.StatusCode != status {
 			t.Fatalf("%s %s HTTP %d: %s", version, method, res.StatusCode, raw)
+		}
+		if status != http.StatusOK {
+			return nil
 		}
 		var response struct {
 			Result map[string]json.RawMessage `json:"result"`
@@ -113,6 +126,9 @@ func TestRemoteMCPNativeProtocolContract(t *testing.T) {
 			t.Fatalf("%s %s RPC: %s (%v)", version, method, raw, err)
 		}
 		return response.Result
+	}
+	rpc := func(t *testing.T, version, method string, params map[string]any) map[string]json.RawMessage {
+		return rpcStatus(t, version, method, params, http.StatusOK)
 	}
 	call := func(t *testing.T, version, name string, args any, wantError bool) map[string]json.RawMessage {
 		t.Helper()
@@ -160,7 +176,11 @@ func TestRemoteMCPNativeProtocolContract(t *testing.T) {
 				Name string `json:"name"`
 			}
 			must(json.Unmarshal(list["tools"], &tools))
-			if len(tools) != 2 {
+			expectedTools := 2
+			if history {
+				expectedTools = 4
+			}
+			if len(tools) != expectedTools {
 				t.Fatalf("native tools: %v", tools)
 			}
 			var readArgs any = map[string]any{}
@@ -177,6 +197,38 @@ func TestRemoteMCPNativeProtocolContract(t *testing.T) {
 				}
 				call(t, version, "get_saved_article", map[string]any{"unknown": true}, true)
 			}
+			if history {
+				var listArgs any = map[string]any{"limit": 1}
+				if version == "2024-11-05" {
+					listArgs = nil
+				}
+				listed := call(t, version, "list_article_revisions", listArgs, false)
+				var summaries []storage.RevisionSummary
+				must(json.Unmarshal(listed["items"], &summaries))
+				if len(summaries) == 0 {
+					t.Fatal("history list empty")
+				}
+				historical := call(t, version, "get_article_revision", map[string]any{"revision": summaries[0].Revision}, false)
+				var retainedTitle string
+				must(json.Unmarshal(historical["title"], &retainedTitle))
+				if retainedTitle == "" || historical["etag"] != nil || historical["article"] != nil {
+					t.Fatal("history response replaced native DTO")
+				}
+				call(t, version, "get_article_revision", map[string]any{"revision": 999999}, true)
+				call(t, version, "list_article_revisions", map[string]any{"limit": 0}, true)
+				call(t, version, "list_article_revisions", map[string]any{"before": nil}, true)
+				call(t, version, "get_article_revision", map[string]any{"revision": 1, "content_id": article.ContentID}, true)
+				for _, args := range []any{nil, json.RawMessage(`null`), map[string]any{"revision": nil}, map[string]any{"revision": "1"}, map[string]any{"revision": -1}} {
+					call(t, version, "get_article_revision", args, true)
+				}
+				for _, args := range []any{json.RawMessage(`null`), map[string]any{"limit": 101}, map[string]any{"before": 0}, map[string]any{"limit": nil}} {
+					call(t, version, "list_article_revisions", args, true)
+				}
+				for name, args := range map[string]json.RawMessage{"get_article_revision": json.RawMessage(`{"revision":1,"revision":2}`), "list_article_revisions": json.RawMessage(`{"limit":1,"limit":2}`)} {
+					rpcStatus(t, version, "tools/call", map[string]any{"name": name, "arguments": args}, http.StatusBadRequest)
+				}
+			}
+
 			var tag string
 			must(json.Unmarshal(read["etag"], &tag))
 			var previous map[string]any
@@ -188,6 +240,14 @@ func TestRemoteMCPNativeProtocolContract(t *testing.T) {
 			must(json.Unmarshal(result["article"], &saved))
 			if saved["title"] != title {
 				t.Fatal("native save did not persist")
+			}
+			if history {
+				listed := call(t, version, "list_article_revisions", map[string]any{"limit": 1}, false)
+				var summaries []storage.RevisionSummary
+				must(json.Unmarshal(listed["items"], &summaries))
+				if len(summaries) != 1 || summaries[0].Title != title {
+					t.Fatal("native save did not preserve advancing history scope")
+				}
 			}
 			call(t, version, "save_draft", map[string]any{"if_match": tag, "draft": input}, true)
 		})

@@ -1,4 +1,12 @@
 {
+  "features/article-history/messages": {
+    "Read revision history": "Læs revisionshistorik",
+    "Keys can read saved articles, read revision history or save drafts. They cannot publish. Your current account permissions always apply.": "Nøgler kan læse gemte artikler og revisionshistorik eller gemme kladder. De kan ikke udgive. Din kontos aktuelle tilladelser gælder altid.",
+    "History includes earlier titles, bodies and fields you can currently access. It does not allow restoring or publishing.": "Historikken indeholder tidligere titler, tekster og felter, som du har adgang til nu. Den giver ikke adgang til at gendanne eller udgive.",
+    "History access requires full read and applies only to this article.": "Adgang til historikken kræver fuld læseadgang og gælder kun denne artikel.",
+    "Choose at least one permission.": "Vælg mindst én tilladelse.",
+    "Your current account cannot create an article-reading or history-reading key.": "Din nuværende konto kan ikke oprette en nøgle til læsning af artikler eller historik."
+  },
   "account-field-exports": {
     "Export my profile fields": "Eksporter mine profilfelter",
     "Loading saved field groups…": "Indlæse gemte feltgrupper...",
