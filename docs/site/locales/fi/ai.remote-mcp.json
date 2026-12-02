@@ -1,0 +1,595 @@
+{
+  "status": "draft",
+  "locale": "fi",
+  "title": "Jaa yksi tallennettu artikkeli etä-MCP-asiakkaalle",
+  "facts_sha256": "c9a13893c45dc9129ebc5c6fdda66059a34b22ca6faa0e69fd8e2d560409c8cf",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "cc7fb857-eacd-4eb1-97fc-56b357ce0d90",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Yhteys koskee yhtä artikkelia"
+        }
+      },
+      {
+        "id": "2f7e1085-8393-492c-b33c-22badd1ea4ce",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Etä-MCP-yhteys antaa ennalta rekisteröidylle asiakkaalle pääsyn yhteen tallennettuun artikkeliin, jonka muokkaaja valitsee hyväksymisen yhteydessä. Yhteys on sidottu tähän artikkeliin ja tarkistettuun nykyiseen versioon. Sillä ei voi valita toista artikkelia, luoda tai kääntää sisältöä, palauttaa versiota eikä julkaista. Kyse ei ole täydestä Desk-hallintaoikeudesta, eikä henkilökohtaisia API-avaimia hyväksytä /mcp-osoitteessa."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "f19ce157-1d16-40f5-bc4e-5cdcb86e7317",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Vanhat valinnat säilyvät"
+        }
+      },
+      {
+        "id": "fbf7fb71-0062-4e0b-8f82-c3f3245b85f6",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Työkalut "
+                  },
+                  {
+                    "type": "text",
+                    "text": "read_draft",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ja "
+                  },
+                  {
+                    "type": "text",
+                    "text": "list_cover_images",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " sekä vanhat nimenomaiset tekstin, SEO-tietojen ja sallittujen kansikuvien jakamisvalinnat pysyvät ennallaan. Ne eivät itsessään anna oikeutta koko artikkelin lukemiseen tai tallentamiseen. Muokkaaja voi hyväksyä vain yhdistelmän, jota asiakas todella pyysi."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "63dbab53-afff-41f9-925e-de77738165e7",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Käyttöönotto on operaattorin tehtävä"
+        }
+      },
+      {
+        "id": "e43f73d2-734f-49bb-809e-f156d57d3050",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "JSON-asetus "
+                  },
+                  {
+                    "type": "text",
+                    "text": "shared_article_operations",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " puuttuu tai on "
+                  },
+                  {
+                    "type": "text",
+                    "text": "false",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", jolloin vanha lupafingerprint säilyy. Operaattorin on otettava se käyttöön nimenomaisesti odotetun version compare-and-swap-muutoksella ja käynnistettävä jokainen palveleva prosessi uudelleen samalla tiedostolla. Asennus tai käynnistys ei aktivoi toimintoa automaattisesti. Muutos mitätöi vanhan version odottavat pyynnöt ja myönnetyt luvat."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "bff2caeb-21f7-4ffa-a164-35aa5e121f39",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Rekisteröi yhteensopiva asiakas"
+        }
+      },
+      {
+        "id": "7401099b-d968-436c-9796-5c0f0735e01a",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Valtuutus toimii operaattorin etukäteen rekisteröimille julkisille asiakkaille. Issuer ja resource käyttävät hallintapalvelun originia sekä kiinteitä polkuja "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/oauth",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ja "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/mcp",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Redirect URI:n on vastattava rekisteröityä arvoa täsmälleen, myös loopback-osoitteen portin. Authorization code -virta vaatii "
+                  },
+                  {
+                    "type": "text",
+                    "text": "S256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " PKCE:n. Palvelu ei tarjoa dynaamista rekisteröintiä, asiakasmetatietojen hakua, refresh tokeneita eikä mielivaltaisia callback-portteja. Kaikkien MCP-asiakkaiden toimivuutta ei luvata."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "20fedb78-f8ec-4ca4-994c-783044d3005e",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Hyväksynnän tekee oikeutettu käyttäjä"
+        }
+      },
+      {
+        "id": "3aa67205-a317-477b-97ed-fbf6d799abe4",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Molemmat oikeudet ovat oletuksena poissa käytöstä. Deskissä oikeutettu käyttäjä hyväksyy nimenomaisesti valitun artikkelin ja sen nykyisen version. Pyydetyt käyttöoikeudet ovat "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article:full-read",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ja "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article:save",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; tallennus edellyttää koko artikkelin lukemista. Pelkän lukuoikeuden käyttäjä voi sallia täyden lukemisen, mutta ei tallennusta tai vanhoja muokkausoikeuksia. Yhteys ei laajenna hänen nykyisiä oikeuksiaan."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "62155162-45e0-4045-bb66-c1585e09576d",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Lue ja tallenna luonnos"
+        }
+      },
+      {
+        "id": "7f87aac9-c992-4e67-80ea-fc8608bed854",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "get_saved_article",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " palauttaa yhden TextContent-viestin, jonka JSON-objektissa ovat "
+                  },
+                  {
+                    "type": "text",
+                    "text": "etag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ja "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Työkalu ei ota artikkelin tunnistetta, sillä yhteys on jo sidottu valintaan. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Tallennusta varten kutsu "
+                  },
+                  {
+                    "type": "text",
+                    "text": "save_draft",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ja lähetä "
+                  },
+                  {
+                    "type": "text",
+                    "text": " natiivin luonnoksen muokattavat kentät sekä lukemisesta saatu täsmälleen lainattu vahva "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " "
+                  },
+                  {
+                    "type": "text",
+                    "text": "if_match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "-kentässä. Desk käyttää samaa natiivia validointia ja compare-and-swap-tarkistusta; tallennus ei koskaan julkaise. Asiakas voi lukea oman tallennuksensa. Ulkopuolinen muutos tai toisen yhteyden tallennus edellyttää uutta hyväksyntää. Jos tulos on epäselvä, yhdistä uudelleen ja lue artikkeli ennen kuin päätät yrittää uudestaan; kirjoitusta ei saa uusia automaattisesti."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "ea59f63d-4d18-478f-b80c-f2fd3653278c",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Kentät ja viitteet pysyvät rajattuina"
+        }
+      },
+      {
+        "id": "64f26a0e-9f7d-47e6-bd05-9aa634a4530d",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Koko artikkelin luku näyttää vain natiivin artikkeli-API:n sallimat kentät. Piilotetut kentät ja yksityinen media pysyvät saavuttamattomina, eikä käyttöön lisätä yksityisen median valitsinta. Uusien viitteiden on kuuluttava valitun artikkelin toimivallan piiriin, vaikka hyväksyvällä käyttäjällä olisi muualla laajemmat oikeudet. Muuttumattomat viitteet noudattavat natiiveja luonnossääntöjä."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "dc44e198-2aa7-44a1-b0fe-87ff37b928a4",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Vanhentuminen ja palautus"
+        }
+      },
+      {
+        "id": "2588c043-2766-4a5a-b4b7-a93a720ae559",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Odotettava pyyntö vanhenee viidessä minuutissa, valtuutuskoodi viimeistään minuutissa ja yhteys viimeistään viidessätoista minuutissa tai sitä hyväksyneen Desk-istunnon päättyessä. Uloskirjautuminen, lupien muutos, peruutus, vanheneminen, palautus tai asetusten version muutos katkaisee käyttöoikeuden aiemmin. Refresh tokeneita ei ole. Natiivi palautus poistaa etä-MCP-asetuksen käytöstä; operaattorin on tarkistettava ja määritettävä se uudelleen."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "d8dbbffe-593d-47cc-ab59-d68062e00ce5",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Protokolla ja kapasiteetti"
+        }
+      },
+      {
+        "id": "b2ebb14c-13b3-43be-a131-3f09311f41b1",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Päätepiste käyttää tilatonta "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Streamable HTTP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " -kuljetusta. Se tukee versioita "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2024-11-05",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2025-03-26",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2025-06-18",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ja "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2025-11-25",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " sekä version "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2026-07-28",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " server-, discovery- ja metadata-semanttiikkaa. Tämä ei takaa kaikkien asiakkaiden yhteensopivuutta. Vanhoja kuljetuksia, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "SSE",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " GET/DELETE-pyyntöjä tai istunnollisia yhteyksiä ei tueta."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Pyynnön ja native-asiakirjan koko, suoritusaika ja framing on rajattu. Liian suuret tai moniselitteiset vastausmetatiedot hylätään, eikä tunnistamaton pyyntö käynnistä suuren artikkelin lukua. Prosessissa on yksi aktiivinen paikka suurelle native-payloadille. Lähes enimmäiskokoisen escaped-vastauksen synteettisessä rasitustestissä muistihuippu oli noin "
+                  },
+                  {
+                    "type": "text",
+                    "text": "1 GiB",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Varaa prosessille lisämuistia; koko SDK:n, tietokantatyön ja selaimen huippukulutusta ei ole selvitetty. Yksi paikka rajoittaa vain samanaikaisuutta."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "topic_id": "ai.remote-mcp"
+}

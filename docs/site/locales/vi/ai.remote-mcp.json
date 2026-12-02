@@ -1,0 +1,716 @@
+{
+  "status": "draft",
+  "locale": "vi",
+  "title": "Chia sẻ một bài viết đã lưu với ứng dụng khách MCP từ xa",
+  "facts_sha256": "c9a13893c45dc9129ebc5c6fdda66059a34b22ca6faa0e69fd8e2d560409c8cf",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "4ea9203d-b195-42af-9fc3-6d8226d1100c",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Một kết nối chỉ gắn với một bài viết"
+        }
+      },
+      {
+        "id": "6e8c9ac9-e7e3-4334-a834-6251c5451837",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Kết nối "
+                  },
+                  {
+                    "type": "text",
+                    "text": "MCP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " từ xa cho ứng dụng khách công khai đã đăng ký trước quyền truy cập vào đúng một bài viết đã lưu do người biên tập chọn khi phê duyệt. Kết nối gắn với bài viết và phiên bản hiện tại đã được xem xét. Kết nối không thể chọn bài viết khác, tạo hoặc dịch nội dung, khôi phục phiên bản hay xuất bản. Đây không phải quyền quản trị Desk đầy đủ; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "API",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " key cá nhân không được chấp nhận tại "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/mcp",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "878ddb36-3ee0-4615-9f27-d3002a3c2638",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Quyền chia sẻ cũ giữ nguyên"
+        }
+      },
+      {
+        "id": "28c037a8-aa17-4667-a172-aa54965eda93",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Các công cụ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "read_draft",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " và "
+                  },
+                  {
+                    "type": "text",
+                    "text": "list_cover_images",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " cùng lựa chọn chia sẻ rõ ràng trước đây cho văn bản, SEO và ảnh bìa đủ điều kiện vẫn hoạt động như cũ. Những quyền này không tự cấp quyền đọc đầy đủ hoặc lưu. Người biên tập chỉ có thể duyệt tổ hợp quyền mà ứng dụng khách thực sự yêu cầu."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "030c986f-f9a5-4ca9-a128-bf6facd98070",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Người vận hành phải bật thủ công"
+        }
+      },
+      {
+        "id": "95d0edcd-edbf-4ab4-8862-4814da1e3e08",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Trong cấu hình "
+                  },
+                  {
+                    "type": "text",
+                    "text": "JSON",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "shared_article_operations",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " bị bỏ qua hoặc có giá trị "
+                  },
+                  {
+                    "type": "text",
+                    "text": "false",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " để giữ nguyên dấu vân tay quyền cũ. Người vận hành phải chủ động bật bằng generation dự kiến qua compare-and-swap rồi khởi động lại từng tiến trình phục vụ với cùng tệp cấu hình. Cài đặt hay khởi động không tự bật tính năng. Mọi thay đổi đều vô hiệu hóa yêu cầu đang chờ và quyền cấp từ generation trước."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "05e6f0f4-f7b1-4ec2-9455-66af79155211",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Đăng ký ứng dụng khách tương thích"
+        }
+      },
+      {
+        "id": "98f841da-f53c-42c1-85fe-2af3399dd8e5",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Ủy quyền dành cho ứng dụng khách công khai được người vận hành đăng ký trước. Issuer và resource dùng origin quản trị cùng đường dẫn cố định "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/oauth",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " và "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/mcp",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Redirect URI phải khớp chính xác; địa chỉ loopback cũng phải khớp cổng. Luồng authorization code yêu cầu "
+                  },
+                  {
+                    "type": "text",
+                    "text": "S256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PKCE",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Không có đăng ký động, tra cứu metadata ứng dụng khách, refresh token hay cổng callback tùy ý; không đảm bảo mọi "
+                  },
+                  {
+                    "type": "text",
+                    "text": "MCP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " client đều tương thích."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "6fcd393f-bbfb-40e3-8b71-03d6ba2c797e",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Phê duyệt theo quyền hiện có"
+        }
+      },
+      {
+        "id": "6188d686-b670-44f4-8227-0874d5ca9e4d",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Cả hai quyền đều tắt theo mặc định. Người dùng Desk có đủ thẩm quyền phải chấp thuận rõ ràng bài viết đã chọn và phiên bản hiện tại. Phạm vi quyền được yêu cầu là "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article:full-read",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " và "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article:save",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; quyền lưu yêu cầu quyền đọc đầy đủ. Người chỉ có quyền đọc có thể cho phép đọc đầy đủ nhưng không thể cho phép lưu hoặc các quyền chỉnh sửa cũ. Kết nối không mở rộng quyền hiện có."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "1ccf3dda-ad0f-4613-964a-b7a2300f7d42",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Đọc và lưu bản nháp"
+        }
+      },
+      {
+        "id": "820900f1-6b6a-483c-a0c3-989855ee4be2",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "get_saved_article",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " trả về một "
+                  },
+                  {
+                    "type": "text",
+                    "text": "TextContent",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " duy nhất chứa "
+                  },
+                  {
+                    "type": "text",
+                    "text": "JSON",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " có "
+                  },
+                  {
+                    "type": "text",
+                    "text": "etag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " và "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Công cụ không nhận mã chọn bài viết vì kết nối đã gắn với bài viết đó. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Để lưu, dùng "
+                  },
+                  {
+                    "type": "text",
+                    "text": "save_draft",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " và gửi"
+                  },
+                  {
+                    "type": "text",
+                    "text": " các trường bản nháp native có thể chỉnh sửa và "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " mạnh chính xác có dấu ngoặc kép từ lần đọc trong "
+                  },
+                  {
+                    "type": "text",
+                    "text": "if_match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Quy tắc xác thực native và compare-and-swap của Desk vẫn áp dụng; thao tác không xuất bản. Kết nối có thể đọc phiên bản do chính nó lưu. Sửa đổi bên ngoài hoặc lần lưu từ kết nối khác cần được phê duyệt lại. Nếu kết quả không rõ, hãy kết nối lại và đọc bài viết trước khi quyết định thử lại; không tự động gửi lại."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "1eda31f2-8f18-474a-91fa-09a38d052980",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Giới hạn trường và tham chiếu"
+        }
+      },
+      {
+        "id": "4f522d57-3b1e-4d5d-a268-5a5de4445cbd",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Đọc đầy đủ chỉ hiển thị trường mà "
+                  },
+                  {
+                    "type": "text",
+                    "text": "API",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " bài viết native cho phép người phê duyệt xem. Trường ẩn và phương tiện riêng tư vẫn bị giới hạn; không bổ sung lựa chọn phương tiện riêng tư. Tham chiếu mới phải nằm trong phạm vi quyền của bài viết đã chọn, kể cả khi người phê duyệt có quyền rộng hơn ở nơi khác. Tham chiếu không đổi tuân theo quy tắc bản nháp native."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "f042db95-0067-4327-8ad8-83a7bee2ed92",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Hết hạn và khôi phục"
+        }
+      },
+      {
+        "id": "8ca9291b-950f-416b-abc0-8cf11b8dd4e3",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Yêu cầu chờ phê duyệt hết hạn sau năm phút, authorization code tối đa một phút, kết nối tối đa mười lăm phút hoặc khi phiên Desk kết thúc. Đăng xuất, thay đổi quyền, thu hồi, hết hạn, khôi phục hay đổi generation cấu hình có thể dừng quyền truy cập sớm hơn. Không có refresh token. Native restore tắt cấu hình "
+                  },
+                  {
+                    "type": "text",
+                    "text": "MCP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; người vận hành cần xem lại và cấu hình lại rõ ràng."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "4473b0b2-6e64-4042-9934-5c6da267424b",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Giao thức và dung lượng"
+        }
+      },
+      {
+        "id": "a4c1d109-b536-4689-855c-0512ba42090e",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Endpoint dùng stateless "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Streamable HTTP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Các phiên bản "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2024-11-05",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2025-03-26",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2025-06-18",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2025-11-25",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " và ngữ nghĩa server, discovery, metadata của "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2026-07-28",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " được hỗ trợ. Điều này không bảo đảm tương thích với mọi ứng dụng; transport lịch sử, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "SSE",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " GET/DELETE và phiên stateful không được hỗ trợ. Kích thước yêu cầu và tài liệu, thời gian xử lý và framing đều có giới hạn; metadata phản chiếu quá lớn hoặc mơ hồ bị từ chối. Mỗi tiến trình chỉ có một ô payload native lớn đang hoạt động. Thử nghiệm tổng hợp với phản hồi escaped gần mức tối đa đạt đỉnh khoảng "
+                  },
+                  {
+                    "type": "text",
+                    "text": "1 GiB",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Hãy dự trù thêm bộ nhớ; chưa xác định mức đỉnh của toàn bộ SDK, cơ sở dữ liệu và trình duyệt. Ô duy nhất chỉ giới hạn mức đồng thời."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "topic_id": "ai.remote-mcp"
+}

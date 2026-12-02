@@ -1,0 +1,721 @@
+{
+  "status": "draft",
+  "locale": "hr",
+  "title": "Dijeljenje jednog spremljenog članka s udaljenim MCP klijentom",
+  "facts_sha256": "c9a13893c45dc9129ebc5c6fdda66059a34b22ca6faa0e69fd8e2d560409c8cf",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "b9f09a2e-3e66-4b4a-8f12-ba1b5fffe9db",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Jedna veza, jedan članak"
+        }
+      },
+      {
+        "id": "5bd84194-94c7-4731-bcb8-fc0fe29ab924",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Udaljena "
+                  },
+                  {
+                    "type": "text",
+                    "text": "MCP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " veza daje unaprijed registriranom javnom klijentu pristup jednom spremljenom članku. Osoba koja odobrava bira ga pri davanju suglasnosti; veza ostaje vezana uz članak i pregledanu trenutačnu verziju. Ne može odabrati drugi članak, stvarati ili prevoditi sadržaj, vratiti stariju verziju ni objaviti. To nije puni administratorski pristup Desk-u, a osobni "
+                  },
+                  {
+                    "type": "text",
+                    "text": "API",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ključevi ne vrijede na "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/mcp",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "dd037bde-0a11-4344-bfab-2ef49568b91f",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Postojeće dozvole ostaju iste"
+        }
+      },
+      {
+        "id": "64f2f76b-483e-4ae8-a3bf-014723e50785",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Alati "
+                  },
+                  {
+                    "type": "text",
+                    "text": "read_draft",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " i "
+                  },
+                  {
+                    "type": "text",
+                    "text": "list_cover_images",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " zadržavaju dosadašnje ponašanje, kao i izričit odabir dijeljenja teksta, SEO podataka i prihvatljivih naslovnih slika. Iz tih starih dozvola ne proizlazi potpuno čitanje ili spremanje. Urednik može odobriti samo kombinaciju koju je klijent stvarno zatražio."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "b317e84c-cacd-45ea-a1d5-de02c7cb30b6",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Operator mora uključiti novu mogućnost"
+        }
+      },
+      {
+        "id": "b40ff81f-9189-4b9f-9777-95cc4c45fcb5",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "JSON",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " postavka "
+                  },
+                  {
+                    "type": "text",
+                    "text": "shared_article_operations",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " izostavljena je ili je "
+                  },
+                  {
+                    "type": "text",
+                    "text": "false",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " pa ostaje nepromijenjen stari otisak dozvola. Operator je mora izričito uključiti uz očekivanu generaciju putem compare-and-swap postupka, a zatim ponovno pokrenuti svaki poslužiteljski proces s istom datotekom. Instalacija ili pokretanje ne uključuju je automatski. Promjena generacije poništava zahtjeve na čekanju i dozvole iz prethodne generacije."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "43b61026-d538-47b8-90d1-9a6cba5d4c6b",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Unaprijed registriran klijent"
+        }
+      },
+      {
+        "id": "a2a4928a-6846-4428-bfce-c12ccd222b64",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Autorizacija je namijenjena javnim klijentima koje je operator prethodno registrirao. Issuer i resource koriste administratorski origin i fiksne putanje "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/oauth",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " i "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/mcp",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Redirect URI mora se podudarati točno, uključujući port za loopback adresu. Authorization code zahtijeva "
+                  },
+                  {
+                    "type": "text",
+                    "text": "S256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PKCE",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Nema dinamičke registracije klijenata, dohvaćanja metapodataka, refresh tokena ni proizvoljnih callback portova; ne jamči se kompatibilnost svakog "
+                  },
+                  {
+                    "type": "text",
+                    "text": "MCP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " klijenta."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "c2f96084-395f-4a1d-9ffd-96dd06ca3555",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Suglasnost prati trenutačne ovlasti"
+        }
+      },
+      {
+        "id": "e25db10d-9d81-43c8-89a8-0bb8e29d34eb",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Obje su dozvole zadano isključene. Ovlašteni korisnik u Desk-u izričito odobrava odabrani članak i njegovu trenutačnu verziju. Tražene ovlasti su "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article:full-read",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " i "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article:save",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; spremanje zahtijeva puni pregled. Korisnik s pravom samo čitanja može odobriti puni pregled, ali ne i spremanje ili stare ovlasti za uređivanje. Veza ne proširuje njegova trenutačna prava."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "389911b9-3fcd-4a1e-9724-51422983c478",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Čitanje i spremanje skice"
+        }
+      },
+      {
+        "id": "ff964617-e7e5-4376-8ab6-44a10aefc4ec",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "get_saved_article",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " vraća jedan "
+                  },
+                  {
+                    "type": "text",
+                    "text": "TextContent",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " s "
+                  },
+                  {
+                    "type": "text",
+                    "text": "JSON",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " objektom koji sadrži "
+                  },
+                  {
+                    "type": "text",
+                    "text": "etag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " i "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Ne prima odabir članka jer je veza već vezana uz njega. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Za spremanje upotrijebite "
+                  },
+                  {
+                    "type": "text",
+                    "text": "save_draft",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " i pošaljite"
+                  },
+                  {
+                    "type": "text",
+                    "text": " native uređiva polja skice i točno citirani jaki "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " iz čitanja u "
+                  },
+                  {
+                    "type": "text",
+                    "text": "if_match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Primjenjuju se native validacija i compare-and-swap kao u Desk-u; objavljivanja nema. Veza može pročitati vlastitu spremljenu verziju. Vanjska izmjena ili spremanje preko druge veze zahtijeva novu suglasnost. Ako ishod nije jasan, ponovno se povežite i pročitajte članak prije odluke o novom pokušaju; nemojte automatski ponoviti spremanje."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "7dff1948-76e0-4590-8878-889d69b62c1d",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Granice polja i referenci"
+        }
+      },
+      {
+        "id": "666932c1-1c82-43fc-b2c7-9d6e2d06ce85",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Puni pregled prikazuje samo polja dostupna kroz native "
+                  },
+                  {
+                    "type": "text",
+                    "text": "API",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " za članke. Skrivena polja i privatni mediji ostaju nedostupni; ne dodaje se izbor privatnih medija. Nove reference moraju biti dopuštene unutar odabranog članka, čak i kad korisnik koji odobrava ima šira prava drugdje. Nepromijenjene reference slijede native pravila skice."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "12566fb2-67a3-49c0-a044-b181c5ff8bbd",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Istek, odjava i obnova"
+        }
+      },
+      {
+        "id": "49f42147-5c3c-4e5c-a43b-d5dfd359f7e6",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Zahtjev na čekanju istječe nakon pet minuta, authorization code najkasnije nakon jedne minute, a veza nakon najviše petnaest minuta ili završetkom Desk sesije. Odjava, promjena prava, opoziv, istek, obnova ili promjena generacije konfiguracije mogu prekinuti pristup ranije. Nema refresh tokena. Native restore isključuje "
+                  },
+                  {
+                    "type": "text",
+                    "text": "MCP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " konfiguraciju; operator je mora pregledati i ponovno izričito postaviti."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "65e2f712-29b2-45c4-b399-f8b71000b784",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Prijenos i kapacitet"
+        }
+      },
+      {
+        "id": "4cb3c6e7-2b41-469c-919c-636bd669026b",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Endpoint koristi stateless "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Streamable HTTP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Podržane su verzije "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2024-11-05",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2025-03-26",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2025-06-18",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " i "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2025-11-25",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " te semantika servera, discoveryja i metapodataka za "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2026-07-28",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". To ne jamči kompatibilnost svakog klijenta. Povijesni transporti, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "SSE",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " GET/DELETE i stateful sesije nisu podržani."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Veličina zahtjeva i native dokumenta, trajanje obrade i framing imaju ograničenja. Preveliki ili dvosmisleni odraženi metapodaci odbijaju se, a neautorizirani zahtjev ne pokreće veliko čitanje članka. Svaki proces ima jedan aktivni slot za veliki native payload. Sintetički test gotovo najvećeg escaped odgovora dosegnuo je oko "
+                  },
+                  {
+                    "type": "text",
+                    "text": "1 GiB",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Osigurajte dodatnu memoriju; vršno opterećenje cijelog SDK-a, baze i preglednika nije utvrđeno. Slot ograničava samo istodobnost."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "topic_id": "ai.remote-mcp"
+}

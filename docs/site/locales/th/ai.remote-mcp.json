@@ -1,0 +1,720 @@
+{
+  "status": "draft",
+  "locale": "th",
+  "title": "แชร์บทความที่บันทึกไว้หนึ่งรายการกับไคลเอนต์ MCP ระยะไกล",
+  "facts_sha256": "c9a13893c45dc9129ebc5c6fdda66059a34b22ca6faa0e69fd8e2d560409c8cf",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "b928d1cf-6458-40f6-85e5-3fb41e2f3cfd",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "หนึ่งการเชื่อมต่อใช้ได้กับบทความเดียว"
+        }
+      },
+      {
+        "id": "77948dff-fe9b-449c-8410-5885b5794d3a",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "การเชื่อมต่อ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "MCP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ระยะไกลให้ไคลเอนต์สาธารณะที่ลงทะเบียนล่วงหน้าเข้าถึงบทความที่บันทึกไว้เพียงรายการเดียว ผู้อนุมัติเป็นผู้เลือก และการเชื่อมต่อจะผูกกับบทความและรุ่นปัจจุบันที่ตรวจสอบแล้ว ไม่สามารถเลือกบทความอื่น สร้างหรือแปลเนื้อหา กู้คืนรุ่น หรือเผยแพร่ได้ นี่ไม่ใช่สิทธิ์ผู้ดูแล Desk ทั้งระบบ และไม่รับ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "API",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " key ส่วนบุคคลที่ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/mcp",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "7634c70e-b831-471f-8cce-fb138251a37d",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "สิทธิ์การแชร์เดิมยังเหมือนเดิม"
+        }
+      },
+      {
+        "id": "a286da2e-f301-41ef-8db8-e0dfe2f8ba6f",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "เครื่องมือ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "read_draft",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " และ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "list_cover_images",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " รวมถึงตัวเลือกเดิมที่ให้แชร์ข้อความ SEO และภาพหน้าปกที่เข้าเกณฑ์อย่างชัดเจนยังทำงานเหมือนเดิม สิทธิ์เหล่านี้ไม่ได้ให้สิทธิ์อ่านทั้งหมดหรือบันทึกโดยอัตโนมัติ ผู้แก้ไขอนุมัติได้เฉพาะชุดสิทธิ์ที่ไคลเอนต์ร้องขอจริง"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "8596b0fa-6078-44ab-9b4f-56550a107e15",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "ผู้ดูแลต้องเปิดใช้งานเอง"
+        }
+      },
+      {
+        "id": "5d50a85b-e14a-4072-9b24-ec68d5439651",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "การตั้งค่า "
+                  },
+                  {
+                    "type": "text",
+                    "text": "JSON",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ชื่อ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "shared_article_operations",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " หากไม่มีหรือเป็น "
+                  },
+                  {
+                    "type": "text",
+                    "text": "false",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " จะคง fingerprint ของสิทธิ์แบบเดิมไว้ ผู้ดูแลต้องเปิดใช้โดยระบุ generation ที่คาดไว้ผ่าน compare-and-swap แล้วเริ่มโปรเซสบริการทุกตัวใหม่ด้วยไฟล์เดียวกัน การติดตั้งหรือเริ่มระบบไม่ได้เปิดใช้เอง การเปลี่ยน generation ทำให้คำขอและสิทธิ์ที่ค้างจาก generation ก่อนหน้าใช้ไม่ได้"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "276f5899-e42e-4d48-b1eb-cafd4a2e8ede",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "ลงทะเบียนไคลเอนต์ล่วงหน้า"
+        }
+      },
+      {
+        "id": "2e6e19de-2530-4db9-bd46-410350ff2ea9",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "การอนุญาตใช้ได้กับไคลเอนต์สาธารณะที่ผู้ดูแลลงทะเบียนไว้ก่อน issuer และ resource ใช้ origin ของผู้ดูแลและเส้นทางตายตัว "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/oauth",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " กับ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/mcp",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ค่า redirect URI ต้องตรงทุกตัวอักษร และต้องตรงกับพอร์ตสำหรับ loopback ด้วย authorization code ต้องใช้ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "S256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PKCE",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ไม่มีการลงทะเบียนแบบไดนามิก การค้นหา metadata ของไคลเอนต์ refresh token หรือพอร์ต callback ตามใจ และไม่รับประกันว่า "
+                  },
+                  {
+                    "type": "text",
+                    "text": "MCP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " client ทุกตัวจะใช้ได้"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "59b9bc0a-9809-4cdc-a559-72f5781866c6",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "อนุมัติตามสิทธิ์ปัจจุบันของผู้ใช้"
+        }
+      },
+      {
+        "id": "a7c8987f-189d-4777-bb3a-58d9005cc6ef",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "สิทธิ์ทั้งสองรายการปิดไว้เป็นค่าเริ่มต้น ผู้ใช้ Desk ที่มีสิทธิ์อนุมัติจะเลือกบทความและรุ่นปัจจุบัน แล้วให้ความยินยอมอย่างชัดเจน ขอบเขตสิทธิ์ที่ร้องขอคือ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article:full-read",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " และ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article:save",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " โดยการบันทึกต้องมีสิทธิ์อ่านทั้งหมด ผู้มีสิทธิ์อ่านอย่างเดียวอนุมัติการอ่านทั้งหมดได้ แต่ไม่สามารถอนุมัติการบันทึกหรือสิทธิ์แก้ไขเดิม การเชื่อมต่อไม่เพิ่มสิทธิ์ปัจจุบันของผู้ใช้"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "e143f554-c592-419d-bbb7-40c5bd6034db",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "อ่านและบันทึกร่าง"
+        }
+      },
+      {
+        "id": "2ca3ab1a-8581-47dc-ad67-f4d95e4a8804",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "get_saved_article",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ส่งคืน "
+                  },
+                  {
+                    "type": "text",
+                    "text": "TextContent",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " หนึ่งรายการซึ่งมี "
+                  },
+                  {
+                    "type": "text",
+                    "text": "JSON",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ที่ประกอบด้วย "
+                  },
+                  {
+                    "type": "text",
+                    "text": "etag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " และ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " เครื่องมือนี้ไม่รับตัวเลือกบทความเพราะการเชื่อมต่อผูกกับบทความไว้แล้ว "
+                  },
+                  {
+                    "type": "text",
+                    "text": "เมื่อต้องการบันทึก ให้ใช้ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "save_draft",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ส่ง"
+                  },
+                  {
+                    "type": "text",
+                    "text": "ฟิลด์ร่าง native ที่แก้ไขได้และ strong "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " แบบมีเครื่องหมายอัญประกาศตรงตามที่อ่านได้ใน "
+                  },
+                  {
+                    "type": "text",
+                    "text": "if_match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ใช้การตรวจสอบและ compare-and-swap แบบ native ของ Desk และไม่เผยแพร่บทความ การบันทึกของการเชื่อมต่อเองอ่านกลับได้ การแก้ไขจากภายนอกหรือการบันทึกจากการเชื่อมต่ออื่นต้องขออนุมัติใหม่ หากผลลัพธ์ไม่แน่ชัด ให้เชื่อมต่อใหม่และอ่านก่อนตัดสินใจลองอีกครั้ง ห้ามลองซ้ำอัตโนมัติ"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "05711193-f9f2-427a-9639-58c0746d82c8",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "ขอบเขตของฟิลด์และการอ้างอิง"
+        }
+      },
+      {
+        "id": "5cb7aa9c-7397-4d45-a78f-5631ecac2915",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "การอ่านทั้งหมดแสดงเฉพาะฟิลด์ที่ native "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article"
+                  },
+                  {
+                    "type": "text",
+                    "text": " "
+                  },
+                  {
+                    "type": "text",
+                    "text": "API",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " อนุญาตให้ผู้อนุมัติเห็น ฟิลด์ที่ซ่อนและสื่อส่วนตัวไม่เปิดให้เข้าถึง และไม่มีตัวเลือกสื่อส่วนตัวเพิ่ม การอ้างอิงใหม่ต้องอยู่ในขอบเขตสิทธิ์ของบทความที่เลือก แม้ผู้อนุมัติจะมีสิทธิ์กว้างกว่าที่อื่น การอ้างอิงที่ไม่เปลี่ยนใช้กฎร่าง native"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "954f43ea-6bd9-41ed-99d9-76f070da5066",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "หมดอายุ ออกจากระบบ และกู้คืน"
+        }
+      },
+      {
+        "id": "f8c26bb3-cf29-4926-a853-214888fbf89e",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "คำขอรออนุมัติหมดอายุในห้านาที authorization code ไม่เกินหนึ่งนาที และการเชื่อมต่อไม่เกินสิบห้านาทีหรือเมื่อเซสชัน Desk สิ้นสุด การออกจากระบบ เปลี่ยนสิทธิ์ เพิกถอน หมดอายุ กู้คืน หรือเปลี่ยน generation ของการตั้งค่าอาจหยุดสิทธิ์เร็วกว่านั้น ไม่มี refresh token การ restore แบบ native ปิดการตั้งค่า "
+                  },
+                  {
+                    "type": "text",
+                    "text": "MCP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; ผู้ดูแลต้องตรวจสอบและตั้งค่าใหม่อย่างชัดเจน"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "67cf3cd2-2110-4456-9d02-17462dcffe24",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "การส่งผ่านและหน่วยความจำ"
+        }
+      },
+      {
+        "id": "21b7eccf-76f5-4219-94a6-633ee7e5ea76",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "ปลายทางใช้ stateless "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Streamable HTTP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " รองรับ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2024-11-05",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2025-03-26",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2025-06-18",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2025-11-25",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " และความหมาย server, discovery, metadata ของ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2026-07-28",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ไม่ได้หมายความว่าไคลเอนต์ทุกตัวเข้ากันได้ และไม่รองรับ transport รุ่นเก่า "
+                  },
+                  {
+                    "type": "text",
+                    "text": "SSE",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " GET/DELETE หรือ session แบบ stateful ขนาดคำขอและเอกสาร เวลา และ framing มีขีดจำกัด; metadata ที่สะท้อนกลับซึ่งใหญ่เกินไปหรือกำกวมจะถูกปฏิเสธ แต่ละโปรเซสมีช่อง payload native ขนาดใหญ่ที่ทำงานพร้อมกันได้หนึ่งรายการ การทดสอบสังเคราะห์กับคำตอบ escaped เกือบเต็มขนาดมีจุดสูงสุดราว "
+                  },
+                  {
+                    "type": "text",
+                    "text": "1 GiB",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ควรเผื่อหน่วยความจำเพิ่ม; ยังไม่ทราบจุดสูงสุดเมื่อรวม SDK ฐานข้อมูลและเบราว์เซอร์ ช่องเดียวจำกัดเฉพาะการทำงานพร้อมกัน"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "topic_id": "ai.remote-mcp"
+}

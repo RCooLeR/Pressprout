@@ -1,0 +1,634 @@
+{
+  "status": "draft",
+  "locale": "da",
+  "title": "Del én gemt artikel med en ekstern MCP-klient",
+  "facts_sha256": "c9a13893c45dc9129ebc5c6fdda66059a34b22ca6faa0e69fd8e2d560409c8cf",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "e122a548-d3af-4ede-bce0-4facccdd2a12",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Én forbindelse til én artikel"
+        }
+      },
+      {
+        "id": "fc14e60a-9e5b-46e1-835a-60e274dce723",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "En ekstern MCP-forbindelse giver en forhåndsregistreret klient adgang til én gemt artikel, som redaktøren vælger ved godkendelsen. Forbindelsen er bundet til artiklen og den aktuelle version, der blev gennemgået. Den kan ikke vælge andre artikler, oprette eller oversætte indhold, gendanne en version eller udgive. Det er ikke fuld Desk-adgang, og personlige API-nøgler accepteres ikke på "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/mcp",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "b88a8fc8-d71e-4e55-8082-7d2cd3245c24",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "De eksisterende valg består"
+        }
+      },
+      {
+        "id": "75b67247-6c93-4c07-8be0-fb4b1f590cb8",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Værktøjerne "
+                  },
+                  {
+                    "type": "text",
+                    "text": "read_draft",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " og "
+                  },
+                  {
+                    "type": "text",
+                    "text": "list_cover_images",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " samt de nuværende, udtrykkelige tilladelser til tekst, SEO og valgbare forsidebilleder fungerer uændret. De giver ikke automatisk adgang til fuld læsning eller lagring. Redaktøren kan kun godkende en kombination, som klienten faktisk har anmodet om."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "1b1d9803-1c07-4a6e-812f-a0863ae641c9",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Operatøren skal aktivere funktionen"
+        }
+      },
+      {
+        "id": "563d2ea6-61ac-418f-834e-61ff282e95a7",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "JSON-konfigurationen har indstillingen "
+                  },
+                  {
+                    "type": "text",
+                    "text": "shared_article_operations",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Hvis den udelades eller sættes til "
+                  },
+                  {
+                    "type": "text",
+                    "text": "false",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", bevares det gamle tilladelsesfingeraftryk. Operatøren skal aktivere den udtrykkeligt med den forventede generation via compare-and-swap og genstarte hver serverproces med samme konfigurationsfil. Installation eller opstart aktiverer ikke funktionen automatisk. En ændring ugyldiggør ventende anmodninger og tilladelser fra den tidligere generation."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "71628741-4bdd-4e62-abb2-650eefdafafa",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Registrér en kompatibel klient"
+        }
+      },
+      {
+        "id": "49975f5b-1056-4528-8ff8-366ac5a3e849",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Autorisationen er for offentlige klienter, som operatøren har registreret på forhånd. Issuer og resource bruger administratorens origin og de faste stier "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/oauth",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " og "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/mcp",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Redirect URI skal matche registreringen nøjagtigt, også porten for en loopback-adresse. Authorization code kræver "
+                  },
+                  {
+                    "type": "text",
+                    "text": "S256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PKCE",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Der er ingen dynamisk klientregistrering, klientmetadataopslag, refresh tokens eller vilkårlige callback-porte. Det er ikke en garanti for, at alle MCP-klienter virker."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "512c5359-ca6c-4a5e-9668-5b66c269d7dc",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Godkendelse fra den aktuelle bruger"
+        }
+      },
+      {
+        "id": "912678fa-679c-459a-881a-632a7e9dbcad",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Begge tilladelser er som standard slået fra. En bruger med de nødvendige rettigheder i Desk godkender udtrykkeligt den valgte artikel og dens aktuelle version. De anmodede tilladelsesområder er "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article:full-read",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " og "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article:save",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; lagring kræver fuld læsning. En bruger med kun læseret kan godkende fuld læsning, men ikke lagring eller de ældre redigeringstilladelser. Forbindelsen udvider ikke brugerens aktuelle rettigheder."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "3f464d28-50a8-4768-b0fc-5d9aab7c9340",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Læs og gem kladden"
+        }
+      },
+      {
+        "id": "d463a8fe-2de8-4382-89ba-82264543e984",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "get_saved_article",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " returnerer én "
+                  },
+                  {
+                    "type": "text",
+                    "text": "TextContent",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " med et JSON-objekt med "
+                  },
+                  {
+                    "type": "text",
+                    "text": "etag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " og "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Værktøjet tager ikke et artikelvalg, fordi forbindelsen allerede er knyttet til artiklen. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Brug "
+                  },
+                  {
+                    "type": "text",
+                    "text": "save_draft",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " til at sende"
+                  },
+                  {
+                    "type": "text",
+                    "text": " de native redigerbare kladdefelter og den præcise citerede stærke "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " fra læsningen i "
+                  },
+                  {
+                    "type": "text",
+                    "text": "if_match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Desk's native validering og compare-and-swap gælder, og handlingen udgiver aldrig. Klienten kan læse sin egen gemte version; en ekstern ændring eller en anden forbindelses lagring kræver ny godkendelse. Hvis resultatet er usikkert, skal klienten forbinde igen og læse artiklen, før en bevidst gentagelse overvejes. Gentag ikke automatisk."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "11b43bac-a8c7-449f-9840-570d823ac78a",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Felter og referencer er afgrænset"
+        }
+      },
+      {
+        "id": "c8230be9-62b6-4797-8622-7edb1c321504",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Fuld læsning viser kun felter, som det native artikel-API giver adgang til. Skjulte felter og private medier forbliver utilgængelige, og der tilføjes ingen vælger til private medier. Nye referencer skal være tilladt inden for den valgte artikels område, selv hvis den godkendende bruger har bredere rettigheder andre steder. Uændrede referencer følger de almindelige native kladderegler."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "06a1eff7-45c9-4c1d-9785-8de82e024f56",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Udløb, logout og gendannelse"
+        }
+      },
+      {
+        "id": "d2046583-316a-4277-8904-9e852c1c03d7",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "En ventende anmodning udløber efter fem minutter, en authorization code senest efter ét minut og en forbindelse senest efter femten minutter og aldrig efter Desk-sessionen. Logout, ændrede rettigheder, tilbagekaldelse, udløb, gendannelse eller en ny konfigurationsgeneration kan lukke adgangen tidligere. Der findes ingen refresh tokens. Native restore deaktiverer konfigurationen; operatøren skal gennemgå og aktivere den igen udtrykkeligt."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "be45b11e-0ffa-4950-8ebb-1c91c416e78e",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Transport og kapacitet"
+        }
+      },
+      {
+        "id": "9f1d5dde-f779-4f3e-ba14-15981c48cf0d",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Endpointet bruger stateless "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Streamable HTTP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Det understøtter versionerne "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2024-11-05",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2025-03-26",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2025-06-18",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " og "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2025-11-25",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " samt server-, discovery- og metadata-semantik for "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2026-07-28",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Det garanterer ikke alle klienter. Historiske transporter, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "SSE",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " GET/DELETE og stateful sessioner understøttes ikke."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Størrelse på anmodning og native dokument, behandlingstid og framing er begrænset. For store eller tvetydige reflekterede metadata afvises, og uautoriserede anmodninger udløser ikke store artikellæsninger. Hver proces har én aktiv plads til stor native payload. En syntetisk stresstest af et næsten maksimalt escaped svar toppede omkring "
+                  },
+                  {
+                    "type": "text",
+                    "text": "1 GiB",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Afsæt ekstra proceshukommelse; spidsforbruget for det fulde SDK, databasen og browseren er ikke fastlagt. Pladsen begrænser kun samtidighed."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "topic_id": "ai.remote-mcp"
+}

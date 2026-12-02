@@ -1,0 +1,717 @@
+{
+  "status": "draft",
+  "locale": "ja",
+  "title": "保存済み記事をリモート MCP クライアントと共有する",
+  "facts_sha256": "c9a13893c45dc9129ebc5c6fdda66059a34b22ca6faa0e69fd8e2d560409c8cf",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "3dbdcf8e-64f2-46d7-8f8f-aeff427d98c8",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "接続ごとに選べる記事は1件"
+        }
+      },
+      {
+        "id": "38b3f424-cbe9-41c6-af0b-2a2fa8702501",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "リモート "
+                  },
+                  {
+                    "type": "text",
+                    "text": "MCP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 接続では、事前登録済みの公開クライアントに、承認時に選んだ保存済み記事を1件だけ共有します。接続はその記事と確認済みの現在版に固定されます。別の記事の選択、記事の新規作成や翻訳、版の復元、公開はできません。Desk の管理機能全般を渡すものではなく、個人用 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "API",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " キーも "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/mcp",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " では使えません。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "ebe07485-6808-4566-a961-2b2007df76bc",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "従来の共有方法はそのまま"
+        }
+      },
+      {
+        "id": "cec7aa6e-561c-4563-82cd-97ce41994557",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "read_draft",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " と "
+                  },
+                  {
+                    "type": "text",
+                    "text": "list_cover_images",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "、および本文、SEO 情報、条件を満たすカバー画像を個別に共有する従来の選択肢は変わりません。これらの許可だけで全文の読み取りや保存が可能になることはありません。クライアントが実際に要求した権限の組み合わせだけを承認できます。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "c9eeaf21-bfbc-4c0a-a19c-befc19b3e9b5",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "運用担当者が明示的に有効化"
+        }
+      },
+      {
+        "id": "a1439afd-666e-4a7e-b11c-d7e867d937cf",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "JSON",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 設定の "
+                  },
+                  {
+                    "type": "text",
+                    "text": "shared_article_operations",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " は、未指定または "
+                  },
+                  {
+                    "type": "text",
+                    "text": "false",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " なら従来の権限 fingerprint を保ちます。新しい機能を有効にするには、運用担当者が期待する世代番号を compare-and-swap で指定し、同じ設定ファイルで全サーバープロセスを再起動します。インストールや通常の起動だけでは有効になりません。設定変更は古い世代の保留中リクエストと許可を無効にします。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "eaa4a37b-2c9e-4e29-9a44-8995c9dce311",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "登録済みクライアントに限定"
+        }
+      },
+      {
+        "id": "eccfef59-30ab-4cac-8354-98bdde1abd76",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "認可できるのは運用担当者が事前登録した公開クライアントです。issuer と resource は管理側 origin と固定パス "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/oauth",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "、"
+                  },
+                  {
+                    "type": "text",
+                    "text": "/mcp",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " を使います。redirect URI は登録値と完全一致する必要があり、loopback の場合はポートも一致条件です。authorization code には "
+                  },
+                  {
+                    "type": "text",
+                    "text": "S256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PKCE",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " が必須です。動的クライアント登録、クライアントメタデータの取得、refresh token、任意ポートの callback はありません。すべての "
+                  },
+                  {
+                    "type": "text",
+                    "text": "MCP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " クライアントとの互換性は保証されません。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "044562c5-6eca-433c-870c-bd805fdd9ded",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "承認者の現在の権限を超えない"
+        }
+      },
+      {
+        "id": "426c21e8-20a2-4e13-88fa-e2b4240ca627",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "どちらの権限も初期状態では無効です。Deskで必要な権限を持つユーザーが、選択した記事とその現在の版を明示的に承認します。要求されるスコープは"
+                  },
+                  {
+                    "type": "text",
+                    "text": "article:full-read",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "と"
+                  },
+                  {
+                    "type": "text",
+                    "text": "article:save",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "です。保存には全文読み取りが必要です。読み取り専用のユーザーは全文読み取りを許可できますが、保存や従来の編集権限は許可できません。接続によって現在の権限が広がることはありません。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "001d4434-8322-4cc8-8571-aba66802fd4e",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "下書きを読み、保存する"
+        }
+      },
+      {
+        "id": "c49a476e-c0be-4e7e-a7ff-0509527a15b7",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "get_saved_article",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " は "
+                  },
+                  {
+                    "type": "text",
+                    "text": "etag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " と "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " を含む "
+                  },
+                  {
+                    "type": "text",
+                    "text": "JSON",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " を1つの "
+                  },
+                  {
+                    "type": "text",
+                    "text": "TextContent",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " で返します。接続先の記事は固定されているため、記事選択引数はありません。"
+                  },
+                  {
+                    "type": "text",
+                    "text": "保存には"
+                  },
+                  {
+                    "type": "text",
+                    "text": "save_draft",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "を使い"
+                  },
+                  {
+                    "type": "text",
+                    "text": " native の編集可能な下書き項目と、読み取りで得た引用符付きの強い "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " を "
+                  },
+                  {
+                    "type": "text",
+                    "text": "if_match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " にそのまま渡します。Desk と同じ native 検証と compare-and-swap が適用され、公開は行われません。自分の保存内容は同じ接続で読み直せます。外部編集や別接続からの保存があれば、再承認が必要です。結果が不明なら再接続して読み直してから再実行を判断してください。自動再試行はしません。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "21f9a106-fc67-44b0-af55-cd115f3458a4",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "フィールドと参照の境界"
+        }
+      },
+      {
+        "id": "3e1a5c3f-681f-40c5-aa62-c5e453de25f6",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "全文読み取りで見えるのは、承認者が native 記事 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "API",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " で参照できるフィールドだけです。非表示フィールドと非公開メディアにはアクセスできず、非公開メディアを選ぶ新機能もありません。新しい参照は選択した記事の権限範囲内でなければなりません。承認者が別の記事に広い権限を持っていても範囲は広がりません。変更しない参照は通常の native 下書き規則に従います。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "f3fdee71-c761-461e-8972-a7c7147a8e22",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "期限、ログアウト、復元"
+        }
+      },
+      {
+        "id": "cbb3386f-b9d6-4b13-8118-6dfb4178d67e",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "承認待ちリクエストは5分、認可コードは最長1分、接続は最長15分で失効し、承認した Desk セッションより長くは続きません。ログアウト、権限変更、取り消し、期限切れ、復元、設定世代の変更で早く無効になる場合があります。refresh token はありません。native restore は "
+                  },
+                  {
+                    "type": "text",
+                    "text": "MCP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 設定を無効にするため、運用担当者が確認して明示的に再設定する必要があります。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "1b0b8bae-b66f-488e-b5c8-f1527bcbf2fe",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "通信方式と容量"
+        }
+      },
+      {
+        "id": "9f8c4048-c536-460c-8a80-7e051f5a96fe",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "エンドポイントは stateless "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Streamable HTTP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " を使用します。"
+                  },
+                  {
+                    "type": "text",
+                    "text": "2024-11-05",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "、"
+                  },
+                  {
+                    "type": "text",
+                    "text": "2025-03-26",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "、"
+                  },
+                  {
+                    "type": "text",
+                    "text": "2025-06-18",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "、"
+                  },
+                  {
+                    "type": "text",
+                    "text": "2025-11-25",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " に対応し、"
+                  },
+                  {
+                    "type": "text",
+                    "text": "2026-07-28",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " の server、discovery、metadata の意味も扱います。すべてのクライアントとの互換性を保証するものではありません。過去の transport、"
+                  },
+                  {
+                    "type": "text",
+                    "text": "SSE",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " GET/DELETE、stateful session は非対応です。"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "リクエストと native 文書のサイズ、処理時間、framing には上限があります。大きすぎる、または曖昧な反射 metadata は拒否され、未認証の要求で大きな記事を読み込むことはありません。各プロセスで同時に実行できる大きな native payload は1件です。上限近くの escaped 応答を使った合成ストレス試験では約"
+                  },
+                  {
+                    "type": "text",
+                    "text": "1 GiB",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "のピークに達しました。追加メモリを確保してください。SDK、DB、ブラウザーを含む全体のピークは未確認です。1件のスロットが制限するのは同時実行数だけです。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "topic_id": "ai.remote-mcp"
+}

@@ -1,0 +1,712 @@
+{
+  "status": "draft",
+  "locale": "bg",
+  "title": "Споделяне на една запазена статия чрез отдалечен MCP клиент",
+  "facts_sha256": "c9a13893c45dc9129ebc5c6fdda66059a34b22ca6faa0e69fd8e2d560409c8cf",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "bdbc39f4-1a90-4ffb-aff9-23ed2a89015b",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Само една статия"
+        }
+      },
+      {
+        "id": "8210e8a7-1f4c-4633-8c8a-da7c0d30f559",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Отдалечената "
+                  },
+                  {
+                    "type": "text",
+                    "text": "MCP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " връзка дава на предварително регистриран клиент достъп до една запазена статия, избрана от редактора при одобрението. Връзката остава обвързана с избраната статия и прегледаната текуща версия. Тя не може да избира друга статия, да създава или превежда съдържание, да възстановява версия или да публикува. Това не е пълен достъп до Desk и личните "
+                  },
+                  {
+                    "type": "text",
+                    "text": "API",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ключове не работят на "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/mcp",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0d42a912-2a7c-4ab4-a712-85cfd63e87bb",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Старите разрешения не се променят"
+        }
+      },
+      {
+        "id": "c6e0a780-f799-494f-94e4-0c277e166e5f",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Съществуващите инструменти "
+                  },
+                  {
+                    "type": "text",
+                    "text": "read_draft",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " и "
+                  },
+                  {
+                    "type": "text",
+                    "text": "list_cover_images",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " запазват старото си поведение и изрично избраните права за текст, SEO или допустими изображения за корица. Новият пълен преглед или запис не следва автоматично от старо разрешение. Редакторът може да одобри комбинация само ако клиентът действително я е поискал."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "f3856c40-ca83-45fc-8715-658b0979fcb3",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Включване от оператора"
+        }
+      },
+      {
+        "id": "49c3de78-9d68-4702-93d4-99d8cc05a3c4",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Опцията "
+                  },
+                  {
+                    "type": "text",
+                    "text": "shared_article_operations",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " в "
+                  },
+                  {
+                    "type": "text",
+                    "text": "JSON",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " конфигурацията липсва или е "
+                  },
+                  {
+                    "type": "text",
+                    "text": "false",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " по подразбиране; това запазва стария отпечатък на разрешенията. За новите права операторът я задава изрично с очакваното поколение чрез compare-and-swap, след което рестартира всеки обслужващ процес със същия файл. Инсталирането или стартирането не включва функцията автоматично. Всяка промяна обезсилва чакащите заявки и разрешения от старото поколение."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "6d46f9bf-69bf-4564-9b8a-125d066c4699",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Регистрация на съвместим клиент"
+        }
+      },
+      {
+        "id": "43ce18a7-1556-4628-9d2b-68c6198a768b",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Оторизацията е само за публични клиенти, предварително регистрирани от оператора. Издателят и ресурсът използват администраторския origin с фиксирани пътища "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/oauth",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " и "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/mcp",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". URI за пренасочване трябва да съвпада точно, включително портът при loopback адрес. Потокът с authorization code изисква "
+                  },
+                  {
+                    "type": "text",
+                    "text": "S256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PKCE",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Няма динамична регистрация на клиенти, откриване на метаданни, токени за обновяване или произволни callback портове; не всеки "
+                  },
+                  {
+                    "type": "text",
+                    "text": "MCP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " клиент е съвместим."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "2c5d686b-ac8c-4f50-b96b-b5e930826c5d",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Одобрението е лично и ограничено"
+        }
+      },
+      {
+        "id": "cf98c59f-20f1-4930-b791-25ab151ccd1f",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Двете разрешения са изключени по подразбиране. Упълномощен потребител в Desk изрично одобрява избраната статия и текущата ѝ версия. Исканите обхвати са "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article:full-read",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " и "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article:save",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; записът изисква пълен преглед. Потребител само с право на четене може да одобри пълен преглед, но не и запис или старите права за редактиране. Връзката не надхвърля текущите му права."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "d1169e1e-e14e-47c7-a66b-987f4371bc29",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Преглед и запис на чернова"
+        }
+      },
+      {
+        "id": "097359df-7e87-4d89-aeb2-a160aa356b57",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "get_saved_article",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " връща едно "
+                  },
+                  {
+                    "type": "text",
+                    "text": "TextContent",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " с "
+                  },
+                  {
+                    "type": "text",
+                    "text": "JSON",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " обект, съдържащ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "etag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " и "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Инструментът не приема избор на статия, защото връзката вече е обвързана с нея. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "За запис използвайте "
+                  },
+                  {
+                    "type": "text",
+                    "text": "save_draft",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " и изпратете"
+                  },
+                  {
+                    "type": "text",
+                    "text": " native полетата на черновата и точния цитиран силен "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " от прегледа в "
+                  },
+                  {
+                    "type": "text",
+                    "text": "if_match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Записът използва валидацията и compare-and-swap на Desk и никога не публикува. След собствен успешен запис връзката може да прочете новата версия; външна редакция или запис от друга връзка изисква ново одобрение. При неясен резултат свържете клиента отново, прочетете черновата и чак тогава решете дали да опитате пак — без автоматично повторение."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "3320bb73-b23e-4e6f-9e47-290044802b86",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Граници на полетата и препратките"
+        }
+      },
+      {
+        "id": "758a3182-95bb-4ef6-bd42-1ca8dc7ccdf9",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Пълният преглед показва само полетата, достъпни през native "
+                  },
+                  {
+                    "type": "text",
+                    "text": "API",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " за статии; скрити полета и лични медии остават недостъпни и няма нов избор на лични медии. Новите препратки трябва да са разрешени в рамките на избраната статия, дори одобряващият да има по-широки права другаде. Запазените непроменени препратки следват обичайните native правила."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "988ce8da-f500-4a95-bbba-2029eeac9f2a",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Срокове, прекратяване и възстановяване"
+        }
+      },
+      {
+        "id": "35ea4a6a-eb28-4337-b8ce-ec640977aa26",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Заявката за одобрение изтича след пет минути, authorization code — най-късно след една минута, а връзката — до петнадесет минути и не след сесията в Desk. Излизане, промяна на права, отмяна, изтичане, възстановяване или ново поколение конфигурация спират достъпа по-рано; няма refresh tokens. Native restore изключва конфигурацията и операторът трябва да я прегледа и включи отново изрично."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "f7d38f17-075d-4909-92de-6d36686e02fc",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Транспорт и капацитет"
+        }
+      },
+      {
+        "id": "b40a60e7-2831-4a23-848a-0eb93c5965b1",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Крайната точка използва stateless "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Streamable HTTP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Поддържа протоколите "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2024-11-05",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2025-03-26",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2025-06-18",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " и "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2025-11-25",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", както и семантиката server, discovery и metadata за "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2026-07-28",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Това не гарантира съвместимост с всеки клиент. Исторически транспорт, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "SSE",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " GET/DELETE и сесии със състояние не се поддържат."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Размерът на заявката и native документа, срокът за изпълнение и framing са ограничени. Прекалено големи или двусмислени отразени metadata се отхвърлят, а неоторизирани заявки не предизвикват голямо четене на статия. Всеки процес има един активен слот за голям native payload. Синтетичен стрес тест на почти максимален escaped отговор достигна около "
+                  },
+                  {
+                    "type": "text",
+                    "text": "1 GiB",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Предвидете допълнителна процесна памет; пиковата употреба за целия SDK, базата данни и браузърния товар не е установена. Единственият слот ограничава само едновременността."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "topic_id": "ai.remote-mcp"
+}

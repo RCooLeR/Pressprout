@@ -1,0 +1,193 @@
+{
+  "format": "pressprout.documentation-facts",
+  "version": 1,
+  "topic_id": "ai.remote-mcp",
+  "facts": [
+    {
+      "id": "single-article-boundary",
+      "statement": "Remote MCP grants address one saved article selected during the editor's approval. A connection cannot select another article, create or translate an article, restore one, or publish content.",
+      "evidence": [
+        {
+          "path": "docs/remote-mcp.md",
+          "locator": "Native saved-article tools"
+        },
+        {
+          "path": "internal/remotemcp/native_drafts.go",
+          "locator": "Selected article binding and save tool"
+        }
+      ]
+    },
+    {
+      "id": "legacy-permissions",
+      "statement": "The existing read_draft and list_cover_images tools and their explicit text, SEO, and media choices remain available under the legacy contract. Their projections and media eligibility do not change. New full-read or save authority is never inferred from a legacy choice.",
+      "evidence": [
+        {
+          "path": "docs/remote-mcp.md",
+          "locator": "Legacy-only grants"
+        },
+        {
+          "path": "internal/remotemcp/server.go",
+          "locator": "Legacy tools and scope construction"
+        }
+      ]
+    },
+    {
+      "id": "native-scopes",
+      "statement": "The deployment opt-in adds article:full-read and article:save choices; save requires full-read. get_saved_article and save_draft use the native private-article read and save validation, projection, field rules, and version compare-and-swap. Saving changes a draft and never publishes it. The MCP service does not provide general administration parity, and personal API keys are not accepted at /mcp.",
+      "evidence": [
+        {
+          "path": "docs/remote-mcp.md",
+          "locator": "Native saved-article tools"
+        },
+        {
+          "path": "internal/remotemcp/native_drafts.go",
+          "locator": "Native draft tools"
+        },
+        {
+          "path": "internal/remotemcp/server.go",
+          "locator": "MCP endpoint and tool registration"
+        }
+      ]
+    },
+    {
+      "id": "deployment-opt-in",
+      "statement": "Remote JSON configuration uses shared_article_operations. When absent or false, the legacy scope fingerprint is preserved. Enabling it requires an explicit configuration update using the expected generation and a restart of serving processes. Configuration changes invalidate prior pending requests and grants; startup does not automatically activate or rewrite configuration.",
+      "evidence": [
+        {
+          "path": "docs/remote-mcp.md",
+          "locator": "Deployment opt-in and generation changes"
+        },
+        {
+          "path": "internal/app/remote_mcp_config.go",
+          "locator": "Configuration fingerprint and opt-in validation"
+        },
+        {
+          "path": "internal/app/remote_mcp_config.go",
+          "locator": "Generation compare-and-swap configuration command"
+        }
+      ]
+    },
+    {
+      "id": "client-registration",
+      "statement": "The authorization server accepts pre-registered public clients with exact redirect URI matches, including exact loopback ports, and authorization code flow with required S256 PKCE. Issuer and resource use the configured admin origin with fixed /oauth and /mcp paths. There is no dynamic client registration, client metadata discovery, refresh token, arbitrary redirect port, or promise that any MCP client is compatible.",
+      "evidence": [
+        {
+          "path": "docs/remote-mcp.md",
+          "locator": "Client registration and issuer/resource"
+        },
+        {
+          "path": "internal/app/remote_mcp_config.go",
+          "locator": "Redirect and endpoint validation"
+        }
+      ]
+    },
+    {
+      "id": "consent-and-owner",
+      "statement": "Each new full-read and save consent choice defaults off and applies to the article and current revision selected by an explicitly approving user whose live permissions allow the choice. A read-only user may approve full read, but cannot approve saving or legacy edit choices. Scopes cannot widen the approving user's authority.",
+      "evidence": [
+        {
+          "path": "internal/storage/remote_mcp_transitions.go",
+          "locator": "ApproveRemoteMCPGrant validates the current approval and persists the selected article and scopes"
+        },
+        {
+          "path": "internal/storage/remote_mcp_scope.go",
+          "locator": "remoteScopeAllowsArticle enforces scope against current authority"
+        },
+        {
+          "path": "internal/storage/remote_mcp_authorization.go",
+          "locator": "LookupRemoteMCPEditorial rechecks the current grant, actor, and article binding"
+        },
+        {
+          "path": "admin/src/features/remote-mcp/screen.tsx",
+          "locator": "Approval choices are shown only when the current user can grant them"
+        }
+      ]
+    },
+    {
+      "id": "tool-shape-and-save",
+      "statement": "get_saved_article returns one TextContent containing JSON with etag and article. save_draft accepts the exact quoted strong ETag as if_match and native editable draft fields. After its own successful save, a grant can read that revision; an external edit or another grant's save requires fresh consent. If the outcome is uncertain, reconnect and read before deciding whether to retry; the grant may already have advanced or become invalid, so clients must not retry automatically.",
+      "evidence": [
+        {
+          "path": "internal/remotemcp/native_drafts.go",
+          "locator": "get_saved_article TextContent and save_draft If-Match input"
+        },
+        {
+          "path": "internal/editorialservice/service.go",
+          "locator": "Service.Save applies the native editorial draft path"
+        },
+        {
+          "path": "internal/storage/remote_mcp_editorial.go",
+          "locator": "Save advances only the matching grant's selected version and revision"
+        }
+      ]
+    },
+    {
+      "id": "field-and-reference-boundaries",
+      "statement": "Full read exposes only fields visible to the authenticated native article API. Native hidden-field and private-media boundaries continue to apply; this feature adds no private-media selection. New references must remain within the authority for the selected article, even if the approving user has broader rights elsewhere. Unchanged references follow native draft rules. MCP scopes do not broaden the approving user's authority.",
+      "evidence": [
+        {
+          "path": "internal/storage/remote_mcp_authorization.go",
+          "locator": "LookupRemoteMCPEditorial binds reads and saves to one selected article"
+        },
+        {
+          "path": "internal/editorialservice/service.go",
+          "locator": "Save runs native draft validation and field merge"
+        },
+        {
+          "path": "internal/storage/remote_mcp_editorial.go",
+          "locator": "SaveEditorialDraft applies selected-article authority and reference validation"
+        }
+      ]
+    },
+    {
+      "id": "bounded-transport-work",
+      "statement": "Authenticated native grants use one active payload slot per serving process. Request sizes, execution deadlines, native document limits, and framing are bounded; oversized or ambiguous reflected envelope metadata is rejected, and unauthenticated requests do not trigger large article reads. A synthetic stress test of a near-limit escaped native response peaked at about 1 GiB. Provision additional process headroom: peak use for the complete SDK request and response, database work, and browser workload has not been established. The single active slot limits concurrency only; it does not cap the memory demand of one operation.",
+      "evidence": [
+        {
+          "path": "internal/remotemcp/server.go",
+          "locator": "nativeSlots, bodyTimeout, and bounded native request setup"
+        },
+        {
+          "path": "internal/remotemcp/native_envelope.go",
+          "locator": "prepareNativeRequest bounds the body before SDK processing"
+        },
+        {
+          "path": "internal/remotemcp/native_envelope_test.go",
+          "locator": "BenchmarkNativeResponseMaximum measures a synthetic near-limit escaped native response; this is not a full host peak benchmark"
+        }
+      ]
+    },
+    {
+      "id": "lifecycle-and-expiry",
+      "statement": "Pending requests expire after five minutes, authorization codes after at most one minute, and a connection after at most fifteen minutes or sooner with its approving desk session. Revocation, logout, expiry, restore, and configuration-generation changes fence access. Access tokens do not refresh. Native restore disarms remote configuration and requires the operator to review and explicitly configure it again.",
+      "evidence": [
+        {
+          "path": "docs/remote-mcp.md",
+          "locator": "Approval lifetime, revocation, and restore"
+        },
+        {
+          "path": "internal/remotemcp/flow.go",
+          "locator": "Pending and code expiry"
+        },
+        {
+          "path": "internal/remotemcp/server.go",
+          "locator": "Grant validity checks"
+        }
+      ]
+    },
+    {
+      "id": "supported-protocol",
+      "statement": "The stateless Streamable HTTP endpoint supports protocol versions 2024-11-05, 2025-03-26, 2025-06-18, and 2025-11-25. It also implements the server, discovery, and metadata semantics for 2026-07-28. This does not promise support for historical transports, SSE GET or DELETE, stateful sessions, or every client.",
+      "evidence": [
+        {
+          "path": "docs/remote-mcp.md",
+          "locator": "Supported MCP protocol versions"
+        },
+        {
+          "path": "internal/app/remote_mcp_native_protocol_test.go",
+          "locator": "Version and discovery behavior"
+        }
+      ]
+    }
+  ]
+}

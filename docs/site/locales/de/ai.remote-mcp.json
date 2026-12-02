@@ -1,0 +1,622 @@
+{
+  "status": "draft",
+  "locale": "de",
+  "title": "Einen gespeicherten Artikel über MCP teilen",
+  "facts_sha256": "c9a13893c45dc9129ebc5c6fdda66059a34b22ca6faa0e69fd8e2d560409c8cf",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "4d399fd3-ac46-47ab-8404-99e8a68b851a",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Eine Verbindung, ein Artikel"
+        }
+      },
+      {
+        "id": "7095ab10-155b-4b08-b8a2-8c6edbebacc5",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Eine Remote-MCP-Verbindung gibt einem vorregistrierten Client Zugriff auf genau einen gespeicherten Artikel. Die freigebende Person wählt ihn bei der Zustimmung aus; die Verbindung bleibt an diesen Artikel und die geprüfte aktuelle Version gebunden. Sie kann weder einen anderen Artikel auswählen noch Inhalte erstellen oder übersetzen, Versionen wiederherstellen oder veröffentlichen. Es handelt sich nicht um einen vollständigen Desk-Adminzugang. Persönliche API-Schlüssel werden unter "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/mcp",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " nicht akzeptiert."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "d99504e3-94df-441f-81ff-93facc71844e",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Bisherige Freigaben bleiben unverändert"
+        }
+      },
+      {
+        "id": "1737d81d-9dfb-4916-b1eb-a8d8db589a8c",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "read_draft",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " und "
+                  },
+                  {
+                    "type": "text",
+                    "text": "list_cover_images",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " behalten ihr bisheriges Verhalten. Das gilt auch für die ausdrücklich gewählten Freigaben von Text, SEO-Angaben und zulässigen Titelbildern. Daraus entstehen keine neuen Rechte für das vollständige Lesen oder Speichern. Die Redaktion kann nur eine Kombination genehmigen, die der Client tatsächlich angefordert hat."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "7a1a1f51-ddf8-4757-a0b8-791bc91a2606",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Option nur ausdrücklich aktivieren"
+        }
+      },
+      {
+        "id": "f95b2a89-eb05-4f29-babb-c85033657b74",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "In der JSON-Konfiguration steuert "
+                  },
+                  {
+                    "type": "text",
+                    "text": "shared_article_operations",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " die zusätzlichen Funktionen. Fehlt die Einstellung oder ist sie "
+                  },
+                  {
+                    "type": "text",
+                    "text": "false",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", bleibt der bisherige Berechtigungsfingerabdruck erhalten. Zum Aktivieren muss ein Operator die erwartete Generation mit compare-and-swap setzen und alle Serverprozesse mit derselben Datei neu starten. Installation oder Programmstart aktivieren die Funktion nicht automatisch. Jede Änderung macht ausstehende Anfragen und Freigaben der alten Generation ungültig."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "3eeddf0e-e5bc-4050-9324-8612447c85e0",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Client vorher registrieren"
+        }
+      },
+      {
+        "id": "72b0d91d-69d4-4611-b03f-573432abb6ba",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Die Autorisierung funktioniert mit öffentlichen Clients, die der Operator vorab registriert. Issuer und Resource verwenden den Admin-Origin mit den festen Pfaden "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/oauth",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " und "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/mcp",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Die Redirect-URI muss exakt übereinstimmen; bei Loopback-Adressen gehört der Port zum Vergleich. Der Authorization-Code-Fluss erfordert "
+                  },
+                  {
+                    "type": "text",
+                    "text": "S256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PKCE",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Es gibt weder dynamische Clientregistrierung noch Metadatenabruf, Refresh-Tokens oder beliebige Callback-Ports. Die Unterstützung aller MCP-Clients wird nicht zugesichert."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "5c7ca902-0e9d-41c3-a07d-2e75ba1eaa32",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Zustimmung durch berechtigte Person"
+        }
+      },
+      {
+        "id": "501ed3e0-0f86-43c8-8b7d-d4f579d140e2",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Beide Berechtigungen sind standardmäßig ausgeschaltet. Ein dazu berechtigter Desk-Benutzer stimmt dem ausgewählten Artikel und seiner aktuellen Version ausdrücklich zu. Die angeforderten Bereiche sind "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article:full-read",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " und "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article:save",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; Speichern setzt vollständiges Lesen voraus. Ein Benutzer mit reinen Leserechten kann das vollständige Lesen erlauben, nicht aber Speichern oder die älteren Bearbeitungsrechte. Die Verbindung erweitert seine aktuellen Rechte nicht."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "899cc5ea-ea22-4dd6-a771-baec1e2247d8",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Entwurf lesen und speichern"
+        }
+      },
+      {
+        "id": "8d47f3fa-86bc-4334-a82a-75d6100d020a",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "get_saved_article",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " liefert genau ein "
+                  },
+                  {
+                    "type": "text",
+                    "text": "TextContent",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " mit einem JSON-Objekt aus "
+                  },
+                  {
+                    "type": "text",
+                    "text": "etag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " und "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Ein Artikelparameter ist nicht nötig, weil die Verbindung bereits gebunden ist. Für "
+                  },
+                  {
+                    "type": "text",
+                    "text": "save_draft",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " werden die nativen bearbeitbaren Entwurfsfelder und der exakt zitierte starke "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " aus dem Leseergebnis als "
+                  },
+                  {
+                    "type": "text",
+                    "text": "if_match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " gesendet. Es gelten dieselbe native Validierung und compare-and-swap-Prüfung wie in Desk; veröffentlicht wird nie. Die Verbindung kann den eigenen erfolgreichen Stand lesen. Eine externe Änderung oder ein Speichern durch eine andere Verbindung erfordert neue Zustimmung. Bei unklarem Ergebnis zuerst erneut verbinden und lesen, dann bewusst über einen weiteren Versuch entscheiden; niemals automatisch wiederholen."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "5cfe18d2-8ee8-43b2-95df-8449064721f9",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Feld- und Referenzgrenzen"
+        }
+      },
+      {
+        "id": "18d4e218-2783-4718-9549-70f3f795a645",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Vollständiges Lesen zeigt nur Felder, die der native Artikel-Endpunkt für die zustimmende Person freigibt. Verborgene Felder und private Medien bleiben ausgeschlossen; eine Auswahl privater Medien kommt nicht hinzu. Neue Referenzen müssen innerhalb der Berechtigung für diesen Artikel liegen, auch wenn die Person anderswo weitergehende Rechte besitzt. Unveränderte Referenzen folgen den nativen Entwurfsregeln."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "d90cca61-3cc7-4e0e-a649-e5cd6132afcf",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Ablauf und Wiederherstellung"
+        }
+      },
+      {
+        "id": "df7e1b57-809e-4d81-8508-a0b188ee63ac",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Eine ausstehende Anfrage läuft nach fünf Minuten ab, ein Authorization-Code spätestens nach einer Minute und eine Verbindung nach höchstens fünfzehn Minuten oder früher mit der zustimmenden Desk-Sitzung. Abmeldung, Rechteänderung, Widerruf, Ablauf, Restore oder eine neue Konfigurationsgeneration können den Zugriff früher beenden. Refresh-Tokens gibt es nicht. Ein nativer Restore deaktiviert die Remote-MCP-Konfiguration; der Operator muss sie prüfen und ausdrücklich neu konfigurieren."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "a2134f9d-b758-4a53-b3a2-9c0ae4deee6c",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Transport und Speicherbedarf"
+        }
+      },
+      {
+        "id": "fa851cd7-f5c8-4443-9ab2-47f016d0af5c",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Der Endpunkt verwendet zustandsloses "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Streamable HTTP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Unterstützt werden "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2024-11-05",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2025-03-26",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2025-06-18",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " und "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2025-11-25",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " sowie Server-, Discovery- und Metadata-Verhalten für "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2026-07-28",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Das garantiert nicht jeden Client. Historische Transporte, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "SSE",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " GET/DELETE und zustandsbehaftete Sitzungen werden nicht unterstützt."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Anfrage- und Dokumentgröße, Ausführungszeit und Framing sind begrenzt. Zu große oder mehrdeutige zurückgespiegelte Metadaten werden abgelehnt; nicht authentifizierte Anfragen lösen keinen großen Artikelleseruf aus. Pro Prozess gibt es einen aktiven Platz für einen großen nativen Payload. Ein synthetischer Stresstest einer fast maximalen escaped Antwort erreichte etwa "
+                  },
+                  {
+                    "type": "text",
+                    "text": "1 GiB",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Planen Sie zusätzlichen Prozessspeicher ein; der Spitzenbedarf des vollständigen SDK-, Datenbank- und Browserbetriebs ist nicht ermittelt. Der Platz begrenzt nur Parallelität."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "topic_id": "ai.remote-mcp"
+}

@@ -1,0 +1,625 @@
+{
+  "status": "draft",
+  "locale": "sv",
+  "title": "Dela en sparad artikel med en fjärransluten MCP-klient",
+  "facts_sha256": "c9a13893c45dc9129ebc5c6fdda66059a34b22ca6faa0e69fd8e2d560409c8cf",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "bfef1233-c8c8-44bf-987b-3b782d11475d",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "En anslutning gäller en artikel"
+        }
+      },
+      {
+        "id": "c1182a96-5fa4-43dd-8304-e0cb78fd7f82",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "En fjärransluten MCP-anslutning ger en förregistrerad offentlig klient åtkomst till en enda sparad artikel som väljs vid godkännandet. Anslutningen är knuten till artikeln och den granskade aktuella versionen. Den kan inte välja en annan artikel, skapa eller översätta innehåll, återställa en version eller publicera. Detta ger inte full administratörsbehörighet i Desk, och personliga API-nycklar godtas inte på "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/mcp",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "5166a1dc-859a-4c87-a9bc-fdcefcc63748",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Tidigare delningsval är oförändrade"
+        }
+      },
+      {
+        "id": "473caa65-32da-4fe1-8c31-c4ed5ffbb753",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Verktygen "
+                  },
+                  {
+                    "type": "text",
+                    "text": "read_draft",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " och "
+                  },
+                  {
+                    "type": "text",
+                    "text": "list_cover_images",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " samt de uttryckliga valen för text, SEO och behöriga omslagsbilder fungerar som tidigare. De ger inte automatiskt full läsning eller sparande. Redaktören kan bara godkänna den kombination som klienten faktiskt begärde."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "189461e3-b6e9-40b7-9c1d-0b0c13fbe400",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Operatören måste slå på funktionen"
+        }
+      },
+      {
+        "id": "623a0753-5269-4e69-a21d-bc26ea693496",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "JSON-inställningen "
+                  },
+                  {
+                    "type": "text",
+                    "text": "shared_article_operations",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " saknas eller är "
+                  },
+                  {
+                    "type": "text",
+                    "text": "false",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", vilket behåller det tidigare behörighetsfingeravtrycket. Operatören aktiverar den uttryckligen med förväntad generation via compare-and-swap och startar sedan om varje serverprocess med samma fil. Installation eller vanlig start aktiverar den inte. En ändring ogiltigförklarar väntande förfrågningar och behörigheter från föregående generation."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "19fc1a91-8d1c-464e-86ab-30c9266dbc26",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Förregistrera en kompatibel klient"
+        }
+      },
+      {
+        "id": "f6d70f48-3bca-400e-9fc7-dbb10c4dc737",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Auktorisering gäller offentliga klienter som operatören registrerat i förväg. Issuer och resource använder administratörens origin och de fasta sökvägarna "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/oauth",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " och "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/mcp",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Redirect URI måste matcha exakt; porten räknas också för loopback-adresser. Authorization code kräver "
+                  },
+                  {
+                    "type": "text",
+                    "text": "S256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PKCE",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Dynamisk klientregistrering, hämtning av klientmetadata, refresh tokens och godtyckliga callback-portar erbjuds inte. Alla MCP-klienter garanteras inte fungera."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "7bf12fed-0b2e-4aa6-8f64-3f6543db995b",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Godkännandet följer aktuella rättigheter"
+        }
+      },
+      {
+        "id": "d418142b-6082-4b57-be2d-71c643a400b9",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Båda behörigheterna är avstängda som standard. En Desk-användare med rätt behörighet godkänner uttryckligen den valda artikeln och dess aktuella version. De begärda behörighetsomfången är "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article:full-read",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " och "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article:save",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; sparande kräver full läsning. En användare med endast läsrätt kan godkänna full läsning, men inte sparande eller de äldre redigeringsbehörigheterna. Anslutningen utökar inte användarens aktuella behörighet."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "b2f2120a-3cde-4e34-a6c3-87822de5cf05",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Läs och spara ett utkast"
+        }
+      },
+      {
+        "id": "6b44ae28-2d9b-4495-b534-1352aede7ec4",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "get_saved_article",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " returnerar ett "
+                  },
+                  {
+                    "type": "text",
+                    "text": "TextContent",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " med ett JSON-objekt som innehåller "
+                  },
+                  {
+                    "type": "text",
+                    "text": "etag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " och "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Verktyget tar ingen artikelväljare eftersom anslutningen redan är bunden till artikeln. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Använd "
+                  },
+                  {
+                    "type": "text",
+                    "text": "save_draft",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " för att skicka"
+                  },
+                  {
+                    "type": "text",
+                    "text": " de native redigerbara utkastfälten och exakt den citerade starka "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " som läsningen gav i "
+                  },
+                  {
+                    "type": "text",
+                    "text": "if_match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Desk:s native validering och compare-and-swap gäller; inget publiceras. Anslutningen kan läsa sin egen sparade version. En extern ändring eller en annan anslutnings sparning kräver ett nytt godkännande. Om resultatet är osäkert ska du ansluta igen och läsa artikeln innan du medvetet försöker på nytt; försök inte automatiskt."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "5549ac8b-a431-46fd-9e80-6a7e5260d3e9",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Gränser för fält och referenser"
+        }
+      },
+      {
+        "id": "7c1138ca-44a3-4bd0-ba4e-e41cba7cce49",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Full läsning visar bara fält som artikelns native-API tillåter för den godkännande användaren. Dolda fält och privat media förblir otillgängliga; ingen väljare för privat media läggs till. Nya referenser måste rymmas inom behörigheten för den valda artikeln även om användaren har större befogenheter någon annanstans. Oförändrade referenser följer native-reglerna för utkast."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "7d902e2d-2780-4c27-9040-72f7a898651b",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Utgång och återställning"
+        }
+      },
+      {
+        "id": "388cb5ca-0c49-4ced-974f-e4e3b44f03d9",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "En väntande förfrågan går ut efter fem minuter, en authorization code efter högst en minut och anslutningen efter högst femton minuter eller när Desk-sessionen tar slut. Utloggning, ändrade rättigheter, återkallelse, utgång, återställning eller en ändrad konfigurationsgeneration kan avsluta åtkomsten tidigare. Refresh tokens finns inte. Native restore inaktiverar MCP-inställningen; operatören måste granska och konfigurera den på nytt uttryckligen."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "b759f6e5-0f81-49b3-be8b-65200006a329",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Transport och kapacitet"
+        }
+      },
+      {
+        "id": "73554db8-b597-417f-b0ea-9543dea05dbe",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Endpointen använder stateless "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Streamable HTTP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Versionerna "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2024-11-05",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2025-03-26",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2025-06-18",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " och "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2025-11-25",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " stöds, liksom server-, discovery- och metadata-semantik för "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2026-07-28",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Det garanterar inte alla klienter; historiska transporter, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "SSE",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " GET/DELETE och tillståndsbaserade sessioner stöds inte. Storleken på förfrågningar och dokument, körtid och framing är begränsade; alltför stora eller tvetydiga reflekterade metadata avvisas. Varje process har en aktiv plats för stor native payload. Ett syntetiskt stresstest av ett nästan maximalt escaped svar nådde omkring "
+                  },
+                  {
+                    "type": "text",
+                    "text": "1 GiB",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Avsätt extra minne; maximal användning för hela SDK:n, databasen och webbläsaren är inte fastställd. Platsen begränsar bara samtidighet."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "topic_id": "ai.remote-mcp"
+}
