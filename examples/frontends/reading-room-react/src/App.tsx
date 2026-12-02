@@ -1,0 +1,325 @@
+import { useEffect, useRef, useState } from "react";
+import { api, link, localPath, origin, read } from "./api";
+import type { Article, Item, Nav, Page, Site } from "./api";
+import { Blocks } from "./Blocks";
+import { isRightToLeft, words } from "./locale";
+import { NavLinks } from "./Navigation";
+import { current, move } from "./routing";
+
+export default function App() {
+  const [route, setRoute] = useState(current),
+    [locales, setLocales] = useState<string[]>([]),
+    [defaultLocale, setDefault] = useState(""),
+    [site, setSite] = useState<Site | null>(null),
+    [nav, setNav] = useState<Nav[]>([]),
+    [items, setItems] = useState<Item[]>([]),
+    [cursor, setCursor] = useState(""),
+    [article, setArticle] = useState<Article | null>(null),
+    [status, setStatus] = useState<"loading" | "ready" | "error">("loading"),
+    [moreBusy, setMoreBusy] = useState(false),
+    [retry, setRetry] = useState(0);
+  const generation = useRef(0);
+  const moreController = useRef<AbortController | null>(null);
+  let base = "";
+  try {
+    base = origin(window.PRESSPROUT_PUBLIC_ORIGIN);
+  } catch { /* display the normal error state */ }
+  const locale = route.locale || defaultLocale;
+  const t = words(locale);
+  const isRTL = isRightToLeft(locale);
+  useEffect(() => {
+    const onPop = () => setRoute(current());
+    addEventListener("popstate", onPop);
+    return () => removeEventListener("popstate", onPop);
+  }, []);
+  useEffect(() => {
+    const c = new AbortController();
+    if (!base) {
+      setStatus("error");
+      return;
+    }
+    read<{ default_locale: string; locales: string[] }>(
+      base,
+      "/_pressprout/api/v1/locales",
+      c.signal,
+    ).then((data) => {
+      setLocales(data.locales);
+      setDefault(data.default_locale);
+    }).catch((e) => {
+      if (e.name !== "AbortError") setStatus("error");
+    });
+    return () => c.abort();
+  }, [base, retry]);
+  useEffect(() => {
+    if (!base || !locale || !locales.length) return;
+    const c = new AbortController();
+    const seq = ++generation.current;
+    setStatus("loading");
+    moreController.current?.abort();
+    setMoreBusy(false);
+    setArticle(null);
+    setSite(null);
+    setNav([]);
+    setItems([]);
+    setCursor("");
+    if (!locales.includes(locale)) {
+      setStatus("error");
+      return () => c.abort();
+    }
+    const list = read<Page>(
+      base,
+      api("content", { locale, limit: "12" }),
+      c.signal,
+    );
+    const detail = route.path
+      ? read<Article>(
+        base,
+        api("content/resolve", { path: route.path }),
+        c.signal,
+      )
+      : Promise.resolve(null);
+    Promise.all([
+      read<Site>(base, api("site", { locale }), c.signal),
+      read<{ items: Nav[] }>(
+        base,
+        api("navigation", { locale, location: "primary" }),
+        c.signal,
+      ),
+      list,
+      detail,
+    ]).then(([s, n, p, a]) => {
+      if (seq !== generation.current) return;
+      if (a && a.locale !== locale) throw new Error("Locale mismatch");
+      setSite(s);
+      setNav(n.items);
+      setItems(p.items);
+      setCursor(p.next_cursor || "");
+      setArticle(a);
+      setStatus("ready");
+    }).catch((e) => {
+      if (e.name !== "AbortError" && seq === generation.current) {
+        setStatus("error");
+      }
+    });
+    return () => {
+      c.abort();
+      moreController.current?.abort();
+      generation.current++;
+    };
+  }, [base, locale, locales, route.path, retry]);
+  useEffect(() => {
+    document.documentElement.lang = locale || "en";
+    document.documentElement.dir = isRTL ? "rtl" : "ltr";
+  }, [locale, isRTL]);
+  async function loadMore() {
+    if (!cursor || moreBusy) return;
+    const seq = generation.current;
+    const controller = new AbortController();
+    moreController.current = controller;
+    setMoreBusy(true);
+    try {
+      const page = await read<Page>(
+        base,
+        api("content", { locale, limit: "12", after: cursor }),
+        controller.signal,
+      );
+      if (seq === generation.current) {
+        setItems((old) => [...old, ...page.items]);
+        setCursor(page.next_cursor || "");
+      }
+    } catch {
+      if (seq === generation.current) setStatus("error");
+    } finally {
+      if (seq === generation.current) setMoreBusy(false);
+      if (moreController.current === controller) moreController.current = null;
+    }
+  }
+  const missing = article &&
+    (article.body.incomplete || article.posts_page ||
+      !!article.featured_image ||
+      Object.keys(article.fields || {}).length > 0 ||
+      article.body.format !== "pressprout.public-blocks" ||
+      article.body.version !== 1 ||
+      article.body.blocks.some((b) =>
+        !["heading", "paragraph", "rich-text", "blockquote", "list", "image"]
+          .includes(b.type)
+      ));
+  return (
+    <div className="shell">
+      <a className="skip" href="#main">{t.latest}</a>
+      <header className="masthead">
+        <div className="brand">
+          <button
+            onClick={() => move(locale)}
+            className="brandmark"
+            aria-label={t.home}
+          >
+            ◒
+          </button>
+          <div>
+            <button className="brandname" onClick={() => move(locale)}>
+              {site?.site_title || t.home}
+            </button>
+            <span>{site?.tagline || t.intro}</span>
+          </div>
+        </div>
+        <div className="header-right">
+          <label htmlFor="language">{t.language}</label>
+          <select
+            id="language"
+            value={locale}
+            onChange={(e) => {
+              const selected = e.target.value;
+              const target = article?.translations.find((x) =>
+                x.locale === selected
+              );
+              move(selected, target ? localPath(target.url, base) || "" : "");
+            }}
+          >
+            {locales.map((l) => (
+              <option key={l} value={l}>{l.toUpperCase()}</option>
+            ))}
+          </select>
+        </div>
+      </header>
+      <nav className="topnav" aria-label={t.navigation}>
+        <button onClick={() => move(locale)}>{t.latest}</button>
+        <NavLinks items={nav} base={base} locale={locale} />
+      </nav>
+      <main id="main" tabIndex={-1}>
+        {status === "loading"
+          ? <p className="notice" role="status">{t.loading}</p>
+          : status === "error"
+          ? (
+            <section className="notice" role="alert">
+              <p>{t.error}</p>
+              <button onClick={() => setRetry((n) => n + 1)}>{t.retry}</button>
+            </section>
+          )
+          : article
+          ? (
+            <article className="article">
+              <button
+                className="back"
+                onClick={() => move(locale)}
+              >
+                ← {t.back}
+              </button>
+              <div className="eyebrow">
+                {site?.site_title || t.home} <span>/</span>{" "}
+                {locale.toUpperCase()}
+              </div>
+              <h1>{article.title}</h1>
+              {article.excerpt && <p className="dek">{article.excerpt}</p>}
+              <div className="rule" />
+              <div className="article-body">
+                <Blocks
+                  blocks={article.body.blocks}
+                  base={link(article.canonical_url, base) || base}
+                />
+              </div>
+              {missing && (
+                <aside className="callout">
+                  <p>{t.incomplete}</p>
+                  {link(article.canonical_url, base) && (
+                    <a href={link(article.canonical_url, base)}>
+                      {t.original} ↗
+                    </a>
+                  )}
+                </aside>
+              )}
+              {article.translations.length > 0 && (
+                <div className="editions">
+                  <strong>{t.editions}</strong>
+                  {article.translations.map((x) => {
+                    const path = localPath(x.url, base);
+                    return path
+                      ? (
+                        <button
+                          key={x.locale}
+                          onClick={() => move(x.locale, path)}
+                        >
+                          {x.locale.toUpperCase()}
+                        </button>
+                      )
+                      : null;
+                  })}
+                </div>
+              )}
+              <a className="original" href={link(article.canonical_url, base)}>
+                {t.original} ↗
+              </a>
+            </article>
+          )
+          : (
+            <>
+              <section className="hero">
+                <div>
+                  <div className="eyebrow">
+                    {site?.site_title || t.home} <span>/</span>{" "}
+                    {locale.toUpperCase()}
+                  </div>
+                  <h1>
+                    {t.latest}
+                    <span>.</span>
+                  </h1>
+                  <p>{site?.tagline || t.intro}</p>
+                </div>
+                <div className="hero-symbol" aria-hidden="true">✳</div>
+              </section>
+              <section className="stories" aria-label={t.latest}>
+                {items.length === 0
+                  ? <p className="notice">{t.empty}</p>
+                  : (
+                    <div className="grid">
+                      {items.map((item, i) => (
+                        <article className="card" key={item.id}>
+                          <div className="card-number">
+                            {String(i + 1).padStart(2, "0")} <span>✳</span>
+                          </div>
+                          <div className="card-content">
+                            <p className="card-locale">
+                              {item.locale.toUpperCase()}
+                            </p>
+                            <h2>
+                              <button
+                                onClick={() => {
+                                  const path = localPath(
+                                    item.canonical_url,
+                                    base,
+                                  );
+                                  if (path) {
+                                    move(locale, path);
+                                  }
+                                }}
+                              >
+                                {item.title}
+                              </button>
+                            </h2>
+                            {item.excerpt && <p>{item.excerpt}</p>}
+                          </div>
+                          <span className="arrow" aria-hidden="true">↗</span>
+                        </article>
+                      ))}
+                    </div>
+                  )}
+                {cursor && (
+                  <button
+                    className="more"
+                    disabled={moreBusy}
+                    onClick={loadMore}
+                  >
+                    {moreBusy ? t.loading : t.more} <span>↗</span>
+                  </button>
+                )}
+              </section>
+            </>
+          )}
+      </main>
+      <footer>
+        <span>◒ &nbsp; {site?.site_title || t.home}</span>
+        <span>{site?.tagline || t.intro}</span>
+      </footer>
+    </div>
+  );
+}
