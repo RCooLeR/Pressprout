@@ -1,0 +1,587 @@
+{
+  "status": "draft",
+  "locale": "he",
+  "title": "שיתוף מאמר שמור אחד עם לקוח MCP מרוחק",
+  "facts_sha256": "c9a13893c45dc9129ebc5c6fdda66059a34b22ca6faa0e69fd8e2d560409c8cf",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "9f32791f-db07-41a2-9775-ae3cb3cdffaf",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "חיבור יחיד למאמר יחיד"
+        }
+      },
+      {
+        "id": "3f6b33cd-45e2-4419-af3b-a85447a59a62",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "חיבור "
+                  },
+                  {
+                    "type": "text",
+                    "text": "MCP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " מרוחק מעניק ללקוח ציבורי שנרשם מראש גישה למאמר שמור אחד. המשתמש המאשר בוחר אותו, והחיבור נשאר קשור למאמר ולגרסה הנוכחית שנבדקה. אי אפשר לבחור מאמר אחר, ליצור או לתרגם תוכן, לשחזר גרסה או לפרסם. אין כאן גישת ניהול מלאה ל-Desk, ומפתחות "
+                  },
+                  {
+                    "type": "text",
+                    "text": "API",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " אישיים אינם מתקבלים ב-/mcp."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "fac69230-8753-40e1-88c6-878e2313dc35",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "ההרשאות הקיימות נשארות ללא שינוי"
+        }
+      },
+      {
+        "id": "1378769c-7cac-41e1-89db-abf6a80a91df",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "הכלים "
+                  },
+                  {
+                    "type": "text",
+                    "text": "read_draft",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ו-list_cover_images ממשיכים לפעול כפי שפעלו, וכך גם בחירות השיתוף המפורשות של טקסט, SEO ותמונות שער מתאימות. הרשאות אלה אינן מעניקות קריאה מלאה או שמירה. העורך יכול לאשר רק את צירוף ההרשאות שהלקוח ביקש בפועל."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "1d64ada2-ec25-41dc-86a9-a3df6cca6bda",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "הפעלה מפורשת בידי המפעיל"
+        }
+      },
+      {
+        "id": "8faf0a1a-90b2-4a56-8003-7aca1b64bb20",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "האפשרות "
+                  },
+                  {
+                    "type": "text",
+                    "text": "shared_article_operations",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " חסרה או מוגדרת "
+                  },
+                  {
+                    "type": "text",
+                    "text": "false",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " בקובץ ה-JSON כברירת מחדל; כך נשמר טביעת ההרשאות הישנה. כדי להפעילה, המפעיל משנה במפורש את ההגדרה עם מספר הדור הצפוי באמצעות compare-and-swap ומפעיל מחדש כל תהליך שירות עם אותו קובץ. התקנה או הפעלה רגילה אינן מפעילות אותה. שינוי מבטל בקשות ממתינות והרשאות מהדור הקודם."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "9d5cc69c-849d-4542-be7b-af5d79d72a8e",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "רישום לקוח תואם מראש"
+        }
+      },
+      {
+        "id": "2d6fbb95-5657-40e1-87c9-4f7b686861e6",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "ההרשאה מיועדת ללקוחות ציבוריים שהמפעיל רשם מראש. ה-issuer וה-resource משתמשים במקור המנהלי ובנתיבים הקבועים "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/oauth",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ו-/mcp. כתובת redirect URI חייבת להתאים בדיוק, כולל הפורט בכתובת loopback. זרימת authorization code מחייבת "
+                  },
+                  {
+                    "type": "text",
+                    "text": "S256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PKCE",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". אין רישום לקוחות דינמי, גילוי מטא-נתונים, refresh tokens או יציאות callback שרירותיות; אין הבטחה שכל לקוח "
+                  },
+                  {
+                    "type": "text",
+                    "text": "MCP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " תואם."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "2644ee57-4124-4392-b087-d629ba8325c3",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "אישור לפי סמכות המשתמש הנוכחי"
+        }
+      },
+      {
+        "id": "c8d7cea4-cfa2-4743-8d9b-bcadd75d5c7b",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "שתי ההרשאות כבויות כברירת מחדל. משתמש Desk בעל ההרשאות המתאימות מאשר במפורש את המאמר שנבחר ואת גרסתו הנוכחית. מזהי ההרשאה המבוקשים הם "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article:full-read",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ו-"
+                  },
+                  {
+                    "type": "text",
+                    "text": "article:save",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; שמירה מחייבת קריאה מלאה. משתמש עם הרשאת קריאה בלבד יכול לאשר קריאה מלאה, אך לא שמירה או הרשאות עריכה ישנות. החיבור אינו מרחיב את הרשאותיו הנוכחיות."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "6e713cbc-c1d8-47ea-89f9-1bcf08e67393",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "קריאה ושמירת טיוטה"
+        }
+      },
+      {
+        "id": "0a0dc874-9043-4065-9aec-b562ad30dba1",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "get_saved_article",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " מחזיר "
+                  },
+                  {
+                    "type": "text",
+                    "text": "TextContent",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " יחיד עם אובייקט JSON הכולל את "
+                  },
+                  {
+                    "type": "text",
+                    "text": "etag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ו-"
+                  },
+                  {
+                    "type": "text",
+                    "text": "article",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". אין צורך לבחור מאמר בבקשה, כי החיבור כבר מקושר למאמר שאושר. לשמירה, השתמשו ב-"
+                  },
+                  {
+                    "type": "text",
+                    "text": "save_draft",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ושלחו את שדות הטיוטה הניתנים לעריכה ואת ערך ה-"
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " החזק והמדויק, כולל המרכאות, בתוך "
+                  },
+                  {
+                    "type": "text",
+                    "text": "if_match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". חלים אותם כללי אימות ובדיקת גרסה אטומית של Desk, והפעולה שומרת טיוטה בלבד ואינה מפרסמת. לאחר שמירה מוצלחת, החיבור יכול לקרוא את הגרסה שהוא עצמו שמר. שינוי חיצוני או שמירה מחיבור אחר מחייבים אישור חדש. אם לא ברור אם השמירה הצליחה, התחברו מחדש וקראו את המאמר לפני החלטה על ניסיון נוסף; אין לבצע ניסיון חוזר אוטומטי."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "400b96d4-5b6a-4467-8bcf-b6f9880683fe",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "גבולות שדות והפניות"
+        }
+      },
+      {
+        "id": "71104a4d-0b6c-4354-bd29-7f3c395ca64e",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "קריאה מלאה מציגה רק שדות שה-API native של המאמר מתיר למשתמש המאשר. שדות מוסתרים ומדיה פרטית נשארים חסומים, ולא נוסף בורר למדיה פרטית. הפניות חדשות חייבות להישאר במסגרת הסמכות למאמר שנבחר, גם אם למשתמש המאשר יש הרשאות רחבות יותר במקום אחר. הפניות ללא שינוי נשארות כפופות לכללי הטיוטה native."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "b30b90a3-1381-4215-8cd5-24d9a02bfe17",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "תפוגה ושחזור"
+        }
+      },
+      {
+        "id": "14c1415d-e1bf-461d-8417-a774e9624069",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "בקשת אישור ממתינה פוקעת לאחר חמש דקות; קוד authorization לכל היותר לאחר דקה; וחיבור לאחר עד חמש עשרה דקות או לפני כן עם סיום הפעלת Desk המאשרת. יציאה, שינוי הרשאה, ביטול, תפוגה, שחזור או שינוי דור ההגדרה יכולים להפסיק גישה מוקדם יותר. אין refresh tokens. שחזור native משבית את הגדרת "
+                  },
+                  {
+                    "type": "text",
+                    "text": "MCP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", והמפעיל חייב לבדוק ולהגדיר אותה מחדש במפורש."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "3cfe758f-0d63-4e94-b6fa-1ec5b7967409",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "העברה וקיבולת"
+        }
+      },
+      {
+        "id": "92725d01-f6cc-4cf9-9daf-d62a62523ee9",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "נקודת הקצה משתמשת ב-Streamable HTTP חסר-מצב. היא תומכת ב-2024-11-05, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2025-03-26",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2025-06-18",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ו-2025-11-25 וכן בסמנטיקת server, discovery ו-metadata של "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2026-07-28",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". אין בכך הבטחה שכל לקוח יתאים. transports היסטוריים, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "SSE",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " GET/DELETE ו-sessions עם מצב אינם נתמכים."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "גודל הבקשה והמסמך, זמן העיבוד ו-framing מוגבלים. metadata מוחזרים גדולים מדי או עמומים נדחים, ובקשה ללא הרשאה אינה מפעילה קריאה של מאמר גדול. בכל תהליך יש מקום פעיל אחד ל-payload native גדול. מבחן סינתטי לתגובה escaped כמעט מרבית הגיע לכ-1 GiB. יש להקצות זיכרון נוסף; שיא הצריכה של SDK מלא, מסד הנתונים והדפדפן לא נקבע. המקום היחיד מגביל מקביליות בלבד."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "topic_id": "ai.remote-mcp"
+}

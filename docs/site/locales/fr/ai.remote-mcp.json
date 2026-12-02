@@ -1,0 +1,789 @@
+{
+  "status": "draft",
+  "locale": "fr",
+  "title": "Partager un article enregistré avec un client MCP distant",
+  "facts_sha256": "c9a13893c45dc9129ebc5c6fdda66059a34b22ca6faa0e69fd8e2d560409c8cf",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "d565b5a3-b9d7-4ad9-9d3c-7ea541d63c00",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Une connexion pour un seul article"
+        }
+      },
+      {
+        "id": "b617053c-5dcd-47b0-b6e4-2f74dd2c98aa",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "La connexion "
+                  },
+                  {
+                    "type": "text",
+                    "text": "MCP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " distante donne à un client public préenregistré accès à un seul "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article"
+                  },
+                  {
+                    "type": "text",
+                    "text": " enregistré. La personne qui approuve choisit l’"
+                  },
+                  {
+                    "type": "text",
+                    "text": "article"
+                  },
+                  {
+                    "type": "text",
+                    "text": " ; la connexion reste liée à cet "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article"
+                  },
+                  {
+                    "type": "text",
+                    "text": " et à la version actuelle examinée. Elle ne peut ni choisir un autre "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article"
+                  },
+                  {
+                    "type": "text",
+                    "text": ", ni créer ou traduire du contenu, ni restaurer une version, ni publier. Ce n’est pas un accès complet à l’administration Desk, et les clés "
+                  },
+                  {
+                    "type": "text",
+                    "text": "API",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " personnelles ne sont pas acceptées sur "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/mcp",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "bdc55378-2c88-4062-b873-ae5b71425c70",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Les autorisations historiques restent inchangées"
+        }
+      },
+      {
+        "id": "1641a996-0aff-4b25-b315-ec72d5fdda54",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Les outils "
+                  },
+                  {
+                    "type": "text",
+                    "text": "read_draft",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " et "
+                  },
+                  {
+                    "type": "text",
+                    "text": "list_cover_images",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " conservent leur comportement, tout comme les choix explicites de partage du texte, du SEO et des images de couverture admissibles. Ces choix ne donnent pas automatiquement accès à la lecture complète ou à l’enregistrement. L’éditeur ne peut approuver que les autorisations réellement demandées par le client."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "151fd411-fdf6-4fb5-a08e-9ffc45e8df8f",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Activation explicite par l’opérateur"
+        }
+      },
+      {
+        "id": "b902799a-71f5-4d32-bdb9-b466e08d9637",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Le paramètre "
+                  },
+                  {
+                    "type": "text",
+                    "text": "JSON",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " "
+                  },
+                  {
+                    "type": "text",
+                    "text": "shared_article_operations",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " est absent ou vaut "
+                  },
+                  {
+                    "type": "text",
+                    "text": "false",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " par défaut, ce qui préserve l’empreinte historique des autorisations. Pour l’activer, l’opérateur doit modifier la configuration avec la génération attendue par compare-and-swap, puis redémarrer chaque processus avec le même fichier. L’installation et le démarrage ne l’activent pas seuls. Une modification invalide les demandes en attente et les autorisations de l’ancienne génération."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "50e4b88d-d393-452c-91c4-fd34a27fcc73",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Préenregistrer un client compatible"
+        }
+      },
+      {
+        "id": "9d4d0002-1595-4197-abe9-67a3f57f48e5",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "L’autorisation concerne les clients publics préenregistrés par l’opérateur. Issuer et resource utilisent l’origine d’administration et les chemins fixes "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/oauth",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " et "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/mcp",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Le redirect URI doit correspondre exactement à la valeur enregistrée, port compris pour une adresse loopback. Le flux authorization code exige "
+                  },
+                  {
+                    "type": "text",
+                    "text": "S256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PKCE",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Il n’y a ni enregistrement dynamique, ni découverte de métadonnées du client, ni refresh token, ni port callback arbitraire. La compatibilité de chaque client "
+                  },
+                  {
+                    "type": "text",
+                    "text": "MCP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " n’est pas garantie."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "4e238c8b-c107-4938-85cd-e8b2f3be4d7b",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "L’accord est donné par un utilisateur autorisé"
+        }
+      },
+      {
+        "id": "d2ab80ea-81c3-4a4c-ab49-da84674e443f",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Les deux autorisations sont désactivées par défaut. Un utilisateur habilité dans Desk approuve explicitement l’article sélectionné et sa version actuelle. Les autorisations demandées sont "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article:full-read",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " et "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article:save",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ; l’enregistrement exige la lecture complète. Un utilisateur en lecture seule peut autoriser cette lecture, mais pas l’enregistrement ni les anciens droits de modification. La connexion n’étend pas ses droits actuels."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "9a5baf36-7ff3-4046-b64c-7b941cb4614f",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Lire et enregistrer un brouillon"
+        }
+      },
+      {
+        "id": "cdff8044-4523-4483-a7b0-ff780756e81e",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "get_saved_article",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " renvoie un seul "
+                  },
+                  {
+                    "type": "text",
+                    "text": "TextContent",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " contenant un objet "
+                  },
+                  {
+                    "type": "text",
+                    "text": "JSON",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " avec "
+                  },
+                  {
+                    "type": "text",
+                    "text": "etag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " et "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Il ne reçoit pas de sélecteur d’"
+                  },
+                  {
+                    "type": "text",
+                    "text": "article"
+                  },
+                  {
+                    "type": "text",
+                    "text": ", car la connexion est déjà liée. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Pour enregistrer, utilisez "
+                  },
+                  {
+                    "type": "text",
+                    "text": "save_draft",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " et envoyez"
+                  },
+                  {
+                    "type": "text",
+                    "text": " les champs modifiables natifs du brouillon et la valeur "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " forte exacte, entre guillemets, dans "
+                  },
+                  {
+                    "type": "text",
+                    "text": "if_match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Les mêmes validations natives et compare-and-swap que dans Desk s’appliquent ; l’action ne publie jamais. La connexion peut relire sa propre version enregistrée. Une modification externe ou l’enregistrement depuis une autre connexion exige un nouvel accord. Si le résultat est incertain, reconnectez-vous et relisez l’"
+                  },
+                  {
+                    "type": "text",
+                    "text": "article"
+                  },
+                  {
+                    "type": "text",
+                    "text": " avant de décider d’un nouvel essai ; aucune répétition automatique."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "6d33872a-7c52-46c7-a38b-084fea11075f",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Les champs et références restent limités"
+        }
+      },
+      {
+        "id": "6a27398a-45d8-47d2-a915-eca025ae3694",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "La lecture complète expose uniquement les champs autorisés par l’"
+                  },
+                  {
+                    "type": "text",
+                    "text": "API",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " native de l’"
+                  },
+                  {
+                    "type": "text",
+                    "text": "article"
+                  },
+                  {
+                    "type": "text",
+                    "text": " pour la personne qui approuve. Les champs masqués et les médias privés restent exclus ; aucun sélecteur de média privé n’est ajouté. Les nouvelles références doivent rester dans le périmètre de l’"
+                  },
+                  {
+                    "type": "text",
+                    "text": "article"
+                  },
+                  {
+                    "type": "text",
+                    "text": " choisi, même si cette personne dispose de droits plus larges ailleurs. Les références inchangées suivent les règles natives du brouillon."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "aa18203b-c1b6-4480-a929-49c68183005d",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Expiration et restauration"
+        }
+      },
+      {
+        "id": "b6cc9430-fb93-4ba2-a33a-59034e9e883a",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "La demande en attente expire après cinq minutes, le code authorization après une minute au plus, et la connexion au bout de quinze minutes maximum ou avant la fin de la session Desk. Déconnexion, changement de droits, révocation, expiration, restauration ou changement de génération peuvent interrompre l’accès plus tôt. Aucun refresh token n’est fourni. Une restauration native désactive la configuration "
+                  },
+                  {
+                    "type": "text",
+                    "text": "MCP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ; l’opérateur doit l’examiner puis la configurer explicitement à nouveau."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "b1fbff94-dd3f-496e-a27a-e25636bcd8fc",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Transport et capacité"
+        }
+      },
+      {
+        "id": "675d4ad6-7142-4511-ba00-afaa86aae9f1",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Le point de terminaison utilise "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Streamable HTTP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " sans état. Il prend en charge "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2024-11-05",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2025-03-26",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2025-06-18",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " et "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2025-11-25",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", ainsi que la sémantique server, discovery et metadata de "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2026-07-28",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Cela ne garantit pas tous les clients. Les anciens transports, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "SSE",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " GET/DELETE et les sessions avec état ne sont pas pris en charge."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Les tailles de requête et de document natif, la durée d’exécution et le framing sont limités. Les métadonnées renvoyées trop volumineuses ou ambiguës sont rejetées, et une requête non autorisée ne déclenche pas la lecture d’un grand article. Chaque processus dispose d’un seul emplacement actif pour un grand payload natif. Un test synthétique d’une réponse escaped presque maximale a atteint environ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "1 GiB",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Prévoyez de la mémoire supplémentaire ; le pic complet du SDK, de la base et du navigateur n’est pas établi. Cet emplacement limite le parallélisme uniquement."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "topic_id": "ai.remote-mcp"
+}

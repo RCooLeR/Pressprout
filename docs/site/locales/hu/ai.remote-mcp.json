@@ -1,0 +1,612 @@
+{
+  "status": "draft",
+  "locale": "hu",
+  "title": "Egy mentett cikk megosztása távoli MCP-ügyféllel",
+  "facts_sha256": "c9a13893c45dc9129ebc5c6fdda66059a34b22ca6faa0e69fd8e2d560409c8cf",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "3e513326-4698-4384-b38d-bf110eb037cc",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Egy kapcsolat, egy cikk"
+        }
+      },
+      {
+        "id": "66b4e9a6-7ca7-4888-829a-2e2702577b53",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A távoli MCP-kapcsolat egy előre regisztrált nyilvános ügyfélnek hozzáférést ad egyetlen mentett cikkhez. A jóváhagyó felhasználó választja ki; a kapcsolat ehhez a cikkhez és az ellenőrzött aktuális verzióhoz kötődik. Nem választhat másik cikket, nem hozhat létre vagy fordíthat tartalmat, nem állíthat vissza verziót, és nem publikálhat. Ez nem teljes Desk-adminisztráció, személyes API-kulcs pedig nem használható a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/mcp",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " végponton."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "1033b5d4-35a2-4251-93c9-19f28b1608e7",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "A korábbi jogosultságok változatlanok"
+        }
+      },
+      {
+        "id": "30aaf15c-9403-455b-800b-1ff153f0a82f",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A "
+                  },
+                  {
+                    "type": "text",
+                    "text": "read_draft",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " és "
+                  },
+                  {
+                    "type": "text",
+                    "text": "list_cover_images",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " eszközök, valamint a szöveg, SEO és megfelelő borítóképek korábbi, kifejezett megosztási választásai továbbra is ugyanúgy működnek. Ezekből nem következik teljes olvasási vagy mentési jog. A szerkesztő csak olyan jogosultságokat hagyhat jóvá, amelyeket az ügyfél ténylegesen kért."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "7ff266c2-d871-40d3-8f74-7a204c4db716",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "A bekapcsolás az üzemeltető feladata"
+        }
+      },
+      {
+        "id": "71a0ac41-b261-43bd-b7ae-77624d3640cb",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A JSON-konfiguráció "
+                  },
+                  {
+                    "type": "text",
+                    "text": "shared_article_operations",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " beállítása hiányzik vagy "
+                  },
+                  {
+                    "type": "text",
+                    "text": "false",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", így megmarad a régi jogosultsági ujjlenyomat. Az üzemeltetőnek kifejezetten, a várt generációval végzett compare-and-swap művelettel kell engedélyeznie, majd minden kiszolgáló folyamatot újra kell indítania ugyanazzal a fájllal. A telepítés és az indítás nem kapcsolja be automatikusan. A változás érvényteleníti a korábbi generáció függő kéréseit és engedélyeit."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "6ee1f75a-3aa8-4b3b-9878-7a5f7cd4a41c",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Előre regisztrált, kompatibilis ügyfél"
+        }
+      },
+      {
+        "id": "6b646fab-5f57-4cd2-a890-dd8e6f2a73f0",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A hitelesítés csak az üzemeltető által előre regisztrált nyilvános ügyfelekkel működik. Az issuer és resource a Desk admin-originjét és a rögzített "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/oauth",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " és "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/mcp",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " útvonalat használja. A redirect URI-nak pontosan egyeznie kell; loopback címnél a port is része az egyezésnek. Az authorization code folyamathoz "
+                  },
+                  {
+                    "type": "text",
+                    "text": "S256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PKCE",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " szükséges. Nincs dinamikus regisztráció, ügyfélmetaadat-felderítés, refresh token vagy tetszőleges callback port, és nem garantált minden MCP-ügyfél támogatása."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "af8cb925-a124-46be-955d-e5f07924b587",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "A jóváhagyás a jelenlegi jogokhoz kötött"
+        }
+      },
+      {
+        "id": "8c4510d1-a170-4c89-b6b4-7048b1972c31",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Mindkét jogosultság alapértelmezésben ki van kapcsolva. A Deskben megfelelő joggal rendelkező felhasználó kifejezetten jóváhagyja a kiválasztott cikket és annak aktuális verzióját. A kért hatókörök: "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article:full-read",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " és "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article:save",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; a mentéshez teljes olvasás kell. A csak olvasási joggal rendelkező felhasználó a teljes olvasást engedélyezheti, mentést vagy régi szerkesztési jogokat nem. A kapcsolat nem bővíti a jelenlegi jogosultságait."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "98defec7-54b0-4b44-aeea-adbc950a2559",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Piszkozat olvasása és mentése"
+        }
+      },
+      {
+        "id": "33b0d44f-210b-4a97-94ea-fbad21e847b7",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A "
+                  },
+                  {
+                    "type": "text",
+                    "text": "get_saved_article",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " egy "
+                  },
+                  {
+                    "type": "text",
+                    "text": "TextContent",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " elemet ad vissza, benne "
+                  },
+                  {
+                    "type": "text",
+                    "text": "etag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " és "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " mezőjű JSON-objektummal. Cikkazonosítót nem kér, mert a kapcsolat már a kiválasztott cikkhez kötött. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Mentéshez a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "save_draft",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " eszközzel"
+                  },
+                  {
+                    "type": "text",
+                    "text": " native szerkeszthető piszkozatmezőket és az olvasáskor kapott, pontosan idézett erős ETag-et kell elküldeni az "
+                  },
+                  {
+                    "type": "text",
+                    "text": "if_match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " mezőben. A Desk natív ellenőrzése és compare-and-swap szabálya érvényes; publikálás soha nem történik. A kapcsolat a saját mentését visszaolvashatja. Külső módosítás vagy másik kapcsolat mentése új jóváhagyást igényel. Bizonytalan eredménynél csatlakozzon újra, olvassa be a cikket, és csak ezután döntsön az ismétlésről; automatikus újrapróbálás nincs."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "f8451615-fc74-458e-a85a-0b102b772a81",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Mezők és hivatkozások korlátai"
+        }
+      },
+      {
+        "id": "0ce017e1-e0da-497b-9ea3-6c591c4ad1f8",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A teljes olvasás csak a cikk native API-ja által engedélyezett mezőket mutatja. A rejtett mezők és a privát média továbbra sem érhető el; privát médiaválasztó nem kerül be. Új hivatkozásnak a kiválasztott cikk jogosultsági körén belül kell maradnia akkor is, ha a jóváhagyó másutt szélesebb joggal rendelkezik. A változatlan hivatkozásokra a natív piszkozat-szabályok vonatkoznak."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "fdf88778-7302-4a2b-825b-d8099672ecec",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Lejárat, kijelentkezés és visszaállítás"
+        }
+      },
+      {
+        "id": "38515e0e-ff29-45d6-8e8f-b5ebddc39686",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A függő jóváhagyási kérés öt perc, az authorization code legfeljebb egy perc, a kapcsolat pedig legfeljebb tizenöt perc után jár le, illetve korábban a Desk-munkamenettel. Kijelentkezés, jogosultságváltozás, visszavonás, lejárat, visszaállítás vagy új konfigurációs generáció előbb is megszüntetheti a hozzáférést. Refresh token nincs. A native restore kikapcsolja az MCP-konfigurációt; az üzemeltetőnek ellenőriznie és kifejezetten újra beállítania kell."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "c789a600-4f35-4390-9623-0363b7b17cef",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Átvitel és kapacitás"
+        }
+      },
+      {
+        "id": "acb9bd65-9975-4fec-b8fa-55e233277865",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A végpont stateless Streamable HTTP-t használ. Támogatja a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2024-11-05",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2025-03-26",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2025-06-18",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " és "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2025-11-25",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " protokollverziót, valamint a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2026-07-28",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " server, discovery és metadata szemantikáját. Ez nem jelent minden ügyfélre vonatkozó kompatibilitási ígéretet. Régi transportok, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "SSE",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " GET/DELETE és állapottartó munkamenetek nem támogatottak."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A kérések és native dokumentumok mérete, a feldolgozási idő és a framing korlátozott. A túlméretes vagy kétértelműen visszatükrözött metaadat elutasításra kerül, jogosulatlan kérés pedig nem indít nagy cikkolvasást. Folyamatonként egy aktív hely van nagy native payload számára. Egy majdnem maximális escaped válasz szintetikus terhelési tesztje körülbelül "
+                  },
+                  {
+                    "type": "text",
+                    "text": "1 GiB",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " csúcsot ért el. Tervezzen be további memóriát; a teljes SDK, adatbázis és böngésző csúcsterhelése nem ismert. Az egyetlen hely csak az egyidejűséget korlátozza."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "topic_id": "ai.remote-mcp"
+}

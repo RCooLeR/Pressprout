@@ -1,0 +1,625 @@
+{
+  "status": "draft",
+  "locale": "nl",
+  "title": "Eén opgeslagen artikel delen met een externe MCP-client",
+  "facts_sha256": "c9a13893c45dc9129ebc5c6fdda66059a34b22ca6faa0e69fd8e2d560409c8cf",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "5baaf6c3-ff7a-4034-91a0-45808ff0f40e",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Eén verbinding voor één artikel"
+        }
+      },
+      {
+        "id": "478fae0f-9fdf-4f0b-b76b-6b7bb416b616",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Een externe MCP-verbinding geeft een vooraf geregistreerde publieke client toegang tot één opgeslagen artikel. De goedkeurende gebruiker kiest het artikel; de verbinding blijft gekoppeld aan dat artikel en de gecontroleerde huidige versie. De verbinding kan geen ander artikel kiezen, inhoud maken of vertalen, een versie herstellen of publiceren. Dit is geen volledige Desk-beheerderstoegang en persoonlijke API-sleutels worden niet geaccepteerd op "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/mcp",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "36507b2e-aeb7-46d0-bf5d-ec4b1cf23978",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Bestaande keuzes blijven werken"
+        }
+      },
+      {
+        "id": "6799de9c-4749-4f3d-82b4-677c174e6af8",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "De tools "
+                  },
+                  {
+                    "type": "text",
+                    "text": "read_draft",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " en "
+                  },
+                  {
+                    "type": "text",
+                    "text": "list_cover_images",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " en de bestaande expliciete keuzes voor tekst, SEO en geschikte omslagafbeeldingen behouden hun gedrag. Die rechten geven geen volledige lees- of opslagtoegang. De redacteur kan uitsluitend de combinatie goedkeuren die de client daadwerkelijk heeft aangevraagd."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "fc26f73c-3f66-48af-92f7-3c0d2356b97b",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "De operator schakelt dit bewust in"
+        }
+      },
+      {
+        "id": "77de14af-4878-4ada-acf1-9658de1bc556",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "De JSON-instelling "
+                  },
+                  {
+                    "type": "text",
+                    "text": "shared_article_operations",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ontbreekt of is "
+                  },
+                  {
+                    "type": "text",
+                    "text": "false",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", zodat de oude rechtenfingerprint behouden blijft. De operator moet de instelling expliciet wijzigen met de verwachte generatie via compare-and-swap en elke serverprocedure opnieuw starten met hetzelfde bestand. Installatie of opstarten schakelt niets automatisch in. Een wijziging maakt openstaande verzoeken en eerder verleende rechten ongeldig."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "eec17f09-f688-42df-ba46-03dcacd0ead1",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Vooraf een compatibele client registreren"
+        }
+      },
+      {
+        "id": "74a107eb-dfa0-452b-af2a-ce1c809b6173",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Autorisatie is bedoeld voor publieke clients die de operator vooraf registreert. Issuer en resource gebruiken de beheer-origin en vaste paden "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/oauth",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " en "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/mcp",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". De redirect URI moet exact overeenkomen; bij loopback-adressen telt de poort mee. De authorization-codeflow vereist "
+                  },
+                  {
+                    "type": "text",
+                    "text": "S256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PKCE",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Dynamische clientregistratie, clientmetadata ophalen, refresh tokens en willekeurige callback-poorten zijn niet beschikbaar. Compatibiliteit met elke MCP-client wordt niet beloofd."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "f82df745-51f0-4993-8f9c-95dbe7a63ffe",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Goedkeuring volgt de actuele bevoegdheid"
+        }
+      },
+      {
+        "id": "24a325d9-59b9-46c8-a235-a5beb7f0b664",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Beide machtigingen staan standaard uit. Een bevoegde Desk-gebruiker keurt het geselecteerde artikel en de huidige versie uitdrukkelijk goed. De gevraagde machtigingen zijn "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article:full-read",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " en "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article:save",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; opslaan vereist volledige leestoegang. Een gebruiker met alleen leesrechten kan volledige leestoegang goedkeuren, maar niet opslaan of de oudere bewerkingsrechten. De verbinding verruimt de huidige rechten niet."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "c09c2d61-8e3a-4e37-88bf-344b8ff15414",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Een concept lezen en opslaan"
+        }
+      },
+      {
+        "id": "a42c2046-33ca-4014-a3bb-ba9db26a51d0",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "get_saved_article",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " geeft één "
+                  },
+                  {
+                    "type": "text",
+                    "text": "TextContent",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " terug met een JSON-object met "
+                  },
+                  {
+                    "type": "text",
+                    "text": "etag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " en "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Het instrument vraagt geen artikelkeuze, want die ligt al vast in de verbinding. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Gebruik "
+                  },
+                  {
+                    "type": "text",
+                    "text": "save_draft",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " om de client de"
+                  },
+                  {
+                    "type": "text",
+                    "text": " native bewerkbare conceptvelden en de exacte, geciteerde sterke "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " uit de leesactie mee in "
+                  },
+                  {
+                    "type": "text",
+                    "text": "if_match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Dezelfde native controles en compare-and-swap als in Desk gelden; er wordt nooit gepubliceerd. De verbinding kan de eigen opgeslagen versie lezen. Een externe wijziging of een opslag via een andere verbinding vereist nieuwe toestemming. Is de uitkomst onzeker, verbind dan opnieuw en lees eerst het artikel voordat je bewust beslist over een nieuwe poging; nooit automatisch herhalen."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "b1af307c-8286-4318-8234-7fcab27ee39b",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Grenzen voor velden en verwijzingen"
+        }
+      },
+      {
+        "id": "c2429694-12fa-4dc7-b4c8-39950a54200d",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Volledig lezen toont alleen velden die de native artikel-API toestaat aan de goedkeurende gebruiker. Verborgen velden en privémedia blijven afgeschermd; er komt geen keuze voor privémedia bij. Nieuwe verwijzingen moeten binnen de bevoegdheid voor het geselecteerde artikel vallen, ook als de gebruiker elders ruimere rechten heeft. Ongewijzigde verwijzingen volgen de native conceptregels."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "e212e5a5-465d-42df-8a0d-c231f4db7d06",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Verloop en herstel"
+        }
+      },
+      {
+        "id": "ff65a69d-808f-4854-a25a-e482d4e69a12",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Een wachtend verzoek verloopt na vijf minuten, een authorization code na maximaal één minuut en een verbinding na uiterlijk vijftien minuten of eerder met de Desk-sessie. Uitloggen, rechtenwijzigingen, intrekking, verloop, herstel of een nieuwe configuratiegeneratie kan de toegang eerder beëindigen. Refresh tokens zijn er niet. Native restore schakelt de MCP-configuratie uit; de operator moet deze opnieuw beoordelen en uitdrukkelijk instellen."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "216ac1cf-7da3-4c21-a520-f96c5b1ec81e",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Transport en capaciteit"
+        }
+      },
+      {
+        "id": "5fdc9e3f-4476-4a9f-8ee8-e0b653da43d7",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Het endpoint gebruikt stateless "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Streamable HTTP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Versies "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2024-11-05",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2025-03-26",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2025-06-18",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " en "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2025-11-25",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " worden ondersteund, plus server-, discovery- en metadata-semantiek voor "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2026-07-28",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Dit garandeert niet dat elke client werkt; historische transports, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "SSE",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " GET/DELETE en stateful sessies ontbreken. Grootte van verzoeken en documenten, uitvoeringstijd en framing zijn begrensd; te grote of dubbelzinnige teruggekaatste metadata wordt geweigerd. Per proces is één grote native payload tegelijk actief. Een synthetische stresstest van een bijna maximale escaped response piekte rond "
+                  },
+                  {
+                    "type": "text",
+                    "text": "1 GiB",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Reserveer extra geheugen; de volledige piek van SDK, database en browser is niet vastgesteld. De ene plaats begrenst alleen gelijktijdigheid."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "topic_id": "ai.remote-mcp"
+}

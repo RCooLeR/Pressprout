@@ -1,0 +1,716 @@
+{
+  "status": "draft",
+  "locale": "sk",
+  "title": "Zdieľanie jedného uloženého článku so vzdialeným klientom MCP",
+  "facts_sha256": "c9a13893c45dc9129ebc5c6fdda66059a34b22ca6faa0e69fd8e2d560409c8cf",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "0e601847-bd42-4c24-8ab3-b5ec948f2cb0",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Jedno spojenie, jeden článok"
+        }
+      },
+      {
+        "id": "989f7211-813f-49e5-bc0f-a69f64d0ad09",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Vzdialené spojenie "
+                  },
+                  {
+                    "type": "text",
+                    "text": "MCP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " sprístupní vopred registrovanému verejnému klientovi jediný uložený článok vybraný pri schválení. Zostáva viazané na tento článok a skontrolovanú aktuálnu verziu. Nedokáže vybrať iný článok, vytvoriť či preložiť obsah, obnoviť verziu ani publikovať. Nejde o úplný administrátorský prístup do Desk a osobné "
+                  },
+                  {
+                    "type": "text",
+                    "text": "API",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " kľúče nie sú na "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/mcp",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " prijímané."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "3fdad2ee-7191-4deb-94e6-ffc883b35fb0",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Pôvodné oprávnenia zostávajú"
+        }
+      },
+      {
+        "id": "0c2e12a6-86a8-4950-b906-a7d5a6813789",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Nástroje "
+                  },
+                  {
+                    "type": "text",
+                    "text": "read_draft",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "list_cover_images",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " aj doterajšie výslovné voľby pre text, SEO a vhodné titulné obrázky fungujú bez zmeny. Samy osebe neposkytujú úplné čítanie ani ukladanie. Redaktor môže schváliť iba kombináciu, ktorú klient skutočne požiadal."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "7c3ddfcd-cdeb-4ce0-9f0c-d655b40e2d7a",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Zapnutie vyžaduje zásah operátora"
+        }
+      },
+      {
+        "id": "996225dc-bc55-4408-95d3-3aea96f20ea8",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Nastavenie "
+                  },
+                  {
+                    "type": "text",
+                    "text": "shared_article_operations",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " v "
+                  },
+                  {
+                    "type": "text",
+                    "text": "JSON",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " chýba alebo má hodnotu "
+                  },
+                  {
+                    "type": "text",
+                    "text": "false",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", takže sa zachová pôvodný odtlačok oprávnení. Operátor musí funkciu výslovne zapnúť s očakávanou generáciou cez compare-and-swap a následne reštartovať každý obslužný proces s rovnakým súborom. Inštalácia ani spustenie ju neaktivujú automaticky. Zmena zneplatní čakajúce požiadavky a povolenia zo starej generácie."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "279b0066-3d64-4b21-b831-4c9685b3a454",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Vopred registrovaný klient"
+        }
+      },
+      {
+        "id": "39522377-3b2f-42d8-8975-6ed0b46aa212",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Autorizácia je určená pre verejné klienty registrované operátorom vopred. Issuer a resource používajú administračný origin a pevné cesty "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/oauth",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/mcp",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Redirect URI sa musí presne zhodovať; pri loopback adrese sa kontroluje aj port. Authorization code vyžaduje "
+                  },
+                  {
+                    "type": "text",
+                    "text": "S256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PKCE",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Nie je dostupná dynamická registrácia, získavanie metadát klienta, refresh tokeny ani ľubovoľné callback porty. Kompatibilita každého klienta "
+                  },
+                  {
+                    "type": "text",
+                    "text": "MCP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " nie je zaručená."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "ada407a6-7a7d-4d83-b9e7-a97a0327c355",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Súhlas podľa aktuálnych práv"
+        }
+      },
+      {
+        "id": "5a6641c7-6ec7-4db0-9cba-7bbaa133859e",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Obe oprávnenia sú predvolene vypnuté. Používateľ Desk s príslušnými právami výslovne schváli vybraný článok a jeho aktuálnu verziu. Požadované rozsahy sú "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article:full-read",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article:save",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; ukladanie vyžaduje úplné čítanie. Používateľ iba na čítanie môže schváliť úplné čítanie, nie ukladanie ani pôvodné práva na úpravy. Spojenie nerozširuje jeho súčasné oprávnenia."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "2cfe7292-f35f-4869-8b91-c6d3c51535de",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Čítanie a uloženie konceptu"
+        }
+      },
+      {
+        "id": "8a2e1ed0-2772-465e-87b6-3d1ec3e8d0a5",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "get_saved_article",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " vráti jeden "
+                  },
+                  {
+                    "type": "text",
+                    "text": "TextContent",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " s "
+                  },
+                  {
+                    "type": "text",
+                    "text": "JSON",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " objektom obsahujúcim "
+                  },
+                  {
+                    "type": "text",
+                    "text": "etag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Výber článku neprijíma, lebo spojenie je naň už naviazané. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Pri ukladaní použite "
+                  },
+                  {
+                    "type": "text",
+                    "text": "save_draft",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " a odošlite"
+                  },
+                  {
+                    "type": "text",
+                    "text": " natívne editovateľné polia konceptu a presnú citovanú silnú "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " z čítania v "
+                  },
+                  {
+                    "type": "text",
+                    "text": "if_match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Použijú sa natívne kontroly a compare-and-swap ako v Desk; publikovanie sa nikdy nevykoná. Spojenie si môže prečítať vlastný uložený stav. Externá zmena alebo uloženie z iného spojenia vyžaduje nový súhlas. Pri nejasnom výsledku sa znova pripojte a načítajte článok pred rozhodnutím o ďalšom pokuse; automatické opakovanie sa nevykonáva."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "82c8df82-244a-463e-a142-bd49a81da0de",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Hranice polí a odkazov"
+        }
+      },
+      {
+        "id": "fc29e67b-8653-422e-bfa9-05e090ec63c5",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Úplné čítanie zobrazí iba polia dostupné schvaľujúcemu cez natívne "
+                  },
+                  {
+                    "type": "text",
+                    "text": "API",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " článku. Skryté polia a súkromné médiá zostávajú nedostupné; nepribudne výber súkromných médií. Nové odkazy musia byť v rozsahu oprávnení pre vybraný článok, aj keď má používateľ inde širšie práva. Nezmenené odkazy sa riadia natívnymi pravidlami konceptu."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "d97f7000-c059-45e8-8bdf-86680683b58c",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Platnosť a obnovenie"
+        }
+      },
+      {
+        "id": "8b09f35e-815d-4e15-95ad-bc00a66a8fcc",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Čakajúca požiadavka vyprší po piatich minútach, authorization code najneskôr po minúte a spojenie najneskôr po pätnástich minútach alebo skôr s reláciou Desk. Odhlásenie, zmena práv, odvolanie, vypršanie, obnova alebo zmena generácie konfigurácie môžu prístup ukončiť skôr. Refresh tokeny nie sú. Native restore vypne konfiguráciu "
+                  },
+                  {
+                    "type": "text",
+                    "text": "MCP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; operátor ju musí skontrolovať a výslovne nastaviť znova."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "62518831-9eb0-4c58-b2fd-b9ae10b51c84",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Prenos a kapacita"
+        }
+      },
+      {
+        "id": "95681d48-9d01-4642-9497-de23f9418c91",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Endpoint používa stateless "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Streamable HTTP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Podporuje "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2024-11-05",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2025-03-26",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2025-06-18",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2025-11-25",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", ako aj sémantiku servera, discovery a metadata pre "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2026-07-28",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Nie je to záruka kompatibility všetkých klientov; historické transporty, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "SSE",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " GET/DELETE a stavové relácie nie sú podporované. Veľkosť požiadaviek a dokumentov, čas spracovania a framing sú obmedzené; priveľké alebo nejednoznačné odrazené metadata sa odmietnu. Proces má jedno aktívne miesto pre veľký native payload. Syntetický záťažový test takmer maximálnej escaped odpovede dosiahol približne "
+                  },
+                  {
+                    "type": "text",
+                    "text": "1 GiB",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Vyhraďte ďalšiu pamäť; špička celého SDK, databázy a prehliadača nie je známa. Miesto obmedzuje iba súbežnosť."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "topic_id": "ai.remote-mcp"
+}

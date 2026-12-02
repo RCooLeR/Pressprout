@@ -1,0 +1,703 @@
+{
+  "status": "draft",
+  "locale": "ro",
+  "title": "Partajarea unui articol salvat cu un client MCP la distanță",
+  "facts_sha256": "c9a13893c45dc9129ebc5c6fdda66059a34b22ca6faa0e69fd8e2d560409c8cf",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "4bebf541-72ec-4b92-ace6-77e3876e794b",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "O conexiune, un singur articol"
+        }
+      },
+      {
+        "id": "5b715491-33b0-4aa6-9ba0-17345c3fdf49",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Conexiunea "
+                  },
+                  {
+                    "type": "text",
+                    "text": "MCP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " la distanță oferă unui client public preînregistrat acces la un singur articol salvat. Utilizatorul care aprobă îl selectează, iar conexiunea rămâne legată de articol și de versiunea curentă verificată. Nu poate selecta alt articol, crea sau traduce conținut, restaura o versiune ori publica. Nu este acces administrativ complet la Desk, iar cheile "
+                  },
+                  {
+                    "type": "text",
+                    "text": "API",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " personale nu sunt acceptate la "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/mcp",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "85cdc3a8-988b-42b3-a9b5-46af807f6e0d",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Permisiunile existente rămân neschimbate"
+        }
+      },
+      {
+        "id": "d3f14a7e-936c-484f-a3a2-85a1d9902049",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Instrumentele "
+                  },
+                  {
+                    "type": "text",
+                    "text": "read_draft",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " și "
+                  },
+                  {
+                    "type": "text",
+                    "text": "list_cover_images",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " și opțiunile explicite existente pentru text, SEO și imagini de copertă eligibile își păstrează comportamentul. Aceste permisiuni nu acordă citire completă sau salvare. Editorul poate aproba numai combinația cerută efectiv de client."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "f271ff77-d3dd-4368-ab55-69faba66767b",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Activarea cere acțiunea operatorului"
+        }
+      },
+      {
+        "id": "a673ef1a-d78f-4a77-8d26-ebd1086d87ab",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Opțiunea "
+                  },
+                  {
+                    "type": "text",
+                    "text": "JSON",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " "
+                  },
+                  {
+                    "type": "text",
+                    "text": "shared_article_operations",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " lipsește sau are valoarea "
+                  },
+                  {
+                    "type": "text",
+                    "text": "false",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", păstrând amprenta veche a permisiunilor. Operatorul trebuie să o activeze explicit folosind generația așteptată prin compare-and-swap și să repornească fiecare proces de servire cu același fișier. Instalarea sau pornirea nu o activează automat. Modificarea invalidează cererile în așteptare și acordurile generației anterioare."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "1cd6db84-abf6-47c5-8e2e-1d74e23112e7",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Înregistrați un client compatibil"
+        }
+      },
+      {
+        "id": "c6587d8c-7f89-486f-8e7a-a0bff74afee8",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Autorizarea este pentru clienți publici preînregistrați de operator. Issuer și resource folosesc originul administrativ și căile fixe "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/oauth",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " și "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/mcp",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Redirect URI trebuie să coincidă exact; pentru loopback se verifică și portul. Authorization code necesită "
+                  },
+                  {
+                    "type": "text",
+                    "text": "S256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PKCE",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Nu există înregistrare dinamică, descoperirea metadatelor clientului, refresh tokens sau porturi callback arbitrare. Compatibilitatea tuturor clienților "
+                  },
+                  {
+                    "type": "text",
+                    "text": "MCP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " nu este promisă."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "d8f34a26-f20e-4464-88aa-dd9d23b538b0",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Aprobarea respectă drepturile curente"
+        }
+      },
+      {
+        "id": "2576563b-5e52-4ac3-9611-9dd282dc06dd",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Ambele permisiuni sunt dezactivate implicit. Un utilizator Desk autorizat aprobă explicit articolul selectat și versiunea sa curentă. Domeniile solicitate sunt "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article:full-read",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " și "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article:save",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; salvarea necesită citire completă. Un utilizator cu drept doar de citire poate aproba citirea completă, dar nu salvarea sau vechile permisiuni de editare. Conexiunea nu îi extinde drepturile curente."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "f809307c-3547-43f6-9ddd-d545ff382675",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Citiți și salvați o schiță"
+        }
+      },
+      {
+        "id": "1b1d4281-05bd-4ef3-90c1-6c94f37d5356",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "get_saved_article",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " returnează un singur "
+                  },
+                  {
+                    "type": "text",
+                    "text": "TextContent",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " cu un obiect "
+                  },
+                  {
+                    "type": "text",
+                    "text": "JSON",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " care conține "
+                  },
+                  {
+                    "type": "text",
+                    "text": "etag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " și "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Nu primește un selector de articol, deoarece conexiunea este deja legată. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Pentru salvare, folosiți "
+                  },
+                  {
+                    "type": "text",
+                    "text": "save_draft",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " și trimiteți"
+                  },
+                  {
+                    "type": "text",
+                    "text": " câmpurile native editabile ale schiței și exact valoarea "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " puternică, între ghilimele, în "
+                  },
+                  {
+                    "type": "text",
+                    "text": "if_match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Se aplică validarea native și compare-and-swap din Desk; nu se publică niciodată. Conexiunea poate citi propria versiune salvată. O modificare externă ori salvarea altei conexiuni necesită o nouă aprobare. Dacă rezultatul este incert, reconectați și citiți articolul înainte de a decide o nouă încercare; nu repetați automat."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "bc4fcfdf-e82b-4d60-a980-3a9048f551ba",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Limitele câmpurilor și referințelor"
+        }
+      },
+      {
+        "id": "d7eeccd7-489a-46b7-ac1d-1b34223eef77",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Citirea completă afișează doar câmpurile permise utilizatorului de API-ul native al articolului. Câmpurile ascunse și mediile private rămân inaccesibile; nu se adaugă selector pentru media privată. Referințele noi trebuie să rămână în limitele autorității pentru articolul ales, chiar dacă utilizatorul are drepturi mai largi în altă parte. Referințele nemodificate urmează regulile native ale schiței."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "18fc03b4-c210-4656-87c4-46af71d77041",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Expirare și restaurare"
+        }
+      },
+      {
+        "id": "81d48306-0203-4653-a540-4ce4a71987a4",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Cererea în așteptare expiră după cinci minute, authorization code cel târziu după un minut, iar conexiunea după cel mult cincisprezece minute sau odată cu sesiunea Desk. Deconectarea, schimbarea permisiunilor, revocarea, expirarea, restaurarea ori schimbarea generației de configurare pot opri accesul mai devreme. Nu există refresh tokens. Native restore dezactivează configurația "
+                  },
+                  {
+                    "type": "text",
+                    "text": "MCP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; operatorul trebuie să o verifice și să o configureze din nou explicit."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "ea96dcbe-8e27-408b-aba9-4f1d2cab826b",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Transport și capacitate"
+        }
+      },
+      {
+        "id": "89cd52b0-51af-4e8e-bf5d-b96ec9f95824",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Endpointul folosește stateless "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Streamable HTTP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Sunt acceptate "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2024-11-05",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2025-03-26",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2025-06-18",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " și "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2025-11-25",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", plus semantica server, discovery și metadata pentru "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2026-07-28",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Aceasta nu garantează compatibilitatea tuturor clienților; transporturile istorice, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "SSE",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " GET/DELETE și sesiunile stateful nu sunt acceptate. Dimensiunea cererii și documentului, durata execuției și framing au limite; metadatele reflectate prea mari sau ambigue sunt respinse. Fiecare proces are un singur slot activ pentru payload native mare. Un test sintetic al unui răspuns escaped aproape maxim a atins aproximativ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "1 GiB",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Rezervați memorie suplimentară; vârful complet al SDK-ului, bazei de date și browserului nu este stabilit. Slotul unic limitează doar concurența."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "topic_id": "ai.remote-mcp"
+}

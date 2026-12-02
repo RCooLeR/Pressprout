@@ -1,0 +1,824 @@
+{
+  "status": "draft",
+  "locale": "en",
+  "title": "Share one saved article with a remote MCP client",
+  "facts_sha256": "c9a13893c45dc9129ebc5c6fdda66059a34b22ca6faa0e69fd8e2d560409c8cf",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "3b45f6db-228b-4d55-8c29-01e12e4d56c5",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "A narrow connection to one article"
+        }
+      },
+      {
+        "id": "8db9959c-6877-4bae-934f-f05a8b089f40",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A remote MCP connection lets an editor share one saved article with a pre-registered client. During approval, an authorized editor chooses the article and permissions; the connection stays bound to that article and its reviewed current revision. It cannot select another article, create or translate content, restore a revision, or publish. This is not full Desk admin access. Personal API keys are never accepted at "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/mcp",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Treat the client and any model behind it as an external recipient of draft material. An approval authorizes only the choices shown for that connection; it does not turn the client into a general Desk user."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "85a3770b-7e08-4487-b60c-a0145bd45aab",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Legacy sharing stays available"
+        }
+      },
+      {
+        "id": "414a72e7-9da0-44b5-a08d-441f30c4d31f",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "The existing "
+                  },
+                  {
+                    "type": "text",
+                    "text": "read_draft",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "list_cover_images",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " tools keep their current behavior. Editors can continue sharing selected text, SEO fields, or eligible cover images under those legacy choices. The full "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article"
+                  },
+                  {
+                    "type": "text",
+                    "text": " tool does not silently replace these choices, and a client that receives only legacy permissions does not gain full read or save access."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "An editor can explicitly combine a legacy choice with a new permission when the request supports it. Approval cannot add a choice that the client did not request."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "566a5d69-386d-4c7a-98f8-c0f77b58352e",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Enable the additional permissions"
+        }
+      },
+      {
+        "id": "84a4ed43-2f76-4d46-bf0a-e66237a23b0b",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "The deployment configuration includes "
+                  },
+                  {
+                    "type": "text",
+                    "text": "shared_article_operations",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Leaving it absent or setting it to "
+                  },
+                  {
+                    "type": "text",
+                    "text": "false",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " preserves the legacy permission fingerprint. To offer native full read and draft saving, an operator must explicitly configure the option as "
+                  },
+                  {
+                    "type": "text",
+                    "text": "true",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " with the current configuration generation, then restart every serving process with the matching file."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Configuration is an operator action. Installing or starting the application does not switch the feature on automatically. Turning the option on or off changes the active generation and invalidates older pending requests and grants. Use the expected-generation value when configuring so a concurrent change cannot be overwritten."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "d2697184-b9ca-46a1-b52a-8274b06148de",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Register a compatible client"
+        }
+      },
+      {
+        "id": "4433812a-c070-4f92-bd5b-d8e0d419e6ff",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Remote authorization is for public clients registered by the deployment operator. The configured issuer and resource use the admin origin and the fixed paths "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/oauth",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/mcp",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Redirect URIs must match a registered value exactly; loopback callbacks include their port in that match. Authorization code flow requires "
+                  },
+                  {
+                    "type": "text",
+                    "text": "S256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PKCE",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "The service does not offer dynamic client registration, client metadata discovery, refresh tokens, or arbitrary callback ports. A client must support this pre-registration model and the stateless "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Streamable",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HTTP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " transport. Check its protocol behavior before offering it to editors; the supported versions below do not mean every client works."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "da363535-4dbd-424b-aa4a-486469d6d647",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Approval follows current permissions"
+        }
+      },
+      {
+        "id": "754dc814-beea-444c-80a5-57b5fa37377b",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Both permissions are off by default. An entitled Desk user explicitly approves the selected article and its current revision. The requested scopes are "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article:full-read",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article:save",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; saving requires full read. A read-only user may approve full read, but not saving or legacy edit choices. The connection cannot exceed that user's current permissions."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "67ec7cc4-b736-4a85-9d25-2f678560fd95",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Read and save the selected draft"
+        }
+      },
+      {
+        "id": "b4c8bf62-8791-41c5-988f-54749a758481",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "get_saved_article",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " returns one "
+                  },
+                  {
+                    "type": "text",
+                    "text": "TextContent",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " whose text is a JSON object with "
+                  },
+                  {
+                    "type": "text",
+                    "text": "etag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". The projection contains only fields the approving user can access through the native private article API. No article selector is needed because approval binds the connection to the selected article."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "To save, send "
+                  },
+                  {
+                    "type": "text",
+                    "text": "save_draft",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " the native editable draft fields and copy the exact quoted strong "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " returned by the read into "
+                  },
+                  {
+                    "type": "text",
+                    "text": "if_match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". This is a version check: a stale value is rejected instead of overwriting a newer draft. The tool uses the same native parsing, projection, field merge, validation and compare-and-swap rules as a Desk save. A successful call saves a draft only; it never publishes."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "After its own successful save, the connection can read the revision it just wrote. A Desk edit or another connection's save changes the binding and requires fresh approval before work continues. If the response is lost or unclear, reconnect and read the "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article"
+                  },
+                  {
+                    "type": "text",
+                    "text": " before deciding whether to retry. The first save may already have committed or the old grant may no longer be valid, so do not retry automatically."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "e8a13345-1c03-42cb-9db5-a6f58bbaae3d",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Native field and reference rules still apply"
+        }
+      },
+      {
+        "id": "48ee1784-21c7-49ac-9009-93e62018d40e",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Full read does not expose hidden fields or grant access to private media. The new permission does not add a private-media picker. On save, new references must remain within the authority for this selected "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article"
+                  },
+                  {
+                    "type": "text",
+                    "text": ", even if the approving user has broader rights elsewhere. Unchanged references follow the native draft rules. Neither the client nor its scopes can extend the approving user's authority."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "1d1f08f2-6f65-43ba-9e97-f742a820b06e",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Expiry, logout and restore"
+        }
+      },
+      {
+        "id": "770a8380-fc32-4b40-bc1d-dbbdbc89cddf",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A pending approval request lasts five minutes, and its authorization code lasts at most one minute. A granted connection expires within fifteen minutes and cannot outlive the desk session that approved it. Logout, permission changes, explicit revoke, expiry, restore or a configuration generation change may stop it sooner. There are no refresh tokens."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Native restore disarms remote MCP configuration. An operator must review the restored setup and explicitly configure it again with the current generation before serving connections. A restore does not silently reactivate prior settings."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "6b1e819d-fdbe-41a8-b4e7-5be2f92ee838",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Transport and deployment capacity"
+        }
+      },
+      {
+        "id": "5b7617c5-d8e9-42ee-95d7-0d05563257cb",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "The endpoint uses stateless "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Streamable HTTP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Supported protocol versions are "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2024-11-05",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2025-03-26",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2025-06-18",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2025-11-25",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; the server also implements server, discovery and metadata behavior for "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2026-07-28",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". This list does not guarantee compatibility with every client. Historical transports, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "SSE",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " or "
+                  },
+                  {
+                    "type": "text",
+                    "text": "DELETE",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", and stateful sessions are not supported."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Request size, execution time, native document size and framing are bounded. Oversized or ambiguous reflected metadata is rejected, and unauthenticated requests do not trigger large article reads. Each process has one active slot for a large native payload. A synthetic stress test of a near-limit escaped native response peaked at about "
+                  },
+                  {
+                    "type": "text",
+                    "text": "1 GiB",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Provision extra process memory; peak use for the complete SDK request and response, database work, and browser workload has not been established. The single slot limits concurrency only."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "440119c7-99fd-4b6f-bce1-a3c5a705bb39",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Review every connection"
+        }
+      },
+      {
+        "id": "49693791-65e7-4ec0-99dd-03c52282bc4c",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Use the Desk connected-clients screen to review and revoke retained connection records. A listed record is not proof that access still works: the approving user's current permissions, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article"
+                  },
+                  {
+                    "type": "text",
+                    "text": " revision, configuration generation, session and expiry are checked when the client acts. Keep "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article"
+                  },
+                  {
+                    "type": "text",
+                    "text": " text and client output in mind when choosing a recipient, and grant only the permissions needed for the editing task."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "topic_id": "ai.remote-mcp"
+}

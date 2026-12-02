@@ -1,0 +1,708 @@
+{
+  "status": "draft",
+  "locale": "tr",
+  "title": "Tek bir kayıtlı makaleyi uzak bir MCP istemcisiyle paylaşma",
+  "facts_sha256": "c9a13893c45dc9129ebc5c6fdda66059a34b22ca6faa0e69fd8e2d560409c8cf",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "bd4d759b-933b-4ca2-83b3-01bae3c14fbe",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Her bağlantı tek bir makaleyle sınırlıdır"
+        }
+      },
+      {
+        "id": "dfe76e4c-a90a-422c-a5f1-840b0c2cdbe1",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Uzak "
+                  },
+                  {
+                    "type": "text",
+                    "text": "MCP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " bağlantısı, önceden kaydedilmiş bir genel istemciye onay sırasında seçilen tek bir kayıtlı makaleye erişim verir. Bağlantı bu makaleye ve incelenen güncel sürüme bağlı kalır. Başka makale seçemez, içerik oluşturamaz veya çeviremez, sürümü geri yükleyemez ve yayınlayamaz. Bu, Desk için tam yönetici erişimi değildir; kişisel "
+                  },
+                  {
+                    "type": "text",
+                    "text": "API",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " anahtarları "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/mcp",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " üzerinde kabul edilmez."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "6945737a-6e64-4915-a4f6-5bb8072dcd16",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Mevcut paylaşım izinleri değişmez"
+        }
+      },
+      {
+        "id": "bc9f99ac-d3a2-4c5f-a5e3-cf5fa1c082fe",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "read_draft",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ve "
+                  },
+                  {
+                    "type": "text",
+                    "text": "list_cover_images",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " araçları ile metin, SEO ve uygun kapak görselleri için kullanılan açık eski seçimler aynı şekilde çalışır. Bu izinler kendi başına tam okuma veya kaydetme hakkı vermez. Editör yalnızca istemcinin gerçekten istediği izin birleşimini onaylayabilir."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "56f94a86-59e0-45e1-a407-871aefeb610e",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Özelliği operatör açıkça etkinleştirir"
+        }
+      },
+      {
+        "id": "329a396c-6a9a-4dd6-a815-7c7a0e8368b3",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "JSON",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " yapılandırmasında "
+                  },
+                  {
+                    "type": "text",
+                    "text": "shared_article_operations",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " yoksa veya "
+                  },
+                  {
+                    "type": "text",
+                    "text": "false",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ise eski izin parmak izi korunur. Operatör bu seçeneği beklenen nesli kullanarak compare-and-swap ile açıkça etkinleştirmeli ve aynı dosyayla hizmet veren tüm süreçleri yeniden başlatmalıdır. Kurulum veya sıradan başlatma özelliği kendiliğinden açmaz. Yapılandırma değişikliği önceki neslin bekleyen isteklerini ve izinlerini geçersiz kılar."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "8a85707c-041c-4574-8a20-f5aafe87a4c2",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Uyumlu istemciyi önceden kaydedin"
+        }
+      },
+      {
+        "id": "012f057e-36a3-42fd-b00f-ffa193b0579c",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Yetkilendirme, operatörün önceden kaydettiği genel istemciler içindir. Issuer ve resource, yönetim origin'ini ve sabit "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/oauth",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ile "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/mcp",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " yollarını kullanır. Redirect URI kayıtlı değerle tam eşleşmelidir; loopback adresinin portu da eşleşmenin parçasıdır. Authorization code akışı "
+                  },
+                  {
+                    "type": "text",
+                    "text": "S256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PKCE",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " gerektirir. Dinamik istemci kaydı, istemci metadata keşfi, refresh token veya rastgele callback portu yoktur; her "
+                  },
+                  {
+                    "type": "text",
+                    "text": "MCP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " istemcisinin uyumlu olacağı garanti edilmez."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "6268229b-1e7c-4a20-a602-b4b8291ddb96",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Onay mevcut kullanıcı yetkilerine bağlıdır"
+        }
+      },
+      {
+        "id": "109f9741-d718-42f7-b246-bfb2bafa187b",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Her iki izin de varsayılan olarak kapalıdır. Desk'te gerekli yetkiye sahip kullanıcı, seçilen makaleyi ve güncel sürümünü açıkça onaylar. İstenen kapsamlar "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article:full-read",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ve "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article:save",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " şeklindedir; kaydetmek için tam okuma gerekir. Yalnızca okuma yetkisi olan kullanıcı tam okumayı onaylayabilir, ancak kaydetmeyi veya eski düzenleme izinlerini onaylayamaz. Bağlantı kullanıcının mevcut yetkilerini genişletmez."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "3534e5fb-9d94-46e2-8c17-5360a66d2f29",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Taslağı okuyun ve kaydedin"
+        }
+      },
+      {
+        "id": "5c31d878-f4d9-4feb-8104-cea24d34cd1c",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "get_saved_article",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "etag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ve "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " içeren bir "
+                  },
+                  {
+                    "type": "text",
+                    "text": "JSON",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " nesnesini tek bir "
+                  },
+                  {
+                    "type": "text",
+                    "text": "TextContent",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " olarak döndürür. Bağlantı makaleye zaten sabitlenmiş olduğundan araç makale seçici almaz. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Kaydetmek için "
+                  },
+                  {
+                    "type": "text",
+                    "text": "save_draft",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " aracını kullanarak native"
+                  },
+                  {
+                    "type": "text",
+                    "text": " düzenlenebilir taslak alanlarını ve okuma yanıtındaki tırnaklar dâhil tam güçlü "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " değerini "
+                  },
+                  {
+                    "type": "text",
+                    "text": "if_match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " alanında gönderin. Desk ile aynı native doğrulama ve compare-and-swap uygulanır; yayınlama yapılmaz. Bağlantı kendi kaydettiği sürümü okuyabilir. Harici bir düzenleme veya başka bağlantının kaydı yeni onay gerektirir. Sonuç belirsizse yeniden bağlanıp makaleyi okuyun ve ancak sonra tekrar denemeye karar verin; otomatik yeniden deneme yapmayın."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "f46c186a-03ae-42c0-91b3-c08e52531dd8",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Alan ve referans sınırları"
+        }
+      },
+      {
+        "id": "e9dc73e7-5d10-48cc-ae50-1432d8b1d448",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Tam okuma, onaylayan kullanıcının native makale "
+                  },
+                  {
+                    "type": "text",
+                    "text": "API",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "'si üzerinden görebildiği alanları gösterir. Gizli alanlar ve özel medya erişime kapalı kalır; özel medya seçimi eklenmez. Yeni referanslar, kullanıcı başka yerde daha geniş yetkilere sahip olsa bile seçilen makalenin yetki sınırları içinde olmalıdır. Değişmeyen referanslar native taslak kurallarını izler."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "dac1f00c-25ff-481e-bcd4-af33aa56c2ba",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Süre sonu ve geri yükleme"
+        }
+      },
+      {
+        "id": "a191a88a-8d32-4a1f-a96b-5cdd9bf4602c",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Bekleyen istek beş dakika, authorization code en fazla bir dakika, bağlantı ise en fazla on beş dakika geçerlidir ve Desk oturumundan uzun sürmez. Oturumu kapatma, izin değişikliği, iptal, süre sonu, geri yükleme veya yapılandırma neslinin değişmesi erişimi daha önce durdurabilir. Refresh token yoktur. Native restore "
+                  },
+                  {
+                    "type": "text",
+                    "text": "MCP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " yapılandırmasını devre dışı bırakır; operatör inceleyip açıkça yeniden yapılandırmalıdır."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "de3cd5ca-5909-44e6-b8e2-69b69ddf558b",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Taşıma ve kapasite"
+        }
+      },
+      {
+        "id": "39cf9b43-f9ad-4256-9d18-bd44e8394c1f",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Uç nokta stateless "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Streamable HTTP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " kullanır. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2024-11-05",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2025-03-26",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2025-06-18",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ve "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2025-11-25",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " sürümlerinin yanı sıra "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2026-07-28",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " için server, discovery ve metadata anlamlarını destekler. Bu, tüm istemcilerle uyumluluk garantisi değildir; eski transport'lar, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "SSE",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " GET/DELETE ve stateful oturumlar desteklenmez. İstek ve belge boyutu, çalışma süresi ve framing sınırlıdır; aşırı büyük veya belirsiz yansıtılan metadata reddedilir. Her hizmet sürecinde aynı anda tek büyük native payload işlenir. Neredeyse en büyük escaped yanıtla yapılan sentetik stres testi yaklaşık "
+                  },
+                  {
+                    "type": "text",
+                    "text": "1 GiB",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " tepe bellek kullandı. Ek bellek ayırın; SDK, veritabanı ve tarayıcının tamamındaki tepe kullanım belirlenmedi. Tek yuva yalnızca eşzamanlılığı sınırlar."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "topic_id": "ai.remote-mcp"
+}

@@ -1,0 +1,716 @@
+{
+  "status": "draft",
+  "locale": "pl",
+  "title": "Udostępnianie jednego zapisanego artykułu zdalnemu klientowi MCP",
+  "facts_sha256": "c9a13893c45dc9129ebc5c6fdda66059a34b22ca6faa0e69fd8e2d560409c8cf",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "22377942-fe97-48d9-8e15-25d9dd430598",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Jedno połączenie dotyczy jednego artykułu"
+        }
+      },
+      {
+        "id": "5b4e5a76-a437-4693-b167-9512e183be26",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Zdalne połączenie "
+                  },
+                  {
+                    "type": "text",
+                    "text": "MCP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " udostępnia wcześniej zarejestrowanemu klientowi publicznemu jeden zapisany artykuł. Osoba zatwierdzająca wybiera go, a połączenie zostaje związane z tym artykułem i sprawdzoną bieżącą wersją. Nie może wybrać innego artykułu, tworzyć ani tłumaczyć treści, przywracać wersji ani publikować. Nie jest to pełny dostęp administracyjny do Desk; osobiste klucze "
+                  },
+                  {
+                    "type": "text",
+                    "text": "API",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " nie działają w "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/mcp",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "27ce42f7-7cb9-422c-b092-627b48624f69",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Dotychczasowe uprawnienia pozostają"
+        }
+      },
+      {
+        "id": "75323373-db1f-4030-9b22-b057e74444c3",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Narzędzia "
+                  },
+                  {
+                    "type": "text",
+                    "text": "read_draft",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " i "
+                  },
+                  {
+                    "type": "text",
+                    "text": "list_cover_images",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " oraz jawne opcje udostępnienia tekstu, SEO i kwalifikujących się obrazów okładki działają jak dotąd. Nie dają one automatycznie pełnego odczytu ani zapisu. Redaktor może zatwierdzić tylko zestaw uprawnień faktycznie zażądany przez klienta."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "c2c8d96c-c3e3-4790-9d5b-e2a949b9bfa4",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Włączenie wymaga działania operatora"
+        }
+      },
+      {
+        "id": "1ee32c51-1084-4c71-ad4f-ab6d8ee0cf96",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Opcja "
+                  },
+                  {
+                    "type": "text",
+                    "text": "shared_article_operations",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " w konfiguracji "
+                  },
+                  {
+                    "type": "text",
+                    "text": "JSON",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " jest pominięta albo ma wartość "
+                  },
+                  {
+                    "type": "text",
+                    "text": "false",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", co zachowuje dotychczasowy odcisk uprawnień. Operator musi jawnie ją włączyć z oczekiwaną generacją przez compare-and-swap, a następnie uruchomić ponownie każdy proces obsługujący z tym samym plikiem. Instalacja ani zwykły start nie włączają tej funkcji. Zmiana unieważnia oczekujące żądania i uprawnienia z poprzedniej generacji."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "d2e9759d-3b24-4189-aa38-4915a9225414",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Zarejestruj zgodnego klienta"
+        }
+      },
+      {
+        "id": "44ccd47f-fbaf-43f4-be1d-4ecd88a14419",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Autoryzacja działa z klientami publicznymi zarejestrowanymi wcześniej przez operatora. Issuer i resource korzystają z originu administracyjnego oraz stałych ścieżek "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/oauth",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " i "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/mcp",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Redirect URI musi pasować dokładnie; przy adresie loopback liczy się także port. Authorization code wymaga "
+                  },
+                  {
+                    "type": "text",
+                    "text": "S256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PKCE",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Nie ma dynamicznej rejestracji, pobierania metadanych klienta, refresh tokenów ani dowolnych portów callback. Nie gwarantuje się zgodności z każdym klientem "
+                  },
+                  {
+                    "type": "text",
+                    "text": "MCP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0dd05338-f350-49f7-9d0d-2c36a643ce67",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Zgoda zależy od bieżących uprawnień"
+        }
+      },
+      {
+        "id": "63d52a7d-a811-4efd-b8b0-4a6e587baeb7",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Oba uprawnienia są domyślnie wyłączone. Użytkownik Desk z odpowiednimi uprawnieniami jawnie zatwierdza wybrany artykuł i jego bieżącą wersję. Żądane zakresy to "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article:full-read",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " i "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article:save",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; zapis wymaga pełnego odczytu. Użytkownik z samym prawem odczytu może zezwolić na pełny odczyt, ale nie na zapis ani starsze uprawnienia edycji. Połączenie nie rozszerza jego aktualnych uprawnień."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "ef3f8c16-7d37-40e6-ab82-434280d7542d",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Odczyt i zapis wersji roboczej"
+        }
+      },
+      {
+        "id": "496f9267-0354-46fd-bce2-b088ecb69cd0",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "get_saved_article",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " zwraca jeden "
+                  },
+                  {
+                    "type": "text",
+                    "text": "TextContent",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " z obiektem "
+                  },
+                  {
+                    "type": "text",
+                    "text": "JSON",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " zawierającym "
+                  },
+                  {
+                    "type": "text",
+                    "text": "etag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " i "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Nie przyjmuje wyboru artykułu, bo połączenie jest już do niego przypisane. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Użyj "
+                  },
+                  {
+                    "type": "text",
+                    "text": "save_draft",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", podając"
+                  },
+                  {
+                    "type": "text",
+                    "text": " native edytowalne pola wersji roboczej oraz dokładny, ujęty w cudzysłowy silny "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " z odczytu w "
+                  },
+                  {
+                    "type": "text",
+                    "text": "if_match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Obowiązują natywne reguły walidacji i compare-and-swap z Desk; zapis nigdy nie publikuje. Połączenie może odczytać własny zapis. Zewnętrzna zmiana albo zapis przez inne połączenie wymaga nowej zgody. Przy niepewnym wyniku połącz się ponownie i odczytaj artykuł przed decyzją o ponowieniu; nie ponawiaj automatycznie."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "a50785f3-c07c-4089-a778-81526c92e4b8",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Granice pól i odwołań"
+        }
+      },
+      {
+        "id": "17584573-4731-4dc8-83ef-b7a5c2817a42",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Pełny odczyt pokazuje wyłącznie pola dostępne dla zatwierdzającego przez native "
+                  },
+                  {
+                    "type": "text",
+                    "text": "API",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " artykułu. Ukryte pola i prywatne multimedia pozostają niedostępne; nie dodano wyboru prywatnych mediów. Nowe odwołania muszą mieścić się w zakresie uprawnień do wybranego artykułu, nawet jeśli zatwierdzający ma szersze prawa gdzie indziej. Niezmienione odwołania podlegają natywnym regułom wersji roboczej."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "5a968ade-dc4d-4b0e-b2b6-2ae7fabbf4ee",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Wygaśnięcie i odtworzenie"
+        }
+      },
+      {
+        "id": "f35e865f-1237-44f3-87f2-695b97a14adc",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Oczekujące żądanie wygasa po pięciu minutach, authorization code najpóźniej po minucie, a połączenie po maksymalnie piętnastu minutach lub wcześniej wraz z sesją Desk. Wylogowanie, zmiana uprawnień, cofnięcie, wygaśnięcie, odtworzenie lub nowa generacja konfiguracji może przerwać dostęp wcześniej. Refresh tokenów nie ma. Native restore wyłącza konfigurację "
+                  },
+                  {
+                    "type": "text",
+                    "text": "MCP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; operator musi ją sprawdzić i ponownie jawnie skonfigurować."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "a9eaab88-39e3-4500-88d8-66e8f143ad09",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Transport i pojemność"
+        }
+      },
+      {
+        "id": "63ae9021-c501-447f-901b-b9651c1a39fc",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Endpoint działa przez stateless "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Streamable HTTP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Obsługuje "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2024-11-05",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2025-03-26",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2025-06-18",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " i "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2025-11-25",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " oraz semantykę server, discovery i metadata dla "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2026-07-28",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Nie oznacza to zgodności ze wszystkimi klientami; starsze transporty, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "SSE",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " GET/DELETE i sesje stanowe nie są obsługiwane. Rozmiar żądań i dokumentów, czas pracy oraz framing są ograniczone; nadmierne lub niejednoznaczne odbite metadane są odrzucane. Na proces przypada jedno aktywne miejsce na duży native payload. Syntetyczny test prawie maksymalnej escaped odpowiedzi osiągnął około "
+                  },
+                  {
+                    "type": "text",
+                    "text": "1 GiB",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Zapewnij dodatkową pamięć; szczyt zużycia pełnego SDK, bazy i przeglądarki nie został ustalony. Miejsce ogranicza tylko współbieżność."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "topic_id": "ai.remote-mcp"
+}

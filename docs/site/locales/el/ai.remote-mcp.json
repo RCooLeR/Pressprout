@@ -1,0 +1,716 @@
+{
+  "status": "draft",
+  "locale": "el",
+  "title": "Κοινοποίηση ενός αποθηκευμένου άρθρου μέσω απομακρυσμένου MCP",
+  "facts_sha256": "c9a13893c45dc9129ebc5c6fdda66059a34b22ca6faa0e69fd8e2d560409c8cf",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "26bfc161-4ff6-4919-b134-29d09bfb481f",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Μία σύνδεση για ένα άρθρο"
+        }
+      },
+      {
+        "id": "90263370-3c13-4493-a29b-30492a79b5a0",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Η απομακρυσμένη σύνδεση "
+                  },
+                  {
+                    "type": "text",
+                    "text": "MCP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " δίνει σε προεγγεγραμμένο πελάτη πρόσβαση σε ένα μόνο αποθηκευμένο άρθρο. Ο χρήστης που εγκρίνει επιλέγει το άρθρο και η σύνδεση δεσμεύεται στην τρέχουσα έκδοση που ελέγχθηκε. Δεν μπορεί να επιλέξει άλλο άρθρο, να δημιουργήσει ή να μεταφράσει περιεχόμενο, να επαναφέρει έκδοση ή να δημοσιεύσει. Δεν παρέχει πλήρη διαχειριστική πρόσβαση στο Desk και τα προσωπικά "
+                  },
+                  {
+                    "type": "text",
+                    "text": "API",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " keys δεν γίνονται δεκτά στο "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/mcp",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "5059e65c-919e-4e15-a768-13fa9ea07fac",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Οι παλιές επιλογές παραμένουν"
+        }
+      },
+      {
+        "id": "11614e7f-7aa6-4655-98bd-c8797eb3203d",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Τα "
+                  },
+                  {
+                    "type": "text",
+                    "text": "read_draft",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " και "
+                  },
+                  {
+                    "type": "text",
+                    "text": "list_cover_images",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " διατηρούν την υπάρχουσα συμπεριφορά, μαζί με τις ρητές επιλογές κοινοποίησης κειμένου, SEO και επιλέξιμων εικόνων εξωφύλλου. Καμία παλιά άδεια δεν συνεπάγεται πλήρη ανάγνωση ή αποθήκευση. Ο συντάκτης εγκρίνει μόνο τον συνδυασμό που ζήτησε πράγματι ο πελάτης."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "7add8f35-b0fa-4d5c-8298-460ea5659b21",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Ενεργοποίηση από διαχειριστή"
+        }
+      },
+      {
+        "id": "7491d8b3-3e91-4620-9124-69962c979d68",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Η επιλογή "
+                  },
+                  {
+                    "type": "text",
+                    "text": "shared_article_operations",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " βρίσκεται στο "
+                  },
+                  {
+                    "type": "text",
+                    "text": "JSON",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ρυθμίσεων. Αν λείπει ή είναι "
+                  },
+                  {
+                    "type": "text",
+                    "text": "false",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", διατηρείται ακριβώς το παλιό αποτύπωμα δικαιωμάτων. Για ενεργοποίηση, ο διαχειριστής ορίζει ρητά την αναμενόμενη generation με compare-and-swap και επανεκκινεί κάθε διεργασία εξυπηρέτησης με το ίδιο αρχείο. Η εγκατάσταση ή η εκκίνηση δεν την ενεργοποιεί αυτόματα. Κάθε αλλαγή ακυρώνει εκκρεμή αιτήματα και εγκρίσεις της προηγούμενης generation."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "e9d05815-5253-43cf-bf9a-80c04b61f513",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Προεγγραφή κατάλληλου πελάτη"
+        }
+      },
+      {
+        "id": "62a7848b-466c-400a-8e92-7a2b7d3c5b52",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Η εξουσιοδότηση είναι για δημόσιους πελάτες που έχει προεγγράψει ο διαχειριστής. Τα issuer και resource χρησιμοποιούν το admin origin με σταθερές διαδρομές "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/oauth",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " και "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/mcp",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Το redirect URI πρέπει να ταιριάζει ακριβώς· στο loopback περιλαμβάνεται και η θύρα. Το authorization code απαιτεί "
+                  },
+                  {
+                    "type": "text",
+                    "text": "S256",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PKCE",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Δεν υπάρχουν δυναμική εγγραφή πελάτη, αναζήτηση μεταδεδομένων, refresh tokens ή αυθαίρετες θύρες callback, ούτε υπόσχεση συμβατότητας με κάθε "
+                  },
+                  {
+                    "type": "text",
+                    "text": "MCP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " πελάτη."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "6a3bf60e-f31c-4c29-a128-62e07504da91",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Η έγκριση ακολουθεί τα τρέχοντα δικαιώματα"
+        }
+      },
+      {
+        "id": "5b783440-4fe9-445b-9c82-42042e588e7a",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Και οι δύο άδειες είναι απενεργοποιημένες από προεπιλογή. Χρήστης του Desk με τα σχετικά δικαιώματα εγκρίνει ρητά το επιλεγμένο άρθρο και την τρέχουσα έκδοσή του. Τα ζητούμενα scopes είναι "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article:full-read",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " και "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article:save",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "· η αποθήκευση απαιτεί πλήρη ανάγνωση. Χρήστης μόνο για ανάγνωση μπορεί να εγκρίνει πλήρη ανάγνωση, όχι αποθήκευση ή τις παλιές άδειες επεξεργασίας. Η σύνδεση δεν διευρύνει τα τρέχοντα δικαιώματά του."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "b89f6df9-1480-4dc0-9a3c-d051aad92553",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Ανάγνωση και αποθήκευση προσχεδίου"
+        }
+      },
+      {
+        "id": "0bccb795-10df-473e-9243-21d2b1e3d957",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Το "
+                  },
+                  {
+                    "type": "text",
+                    "text": "get_saved_article",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " επιστρέφει ένα "
+                  },
+                  {
+                    "type": "text",
+                    "text": "TextContent",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " με αντικείμενο "
+                  },
+                  {
+                    "type": "text",
+                    "text": "JSON",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " που περιέχει "
+                  },
+                  {
+                    "type": "text",
+                    "text": "etag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " και "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Δεν δέχεται επιλογή άρθρου, επειδή η σύνδεση είναι ήδη δεσμευμένη. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Για αποθήκευση, χρησιμοποιήστε "
+                  },
+                  {
+                    "type": "text",
+                    "text": "save_draft",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " και στείλτε"
+                  },
+                  {
+                    "type": "text",
+                    "text": " τα native επεξεργάσιμα πεδία προσχεδίου και την ακριβή, σε εισαγωγικά, ισχυρή "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " της ανάγνωσης στο "
+                  },
+                  {
+                    "type": "text",
+                    "text": "if_match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Ισχύουν η ίδια native επικύρωση και το compare-and-swap του Desk· δεν γίνεται δημοσίευση. Μετά τη δική του επιτυχή αποθήκευση, ο πελάτης μπορεί να διαβάσει την έκδοση που έγραψε. Εξωτερική αλλαγή ή αποθήκευση από άλλη σύνδεση απαιτεί νέα έγκριση. Αν η έκβαση είναι αβέβαιη, συνδεθείτε ξανά και διαβάστε πριν αποφασίσετε για νέα προσπάθεια· όχι αυτόματη επανάληψη."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "b5bdec38-c3a9-4398-866a-ac329a3f2d56",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Όρια πεδίων και αναφορών"
+        }
+      },
+      {
+        "id": "03991c3f-ac14-48cb-90d6-28e3e3bc0368",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Η πλήρης ανάγνωση εμφανίζει μόνο τα πεδία που επιτρέπει το native "
+                  },
+                  {
+                    "type": "text",
+                    "text": "API",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " άρθρων στον χρήστη που εγκρίνει. Κρυφά πεδία και ιδιωτικά μέσα παραμένουν εκτός· δεν προστίθεται επιλογή ιδιωτικών μέσων. Νέες αναφορές πρέπει να βρίσκονται εντός της εξουσιοδότησης του επιλεγμένου άρθρου, ακόμη κι αν ο χρήστης έχει ευρύτερα δικαιώματα αλλού. Οι αμετάβλητες αναφορές ακολουθούν τους native κανόνες προσχεδίου."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "6b3f4212-b79c-4ada-97a8-5b5135f31af3",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Λήξη και επαναφορά"
+        }
+      },
+      {
+        "id": "0b270fb3-2015-434b-8891-42631edd70cd",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Το αίτημα έγκρισης λήγει σε πέντε λεπτά, ο authorization code το αργότερο σε ένα λεπτό και η σύνδεση σε έως δεκαπέντε λεπτά ή νωρίτερα μαζί με τη συνεδρία Desk. Αποσύνδεση, αλλαγή δικαιωμάτων, ανάκληση, λήξη, restore ή αλλαγή generation μπορεί να σταματήσει την πρόσβαση νωρίτερα. Δεν υπάρχουν refresh tokens. Το native restore απενεργοποιεί τη ρύθμιση· ο διαχειριστής πρέπει να την εξετάσει και να την ενεργοποιήσει ξανά ρητά."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "2821507c-c63e-4a8e-ba12-139236bbad9e",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Transport και χωρητικότητα"
+        }
+      },
+      {
+        "id": "79bc6d39-8dd8-4158-ac8b-e501182d62dd",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Το endpoint χρησιμοποιεί stateless "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Streamable HTTP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Υποστηρίζονται οι εκδόσεις "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2024-11-05",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2025-03-26",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2025-06-18",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " και "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2025-11-25",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", μαζί με τη σημασιολογία server, discovery και metadata της "
+                  },
+                  {
+                    "type": "text",
+                    "text": "2026-07-28",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Αυτό δεν εγγυάται όλους τους πελάτες. Ιστορικά transports, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "SSE",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " GET/DELETE και stateful sessions δεν υποστηρίζονται."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Υπάρχουν όρια στο μέγεθος αιτήματος και native εγγράφου, στον χρόνο εκτέλεσης και στο framing. Υπερμεγέθη ή αμφίσημα επιστρεφόμενα metadata απορρίπτονται και μη εξουσιοδοτημένα αιτήματα δεν προκαλούν μεγάλη ανάγνωση άρθρου. Κάθε διεργασία έχει ένα ενεργό slot για μεγάλο native payload. Συνθετική δοκιμή σχεδόν μέγιστης escaped απάντησης έφτασε περίπου "
+                  },
+                  {
+                    "type": "text",
+                    "text": "1 GiB",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Προβλέψτε επιπλέον μνήμη· η πλήρης κορυφή χρήσης του SDK, της βάσης και του browser δεν έχει καθοριστεί. Το slot περιορίζει μόνο τον ταυτόχρονο φόρτο."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "topic_id": "ai.remote-mcp"
+}
