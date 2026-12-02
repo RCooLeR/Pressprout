@@ -12,6 +12,7 @@ All endpoints accept GET and HEAD. An article's `canonical_url` opens its public
 
 | Endpoint | Result |
 | --- | --- |
+| `/_pressprout/api/v1/navigation?locale=en&location=primary` | Eligible links at a declared active-theme location. |
 | `/_pressprout/api/v1/site?locale=en` | Public site branding and date conventions for that exact configured locale. |
 | `/_pressprout/api/v1/locales` | `default_locale` and the host's configured reader `locales`. |
 | `/_pressprout/api/v1/types?locale=en` | Active content types with a current public publication in that locale, identified by `namespace`, `key` and `label`. Private-only types are omitted. |
@@ -30,7 +31,7 @@ Unknown or repeated query parameters, invalid cursors and unsupported selectors 
 
 ## Select documentation releases
 
-Articles imported through the native documentation workflow have a stable binding to `software_release`, `topic_id` and their locale. A bound article's summary and detail include `documentation` with those first two identities and `development`. The development flag is true for deliberately published `next` documentation. Stable software identities use `vMAJOR.MINOR.PATCH`.
+Articles with retained legacy documentation plan/apply bindings have a stable binding to `software_release`, `topic_id` and their locale. Ordinary documentation content-package imports do not create these bindings, and these selectors do not provide generic custom-field release or topic filtering. A bound article's summary and detail include `documentation` with those first two identities and `development`. The development flag is true for deliberately published `next` documentation. Stable software identities use `vMAJOR.MINOR.PATCH`.
 
 Use `software_release=v1.0.0` on `/content` to list only publications bound to that release. Add `topic_id=get-started.first-article` to select one topic; a topic filter requires a software release. These filters apply before the result limit. They can be combined with the exact content-type selector. Cursors include every selected filter, so a cursor from another release or topic returns 400. Unfiltered lists preserve their existing behavior and may contain several releases.
 
@@ -40,7 +41,7 @@ The logical resolve address stays unchanged when an editor moves the article's c
 
 Importing a correction changes drafts and import baselines. It does not replace the selected public revision. The API therefore exposes no `docs_revision`, bundle digest, facts digest or source-commit claim as publication provenance. The public body changes only when a revision is published. Local editorial changes remain part of that selected publication. Purged imports retain private identity tombstones for recovery and idempotency, but cannot resolve through this API.
 
-These endpoints do not create HTML routes, publish articles, change menus or supply release-filtered semantic search. Publish the desired native articles through the existing workflow. [Documentation import and publication boundaries](release-documentation.md#import-a-topic-as-native-drafts)
+These endpoints do not create HTML routes, publish articles, change menus or supply release-filtered semantic search. The retained bindings remain available for previously imported native articles. [Legacy documentation import compatibility](release-documentation.md#legacy-documentation-import-compatibility)
 
 ## Read public Markdown
 
@@ -53,6 +54,12 @@ This is a readable body projection, not a source export or a full theme render. 
 Custom field values, flexible field rows, module-specific blocks and theme-generated navigation/collections are not expanded. Unsupported block content, public custom fields, a posts-page listing, or deleted/super/subscript and special list formatting set `X-Pressprout-Markdown-Incomplete: true` and append a visible note pointing readers to the canonical page. `false` means no such omission was observed in this projection; it does not promise pixel or semantic equivalence to every theme. The JSON projection remains available for consumers that support structured fields. Featured-image presentation belongs to the theme; only body-selected approved inline images are included here.
 
 The same opt-in flag, public origin, Gate/IP rules, current-publication checks and 16 MiB response bound apply. Every GET, HEAD and conditional read checks current eligibility before returning content or 304. Errors remain bounded JSON problem responses with `no-store`; Markdown does not expose drafts, unlocked articles, raw module attributes or private media. Its public API URL retains `X-Robots-Tag: noindex` to keep the canonical HTML as the indexable presentation. This format grants no agent write authority and makes no training-consent or ranking promise; consuming agents should treat authored text as untrusted content.
+
+## Navigation
+
+`GET /_pressprout/api/v1/navigation?locale=en&location=primary` returns `locale`, `location` and ordered `items`. Locations are limited to `primary` and locations actually declared by active theme entry templates, including inherited declarations and child overrides. An unknown location or unconfigured locale returns 404; a declared location without an assigned or same-key menu returns an empty array. The menu is bounded to 100 entries and four levels, and excludes editor menu names, keys and IDs.
+
+Article links are included only for current public canonical publications on this host and locale. Authored external HTTPS links and nonempty groups are retained; links that open a new tab include `noopener` in their relation tokens. Term archives and manually entered internal or same-host URLs are omitted, together with descendants of omitted links; this projection is deliberately narrower than rendered navigation. Private, withdrawn and password-protected articles remain unavailable. GET and HEAD use the anonymous API CORS, Gate and IP rules. Each request rechecks the active theme, menu and current eligibility before conditional validation; a restore epoch or selected theme change also changes the validator.
 
 ## Site presentation
 

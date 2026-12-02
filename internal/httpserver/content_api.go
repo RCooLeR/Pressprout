@@ -38,12 +38,13 @@ type ContentAPIReader interface {
 // ContentAPI is an anonymous public projection. Editorial sessions and article
 // unlock cookies do not grant any additional access through this handler.
 type ContentAPI struct {
-	site, host     uuid.UUID
-	origin         url.URL
-	reader         ContentAPIReader
-	images         bool
-	epoch          string
-	allowedOrigins map[string]struct{}
+	site, host         uuid.UUID
+	origin             url.URL
+	reader             ContentAPIReader
+	images             bool
+	epoch              string
+	allowedOrigins     map[string]struct{}
+	navigationLocation func(context.Context, *storage.ThemeReference, string) (bool, string, error)
 }
 
 func NewContentAPI(site, host uuid.UUID, origin string, reader ContentAPIReader, images bool, epoch string, allowedOrigins ...string) (*ContentAPI, error) {
@@ -134,7 +135,7 @@ func (a *ContentAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	kind := strings.TrimPrefix(path, ContentAPIPath+"/")
-	if kind != "site" && kind != "locales" && kind != "types" && kind != "content" && kind != "content/resolve" && kind != "openapi.json" && kind != "documentation/releases" && kind != "documentation/resolve" {
+	if kind != "site" && kind != "navigation" && kind != "locales" && kind != "types" && kind != "content" && kind != "content/resolve" && kind != "openapi.json" && kind != "documentation/releases" && kind != "documentation/resolve" {
 		a.problem(w, r, 404)
 		return
 	}
@@ -147,7 +148,7 @@ func (a *ContentAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	for key, v := range values {
-		allowed := kind == "site" && key == "locale" || kind == "content/resolve" && key == "path" || (kind == "types" || kind == "content" || kind == "documentation/releases") && (key == "locale" || key == "limit" || key == "after" || kind == "content" && (key == "type" || key == "software_release" || key == "topic_id")) || kind == "documentation/resolve" && (key == "locale" || key == "software_release" || key == "topic_id")
+		allowed := (kind == "site" || kind == "navigation") && key == "locale" || kind == "navigation" && key == "location" || kind == "content/resolve" && key == "path" || (kind == "types" || kind == "content" || kind == "documentation/releases") && (key == "locale" || key == "limit" || key == "after" || kind == "content" && (key == "type" || key == "software_release" || key == "topic_id")) || kind == "documentation/resolve" && (key == "locale" || key == "software_release" || key == "topic_id")
 		allowed = allowed || (kind == "content/resolve" || kind == "documentation/resolve") && key == "format"
 		if !allowed || len(v) != 1 || v[0] == "" {
 			a.problem(w, r, 400)
@@ -172,6 +173,10 @@ func (a *ContentAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if kind == "openapi.json" {
 		a.write(w, r, contentAPIOpenAPI, "", epoch)
+		return
+	}
+	if kind == "navigation" {
+		a.serveNavigation(ctx, w, r, values)
 		return
 	}
 	if kind == "site" {
@@ -335,7 +340,13 @@ func (a *ContentAPI) send(w http.ResponseWriter, r *http.Request, data any, loca
 	a.write(w, r, out.Bytes(), locale, epoch)
 }
 func (a *ContentAPI) write(w http.ResponseWriter, r *http.Request, body []byte, locale string, epoch uuid.UUID) {
+	a.writeScoped(w, r, body, locale, epoch, "")
+}
+func (a *ContentAPI) writeScoped(w http.ResponseWriter, r *http.Request, body []byte, locale string, epoch uuid.UUID, scope string) {
 	digest := sha256.New()
+	if scope != "" {
+		fmt.Fprintln(digest, scope)
+	}
 	fmt.Fprintf(digest, "public-content-v1/%s/%s/%s/%s\n", a.origin.String(), a.epoch, epoch, locale)
 	digest.Write(body)
 	tag := fmt.Sprintf(`"%x"`, digest.Sum(nil))

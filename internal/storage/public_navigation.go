@@ -1,0 +1,140 @@
+package storage
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"net/url"
+	"strings"
+
+	"github.com/google/uuid"
+	"pressprout/internal/content"
+)
+
+// PublicNavigationProjection is the bounded anonymous representation of a theme location.
+type PublicNavigationProjection struct {
+	Links      []content.NavigationLink
+	Theme      *ThemeReference
+	Epoch      uuid.UUID
+	MenuKey    string
+	ThemeScope string
+}
+
+// ReadPublicNavigation resolves theme and publication eligibility within one snapshot.
+// allowed resolves the immutable active theme release; it is called before menu lookup.
+func (s *Store) ReadPublicNavigation(ctx context.Context, site, host uuid.UUID, locale, location, origin string, allowed func(context.Context, *ThemeReference, string) (bool, string, error)) (PublicNavigationProjection, error) {
+	var result PublicNavigationProjection
+	canonical, err := CanonicalLocale(locale)
+	if err != nil || canonical != locale || site == uuid.Nil || host == uuid.Nil || !content.ValidNavigationKey(location) || allowed == nil {
+		return result, ErrInvalid
+	}
+	originURL, err := url.Parse(origin)
+	if err != nil || originURL.Hostname() == "" {
+		return result, ErrInvalid
+	}
+	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
+	if err != nil {
+		return result, err
+	}
+	defer tx.Rollback()
+	settings, err := s.readReadingSettings(ctx, tx, site, host, false)
+	if err != nil {
+		return result, err
+	}
+	if !settings.layout().Includes(locale) {
+		return result, ErrNotFound
+	}
+	var phase string
+	var restoreSite uuid.UUID
+	err = tx.QueryRowContext(ctx, "SELECT site_id,cache_epoch,phase FROM "+s.restoreTable()+" WHERE singleton=1").Scan(&restoreSite, &result.Epoch, &phase)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return result, err
+	}
+	if err == nil && (phase != "ready" || restoreSite == uuid.Nil || result.Epoch == uuid.Nil) {
+		return result, ErrRestoreMaintenance
+	}
+	var ref ThemeReference
+	err = tx.QueryRowContext(ctx, s.bind("SELECT theme_id,theme_version,release_digest FROM theme_activations WHERE site_id=? ORDER BY generation DESC LIMIT 1"), s.id(site)).Scan(&ref.ID, &ref.Version, &ref.Digest)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return result, err
+	}
+	if err == nil && ref.ID != "" {
+		result.Theme = &ref
+	}
+	ok, scope, err := allowed(ctx, result.Theme, location)
+	if err != nil {
+		return result, err
+	}
+	if !ok {
+		return result, ErrNotFound
+	}
+	result.ThemeScope = scope
+	key, err := s.navigationMenuForLocation(ctx, tx, site, locale, location)
+	if err != nil {
+		return result, err
+	}
+	result.MenuKey = key
+	menu, err := s.readNavigationMenu(ctx, tx, site, locale, key)
+	if err != nil {
+		return result, err
+	}
+	const query = `SELECT p.content_id,p.canonical_path FROM navigation_menu_targets n
+ JOIN published_items p ON p.site_id=n.site_id AND p.content_id=n.content_id AND p.locale=n.locale AND p.host_id=? AND p.visibility='public'
+ JOIN routes r ON r.site_id=p.site_id AND r.host_id=p.host_id AND r.content_id=p.content_id AND r.normalized_path=p.canonical_path AND r.kind='canonical'
+ JOIN content_items i ON i.site_id=p.site_id AND i.content_id=p.content_id AND i.trashed=FALSE
+ JOIN content_types t ON t.site_id=p.site_id AND t.type_id=p.type_id AND t.provisioning_state='active'
+ JOIN article_revisions a ON a.content_id=p.content_id AND a.type_id=p.type_id AND a.revision=p.revision
+ WHERE n.site_id=? AND n.locale=? AND n.menu_key=?`
+	rows, err := tx.QueryContext(ctx, s.bind(query), s.id(host), s.id(site), locale, key)
+	if err != nil {
+		return result, err
+	}
+	paths := map[uuid.UUID]string{}
+	for rows.Next() {
+		var id uuid.UUID
+		var path string
+		if err = rows.Scan(&id, &path); err != nil {
+			rows.Close()
+			return result, err
+		}
+		paths[id] = (&url.URL{Path: path}).EscapedPath()
+	}
+	err = rows.Err()
+	rows.Close()
+	if err != nil {
+		return result, err
+	}
+	result.Links = publicHeadlessNavigation(menu.Entries, paths, originURL.Hostname())
+	if result.Links == nil {
+		result.Links = []content.NavigationLink{}
+	}
+	return result, tx.Commit()
+}
+
+func publicHeadlessNavigation(entries []NavigationEntry, paths map[uuid.UUID]string, originHost string) []content.NavigationLink {
+	var links []content.NavigationLink
+	for _, entry := range entries {
+		link := ""
+		switch {
+		case entry.ContentID != nil:
+			link = paths[*entry.ContentID]
+		case entry.TermID != nil:
+		case entry.URL != "":
+			u, err := url.Parse(entry.URL)
+			if err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Hostname() != "" && u.User == nil && !strings.EqualFold(strings.TrimRight(u.Hostname(), "."), strings.TrimRight(originHost, ".")) {
+				link = entry.URL
+			}
+		}
+		if link == "" && !entry.Group {
+			continue
+		}
+		children := publicHeadlessNavigation(entry.Children, paths, originHost)
+		if entry.Group && len(children) == 0 {
+			continue
+		}
+		projected := content.NavigationLink{Label: entry.Label, URL: link, Group: entry.Group, NewTab: entry.NewTab, Rel: entry.Rel, Title: entry.Title, Class: entry.Class, Children: children}
+		projected.Rel = projected.LinkRel()
+		links = append(links, projected)
+	}
+	return links
+}
