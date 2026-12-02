@@ -1,0 +1,842 @@
+{
+  "status": "draft",
+  "locale": "vi",
+  "body": {
+    "version": 1,
+    "blocks": [
+      {
+        "id": "b03b6203-354b-415f-bfba-56c1fb97bed0",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "API chỉ đọc dành cho nội dung công khai"
+        }
+      },
+      {
+        "id": "ac148084-0403-4761-9108-79d923c8b723",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "API nội dung công khai của Pressprout cho phép đọc ẩn danh tài liệu đã xuất bản và mặc định bị tắt. Bật bằng "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout serve --public-content-api",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " hoặc "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PRESSPROUT_PUBLIC_CONTENT_API=true",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; không cần chạy desk xuất bản. Yêu cầu đi qua public origin đã cấu hình và tuân theo các quy tắc Gate và IP hiện có. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " dành cho biên tập vẫn là giao diện riêng, được bảo vệ để sửa đổi và quản trị. API không cung cấp CORS để trình duyệt gọi trực tiếp; ứng dụng web có thể đọc từ máy chủ của chính mình. Thông tin xác thực, khóa xem trước và origin tùy ý không mở rộng khả năng hiển thị. Quy tắc xuất bản quyết định nội dung nào được công khai."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "970b47ac-c9c8-4177-bf8c-a0c18ba0dd23",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Đường dẫn và phương thức"
+        }
+      },
+      {
+        "id": "0268a147-de1d-4870-8f75-0661bdbb2635",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Các endpoint chỉ đọc, chấp nhận "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " và "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", với tiền tố "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/_pressprout/api/v1",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". API cung cấp ngôn ngữ và loại nội dung hiện có, danh sách tóm tắt, giải quyết đường dẫn, phiên bản tài liệu và giải quyết tài liệu. Hợp đồng OpenAPI được phục vụ tại "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/_pressprout/api/v1/openapi.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Mỗi yêu cầu bị giới hạn trong website gắn với host và phản ánh trạng thái công khai hiện tại, không phải bản chụp lịch sử."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "043fa727-de53-45db-bb46-c801751455aa",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Ngôn ngữ và phân trang"
+        }
+      },
+      {
+        "id": "f2a8b2eb-af36-4110-9af4-11dcb60a0492",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Dùng chính xác các ngôn ngữ trong thiết lập đọc. Mặc định mỗi trang có 20 mục; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "limit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " nhận từ 1 đến 50. Gửi tiếp "
+                  },
+                  {
+                    "type": "text",
+                    "text": "next_cursor",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " dạng opaque dưới giá trị "
+                  },
+                  {
+                    "type": "text",
+                    "text": "after",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " trên cùng endpoint, ngôn ngữ và bộ lọc. Client không tự tạo cursor. Trang tiếp theo rỗng nghĩa là đã hết. Tham số sai trả 400; ngôn ngữ chưa cấu hình trả 404. Danh mục loại chỉ liệt kê loại đang hoạt động có nội dung công khai hiện tại. Bộ chọn loại khớp chính xác, giữ nguyên chữ hoa/thường và ký tự percent-escaped. Tóm tắt được sắp xếp từ mới đến cũ."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "62f9a1f0-7766-44fe-9167-d0106924cce8",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Giải quyết đường dẫn"
+        }
+      },
+      {
+        "id": "564a2d1f-fc63-4d81-a73e-c20991ae634c",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Gửi đường dẫn của website, không gửi URL đầy đủ. Mã hóa đường dẫn trong query parameter và biểu diễn Unicode ở dạng URL-escaped. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "detail_url",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " trả về đã được mã hóa chính xác. Nếu đường dẫn được chuẩn hóa hoặc thay đổi, resolver trả địa chỉ hiện hành và không trả nội dung cũ. Dấu "
+                  },
+                  {
+                    "type": "text",
+                    "text": "%",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " theo nghĩa đen không hợp lệ, kể cả khi gửi dưới dạng "
+                  },
+                  {
+                    "type": "text",
+                    "text": "%25",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Không fallback sang ngôn ngữ khác. Nội dung thiếu, riêng tư, đã rút hoặc không còn khả dụng trả 404. Liên kết dịch chỉ chứa phiên bản công khai hiện tại trong các ngôn ngữ đã cấu hình cho cùng host và snapshot. Phiên desk và cookie mở khóa bài viết không làm thay đổi khả năng hiển thị."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "ed99a53c-d531-405c-8259-da08596636b6",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Phiên bản và bản dịch tài liệu"
+        }
+      },
+      {
+        "id": "a181457d-b595-4aa9-a24a-a45eeada1ad1",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Tài liệu gắn với release, topic và locale chính xác. Release ổn định theo mẫu "
+                  },
+                  {
+                    "type": "text",
+                    "text": "vMAJOR.MINOR.PATCH",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; release tiếp theo được cố ý công khai mang "
+                  },
+                  {
+                    "type": "text",
+                    "text": "development:true",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/documentation/releases",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " liệt kê phiên bản công khai hiện tại cho host và locale theo thứ tự từ điển, không theo thứ tự ngữ nghĩa. Yêu cầu phiên bản chính xác không tự chọn bản mới nhất. Tên tham số truy vấn chính xác của "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/content",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " là "
+                  },
+                  {
+                    "type": "text",
+                    "text": "software_release",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "topic_id",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "locale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " và "
+                  },
+                  {
+                    "type": "text",
+                    "text": "next",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Bộ lọc được áp dụng trước giới hạn trang và gắn vào cursor; topic không có release là không hợp lệ. Logical resolve vẫn hoạt động khi canonical path đổi và trả "
+                  },
+                  {
+                    "type": "text",
+                    "text": "canonical_url",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " cùng "
+                  },
+                  {
+                    "type": "text",
+                    "text": "detail_url",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " hiện hành. Bản dịch phải cùng release và topic, đang công khai ở locale đã cấu hình cho host và thuộc cùng native translation group. Phiên bản gần kề nhưng không có liên kết này sẽ bị bỏ qua."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "4a5d433a-c78f-4451-8841-f36336924e5d",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Xuất bản và cấu trúc phản hồi"
+        }
+      },
+      {
+        "id": "7a553830-9843-45ef-9295-42c42cd2ace4",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Nhập bản sửa đổi cập nhật draft và mốc nhập, không thay đổi published revision đã chọn. Body chỉ đổi sau khi xuất bản. Phản hồi không để lộ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "docs_revision",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", bundle, facts hoặc nguồn commit. Phản hồi tóm tắt là API JSON thông thường; chỉ body chi tiết có "
+                  },
+                  {
+                    "type": "text",
+                    "text": "body.format",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " là "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout.public-blocks",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " và "
+                  },
+                  {
+                    "type": "text",
+                    "text": "body.version",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " là 1. Không trả raw revision, draft, giá trị biên tập, bản gốc riêng tư hoặc thuộc tính module. Field chỉ hiện nếu là công khai trong schema đã xuất bản được lưu giữ và hiện vẫn công khai. Công khai field mới không để lộ giá trị cũ; thu hồi có hiệu lực từ lần đọc kế tiếp. Giá trị integer, decimal và amount của price được truyền dưới dạng chuỗi thập phân chính xác; DTO price cũng có currency. Với "
+                  },
+                  {
+                    "type": "text",
+                    "text": "posts_page:true",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " và body cùng field đã lưu đều rỗng, hãy dùng danh sách. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "noindex",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " là chỉ dẫn cho crawler, không phải ranh giới riêng tư."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "75ccb43b-7f3e-4e04-b6c6-52260873bc30",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Bộ nhớ đệm và giới hạn"
+        }
+      },
+      {
+        "id": "371280e6-d2d8-4cb4-86e3-8981ca82bc3e",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Phản hồi thông thường có "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Cache-Control:no-cache",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " và ETag mạnh. Trước khi trả 304 cho "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-None-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", dịch vụ kiểm tra lại điều kiện công khai hiện thời. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " không có body. Lỗi dùng "
+                  },
+                  {
+                    "type": "text",
+                    "text": "no-store",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " và không tiết lộ chẩn đoán riêng tư. JSON giới hạn 16 MiB; vượt thời gian hoặc kích thước trả 503 mà không gửi body một phần. Aggregate view là ngoại lệ: dùng "
+                  },
+                  {
+                    "type": "text",
+                    "text": "private, no-store",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", không có ETag hay 304, đệm kết quả rồi kiểm tra lại phụ thuộc ngay trước khi gửi. Nếu phụ thuộc đã đổi, trả 503."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "b553e103-a039-4ad8-bbaa-17339b4a3536",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Dạng Markdown"
+        }
+      },
+      {
+        "id": "965d591c-f220-4855-a439-c6c4214ef100",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Chỉ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/content/resolve",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " và "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/documentation/resolve",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " nhận "
+                  },
+                  {
+                    "type": "text",
+                    "text": "format=markdown",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". JSON là mặc định; Markdown phải được yêu cầu rõ ràng và "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Accept",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " không thương lượng định dạng. Redirect giữ nguyên lựa chọn. Markdown là projection công khai dễ đọc, không phải nội dung nguồn hay bản render đầy đủ của theme. Hỗ trợ heading và paragraph native, trích dẫn, danh sách lồng nhau, inline code, liên kết, hình ảnh đã duyệt và liên kết ngôn ngữ. Đậm và nghiêng trở thành văn bản thường; không render raw HTML; scheme liên kết chỉ gồm HTTP, HTTPS và mailto. Custom fields, flexible rows, module blocks, điều hướng theme và collection không được mở rộng. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "X-Pressprout-Markdown-Incomplete:true",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " chỉ xuất hiện khi quan sát thấy bỏ qua block không hỗ trợ, public custom field, posts page, gạch ngang, chỉ số trên/dưới hoặc định dạng danh sách đặc biệt. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "false",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " chỉ có nghĩa là không quan sát thấy các thiếu sót đó, không đảm bảo tương đương theme. Khi true, hiển thị ghi chú. Markdown không có aggregate presenters."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "d21cd6a0-e893-45ff-a836-a58047b240b5",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Ảnh và chế độ tổng hợp"
+        }
+      },
+      {
+        "id": "cf53be26-0624-47aa-89b0-b57c63436728",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "DTO ảnh chỉ xuất hiện ở vị trí nội dung native đã duyệt và có thể kèm biến thể cùng "
+                  },
+                  {
+                    "type": "text",
+                    "text": "srcset",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Các preset JPEG có chiều rộng tối đa: small đến 320, medium đến 640, large đến 960; chiều cao tối đa 1280. Candidate thực tế có thể hẹp hơn. Không phóng to hoặc cắt ảnh; trả kích thước thực và bỏ các chiều rộng trùng nhau. Ảnh nhỏ có thể không có biến thể nhỏ hơn. Chỉ phân phối JPEG; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Accept",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " không chọn WebP hay AVIF. Kiểm tra phê duyệt ở mọi yêu cầu. Preview riêng tư hoặc vị trí bảo vệ bằng mật khẩu không tạo candidate ảnh; không phục vụ bản gốc riêng tư. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "public-aggregate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " là chế độ xem kín của bài viết đã duyệt, không phải endpoint đọc hay liệt kê. Mục sai, legacy, chưa duyệt, đã rút, đã xóa hoặc lỗi định dạng đều được xem là không khả dụng. Không gồm raw module hay phiên bản riêng tư hiện tại. Giới hạn gồm 16 tham chiếu duy nhất, 32 instance, 256 KiB mỗi trang, 100 hàng và 16 KiB mỗi view, cùng giới hạn thời gian 3 giây."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "format": "pressprout.blocks"
+  },
+  "facts_sha256": "9d0ff1aad9bfd7d37623dcdcb03cc5fce7ca31f5cceee649359631184e3b78f2",
+  "title": "Đọc nội dung công khai",
+  "topic_id": "api.public"
+}

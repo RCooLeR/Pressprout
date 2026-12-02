@@ -1,0 +1,842 @@
+{
+  "status": "draft",
+  "locale": "th",
+  "body": {
+    "version": 1,
+    "blocks": [
+      {
+        "id": "7424c110-68d4-495d-8b97-1b4eab1b88c7",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "API สำหรับอ่านข้อมูลสาธารณะ"
+        }
+      },
+      {
+        "id": "9cec3b5f-e729-4a7b-8dcd-77cc21a1dbf9",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "API เนื้อหาสาธารณะของ Pressprout เปิดให้อ่านเนื้อหาที่เผยแพร่แล้วแบบไม่ต้องยืนยันตัวตน และปิดไว้เป็นค่าเริ่มต้น เปิดใช้ด้วย "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout serve --public-content-api",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " หรือ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PRESSPROUT_PUBLIC_CONTENT_API=true",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " โดยไม่จำเป็นต้องเปิด desk สำหรับเผยแพร่คำขอจะผ่าน public origin ที่กำหนดไว้ รวมถึงกฎ Gate และ IP ที่ใช้อยู่ API สำหรับงานบรรณาธิการ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ยังคงแยกและมีการป้องกันสำหรับแก้ไขและจัดการ ไม่มี CORS สำหรับเรียกตรงจากเบราว์เซอร์ เว็บแอปสามารถอ่านผ่านเซิร์ฟเวอร์ของตนเองได้ การตั้งค่าข้อมูลรับรอง คีย์พรีวิว หรือ origin อื่นตามใจไม่ทำให้เห็นเนื้อหาเพิ่ม กฎการเผยแพร่เป็นตัวกำหนดสิ่งที่เปิดเผยต่อสาธารณะ"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "ba603cfb-e3e8-40a8-9204-7e6770a29f5c",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "เส้นทางและเมธอด"
+        }
+      },
+      {
+        "id": "0a68f39b-733e-42ca-af03-cc3cf2a2f05c",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "เส้นทางทั้งหมดเป็นแบบอ่านอย่างเดียวและรับ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " กับ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " โดยมี prefix "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/_pressprout/api/v1",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ครอบคลุมภาษาและประเภทที่พร้อมใช้งาน รายการสรุป การ resolve เส้นทาง รุ่นเอกสาร และการ resolve เอกสาร สัญญา OpenAPI ให้บริการที่ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/_pressprout/api/v1/openapi.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " แต่ละคำขอจำกัดอยู่ในไซต์ของ host นั้นและแสดงสถานะสาธารณะปัจจุบัน ไม่ใช่ snapshot ในอดีต"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "c3515240-3de1-4af5-a71b-cb6290b88200",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "ภาษาและการแบ่งหน้า"
+        }
+      },
+      {
+        "id": "9dad54c8-23a4-47ae-9c7f-1d14432156b6",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "ใช้รหัสภาษาตรงกับที่ตั้งค่าไว้ใน Reading settings หน้าเริ่มต้นมี 20 รายการ และ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "limit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " กำหนดได้ตั้งแต่ 1 ถึง 50 ส่ง "
+                  },
+                  {
+                    "type": "text",
+                    "text": "next_cursor",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ที่ไม่เปิดเผยโครงสร้างกลับไปเป็น "
+                  },
+                  {
+                    "type": "text",
+                    "text": "after",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " โดยใช้เส้นทาง ภาษา และตัวกรองชุดเดิม ไคลเอนต์ไม่ควรสร้างหรือแกะ cursor เอง หน้าถัดไปที่ว่างหมายถึงจบรายการ พารามิเตอร์ไม่ถูกต้องคืน 400 และภาษาที่ยังไม่ได้ตั้งค่าคืน 404 รายการประเภทแสดงเฉพาะประเภทที่เปิดใช้งานและมีเนื้อหาสาธารณะในปัจจุบัน ตัวเลือกประเภทต้องตรงกันทุกตัวอักษร รวมถึงตัวพิมพ์และอักขระ percent-escaped สรุปเรียงจากใหม่ไปเก่า"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "71d3a93c-78f6-4816-8da6-eef789aa875b",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "การ resolve เส้นทาง"
+        }
+      },
+      {
+        "id": "c160fb76-b082-4ba3-a918-f2d0a40918c8",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "ส่ง path ของเว็บไซต์ ไม่ใช่ URL เต็ม เข้ารหัส path ใน query parameter และส่ง Unicode ในรูปแบบ URL-escaped "
+                  },
+                  {
+                    "type": "text",
+                    "text": "detail_url",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ที่ตอบกลับถูกเข้ารหัสมาแล้ว หาก path ถูกปรับมาตรฐานหรือเปลี่ยนไป ระบบจะชี้ไปยังที่อยู่ปัจจุบันโดยไม่ส่ง body เดิม เครื่องหมาย "
+                  },
+                  {
+                    "type": "text",
+                    "text": "%",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ตามตัวอักษรไม่ถูกต้อง แม้ส่งเป็น "
+                  },
+                  {
+                    "type": "text",
+                    "text": "%25",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ก็ไม่ผ่าน ไม่มีการ fallback ไปภาษาอื่น เนื้อหาที่หายไป เป็นส่วนตัว ถอนการเผยแพร่ หรือไม่พร้อมใช้งานจะคืน 404 ลิงก์คำแปลรวมเฉพาะรุ่นที่เปิดเผยอยู่ในภาษาที่ตั้งค่าสำหรับ host และ snapshot เดียวกัน เซสชัน desk หรือคุกกี้ปลดล็อกบทความไม่เปลี่ยนสิทธิ์การมองเห็น"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "ac162441-a8db-4d8e-aa6c-7ff942ce7c27",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "รุ่นเอกสารและคำแปล"
+        }
+      },
+      {
+        "id": "c9fae3d9-730f-4908-8e73-e43c3764b0a1",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "เอกสารผูกกับ release, topic และ locale ที่แน่นอน รุ่นเสถียรใช้รูปแบบ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "vMAJOR.MINOR.PATCH",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; รุ่นถัดไปที่ตั้งใจเปิดเผยจะระบุ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "development:true",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/documentation/releases",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " แสดง edition สาธารณะปัจจุบันของ host และ locale โดยเรียงตามตัวอักษร ไม่ใช่ SemVer การระบุ release ที่แน่นอนไม่ได้หมายถึงเลือกอันล่าสุด ชื่อ query ที่แน่นอนของ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/content",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " คือ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "software_release",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "topic_id",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "locale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " และ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "next",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ตัวกรองทำงานก่อนจำกัดจำนวนหน้าและผูกกับ cursor; ระบุ topic โดยไม่มี release ไม่ได้ การ resolve แบบตรรกะยังใช้ได้เมื่อ canonical path เปลี่ยนและคืน "
+                  },
+                  {
+                    "type": "text",
+                    "text": "canonical_url",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " กับ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "detail_url",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ปัจจุบัน คำแปลต้องใช้ release และ topic เดียวกัน เผยแพร่สาธารณะอยู่ใน locale ที่ตั้งค่าสำหรับ host และอยู่ใน native translation group เดียวกัน รุ่นข้างเคียงที่ไม่มีความสัมพันธ์นี้จะไม่รวม"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "c014c977-4f56-43ca-9511-dc55b55a2858",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "การเผยแพร่และรูปแบบข้อมูล"
+        }
+      },
+      {
+        "id": "a1d99fc8-6d85-490a-9a8c-efca9573a7e5",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "การนำเข้าการแก้ไขเปลี่ยน draft และจุดอ้างอิงการนำเข้า ไม่ได้เปลี่ยน published revision ที่เลือก เนื้อหาจะเปลี่ยนหลังเผยแพร่เท่านั้น คำตอบไม่เปิดเผย "
+                  },
+                  {
+                    "type": "text",
+                    "text": "docs_revision",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", bundle, facts หรือที่มาของ source commit summary ใช้ API JSON ทั่วไป ส่วน body ของรายละเอียดเท่านั้นที่มี "
+                  },
+                  {
+                    "type": "text",
+                    "text": "body.format",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " เป็น "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout.public-blocks",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " และ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "body.version",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " เป็น 1 ไม่ส่ง raw revisions, drafts, ค่าบรรณาธิการ, ต้นฉบับส่วนตัว หรือ module attributes ฟิลด์ต้องเป็นสาธารณะใน schema ที่เผยแพร่และเก็บไว้ และยังเปิดเผยอยู่ในปัจจุบัน การเปิดฟิลด์ใหม่ไม่เปิดค่าก่อนหน้า และการเพิกถอนมีผลตั้งแต่การอ่านครั้งถัดไป ค่า integer, decimal และ amount ของ price ส่งเป็นสตริงทศนิยมแบบแม่นยำ DTO ของ price มี currency ด้วย หาก "
+                  },
+                  {
+                    "type": "text",
+                    "text": "posts_page:true",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " แต่ body และฟิลด์ที่บันทึกว่าง ให้ใช้รายการ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "noindex",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " เป็นคำแนะนำสำหรับ crawler ไม่ใช่ขอบเขตความเป็นส่วนตัว"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "bf3bbe1a-6cab-4cdd-bf5e-7769c2c61581",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "แคชและข้อจำกัด"
+        }
+      },
+      {
+        "id": "c37042f1-c481-40c1-b39f-b3aabdeec6cd",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "คำตอบปกติใช้ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Cache-Control:no-cache",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " และ strong ETag ก่อนตอบ 304 ต่อ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-None-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ระบบตรวจสิทธิ์เผยแพร่ปัจจุบันอีกครั้ง "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ไม่มี body ข้อผิดพลาดใช้ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "no-store",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " และไม่เปิดเผยข้อมูลวินิจฉัยส่วนตัว JSON จำกัด 16 MiB หากเกินเวลา หรือขนาด จะคืน 503 โดยไม่ส่งข้อมูลบางส่วน aggregate view เป็นข้อยกเว้น ใช้ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "private, no-store",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ไม่มี ETag หรือ 304 เก็บผลไว้ก่อนแล้วตรวจ dependencies ซ้ำทันทีก่อนส่ง หาก dependency เปลี่ยน จะคืน 503"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "83b66d83-cea3-4633-89fc-c8ec170453d6",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "ผลลัพธ์ Markdown"
+        }
+      },
+      {
+        "id": "96593b1c-e4b2-4292-95e8-35cb23d5aad8",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "มีเพียง "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/content/resolve",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " และ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/documentation/resolve",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ที่รับ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "format=markdown",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ค่าเริ่มต้นคือ JSON และต้องขอ Markdown อย่างชัดเจน "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Accept",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ไม่ได้เจรจาเลือกรูปแบบ การ redirect คงรูปแบบเดิม Markdown เป็น projection สาธารณะที่อ่านง่าย ไม่ใช่ source และไม่ใช่การ render theme ทั้งหมด รองรับหัวข้อและย่อหน้า native คำอ้างอิง รายการซ้อน โค้ดในบรรทัด ลิงก์ รูปที่อนุมัติ และลิงก์ภาษา ตัวหนาและตัวเอียงกลายเป็นข้อความธรรมดา ไม่ render raw HTML และจำกัด link schemes เป็น HTTP, HTTPS และ mailto custom fields, flexible rows, module blocks, navigation ของ theme และ collections จะไม่ถูกขยาย ตั้ง "
+                  },
+                  {
+                    "type": "text",
+                    "text": "X-Pressprout-Markdown-Incomplete:true",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " เฉพาะเมื่อพบการละ block ที่ไม่รองรับ public custom field, posts page, ขีดฆ่า superscript/subscript หรือรูปแบบรายการพิเศษ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "false",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " หมายถึงไม่พบรายการที่กล่าวมา ไม่ได้ยืนยันว่าเหมือน theme ทุกประการ เมื่อเป็น true จะแสดงหมายเหตุ Markdown ไม่มี aggregate presenters"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "79e91200-a119-40cb-9ec3-1caa39e9db93",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "รูปภาพและ aggregate"
+        }
+      },
+      {
+        "id": "d5dcd312-8e30-429c-886e-c73d95e8e21b",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Image DTO ปรากฏได้เฉพาะตำแหน่งเนื้อหา native ที่ได้รับอนุมัติ และอาจมี variants กับ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "srcset",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " preset JPEG มีความกว้างสูงสุด small 320, medium 640, large 960 และสูงสุด 1280 ความกว้างจริงอาจน้อยกว่านี้ ระบบไม่ขยายหรือครอบภาพ คืนขนาดจริงและตัดความกว้างที่ซ้ำ ภาพเล็กอาจไม่มีตัวเลือกที่เล็กกว่า ให้บริการ JPEG เท่านั้น "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Accept",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ไม่ได้เลือก WebP หรือ AVIF ตรวจสถานะอนุมัติทุกคำขอ preview ส่วนตัวหรือตำแหน่งที่ล็อกด้วยรหัสผ่านไม่มี image candidates และไม่ให้บริการต้นฉบับส่วนตัว "
+                  },
+                  {
+                    "type": "text",
+                    "text": "public-aggregate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " เป็นมุมมองแบบปิดของบทความที่อนุมัติ ไม่ใช่เส้นทางอ่านหรือรายการ รายการที่ไม่ถูกต้อง เป็น legacy ไม่อนุมัติ ถูกถอน ล้าง หรือผิดรูปแบบถือว่าไม่พร้อมใช้งาน ไม่รวม raw module หรือรุ่นส่วนตัวปัจจุบัน ขีดจำกัดคือ 16 unique references, 32 instances, 256 KiB ต่อหน้า, 100 rows และ 16 KiB ต่อ view พร้อม time limit ร่วม 3 วินาที"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "format": "pressprout.blocks"
+  },
+  "facts_sha256": "9d0ff1aad9bfd7d37623dcdcb03cc5fce7ca31f5cceee649359631184e3b78f2",
+  "title": "อ่านเนื้อหาสาธารณะ",
+  "topic_id": "api.public"
+}

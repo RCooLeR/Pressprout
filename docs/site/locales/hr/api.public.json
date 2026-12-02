@@ -1,0 +1,842 @@
+{
+  "status": "draft",
+  "locale": "hr",
+  "body": {
+    "version": 1,
+    "blocks": [
+      {
+        "id": "eea1be8d-b4d3-4d70-b376-09dfedea155b",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Javno sučelje za čitanje"
+        }
+      },
+      {
+        "id": "877bacac-d229-4e7e-a80c-5ba5387467b9",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Pressproutov javni API za sadržaj omogućuje anonimno čitanje već objavljenog materijala i zadano je isključen. Uključuje se naredbom "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout serve --public-content-api",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ili postavkom "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PRESSPROUT_PUBLIC_CONTENT_API=true",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; administrativno sučelje za objavu ne mora biti pokrenuto. Zahtjevi prolaze kroz konfigurirani javni origin i postojeća pravila Gatea i IP adresa. Uređivački "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ostaje zaseban i zaštićen za uređivanje i upravljanje. Nema CORS-a za izravne pozive preglednika; web-aplikacija može čitati preko vlastitog poslužitelja. Vjerodajnice, ključevi pretpregleda i proizvoljni origin ne proširuju vidljivost. Javno je samo ono što dopuštaju pravila objave."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "8bd64104-b865-42e6-8534-ef4a76a6cbaf",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Rute i metode"
+        }
+      },
+      {
+        "id": "00d8b483-2212-4d9e-adcd-1bc6a47b3c3a",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Rute su samo za čitanje i prihvaćaju "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " i "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Prefiks im je "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/_pressprout/api/v1",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; dostupne su rute za jezike i tipove, popise sažetaka, razrješavanje putanje, izdanja dokumentacije i razrješavanje dokumentacije. OpenAPI ugovor poslužuje se na "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/_pressprout/api/v1/openapi.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Svaki zahtjev ograničen je na web-mjesto povezano s njegovim hostom i prikazuje trenutačno javno stanje, a ne povijesni presjek."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "40194660-a09d-4c16-a507-287a541d79e2",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Jezici i stranice rezultata"
+        }
+      },
+      {
+        "id": "c15a0a4d-ff80-4f52-b01c-fb074c36e248",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Koristite točne jezike navedene u postavkama čitanja. Zadana stranica ima 20 zapisa, a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "limit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " prihvaća vrijednosti od 1 do 50. Neprozirni "
+                  },
+                  {
+                    "type": "text",
+                    "text": "next_cursor",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " iz odgovora šalje se kao "
+                  },
+                  {
+                    "type": "text",
+                    "text": "after",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " uz istu rutu, jezik i filtre; klijent ga ne treba izrađivati. Prazna sljedeća stranica označava kraj. Neispravni parametri vraćaju 400, a nekonfigurirani jezik 404. Popis tipova uključuje samo aktivne tipove s trenutačnim javnim sadržajem. Odabir tipa mora biti točan i čuva velika i mala slova te percent-escaped znakove. Sažeci su poredani od najnovijeg prema starijem."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "6c8a14b3-615f-4d6a-af36-d729f6573792",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Razrješavanje putanje sadržaja"
+        }
+      },
+      {
+        "id": "8754b49f-cad1-4591-b2ab-ca56926ea5d7",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Šaljite putanju web-mjesta, ne cijeli URL. Putanju kodirajte u parametru upita; Unicode znakovi prenose se u escaped URL obliku. Vraćeni "
+                  },
+                  {
+                    "type": "text",
+                    "text": "detail_url",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " već ima ispravno kodiranje. Ako je putanja normalizirana ili promijenjena, razrješavanje daje aktualnu adresu, ali ne vraća staro tijelo. Doslovni "
+                  },
+                  {
+                    "type": "text",
+                    "text": "%",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " nije valjan, čak ni zapisan kao "
+                  },
+                  {
+                    "type": "text",
+                    "text": "%25",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Nema zamjenskog jezika. Nedostupan, privatan, povučen ili nepostojeći sadržaj vraća 404. Veze prijevoda sadrže samo trenutačna javna izdanja na konfiguriranim jezicima istog hosta i presjeka. Sesije upravljačkog sučelja i kolačići za otključavanje članaka ne mijenjaju vidljivost."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "9b98529a-b0af-48c4-8fa6-ffcaf9c7ae40",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Izdanja i prijevodi dokumentacije"
+        }
+      },
+      {
+        "id": "31d568c3-0b6f-4c27-81c0-a74a1fb42acd",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Dokumentacija je vezana uz točno izdanje, temu i jezik. Stabilna izdanja koriste oblik "
+                  },
+                  {
+                    "type": "text",
+                    "text": "vMAJOR.MINOR.PATCH",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; namjerno javno sljedeće izdanje označeno je s "
+                  },
+                  {
+                    "type": "text",
+                    "text": "development:true",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/documentation/releases",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " vraća trenutačno javno izdanje za host i jezik, leksikografskim redom, a ne semver redom. Točno izdanje ne znači „najnovije”. Točni identifikatori upita za "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/content",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " su "
+                  },
+                  {
+                    "type": "text",
+                    "text": "software_release",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "topic_id",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "locale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " i "
+                  },
+                  {
+                    "type": "text",
+                    "text": "next",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Filtri izdanja i teme primjenjuju se prije ograničenja stranice te se vežu uz cursor; tema bez izdanja nije valjana. Logičko razrješavanje ostaje valjano nakon promjene kanonske putanje i vraća aktualne "
+                  },
+                  {
+                    "type": "text",
+                    "text": "canonical_url",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " i "
+                  },
+                  {
+                    "type": "text",
+                    "text": "detail_url",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Prijevod mora biti u istom izdanju i temi, trenutačno javan na jeziku konfiguriranom za host i pripadati istoj izvornoj translation group. Nepovezana susjedna izdanja izostavljaju se."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "607c4891-5b3c-4e95-89f6-606ddc1a96dc",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Uvoz promjena i oblik podataka"
+        }
+      },
+      {
+        "id": "ac85dcbe-6f45-41bb-b260-c870831594fa",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Uvoz ispravaka mijenja skice i početne točke uvoza, ali ne mijenja odabrano javno izdanje. Tijelo se mijenja tek objavom. Odgovori ne otkrivaju "
+                  },
+                  {
+                    "type": "text",
+                    "text": "docs_revision",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", bundle, facts ni podrijetlo izvornog commita. Sažeci se poslužuju kao izvorni JSON; tijelo detalja navodi "
+                  },
+                  {
+                    "type": "text",
+                    "text": "body.format",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout.public-blocks",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " i "
+                  },
+                  {
+                    "type": "text",
+                    "text": "body.version",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 1. Sirove revizije, skice, uredničke vrijednosti, privatni izvornici i atributi modula izostavljeni su. Polje se prikazuje samo ako je javno u sačuvanoj objavljenoj shemi i ostaje javno sada. Naknadno javno polje ne otkriva stare vrijednosti, a opoziv djeluje od sljedećeg čitanja. Vrijednosti integer, decimal i price prenose se kao točni decimalni nizovi. Za "
+                  },
+                  {
+                    "type": "text",
+                    "text": "posts_page:true",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " s praznim spremljenim tijelom i poljima upotrijebite popis. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "noindex",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " je uputa crawlerima, a ne granica privatnosti."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "4d02d93c-9409-43ac-b48b-ff0399f0ae88",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Predmemorija i ograničenja"
+        }
+      },
+      {
+        "id": "2256d38b-9912-4ac8-b596-c97339eb3678",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Uobičajeni odgovori uključuju "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Cache-Control:no-cache",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " i snažni ETag. Prije odgovora 304 na "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-None-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " sustav ponovno provjerava aktualnu javnu podobnost sadržaja. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " nema tijelo. Pogreške su "
+                  },
+                  {
+                    "type": "text",
+                    "text": "no-store",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " i ne otkrivaju privatne dijagnostičke podatke. JSON je ograničen na 16 MiB; prekoračenje vremena ili veličine vraća 503 bez djelomičnog tijela. Zbirni prikaz iznimka je: koristi "
+                  },
+                  {
+                    "type": "text",
+                    "text": "private, no-store",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", bez ETag-a i 304, međuspremnik i ponovnu provjeru ovisnosti neposredno prije slanja. Promijenjena ovisnost rezultira s 503."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "046e1c4d-4c5b-4e81-870c-8bb8a45a1c79",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Čitljiv prikaz Markdowna"
+        }
+      },
+      {
+        "id": "04cf0942-82db-48c5-93f6-b3e22d49f7cc",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Samo "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/content/resolve",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " i "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/documentation/resolve",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " podržavaju "
+                  },
+                  {
+                    "type": "text",
+                    "text": "format=markdown",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". JSON je zadani format, Markdown se traži izričito, a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Accept",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ne pregovara o formatu. Preusmjeravanja zadržavaju odabrani format. Markdown je čitljiv javni prikaz, a ne izvorni sadržaj ili potpuni prikaz teme. Podržani su izvorni naslovi i odlomci, citati, ugniježđeni popisi, inline code, poveznice, odobrene slike i jezične poveznice. Podebljano i kurziv pretvaraju se u običan tekst, raw HTML se ne prikazuje, a sheme poveznica ograničene su na HTTP, HTTPS i mailto. Prilagođena polja, flexible rows, module blocks, navigacija teme i kolekcije ne proširuju se. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "X-Pressprout-Markdown-Incomplete:true",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " postavlja se samo ako je uočeno izostavljanje nepodržanog bloka, javnog prilagođenog polja, posts page, precrtavanja, eksponenta/podindeksa ili posebnog oblikovanja popisa. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "false",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " znači da nijedno od tih izostavljanja nije uočeno; ne jamči istovjetnost teme. Uz true se prikazuje napomena. Markdown nema agregatne presenters."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0a8c38ee-c8b2-4014-830a-40c5d89fad24",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Slike i zbirni prikazi"
+        }
+      },
+      {
+        "id": "3f8ac851-bb1a-448a-b9a4-cb65492f9ee7",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "DTO slike pojavljuje se samo na odobrenoj izvornoj poziciji sadržaja i može sadržavati inačice i "
+                  },
+                  {
+                    "type": "text",
+                    "text": "srcset",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". JPEG inačice imaju najveće širine: small do 320, medium do 640 i large do 960, uz najveću visinu 1280. Nema izrezivanja ni povećavanja. Vraćaju se stvarne dimenzije, duple širine izostavljaju se, a mala slika možda nema manju inačicu. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Accept",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ne bira WebP ili AVIF. Odobrenje se provjerava pri svakom zahtjevu. Privatni pretpregled ili pozicija zaštićena lozinkom ne daje kandidate za slike, a privatni izvornici se ne poslužuju. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "public-aggregate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " zatvoreni je prikaz odobrenih članaka, a ne ruta za čitanje ili popis. Nevaljane, naslijeđene, neodobrene, povučene, uklonjene ili neispravno oblikovane stavke smatraju se nedostupnima. Ne uključuje sirovi modul ni aktualnu privatnu verziju. Ograničenja: 16 jedinstvenih referenci, 32 pojavljivanja, 256 KiB po stranici, 100 redaka i 16 KiB po prikazu te zajednički limit od 3 sekunde."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "format": "pressprout.blocks"
+  },
+  "facts_sha256": "9d0ff1aad9bfd7d37623dcdcb03cc5fce7ca31f5cceee649359631184e3b78f2",
+  "title": "Čitanje javnog sadržaja",
+  "topic_id": "api.public"
+}

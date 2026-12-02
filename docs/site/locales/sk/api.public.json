@@ -1,0 +1,842 @@
+{
+  "status": "draft",
+  "locale": "sk",
+  "body": {
+    "version": 1,
+    "blocks": [
+      {
+        "id": "a524ba7f-990e-4bed-b6b1-793723f0b59b",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Verejné rozhranie na čítanie"
+        }
+      },
+      {
+        "id": "df7205f3-4cc7-4648-a005-2dd410f7218c",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Verejné obsahové API Pressprout umožňuje anonymne čítať už publikovaný materiál a predvolene je vypnuté. Zapnite ho príkazom "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout serve --public-content-api",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " alebo nastavením "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PRESSPROUT_PUBLIC_CONTENT_API=true",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; publikačné administračné rozhranie nemusí bežať. Požiadavky používajú nakonfigurovaný verejný origin a existujúce pravidlá Gate a IP. Redakčné "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " zostáva samostatné a chránené na úpravy a správu obsahu. Pre priame volania z prehliadača nie je k dispozícii CORS. Webová aplikácia môže čítať cez vlastný server. Prihlasovacie údaje, kľúče náhľadu ani svojvoľné originy nerozširujú viditeľnosť; verejnosť určuje publikovanie."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "20c6134c-34f5-4ca7-a0c4-f0ec80e42cb4",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Cesty a metódy"
+        }
+      },
+      {
+        "id": "2c0cca29-a779-4686-9666-484103530293",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Cesty sú iba na čítanie a prijímajú "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Základný prefix je "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/_pressprout/api/v1",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; obsahuje dostupné jazyky a typy, zoznamy súhrnov, riešenie ciest, vydania dokumentácie a riešenie dokumentácie. Zmluva OpenAPI je dostupná na "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/_pressprout/api/v1/openapi.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Každá požiadavka je obmedzená na web priradený k hostu a vracia aktuálny verejný stav, nie historický výrez."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "417d67ce-0ed4-40fe-8aed-f864d3ee01b9",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Jazyk a stránkovanie"
+        }
+      },
+      {
+        "id": "eaa7718b-1a80-41a4-8ea3-78c8a9bef724",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Používajte presne jazyky nastavené v čitateľských nastaveniach. Predvolená stránka obsahuje 20 položiek; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "limit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " môže byť 1 až 50. Nepriehľadný "
+                  },
+                  {
+                    "type": "text",
+                    "text": "next_cursor",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " z odpovede odovzdajte ako "
+                  },
+                  {
+                    "type": "text",
+                    "text": "after",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " na rovnakej ceste, v tom istom jazyku a s rovnakými filtrami. Klient kurzor nevytvára. Prázdna nasledujúca stránka označuje koniec. Neplatné parametre vracajú 400 a nenakonfigurovaný jazyk 404. Typy zahŕňajú iba aktívne typy s aktuálnym verejným obsahom. Výber typu musí presne zodpovedať hodnote a zachováva veľkosť písmen aj percentovo escapované znaky. Súhrny sú zoradené od najnovších."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "6d506aab-04d0-46c9-a5d5-55747a558587",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Riešenie cesty"
+        }
+      },
+      {
+        "id": "56e88928-d825-4379-8a8b-ee1189e620c0",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Odošlite cestu webu, nie úplnú URL. Zakódujte ju do parametra dopytu a Unicode zapíšte vo forme URL-escaped. Vrátený "
+                  },
+                  {
+                    "type": "text",
+                    "text": "detail_url",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " už obsahuje správne kódovanie. Ak sa cesta normalizovala alebo zmenila, resolver vráti aktuálnu adresu, nie staré telo. Doslovné "
+                  },
+                  {
+                    "type": "text",
+                    "text": "%",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " je neplatné aj ako "
+                  },
+                  {
+                    "type": "text",
+                    "text": "%25",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Jazyk sa nenahrádza iným. Chýbajúci, súkromný, stiahnutý alebo nedostupný obsah vracia 404. Odkazy na preklady zahŕňajú len aktuálne verejné vydania v nakonfigurovaných jazykoch rovnakého hostu a snapshotu. Prihlásenie do administračného rozhrania ani cookie na odomknutie článku nemenia viditeľnosť."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "496b87e9-8e81-49b1-bcbf-43906f3d8c10",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Vydania a preklady dokumentácie"
+        }
+      },
+      {
+        "id": "253b7dfc-3d8b-4e8b-aee9-5dc9536919c8",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Dokumentácia je viazaná na konkrétne vydanie, tému a jazyk. Stabilné vydania používajú "
+                  },
+                  {
+                    "type": "text",
+                    "text": "vMAJOR.MINOR.PATCH",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; ďalšie vydanie, ktoré bolo zámerne zverejnené, má "
+                  },
+                  {
+                    "type": "text",
+                    "text": "development:true",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/documentation/releases",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " zobrazuje aktuálne verejné vydanie pre host a jazyk v lexikografickom, nie sémantickom poradí. Požiadavka na presné vydanie automaticky nevyberie najnovšie. Presné parametre dopytu pre "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/content",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " sú "
+                  },
+                  {
+                    "type": "text",
+                    "text": "software_release",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "topic_id",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "locale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "next",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Filtre vydania a témy sa použijú pred limitom stránky a viažu sa na kurzor; téma bez vydania je neplatná. Logické riešenie zostáva platné po zmene kanonickej cesty a vracia aktuálne "
+                  },
+                  {
+                    "type": "text",
+                    "text": "canonical_url",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "detail_url",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Preklad musí zdieľať vydanie aj tému, byť teraz verejný v jazyku nakonfigurovanom pre host a patriť do rovnakej native translation group. Nesúvisiace susedné vydania sa vynechajú."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "32f05e15-3666-4824-9bf5-f1e4f516406d",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Publikovanie a odpoveď"
+        }
+      },
+      {
+        "id": "28d3be8a-6f84-4ae6-ada1-851d6644a238",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Import opráv mení koncepty a referenčné body importu, nie vybrané verejné vydanie. Telo sa aktualizuje až publikovaním. Odpovede nezverejňujú "
+                  },
+                  {
+                    "type": "text",
+                    "text": "docs_revision",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", bundle, facts ani pôvod zdrojového commitu. Súhrn je bežný JSON API; iba telo detailu má "
+                  },
+                  {
+                    "type": "text",
+                    "text": "body.format",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout.public-blocks",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "body.version",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 1. Surové revízie, koncepty, redakčné hodnoty, súkromné originály a atribúty modulov sú vynechané. Pole musí byť verejné v zachovanej publikovanej schéme a verejné aj teraz. Nové zverejnenie nesprístupní staré hodnoty; odvolanie platí od ďalšieho čítania. Integer a decimal hodnoty aj suma price sú presné desatinné reťazce; DTO price obsahuje aj menu. Pri "
+                  },
+                  {
+                    "type": "text",
+                    "text": "posts_page:true",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " s prázdnym uloženým telom a poľami použite zoznam. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "noindex",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " je pokyn pre crawlery, nie hranica súkromia."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "2e042f1e-98ae-4a03-a4c4-64ae8bb8173d",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Cache a limity"
+        }
+      },
+      {
+        "id": "cdac9140-c935-4d95-9db9-8c63e1fa3b90",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Bežné odpovede používajú "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Cache-Control:no-cache",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " a silný ETag. Pred odpoveďou 304 na "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-None-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " server znovu kontroluje aktuálnu verejnú oprávnenosť obsahu. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " nemá telo. Chyby majú "
+                  },
+                  {
+                    "type": "text",
+                    "text": "no-store",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " a neobsahujú súkromnú diagnostiku. JSON je obmedzený na 16 MiB; prekročenie času alebo veľkosti vráti 503 bez čiastočného tela. Agregovaný pohľad je výnimka: používa "
+                  },
+                  {
+                    "type": "text",
+                    "text": "private, no-store",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", bez ETag a 304, priebežne uchová výsledok a bezprostredne pred odoslaním znova overí závislosti. Zmena závislosti vedie na 503."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "15793890-b857-44bb-8a04-c9df13cb8c0c",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Markdown výstup"
+        }
+      },
+      {
+        "id": "f0f60f76-20fd-4736-8b3c-6080a50ada02",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Iba "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/content/resolve",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/documentation/resolve",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " prijímajú "
+                  },
+                  {
+                    "type": "text",
+                    "text": "format=markdown",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Predvolený formát je JSON; Markdown treba vyžiadať explicitne a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Accept",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " formát nevyjednáva. Presmerovania zachovávajú zvolenú formu. Markdown je čitateľná verejná projekcia, nie zdrojový obsah ani úplné vykreslenie témy. Podporuje natívne nadpisy, odseky, citácie, vnorené zoznamy, inline code, odkazy, schválené obrázky a jazykové odkazy. Tučné a kurzíva sa menia na obyčajný text, raw HTML sa nevykreslí a schémy odkazov sú obmedzené na HTTP, HTTPS a mailto. Custom fields, flexible rows, module blocks, navigácia témy a kolekcie sa nerozbaľujú. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "X-Pressprout-Markdown-Incomplete:true",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " sa nastaví len pri pozorovanom vynechaní nepodporovaného bloku, verejného custom fieldu, posts page, prečiarknutia, horného/dolného indexu alebo zvláštneho formátovania zoznamu. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "false",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " znamená, že sa také vynechanie nepozorovalo, nie že téma je ekvivalentná. Pri true sa zobrazí poznámka. Markdown nemá aggregate presenters."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "1dfcf4a8-823f-420c-8416-a7433f7b5a6d",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Obrázky a agregované zobrazenia"
+        }
+      },
+      {
+        "id": "fcfad62a-eac5-4a6d-a15b-d33d77b61fe8",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "DTO obrázka sa zobrazí len na schválenom natívnom mieste obsahu a môže obsahovať varianty a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "srcset",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". JPEG presety majú maximálnu šírku: small do 320, medium do 640 a large do 960; maximálna výška je 1280. Skutočné kandidáty môžu byť užšie. Obrázky sa nezväčšujú ani neořezávajú. Vrátia sa skutočné rozmery, duplicitné šírky sa vynechajú a malý obrázok nemusí mať menší variant. Poskytuje sa len JPEG; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Accept",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " nevyberá WebP ani AVIF. Schválenie sa overuje pri každej požiadavke. Súkromné náhľady ani miesta chránené heslom neposkytujú kandidátov; súkromné originály sa neservírujú. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "public-aggregate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " je uzavretý pohľad na schválené články, nie cesta na čítanie či zoznam. Neplatné, staršie, neschválené, stiahnuté, vymazané alebo chybne formátované položky sa považujú za nedostupné. Surové moduly a aktuálne súkromné verzie chýbajú. Limity: 16 jedinečných odkazov, 32 inštancií, 256 KiB na stránku, 100 riadkov a 16 KiB na pohľad, spoločný časový limit 3 sekundy."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "format": "pressprout.blocks"
+  },
+  "facts_sha256": "9d0ff1aad9bfd7d37623dcdcb03cc5fce7ca31f5cceee649359631184e3b78f2",
+  "title": "Čítanie verejného obsahu",
+  "topic_id": "api.public"
+}

@@ -1,0 +1,135 @@
+{
+  "format": "pressprout.documentation-facts",
+  "version": 1,
+  "topic_id": "api.public",
+  "facts": [
+    {
+      "id": "enablement",
+      "statement": "The anonymous content API is disabled by default. Enable it with `pressprout serve --public-content-api` or `PRESSPROUT_PUBLIC_CONTENT_API=true`; it works without enabling the publishing desk. Requests use the configured public origin and existing Gate and IP rules. The editorial API at `/api/v1` retains authentication and draft-editing behavior. Source: `docs/public-content-api.md:3`. CORS is not enabled; a separate browser application currently reads through its own server. The anonymous interface has no credential configuration, and editorial or article-unlock credentials do not expand visibility. (docs/public-content-api.md: Validation and access.)",
+      "evidence": [
+        {
+          "path": "docs/public-content-api.md",
+          "locator": "Enablement and scope"
+        }
+      ]
+    },
+    {
+      "id": "public-read-routes",
+      "statement": "Public endpoints accept GET and HEAD. Readers can discover configured locales and currently public content types, list current article summaries, resolve an article, discover documentation releases, and resolve a release/topic/locale edition. The endpoint family is under `/_pressprout/api/v1`; the public specification is `/_pressprout/api/v1/openapi.json`. Source: `docs/public-content-api.md:7,11-22`; OpenAPI `paths`.",
+      "evidence": [
+        {
+          "path": "docs/public-content-api.md",
+          "locator": "Read-only route family"
+        }
+      ]
+    },
+    {
+      "id": "locale-pagination",
+      "statement": "List calls require an exact canonical locale present in Reading settings. The default page size is 20; `limit` accepts 1–50. Continue with the nonempty opaque `next_cursor` in `after`, keeping the same endpoint, locale and selected filters. Cursors are scoped to this site and public host. Each page reads current publications; pagination is not a historical snapshot. An empty `items` list ends the list. Unknown or repeated parameters, invalid cursors, and unsupported selectors return 400; an unconfigured locale returns 404. Source: `docs/public-content-api.md:24,28`; OpenAPI list-operation parameters and responses.",
+      "evidence": [
+        {
+          "path": "docs/public-content-api.md",
+          "locator": "Locale and pagination rules"
+        }
+      ]
+    },
+    {
+      "id": "type-discovery",
+      "statement": "Type discovery returns active types only when a current public publication exists in the requested locale; private-only types are omitted. Use the returned exact `selector` for a type filter: it preserves registry case and percent-escapes namespace/key components before ordinary query encoding. Article summaries list current public articles newest publication first. Source: `docs/public-content-api.md:16-18,24`; OpenAPI `Type.selector`, `/types`, `/content`.",
+      "evidence": [
+        {
+          "path": "docs/public-content-api.md",
+          "locator": "Type and article discovery"
+        }
+      ]
+    },
+    {
+      "id": "canonical-resolve",
+      "statement": "`/content/resolve` accepts a site path encoded as a query value. Unicode canonical paths use their escaped URL spelling inside that query value; generated `detail_url` values already handle both encoding layers. Former or normalized paths redirect to the current API resolve address, without serving the old body. Literal percent characters are invalid, including `%25`. There is no automatic language fallback. Missing, withdrawn, private, or otherwise unavailable publications return 404. Source: `docs/public-content-api.md:19,26-28`; OpenAPI `/content/resolve`.",
+      "evidence": [
+        {
+          "path": "docs/public-content-api.md",
+          "locator": "Resolve a canonical path, not an arbitrary URL"
+        }
+      ]
+    },
+    {
+      "id": "publication-eligibility",
+      "statement": "Translation links include only current public editions in currently configured host locales from the same publication snapshot. A private or password-protected article is not made public by a desk session or article-unlock cookie. Drafts, withdrawn publications, and private publications are unavailable through this API. Source: `docs/public-content-api.md:26,28,74`; `docs/public-content-api.md:58-66`.",
+      "evidence": [
+        {
+          "path": "docs/public-content-api.md",
+          "locator": "Translation and publication eligibility"
+        }
+      ]
+    },
+    {
+      "id": "documentation-identities",
+      "statement": "Native documentation editions bind exact `software_release`, `topic_id`, and locale. Stable release identities use `vMAJOR.MINOR.PATCH`; deliberately published `next` editions set `development: true`. `/documentation/releases` lists only releases with a current public edition for this host and configured locale, in ascending lexical order—not semantic-version order. Readers select an exact identity; there is no automatic `latest`. `/content` can filter by `software_release` and `topic_id`; a topic filter requires a release, filters apply before `limit`, and cursors bind every filter. A logical documentation resolve address remains stable if the canonical article route changes and returns current `canonical_url` and `detail_url`. Its translation links require current public editions bound to the same release and topic, in configured host locales, and members of the native translation group; an unbound public group sibling is omitted. Source: `docs/public-content-api.md:32-38`; OpenAPI `/content`, `/documentation/releases`, `/documentation/resolve`, `DocumentationIdentity`.",
+      "evidence": [
+        {
+          "path": "docs/public-content-api.md",
+          "locator": "Documentation identity is explicit"
+        }
+      ]
+    },
+    {
+      "id": "correction-publication",
+      "statement": "Importing a correction changes drafts and import baselines, not the selected public revision. The public body changes only when a revision is published. The API does not expose documentation revision, bundle/facts digests, or source-commit claims as publication provenance. Source: `docs/public-content-api.md:40-42`.",
+      "evidence": [
+        {
+          "path": "docs/public-content-api.md",
+          "locator": "Correction imports do not change publication"
+        }
+      ]
+    },
+    {
+      "id": "native-projection",
+      "statement": "Summaries expose public article ID, actual locale, type identity, title, authored excerpt, canonical/detail URLs, and publication/update times. Detail adds native body, approved public fields/media, translations and flags. `body.format` is `pressprout.public-blocks`, version 1. Raw revisions, editable drafts, editorial values, private originals and module attributes are excluded. Public fields must be public in the published revision's retained schema and remain public in the current schema; changing a formerly private field to public does not expose old saved values, and revocation applies on the next read. Integer, decimal and price values use exact decimal strings. A posts page has `posts_page: true` and empty saved body/fields; use the list endpoint for articles. Source: `docs/public-content-api.md:58-66`; OpenAPI `Summary`, `Detail`, `Body`, `Field` schemas.",
+      "evidence": [
+        {
+          "path": "docs/public-content-api.md",
+          "locator": "JSON is a bounded native projection"
+        }
+      ]
+    },
+    {
+      "id": "freshness-bounds",
+      "statement": "Ordinary successful responses use `Cache-Control: no-cache` and a strong `ETag`; `If-None-Match` revalidation first rechecks current eligibility. HEAD returns representation headers without a body. Errors use `no-store` and omit private database diagnostics. A response is limited to 16 MiB; failure to complete within the deadline or byte bound returns 503 without a partial JSON document. Aggregate-containing responses are an exception: they use `private, no-store`, no ETag and no 304, are buffered, then rechecked before delivery; a changed dependency returns 503 without the offered representation. Source: `docs/public-content-api.md:70-72,78`; `docs/public-aggregate-views.md:77-85`; OpenAPI response descriptions.",
+      "evidence": [
+        {
+          "path": "docs/public-content-api.md",
+          "locator": "Freshness, caching, errors and size limits"
+        }
+      ]
+    },
+    {
+      "id": "markdown-projection",
+      "statement": "Only `/content/resolve` and `/documentation/resolve` accept `format=markdown`; JSON is the default, the choice is explicit in the URL, `Accept` does not negotiate it, and canonical redirects preserve it. Markdown supports native headings/paragraphs/quotes/lists, inline code, links, approved inline images and eligible language links; it is neither a source export nor a full theme render. Raw HTML is not emitted; link schemes are limited to HTTP, HTTPS and mailto. Custom fields, flexible field rows, module-specific blocks and theme-generated navigation/collections are not expanded. The incomplete flag is set when the projection observes unsupported block content, public custom fields, a posts-page listing, or deleted/super/subscript and special list formatting; only those observed omissions produce `X-Pressprout-Markdown-Incomplete: true` and a visible note. `false` means no listed omission was observed; it does not promise pixel or semantic equivalence to every theme. Markdown does not invoke aggregate presenters. Source: `docs/public-content-api.md:44-54,52,78`; OpenAPI `format` parameter and Markdown headers.",
+      "evidence": [
+        {
+          "path": "docs/public-content-api.md",
+          "locator": "Markdown is an explicit readable projection"
+        }
+      ]
+    },
+    {
+      "id": "approved-media-aggregates",
+      "statement": "Image DTOs may expose optional `variants` and `srcset` only for approved native placements; candidates use fixed JPEG presets (small 320px, medium 640px, large 960px maximum width; 1280px maximum height) under the configured public origin. Presets do not crop or upscale and report actual dimensions. Candidate lists omit duplicate widths and include the approved source URL at its actual width; a small source image may have no smaller candidate. JPEG is the only output format, and `Accept` does not select WebP or AVIF. Approval is rechecked on each request, including conditional reads. Private previews and password-protected placements gain no public candidates; private originals are not served. A public aggregate is a closed, approved presentation inside a native article, not a new GET/list endpoint. Its unknown, legacy, unapproved, withdrawn, purged or malformed targets share an unavailable shape; it excludes raw module data and current private record versions. Password-protected articles and private previews do not prepare these views. Aggregate pages are bounded and use the stricter freshness/cache behavior in fact 10. Sources: `docs/public-content-api.md:74-78`; `docs/responsive-images.md:3,7-17,30-36,50`; `docs/public-aggregate-views.md:3,41-43,71-85`.",
+      "evidence": [
+        {
+          "path": "docs/public-content-api.md",
+          "locator": "Approved images and aggregates do not cross the private boundary"
+        },
+        {
+          "path": "docs/responsive-images.md",
+          "locator": "Fixed responsive JPEG presets"
+        },
+        {
+          "path": "docs/public-aggregate-views.md",
+          "locator": "Public presentation and validation"
+        }
+      ]
+    }
+  ]
+}

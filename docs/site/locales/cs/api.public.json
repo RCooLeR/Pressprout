@@ -1,0 +1,985 @@
+{
+  "status": "draft",
+  "locale": "cs",
+  "body": {
+    "blocks": [
+      {
+        "attrs": {
+          "text": "Rozhraní pouze pro čtení",
+          "level": 2
+        },
+        "id": "3abd5fd0-e205-408f-982d-6b88cab477fb",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Veřejné obsahové API Pressprout poskytuje anonymní přístup jen k již zveřejněnému obsahu. Ve výchozím stavu je vypnuté. Zapněte jej příkazem ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "pressprout serve --public-content-api",
+                    "type": "text"
+                  },
+                  {
+                    "text": " nebo proměnnou ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "PRESSPROUT_PUBLIC_CONTENT_API=true",
+                    "type": "text"
+                  },
+                  {
+                    "text": "; publikační desk není potřeba. Požadavky používají nastavený veřejný origin a stávající pravidla Gate a IP. Redakční ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "/api/v1",
+                    "type": "text"
+                  },
+                  {
+                    "text": " zachovává autentizaci a úpravy konceptů. CORS není aktivní, proto prohlížečová aplikace čte přes vlastní server. API nepřijímá přihlašovací údaje ani libovolný origin a proxy ani přihlašovací údaje nerozšíří viditelnost.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "7fdd5085-e653-482f-bd23-f2668ddfe39e",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Vyberte trasu podle úkolu",
+          "level": 2
+        },
+        "id": "70579a48-fc1a-4d62-9a15-91ca3633aeb1",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Veřejné trasy jsou pod ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "/_pressprout/api/v1/",
+                    "type": "text"
+                  },
+                  {
+                    "text": " a přijímají jen GET a HEAD. ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "/locales",
+                    "type": "text"
+                  },
+                  {
+                    "text": " vrací výchozí a hostem nastavené čtenářské jazyky. ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "/types?locale=en",
+                    "type": "text"
+                  },
+                  {
+                    "text": " objeví aktivní typy s aktuálním veřejným obsahem; ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "/content?locale=en",
+                    "type": "text"
+                  },
+                  {
+                    "text": " vrací shrnutí seřazená od nejnovější publikace. Přesný ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "selector",
+                    "type": "text"
+                  },
+                  {
+                    "text": " typu lze použít jako filtr. ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "/content/resolve?path=%2Fguide",
+                    "type": "text"
+                  },
+                  {
+                    "text": " vyřeší článek podle cesty. ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "/documentation/releases?locale=en",
+                    "type": "text"
+                  },
+                  {
+                    "text": " objeví zveřejněné dokumentační identity, zatímco ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "/documentation/resolve",
+                    "type": "text"
+                  },
+                  {
+                    "text": " otevře přesný release, topic a locale. OpenAPI kontrakt je při zapnutém API na ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "/_pressprout/api/v1/openapi.json",
+                    "type": "text"
+                  },
+                  {
+                    "text": ".",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "ac87dbe5-39f3-4cc9-b773-eaca6ca65bb8",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Stránkujte bez změny výběru",
+          "level": 2
+        },
+        "id": "0d957c84-b68b-4a57-bc72-32cc999a9724",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Seznam vyžaduje přesné kanonické locale z Reading settings. Výchozí velikost stránky je 20; ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "limit",
+                    "type": "text"
+                  },
+                  {
+                    "text": " přijímá 1–50. Nepřázdný ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "next_cursor",
+                    "type": "text"
+                  },
+                  {
+                    "text": " předejte jako ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "after",
+                    "type": "text"
+                  },
+                  {
+                    "text": " stejnému endpointu se stejným locale a filtry. Cursor je neprůhledný a vázaný na web a veřejný host. Každá stránka čte aktuální publikace, nejde o zmrazený historický export; prázdné ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "items",
+                    "type": "text"
+                  },
+                  {
+                    "text": " znamená konec. Typy mají stejné velikostní limity, ale vlastní pořadí cursoru. Vždy vraťte přesný ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "selector",
+                    "type": "text"
+                  },
+                  {
+                    "text": " včetně velikosti písmen a percent-escaping. Neznámé nebo duplicitní parametry, neplatné cursory či nepodporované selektory vrací 400; nenastavené locale vrací 404.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "53b61d0a-38cb-46c6-90cf-a240afdb9036",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Používejte kanonickou cestu článku",
+          "level": 2
+        },
+        "id": "6011289f-1191-4ca7-bb94-d9d7a98d820c",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Resolve přijímá cestu webu, nikoli celou URL. Zakódujte ji jako hodnotu query; Unicode kanonickou cestu nejprve URL-escapeujte. Generované ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "detail_url",
+                    "type": "text"
+                  },
+                  {
+                    "text": " už řeší obě vrstvy kódování. Starší nebo normalizované cesty přesměrují na aktuální API resolve adresu bez vrácení původního těla. Doslovné ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "%",
+                    "type": "text"
+                  },
+                  {
+                    "text": ", včetně ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "%25",
+                    "type": "text"
+                  },
+                  {
+                    "text": ", je neplatné. Jazykový fallback se neprovádí automaticky. Chybějící, stažená, soukromá či nedostupná publikace vrací 404. Překlady zahrnují jen aktuální veřejná vydání v jazycích nastavených pro host ze stejného publikačního snímku.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "aa5f8550-3920-41b3-9188-5325990ae831",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Dokumentaci vybírejte přesnou identitou",
+          "level": 2
+        },
+        "id": "22979dbb-2018-4193-ad52-17720429b109",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Nativní dokumentační články mají přesné vazby ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "software_release",
+                    "type": "text"
+                  },
+                  {
+                    "text": ", ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "topic_id",
+                    "type": "text"
+                  },
+                  {
+                    "text": " a locale. Stabilní vydání používají ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "vMAJOR.MINOR.PATCH",
+                    "type": "text"
+                  },
+                  {
+                    "text": "; záměrně publikované ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "next",
+                    "type": "text"
+                  },
+                  {
+                    "text": " nese ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "development: true",
+                    "type": "text"
+                  },
+                  {
+                    "text": ". ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "/documentation/releases",
+                    "type": "text"
+                  },
+                  {
+                    "text": " vypisuje jen identity s aktuálním veřejným vydáním pro daný host a locale. Řazení je lexikální, nikoli podle sémantické verze, takže ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "v1.10.0",
+                    "type": "text"
+                  },
+                  {
+                    "text": " může předcházet ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "v1.2.0",
+                    "type": "text"
+                  },
+                  {
+                    "text": ". ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "latest",
+                    "type": "text"
+                  },
+                  {
+                    "text": " se automaticky neodvozuje. Ve ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "/content",
+                    "type": "text"
+                  },
+                  {
+                    "text": " filtr topic vyžaduje release; filtry se použijí před limitem a jsou součástí cursoru. Logická resolve adresa zůstává po změně kanonické cesty stabilní a vrací aktuální ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "canonical_url",
+                    "type": "text"
+                  },
+                  {
+                    "text": " a ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "detail_url",
+                    "type": "text"
+                  },
+                  {
+                    "text": ". Překlady musí být aktuální veřejné edice téhož release/topic, v jazycích hostu a nativní překladové skupině; nepřipojený sourozenec se vynechá. Import opravy mění koncepty a základ importu, ne vybranou veřejnou revizi; tělo se změní až publikací. API nezveřejňuje ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "docs_revision",
+                    "type": "text"
+                  },
+                  {
+                    "text": ", bundle/facts digest ani tvrzení o commitu jako původ.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "36dab058-aefe-431d-9cfa-c68045b594ca",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Rozsah JSON projekce",
+          "level": 2
+        },
+        "id": "aeba5a4f-6b24-44e6-9083-df8bc0d9ce22",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Obálka souhrnu je běžné JSON API s veřejným ID článku, skutečným locale, identitou typu, názvem, perexem, canonical a detail URL a časy publikace a aktualizace. Detailní odpověď přidává nativní body, schválená veřejná pole a média, překlady a příznaky. Jen tělo detailu má "
+                  },
+                  {
+                    "type": "text",
+                    "text": "body.format",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout.public-blocks",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "body.version",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 1. Nevracejí se surové revize, koncepty, redakční hodnoty, soukromé originály ani atributy modulů. Pole musí být veřejné ve schématu zachované vybrané publikované revize a veřejné i nyní. Nové zveřejnění neodhalí staré hodnoty; odvolání platí při příštím čtení. Integer a decimal hodnoty i částka v price se přenášejí jako přesné desetinné řetězce; DTO ceny obsahuje také měnu. Pro "
+                  },
+                  {
+                    "type": "text",
+                    "text": "posts_page:true",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " s prázdným uloženým body a poli použijte seznam. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "noindex",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " je pokyn pro crawlery, nikoli hranice soukromí."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "id": "0d93b86e-9214-4cae-af40-d6437834c4c0",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Markdown má vlastní omezený rozsah",
+          "level": 2
+        },
+        "id": "7bddda94-8327-4da5-af08-03ed822c4264",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Jen ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "/content/resolve",
+                    "type": "text"
+                  },
+                  {
+                    "text": " a ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "/documentation/resolve",
+                    "type": "text"
+                  },
+                  {
+                    "text": " přijímají ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "format=markdown",
+                    "type": "text"
+                  },
+                  {
+                    "text": "; jinak se vrací JSON. Formát se volí v URL, nikoli pomocí ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "Accept",
+                    "type": "text"
+                  },
+                  {
+                    "text": ", a přesměrování ho zachová. Markdown je čitelná projekce těla, nikoli zdrojový export nebo úplné vykreslení tématu. Podporuje nativní nadpisy, odstavce, citace, vnořené seznamy, inline kód, odkazy, schválené inline obrázky a jazykové odkazy. Tučné a kurzíva jsou prostý text; raw HTML se nevypisuje a odkazy jsou omezeny na HTTP/HTTPS/mailto. Vlastní pole, flexibilní řádky, bloky modulů a navigace/kolekce tématu se nerozbalují. ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "X-Pressprout-Markdown-Incomplete",
+                    "type": "text"
+                  },
+                  {
+                    "text": " je ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "true",
+                    "type": "text"
+                  },
+                  {
+                    "text": " jen při zjištění nepodporovaného bloku, veřejného vlastního pole, posts page, deleted/superscript/subscript textu či zvláštního formátování seznamu. ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "false",
+                    "type": "text"
+                  },
+                  {
+                    "text": " negarantuje shodu s každým tématem. Při true je přiložena poznámka k HTML; aggregate presentery se nespouštějí.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "917756da-0c8b-4c73-8635-441bd4df7c1c",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Veřejné obrázky a agregáty",
+          "level": 2
+        },
+        "id": "33bdb083-5a4c-4ee3-965c-a8956dcfe18c",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Schválené nativní image DTO mohou volitelně obsahovat ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "variants",
+                    "type": "text"
+                  },
+                  {
+                    "text": " a ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "srcset",
+                    "type": "text"
+                  },
+                  {
+                    "text": " pod veřejným originem. K dispozici jsou pouze JPEG presety s maximální šířkou: small do 320 px, medium do 640 px a large do 960 px; maximální výška je 1280 px. Skutečné varianty mohou být užší. Obrázky se neořezávají ani nezvětšují; vrací se skutečné rozměry. Duplicitní šířky se vynechávají a schválený zdroj může být poslední kandidát, takže malý obrázek nemusí mít menší variantu. ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "Accept",
+                    "type": "text"
+                  },
+                  {
+                    "text": " nevybírá WebP ani AVIF. Schválení umístění se ověřuje při každém požadavku. Soukromé náhledy a zaheslovaná umístění nedostanou veřejné kandidáty; originál zůstává soukromý. ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "public-aggregate",
+                    "type": "text"
+                  },
+                  {
+                    "text": " je uzavřený schválený pohled v článku, nikoli nový GET/list endpoint. Neznámé, staré, stažené či vadné cíle mají stejný nedostupný tvar bez raw dat a soukromé verze. Limity na stránku: 16 jedinečných referencí, 32 instancí, 256 KiB; na pohled 100 řádků a 16 KiB, společný limit tři sekundy.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "bec8a685-de10-44ab-b278-323ceaef690c",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Ověřujte čerstvost a chyby",
+          "level": 2
+        },
+        "id": "c3a61295-2862-458e-8613-a02a647a3432",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Běžné úspěšné odpovědi používají ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "Cache-Control: no-cache",
+                    "type": "text"
+                  },
+                  {
+                    "text": " a silný ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "ETag",
+                    "type": "text"
+                  },
+                  {
+                    "text": "; před 304 se i s ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "If-None-Match",
+                    "type": "text"
+                  },
+                  {
+                    "text": " znovu ověří veřejná způsobilost. HEAD vrací stav a hlavičky bez těla. Chyby mají ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "no-store",
+                    "type": "text"
+                  },
+                  {
+                    "text": " a neobsahují soukromé diagnostické údaje. JSON je omezen na 16 MiB; překročení času nebo velikosti vrátí 503 bez části dokumentu. Odpovědi s agregátem používají ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "private, no-store",
+                    "type": "text"
+                  },
+                  {
+                    "text": ", nemají ETag ani 304, celé se bufferují a ověřují těsně před odesláním. Změněná závislost znamená 503 bez připraveného pohledu. API neposkytuje agentům zápis ani neslibuje souhlas s trénováním či řazením; text autorů považujte za nedůvěryhodný.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "bf9c5f53-8bfc-4801-8d6f-6f64e9145a90",
+        "type": "core.rich-text",
+        "version": 1
+      }
+    ],
+    "format": "pressprout.blocks",
+    "version": 1
+  },
+  "facts_sha256": "9d0ff1aad9bfd7d37623dcdcb03cc5fce7ca31f5cceee649359631184e3b78f2",
+  "title": "Veřejné API obsahu pro čtenáře",
+  "topic_id": "api.public"
+}

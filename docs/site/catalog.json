@@ -2,7 +2,7 @@
   "format": "pressprout.documentation-source",
   "version": 1,
   "software_release": "next",
-  "docs_revision": 5,
+  "docs_revision": 6,
   "required_locales": [
     "ar",
     "bg",
@@ -663,6 +663,132 @@
         {
           "locale": "zh",
           "file": "locales/zh/search.local.json"
+        }
+      ]
+    },
+    {
+      "id": "api.public",
+      "facts": "facts/api.public.json",
+      "editions": [
+        {
+          "locale": "ar",
+          "file": "locales/ar/api.public.json"
+        },
+        {
+          "locale": "bg",
+          "file": "locales/bg/api.public.json"
+        },
+        {
+          "locale": "cs",
+          "file": "locales/cs/api.public.json"
+        },
+        {
+          "locale": "da",
+          "file": "locales/da/api.public.json"
+        },
+        {
+          "locale": "de",
+          "file": "locales/de/api.public.json"
+        },
+        {
+          "locale": "el",
+          "file": "locales/el/api.public.json"
+        },
+        {
+          "locale": "en",
+          "file": "locales/en/api.public.json"
+        },
+        {
+          "locale": "es",
+          "file": "locales/es/api.public.json"
+        },
+        {
+          "locale": "fa",
+          "file": "locales/fa/api.public.json"
+        },
+        {
+          "locale": "fi",
+          "file": "locales/fi/api.public.json"
+        },
+        {
+          "locale": "fr",
+          "file": "locales/fr/api.public.json"
+        },
+        {
+          "locale": "he",
+          "file": "locales/he/api.public.json"
+        },
+        {
+          "locale": "hr",
+          "file": "locales/hr/api.public.json"
+        },
+        {
+          "locale": "hu",
+          "file": "locales/hu/api.public.json"
+        },
+        {
+          "locale": "id",
+          "file": "locales/id/api.public.json"
+        },
+        {
+          "locale": "it",
+          "file": "locales/it/api.public.json"
+        },
+        {
+          "locale": "ja",
+          "file": "locales/ja/api.public.json"
+        },
+        {
+          "locale": "ko",
+          "file": "locales/ko/api.public.json"
+        },
+        {
+          "locale": "nb",
+          "file": "locales/nb/api.public.json"
+        },
+        {
+          "locale": "nl",
+          "file": "locales/nl/api.public.json"
+        },
+        {
+          "locale": "pl",
+          "file": "locales/pl/api.public.json"
+        },
+        {
+          "locale": "pt",
+          "file": "locales/pt/api.public.json"
+        },
+        {
+          "locale": "ro",
+          "file": "locales/ro/api.public.json"
+        },
+        {
+          "locale": "sk",
+          "file": "locales/sk/api.public.json"
+        },
+        {
+          "locale": "sv",
+          "file": "locales/sv/api.public.json"
+        },
+        {
+          "locale": "th",
+          "file": "locales/th/api.public.json"
+        },
+        {
+          "locale": "tr",
+          "file": "locales/tr/api.public.json"
+        },
+        {
+          "locale": "uk",
+          "file": "locales/uk/api.public.json"
+        },
+        {
+          "locale": "vi",
+          "file": "locales/vi/api.public.json"
+        },
+        {
+          "locale": "zh",
+          "file": "locales/zh/api.public.json"
         }
       ]
     }

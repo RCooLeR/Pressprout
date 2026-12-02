@@ -1,0 +1,1063 @@
+{
+  "status": "draft",
+  "locale": "ar",
+  "body": {
+    "blocks": [
+      {
+        "attrs": {
+          "text": "واجهة للقراءة العامة وليست للتحرير",
+          "level": 2
+        },
+        "id": "f373a8c5-c6ca-4af6-be71-df9d9def304d",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "يوفر API المحتوى العام في Pressprout للقراء والعملاء الخارجيين وصولاً مجهول الهوية ومخصصاً للقراءة إلى مواد منشورة بالفعل. وهو معطّل افتراضياً. فعّله بالأمر ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "pressprout serve --public-content-api",
+                    "type": "text"
+                  },
+                  {
+                    "text": " أو بالمتغير ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "PRESSPROUT_PUBLIC_CONTENT_API=true",
+                    "type": "text"
+                  },
+                  {
+                    "text": "؛ ولا يلزم تشغيل مكتب النشر. تستخدم الطلبات الأصل العام المضبوط وقواعد Gate وIP القائمة. أما API التحريري عند ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "/api/v1",
+                    "type": "text"
+                  },
+                  {
+                    "text": " فيحتفظ بالمصادقة وإمكان تحرير المسودات. CORS معطّل، لذا يقرأ تطبيق المتصفح المنفصل عبر خادمه الخاص. لا يقبل API إعدادات بيانات اعتماد أو أصلاً عشوائياً؛ ولا يوسّع ذلك الخادم أو استخدام بيانات الاعتماد نطاق الرؤية: تظل المسودات الخاصة والمقالات المحمية خاصة.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "f6843f5f-5310-4560-b7a1-44c5b01ddaa4",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "اعثر على المسار المناسب",
+          "level": 2
+        },
+        "id": "85335a81-1ebd-4ac9-8671-41bf446d994d",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "تقع المسارات العامة تحت ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "/_pressprout/api/v1/",
+                    "type": "text"
+                  },
+                  {
+                    "text": ". يعرض ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "/locales",
+                    "type": "text"
+                  },
+                  {
+                    "text": " اللغة الافتراضية ولغات القراءة المضبوطة للمضيف. ويكشف ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "/types?locale=en",
+                    "type": "text"
+                  },
+                  {
+                    "text": " أنواع المحتوى ذات المنشورات العامة الحالية بتلك اللغة، بينما يسرد ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "/content?locale=en",
+                    "type": "text"
+                  },
+                  {
+                    "text": " ملخصات المقالات الحالية. يمكن تمرير ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "selector",
+                    "type": "text"
+                  },
+                  {
+                    "text": " الدقيق المعاد من النوع لتصفية القائمة. استخدم ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "/content/resolve?path=%2Fguide",
+                    "type": "text"
+                  },
+                  {
+                    "text": " لحل مقال بحسب مساره، و",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "/documentation/releases?locale=en",
+                    "type": "text"
+                  },
+                  {
+                    "text": " لاكتشاف هويات الوثائق المنشورة، و",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "/documentation/resolve",
+                    "type": "text"
+                  },
+                  {
+                    "text": " لقراءة إصدار بمعرّفات الإصدار والموضوع واللغة المحددة. عند التفعيل تتوفر مواصفة OpenAPI عند ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "/_pressprout/api/v1/openapi.json",
+                    "type": "text"
+                  },
+                  {
+                    "text": ". كل المسارات للقراءة فقط وتقبل GET وHEAD.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "4a4a8bd1-6528-49f3-8251-7369cd49fc96",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "تنقّل في القائمة العامة الحالية",
+          "level": 2
+        },
+        "id": "58f663d9-4fe4-4835-b795-54d826e36174",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "تتطلب طلبات القوائم لغة معيارية مضبوطة في Reading settings. تحتوي الصفحة 20 عنصراً افتراضياً، ويقبل ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "limit",
+                    "type": "text"
+                  },
+                  {
+                    "text": " قيماً من 1 إلى 50. عندما تكون ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "next_cursor",
+                    "type": "text"
+                  },
+                  {
+                    "text": " غير فارغة، مرّرها في ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "after",
+                    "type": "text"
+                  },
+                  {
+                    "text": " إلى المسار نفسه وباللغة والمحددات ذاتها. المؤشر مبهم ومخصص لهذا الموقع والمضيف العام؛ فلا تعدّله ولا تعِد استخدامه مع مرشح مختلف. تقرأ كل صفحة المنشورات الحالية، لذا لا تمثل الصفحات تصديراً تاريخياً ثابتاً. تشير مصفوفة ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "items",
+                    "type": "text"
+                  },
+                  {
+                    "text": " الفارغة إلى نهاية القائمة. لاكتشاف الأنواع الحدود نفسها لكن بترتيب مؤشر مستقل. استخدم قيمة ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "selector",
+                    "type": "text"
+                  },
+                  {
+                    "text": " كما أعادها الخادم، مع الحفاظ على حالة الأحرف وترميز مكونات namespace/key. تؤدي المعلمات المجهولة أو المكررة، والمؤشرات غير الصالحة، والمحددات غير المدعومة إلى 400؛ واللغة غير المضبوطة إلى 404.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "0db7a876-192a-4250-b7bc-56e2d5f87180",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "حلّ المقال عبر مساره القانوني",
+          "level": 2
+        },
+        "id": "b22f958c-b167-417b-b696-598cbbfa9605",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "يقبل مسار resolve مساراً داخل الموقع، لا عنوان URL كاملاً. رمّز المسار كقيمة استعلام. وللمسار القانوني ذي أحرف Unicode، استخدم كتابته المرمّزة في URL داخل قيمة الاستعلام؛ روابط ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "detail_url",
+                    "type": "text"
+                  },
+                  {
+                    "text": " التي يولدها API تنفذ طبقتي الترميز مسبقاً. يحوّل المسار السابق أو المطبّع الطلب إلى عنوان API resolve الحالي من دون إرسال متن المقال القديم. علامات النسبة المئوية الحرفية غير صالحة وفق عقد المسارات، بما فيها ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "%25",
+                    "type": "text"
+                  },
+                  {
+                    "text": ". لا يختار API لغة بديلة تلقائياً. المقال المفقود أو المسحوب أو الخاص أو غير المتاح لأي سبب يعيد 404. لا تضم روابط الترجمة إلا الإصدارات العامة الحالية بلغات المضيف المضبوطة ومن لقطة النشر نفسها.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "c1ce28a0-f240-4070-b4b9-5406da8aa6c7",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "اختر إصدار الوثائق بهويته الدقيقة",
+          "level": 2
+        },
+        "id": "3f508007-01e7-4c3a-9efc-e154113f0985",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "ترتبط مقالات الوثائق المستوردة عبر سير العمل الأصلي بهويات محددة هي ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "software_release",
+                    "type": "text"
+                  },
+                  {
+                    "text": " و",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "topic_id",
+                    "type": "text"
+                  },
+                  {
+                    "text": " واللغة. تستخدم الإصدارات المستقرة هوية مثل ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "v1.2.3",
+                    "type": "text"
+                  },
+                  {
+                    "text": "؛ أما وثائق ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "next",
+                    "type": "text"
+                  },
+                  {
+                    "text": " المنشورة عمداً فتحمل ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "development: true",
+                    "type": "text"
+                  },
+                  {
+                    "text": ". يكتشف ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "/documentation/releases",
+                    "type": "text"
+                  },
+                  {
+                    "text": " الهويات التي لها إصدار عام حالي على هذا المضيف وبلغة مضبوطة فقط. الترتيب تصاعدي معجمي، لا حسب أسبقية الإصدار الدلالية: تأتي ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "next",
+                    "type": "text"
+                  },
+                  {
+                    "text": " قبل ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "v…",
+                    "type": "text"
+                  },
+                  {
+                    "text": " وقد يسبق ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "v1.10.0",
+                    "type": "text"
+                  },
+                  {
+                    "text": " الإصدار ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "v1.2.0",
+                    "type": "text"
+                  },
+                  {
+                    "text": ". اختر هوية بعينها؛ لا يوجد اختيار تلقائي لـ ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "latest",
+                    "type": "text"
+                  },
+                  {
+                    "text": ". في ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "/content",
+                    "type": "text"
+                  },
+                  {
+                    "text": " يرشح ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "software_release",
+                    "type": "text"
+                  },
+                  {
+                    "text": " القائمة، ويمكن لـ ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "topic_id",
+                    "type": "text"
+                  },
+                  {
+                    "text": " تضييقها، لكن مرشح الموضوع يتطلب إصداراً. تطبق المرشحات قبل حد الصفحة ويشملها المؤشر. يبقى عنوان resolve المنطقي للوثائق ثابتاً إذا غيّر المحرر المسار القانوني للمقال، مع إعادة ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "canonical_url",
+                    "type": "text"
+                  },
+                  {
+                    "text": " و",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "detail_url",
+                    "type": "text"
+                  },
+                  {
+                    "text": " الحاليين. ويجب أن تكون الترجمات إصدارات عامة حالية مرتبطة بالإصدار والموضوع نفسيهما، ضمن لغات المضيف، ومن مجموعة الترجمة الأصلية؛ يُستبعد شقيق المجموعة الذي لا يملك هذا الربط. يغيّر استيراد التصحيح المسودات وخطوط أساس الاستيراد، لا الإصدار العام المحدد. لا يتغير المتن العام إلا عند نشر إصدار؛ ولا يكشف API عن ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "docs_revision",
+                    "type": "text"
+                  },
+                  {
+                    "text": " أو bundle/facts digest أو ادعاء source-commit بوصفها منشأً للنشر.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "a129c5a4-7285-4109-b3f9-e97a0e47d94f",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "اقرأ إسقاط JSON الأصلي",
+          "level": 2
+        },
+        "id": "704e9ba9-90bc-4d4b-b145-a303a3612495",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "غلاف الملخص هو JSON عادي من API ويضم معرّف المقال العام واللغة وهوية النوع والعنوان والمقتطف والرابطين القانوني والتفصيلي ووقتي النشر والتحديث. تضيف استجابة التفاصيل المتن الأصلي والحقول والوسائط العامة المعتمدة والترجمات والأعلام. وحده متن التفاصيل يحمل "
+                  },
+                  {
+                    "type": "text",
+                    "text": "body.format",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " بقيمة "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout.public-blocks",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " و"
+                  },
+                  {
+                    "type": "text",
+                    "text": "body.version",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " بقيمة 1. لا تُعاد المراجعات الخام أو المسودات أو القيم التحريرية أو الأصول الخاصة أو سمات الوحدات. يجب أن يكون الحقل عاماً في مخطط الإصدار المنشور المحفوظ وأن يظل عاماً الآن؛ إتاحته حديثاً لا تكشف القيم القديمة، وسحب الإتاحة يسري في القراءة التالية. تُنقل قيم integer وdecimal ومقدار price كسلاسل عشرية دقيقة، ويتضمن DTO السعر العملة أيضاً. عند "
+                  },
+                  {
+                    "type": "text",
+                    "text": "posts_page:true",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " مع متن وحقول محفوظة فارغة، استخدم القائمة. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "noindex",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " توجيه للزواحف وليس حدّاً للخصوصية."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "id": "cfaef17f-5525-4438-8f0d-de7bca8eaf68",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "استخدم Markdown كعرض مقروء للمتن",
+          "level": 2
+        },
+        "id": "6d45fbb3-705b-4036-9ba3-cd9a50ed4629",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "يقبل ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "/content/resolve",
+                    "type": "text"
+                  },
+                  {
+                    "text": " و",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "/documentation/resolve",
+                    "type": "text"
+                  },
+                  {
+                    "text": " القيمة ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "format=markdown",
+                    "type": "text"
+                  },
+                  {
+                    "text": "؛ احذف ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "format",
+                    "type": "text"
+                  },
+                  {
+                    "text": " أو اختر ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "format=json",
+                    "type": "text"
+                  },
+                  {
+                    "text": " للحصول على JSON. اختيار التنسيق صريح في URL؛ لا يتفاوض الخادم عبر ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "Accept",
+                    "type": "text"
+                  },
+                  {
+                    "text": " وتحافظ التحويلات القانونية على الاختيار. Markdown عرض مقروء للمتن، وليس تصديراً للمصدر ولا عرضاً كاملاً للقالب. يدعم العناوين والفقرات والاقتباسات والقوائم المتداخلة والشفرة المضمنة والروابط وعناوين الصور العامة المعتمدة مع النص البديل والتعليقات وروابط اللغات المتاحة. يتحول التنسيق الغامق والمائل إلى نص عادي. لا يصدر HTML خاماً، وتقتصر مخططات الروابط على HTTP وHTTPS وmailto. لا تُوسّع قيم الحقول المخصصة أو صفوف الحقول المرنة أو كتل الوحدات أو التنقل والمجموعات التي ينشئها القالب. تكون قيمة الرأس ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "X-Pressprout-Markdown-Incomplete",
+                    "type": "text"
+                  },
+                  {
+                    "text": " هي ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "true",
+                    "type": "text"
+                  },
+                  {
+                    "text": " فقط عندما يرصد الإسقاط محتوى كتلة غير مدعوم أو حقولاً عامة أو صفحة منشورات أو نصاً محذوفاً/مرتفعاً/منخفضاً أو تنسيق قوائم خاصاً. تعني ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "false",
+                    "type": "text"
+                  },
+                  {
+                    "text": " عدم رصد أي من هذه النواقص، ولا تضمن التطابق مع كل قالب. عند ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "true",
+                    "type": "text"
+                  },
+                  {
+                    "text": " تظهر ملاحظة تحيل إلى صفحة HTML القانونية. ولا يستدعي Markdown عارضي التجميعات.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "e7f864a8-e8dc-4db9-8d5c-b676c9317a55",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "افهم حدود الصور والتجميعات",
+          "level": 2
+        },
+        "id": "ff8e41d9-60e6-4447-893f-02a5404bcb33",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "قد تتضمن DTOs الصور الأصلية المعتمدة حقلي ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "variants",
+                    "type": "text"
+                  },
+                  {
+                    "text": " و",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "srcset",
+                    "type": "text"
+                  },
+                  {
+                    "text": " الاختياريين بروابط ضمن الأصل العام المضبوط. المخرجات JPEG فقط وبحدود عرض قصوى: small حتى 320 بكسل، وmedium حتى 640، وlarge حتى 960، مع ارتفاع أقصى 1280. لا يحدث قص أو تكبير، وتصف الأبعاد الناتج الفعلي. تُحذف العروض ذات العرض المكرر، وقد يكون رابط الصورة المعتمدة بعرضها الفعلي آخر المرشحين؛ لذلك قد لا توجد نسخة أصغر لصورة صغيرة. لا يختار ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "Accept",
+                    "type": "text"
+                  },
+                  {
+                    "text": " تنسيق WebP أو AVIF. يُعاد فحص اعتماد موضع الصورة عند كل طلب، بما في ذلك الطلبات الشرطية. لا تحصل المعاينات الخاصة أو المواضع المحمية بكلمة مرور على مرشحين عامين، ولا تُرسل الأصول الخاصة. كتلة ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "public-aggregate",
+                    "type": "text"
+                  },
+                  {
+                    "text": " عرض معتمد ومغلق داخل مقال، وليست نقطة نهاية جديدة للقوائم. الأهداف المجهولة أو القديمة أو غير المعتمدة أو المسحوبة أو الممحوة أو المشوهة لها شكل واحد غير متاح. لا يعرض هذا الإسقاط بيانات الوحدة الخام أو نسخة السجل الخاص الحالية، ولا يحضّر عروضاً للمعاينات الخاصة. تقتصر الصفحة على 16 مرجع تجميع فريداً و32 ظهوراً معروضاً و256 KiB من البيانات العامة المجهزة؛ ويقتصر العرض الواحد على 100 صف فريد و16 KiB من الخرج المرمز. وتتشارك العروض في الصفحة مهلة ثلاث ثوانٍ.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "04e20622-6c4b-4bc6-b19d-9cbc15fad166",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "الحداثة والتخزين المؤقت والأخطاء",
+          "level": 2
+        },
+        "id": "e67e1745-ba64-404b-bb20-0dc21e33d2f0",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "تستخدم الاستجابات الناجحة العادية ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "Cache-Control: no-cache",
+                    "type": "text"
+                  },
+                  {
+                    "text": " و",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "ETag",
+                    "type": "text"
+                  },
+                  {
+                    "text": " قوياً. حتى مع ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "If-None-Match",
+                    "type": "text"
+                  },
+                  {
+                    "text": " يتحقق الخادم من الإتاحة العامة الحالية قبل إعادة 304، فلا يكشف مدقق قديم مقالاً مسحوباً أو أصبح خاصاً. يعيد HEAD الحالة وعناوين التمثيل نفسها بلا متن. تحمل الأخطاء ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "no-store",
+                    "type": "text"
+                  },
+                  {
+                    "text": " ولا تتضمن تشخيصات قاعدة البيانات الخاصة. الحد الأقصى لاستجابة JSON هو 16 MiB؛ وإذا تعذر إكمال الإسقاط ضمن المهلة أو حد البايتات يعيد API الحالة 503 بلا مستند جزئي. استجابات التجميع أشد تحفظاً: ",
+                    "type": "text"
+                  },
+                  {
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ],
+                    "text": "private, no-store",
+                    "type": "text"
+                  },
+                  {
+                    "text": "، بلا ETag أو 304، وتُخزّن مؤقتاً في الذاكرة ثم يعاد فحصها مباشرة قبل الإرسال. إذا تغير اعتماد، يعيد API الحالة 503 ولا يرسل العرض المعد. لا يمنح API العام الوكلاء صلاحية الكتابة ولا يعد بموافقة تدريب أو ترتيب؛ تعامل مع النص الذي كتبه المؤلف على أنه محتوى غير موثوق.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "6505a84b-5ff3-401c-ae6f-22baf8d92be4",
+        "type": "core.rich-text",
+        "version": 1
+      }
+    ],
+    "format": "pressprout.blocks",
+    "version": 1
+  },
+  "facts_sha256": "9d0ff1aad9bfd7d37623dcdcb03cc5fce7ca31f5cceee649359631184e3b78f2",
+  "title": "استخدام API المحتوى العام",
+  "topic_id": "api.public"
+}

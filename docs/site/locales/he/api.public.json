@@ -1,0 +1,842 @@
+{
+  "status": "draft",
+  "locale": "he",
+  "body": {
+    "version": 1,
+    "blocks": [
+      {
+        "id": "a6d0bfc3-6bee-406e-9e57-13e638b739ec",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "ממשק קריאה ציבורי"
+        }
+      },
+      {
+        "id": "a960fc9c-3cae-4950-abe6-0c9a43e5f10e",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "ממשק התוכן הציבורי של Pressprout מאפשר קריאה אנונימית של תוכן שכבר פורסם, והוא כבוי כברירת מחדל. מפעילים אותו באמצעות "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout serve --public-content-api",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " או "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PRESSPROUT_PUBLIC_CONTENT_API=true",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; אין צורך שממשק הניהול של הפרסום יפעל. הבקשות עוברות דרך ה-origin הציבורי שהוגדר ודרך כללי Gate ו-IP הקיימים. ממשק העריכה "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " נשאר נפרד ומוגן לצורכי עריכה וניהול. אין תמיכת CORS לקריאות ישירות מהדפדפן. אפליקציית Web יכולה לקרוא דרך השרת שלה. פרטי גישה, מפתחות תצוגה מקדימה או origin שרירותי אינם מרחיבים את הנראות. רק כללי הפרסום קובעים מה ציבורי."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "1020baf9-f594-4a60-bfb4-177011f370c3",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "נתיבים ושיטות"
+        }
+      },
+      {
+        "id": "5647f26b-24c4-4494-8587-4f3d9909b5ba",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "הנתיבים מיועדים לקריאה בלבד ומקבלים "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ו-"
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". הקידומת היא "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/_pressprout/api/v1",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; היא כוללת שפות וסוגים זמינים, רשימות תקצירים, פתרון נתיב, מהדורות תיעוד ופתרון תיעוד. חוזה OpenAPI מוגש ב-"
+                  },
+                  {
+                    "type": "text",
+                    "text": "/_pressprout/api/v1/openapi.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". כל בקשה מוגבלת לאתר המשויך ל-host שלה ומחזירה את המצב הציבורי הנוכחי, לא צילום מצב היסטורי."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "61d8e1ea-221d-4f97-8e59-b0b15f40b2aa",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "שפות, סינון ודפדוף"
+        }
+      },
+      {
+        "id": "b5fab8ff-c2ee-4ffb-b151-e33f29f99c61",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "יש להשתמש בדיוק בשפות שהוגדרו בהגדרות הקריאה. גודל הדף כברירת מחדל הוא 20; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "limit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " מקבל 1 עד 50. מעבירים את "
+                  },
+                  {
+                    "type": "text",
+                    "text": "next_cursor",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " האטום מהתשובה כ-"
+                  },
+                  {
+                    "type": "text",
+                    "text": "after",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " באותו נתיב, שפה ומערך מסננים. אין ליצור cursor בצד הלקוח. דף המשך ריק מציין שהרשימה הסתיימה. פרמטרים שגויים מחזירים 400 ושפה שאינה מוגדרת מחזירה 404. קטלוג הסוגים כולל רק סוגים פעילים עם תוכן ציבורי נוכחי. בורר הסוג מדויק, כולל הבדלי רישיות ותווים בקידוד percent. התקצירים ממוינים מהחדש לישן."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "f9efd7d4-bdd9-4ccd-b532-1f509517badc",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "פתרון נתיב באתר"
+        }
+      },
+      {
+        "id": "287f32ed-9c57-42b0-8079-2e8ddbf4638c",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "יש לשלוח נתיב באתר ולא URL מלא. מקודדים את הנתיב בפרמטר השאילתה, ותווי Unicode מועברים בצורה escaped של URL. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "detail_url",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " המוחזר כבר כולל את הקידוד הדרוש. אם הנתיב נורמל או השתנה, הפתרון מצביע על הכתובת הנוכחית ולא מחזיר את הגוף הישן. התו "
+                  },
+                  {
+                    "type": "text",
+                    "text": "%",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " אינו חוקי גם כשהוא נשלח כ-"
+                  },
+                  {
+                    "type": "text",
+                    "text": "%25",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". אין מעבר אוטומטי לשפה אחרת. תוכן חסר, פרטי, שנמשך או שאינו זמין מחזיר 404. קישורי תרגום כוללים רק מהדורות ציבוריות נוכחיות בשפות שהוגדרו לאותו host ולאותו snapshot. הפעלת desk או cookie לפתיחת מאמר אינם משנים את הנראות."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "5e653ae7-88bd-4249-9b63-ba0418e5cf59",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "מהדורות תיעוד ותרגום"
+        }
+      },
+      {
+        "id": "ed58670d-d23f-45d1-9afd-6f46c02df305",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "התיעוד קשור למהדורה, לנושא ולשפה מדויקים. מזהי מהדורה יציבה משתמשים בתבנית "
+                  },
+                  {
+                    "type": "text",
+                    "text": "vMAJOR.MINOR.PATCH",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; מהדורה עתידית שפורסמה במכוון מסומנת "
+                  },
+                  {
+                    "type": "text",
+                    "text": "development:true",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/documentation/releases",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " מציג את המהדורה הציבורית הנוכחית של ה-host והשפה לפי סדר לקסיקוגרפי, לא סדר סמנטי. בקשה למהדורה מדויקת אינה מתחלפת אוטומטית לאחרונה. מזהי השאילתה המדויקים של "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/content",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " הם "
+                  },
+                  {
+                    "type": "text",
+                    "text": "software_release",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "topic_id",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "locale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ו-"
+                  },
+                  {
+                    "type": "text",
+                    "text": "next",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". מסנני המהדורה והנושא חלים לפני מכסת הדף ונקשרים ל-cursor; נושא ללא מהדורה אינו תקף. פתרון לוגי נשאר תקף גם כשהנתיב הקנוני משתנה ומחזיר "
+                  },
+                  {
+                    "type": "text",
+                    "text": "canonical_url",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ו-"
+                  },
+                  {
+                    "type": "text",
+                    "text": "detail_url",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " הנוכחיים. תרגום חייב להשתייך לאותה מהדורה ולאותו נושא, להיות ציבורי כעת בשפה שהוגדרה ל-host ולהשתייך לאותה native translation group. מהדורות סמוכות ללא קשר כזה אינן נכללות."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "3099ac63-98ac-439b-bab5-29f03a1f3fef",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "פרסום ומבנה התשובה"
+        }
+      },
+      {
+        "id": "e18af06b-e18f-4f1d-8de8-a46324d92165",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "ייבוא תיקונים משנה טיוטות ונקודות ייחוס של הייבוא, אך לא את המהדורה הציבורית שנבחרה. הגוף מתעדכן רק לאחר פרסום. התשובות אינן חושפות "
+                  },
+                  {
+                    "type": "text",
+                    "text": "docs_revision",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", bundle, facts או מקור commit. שדות התקציר מוגשים כ-JSON native; גוף הפרטים נושא "
+                  },
+                  {
+                    "type": "text",
+                    "text": "body.format",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " של "
+                  },
+                  {
+                    "type": "text",
+                    "text": "pressprout.public-blocks",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ו-"
+                  },
+                  {
+                    "type": "text",
+                    "text": "body.version",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 1. גרסאות גולמיות, טיוטות, ערכים מערכתיים לעריכה, מקור פרטי ותכונות module אינם נכללים. שדה נכלל רק אם הוא ציבורי בסכימה השמורה של המהדורה שפורסמה והוא עדיין ציבורי כעת. הפיכתו לציבורי אינה חושפת ערכים ישנים; ביטול החשיפה חל בקריאה הבאה. ערכי integer, decimal ו-price מועברים כמחרוזות עשרוניות מדויקות. אם "
+                  },
+                  {
+                    "type": "text",
+                    "text": "posts_page:true",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " והגוף והשדות השמורים ריקים, יש להשתמש ברשימה. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "noindex",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " מיועד לרובוטי סריקה ואינו גבול פרטיות."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "22831fe1-de79-4173-ad21-03fbd9c9d0e3",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "מטמון ומגבלות"
+        }
+      },
+      {
+        "id": "090b633e-a6b1-444f-85e8-9a0624104027",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "תשובות רגילות כוללות "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Cache-Control:no-cache",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ו-ETag חזק. לפני תשובת 304 עבור "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-None-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", המערכת בודקת מחדש אם התוכן עדיין זכאי להיות ציבורי. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " אינו מחזיר גוף. שגיאות הן "
+                  },
+                  {
+                    "type": "text",
+                    "text": "no-store",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ואינן חושפות פרטי אבחון פרטיים. JSON מוגבל ל-16 MiB; חריגה בזמן או בגודל מחזירה 503 ללא גוף חלקי. לתצוגה מצטברת יש כללים אחרים: "
+                  },
+                  {
+                    "type": "text",
+                    "text": "private, no-store",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", ללא ETag או 304, אגירה זמנית ובדיקה חוזרת מיד לפני השליחה. אם תלות השתנתה, התשובה היא 503."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "6f7cb114-423d-45b9-84af-2d722c1eb23c",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "תצוגת Markdown"
+        }
+      },
+      {
+        "id": "c6dd5077-dfe8-4a8c-bf76-e4228ffa9007",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "רק "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/content/resolve",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ו-"
+                  },
+                  {
+                    "type": "text",
+                    "text": "/documentation/resolve",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " מקבלים "
+                  },
+                  {
+                    "type": "text",
+                    "text": "format=markdown",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". ברירת המחדל היא JSON; יש לבקש Markdown במפורש, וכותרת "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Accept",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " אינה מנהלת משא ומתן על הפורמט. הפניות שומרות על הבחירה. זו תצוגה ציבורית קריאה, לא המקור ולא רינדור מלא של theme. היא כוללת כותרות ופסקאות native, ציטוטים, רשימות מקוננות, קוד inline, קישורים, תמונות מאושרות וקישורי שפה. מודגש ונטוי הופכים לטקסט רגיל; HTML גולמי אינו מרונדר; סכמות קישור מוגבלות ל-HTTP, HTTPS ו-mailto. שדות מותאמים, flexible rows, module blocks, ניווט theme ואוספים אינם מורחבים. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "X-Pressprout-Markdown-Incomplete:true",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " מצוין רק אם נצפתה השמטה של block שאינו נתמך, שדה מותאם ציבורי, posts page, מחיקה, כתב עילי/תחתי או עיצוב רשימה מיוחד. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "false",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " אומר שלא נצפתה אחת מההשמטות האלה, ולא שה-theme שוחזר במלואו. במקרה true מופיעה הודעה. ב-Markdown אין aggregate presenters."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "691d3019-6ef7-4af3-b258-e566a2e4e442",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "תמונות ותצוגות מצטברות"
+        }
+      },
+      {
+        "id": "52900b26-af9e-4c41-8414-c1a8097b1a5c",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "DTO של תמונה מופיע רק במיקום תוכן native שאושר ויכול לכלול וריאציות ו-"
+                  },
+                  {
+                    "type": "text",
+                    "text": "srcset",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". הגדרות JPEG קובעות רוחב מרבי: small עד 320, medium עד 640 ו-large עד 960; הגובה המרבי הוא 1280. אין חיתוך או הגדלה. מוחזרים הממדים בפועל, רוחבים כפולים מוסרים, ולתמונה קטנה ייתכן שלא תהיה וריאציה קטנה יותר. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Accept",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " אינו בוחר WebP או AVIF. האישור נבדק בכל בקשה; מיקום של תצוגה מקדימה פרטית או הגנת סיסמה אינו מספק מועמדי תמונה, ומקור פרטי אינו מוגש. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "public-aggregate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " הוא תצוגה סגורה של מאמרים מאושרים, לא נתיב קריאה או רשימה. פריטים לא תקינים, מדור קודם, לא מאושרים, שנמשכו, שנמחקו או פגומים נחשבים לא זמינים. אין בו module גולמי או גרסה פרטית נוכחית. המגבלות: 16 הפניות ייחודיות, 32 מופעים, 256 KiB לדף, 100 שורות ו-16 KiB לתצוגה, עם מגבלת זמן משותפת של 3 שניות."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "format": "pressprout.blocks"
+  },
+  "facts_sha256": "9d0ff1aad9bfd7d37623dcdcb03cc5fce7ca31f5cceee649359631184e3b78f2",
+  "title": "קריאת תוכן ציבורי",
+  "topic_id": "api.public"
+}
