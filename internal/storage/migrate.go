@@ -19,7 +19,7 @@ import (
 //go:embed migrations/*/*.sql
 var coreMigrations embed.FS
 
-const coreSchemaVersion = 292
+const coreSchemaVersion = 295
 
 // RequiredSchemaVersion identifies the core migration expected by this binary.
 func RequiredSchemaVersion() int { return coreSchemaVersion }

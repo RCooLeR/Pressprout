@@ -1,4 +1,12 @@
 {
+  "features/article-history/messages": {
+    "Read revision history": "改訂履歴を読む",
+    "Keys can read saved articles, read revision history or save drafts. They cannot publish. Your current account permissions always apply.": "キーは保存済み記事と改訂履歴の読み取り、または下書きの保存ができます。公開はできません。現在のアカウント権限が常に適用されます。",
+    "History includes earlier titles, bodies and fields you can currently access. It does not allow restoring or publishing.": "履歴には、現在アクセスできる過去のタイトル、本文、フィールドが含まれます。復元や公開はできません。",
+    "History access requires full read and applies only to this article.": "履歴へのアクセスには完全な読み取り権限が必要で、対象はこの記事のみです。",
+    "Choose at least one permission.": "権限を1つ以上選択してください。",
+    "Your current account cannot create an article-reading or history-reading key.": "現在のアカウントでは、記事または履歴の読み取りキーを作成できません。"
+  },
   "account-field-exports": {
     "Export my profile fields": "プロフィールフィールドの輸出",
     "Loading saved field groups…": "保存されたフィールドグループをロードする...",

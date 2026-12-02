@@ -6,6 +6,7 @@ import {useDeskLanguage, useMessages} from "../../desk-language";
 import {deskHref} from "../../desk/router";
 import {ReferencePicker, referenceID, useReferenceSummaries} from "../../reference-picker";
 import {integrationKeyMessages} from "./messages";
+import {articleHistoryMessages} from "../article-history/messages";
 import {editKey, keyPolicy, localDateTime, validKeyForm} from "./model";
 import type {IntegrationKey, IssuedKey, KeyForm, KeyPage} from "./model";
 
@@ -16,6 +17,7 @@ export function IntegrationKeys({session, userID, onDirty, onBusy, close}: {
   session: Session; userID?: string; onDirty: (dirty: boolean) => void; onBusy: (busy: boolean) => void; close: (message?: string) => void;
 }) {
   const t = useMessages(integrationKeyMessages);
+  const historyText = useMessages(articleHistoryMessages);
   const {locale} = useDeskLanguage();
   const own = userID === undefined;
   const permitted = own || !!session.can_operate && !!userID && referenceID(userID) === userID;
@@ -105,7 +107,7 @@ export function IntegrationKeys({session, userID, onDirty, onBusy, close}: {
   return <main id="main" className="ps-main ps-users ps-integration-keys" lang={locale}>
     <ScreenHeader title={t(own ? "Integration keys" : "User integration keys")}>
       <a href={deskHref(own ? "profile" : `users/${userID}`)}>{t(own ? "Profile" : "Edit user")}</a>
-      <p>{t(own ? "Keys can read saved articles and optionally save drafts. They cannot publish. Your current account permissions always apply." : "Only the owner can create, rotate or reduce these keys. Operators can inspect and revoke them.")}</p>
+      <p>{own ? historyText("Keys can read saved articles, read revision history or save drafts. They cannot publish. Your current account permissions always apply.") : t("Only the owner can create, rotate or reduce these keys. Operators can inspect and revoke them.")}</p>
       {own && <p>{t("Use keys only on a server. Keep them out of browser code, URLs and agent prompts.")}</p>}
     </ScreenHeader>
     {!permitted && <Notice tone="error">{t("Your access to manage users changed. Sign in again.")}</Notice>}
@@ -113,7 +115,7 @@ export function IntegrationKeys({session, userID, onDirty, onBusy, close}: {
     {loading && <p role="status">{t("Loading keys…")}</p>}
     {page && <>
       {!page.available && <Notice tone="warning">{t("HTTPS is required to create, rotate or use keys. Existing keys can still be inspected, reduced or revoked.")}</Notice>}
-      {own && !page.can_create_read && <Notice tone="info">{t("Your current account cannot create an article-reading key.")}</Notice>}
+      {own && !page.can_create_read && !page.can_create_history && <Notice tone="info">{historyText("Your current account cannot create an article-reading or history-reading key.")}</Notice>}
       {own && <p>{t("Choose an expiry within {days} days. Each owner can have {owner} active keys; the site limit is {site}.", {
         days: page.limits.max_expiry_days, owner: page.limits.max_active_per_owner, site: page.limits.max_active_per_site})}</p>}
       {own && <p className="ps-users-lead">{t("Inactive keys also count toward the retained limits: {retainedOwner} per owner and {retainedSite} per site.", {retainedOwner: page.limits.max_retained_per_owner, retainedSite: page.limits.max_retained_per_site})}</p>}
@@ -137,8 +139,8 @@ export function IntegrationKeys({session, userID, onDirty, onBusy, close}: {
     </section>}
     {permitted && <div className="ps-users-actions">
       <button type="button" className="rc-button" disabled={pending || loading || !!issued} onClick={reload}>{t(form || action ? "Reload keys and discard edits" : "Reload keys")}</button>
-      {own && page && <button type="button" className="ps-primary btn btn-primary" disabled={locked || !!form || !!action || !page.available || !page.can_create_read}
-        onClick={() => { setForm(editKey()); setRefused(false); setSaved(false); }}>{t("Create key")}</button>}
+      {own && page && <button type="button" className="ps-primary btn btn-primary" disabled={locked || !!form || !!action || !page.available || !page.can_create_read && !page.can_create_history}
+        onClick={() => { setForm({...editKey(), read: page.can_create_read}); setRefused(false); setSaved(false); }}>{t("Create key")}</button>}
     </div>}
     {form && page && <section className="ps-panel ps-users-section">
       <h2>{form.original ? t("Reduce access") : t("Create key")}</h2>
@@ -147,8 +149,15 @@ export function IntegrationKeys({session, userID, onDirty, onBusy, close}: {
         <FormTable>
           <FormTableRow label={t("Key name")}>{control => <input {...control} className="form-control" required maxLength={160} autoComplete="off" readOnly={!!form.original} disabled={locked} value={form.name} onChange={event => setForm({...form, name: event.target.value})}/>}</FormTableRow>
           <FormTableRow label={t("Permissions")} description={t("Saving requires read access. A type restriction also limits newly selected article references; new private media cannot be selected.")}>
-            {() => <div className="ps-users-stack"><label><input type="checkbox" checked disabled/> {t("Read drafts")}</label>
-              <label><input type="checkbox" checked={form.save} disabled={locked || (!form.original ? !page.can_create_save : !form.original.policy.operations.includes("save"))} onChange={event => setForm({...form, save: event.target.checked})}/> {t("Save drafts")}</label></div>}
+            {() => <div className="ps-users-stack"><label><input type="checkbox" checked={form.read}
+              disabled={locked || (!form.original ? !page.can_create_read : !form.original.policy.operations.includes("article"))}
+              onChange={event => setForm({...form, read: event.target.checked, save: event.target.checked && form.save})}/> {t("Read drafts")}</label>
+              <label><input type="checkbox" checked={form.history} disabled={locked || (!form.original ? !page.can_create_history : !form.original.policy.operations.includes("history"))}
+                onChange={event => setForm({...form, history: event.target.checked})}/> {historyText("Read revision history")}</label>
+              <p>{historyText("History includes earlier titles, bodies and fields you can currently access. It does not allow restoring or publishing.")}</p>
+              <label><input type="checkbox" checked={form.save} disabled={locked || !form.read || (!form.original ? !page.can_create_save : !form.original.policy.operations.includes("save"))} onChange={event => setForm({...form, save: event.target.checked})}/> {t("Save drafts")}</label>
+              {!form.read && !form.history && <p role="status">{historyText("Choose at least one permission.")}</p>}
+            </div>}
           </FormTableRow>
           <FormTableRow label={t("Language")} description={t("Every selected restriction applies. Leaving a restriction empty keeps your account’s existing scope.")}>
             {control => <input {...control} className="form-control ps-users-short" maxLength={64} autoCapitalize="none" spellCheck={false} disabled={locked || !!form.original?.policy.scope.locale} value={form.locale} onChange={event => setForm({...form, locale: event.target.value})}/>}
@@ -180,7 +189,7 @@ export function IntegrationKeys({session, userID, onDirty, onBusy, close}: {
       <ul className="ps-key-list">{page.items.map(key => <li key={key.id} className="ps-panel">
         <h3><bdi>{key.name}</bdi> <span className="ps-status-badge">{t(statuses[key.status])}</span></h3>
         <p><code dir="ltr">{key.id}</code></p>
-        <p>{key.policy.operations.map(operation => t(operation === "save" ? "Save drafts" : "Read drafts")).join(" · ")}</p>
+        <p>{key.policy.operations.map(operation => operation === "history" ? historyText("Read revision history") : t(operation === "save" ? "Save drafts" : "Read drafts")).join(" · ")}</p>
         <p><bdi>{scope(key)}</bdi></p>
         <dl><div><dt>{t("Created")}</dt><dd>{date(key.created_at)}</dd></div><div><dt>{t("Expires")}</dt><dd>{date(key.policy.expires_at)}</dd></div><div><dt>{t("Last used")}</dt><dd>{date(key.last_used_at)}</dd></div></dl>
         <div className="ps-users-actions">

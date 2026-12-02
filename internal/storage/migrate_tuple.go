@@ -26,6 +26,48 @@ func (d mysqlMigrationDriver) Run(reader io.Reader) error {
 	}
 	script := string(raw)
 
+	for _, owned := range []struct{ marker, table string }{
+		{"{{legacy_personal_key_operations}}", "site_api_key_operations"},
+		{"{{legacy_personal_key_events}}", "site_api_key_events"},
+	} {
+		if strings.Contains(script, owned.marker) {
+			name, err := personalKeyLegacyOperationConstraint(d.ctx, d.db, d.engine, owned.table)
+			if err != nil {
+				return err
+			}
+			removal := "DROP CHECK " + quoteMigrationIdentifier(name)
+			if d.engine == MariaDB {
+				removal, err = mariaPersonalKeyOperationRemoval(d.ctx, d.db, owned.table, name)
+				if err != nil {
+					return err
+				}
+			}
+			script = strings.Replace(script, "DROP CHECK "+owned.marker, removal, 1)
+		}
+	}
+	for _, owned := range []struct{ marker, table, constraint string }{
+		{"-- require_no_personal_key_history_operations", "site_api_key_operations", "site_api_key_history_operations"},
+		{"-- require_no_personal_key_history_events", "site_api_key_events", "site_api_key_history_events"},
+	} {
+		if strings.HasPrefix(script, owned.marker) {
+			ddl := strings.TrimSpace(strings.TrimPrefix(script, owned.marker))
+			if d.engine == MariaDB {
+				ddl = strings.Replace(ddl, "DROP CHECK "+owned.constraint, "DROP CONSTRAINT "+owned.constraint, 1)
+			}
+			return d.runGuardedDDL(owned.table+" WRITE", "SELECT EXISTS(SELECT 1 FROM "+owned.table+" WHERE operation_id='history')", ddl, "retained history permission data requires a verified pre-update backup")
+		}
+	}
+	if strings.HasPrefix(script, "-- require_no_remote_mcp_history") {
+		ddl := strings.TrimSpace(strings.TrimPrefix(script, "-- require_no_remote_mcp_history"))
+		if d.engine == MariaDB {
+			ddl = strings.Replace(ddl, "DROP CHECK remote_mcp_history_scopes", "DROP CONSTRAINT remote_mcp_history_scopes", 1)
+		}
+		return d.runGuardedDDL("remote_mcp_grants WRITE, remote_mcp_pending WRITE", "SELECT EXISTS(SELECT 1 FROM remote_mcp_grants WHERE read_history OR grant_format=3) OR EXISTS(SELECT 1 FROM remote_mcp_pending WHERE requested_scopes LIKE '%article:history%')", ddl, "retained history OAuth authority requires a verified pre-update backup")
+	}
+	if d.engine == MariaDB && strings.HasPrefix(script, "ALTER TABLE remote_mcp_grants DROP CHECK remote_mcp_shared_scopes") {
+		script = strings.Replace(script, "DROP CHECK remote_mcp_shared_scopes", "DROP CONSTRAINT remote_mcp_shared_scopes", 1)
+	}
+
 	for _, guard := range []struct{ marker, table, check, constraint, problem string }{
 		{"-- require_no_repository_content_links", "content_promotion_links", "source_kind<>'site'", "content_promotion_source_kind", "retained repository content links require a verified pre-update backup"},
 		{"-- require_no_repository_content_purges", "content_purges", "source_kind IS NOT NULL", "content_purge_repository_source", "retained repository content tombstones require a verified pre-update backup"},

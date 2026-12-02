@@ -1,4 +1,12 @@
 {
+  "features/article-history/messages": {
+    "Read revision history": "قراءة سجل المراجعات",
+    "Keys can read saved articles, read revision history or save drafts. They cannot publish. Your current account permissions always apply.": "يمكن للمفاتيح قراءة المقالات المحفوظة أو سجل مراجعاتها أو حفظ المسودات. لا يمكنها النشر. تسري دائمًا صلاحيات حسابك الحالية.",
+    "History includes earlier titles, bodies and fields you can currently access. It does not allow restoring or publishing.": "يتضمن السجل العناوين والنصوص والحقول السابقة التي يمكنك الوصول إليها حاليًا. ولا يتيح الاستعادة أو النشر.",
+    "History access requires full read and applies only to this article.": "يتطلب الوصول إلى السجل صلاحية القراءة الكاملة ويسري على هذه المقالة فقط.",
+    "Choose at least one permission.": "اختر صلاحية واحدة على الأقل.",
+    "Your current account cannot create an article-reading or history-reading key.": "لا يستطيع حسابك الحالي إنشاء مفتاح لقراءة المقالات أو سجل مراجعاتها."
+  },
   "account-field-exports": {
     "Export my profile fields": "إرسال مجالات الملف الخاص بي",
     "Loading saved field groups…": "تحميل مجموعة الأماكن المقدمة...",

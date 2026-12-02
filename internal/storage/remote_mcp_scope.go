@@ -10,21 +10,25 @@ import (
 
 const remoteMCPLegacyGrantFormat = 1
 const remoteMCPNativeGrantFormat = 2
+const remoteMCPHistoryGrantFormat = 3
 
 func remoteGrantFormat(scope EditorialMCPScope) int {
+	if scope.ShareHistory {
+		return remoteMCPHistoryGrantFormat
+	}
 	if scope.ShareFullRead {
 		return remoteMCPNativeGrantFormat
 	}
 	return remoteMCPLegacyGrantFormat
 }
 func validRemoteGrantScope(format int, scope EditorialMCPScope) bool {
-	if scope.ShareArtwork || scope.ShareSave && !scope.ShareFullRead {
+	if scope.ShareArtwork || (scope.ShareSave || scope.ShareHistory) && !scope.ShareFullRead {
 		return false
 	}
 	if format == remoteMCPLegacyGrantFormat {
-		return !scope.ShareFullRead && !scope.ShareSave && (scope.ShareText || scope.ShareSEO || scope.ShareMedia)
+		return !scope.ShareFullRead && !scope.ShareSave && !scope.ShareHistory && (scope.ShareText || scope.ShareSEO || scope.ShareMedia)
 	}
-	return format == remoteMCPNativeGrantFormat && scope.ShareFullRead
+	return scope.ShareFullRead && (format == remoteMCPNativeGrantFormat && !scope.ShareHistory || format == remoteMCPHistoryGrantFormat && scope.ShareHistory)
 }
 func remoteScopeAllowsArticle(scope EditorialMCPScope, grant UserGrant, item editorialMCPArticle, id uuid.UUID) bool {
 	if item.trashed || item.revision < 1 || !grant.Allows("content.read_draft", item.locale, id) {
@@ -37,6 +41,7 @@ type RemoteMCPConsentPermissions struct {
 	CanShareLegacy bool
 	CanFullRead    bool
 	CanSave        bool
+	CanHistory     bool
 }
 
 // ReadRemoteMCPConsentPermissions is UI eligibility, never consent or a bearer.
@@ -59,7 +64,7 @@ func (s *Store) ReadRemoteMCPConsentPermissions(ctx context.Context, a Editorial
 		}
 		read := grant.Allows("content.read_draft", grant.Locale, grant.ObjectID)
 		edit := grant.Allows("content.edit", grant.Locale, grant.ObjectID)
-		out = RemoteMCPConsentPermissions{CanFullRead: read, CanSave: read && edit, CanShareLegacy: read && edit}
+		out = RemoteMCPConsentPermissions{CanFullRead: read, CanHistory: read, CanSave: read && edit, CanShareLegacy: read && edit}
 		return nil
 	})
 	if err != nil {

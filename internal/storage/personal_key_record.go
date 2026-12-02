@@ -88,10 +88,12 @@ func (s *Store) readPersonalKey(ctx context.Context, q revisionReader, site, id 
 			bit = 1
 		case PersonalKeySave:
 			bit = 2
+		case PersonalKeyHistory:
+			bit = 4
 		default:
 			return personalKeyRecord{}, ErrInvalid
 		}
-		if count > 2 || record.policy.operations&bit != 0 {
+		if count > 3 || record.policy.operations&bit != 0 {
 			return personalKeyRecord{}, ErrInvalid
 		}
 		record.policy.operations |= bit
@@ -107,7 +109,7 @@ func (s *Store) readPersonalKey(ctx context.Context, q revisionReader, site, id 
 
 func (r personalKeyRecord) validStored() error {
 	m := r.metadata
-	if m.ID == uuid.Nil || m.OwnerID == uuid.Nil || m.Version < 1 || m.Version > PersonalKeyMaxVersion || r.credentialVersion < 1 || r.policyVersion != PersonalKeyPolicyVersion || r.policy.operations == 0 || r.policy.operations&1 == 0 || r.policy.operations&^uint8(3) != 0 {
+	if m.ID == uuid.Nil || m.OwnerID == uuid.Nil || m.Version < 1 || m.Version > PersonalKeyMaxVersion || r.credentialVersion < 1 || r.policyVersion != PersonalKeyPolicyVersion || r.policy.operations == 0 || r.policy.operations&3 == 2 || r.policy.operations&^uint8(7) != 0 {
 		return ErrInvalid
 	}
 	if m.CreatedAt.IsZero() || m.UpdatedAt.Before(m.CreatedAt) || !r.policy.expires.After(m.CreatedAt) || r.policy.expires.After(m.CreatedAt.Add(PersonalKeyMaxLifetime)) {

@@ -1,4 +1,12 @@
 {
+  "features/article-history/messages": {
+    "Read revision history": "读取修订历史",
+    "Keys can read saved articles, read revision history or save drafts. They cannot publish. Your current account permissions always apply.": "密钥可以读取已保存的文章和修订历史，也可以保存草稿，但不能发布。始终以您账户当前的权限为准。",
+    "History includes earlier titles, bodies and fields you can currently access. It does not allow restoring or publishing.": "历史记录包含您当前有权访问的旧标题、正文和字段，不支持恢复或发布。",
+    "History access requires full read and applies only to this article.": "访问历史需要完整读取权限，且仅适用于本文。",
+    "Choose at least one permission.": "请至少选择一项权限。",
+    "Your current account cannot create an article-reading or history-reading key.": "您当前的账户无法创建读取文章或修订历史的密钥。"
+  },
   "account-field-exports": {
     "Export my profile fields": "导出我的个人资料",
     "Loading saved field groups…": "加载保存的田野组...",

@@ -1,4 +1,12 @@
 {
+  "features/article-history/messages": {
+    "Read revision history": "Lue versiohistoriaa",
+    "Keys can read saved articles, read revision history or save drafts. They cannot publish. Your current account permissions always apply.": "Avaimet voivat lukea tallennettuja artikkeleita ja niiden versiohistoriaa tai tallentaa luonnoksia. Niillä ei voi julkaista. Tilisi nykyiset oikeudet ovat aina voimassa.",
+    "History includes earlier titles, bodies and fields you can currently access. It does not allow restoring or publishing.": "Historia sisältää aiemmat otsikot, tekstit ja kentät, joihin sinulla on nyt pääsy. Se ei mahdollista palauttamista tai julkaisemista.",
+    "History access requires full read and applies only to this article.": "Historian käyttö edellyttää täyttä lukuoikeutta ja koskee vain tätä artikkelia.",
+    "Choose at least one permission.": "Valitse vähintään yksi oikeus.",
+    "Your current account cannot create an article-reading or history-reading key.": "Nykyinen tilisi ei voi luoda avainta artikkelien tai niiden historian lukemiseen."
+  },
   "account-field-exports": {
     "Export my profile fields": "Vältä profiilini kenttien vientiä",
     "Loading saved field groups…": "Pelastettujen kenttäryhmien lataaminen...",

@@ -38,6 +38,12 @@ func (s *Store) revisionScope(scope EditorialScope, id uuid.UUID) (string, []any
 // EditorialRevisions returns the most recent revisions first, exclusively
 // before the given number. Zero starts at the newest retained revision.
 func (s *Store) EditorialRevisions(ctx context.Context, scope EditorialScope, id uuid.UUID, before int64, limit int) ([]RevisionSummary, error) {
+	return s.editorialRevisions(ctx, s.db, scope, id, before, limit)
+}
+
+func (s *Store) editorialRevisions(ctx context.Context, reader interface {
+	QueryContext(context.Context, string, ...any) (*sql.Rows, error)
+}, scope EditorialScope, id uuid.UUID, before int64, limit int) ([]RevisionSummary, error) {
 	if before < 0 || limit < 1 || limit > 101 {
 		return nil, ErrInvalid
 	}
@@ -49,7 +55,7 @@ func (s *Store) EditorialRevisions(ctx context.Context, scope EditorialScope, id
 		where += " AND a.revision<?"
 		args = append(args, before)
 	}
-	rows, err := s.db.QueryContext(ctx, s.bind(`SELECT a.revision,a.schema_version,a.title,a.created_at,e.edition_id,a.featured_image_version_id
+	rows, err := reader.QueryContext(ctx, s.bind(`SELECT a.revision,a.schema_version,a.title,a.created_at,e.edition_id,a.featured_image_version_id
 		FROM content_items i JOIN article_revisions a ON a.content_id=i.content_id AND a.type_id=i.type_id
 		LEFT JOIN revision_shared_editions e ON e.content_id=a.content_id AND e.revision=a.revision
 		WHERE `+where+" ORDER BY a.revision DESC LIMIT ?"), append(args, limit)...)

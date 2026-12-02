@@ -55,3 +55,47 @@ func TestSharedEditorialCatalogBindsExactReviewedAdapter(t *testing.T) {
 		})
 	}
 }
+
+func TestHistoryCatalogBindsOnlyReviewedReadRoutes(t *testing.T) {
+	for _, tc := range []struct{ id, path, tool string }{
+		{"listRevisions", "/content/{id}/revisions", "list_article_revisions"},
+		{"getRevision", "/content/{id}/revisions/{revision}", "get_article_revision"},
+	} {
+		t.Run(tc.id, func(t *testing.T) {
+			makeFixture := func() map[string]any {
+				d := nativeFixture()
+				paths := d["paths"].(map[string]any)
+				paths[tc.path] = paths["/content/{id}"]
+				delete(paths, "/content/{id}")
+				op := operation(d, tc.path, "get")
+				op["operationId"] = tc.id
+				op[operationcatalog.Extension].(map[string]any)["editorial_mcp"] = []any{map[string]any{"transport": "remote_editorial", "tool": tc.tool, "relation": "shared_authority"}}
+				return d
+			}
+			if _, err := operationcatalog.Parse(raw(t, makeFixture())); err != nil {
+				t.Fatal(err)
+			}
+			for _, mutate := range []func(map[string]any){
+				func(d map[string]any) { operation(d, tc.path, "get")["operationId"] = "restoreRevision" },
+				func(d map[string]any) {
+					d["paths"].(map[string]any)[tc.path+"/restore"] = d["paths"].(map[string]any)[tc.path]
+					delete(d["paths"].(map[string]any), tc.path)
+				},
+				func(d map[string]any) {
+					path := d["paths"].(map[string]any)[tc.path].(map[string]any)
+					path["post"] = path["get"]
+					delete(path, "get")
+				},
+				func(d map[string]any) {
+					operation(d, tc.path, "get")[operationcatalog.Extension].(map[string]any)["editorial_mcp"] = []any{map[string]any{"transport": "remote_editorial", "tool": "get_saved_article", "relation": "shared_authority"}}
+				},
+			} {
+				d := makeFixture()
+				mutate(d)
+				if _, err := operationcatalog.Parse(raw(t, d)); err == nil {
+					t.Fatal("unreviewed history adapter accepted")
+				}
+			}
+		})
+	}
+}

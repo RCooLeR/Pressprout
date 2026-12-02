@@ -14,6 +14,7 @@ redirects. For example, replace the example origins with those registered for th
   "issuer": "https://desk.example.org/oauth",
   "resource": "https://desk.example.org/mcp",
   "shared_article_operations": false,
+  "shared_article_history": false,
   "clients": [{
     "id": "editor-client",
     "name": "Editor client",
@@ -86,6 +87,16 @@ private module aggregate access. A read-only owner can approve native full read,
 the legacy selected-field choices retain their respective live edit requirement. Explicitly requested
 legacy choices may be combined with the new scopes; unrequested choices cannot be added at approval.
 
+Retained history additionally requires shared_article_history: true (which requires
+shared_article_operations: true), an explicit article:history request, and full-read plus history
+consent. Both absent and false keep the previous configuration fingerprint. Existing grants gain no
+history access. A read-only owner may approve history. History adds list_article_revisions with
+optional positive before and limit from 1 to 100 (default 20), and get_article_revision with a positive
+revision. Both use only the selected article. Lists return native summaries with an exclusive next
+cursor; details return the retained native snapshot with today's private field projection and no
+current-draft etag. The latest retained revision may contain the current body. These tools grant no
+restore, private-media delivery or referenced-article read access.
+
 The new tools are get_saved_article (empty argument object) and save_draft. The read result is one JSON
 text object containing article and its strong etag. Copy that exact etag into the save tool's if_match
 string and supply the native editable draft object. There is no model-supplied site, actor or article
@@ -123,8 +134,9 @@ Serving instances have independent admission slots, while the persisted authoriz
 shared per site. Batches and overlong encoded JSON-RPC IDs are refused before the native SDK body
 path. Client compatibility still requires the documented pre-registration and stateless transport.
 
-Schema 290 records closed legacy-v1 and native-v2 grant shapes, with historical rows defaulting to
-legacy permissions. Rollback refuses retained native grants or pending requests that an older binary
+Schema 290 records closed legacy-v1 and native-v2 grant shapes; schema 295 adds explicit history-v3
+grants while retaining old scopes unchanged. Rollback refuses retained history grants or pending
+history requests, and the prior native-grant migration refuses records that an older binary
 cannot interpret. Use the normal offline migration/release workflow and verified pre-update backup;
 there is no automatic permission downgrade. Restore verifies the grant format/scope/binding and
 then disarms its configuration generation and copied issuing sessions before release. Reusing the

@@ -1,4 +1,12 @@
 {
+  "features/article-history/messages": {
+    "Read revision history": "Citește istoricul reviziilor",
+    "Keys can read saved articles, read revision history or save drafts. They cannot publish. Your current account permissions always apply.": "Cheile pot citi articolele salvate și istoricul reviziilor sau pot salva ciorne. Nu pot publica. Se aplică întotdeauna permisiunile actuale ale contului tău.",
+    "History includes earlier titles, bodies and fields you can currently access. It does not allow restoring or publishing.": "Istoricul include titlurile, textele și câmpurile anterioare la care ai acces acum. Nu permite restaurarea sau publicarea.",
+    "History access requires full read and applies only to this article.": "Accesul la istoric necesită permisiune completă de citire și se aplică numai acestui articol.",
+    "Choose at least one permission.": "Alege cel puțin o permisiune.",
+    "Your current account cannot create an article-reading or history-reading key.": "Contul tău actual nu poate crea o cheie pentru citirea articolelor sau a istoricului lor."
+  },
   "account-field-exports": {
     "Export my profile fields": "Exportarea câmpurilor profilului meu",
     "Loading saved field groups…": "Încărcarea grupurilor de câmp salvate...",

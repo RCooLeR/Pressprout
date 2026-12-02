@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"crypto/sha256"
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -30,11 +31,16 @@ func prepareSharedMCPBackup(t *testing.T, ctx context.Context, source *storage.S
 	type owner struct {
 		site, actor, content uuid.UUID
 		username             string
+		history              bool
 	}
-	owners := []owner{{site, actor, uuid.Nil, "restored-grant-operator"}, {secondary, secondaryActor, uuid.Nil, "shared-mcp-backup-secondary"}}
+	owners := []owner{{site, actor, uuid.Nil, "restored-grant-operator", false}, {site, actor, uuid.Nil, "restored-grant-operator", true}, {secondary, secondaryActor, uuid.Nil, "shared-mcp-backup-secondary", false}, {secondary, secondaryActor, uuid.Nil, "shared-mcp-backup-secondary", true}}
 	for i := range owners {
 		kind := uuid.New()
-		must(source.ProvisionType(ctx, storage.TypeDefinition{SiteID: owners[i].site, TypeID: kind, Namespace: "mcpbackup", Key: "article", Label: "Native MCP restore"}))
+		key := "article"
+		if owners[i].history {
+			key = "history"
+		}
+		must(source.ProvisionType(ctx, storage.TypeDefinition{SiteID: owners[i].site, TypeID: kind, Namespace: "mcpbackup", Key: key, Label: "Native MCP restore"}))
 		draft, err := source.CreateDraft(ctx, storage.CreateDraftInput{SiteID: owners[i].site, TypeID: kind, OwnerID: owners[i].actor, EditorID: owners[i].actor, Locale: "en", Title: "Native MCP retained draft", Body: []byte("[]")})
 		must(err)
 		owners[i].content = draft.ContentID
@@ -59,14 +65,21 @@ func prepareSharedMCPBackup(t *testing.T, ctx context.Context, source *storage.S
 			old, err := current.ReadRemoteMCPConfig(ctx, o.site)
 			must(err)
 			fingerprint := sha256.Sum256([]byte("shared-mcp-command-backup"))
-			config, err := current.ConfigureRemoteMCP(ctx, o.site, old.Generation, true, fingerprint)
-			must(err)
+			config := old
+			if !old.Enabled || old.Fingerprint != fingerprint {
+				config, err = current.ConfigureRemoteMCP(ctx, o.site, old.Generation, true, fingerprint)
+				must(err)
+			}
 			browser, code, token := sha256.Sum256([]byte(uuid.NewString())), sha256.Sum256([]byte(uuid.NewString())), sha256.Sum256([]byte(uuid.NewString()))
-			pending, err := current.CreateRemoteMCPPending(ctx, storage.RemoteMCPPending{SiteID: o.site, ID: uuid.New(), Configuration: fingerprint, Generation: config.Generation, BrowserDigest: browser, ClientID: "backup-client", RedirectURI: "https://client.example/callback", Resource: "https://desk.example/mcp", Challenge: strings.Repeat("A", 43), RequestedScopes: "article:full-read article:save"})
+			requested := "article:full-read article:save"
+			if o.history {
+				requested += " article:history"
+			}
+			pending, err := current.CreateRemoteMCPPending(ctx, storage.RemoteMCPPending{SiteID: o.site, ID: uuid.New(), Configuration: fingerprint, Generation: config.Generation, BrowserDigest: browser, ClientID: "backup-client", RedirectURI: "https://client.example/callback", Resource: "https://desk.example/mcp", Challenge: strings.Repeat("A", 43), RequestedScopes: requested})
 			must(err)
 			status, err := current.ContentStatus(ctx, o.site, o.content)
 			must(err)
-			_, err = current.ApproveRemoteMCP(ctx, storage.RemoteMCPApproval{SiteID: o.site, PendingID: pending.ID, ActorID: o.actor, ContentID: o.content, SessionDigest: session, BrowserDigest: browser, Configuration: fingerprint, Generation: config.Generation, CodeDigest: code, ContentVersion: status.Version, DraftRevision: status.DraftRevision, Scope: storage.EditorialMCPScope{ShareFullRead: true, ShareSave: true}})
+			_, err = current.ApproveRemoteMCP(ctx, storage.RemoteMCPApproval{SiteID: o.site, PendingID: pending.ID, ActorID: o.actor, ContentID: o.content, SessionDigest: session, BrowserDigest: browser, Configuration: fingerprint, Generation: config.Generation, CodeDigest: code, ContentVersion: status.Version, DraftRevision: status.DraftRevision, Scope: storage.EditorialMCPScope{ShareFullRead: true, ShareSave: true, ShareHistory: o.history}})
 			must(err)
 			_, err = current.ExchangeRemoteMCP(ctx, storage.RemoteMCPExchange{SiteID: o.site, Configuration: fingerprint, Generation: config.Generation, CodeDigest: code, TokenDigest: token, ClientID: pending.ClientID, RedirectURI: pending.RedirectURI, Resource: pending.Resource, Challenge: pending.Challenge})
 			must(err)
@@ -81,6 +94,15 @@ func prepareSharedMCPBackup(t *testing.T, ctx context.Context, source *storage.S
 			saved, err := current.SaveEditorialDraft(ctx, authority, storage.EditorialDraftChange{ContentID: o.content, ExpectedVersion: read.Status.Version, Title: read.Snapshot.Title, Body: read.Snapshot.Body, Values: read.Snapshot.Values})
 			must(err)
 			must(current.FenceEditorialDraftRelease(ctx, saved.Release))
+			historyAuthority, _, err := current.LookupRemoteMCPEditorial(ctx, remote, storage.PersonalKeyHistory)
+			must(err)
+			history, historyErr := current.ReadEditorialRevision(ctx, historyAuthority, o.content, saved.Snapshot.Revision)
+			if o.history {
+				must(historyErr)
+				must(current.FenceEditorialDraftRelease(ctx, history.Release))
+			} else if !errors.Is(historyErr, storage.ErrEditorialCredentials) {
+				t.Fatal("original native backup grant gained history")
+			}
 			held = append(held, retained{o, remote, storage.EditorialAuthority{Kind: storage.EditorialSession, SiteID: o.site, ActorID: o.actor, SessionDigest: session, ExpectedEpoch: authority.ExpectedEpoch}, saved.Status.Version, saved.Status.DraftRevision, config.Generation})
 		}
 		must(current.VerifyRemoteMCPState(ctx))
@@ -116,7 +138,7 @@ func prepareSharedMCPBackup(t *testing.T, ctx context.Context, source *storage.S
 				must(err)
 				found := false
 				for _, connection := range connections {
-					if connection.ContentID == copy.owner.content && connection.Scope.ShareFullRead && connection.Scope.ShareSave {
+					if connection.ContentID == copy.owner.content && connection.Scope == (storage.EditorialMCPScope{ShareFullRead: true, ShareSave: true, ShareHistory: copy.owner.history}) {
 						found = true
 					}
 				}

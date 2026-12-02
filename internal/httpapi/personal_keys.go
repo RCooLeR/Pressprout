@@ -149,6 +149,7 @@ func (a *API) personalKeyPage(page storage.PersonalKeyPage) personalKeyListView 
 	if !available {
 		reason = "https_required"
 		page.CanCreateRead = false
+		page.CanCreateHistory = false
 		page.CanCreateSave = false
 	}
 	return personalKeyListView{PersonalKeyPage: page, Available: available, UnavailableReason: reason, Limits: personalKeyLimits{storage.PersonalKeyOwnerLimit, storage.PersonalKeySiteLimit, 90, storage.PersonalKeyOwnerRetainedLimit, storage.PersonalKeySiteRetainedLimit}}

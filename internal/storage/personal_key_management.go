@@ -29,11 +29,12 @@ type PersonalKeyResult struct {
 }
 
 type PersonalKeyPage struct {
-	Items         []PersonalKeyMetadata `json:"items"`
-	Next          *uuid.UUID            `json:"next,omitempty"`
-	CanCreateRead bool                  `json:"can_create_read"`
-	CanCreateSave bool                  `json:"can_create_save"`
-	Release       PersonalKeyRelease    `json:"-"`
+	Items            []PersonalKeyMetadata `json:"items"`
+	Next             *uuid.UUID            `json:"next,omitempty"`
+	CanCreateHistory bool                  `json:"can_create_history"`
+	CanCreateRead    bool                  `json:"can_create_read"`
+	CanCreateSave    bool                  `json:"can_create_save"`
+	Release          PersonalKeyRelease    `json:"-"`
 }
 
 type personalKeyManager struct {
@@ -212,6 +213,7 @@ func (s *Store) listPersonalKeys(ctx context.Context, a EditorialAuthority, owne
 		}
 		if !administrative {
 			result.CanCreateRead = manager.grant.Allows("content.read_draft", manager.grant.Locale, manager.grant.ObjectID)
+			result.CanCreateHistory = result.CanCreateRead
 			result.CanCreateSave = result.CanCreateRead && manager.grant.Allows("content.edit", manager.grant.Locale, manager.grant.ObjectID)
 		}
 		result.Release = s.keyManagementRelease(a, manager, owner, administrative, nil, false)

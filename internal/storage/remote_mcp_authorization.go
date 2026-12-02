@@ -30,7 +30,7 @@ type remoteMCPGrant struct {
 	session                     [32]byte
 	version, revision           int64
 	text, seo, media            bool
-	full, save                  bool
+	full, save, history         bool
 	format                      int
 	client, redirect, challenge string
 	expires                     time.Time

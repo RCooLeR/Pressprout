@@ -1,4 +1,12 @@
 {
+  "features/article-history/messages": {
+    "Read revision history": "خواندن تاریخچه نسخه‌ها",
+    "Keys can read saved articles, read revision history or save drafts. They cannot publish. Your current account permissions always apply.": "کلیدها می‌توانند نوشته‌های ذخیره‌شده و تاریخچه نسخه‌ها را بخوانند یا پیش‌نویس ذخیره کنند. امکان انتشار ندارند. مجوزهای کنونی حساب شما همیشه اعمال می‌شود.",
+    "History includes earlier titles, bodies and fields you can currently access. It does not allow restoring or publishing.": "تاریخچه شامل عنوان‌ها، متن‌ها و فیلدهای پیشین است که اکنون به آن‌ها دسترسی دارید. بازیابی یا انتشار از این طریق ممکن نیست.",
+    "History access requires full read and applies only to this article.": "دسترسی به تاریخچه به مجوز خواندن کامل نیاز دارد و فقط برای همین نوشته است.",
+    "Choose at least one permission.": "دست‌کم یک مجوز انتخاب کنید.",
+    "Your current account cannot create an article-reading or history-reading key.": "حساب فعلی شما نمی‌تواند کلید خواندن نوشته یا تاریخچه آن ایجاد کند."
+  },
   "account-field-exports": {
     "Export my profile fields": "صادرات زمینه های پروفایل من",
     "Loading saved field groups…": "دانلود گروه های ذخیره شده",

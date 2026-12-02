@@ -1,4 +1,12 @@
 {
+  "features/article-history/messages": {
+    "Read revision history": "อ่านประวัติการแก้ไข",
+    "Keys can read saved articles, read revision history or save drafts. They cannot publish. Your current account permissions always apply.": "คีย์สามารถอ่านบทความที่บันทึกไว้และประวัติการแก้ไข หรือบันทึกฉบับร่างได้ แต่เผยแพร่ไม่ได้ สิทธิ์ปัจจุบันของบัญชีคุณมีผลเสมอ",
+    "History includes earlier titles, bodies and fields you can currently access. It does not allow restoring or publishing.": "ประวัติมีชื่อเรื่อง เนื้อหา และช่องข้อมูลก่อนหน้าที่คุณเข้าถึงได้ในขณะนี้ แต่ไม่สามารถใช้กู้คืนหรือเผยแพร่ได้",
+    "History access requires full read and applies only to this article.": "การเข้าถึงประวัติต้องมีสิทธิ์อ่านแบบเต็ม และใช้ได้กับบทความนี้เท่านั้น",
+    "Choose at least one permission.": "เลือกสิทธิ์อย่างน้อยหนึ่งรายการ",
+    "Your current account cannot create an article-reading or history-reading key.": "บัญชีปัจจุบันของคุณไม่สามารถสร้างคีย์สำหรับอ่านบทความหรือประวัติได้"
+  },
   "account-field-exports": {
     "Export my profile fields": "ส่งออกฟิลด์โปรไฟล์ของฉัน",
     "Loading saved field groups…": "Loading บันทึกกลุ่มสนาม ...",

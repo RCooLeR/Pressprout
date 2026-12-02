@@ -24,6 +24,9 @@ func newPersonalKeyRequests() *personalKeyRequests {
 
 // This is an exact adapter allowlist, independent of descriptive catalog labels.
 func personalKeyOperation(method, pattern string) string {
+	if (pattern == "GET /api/v1/content/{id}/revisions" || pattern == "GET /api/v1/content/{id}/revisions/{revision}") && (method == http.MethodGet || method == http.MethodHead) {
+		return storage.PersonalKeyHistory
+	}
 	if pattern == "GET /api/v1/content/{id}" && (method == http.MethodGet || method == http.MethodHead) {
 		return storage.PersonalKeyArticle
 	}
@@ -79,7 +82,8 @@ func (a *API) handlePersonalKeyRequest(w http.ResponseWriter, r *http.Request) b
 		editorialAuthorityFailure(w, err)
 		return true
 	}
-	pathID := strings.TrimPrefix(r.URL.Path, "/api/v1/content/")
+	parts := strings.Split(strings.TrimPrefix(r.URL.Path, "/api/v1/content/"), "/")
+	pathID := parts[0]
 	target, err := uuid.Parse(pathID)
 	if err != nil || target == uuid.Nil || target.String() != pathID || (r.URL.RawPath != "" && r.URL.EscapedPath() != r.URL.Path) {
 		failure(w, storage.ErrNotFound)
@@ -125,7 +129,15 @@ func (a *API) handlePersonalKeyRequest(w http.ResponseWriter, r *http.Request) b
 	authority := storage.EditorialAuthority{Kind: storage.EditorialPersonalKey, SiteID: a.siteID, ActorID: identity.OwnerID, ExpectedEpoch: epoch, KeyID: id, KeyDigest: digest, KeyVersion: identity.Version, Operation: operation}
 	tracked := &personalKeyResponse{ResponseWriter: w}
 	r = r.WithContext(context.WithValue(ctx, personalKeyRequestContext{}, true))
-	a.authorityDraft(tracked, r, authority, target)
+	if operation == storage.PersonalKeyHistory {
+		revision := ""
+		if len(parts) == 3 {
+			revision = parts[2]
+		}
+		a.authorityHistory(tracked, r, authority, target, revision)
+	} else {
+		a.authorityDraft(tracked, r, authority, target)
+	}
 	if tracked.status >= 400 {
 		reason := "unavailable"
 		switch tracked.status {

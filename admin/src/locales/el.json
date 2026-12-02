@@ -1,4 +1,12 @@
 {
+  "features/article-history/messages": {
+    "Read revision history": "Ανάγνωση ιστορικού αναθεωρήσεων",
+    "Keys can read saved articles, read revision history or save drafts. They cannot publish. Your current account permissions always apply.": "Τα κλειδιά μπορούν να διαβάζουν αποθηκευμένα άρθρα και το ιστορικό τους ή να αποθηκεύουν προσχέδια. Δεν μπορούν να δημοσιεύουν. Ισχύουν πάντα τα τρέχοντα δικαιώματα του λογαριασμού σας.",
+    "History includes earlier titles, bodies and fields you can currently access. It does not allow restoring or publishing.": "Το ιστορικό περιλαμβάνει παλαιότερους τίτλους, κείμενα και πεδία στα οποία έχετε τώρα πρόσβαση. Δεν επιτρέπει επαναφορά ή δημοσίευση.",
+    "History access requires full read and applies only to this article.": "Η πρόσβαση στο ιστορικό απαιτεί πλήρη δικαιώματα ανάγνωσης και αφορά μόνο αυτό το άρθρο.",
+    "Choose at least one permission.": "Επιλέξτε τουλάχιστον ένα δικαίωμα.",
+    "Your current account cannot create an article-reading or history-reading key.": "Ο τρέχων λογαριασμός σας δεν μπορεί να δημιουργήσει κλειδί ανάγνωσης άρθρων ή ιστορικού."
+  },
   "account-field-exports": {
     "Export my profile fields": "Εξαγωγή των πεδίων προφίλ μου",
     "Loading saved field groups…": "Φόρτωση αποθηκευμένων ομάδων πεδίου...",

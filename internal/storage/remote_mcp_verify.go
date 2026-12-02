@@ -132,7 +132,7 @@ func (s *Store) VerifyRemoteMCPState(ctx context.Context) error {
 	site, id = uuid.Nil, uuid.Nil
 	have = false
 	for {
-		q := `SELECT site_id,grant_id,actor_id,content_id,config_generation,config_digest,session_digest,code_digest,token_digest,code_consumed,approved_at,code_expires_at,expires_at,content_version,draft_revision,share_text,share_seo,share_media,full_read,save_draft,grant_format,client_id,redirect_uri,resource_uri,challenge FROM remote_mcp_grants`
+		q := `SELECT site_id,grant_id,actor_id,content_id,config_generation,config_digest,session_digest,code_digest,token_digest,code_consumed,approved_at,code_expires_at,expires_at,content_version,draft_revision,share_text,share_seo,share_media,full_read,save_draft,read_history,grant_format,client_id,redirect_uri,resource_uri,challenge FROM remote_mcp_grants`
 		var args []any
 		if have {
 			q += ` WHERE (site_id>? OR (site_id=? AND grant_id>?))`
@@ -148,11 +148,11 @@ func (s *Store) VerifyRemoteMCPState(ctx context.Context) error {
 			var rowSite, rowID, actor, contentID uuid.UUID
 			var generation, version, revision int64
 			var config, session, code, token []byte
-			var consumed, text, seo, media, full, save bool
+			var consumed, text, seo, media, full, save, history bool
 			var format int
 			var client, redirect, resource, challenge string
 			var approved, codeExpiry, expiry time.Time
-			if err := rows.Scan(&rowSite, &rowID, &actor, &contentID, &generation, &config, &session, &code, &token, &consumed, &approved, &codeExpiry, &expiry, &version, &revision, &text, &seo, &media, &full, &save, &format, &client, &redirect, &resource, &challenge); err != nil {
+			if err := rows.Scan(&rowSite, &rowID, &actor, &contentID, &generation, &config, &session, &code, &token, &consumed, &approved, &codeExpiry, &expiry, &version, &revision, &text, &seo, &media, &full, &save, &history, &format, &client, &redirect, &resource, &challenge); err != nil {
 				rows.Close()
 				return err
 			}
@@ -172,7 +172,10 @@ func (s *Store) VerifyRemoteMCPState(ctx context.Context) error {
 			if save {
 				scopes = append(scopes, "article:save")
 			}
-			if !validRemoteGrantScope(format, EditorialMCPScope{ShareText: text, ShareSEO: seo, ShareMedia: media, ShareFullRead: full, ShareSave: save}) {
+			if history {
+				scopes = append(scopes, "article:history")
+			}
+			if !validRemoteGrantScope(format, EditorialMCPScope{ShareText: text, ShareSEO: seo, ShareMedia: media, ShareFullRead: full, ShareSave: save, ShareHistory: history}) {
 				rows.Close()
 				return errors.New("invalid remote MCP grant format or scope")
 			}

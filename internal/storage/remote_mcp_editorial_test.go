@@ -50,6 +50,9 @@ func issueSharedMCPFixture(t *testing.T, ctx context.Context, store *Store, sess
 	if scope.ShareFullRead {
 		requested = append(requested, "article:full-read")
 	}
+	if scope.ShareHistory {
+		requested = append(requested, "article:history")
+	}
 	if scope.ShareSave {
 		requested = append(requested, "article:save")
 	}

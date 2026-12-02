@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"database/sql"
 	"errors"
+	"slices"
 	"testing"
 	"time"
 
@@ -48,31 +49,41 @@ func preparePersonalKeyBackup(t *testing.T, ctx context.Context, source *storage
 			session  storage.EditorialAuthority
 			digest   [32]byte
 		}
-		held := make([]retained, 0, 2)
+		held := make([]retained, 0, 4)
 		for _, owner := range identities {
-			credential, err := current.SiteUserCredential(ctx, owner.site, owner.username)
-			must(err)
-			if credential.UserID != owner.actor {
-				t.Fatal("backup owner identity changed")
+			for _, operations := range [][]string{{storage.PersonalKeyArticle}, {storage.PersonalKeyArticle, storage.PersonalKeyHistory}} {
+				credential, err := current.SiteUserCredential(ctx, owner.site, owner.username)
+				must(err)
+				if credential.UserID != owner.actor {
+					t.Fatal("backup owner identity changed")
+				}
+				sessionDigest := sha256.Sum256([]byte(uuid.NewString()))
+				must(current.CreateUserSession(ctx, owner.site, owner.actor, credential.Version, sessionDigest, time.Now().Add(time.Hour)))
+				authority := storage.EditorialAuthority{Kind: storage.EditorialSession, SiteID: owner.site, ActorID: owner.actor, SessionDigest: sessionDigest, ExpectedEpoch: epoch}
+				policy := storage.PersonalKeyPolicy{Operations: operations, Scope: storage.PersonalKeyScope{Locale: owner.locale, TypeID: &owner.typ, ContentID: &owner.content}, ExpiresAt: time.Now().UTC().Add(time.Hour)}
+				name := "source backup key"
+				if sequence > 1 {
+					name = "restored source backup key"
+				}
+				issued, err := current.CreatePersonalKey(ctx, authority, name, policy)
+				must(err)
+				must(current.FencePersonalKeyRelease(ctx, issued.Release))
+				_, digest, err := storage.ParsePersonalKeyCredential(issued.Credential)
+				must(err)
+				key := storage.EditorialAuthority{Kind: storage.EditorialPersonalKey, SiteID: owner.site, ActorID: owner.actor, ExpectedEpoch: epoch, KeyID: issued.Key.ID, KeyDigest: digest, KeyVersion: issued.Key.Version, Operation: storage.PersonalKeyArticle}
+				read, err := current.ReadEditorialDraft(ctx, key, owner.content)
+				must(err)
+				must(current.FenceEditorialDraftRelease(ctx, read.Release))
+				key.Operation = storage.PersonalKeyHistory
+				history, err := current.ReadEditorialRevision(ctx, key, owner.content, read.Snapshot.Revision)
+				if slices.Contains(operations, storage.PersonalKeyHistory) {
+					must(err)
+					must(current.FenceEditorialDraftRelease(ctx, history.Release))
+				} else if !errors.Is(err, storage.ErrEditorialCredentials) {
+					t.Fatal("original backup key gained history")
+				}
+				held = append(held, retained{owner, issued, authority, digest})
 			}
-			sessionDigest := sha256.Sum256([]byte(uuid.NewString()))
-			must(current.CreateUserSession(ctx, owner.site, owner.actor, credential.Version, sessionDigest, time.Now().Add(time.Hour)))
-			authority := storage.EditorialAuthority{Kind: storage.EditorialSession, SiteID: owner.site, ActorID: owner.actor, SessionDigest: sessionDigest, ExpectedEpoch: epoch}
-			policy := storage.PersonalKeyPolicy{Operations: []string{storage.PersonalKeyArticle}, Scope: storage.PersonalKeyScope{Locale: owner.locale, TypeID: &owner.typ, ContentID: &owner.content}, ExpiresAt: time.Now().UTC().Add(time.Hour)}
-			name := "source backup key"
-			if sequence > 1 {
-				name = "restored source backup key"
-			}
-			issued, err := current.CreatePersonalKey(ctx, authority, name, policy)
-			must(err)
-			must(current.FencePersonalKeyRelease(ctx, issued.Release))
-			_, digest, err := storage.ParsePersonalKeyCredential(issued.Credential)
-			must(err)
-			key := storage.EditorialAuthority{Kind: storage.EditorialPersonalKey, SiteID: owner.site, ActorID: owner.actor, ExpectedEpoch: epoch, KeyID: issued.Key.ID, KeyDigest: digest, KeyVersion: issued.Key.Version, Operation: storage.PersonalKeyArticle}
-			read, err := current.ReadEditorialDraft(ctx, key, owner.content)
-			must(err)
-			must(current.FenceEditorialDraftRelease(ctx, read.Release))
-			held = append(held, retained{owner, issued, authority, digest})
 		}
 		must(current.VerifyPersonalKeys(ctx))
 		return func(restored *storage.Store, dsn string) {
@@ -95,6 +106,11 @@ func preparePersonalKeyBackup(t *testing.T, ctx context.Context, source *storage
 			if verifiers != 0 {
 				t.Fatal("backup command restore retained copied key verifiers")
 			}
+			var historyEvents int
+			must(db.QueryRowContext(ctx, "SELECT COUNT(*) FROM site_api_key_events WHERE operation_id='history'").Scan(&historyEvents))
+			if historyEvents < len(held) {
+				t.Fatal("backup command restore lost history audit rows")
+			}
 			for _, copy := range held {
 				owner := copy.identity
 				lookup, err := restored.LookupPersonalKey(ctx, owner.site, copy.issued.Key.ID)
@@ -104,6 +120,10 @@ func preparePersonalKeyBackup(t *testing.T, ctx context.Context, source *storage
 				key := storage.EditorialAuthority{Kind: storage.EditorialPersonalKey, SiteID: owner.site, ActorID: owner.actor, ExpectedEpoch: restoredEpoch, KeyID: copy.issued.Key.ID, KeyDigest: copy.digest, KeyVersion: lookup.Version, Operation: storage.PersonalKeyArticle}
 				if _, err := restored.ReadEditorialDraft(ctx, key, owner.content); !errors.Is(err, storage.ErrEditorialCredentials) {
 					t.Fatal("backup command revived a copied key", err)
+				}
+				key.Operation = storage.PersonalKeyHistory
+				if _, err := restored.ReadEditorialRevision(ctx, key, owner.content, 1); !errors.Is(err, storage.ErrEditorialCredentials) {
+					t.Fatal("backup command revived copied history key")
 				}
 				copiedSession := copy.session
 				copiedSession.ExpectedEpoch = restoredEpoch
@@ -123,7 +143,7 @@ func preparePersonalKeyBackup(t *testing.T, ctx context.Context, source *storage
 				for _, item := range page.Items {
 					if item.ID == copy.issued.Key.ID {
 						found = true
-						if item.Status != "restore_disarmed" || item.Name != copy.issued.Key.Name || item.Version != copy.issued.Key.Version+1 || item.Policy.Scope.Locale != owner.locale {
+						if item.Status != "restore_disarmed" || item.Name != copy.issued.Key.Name || item.Version != copy.issued.Key.Version+1 || item.Policy.Scope.Locale != owner.locale || !slices.Equal(item.Policy.Operations, copy.issued.Key.Policy.Operations) {
 							t.Fatal("restored bounded key metadata changed")
 						}
 					}

@@ -104,6 +104,9 @@ func (s *Server) TokenHandler() http.Handler {
 		if result.Scope.ShareFullRead {
 			scopes = append(scopes, "article:full-read")
 		}
+		if result.Scope.ShareHistory {
+			scopes = append(scopes, "article:history")
+		}
 		if result.Scope.ShareSave {
 			scopes = append(scopes, "article:save")
 		}

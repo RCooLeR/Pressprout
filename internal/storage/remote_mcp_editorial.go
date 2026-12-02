@@ -13,7 +13,7 @@ import (
 // It does not authorize a read or save. Native editorial operations re-resolve
 // and lock the full OAuth, session, grant, schema and article binding each time.
 func (s *Store) LookupRemoteMCPEditorial(ctx context.Context, a RemoteMCPAuthority, operation string) (EditorialAuthority, uuid.UUID, error) {
-	if !a.valid() || (operation != PersonalKeyArticle && operation != PersonalKeySave) {
+	if !a.valid() || (operation != PersonalKeyArticle && operation != PersonalKeySave && operation != PersonalKeyHistory) {
 		return EditorialAuthority{}, uuid.Nil, ErrEditorialCredentials
 	}
 	var content uuid.UUID
@@ -39,7 +39,7 @@ func (s *Store) LookupRemoteMCPEditorial(ctx context.Context, a RemoteMCPAuthori
 type remoteMCPEditorialProof struct{ grant remoteMCPGrant }
 
 func (g remoteMCPGrant) scope() EditorialMCPScope {
-	return EditorialMCPScope{ShareText: g.text, ShareSEO: g.seo, ShareMedia: g.media, ShareFullRead: g.full, ShareSave: g.save}
+	return EditorialMCPScope{ShareText: g.text, ShareSEO: g.seo, ShareMedia: g.media, ShareFullRead: g.full, ShareSave: g.save, ShareHistory: g.history}
 }
 func (g remoteMCPGrant) matchesDraft(status ContentStatus) bool {
 	return g.content == status.ContentID && g.version == status.Version && g.revision == status.DraftRevision
@@ -72,7 +72,7 @@ func (s *Store) lockRemoteMCPState(ctx context.Context, tx *sql.Tx, a RemoteMCPA
 	if err := s.requireRemoteMCPConfig(ctx, tx, a.SiteID, a.Generation, a.Configuration); err != nil {
 		return UserGrant{}, time.Time{}, remoteMCPGrant{}, err
 	}
-	err = tx.QueryRowContext(ctx, s.bind("SELECT content_version,draft_revision,share_text,share_seo,share_media,full_read,save_draft,grant_format,expires_at,resource_uri,revoked,client_id,redirect_uri,challenge FROM remote_mcp_grants WHERE site_id=? AND grant_id=? AND actor_id=? AND content_id=? AND session_digest=? AND token_digest=? AND config_digest=? AND config_generation=? AND code_consumed=TRUE"), s.id(a.SiteID), s.id(g.id), s.id(g.actor), s.id(g.content), g.session[:], a.TokenDigest[:], a.Configuration[:], a.Generation).Scan(&g.version, &g.revision, &g.text, &g.seo, &g.media, &g.full, &g.save, &g.format, &g.expires, &g.resource, &g.revoked, &g.client, &g.redirect, &g.challenge)
+	err = tx.QueryRowContext(ctx, s.bind("SELECT content_version,draft_revision,share_text,share_seo,share_media,full_read,save_draft,read_history,grant_format,expires_at,resource_uri,revoked,client_id,redirect_uri,challenge FROM remote_mcp_grants WHERE site_id=? AND grant_id=? AND actor_id=? AND content_id=? AND session_digest=? AND token_digest=? AND config_digest=? AND config_generation=? AND code_consumed=TRUE"), s.id(a.SiteID), s.id(g.id), s.id(g.actor), s.id(g.content), g.session[:], a.TokenDigest[:], a.Configuration[:], a.Generation).Scan(&g.version, &g.revision, &g.text, &g.seo, &g.media, &g.full, &g.save, &g.history, &g.format, &g.expires, &g.resource, &g.revoked, &g.client, &g.redirect, &g.challenge)
 	if errors.Is(err, sql.ErrNoRows) {
 		return UserGrant{}, time.Time{}, remoteMCPGrant{}, ErrNotFound
 	}
@@ -97,7 +97,7 @@ func (s *Store) lockRemoteMCPEditorial(ctx context.Context, tx *sql.Tx, a Editor
 	if err != nil {
 		return UserGrant{}, time.Time{}, remoteMCPEditorialProof{}, remoteMCPEditorialError(err)
 	}
-	if !g.full || g.format != remoteMCPNativeGrantFormat || a.Operation == PersonalKeySave && !g.save {
+	if !g.full || (g.format != remoteMCPNativeGrantFormat && g.format != remoteMCPHistoryGrantFormat) || a.Operation == PersonalKeySave && !g.save || a.Operation == PersonalKeyHistory && !g.history {
 		return UserGrant{}, time.Time{}, remoteMCPEditorialProof{}, ErrEditorialCredentials
 	}
 	expiry := g.expires
@@ -115,7 +115,7 @@ func (s *Store) advanceRemoteMCPEditorial(ctx context.Context, tx *sql.Tx, a Edi
 	if !g.save || !g.full || snapshot.ContentID != g.content || snapshot.Version != g.version+1 || snapshot.Revision <= g.revision {
 		return remoteMCPEditorialProof{}, ErrEditorialCredentials
 	}
-	result, err := tx.ExecContext(ctx, s.bind("UPDATE remote_mcp_grants SET content_version=?,draft_revision=? WHERE site_id=? AND grant_id=? AND actor_id=? AND content_id=? AND session_digest=? AND token_digest=? AND config_digest=? AND config_generation=? AND grant_format=2 AND full_read=TRUE AND save_draft=TRUE AND code_consumed=TRUE AND revoked=FALSE AND content_version=? AND draft_revision=? AND expires_at=?"), snapshot.Version, snapshot.Revision, s.id(a.SiteID), s.id(g.id), s.id(g.actor), s.id(g.content), g.session[:], a.OAuth.TokenDigest[:], a.OAuth.Configuration[:], a.OAuth.Generation, g.version, g.revision, g.expires)
+	result, err := tx.ExecContext(ctx, s.bind("UPDATE remote_mcp_grants SET content_version=?,draft_revision=? WHERE site_id=? AND grant_id=? AND actor_id=? AND content_id=? AND session_digest=? AND token_digest=? AND config_digest=? AND config_generation=? AND grant_format=? AND full_read=TRUE AND save_draft=TRUE AND code_consumed=TRUE AND revoked=FALSE AND content_version=? AND draft_revision=? AND expires_at=?"), snapshot.Version, snapshot.Revision, s.id(a.SiteID), s.id(g.id), s.id(g.actor), s.id(g.content), g.session[:], a.OAuth.TokenDigest[:], a.OAuth.Configuration[:], a.OAuth.Generation, g.format, g.version, g.revision, g.expires)
 	if err != nil {
 		return remoteMCPEditorialProof{}, err
 	}

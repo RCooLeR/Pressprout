@@ -1,4 +1,12 @@
 {
+  "features/article-history/messages": {
+    "Read revision history": "수정 이력 읽기",
+    "Keys can read saved articles, read revision history or save drafts. They cannot publish. Your current account permissions always apply.": "키는 저장된 글과 수정 이력을 읽거나 초안을 저장할 수 있습니다. 발행은 할 수 없습니다. 현재 계정의 권한이 항상 적용됩니다.",
+    "History includes earlier titles, bodies and fields you can currently access. It does not allow restoring or publishing.": "이력에는 현재 접근할 수 있는 이전 제목, 본문 및 필드가 포함됩니다. 복원이나 발행은 할 수 없습니다.",
+    "History access requires full read and applies only to this article.": "이력에 접근하려면 전체 읽기 권한이 필요하며 이 글에만 적용됩니다.",
+    "Choose at least one permission.": "권한을 하나 이상 선택하세요.",
+    "Your current account cannot create an article-reading or history-reading key.": "현재 계정으로는 글 또는 이력을 읽는 키를 만들 수 없습니다."
+  },
   "account-field-exports": {
     "Export my profile fields": "내 프로필 필드를 내보내기",
     "Loading saved field groups…": "구해진 필드 그룹을 로드하는 방법",

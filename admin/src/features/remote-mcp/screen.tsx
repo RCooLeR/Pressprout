@@ -3,6 +3,7 @@ import {api, errorText} from "../../api";
 import type {ArticleSummary} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {remoteMCPMessages} from "./messages";
+import {articleHistoryMessages} from "../article-history/messages";
 import {overviewMessages} from "../overview/overview-messages";
 
 type Pending = {
@@ -18,15 +19,17 @@ type Pending = {
   can_share_legacy: boolean;
   can_full_read: boolean;
   can_save: boolean;
+  can_history: boolean;
 };
 type Connection = {
   id: string; content_id: string; client_id: string; expires_at: string; revoked: boolean;
-  scope: {share_text: boolean; share_seo: boolean; share_media: boolean; share_full_read?: boolean; share_save?: boolean};
+  scope: {share_text: boolean; share_seo: boolean; share_media: boolean; share_full_read?: boolean; share_save?: boolean; share_history?: boolean};
 };
 
 export function RemoteMCPScreen({rest}: {rest: string}) {
   const {locale} = useDeskLanguage();
   const t = useMessages(remoteMCPMessages);
+  const historyText = useMessages(articleHistoryMessages);
   const common = useMessages(overviewMessages);
   const consent = rest === "consent";
   const [pending, setPending] = useState<Pending>();
@@ -40,6 +43,7 @@ export function RemoteMCPScreen({rest}: {rest: string}) {
   const [media, setMedia] = useState(false);
   const [fullRead, setFullRead] = useState(false);
   const [save, setSave] = useState(false);
+  const [history, setHistory] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const [connections, setConnections] = useState<Connection[]>([]);
@@ -57,6 +61,7 @@ export function RemoteMCPScreen({rest}: {rest: string}) {
     setMedia(false);
     setFullRead(false);
     setSave(false);
+    setHistory(false);
     api<Pending>("/remote-mcp/pending", "GET", undefined, undefined, controller.signal).then(
       result => { if (!controller.signal.aborted) { setPending(result); setPendingLoading(false); } },
       error => { if (!controller.signal.aborted) { setProblem(errorText(error)); setPendingLoading(false); } },
@@ -94,6 +99,7 @@ export function RemoteMCPScreen({rest}: {rest: string}) {
   const canMedia = !!pending?.can_share_legacy && pending.requested_scopes.includes("article:media");
   const canFullRead = !!pending?.can_full_read && pending.requested_scopes.includes("article:full-read");
   const canSave = canFullRead && !!pending?.can_save && pending.requested_scopes.includes("article:save");
+  const canHistory = canFullRead && !!pending?.can_history && pending.requested_scopes.includes("article:history");
   const hasSelection = (canText && text) || (canSEO && seo) || (canMedia && media) || (canFullRead && fullRead);
   const respond = async (approve: boolean) => {
     if (!pending || busy || (approve && (!chosen || !hasSelection))) return;
@@ -102,7 +108,8 @@ export function RemoteMCPScreen({rest}: {rest: string}) {
     setProblem("");
     try {
       const body = approve && chosen
-        ? {pending_id: reviewed.pending_id, review_context: reviewed.review_context, content_id: chosen.content_id, version: chosen.version, revision: chosen.draft_revision, text: canText && text, seo: canSEO && seo, media: canMedia && media, full_read: canFullRead && fullRead, save: canSave && fullRead && save}
+        ? {pending_id: reviewed.pending_id, review_context: reviewed.review_context, content_id: chosen.content_id, version: chosen.version, revision: chosen.draft_revision, text: canText && text, seo: canSEO && seo, media: canMedia && media, full_read: canFullRead && fullRead, save: canSave && fullRead && save,
+          ...(reviewed.requested_scopes.includes("article:history") ? {history: canHistory && fullRead && history} : {})}
         : {pending_id: reviewed.pending_id, review_context: reviewed.review_context};
       const result = await api<{redirect: string}>(`/remote-mcp/pending/${approve ? "approve" : "deny"}`, "POST", body);
       const target = new URL(result.redirect);
@@ -119,6 +126,7 @@ export function RemoteMCPScreen({rest}: {rest: string}) {
       setMedia(false);
       setFullRead(false);
       setSave(false);
+      setHistory(false);
       setProblem(errorText(error));
       setBusy(false);
     }
@@ -171,7 +179,7 @@ export function RemoteMCPScreen({rest}: {rest: string}) {
         {pending.requested_scopes.includes("article:full-read") && <>
           <label><input type="checkbox" checked={fullRead} disabled={!canFullRead} onChange={event => {
             setFullRead(event.target.checked);
-            if (!event.target.checked) setSave(false);
+            if (!event.target.checked) { setSave(false); setHistory(false); }
           }}/>{t("Read saved article and fields")}</label>
           <p>{t("Full read includes the saved body and custom fields you can access.")}</p>
         </>}
@@ -179,9 +187,15 @@ export function RemoteMCPScreen({rest}: {rest: string}) {
           <label><input type="checkbox" checked={save} disabled={!canSave || !fullRead} onChange={event => setSave(event.target.checked)}/>{t("Save changes to this article")}</label>
           <p>{t("Saving requires full read. This permission does not allow publishing.")}</p>
         </>}
+        {pending.requested_scopes.includes("article:history") && <>
+          <label><input type="checkbox" checked={history} disabled={!canHistory || !fullRead} onChange={event => setHistory(event.target.checked)}/>{historyText("Read revision history")}</label>
+          <p>{historyText("History access requires full read and applies only to this article.")}</p>
+          <p>{historyText("History includes earlier titles, bodies and fields you can currently access. It does not allow restoring or publishing.")}</p>
+        </>}
         {((pending.requested_scopes.some(scope => ["article:text", "article:seo", "article:media"].includes(scope)) && !pending.can_share_legacy) ||
           (pending.requested_scopes.includes("article:full-read") && !canFullRead) ||
-          (pending.requested_scopes.includes("article:save") && !canSave)) && <p>{t("Your current permissions do not allow this access.")}</p>}
+          (pending.requested_scopes.includes("article:save") && !canSave) ||
+          (pending.requested_scopes.includes("article:history") && !canHistory)) && <p>{t("Your current permissions do not allow this access.")}</p>}
       </fieldset>
       <p>{t("Only this article is shared. Changes made outside this connection require new consent.")}</p>
       <button type="button" disabled={busy || !chosen || !hasSelection} onClick={() => void respond(true)}>{t("Allow access")}</button>{" "}
@@ -197,6 +211,7 @@ export function RemoteMCPScreen({rest}: {rest: string}) {
             {item.scope.share_media && <li>{t("Eligible cover images")}</li>}
             {item.scope.share_full_read && <li>{t("Read saved article and fields")}</li>}
             {item.scope.share_save && <li>{t("Save changes to this article")}</li>}
+            {item.scope.share_history && <li>{historyText("Read revision history")}</li>}
           </ul></div>}
           {item.revoked ? <span>{t("Revoked")}</span> : <button type="button" disabled={busy} onClick={() => void revoke(item.id)}>{t("Revoke")}</button>}
         </li>)}</ul>}
