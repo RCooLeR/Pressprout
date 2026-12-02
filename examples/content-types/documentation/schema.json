@@ -1,0 +1,68 @@
+{
+  "format": "pressprout.schema",
+  "version": 1,
+  "source_schema_version": 1,
+  "definition": {
+    "type_id": "77581858-3294-46ef-8e20-c21e6a9258d4",
+    "namespace": "site",
+    "key": "documentation",
+    "label": "Documentation",
+    "fields": [
+      {
+        "id": "68ff6937-33ba-4c04-b3d9-310b9c94b2dd",
+        "key": "topic_id",
+        "label": "Topic ID",
+        "kind": "text",
+        "required": true,
+        "max_length": 120,
+        "public": true,
+        "filterable": true,
+        "translation_policy": "shared",
+        "instructions": "Stable topic identifier, for example getting-started.installation. Keep it the same across language editions."
+      },
+      {
+        "id": "54490bc2-ed87-4c34-bb24-4d341d6f5a8e",
+        "key": "software_release",
+        "label": "Software release",
+        "kind": "text",
+        "required": true,
+        "max_length": 64,
+        "public": true,
+        "filterable": true,
+        "translation_policy": "shared",
+        "instructions": "Release described by this article, for example v0.1.0 or next. A new release uses a separate article and language group."
+      },
+      {
+        "id": "c882a78b-56a8-4f03-9a92-5f533725de58",
+        "key": "section_key",
+        "label": "Section key",
+        "kind": "text",
+        "max_length": 120,
+        "public": true,
+        "filterable": true,
+        "translation_policy": "shared",
+        "instructions": "Optional stable navigation section, for example getting-started. Localize its visible label in the theme or taxonomy."
+      },
+      {
+        "id": "101f3625-de22-493b-831a-34c175a9fa41",
+        "key": "display_order",
+        "label": "Display order",
+        "kind": "integer",
+        "public": true,
+        "filterable": true,
+        "translation_policy": "shared",
+        "instructions": "Optional order within the section. Lower values appear first when the theme applies this ordering."
+      },
+      {
+        "id": "481f2999-158a-40bf-9939-cb66c35d40b9",
+        "key": "summary",
+        "label": "Summary",
+        "kind": "text",
+        "max_length": 500,
+        "public": true,
+        "translation_policy": "translated",
+        "instructions": "Write a concise introduction for this language. It does not need to follow another edition sentence by sentence."
+      }
+    ]
+  }
+}
