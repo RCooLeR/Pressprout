@@ -11,7 +11,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Len dve operácie s článkom"
+          "text": "Obmedzený prístup k článkom"
         }
       },
       {
@@ -26,23 +26,19 @@
                 "type": "paragraph",
                 "content": [
                   {
-                    "type": "text",
-                    "text": "Osobný Bearer kľúč umožňuje dve existujúce operácie: čítať uložený článok cez GET alebo HEAD na "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/content/{id}",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " a uložiť jeho koncept cez PUT na rovnakej ceste. Uloženie článok nezverejní. Kľúč nevytvára koncepty, neprehľadáva register obsahu, nečíta ani nevyberá súkromné médiá, nespravuje kľúče cez API a neudeľuje prístup k MCP."
+                    "text": "Osobný integračný kľúč Bearer môže čítať uložené články a ich uchované verzie, ak má výslovne udelené oprávnenie history. Koncept môže uložiť iba vtedy, keď sú povolené article aj save; uložením sa článok nikdy nezverejní. Kľúč nevytvára koncepty, neprehľadáva register obsahu, nečíta ani nevyberá súkromné médiá, nespravuje kľúče cez API a neposkytuje oprávnenia pre MCP. Nie je to všeobecný administrátorský prístup.",
+                    "type": "text"
                   }
                 ]
+              },
+              {
+                "content": [
+                  {
+                    "text": "Prístup k článku a k histórii verzií majú samostatné oprávnenia. Obmedzením práv sa starému kľúču article ani save nepridá history; vydajte nový kľúč s týmto oprávnením. Kľúč iba s history nemôže cez GET čítať aktuálny článok ani cez PUT uložiť koncept. Najnovšia uchovaná verzia môže obsahovať aktuálny koncept, preto jej obsah zostáva súkromný.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
               }
             ]
           }
@@ -70,35 +66,18 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Povolené operácie sú "
-                  },
-                  {
-                    "type": "text",
-                    "text": "article",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " a prípadne "
-                  },
-                  {
-                    "type": "text",
-                    "text": "save",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "; ukladanie vyžaduje aj právo na čítanie. Každá požiadavka sa posudzuje podľa aktuálnej roly a oprávnení vlastníka k zdrojom. Naďalej platí aktívna schéma, skryté polia, pravidlá úprav aj bežná validácia. Zmena oprávnení alebo generácie poverení môže zneplatniť existujúci kľúč."
+                    "text": "Operácie čítania kľúča môžu byť article, history alebo obe. save možno pridať iba spolu s article, pretože uloženie vyžaduje prístup k článku. Aspoň jedna operácia musí zostať zapnutá. Obmedzenie môže operácie odstrániť, nie pridať; na rozšírenie prístupu vydajte samostatný kľúč. Každá požiadavka sa overuje podľa aktuálnej roly a oprávnení vlastníka k zdrojom; naďalej platí aktívna schéma, viditeľnosť polí, pravidlá úprav a natívna validácia. Zmeny oprávnení vlastníka alebo generácie poverení môžu zneplatniť existujúce kľúče."
                   }
                 ]
+              },
+              {
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Zoznam vyžiadajte cez GET alebo HEAD na /api/v1/content/{id}/revisions a detail cez GET alebo HEAD na /api/v1/content/{id}/revisions/{revision}. before je voliteľné, ale musí byť kladné; limit je 1–100, predvolene 20. Súhrny sú od najnovšieho a ďalší kurzor je výlučný; revision musí byť kladné. Server vracia uchovanú verziu podľa uloženej schémy a aktuálnych oprávnení žiadateľa na zobrazovanie polí. Odpovede sú súkromné a bez ukladania do vyrovnávacej pamäte, neobsahujú ETag aktuálneho konceptu a HEAD nemá telo. Kľúč nemôže obnovovať ani zverejňovať verzie, čítať súkromné médiá alebo odkazované články."
+                  }
+                ],
+                "type": "paragraph"
               }
             ]
           }
@@ -511,7 +490,7 @@
       }
     ]
   },
-  "facts_sha256": "15da79314e54f173bd048106f8d870242b448665e1dd9603786338def7355f82",
+  "facts_sha256": "a0e51b83430eea6ffc3d1e51a523c0fd3e9f1ceea34a881f6912f38a27bcd5f9",
   "title": "Osobné integračné kľúče pre uložené články",
   "topic_id": "api.integration-keys"
 }

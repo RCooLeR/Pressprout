@@ -2,7 +2,7 @@
   "status": "draft",
   "locale": "sk",
   "title": "Zdieľanie jedného uloženého článku so vzdialeným klientom MCP",
-  "facts_sha256": "c9a13893c45dc9129ebc5c6fdda66059a34b22ca6faa0e69fd8e2d560409c8cf",
+  "facts_sha256": "070c45641bffefa2d197c69ba552d4f55053bdfb9b95e29ff4abe36250b3c007",
   "body": {
     "format": "pressprout.blocks",
     "version": 1,
@@ -196,6 +196,15 @@
                     "text": ", takže sa zachová pôvodný odtlačok oprávnení. Operátor musí funkciu výslovne zapnúť s očakávanou generáciou cez compare-and-swap a následne reštartovať každý obslužný proces s rovnakým súborom. Inštalácia ani spustenie ju neaktivujú automaticky. Zmena zneplatní čakajúce požiadavky a povolenia zo starej generácie."
                   }
                 ]
+              },
+              {
+                "content": [
+                  {
+                    "text": "shared_article_history vyžaduje shared_article_operations=true. Nastavenie výslovne zmeňte s očakávanou generáciou a reštartujte všetky procesy poskytujúce MCP. Klient musí požiadať o article:history aj article:full-read a editor musí obe oprávnenia schváliť; predvolene sú vypnuté. Staré oprávnenia legacy, full-read ani save históriu nezahŕňajú.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
               }
             ]
           }
@@ -485,6 +494,15 @@
                     "text": ". Použijú sa natívne kontroly a compare-and-swap ako v Desk; publikovanie sa nikdy nevykoná. Spojenie si môže prečítať vlastný uložený stav. Externá zmena alebo uloženie z iného spojenia vyžaduje nový súhlas. Pri nejasnom výsledku sa znova pripojte a načítajte článok pred rozhodnutím o ďalšom pokuse; automatické opakovanie sa nevykonáva."
                   }
                 ]
+              },
+              {
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "list_article_revisions a get_article_revision pracujú iba s vybraným článkom a neprijímajú jeho ID. Zoznam prijíma voliteľné kladné before a limit 1–100 (predvolene 20), vracia najnovšie súhrny ako prvé a výlučný ďalší kurzor; detail vyžaduje kladné revision. Server vracia uchovanú verziu podľa uloženej schémy a aktuálnych oprávnení schvaľujúceho používateľa na zobrazenie polí; najnovšia verzia môže obsahovať aktuálny koncept. Nástroje nevracajú ETag aktuálneho konceptu, neobnovujú ani nezverejňujú verzie, neposkytujú súkromné médiá a nečítajú odkazované články. Úspešné save_draft z tohto spojenia posunie vybranú verziu a zachová výslovné oprávnenie history. Zmena v Desk, aj od vlastníka, alebo uloženie z iného spojenia je externá zmena a vyžaduje nový súhlas."
+                  }
+                ],
+                "type": "paragraph"
               }
             ]
           }

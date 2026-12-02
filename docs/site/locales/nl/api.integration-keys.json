@@ -11,7 +11,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Twee artikelbewerkingen"
+          "text": "Beperkte toegangsrechten voor artikelen"
         }
       },
       {
@@ -26,23 +26,19 @@
                 "type": "paragraph",
                 "content": [
                   {
-                    "type": "text",
-                    "text": "Een persoonlijke Bearer-sleutel is bedoeld voor twee bestaande bewerkingen: opgeslagen artikelen lezen met GET of HEAD op "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/content/{id}",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " en een concept opslaan met PUT op hetzelfde pad. Opslaan publiceert niet. De sleutel maakt geen concepten aan, doorzoekt het inhoudsregister niet, leest of kiest geen privémedia, beheert geen sleutels via de API en machtigt geen MCP."
+                    "text": "Een persoonlijke Bearer-integratiesleutel kan opgeslagen artikelen lezen en bewaarde revisies bekijken als history expliciet is verleend. De sleutel kan alleen een concept opslaan wanneer zowel article als save zijn toegestaan; opslaan publiceert het artikel nooit. De sleutel maakt geen concepten aan, doorzoekt het contentregister niet, leest of selecteert geen privémedia, beheert geen sleutels via de API en verleent geen MCP-toegang. Het is geen algemene beheerdersreferentie.",
+                    "type": "text"
                   }
                 ]
+              },
+              {
+                "content": [
+                  {
+                    "text": "Toegang tot artikelen en revisiegeschiedenis is afzonderlijk geregeld. Een beperking van rechten geeft een bestaande article- of save-sleutel geen history; maak daarvoor een nieuwe sleutel met history. Een sleutel met alleen history kan het huidige artikel niet met GET lezen en geen concept met PUT opslaan. De nieuwste bewaarde revisie kan het huidige concept bevatten en blijft daarom privé.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
               }
             ]
           }
@@ -70,35 +66,18 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "De toegestane bewerkingen zijn "
-                  },
-                  {
-                    "type": "text",
-                    "text": "article",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " en eventueel "
-                  },
-                  {
-                    "type": "text",
-                    "text": "save",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "; opslaan vereist ook leesrechten. Elke aanvraag wordt gecontroleerd met de actuele rol en bronrechten van de eigenaar. Het actieve schema, verborgen velden, bewerkingsregels en normale validatie blijven van toepassing. Wijzigingen in rechten of de generatie van aanmeldgegevens kunnen bestaande sleutels ongeldig maken."
+                    "text": "De leesrechten van een sleutel kunnen article, history of beide omvatten. save kan alleen naast article worden ingeschakeld, omdat opslaan toegang tot het artikel vereist. Er moet minstens één bewerking actief blijven. Een beperking kan bewerkingen verwijderen, maar niet toevoegen; maak voor ruimere toegang een aparte sleutel. Elk verzoek wordt getoetst aan de actuele rol en bronrechten van de eigenaar; het actieve schema, de veldzichtbaarheid, bewerkingsregels en native validatie blijven gelden. Wijzigingen in eigenaarsrechten of de generatie van inloggegevens kunnen bestaande sleutels ongeldig maken."
                   }
                 ]
+              },
+              {
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Vraag de lijst op met GET of HEAD op /api/v1/content/{id}/revisions en een detail met GET of HEAD op /api/v1/content/{id}/revisions/{revision}. before is optioneel maar moet positief zijn; limit is 1–100, standaard 20. Samenvattingen staan nieuwste eerst met een exclusieve volgende cursor; revision moet positief zijn. De server retourneert de bewaarde revisie volgens het opgeslagen schema en de actuele veldzichtbaarheidsrechten van de aanvrager. Antwoorden zijn privé en niet cachebaar, bevatten geen ETag van het huidige concept en HEAD heeft geen inhoud. Met deze sleutel kunnen geen revisies worden hersteld of gepubliceerd, zijn privémedia niet leesbaar en kunnen verwezen artikelen niet worden gelezen."
+                  }
+                ],
+                "type": "paragraph"
               }
             ]
           }
@@ -511,7 +490,7 @@
       }
     ]
   },
-  "facts_sha256": "15da79314e54f173bd048106f8d870242b448665e1dd9603786338def7355f82",
+  "facts_sha256": "a0e51b83430eea6ffc3d1e51a523c0fd3e9f1ceea34a881f6912f38a27bcd5f9",
   "title": "Persoonlijke integratiesleutels voor opgeslagen artikelen",
   "topic_id": "api.integration-keys"
 }

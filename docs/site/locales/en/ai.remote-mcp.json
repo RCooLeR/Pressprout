@@ -2,7 +2,7 @@
   "status": "draft",
   "locale": "en",
   "title": "Share one saved article with a remote MCP client",
-  "facts_sha256": "c9a13893c45dc9129ebc5c6fdda66059a34b22ca6faa0e69fd8e2d560409c8cf",
+  "facts_sha256": "070c45641bffefa2d197c69ba552d4f55053bdfb9b95e29ff4abe36250b3c007",
   "body": {
     "format": "pressprout.blocks",
     "version": 1,
@@ -203,6 +203,15 @@
                   {
                     "type": "text",
                     "text": "Configuration is an operator action. Installing or starting the application does not switch the feature on automatically. Turning the option on or off changes the active generation and invalidates older pending requests and grants. Use the expected-generation value when configuring so a concurrent change cannot be overwritten."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "shared_article_history requires shared_article_operations=true. Set it explicitly with the expected generation and restart every serving process. Clients must request both article:history and article:full-read and editors approve both; both are off by default. Legacy, full-read, and save grants do not imply history."
                   }
                 ]
               }
@@ -519,6 +528,15 @@
                   {
                     "type": "text",
                     "text": " before deciding whether to retry. The first save may already have committed or the old grant may no longer be valid, so do not retry automatically."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "text": "list_article_revisions and get_article_revision operate only on the selected article and accept no article ID. The list accepts optional positive before and limit 1–100 (default 20), returns newest-first summaries and an exclusive next cursor; detail requires positive revision. The server returns the retained revision using its stored schema and the approving user's current field-visibility permissions; the latest retained revision may contain the current draft. These tools do not return the current-draft ETag, restore or publish revisions, deliver private media, or read referenced articles. A successful save_draft by this same connection advances its selected revision and preserves any explicit history grant. A Desk edit, including by the owner, or a save from another connection is external to this grant and requires fresh consent.",
+                    "type": "text"
                   }
                 ]
               }

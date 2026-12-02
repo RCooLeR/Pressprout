@@ -2,7 +2,7 @@
   "status": "draft",
   "locale": "zh",
   "title": "与远程 MCP 客户端共享一篇已保存文章",
-  "facts_sha256": "c9a13893c45dc9129ebc5c6fdda66059a34b22ca6faa0e69fd8e2d560409c8cf",
+  "facts_sha256": "070c45641bffefa2d197c69ba552d4f55053bdfb9b95e29ff4abe36250b3c007",
   "body": {
     "format": "pressprout.blocks",
     "version": 1,
@@ -186,6 +186,15 @@
                   {
                     "type": "text",
                     "text": " 时，旧权限指纹保持不变。启用需由运维人员使用预期 generation 执行 compare-and-swap 明确修改配置，并使用同一文件重启每个服务进程。安装或启动不会自动启用。配置变更会使旧 generation 的待处理请求和授权失效。"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "启用 shared_article_history 的前提是 shared_article_operations=true。请使用预期配置代次显式修改设置，并重启所有提供 MCP 服务的进程。客户端必须同时请求 article:history 和 article:full-read，编辑者也必须分别批准；两者默认关闭。已有的 legacy、full-read 和 save 授权不包含历史权限。"
                   }
                 ]
               }
@@ -475,6 +484,15 @@
                   {
                     "type": "text",
                     "text": "。保存遵循 Desk 相同的 native 校验和 compare-and-swap，且绝不发布。连接可以读取自己刚保存的版本；外部编辑或另一连接的保存需要重新授权。若结果不确定，请重新连接并读取文章后再决定是否重试；不得自动重试。"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "list_article_revisions 和 get_article_revision 仅作用于已选定的文章，不接收文章 ID。列表接受可选的正数 before 和 1 至 100 的 limit（默认 20），按最新优先返回摘要及排除当前项的下一页游标；详情要求正数 revision。服务器按照修订留存的结构和批准用户当前的字段可见权限返回保留版本；最新修订可能包含当前草稿。这些工具不会返回当前草稿的 ETag，不会恢复或发布修订，不提供私密媒体，也不读取引用文章。此连接成功执行 save_draft 后，所选版本会前移，并保留明确授予的 history 权限。Desk 中的编辑（包括所有者本人所做的编辑）或其他连接的保存都属于外部变更，需要重新获得同意。"
                   }
                 ]
               }

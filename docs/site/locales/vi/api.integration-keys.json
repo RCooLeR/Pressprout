@@ -11,7 +11,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Chỉ dùng cho hai thao tác bài viết"
+          "text": "Quyền truy cập bài viết có giới hạn"
         }
       },
       {
@@ -26,21 +26,17 @@
                 "type": "paragraph",
                 "content": [
                   {
-                    "type": "text",
-                    "text": "Khóa Bearer cá nhân cho phép hai thao tác hiện có: đọc bài viết đã lưu bằng GET hoặc HEAD tại "
-                  },
+                    "text": "Khóa tích hợp Bearer cá nhân có thể đọc bài viết đã lưu và các phiên bản được giữ lại khi quyền history được cấp rõ ràng. Khóa chỉ lưu được bản nháp khi cả article và save đều được cho phép; việc lưu không bao giờ xuất bản bài viết. Khóa không tạo bản nháp, không duyệt danh mục nội dung, không đọc hoặc chọn media riêng tư, không quản lý khóa qua API và không cấp quyền MCP. Đây không phải thông tin xác thực quản trị chung.",
+                    "type": "text"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
                   {
                     "type": "text",
-                    "text": "/api/v1/content/{id}",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", và lưu bản nháp bằng PUT trên cùng đường dẫn. Lưu không đồng nghĩa với xuất bản. Khóa không tạo bản nháp, duyệt danh mục nội dung, đọc hoặc chọn phương tiện riêng tư, quản lý khóa qua API hay cấp quyền MCP."
+                    "text": "Quyền truy cập bài viết và lịch sử phiên bản là hai quyền riêng biệt. Việc thu hẹp quyền không bổ sung history cho khóa article hoặc save cũ; hãy cấp khóa mới có history. Khóa chỉ có history không thể GET bài viết hiện tại hoặc PUT bản nháp. Phiên bản mới nhất được lưu có thể chứa bản nháp hiện tại, vì vậy nội dung đó vẫn được xem là riêng tư."
                   }
                 ]
               }
@@ -70,33 +66,16 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Danh sách thao tác cho phép gồm "
-                  },
+                    "text": "Các quyền đọc của khóa có thể là article, history hoặc cả hai. Chỉ có thể thêm save cùng với article vì việc lưu cần quyền truy cập bài viết. Phải giữ lại ít nhất một thao tác. Thu hẹp quyền có thể xóa thao tác nhưng không thể thêm; hãy cấp khóa riêng nếu cần thêm quyền. Mỗi yêu cầu được kiểm tra theo vai trò và quyền tài nguyên hiện tại của chủ sở hữu; lược đồ hiện hành, quyền hiển thị trường, quy tắc chỉnh sửa và xác thực native vẫn được áp dụng. Thay đổi quyền của chủ sở hữu hoặc generation thông tin xác thực có thể vô hiệu hóa khóa hiện có."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
                   {
-                    "type": "text",
-                    "text": "article",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " và tùy chọn "
-                  },
-                  {
-                    "type": "text",
-                    "text": "save",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "; lưu cũng cần quyền đọc. Mỗi yêu cầu được kiểm tra theo vai trò và quyền đối với tài nguyên hiện tại của chủ sở hữu. Lược đồ đang dùng, trường bị ẩn, quy tắc chỉnh sửa và xác thực thông thường vẫn áp dụng. Thay đổi quyền hoặc thế hệ thông tin xác thực có thể làm khóa hiện có mất hiệu lực."
+                    "text": "Gọi danh sách bằng GET hoặc HEAD tại /api/v1/content/{id}/revisions và gọi chi tiết bằng GET hoặc HEAD tại /api/v1/content/{id}/revisions/{revision}. before là tùy chọn nhưng phải dương; limit từ 1 đến 100, mặc định 20. Tóm tắt được sắp xếp mới nhất trước với con trỏ tiếp theo loại trừ mục hiện tại; revision phải dương. Máy chủ trả phiên bản được lưu theo lược đồ gắn với chính phiên bản đó và quyền xem trường hiện tại của người gọi. Phản hồi ở chế độ riêng tư, không lưu cache, không có ETag của bản nháp hiện tại; HEAD không trả phần thân. Khóa không thể khôi phục hay xuất bản phiên bản, đọc media riêng tư hoặc đọc bài viết được tham chiếu.",
+                    "type": "text"
                   }
                 ]
               }
@@ -498,7 +477,7 @@
       }
     ]
   },
-  "facts_sha256": "15da79314e54f173bd048106f8d870242b448665e1dd9603786338def7355f82",
+  "facts_sha256": "a0e51b83430eea6ffc3d1e51a523c0fd3e9f1ceea34a881f6912f38a27bcd5f9",
   "title": "Khóa tích hợp cá nhân cho bài viết đã lưu",
   "topic_id": "api.integration-keys"
 }

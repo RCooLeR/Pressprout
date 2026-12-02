@@ -11,7 +11,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Kun to artikelhandlinger"
+          "text": "Afgrænsede artikelrettigheder"
         }
       },
       {
@@ -26,21 +26,17 @@
                 "type": "paragraph",
                 "content": [
                   {
-                    "type": "text",
-                    "text": "En personlig integrationsnøgle er en Bearer-legitimation til at læse gemte artikler med GET eller HEAD på "
-                  },
+                    "text": "En personlig integrationsnøgle er en Bearer-legitimation til at læse gemte artikler og deres gemte revisioner, når history udtrykkeligt er tilladt. Den kan gemme et udkast, når både article og save er tilladt; gemning udgiver ikke artiklen. Nøglen opretter ikke udkast, gennemser ikke indholdsregistret, læser eller vælger ikke private medier, administrerer ikke nøgler via API og giver ikke adgang til MCP. Det er ikke en generel administratorkonto.",
+                    "type": "text"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
                   {
-                    "type": "text",
-                    "text": "/api/v1/content/{id}",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " og gemme et udkast med PUT på samme sti. Gemning udgiver ikke. Nøglen kan ikke publicere, oprette udkast, gennemse indholdsregistret, læse eller vælge private medier, administrere nøgler via API eller give adgang til MCP. Det er ikke en generel administratorkonto."
+                    "text": "Tilladelsen history er uafhængig af article og save. En eksisterende nøgle med article eller save får ikke history ved at indsnævre rettighederne; udsted en ny nøgle med history. En nøgle med kun history kan ikke hente den aktuelle artikel med GET eller gemme et udkast med PUT. Den senest bevarede revision kan indeholde det aktuelle udkast, så historikadgang omfatter privat indhold.",
+                    "type": "text"
                   }
                 ]
               }
@@ -70,33 +66,16 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Nøglen kan bruge "
-                  },
+                    "text": "Nøglens læseoperationer kan være article, history eller begge. save kan kun tilføjes sammen med article, da gemning kræver artikeladgang. Mindst én operation skal være aktiv. En begrænsning kan fjerne operationer, men aldrig tilføje dem; udsted en separat nøgle for yderligere adgang. Hver anmodning kontrolleres mod ejerens aktuelle rolle og ressourceadgang, og det aktuelle skema, feltadgang, redigeringsregler og native validering gælder fortsat. Ændringer i ejerens rettigheder eller legitimationsgeneration kan gøre eksisterende nøgler ugyldige."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
                   {
                     "type": "text",
-                    "text": "article",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " og eventuelt "
-                  },
-                  {
-                    "type": "text",
-                    "text": "save",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "; gemning kræver også læseret. Hver anmodning kontrolleres mod ejerens aktuelle rolle og ressourceadgang. Skema, skjulte felter, redigeringsregler og validering gælder fortsat. Ændringer i relevante rettigheder eller ejerens legitimationsgeneration kan gøre nøglen ugyldig."
+                    "text": "Brug GET eller HEAD på /api/v1/content/{id}/revisions til listen og GET eller HEAD på /api/v1/content/{id}/revisions/{revision} til en version. before er valgfri, men skal være positiv; limit er 1–100, som standard 20. Resuméer vises nyeste først med en eksklusiv næste markør; revision skal være positiv. Serveren returnerer den gemte revision efter dens lagrede skema og brugerens aktuelle rettigheder til at se felter. Svarene er private og må ikke cachelagres, indeholder ikke den aktuelle kladdes ETag, og HEAD har ingen body. Nøglen kan ikke gendanne eller udgive revisioner, læse private medier eller læse refererede artikler."
                   }
                 ]
               }
@@ -511,7 +490,7 @@
       }
     ]
   },
-  "facts_sha256": "15da79314e54f173bd048106f8d870242b448665e1dd9603786338def7355f82",
+  "facts_sha256": "a0e51b83430eea6ffc3d1e51a523c0fd3e9f1ceea34a881f6912f38a27bcd5f9",
   "title": "Personlige integrationsnøgler til gemte artikler",
   "topic_id": "api.integration-keys"
 }

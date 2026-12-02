@@ -2,7 +2,7 @@
   "status": "draft",
   "locale": "nb",
   "title": "Del én lagret artikkel med en ekstern MCP-klient",
-  "facts_sha256": "c9a13893c45dc9129ebc5c6fdda66059a34b22ca6faa0e69fd8e2d560409c8cf",
+  "facts_sha256": "070c45641bffefa2d197c69ba552d4f55053bdfb9b95e29ff4abe36250b3c007",
   "body": {
     "format": "pressprout.blocks",
     "version": 1,
@@ -157,6 +157,15 @@
                     "text": ", slik at det gamle tillatelsesfingeravtrykket bevares. Operatøren må aktivere den uttrykkelig med forventet generasjon via compare-and-swap og starte hver tjenerprosess på nytt med samme fil. Installasjon eller oppstart slår ikke funksjonen på automatisk. En endring ugyldiggjør ventende forespørsler og tilganger fra forrige generasjon."
                   }
                 ]
+              },
+              {
+                "content": [
+                  {
+                    "text": "shared_article_history krever shared_article_operations=true. Endre innstillingen uttrykkelig med forventet generasjon, og start alle MCP-tjenende prosesser på nytt. Klienten må be om både article:history og article:full-read, og en redaktør må godkjenne begge; de er av som standard. Eksisterende legacy-, full-read- og save-rettigheter gir ikke historikktilgang.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
               }
             ]
           }
@@ -407,6 +416,15 @@
                     "text": ". Desk bruker samme native validering og compare-and-swap; innhold publiseres aldri. Tilkoblingen kan lese sin egen lagrede versjon. Eksterne endringer eller lagring fra en annen tilkobling krever ny godkjenning. Ved usikkert resultat må klienten koble til på nytt og lese artikkelen før en bevisst ny prøve; ingen automatisk gjentakelse."
                   }
                 ]
+              },
+              {
+                "content": [
+                  {
+                    "text": "list_article_revisions og get_article_revision virker bare på den valgte artikkelen og tar ikke artikkel-ID. Listen godtar valgfri positiv before og limit 1–100 (standard 20), viser nyeste sammendrag først og gir en eksklusiv neste markør; detaljer krever positiv revision. Serveren returnerer den bevarte revisjonen med det lagrede skjemaet og godkjennerens gjeldende rettigheter for feltsynlighet; den nyeste revisjonen kan inneholde det gjeldende utkastet. Verktøyene returnerer ikke ETag for det gjeldende utkastet, gjenoppretter eller publiserer ikke revisjoner, leverer ikke private medier og leser ikke refererte artikler. En vellykket save_draft fra denne forbindelsen flytter den valgte revisjonen frem og beholder en uttrykkelig history-tillatelse. En Desk-endring, også når eieren gjør den, eller en lagring fra en annen forbindelse er ekstern og krever nytt samtykke.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
               }
             ]
           }

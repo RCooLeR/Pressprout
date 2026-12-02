@@ -11,7 +11,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Hanya dua operasi artikel"
+          "text": "Akses artikel terbatas"
         }
       },
       {
@@ -26,23 +26,19 @@
                 "type": "paragraph",
                 "content": [
                   {
-                    "type": "text",
-                    "text": "Kunci Bearer pribadi hanya mengizinkan dua operasi yang sudah tersedia: membaca artikel tersimpan dengan GET atau HEAD pada "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/content/{id}",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " dan menyimpan drafnya dengan PUT pada jalur yang sama. Menyimpan bukan menerbitkan. Kunci tidak membuat draf, menjelajahi registri konten, membaca atau memilih media privat, mengelola kunci melalui API, atau memberi wewenang MCP."
+                    "text": "Kunci integrasi Bearer pribadi dapat membaca artikel tersimpan dan revisi yang dipertahankan jika izin history diberikan secara eksplisit. Kunci hanya dapat menyimpan draf jika article dan save sama-sama diizinkan; penyimpanan tidak pernah menerbitkan artikel. Kunci tidak membuat draf, menelusuri registri konten, membaca atau memilih media privat, mengelola kunci melalui API, ataupun memberi akses MCP. Kunci ini bukan kredensial admin umum.",
+                    "type": "text"
                   }
                 ]
+              },
+              {
+                "content": [
+                  {
+                    "text": "Izin history terpisah dari article dan save. Membatasi kunci article atau save lama tidak menambahkan history; terbitkan kunci baru yang secara jelas memiliki history. Kunci yang hanya memiliki history tidak dapat membaca artikel saat ini dengan GET atau menyimpan draf dengan PUT. Revisi tersimpan terbaru mungkin memuat draf saat ini, sehingga akses riwayat berarti akses ke konten privat.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
               }
             ]
           }
@@ -69,36 +65,19 @@
                 "type": "paragraph",
                 "content": [
                   {
-                    "type": "text",
-                    "text": "Operasi yang diizinkan adalah "
-                  },
-                  {
-                    "type": "text",
-                    "text": "article",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " dan, bila dipilih, "
-                  },
-                  {
-                    "type": "text",
-                    "text": "save",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "; penyimpanan juga memerlukan izin baca. Setiap permintaan diperiksa terhadap peran dan izin sumber daya pemilik saat ini. Skema aktif, proyeksi bidang tersembunyi, aturan penyuntingan, dan validasi biasa tetap berlaku. Perubahan izin atau generasi kredensial dapat membatalkan kunci yang sudah ada."
+                    "text": "Operasi baca yang dapat dipilih adalah article, history, atau keduanya. save hanya dapat ditambahkan bersama article karena penyimpanan memerlukan akses artikel. Setidaknya satu operasi harus tetap aktif. Pembatasan izin dapat menghapus operasi, tetapi tidak menambahkan; terbitkan kunci terpisah untuk akses tambahan. Setiap permintaan diperiksa terhadap peran dan izin sumber daya pemilik saat ini, sementara skema aktif, visibilitas bidang, aturan penyuntingan, dan validasi native tetap berlaku. Perubahan izin pemilik atau generasi kredensial dapat membatalkan kunci yang ada.",
+                    "type": "text"
                   }
                 ]
+              },
+              {
+                "content": [
+                  {
+                    "text": "Gunakan GET atau HEAD pada /api/v1/content/{id}/revisions untuk daftar dan GET atau HEAD pada /api/v1/content/{id}/revisions/{revision} untuk detail. before bersifat opsional tetapi harus positif; limit 1–100, dengan nilai bawaan 20. Ringkasan ditampilkan dari yang terbaru, dan kursor berikutnya tidak mencakup item terakhir; revision harus positif. Server mengembalikan revisi tersimpan dengan skema yang tersimpan serta izin pemanggil saat ini untuk melihat bidang. Respons bersifat pribadi dan tidak disimpan di cache, tidak menyertakan ETag draf saat ini, dan HEAD tidak memiliki isi. Kunci ini tidak dapat memulihkan atau menerbitkan revisi, membaca media privat, atau membaca artikel rujukan.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
               }
             ]
           }
@@ -524,7 +503,7 @@
       }
     ]
   },
-  "facts_sha256": "15da79314e54f173bd048106f8d870242b448665e1dd9603786338def7355f82",
+  "facts_sha256": "a0e51b83430eea6ffc3d1e51a523c0fd3e9f1ceea34a881f6912f38a27bcd5f9",
   "title": "Kunci integrasi pribadi untuk artikel tersimpan",
   "topic_id": "api.integration-keys"
 }

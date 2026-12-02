@@ -2,7 +2,7 @@
   "status": "draft",
   "locale": "pl",
   "title": "Udostępnianie jednego zapisanego artykułu zdalnemu klientowi MCP",
-  "facts_sha256": "c9a13893c45dc9129ebc5c6fdda66059a34b22ca6faa0e69fd8e2d560409c8cf",
+  "facts_sha256": "070c45641bffefa2d197c69ba552d4f55053bdfb9b95e29ff4abe36250b3c007",
   "body": {
     "format": "pressprout.blocks",
     "version": 1,
@@ -196,6 +196,15 @@
                     "text": ", co zachowuje dotychczasowy odcisk uprawnień. Operator musi jawnie ją włączyć z oczekiwaną generacją przez compare-and-swap, a następnie uruchomić ponownie każdy proces obsługujący z tym samym plikiem. Instalacja ani zwykły start nie włączają tej funkcji. Zmiana unieważnia oczekujące żądania i uprawnienia z poprzedniej generacji."
                   }
                 ]
+              },
+              {
+                "content": [
+                  {
+                    "text": "shared_article_history wymaga shared_article_operations=true. Ustaw tę opcję jawnie z oczekiwaną generacją i uruchom ponownie wszystkie procesy obsługujące MCP. Klient musi zażądać article:history i article:full-read, a redaktor zatwierdzić oba zakresy; domyślnie są wyłączone. Istniejące uprawnienia legacy, full-read i save nie dają dostępu do historii.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
               }
             ]
           }
@@ -485,6 +494,15 @@
                     "text": ". Obowiązują natywne reguły walidacji i compare-and-swap z Desk; zapis nigdy nie publikuje. Połączenie może odczytać własny zapis. Zewnętrzna zmiana albo zapis przez inne połączenie wymaga nowej zgody. Przy niepewnym wyniku połącz się ponownie i odczytaj artykuł przed decyzją o ponowieniu; nie ponawiaj automatycznie."
                   }
                 ]
+              },
+              {
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "list_article_revisions i get_article_revision działają tylko na wybranym artykule i nie przyjmują jego ID. Lista przyjmuje opcjonalne dodatnie before i limit 1–100 (domyślnie 20), zwraca najnowsze podsumowania jako pierwsze oraz wyłączny kolejny kursor; szczegóły wymagają dodatniego revision. Serwer zwraca zachowaną wersję według zapisanej struktury i aktualnych uprawnień zatwierdzającego do wyświetlania pól; najnowsza wersja może zawierać bieżący szkic. Narzędzia nie zwracają ETag bieżącego szkicu, nie przywracają ani nie publikują wersji, nie udostępniają prywatnych mediów i nie odczytują wskazanych artykułów. Udane save_draft w ramach tego samego połączenia przesuwa wybraną wersję i zachowuje jawnie przyznane uprawnienie history. Zmiana w Desk, także dokonana przez właściciela, lub zapis z innego połączenia jest zewnętrzna wobec tego uprawnienia i wymaga nowej zgody."
+                  }
+                ],
+                "type": "paragraph"
               }
             ]
           }

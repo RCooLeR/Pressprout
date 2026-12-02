@@ -5,7 +5,7 @@
   "facts": [
     {
       "id": "supported-article-operations",
-      "statement": "Personal integration keys authorize only saved-article reads with GET or HEAD /api/v1/content/{id} and versioned draft saves with PUT on that same route. They do not publish, create drafts, browse the content registry, select or read private media, manage keys, authorize MCP tools, or provide full admin-API parity. Other admin operations retain their existing credentials. Operation-catalog metadata does not itself grant authority.",
+      "statement": "Personal integration keys authorize saved-article reads with GET or HEAD /api/v1/content/{id}, versioned draft saves with PUT on that route, and explicitly allowed history reads with GET or HEAD /api/v1/content/{id}/revisions and /api/v1/content/{id}/revisions/{revision}. They do not publish, create drafts, restore revisions, browse the content registry, select or read private media, manage keys, authorize MCP tools, or provide full admin-API parity. Other admin operations retain their existing credentials. Operation-catalog metadata does not itself grant authority.",
       "evidence": [
         {
           "path": "docs/personal-integration-keys.md",
@@ -19,7 +19,7 @@
     },
     {
       "id": "owner-authority-and-intersecting-scope",
-      "statement": "The key allowlist contains article and optionally save; save also requires article-read authority. Optional locale, content-type and article selectors are conjunctive: a request must satisfy every supplied selector, and these restrictions narrow the current owner’s live role and resource grants. The key does not replace those grants. Current role, active schema, hidden-field projection, editable-field rules and native authorization remain in force; relevant owner grant or credential-generation changes invalidate existing keys.",
+      "statement": "The key allowlist contains article, history, or both; save additionally requires article. History is independent: old article/save keys gain no history access, and a history-only key cannot use the current-article read or save endpoint. The latest retained revision can contain the current draft body, so history is still private-body access. Optional locale, content-type and article selectors are conjunctive and narrow the current owner's live role and resource grants. Current role, active schema, hidden-field projection, editable-field rules and native authorization remain in force; relevant owner grant or credential-generation changes invalidate existing keys.",
       "evidence": [
         {
           "path": "docs/personal-integration-keys.md",
@@ -101,7 +101,7 @@
     },
     {
       "id": "rotation-reduction-and-version-preconditions",
-      "statement": "Rotation atomically replaces the verifier under the same key identity, immediately invalidates the old secret with no overlap, and preserves the key scope and expiry. Reduction may remove save permission, narrow selectors or shorten expiry; it cannot widen a policy. Existing-key mutations require a strong If-Match using the listed key version; key creation has no prior key version. A draft save uses If-Match with the article’s current strong ETag/content version, not a revision ID. A 412 response means reload and review the key metadata before an intentional lifecycle retry, or reload the latest article state and ETag before deliberately retrying a draft save. A lost response or server error may follow a committed change: successfully reload keys before another lifecycle change, and revoke or rotate if the one-time secret was lost.",
+      "statement": "Rotation atomically replaces the verifier under the same key identity, immediately invalidates the old secret with no overlap, and preserves the key scope and expiry. Reduction may remove operations, narrow selectors or shorten expiry; it cannot widen a policy. At least one operation must remain, and save still requires article. Adding history to an old key requires issuing a new key with that explicit permission. Existing-key mutations require a strong If-Match using the listed key version; key creation has no prior key version. A draft save uses If-Match with the article's current strong ETag/content version, not a revision ID. A 412 response means reload and review the affected key or article before an intentional retry. A lost response or server error may follow a committed change: successfully reload keys before another lifecycle change, and revoke or rotate if the one-time secret was lost.",
       "evidence": [
         {
           "path": "docs/personal-integration-keys.md",
@@ -166,6 +166,24 @@
         {
           "path": "internal/storage/personal_key_events.go",
           "locator": "event pools and metadata"
+        }
+      ]
+    },
+    {
+      "id": "retained-history-projection",
+      "statement": "History lists accept an optional positive before revision and a limit from 1 to 100, default 20; they return native summaries newest first with an exclusive next cursor. Detail requires a positive revision, decodes the retained schema and applies today's live private field permissions. Responses use private, no-store, have no current-draft ETag, and HEAD returns no body. Both missing revisions and buffered responses pass the live authority and restore fence. History gives no revision restore, private-media delivery or authority to read referenced articles.",
+      "evidence": [
+        {
+          "path": "internal/editorialservice/history.go",
+          "locator": "ReadRevisions; ReadRevision; EncodeRevisionAndFence"
+        },
+        {
+          "path": "internal/storage/editorial_history.go",
+          "locator": "ReadEditorialRevisions; ReadEditorialRevision"
+        },
+        {
+          "path": "docs/personal-integration-keys.md",
+          "locator": "Exact article authority"
         }
       ]
     }

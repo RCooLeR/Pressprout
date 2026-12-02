@@ -11,7 +11,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Acesso limitado a duas operações"
+          "text": "Acesso limitado a artigos"
         }
       },
       {
@@ -26,23 +26,19 @@
                 "type": "paragraph",
                 "content": [
                   {
-                    "type": "text",
-                    "text": "Uma chave pessoal Bearer autoriza duas operações existentes: ler um artigo guardado com GET ou HEAD em "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/content/{id}",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " e guardar o respetivo rascunho com PUT na mesma rota. Guardar não publica. A chave não cria rascunhos, não consulta o registo de conteúdos, não lê nem seleciona multimédia privada, não gere chaves pela API e não autoriza MCP."
+                    "text": "Uma chave Bearer pessoal pode ler artigos guardados e as respetivas revisões retidas, quando a permissão history é concedida expressamente. Só pode guardar um rascunho se article e save estiverem autorizados; guardar nunca publica o artigo. A chave não cria rascunhos, não consulta o registo de conteúdo, não lê nem seleciona multimédia privada, não gere chaves pela API e não autoriza MCP. Não é uma credencial geral de administração.",
+                    "type": "text"
                   }
                 ]
+              },
+              {
+                "content": [
+                  {
+                    "text": "O acesso a artigos e ao histórico de revisões depende de permissões distintas. Reduzir as permissões não acrescenta history a uma chave antiga de article ou save; emita uma nova chave com history. Uma chave apenas com history não pode ler o artigo atual por GET nem guardar um rascunho por PUT. A revisão mais recente pode conter o rascunho atual, pelo que o seu conteúdo continua privado.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
               }
             ]
           }
@@ -70,35 +66,18 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "As operações permitidas são "
-                  },
-                  {
-                    "type": "text",
-                    "text": "article",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " e, opcionalmente, "
-                  },
-                  {
-                    "type": "text",
-                    "text": "save",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "; guardar também exige leitura. Cada pedido é verificado com o papel e as permissões atuais do proprietário. Continuam válidos o esquema ativo, a projeção de campos ocultos, as regras de edição e a validação normal. Uma alteração de permissões ou da geração das credenciais pode invalidar chaves existentes."
+                    "text": "As operações de leitura da chave podem ser article, history ou ambas. save só pode ser acrescentado juntamente com article, porque guardar exige acesso ao artigo. Tem de permanecer ativa pelo menos uma operação. A redução pode retirar operações, mas não acrescentar; para ampliar o acesso, emita outra chave. Cada pedido é verificado com base no papel e nas permissões atuais do proprietário; continuam a aplicar-se o esquema ativo, a visibilidade dos campos, as regras de edição e a validação nativa. Alterações nas permissões do proprietário ou na geração das credenciais podem invalidar chaves existentes."
                   }
                 ]
+              },
+              {
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Peça a lista por GET ou HEAD em /api/v1/content/{id}/revisions e os detalhes por GET ou HEAD em /api/v1/content/{id}/revisions/{revision}. before é opcional, mas tem de ser positivo; limit vai de 1 a 100, com predefinição 20. Os resumos aparecem do mais recente para o mais antigo, com cursor seguinte exclusivo; revision tem de ser positivo. O servidor devolve a revisão retida com o esquema guardado e as permissões atuais de quem fez o pedido para ver campos. As respostas são privadas e não ficam em cache, não incluem o ETag do rascunho atual e HEAD não devolve corpo. A chave não pode restaurar nem publicar revisões, ler multimédia privada ou ler artigos referenciados."
+                  }
+                ],
+                "type": "paragraph"
               }
             ]
           }
@@ -511,7 +490,7 @@
       }
     ]
   },
-  "facts_sha256": "15da79314e54f173bd048106f8d870242b448665e1dd9603786338def7355f82",
+  "facts_sha256": "a0e51b83430eea6ffc3d1e51a523c0fd3e9f1ceea34a881f6912f38a27bcd5f9",
   "title": "Chaves pessoais para artigos guardados",
   "topic_id": "api.integration-keys"
 }

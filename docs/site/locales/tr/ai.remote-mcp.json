@@ -2,7 +2,7 @@
   "status": "draft",
   "locale": "tr",
   "title": "Tek bir kayıtlı makaleyi uzak bir MCP istemcisiyle paylaşma",
-  "facts_sha256": "c9a13893c45dc9129ebc5c6fdda66059a34b22ca6faa0e69fd8e2d560409c8cf",
+  "facts_sha256": "070c45641bffefa2d197c69ba552d4f55053bdfb9b95e29ff4abe36250b3c007",
   "body": {
     "format": "pressprout.blocks",
     "version": 1,
@@ -188,6 +188,15 @@
                     "text": " ise eski izin parmak izi korunur. Operatör bu seçeneği beklenen nesli kullanarak compare-and-swap ile açıkça etkinleştirmeli ve aynı dosyayla hizmet veren tüm süreçleri yeniden başlatmalıdır. Kurulum veya sıradan başlatma özelliği kendiliğinden açmaz. Yapılandırma değişikliği önceki neslin bekleyen isteklerini ve izinlerini geçersiz kılar."
                   }
                 ]
+              },
+              {
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "shared_article_history için shared_article_operations=true gerekir. Beklenen nesli belirterek ayarı açıkça değiştirin ve MCP sunan tüm süreçleri yeniden başlatın. İstemci article:history ile article:full-read izinlerinin ikisini de istemeli, düzenleyici de ikisini onaylamalıdır; varsayılan olarak kapalıdır. Eski legacy, full-read ve save izinleri geçmiş erişimi sağlamaz."
+                  }
+                ],
+                "type": "paragraph"
               }
             ]
           }
@@ -477,6 +486,15 @@
                     "text": " alanında gönderin. Desk ile aynı native doğrulama ve compare-and-swap uygulanır; yayınlama yapılmaz. Bağlantı kendi kaydettiği sürümü okuyabilir. Harici bir düzenleme veya başka bağlantının kaydı yeni onay gerektirir. Sonuç belirsizse yeniden bağlanıp makaleyi okuyun ve ancak sonra tekrar denemeye karar verin; otomatik yeniden deneme yapmayın."
                   }
                 ]
+              },
+              {
+                "content": [
+                  {
+                    "text": "list_article_revisions ve get_article_revision yalnızca seçilmiş makalede çalışır ve makale ID’si almaz. Liste isteğe bağlı pozitif before ve limit 1–100 (varsayılan 20) kabul eder, en yeni özetleri önce ve dışlayıcı sonraki imleçle döndürür; ayrıntı için pozitif revision gerekir. Sunucu saklanan sürümü kayıtlı şeması ve onaylayan kullanıcının alanları görmeye ilişkin güncel izinleriyle döndürür; en yeni sürüm güncel taslağı içerebilir. Araçlar güncel taslağın ETag değerini döndürmez, sürümleri geri yüklemez veya yayımlamaz, özel medya sağlamaz ya da atıf yapılan makaleleri okumaz. Bu bağlantıda başarılı bir save_draft, seçilmiş sürümü ilerletir ve açıkça verilmiş history iznini korur. Sahip tarafından yapılanlar da dahil Desk düzenlemesi veya başka bir bağlantıdan kaydetme bu iznin dışındaki bir değişikliktir ve yeniden onay gerektirir.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
               }
             ]
           }

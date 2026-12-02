@@ -11,7 +11,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Csak olvasás és piszkozatmentés"
+          "text": "Korlátozott cikkjogosultságok"
         }
       },
       {
@@ -26,21 +26,17 @@
                 "type": "paragraph",
                 "content": [
                   {
-                    "type": "text",
-                    "text": "A személyes Bearer-kulcs két meglévő műveletre használható: mentett cikk olvasására GET vagy HEAD kéréssel a "
-                  },
+                    "text": "A személyes Bearer-integrációs kulcs elolvashatja a mentett cikkeket és a megőrzött verzióikat, ha a history jogosultságot kifejezetten megkapta. Vázlatot csak akkor menthet, ha az article és a save is engedélyezett; a mentés soha nem teszi közzé a cikket. A kulcs nem hoz létre vázlatokat, nem böngészi a tartalomjegyzéket, nem olvas vagy választ ki privát médiát, nem kezeli API-n keresztül a kulcsokat, és nem ad MCP-hozzáférést. Nem általános rendszergazdai hitelesítő adat.",
+                    "type": "text"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
                   {
-                    "type": "text",
-                    "text": "/api/v1/content/{id}",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " útvonalon, illetve a piszkozat mentésére PUT-tal ugyanott. A mentés nem teszi közzé a cikket. A kulcs nem hoz létre piszkozatot, nem böngészi a tartalomjegyzéket, nem olvas vagy választ ki privát médiát, nem kezel kulcsokat API-n keresztül, és MCP-hozzáférést sem ad."
+                    "text": "A history jogosultság különáll az article és save jogtól. Egy régi article- vagy save-kulcs szűkítése nem ad hozzá history jogot; ehhez új, history jogosultságot tartalmazó kulcsot kell kiadni. A csak history jogú kulcs nem olvashatja GET-tel az aktuális cikket, és nem menthet piszkozatot PUT-tal. A legutóbb megőrzött verzió az aktuális piszkozatot is tartalmazhatja, ezért az előzmények olvasása privát tartalomhoz ad hozzáférést.",
+                    "type": "text"
                   }
                 ]
               }
@@ -69,34 +65,17 @@
                 "type": "paragraph",
                 "content": [
                   {
-                    "type": "text",
-                    "text": "Az engedélyezett művelet az "
-                  },
+                    "text": "A kulcs olvasási műveletei az article, a history vagy mindkettő lehetnek. save csak az article mellett adható hozzá, mert a mentéshez cikkhozzáférés kell. Legalább egy műveletnek aktívnak kell maradnia. A jogosultságok szűkítése eltávolíthat műveleteket, de nem adhat hozzá újakat; szélesebb hozzáféréshez külön kulcsot kell kiadni. Minden kérést a tulajdonos aktuális szerepköre és erőforrás-jogosultságai szerint ellenőriz a rendszer; az aktív séma, a mezők láthatósága, a szerkesztési szabályok és a natív ellenőrzés továbbra is érvényes. A tulajdonos jogainak vagy hitelesítőadat-generációjának változása érvénytelenítheti a meglévő kulcsokat.",
+                    "type": "text"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
                   {
-                    "type": "text",
-                    "text": "article",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " és opcionálisan a "
-                  },
-                  {
-                    "type": "text",
-                    "text": "save",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "; mentéshez olvasási jog is kell. Minden kérést a tulajdonos aktuális szerepköre és erőforrás-jogosultságai alapján ellenőriz a rendszer. Az aktív séma, a rejtett mezők, a szerkesztési szabályok és a szokásos ellenőrzés továbbra is érvényesek. Jogváltozás vagy a tulajdonosi hitelesítési generáció változása érvénytelenítheti a kulcsot."
+                    "text": "A listát GET vagy HEAD metódussal kérd le a /api/v1/content/{id}/revisions útvonalon, a részleteket pedig GET vagy HEAD metódussal a /api/v1/content/{id}/revisions/{revision} útvonalon. A before nem kötelező, de pozitív értékű; a limit 1–100, alapértéke 20. Az összefoglalók a legújabbtól indulnak, a következő kurzor kizáró; a revision értékének pozitívnak kell lennie. A szerver a megőrzött verziót a hozzá mentett séma és a kérelmező aktuális mező-megjelenítési jogosultságai szerint adja vissza. A válaszok privátak, nem gyorsítótárazhatók, nem tartalmazzák az aktuális vázlat ETag-jét, a HEAD pedig nem ad törzset. A kulcs nem állíthat vissza vagy tehet közzé verziót, nem olvashat privát médiát vagy hivatkozott cikket.",
+                    "type": "text"
                   }
                 ]
               }
@@ -511,7 +490,7 @@
       }
     ]
   },
-  "facts_sha256": "15da79314e54f173bd048106f8d870242b448665e1dd9603786338def7355f82",
+  "facts_sha256": "a0e51b83430eea6ffc3d1e51a523c0fd3e9f1ceea34a881f6912f38a27bcd5f9",
   "title": "Személyes integrációs kulcsok mentett cikkekhez",
   "topic_id": "api.integration-keys"
 }

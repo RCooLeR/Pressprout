@@ -11,7 +11,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Samo čitanje i spremanje nacrta"
+          "text": "Ograničena prava za članke"
         }
       },
       {
@@ -26,21 +26,17 @@
                 "type": "paragraph",
                 "content": [
                   {
-                    "type": "text",
-                    "text": "Osobni Bearer ključ omogućuje dvije postojeće radnje: čitanje spremljenog članka metodom GET ili HEAD na "
-                  },
+                    "text": "Osobni Bearer ključ može čitati spremljene članke i njihove sačuvane verzije ako mu je izričito odobren history. Nacrt može spremiti samo ako su dopušteni i article i save; spremanje nikada ne objavljuje članak. Ključ ne stvara nacrte, ne pregledava registar sadržaja, ne čita ni ne odabire privatne medije, ne upravlja ključevima putem API-ja i ne daje pristup MCP-u. To nije opći administratorski pristup.",
+                    "type": "text"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
                   {
-                    "type": "text",
-                    "text": "/api/v1/content/{id}",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " i spremanje nacrta metodom PUT na istoj ruti. Spremanje ne objavljuje članak. Ključ ne izrađuje nacrte, ne pregledava registar sadržaja, ne čita ni odabire privatne medije, ne upravlja ključevima putem API-ja i ne daje pristup MCP-u."
+                    "text": "Pravo history odvojeno je od prava article i save. Suzivanjem postojećeg ključa article ili save ne dodaje se history; za to izdajte novi ključ koji ga izričito uključuje. Ključ koji ima samo history ne može metodom GET čitati trenutačni članak ni metodom PUT spremiti nacrt. Najnovija sačuvana verzija može sadržavati trenutačni nacrt pa je pristup povijesti pristup privatnom sadržaju.",
+                    "type": "text"
                   }
                 ]
               }
@@ -69,34 +65,17 @@
                 "type": "paragraph",
                 "content": [
                   {
-                    "type": "text",
-                    "text": "Dopuštene su operacije "
-                  },
+                    "text": "Dozvole za čitanje ključa mogu obuhvatiti article, history ili oboje. save se može dodati samo uz article jer spremanje zahtijeva pristup članku. Barem jedna operacija mora ostati uključena. Suzivanje dozvola može ukloniti operacije, ali ih ne može dodati; za širi pristup izdajte zaseban ključ. Svaki se zahtjev provjerava prema trenutačnoj ulozi vlasnika i njegovim ovlastima nad resursima, a važeća shema, vidljivost polja, pravila uređivanja i izvorna provjera i dalje se primjenjuju. Promjena vlasnikovih ovlasti ili generacije vjerodajnica može poništiti postojeće ključeve.",
+                    "type": "text"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
                   {
-                    "type": "text",
-                    "text": "article",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " i, po želji, "
-                  },
-                  {
-                    "type": "text",
-                    "text": "save",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "; spremanje zahtijeva i pravo čitanja. Svaki zahtjev provjerava se prema trenutačnoj ulozi i ovlastima vlasnika nad resursima. I dalje vrijede aktivna shema, skrivena polja, pravila uređivanja i redovita provjera. Promjena prava ili generacije vjerodajnica može poništiti postojeći ključ."
+                    "text": "Popis zatražite metodom GET ili HEAD na /api/v1/content/{id}/revisions, a pojedinosti metodom GET ili HEAD na /api/v1/content/{id}/revisions/{revision}. before je neobavezan, ali mora biti pozitivan; limit je od 1 do 100, zadano 20. Sažeci su poredani od najnovijih, uz isključivi sljedeći pokazivač; revision mora biti pozitivan. Poslužitelj vraća sačuvanu verziju prema njezinoj spremljenoj shemi i trenutačnim ovlastima podnositelja za pregled polja. Odgovori su privatni i ne spremaju se u predmemoriju, ne sadrže ETag trenutačnog nacrta, a HEAD nema tijelo. Ključ ne može vratiti ni objaviti verziju, čitati privatne medije ili povezane članke.",
+                    "type": "text"
                   }
                 ]
               }
@@ -511,7 +490,7 @@
       }
     ]
   },
-  "facts_sha256": "15da79314e54f173bd048106f8d870242b448665e1dd9603786338def7355f82",
+  "facts_sha256": "a0e51b83430eea6ffc3d1e51a523c0fd3e9f1ceea34a881f6912f38a27bcd5f9",
   "title": "Osobni integracijski ključevi za spremljene članke",
   "topic_id": "api.integration-keys"
 }

@@ -26,23 +26,19 @@
                 "type": "paragraph",
                 "content": [
                   {
-                    "type": "text",
-                    "text": "Henkilökohtainen Bearer-avain sallii tallennetun artikkelin lukemisen GET- tai HEAD-pyynnöllä osoitteessa "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/content/{id}",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " ja luonnoksen tallentamisen PUT-pyynnöllä samaan polkuun. Tallennus ei julkaise. Avain ei luo luonnoksia, selaa sisältörekisteriä, lue tai valitse yksityisiä medioita, hallitse avaimia API:n kautta eikä anna MCP-oikeuksia."
+                    "text": "Henkilökohtainen Bearer-integraatioavain voi lukea tallennettuja artikkeleita ja niiden säilytettyjä versioita, kun history-oikeus on myönnetty erikseen. Luonnoksen tallennus onnistuu vain, kun sekä article- että save-oikeus on sallittu; tallennus ei koskaan julkaise artikkelia. Avain ei luo luonnoksia, selaa sisältörekisteriä, lue tai valitse yksityisiä medioita, hallitse avaimia API:n kautta eikä anna MCP-oikeuksia. Se ei ole yleinen ylläpitäjän tunniste.",
+                    "type": "text"
                   }
                 ]
+              },
+              {
+                "content": [
+                  {
+                    "text": "history on erillinen oikeus article- ja save-oikeuksista. Vanhan article- tai save-avaimen rajaaminen ei lisää siihen history-oikeutta; myönnä sitä varten uusi avain, jossa history on sallittu. Pelkällä history-oikeudella ei voi lukea nykyistä artikkelia GET-pyynnöllä eikä tallentaa luonnosta PUT-pyynnöllä. Uusin säilytetty versio voi sisältää nykyisen luonnoksen, joten historian lukeminen antaa pääsyn yksityiseen sisältöön.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
               }
             ]
           }
@@ -69,36 +65,19 @@
                 "type": "paragraph",
                 "content": [
                   {
-                    "type": "text",
-                    "text": "Sallitut toiminnot ovat "
-                  },
-                  {
-                    "type": "text",
-                    "text": "article",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " ja valinnaisesti "
-                  },
-                  {
-                    "type": "text",
-                    "text": "save",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "; tallentaminen vaatii myös lukuoikeuden. Pyyntö tarkistetaan omistajan nykyisen roolin ja resurssioikeuksien mukaan. Nykyinen rakenne, piilotettujen kenttien näkymä, muokkaussäännöt ja validointi säilyvät. Oikeuksien tai tunnisteiden sukupolven muutos voi mitätöidä avaimia."
+                    "text": "Avaintoiminnot voivat olla article, history tai molemmat. save voidaan lisätä vain article-oikeuden kanssa, sillä tallennus edellyttää artikkelin käyttöoikeutta. Vähintään yhden toiminnon on jäätävä voimaan. Oikeuksien rajaaminen voi poistaa toimintoja, ei lisätä niitä; laajempi käyttö vaatii erillisen avaimen. Jokainen pyyntö tarkistetaan omistajan nykyistä roolia ja resurssioikeuksia vasten, ja voimassa oleva rakenne, kenttien näkyvyys, muokkaussäännöt sekä natiivi validointi pätevät edelleen. Omistajan oikeuksien tai tunnistetietojen sukupolven muutos voi mitätöidä avaimia.",
+                    "type": "text"
                   }
                 ]
+              },
+              {
+                "content": [
+                  {
+                    "text": "Hae luettelo GET- tai HEAD-pyynnöllä osoitteesta /api/v1/content/{id}/revisions ja versio GET- tai HEAD-pyynnöllä osoitteesta /api/v1/content/{id}/revisions/{revision}. before on valinnainen mutta sen on oltava positiivinen; limit on 1–100, oletus 20. Yhteenvedot ovat uusimmasta alkaen ja seuraava kohdistin on poissulkeva; revision on oltava positiivinen. Palvelin palauttaa säilytetyn version sen tallennetun rakenteen ja pyytäjän nykyisten kenttien katseluoikeuksien mukaisesti. Vastaukset ovat yksityisiä ja välimuistiin tallentamattomia, eivät sisällä nykyisen luonnoksen ETag-arvoa, eikä HEAD palauta runkoa. Avain ei voi palauttaa tai julkaista versiota, lukea yksityistä mediaa eikä lukea viitattuja artikkeleita.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
               }
             ]
           }
@@ -511,7 +490,7 @@
       }
     ]
   },
-  "facts_sha256": "15da79314e54f173bd048106f8d870242b448665e1dd9603786338def7355f82",
+  "facts_sha256": "a0e51b83430eea6ffc3d1e51a523c0fd3e9f1ceea34a881f6912f38a27bcd5f9",
   "title": "Henkilökohtaiset integraatioavaimet artikkeleille",
   "topic_id": "api.integration-keys"
 }

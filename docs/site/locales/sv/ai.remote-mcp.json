@@ -2,7 +2,7 @@
   "status": "draft",
   "locale": "sv",
   "title": "Dela en sparad artikel med en fjärransluten MCP-klient",
-  "facts_sha256": "c9a13893c45dc9129ebc5c6fdda66059a34b22ca6faa0e69fd8e2d560409c8cf",
+  "facts_sha256": "070c45641bffefa2d197c69ba552d4f55053bdfb9b95e29ff4abe36250b3c007",
   "body": {
     "format": "pressprout.blocks",
     "version": 1,
@@ -157,6 +157,15 @@
                     "text": ", vilket behåller det tidigare behörighetsfingeravtrycket. Operatören aktiverar den uttryckligen med förväntad generation via compare-and-swap och startar sedan om varje serverprocess med samma fil. Installation eller vanlig start aktiverar den inte. En ändring ogiltigförklarar väntande förfrågningar och behörigheter från föregående generation."
                   }
                 ]
+              },
+              {
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "shared_article_history kräver shared_article_operations=true. Ändra inställningen uttryckligen med förväntad generation och starta om alla processer som tillhandahåller MCP. Klienten måste begära både article:history och article:full-read, och en redaktör måste godkänna båda; de är avstängda som standard. Befintliga legacy-, full-read- och save-rättigheter ger inte historikåtkomst."
+                  }
+                ],
+                "type": "paragraph"
               }
             ]
           }
@@ -420,6 +429,15 @@
                     "text": ". Desk:s native validering och compare-and-swap gäller; inget publiceras. Anslutningen kan läsa sin egen sparade version. En extern ändring eller en annan anslutnings sparning kräver ett nytt godkännande. Om resultatet är osäkert ska du ansluta igen och läsa artikeln innan du medvetet försöker på nytt; försök inte automatiskt."
                   }
                 ]
+              },
+              {
+                "content": [
+                  {
+                    "text": "list_article_revisions och get_article_revision gäller bara den valda artikeln och tar inte emot något artikel-ID. Listan accepterar valfri positiv before och limit 1–100 (standard 20), visar nyaste sammanfattningarna först med en exklusiv nästa markör; detaljen kräver positiv revision. Servern returnerar den bevarade revisionen med dess lagrade schema och den godkännande användarens aktuella rätt att se fält; den senaste revisionen kan innehålla det aktuella utkastet. Verktygen returnerar ingen ETag för det aktuella utkastet, återställer eller publicerar inga revisioner, lämnar inte ut privat media och läser inte hänvisade artiklar. En lyckad save_draft från samma anslutning för fram den valda revisionen och behåller uttrycklig history-behörighet. En Desk-ändring, även av ägaren, eller en sparning från en annan anslutning är extern och kräver nytt samtycke.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
               }
             ]
           }

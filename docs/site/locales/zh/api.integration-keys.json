@@ -11,7 +11,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "仅支持两种文章操作"
+          "text": "文章访问权限范围有限"
         }
       },
       {
@@ -26,21 +26,17 @@
                 "type": "paragraph",
                 "content": [
                   {
-                    "type": "text",
-                    "text": "个人 Bearer 密钥仅用于两种现有操作：通过 "
-                  },
+                    "text": "个人 Bearer 集成密钥可以读取已保存的文章；明确授予 history 权限后，也可以读取保留的修订版本。只有同时允许 article 和 save 时，密钥才能保存草稿；保存不会发布文章。密钥不能创建草稿、浏览内容目录、读取或选择私密媒体、通过 API 管理密钥，也不能授权 MCP。它不是通用管理员凭据。",
+                    "type": "text"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
                   {
                     "type": "text",
-                    "text": "/api/v1/content/{id}",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " 的 GET 或 HEAD 读取已保存文章，以及通过同一路径的 PUT 保存草稿。保存不会发布文章。密钥不能创建草稿、浏览内容目录、读取或选择私有媒体、通过 API 管理密钥，也不能授权 MCP。"
+                    "text": "文章访问与修订历史使用不同的权限。收紧权限不会让旧的 article 或 save 密钥获得 history；需要时请签发包含 history 的新密钥。只有 history 权限的密钥不能通过 GET 读取当前文章，也不能通过 PUT 保存草稿。最新保留的修订可能包含当前草稿，因此其内容仍属私密信息。"
                   }
                 ]
               }
@@ -70,33 +66,16 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "密钥允许的操作为 "
-                  },
+                    "text": "密钥的读取操作可以是 article、history 或两者。只有同时具有 article 时才能添加 save，因为保存需要文章访问权限。至少必须保留一项操作。收紧权限可以移除操作，但不能添加操作；需要扩大访问范围时，请另发密钥。每个请求都会依据所有者当前的角色和资源权限检查；当前架构、字段可见性、可编辑字段规则及原生校验仍然适用。所有者权限或凭据代次发生相关变化时，现有密钥可能失效。"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
                   {
                     "type": "text",
-                    "text": "article",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "，并可选 "
-                  },
-                  {
-                    "type": "text",
-                    "text": "save",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "；保存还需要文章读取权限。每个请求都会依据所有者当前角色和资源权限检查。当前架构、隐藏字段、可编辑字段规则和常规校验仍然生效。相关权限或凭据代次变化可能使现有密钥失效。"
+                    "text": "列表使用 GET 或 HEAD 请求 /api/v1/content/{id}/revisions，详情使用 GET 或 HEAD 请求 /api/v1/content/{id}/revisions/{revision}。before 可选但必须为正数；limit 为 1 至 100，默认 20。摘要按最新优先排列，下一页游标不包含当前项；revision 必须为正数。服务器按照修订留存的结构和调用者当前的字段可见权限返回保留版本。响应为私密且不可缓存，不包含当前草稿的 ETag；HEAD 不返回正文。密钥不能恢复或发布修订、读取私密媒体或读取引用文章。"
                   }
                 ]
               }
@@ -498,7 +477,7 @@
       }
     ]
   },
-  "facts_sha256": "15da79314e54f173bd048106f8d870242b448665e1dd9603786338def7355f82",
+  "facts_sha256": "a0e51b83430eea6ffc3d1e51a523c0fd3e9f1ceea34a881f6912f38a27bcd5f9",
   "title": "用于已保存文章的个人集成密钥",
   "topic_id": "api.integration-keys"
 }

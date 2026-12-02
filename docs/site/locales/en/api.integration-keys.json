@@ -26,47 +26,17 @@
                 "type": "paragraph",
                 "content": [
                   {
-                    "type": "text",
-                    "text": "A personal integration key is a bearer credential for two existing saved-article operations: read an article with "
-                  },
+                    "text": "A personal bearer integration key can read saved articles and, when history is explicitly granted, their retained revisions. It can save a draft only when both article and save are allowed; saving never publishes. The key does not create drafts, browse the content registry, read or select private media, manage keys through the API, or authorize MCP. It is not a general admin credential.",
+                    "type": "text"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
                   {
                     "type": "text",
-                    "text": "GET",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " or "
-                  },
-                  {
-                    "type": "text",
-                    "text": "HEAD",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " /api/v1/content/{id}, or save its draft with "
-                  },
-                  {
-                    "type": "text",
-                    "text": "PUT",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " on that same route. Saving is a draft operation; a key cannot publish. The key does not create drafts, browse the content registry, read or select private media, manage keys through the API, or authorize MCP tools. It is not a general-purpose admin credential."
+                    "text": "Article access and revision history are separate grants. Reducing policy cannot add history to an older article or save key; issue a new key with history. A history-only key cannot GET the current article or PUT a draft, and the latest retained revision may itself contain the current private draft."
                   }
                 ]
               }
@@ -95,8 +65,17 @@
                 "type": "paragraph",
                 "content": [
                   {
-                    "type": "text",
-                    "text": "The key’s allowlist is article and, optionally, save. Saving also needs article-read authority. Each request is checked against the owner’s current role and resource grants, not just the rights that existed when the key was created. Role, schema, hidden-field projection, editable-field rules and native validation still apply. Changes to relevant owner capabilities or credential generation can invalidate existing keys."
+                    "text": "Choose article, history, or both as the key's read operations. Add save only with article, because saving requires article access. At least one operation must remain enabled. Reducing a key may remove operations but cannot add them; issue a separate key to add access. Each request is checked against the owner's current role and resource grants, and the current schema, field visibility, editable-field rules, and native validation still apply. Relevant changes to owner grants or credential generation invalidate existing keys.",
+                    "type": "text"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "text": "Request the list with GET or HEAD at /api/v1/content/{id}/revisions and a detail with GET or HEAD at /api/v1/content/{id}/revisions/{revision}. Optional before must be positive; limit is 1–100, default 20. Summaries are newest first with an exclusive next cursor; revision must be positive. The server returns the retained revision using its stored schema and the caller's current field-visibility permissions. Responses are private/no-store, omit the current-draft ETag, and HEAD returns no body. These keys cannot restore or publish a revision, read private media, or read referenced articles.",
+                    "type": "text"
                   }
                 ]
               }
@@ -498,7 +477,7 @@
       }
     ]
   },
-  "facts_sha256": "15da79314e54f173bd048106f8d870242b448665e1dd9603786338def7355f82",
+  "facts_sha256": "a0e51b83430eea6ffc3d1e51a523c0fd3e9f1ceea34a881f6912f38a27bcd5f9",
   "title": "Personal integration keys for saved articles",
   "topic_id": "api.integration-keys"
 }
