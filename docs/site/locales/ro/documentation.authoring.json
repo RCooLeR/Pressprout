@@ -2,7 +2,7 @@
   "topic_id": "documentation.authoring",
   "locale": "ro",
   "title": "Redactarea documentației pentru versiune",
-  "facts_sha256": "8e9ba1ecc24da29a7451ae4ead7be956e1c7ed0ff1b2d2f4ad3afa94e665ac48",
+  "facts_sha256": "dddffbd9813bbe4b33bdbab1246bc27f6378a8d6af77f81b2b9074c947712b94",
   "status": "draft",
   "body": {
     "format": "pressprout.blocks",
@@ -22,7 +22,7 @@
         "type": "core.paragraph",
         "version": 1,
         "attrs": {
-          "text": "Depozitul core Pressprout deține documentația de versiune redactată de echipă. Un site web consumă ulterior un bundle; redactarea și împachetarea nu publică articole. În SOURCE_DIR păstrați catalog.json, câte un fișier facts pentru fiecare subiect și câte un JSON de ediție pentru fiecare pereche subiect-limbă. Catalogul declară explicit căile relative. Corpul fiecărei ediții este un document nativ pressprout.blocks, așa că titlurile, exemplele și ordinea paragrafelor pot urma felul firesc de a citi în română."
+          "text": "Depozitul core Pressprout deține sursa redactată. Site-ul primește articolele native ca ciorne prin pachetele obișnuite de conținut; redactarea, împachetarea și pregătirea pachetelor nu le publică. În SOURCE_DIR păstrați catalog.json, câte un fișier facts pentru fiecare subiect și câte un JSON de ediție pentru fiecare pereche subiect-limbă. Catalogul declară explicit căile relative. Corpul fiecărei ediții este un document nativ pressprout.blocks, așa că titlurile, exemplele și ordinea paragrafelor pot urma felul firesc de a citi în română."
         }
       },
       {
@@ -30,7 +30,7 @@
         "type": "core.paragraph",
         "version": 1,
         "attrs": {
-          "text": "Înainte de redactare, verificați structura pachetului de fapte cu pressprout docs facts --file FACTS_FILE --topic TOPIC_ID. Scrieți independent fiecare versiune lingvistică pe baza faptelor confirmate, apoi verificați din nou afirmațiile față de sursă. După această comparație, copiați facts_sha256 în ediție drept pin. Dacă se schimbă faptele sau dovezile, pinul vechi devine invalid; asamblarea nu îl actualizează în mod tacit. topic_id comun leagă edițiile, fără să impună același număr de paragrafe ori aceeași ordine a titlurilor."
+          "text": "Înainte de redactare, verificați structura pachetului de fapte cu pressprout docs facts --file FACTS_FILE --topic TOPIC_ID. Scrieți independent fiecare versiune lingvistică pe baza faptelor confirmate, apoi verificați din nou afirmațiile față de sursă. După această comparație, copiați facts_sha256 în ediție drept amprentă. Dacă se schimbă faptele sau dovezile, amprentă vechi devine invalid; asamblarea nu îl actualizează în mod tacit. topic_id comun leagă edițiile, fără să impună același număr de paragrafe ori aceeași ordine a titlurilor."
         }
       },
       {
@@ -63,7 +63,58 @@
         "type": "core.paragraph",
         "version": 1,
         "attrs": {
-          "text": "Modul draft permite ediții lipsă. --release-ready cere o ediție approved pentru fiecare subiect în toate cele 30 de limbi publice ale interfeței livrate. Validatorul citește stările declarate, dar nu dovedește corectitudinea tehnică, revizuirea umană sau naturalețea limbii. Păstrați draft, technically-checked, language-reviewed și approved ca etape distincte și verificați separat fidelitatea tehnică și calitatea limbii. O corecție mărește docs_revision, în timp ce software_release rămâne next sau un identificator stabil vMAJOR.MINOR.PATCH. Nu mutați tagul software pentru a corecta documentația. Bundle-ul nu are hash propriu. Comenzile nu importă articole, nu creează meniuri și nu activează publicarea; verificarea tagului și evidența reviziilor se fac separat."
+          "text": "Modul draft permite ediții lipsă. --release-ready cere o ediție approved pentru fiecare subiect în toate cele 30 de limbi publice ale interfeței livrate. Validatorul citește stările declarate, dar nu dovedește corectitudinea tehnică, revizuirea umană sau naturalețea limbii. Păstrați draft, technically-checked, language-reviewed și approved ca etape distincte și verificați separat fidelitatea tehnică și calitatea limbii. O corecție mărește docs_revision, în timp ce software_release rămâne next sau un identificator stabil vMAJOR.MINOR.PATCH. Nu mutați tagul software pentru a corecta documentația. Bundle-ul nu are hash propriu. pressprout docs validate și pressprout docs bundle nu importă articole, nu creează meniuri și nu activează publicarea; verificarea tagului și evidența reviziilor se fac separat."
+        }
+      },
+      {
+        "id": "9b5c9b66-14af-4ade-916f-c38710a5a91d",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Un tip obișnuit de conținut",
+          "level": 2
+        }
+      },
+      {
+        "id": "2e31ac7d-a201-4023-82f7-425cac4300be",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "site.documentation stochează documentația ca articole native obișnuite, cu revizii, grupuri de limbi și fluxul de publicare standard. După configurarea tipului, exportă schema activă a destinației. Adaptorul folosește ID-ul real al tipului, ID-urile câmpurilor și amprenta definițiilor lor din acel export; o schemă demonstrativă nu îl poate înlocui. topic_id și software_release sunt partajate din ediția de referință aleasă. Fiecare ediție lingvistică își păstrează titlul, corpul și ID-urile blocurilor. Adaptorul nu inventează rezumate, secțiuni, ordine, rute sau setări de publicare și respinge câmpurile obligatorii pe care nu le poate completa."
+        }
+      },
+      {
+        "id": "f18f4afb-1106-4265-8552-865adaca446c",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Pregătește câte un subiect",
+          "level": 2
+        }
+      },
+      {
+        "id": "eacfff43-ab60-45b5-93d9-d1a34df06624",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Instrumentul opțional go run ./tools/docs-content funcționează offline. Furnizează fie --source-dir SOURCE_DIR împreună cu --source-commit SOFTWARE_COMMIT, fie --bundle BUNDLE_FILE, precum și --schema SCHEMA_FILE, --source-id SOURCE_UUID, --topic TOPIC_ID și --anchor-locale LOCALE. Începe cu --phase anchor și un director --output-dir nou. Se vor crea package.json și targets.json pentru comenzile existente de previzualizare și aplicare a pachetelor de conținut. Păstrează chitanța de aplicare cu o singură intrare. Apoi folosește --phase editions cu --anchor-receipt RECEIPT_FILE; --locales poate selecta limbi suplimentare. Instrumentul doar pregătește fișiere: nu se conectează la site și nu salvează articole. Fără --release-ready, adaptorul acceptă ediții draft valide; cu opțiunea, întregul bundle trebuie să îndeplinească aceeași condiție pentru 30 de limbi și stări declarate."
+        }
+      },
+      {
+        "id": "33053016-b4de-4fda-bce1-f2318dd4d635",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Revizuire, limite și compatibilitate",
+          "level": 2
+        }
+      },
+      {
+        "id": "187bbe5f-90d1-428e-91ec-731b832e4f0e",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Chitanța este metadată furnizată de operator, nu o dovadă privind un site, un depozit sau o revizuire. Previzualizarea verifică din nou destinația, articolul selectat, tipul, permisiunile și revizia și versiunea curente ale articolului de referință. Dacă acesta s-a schimbat, creează și verifică o precondiție nouă. Folosește opțiunile obișnuite de soluționare a conflictelor din pachet pentru a împăca modificările sursei cu editările din Desk; preluarea nu este automată. ID-urile native stabile ale blocurilor ajută la compararea blocurilor independente, dar schimbarea unui ID modifică identitatea de îmbinare. Pachetele sunt limitate și se aplică separat, deci o versiune completă nu este un singur import atomic. Nu se publică nimic și nu se creează rute sau meniuri. pressprout docs validate și pressprout docs bundle specializate docs plan și docs apply rămân pentru legăturile existente; importul generic nu le creează și nu le migrează automat. Asamblarea acceptă numai fișiere JSON obișnuite, cu dimensiune limitată, din SOURCE_DIR; validarea respinge căile din afara directorului, legăturile, aliasurile și amprenta învechită a pachetului de fapte."
         }
       }
     ]

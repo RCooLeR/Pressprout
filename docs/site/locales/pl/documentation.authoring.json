@@ -2,7 +2,7 @@
   "topic_id": "documentation.authoring",
   "locale": "pl",
   "title": "Przygotowanie dokumentacji wydania",
-  "facts_sha256": "8e9ba1ecc24da29a7451ae4ead7be956e1c7ed0ff1b2d2f4ad3afa94e665ac48",
+  "facts_sha256": "dddffbd9813bbe4b33bdbab1246bc27f6378a8d6af77f81b2b9074c947712b94",
   "status": "draft",
   "body": {
     "format": "pressprout.blocks",
@@ -22,7 +22,7 @@
         "type": "core.paragraph",
         "version": 1,
         "attrs": {
-          "text": "Za autorską dokumentację wydań odpowiada repozytorium core Pressprout. Witryna internetowa korzysta z bundle później; samo napisanie i zbudowanie pakietu nie publikuje artykułów. W katalogu SOURCE_DIR umieść catalog.json, osobny plik faktów dla każdego tematu oraz JSON edycji dla każdej pary temat–język. Katalog jawnie wskazuje ścieżki względne. Treść edycji jest natywnym dokumentem pressprout.blocks, więc polska wersja może mieć własny układ nagłówków, przykładów i akapitów."
+          "text": "Za napisane źródło dokumentacji odpowiada repozytorium core Pressprout. Witryna otrzymuje natywne artykuły jako wersje robocze przez zwykłe pakiety treści; samo pisanie, pakowanie i przygotowanie pakietów ich nie publikuje. W SOURCE_DIR umieść catalog.json, osobny plik faktów dla każdego tematu oraz JSON edycji dla każdej pary temat–język. Katalog jawnie wskazuje ścieżki względne. Treść edycji jest natywnym dokumentem pressprout.blocks, więc polska wersja może mieć własny układ nagłówków, przykładów i akapitów."
         }
       },
       {
@@ -30,7 +30,7 @@
         "type": "core.paragraph",
         "version": 1,
         "attrs": {
-          "text": "Najpierw sprawdź strukturę pakietu faktów poleceniem pressprout docs facts --file FACTS_FILE --topic TOPIC_ID. Redaguj każdą wersję językową samodzielnie na podstawie potwierdzonych informacji, a następnie jeszcze raz porównaj z nimi cały tekst. Wartość facts_sha256 wpisz jako pin po tej weryfikacji. Zmiana faktów lub dowodów unieważnia starsze piny; składanie pakietu nie odświeża ich po cichu. Wspólny identyfikator tematu łączy edycje, ale nie narzuca jednakowej liczby akapitów ani kolejności nagłówków."
+          "text": "Najpierw sprawdź strukturę pakietu faktów poleceniem pressprout docs facts --file FACTS_FILE --topic TOPIC_ID. Redaguj każdą wersję językową samodzielnie na podstawie potwierdzonych informacji, a następnie jeszcze raz porównaj z nimi cały tekst. Wartość facts_sha256 wpisz jako odcisk po tej weryfikacji. Zmiana faktów lub dowodów unieważnia starsze odciski; składanie pakietu nie odświeża ich po cichu. Wspólny identyfikator tematu łączy edycje, ale nie narzuca jednakowej liczby akapitów ani kolejności nagłówków."
         }
       },
       {
@@ -63,7 +63,58 @@
         "type": "core.paragraph",
         "version": 1,
         "attrs": {
-          "text": "Tryb draft pozwala na brakujące edycje. Flaga --release-ready wymaga edycji approved dla każdego tematu we wszystkich 30 dostarczanych publicznych językach interfejsu. Walidator sprawdza zadeklarowany stan, a nie prawdziwość techniczną, ludzką recenzję ani naturalność języka. Rozdziel etapy draft, technically-checked, language-reviewed i approved; osobno oceń zgodność techniczną i jakość językową. Korekta zwiększa docs_revision, natomiast software_release pozostaje next albo stabilnym identyfikatorem vMAJOR.MINOR.PATCH. Nie przesuwaj tagu oprogramowania z powodu poprawki dokumentacji. Bundle nie ma własnego hasha. Polecenia nie importują artykułów, nie tworzą menu i nie włączają publikacji; kontrola tagu i dokumentacja recenzji należą do innych działań wydaniowych."
+          "text": "Tryb draft pozwala na brakujące edycje. Flaga --release-ready wymaga edycji approved dla każdego tematu we wszystkich 30 dostarczanych publicznych językach interfejsu. Walidator sprawdza zadeklarowany stan, a nie prawdziwość techniczną, ludzką recenzję ani naturalność języka. Rozdziel etapy draft, technically-checked, language-reviewed i approved; osobno oceń zgodność techniczną i jakość językową. Korekta zwiększa docs_revision, natomiast software_release pozostaje next albo stabilnym identyfikatorem vMAJOR.MINOR.PATCH. Nie przesuwaj tagu oprogramowania z powodu poprawki dokumentacji. Bundle nie ma własnego hasha. pressprout docs validate i pressprout docs bundle nie importują artykułów, nie tworzą menu i nie włączają publikacji; kontrola tagu i dokumentacja recenzji należą do innych działań wydaniowych."
+        }
+      },
+      {
+        "id": "05f1c011-26e1-4562-b60d-3bd7425e1f49",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Zwykły typ treści",
+          "level": 2
+        }
+      },
+      {
+        "id": "5aa0de44-109b-45a0-b207-0b484556ef0c",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "site.documentation przechowuje dokumentację jako zwykłe artykuły natywne, z typowymi rewizjami, grupami językowymi i procesem publikacji. Po skonfigurowaniu typu wyeksportuj aktywny schemat miejsca docelowego. Adapter korzysta z rzeczywistego identyfikatora typu, identyfikatorów pól i skrótu ich definicji z tego eksportu; przykładowy schemat nie wystarczy. Pola topic_id i software_release są współdzielone z wybranego wydania kotwiczącego. Każda wersja językowa zachowuje własny tytuł, treść i identyfikatory bloków. Adapter nie tworzy podsumowań, sekcji, kolejności, tras ani ustawień publikacji i odrzuca wymagane pola, których nie potrafi wypełnić."
+        }
+      },
+      {
+        "id": "3253e72d-7b97-4871-8028-86bc8fc6842f",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Przygotowuj po jednym temacie",
+          "level": 2
+        }
+      },
+      {
+        "id": "23545a5f-12e0-4e75-9b0f-076440431829",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Opcjonalne narzędzie go run ./tools/docs-content działa offline. Podaj albo --source-dir SOURCE_DIR wraz z --source-commit SOFTWARE_COMMIT, albo --bundle BUNDLE_FILE, a także --schema SCHEMA_FILE, --source-id SOURCE_UUID, --topic TOPIC_ID i --anchor-locale LOCALE. Zacznij od --phase anchor i nowego katalogu --output-dir. Powstaną package.json i targets.json dla istniejących poleceń podglądu i zastosowania pakietu treści. Zachowaj potwierdzenie zastosowania zawierające jeden wpis. Następnie użyj --phase editions wraz z --anchor-receipt RECEIPT_FILE; --locales pozwala wybrać inne języki. Narzędzie przygotowuje tylko pliki: nie łączy się z witryną ani nie zapisuje artykułów. Bez --release-ready adapter przyjmuje prawidłowe wydania draft; z tą opcją cały bundle musi spełniać ten sam warunek 30 języków i zadeklarowanych statusów."
+        }
+      },
+      {
+        "id": "956ff861-20c5-44a6-99b7-d9d2bd77b801",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Kontrola, ograniczenia i zgodność",
+          "level": 2
+        }
+      },
+      {
+        "id": "4b247e89-c38b-479d-bcac-9be94b8520db",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Potwierdzenie to metadane dostarczone przez operatora, a nie dowód tożsamości witryny, repozytorium ani przeglądu. Podgląd ponownie sprawdza miejsce docelowe, wybrany artykuł, typ, uprawnienia oraz bieżącą rewizję i wersję artykułu kotwiczącego. Jeśli kotwica się zmieniła, przygotuj i sprawdź nowy warunek wstępny. Korzystaj ze standardowych opcji rozwiązywania konfliktów pakietu, aby uzgodnić poprawki źródła ze zmianami w Desk; przyjęcie nie jest automatyczne. Stabilne natywne identyfikatory bloków ułatwiają porównywanie niezależnych bloków, ale zmiana identyfikatora zmienia tożsamość używaną do scalania. Pakiety mają ograniczenia i są stosowane osobno, więc całe wydanie nie jest jednym atomowym importem. Treść nie jest publikowana ani nie powstają trasy czy menu. pressprout docs validate i pressprout docs bundle docs plan i docs apply pozostają dla istniejących powiązań; ogólny import pakietów ich nie tworzy ani nie migruje. Składanie akceptuje wyłącznie zwykłe pliki JSON o ograniczonym rozmiarze w SOURCE_DIR; walidacja odrzuca ścieżki poza katalogiem, łącza, aliasy i nieaktualny odcisk pakietu faktów."
         }
       }
     ]
