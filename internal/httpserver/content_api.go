@@ -150,6 +150,7 @@ func (a *ContentAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	for key, v := range values {
 		allowed := (kind == "site" || kind == "navigation") && key == "locale" || kind == "navigation" && key == "location" || kind == "content/resolve" && key == "path" || (kind == "types" || kind == "content" || kind == "documentation/releases") && (key == "locale" || key == "limit" || key == "after" || kind == "content" && (key == "type" || key == "software_release" || key == "topic_id")) || kind == "documentation/resolve" && (key == "locale" || key == "software_release" || key == "topic_id")
 		allowed = allowed || (kind == "content/resolve" || kind == "documentation/resolve") && key == "format"
+		allowed = allowed || kind == "content" && (key == "sort" || strings.HasPrefix(key, "filter."))
 		if !allowed || len(v) != 1 || v[0] == "" {
 			a.problem(w, r, 400)
 			return
@@ -240,6 +241,10 @@ func (a *ContentAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	q := storage.PublicContentQuery{SiteID: a.site, HostID: a.host, Locale: locale, Limit: limit + 1}
 	q.SoftwareRelease, q.TopicID = values.Get("software_release"), values.Get("topic_id")
 	if q.SoftwareRelease != "" || q.TopicID != "" {
+		if hasPublicFieldQuery(values) {
+			a.problem(w, r, 400)
+			return
+		}
 		if !docbundle.ValidSoftwareRelease(q.SoftwareRelease) || q.TopicID != "" && !docbundle.ValidTopicID(q.TopicID) {
 			a.problem(w, r, 400)
 			return
@@ -266,6 +271,10 @@ func (a *ContentAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			a.problem(w, r, 400)
 			return
 		}
+	}
+	if kind == "content" && hasPublicFieldQuery(values) {
+		a.servePublicFieldContent(ctx, w, r, values, q, limit, epoch)
+		return
 	}
 	var cursor contentAPICursor
 	if after := values.Get("after"); after != "" {
