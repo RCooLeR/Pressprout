@@ -77,7 +77,7 @@ export async function packedConsumer(t, { backend = exampleBackend, directory } 
   await writeFile(join(resolved, "package-lock.json"), JSON.stringify(lock, null, 2));
   npm(["ci", "--offline", "--ignore-scripts", "--no-audit", "--no-fund"], resolved);
   await copyFile(join(adminRoot, "examples/commerce-desk.tsx"), join(resolved, "commerce.tsx"));
-  for (const name of ["commerce-quotes.tsx", "commerce-quotes-values.mjs", "commerce-quotes-values.d.mts"]) {
+  for (const name of ["commerce-quotes.tsx", "commerce-quotes-values.mjs", "commerce-quotes-values.d.mts", "commerce-orders-values.mjs", "commerce-orders-values.d.mts"]) {
     await copyFile(join(adminRoot, "examples", name), join(resolved, name));
   }
   await copyFile(join(adminRoot, "examples/commerce-values.mjs"), join(resolved, "commerce-values.mjs"));
