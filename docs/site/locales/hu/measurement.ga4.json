@@ -1,0 +1,448 @@
+{
+  "status": "draft",
+  "locale": "hu",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "6166c9c9-b3e8-541f-8c37-892e1d8048c7",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Mit tesz lehetővé a beállítás"
+        }
+      },
+      {
+        "id": "dce6bcb7-c569-57cf-9e77-b7cfe937e949",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A Pressprout a látogató beleegyezése után közvetlen oldalmegtekintési adatokat küldhet a Google Analytics 4-nek. Az üzemeltető a Desk → Analytics > Measurement alatt egyetlen, az egész webhelyre érvényes azonosítót ad meg; nincs cikkenkénti kapcsoló. Új telepítéskor és szokásos visszaállítás után a mérés ki van kapcsolva. A Pressprout saját üzemeltetésű statisztikája ettől független. Az azonosító nyilvános küldési cél, nem titok és nem bizonyítja egy Google-erőforrás tulajdonjogát. Formátuma "
+                  },
+                  {
+                    "type": "text",
+                    "text": "G-",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", majd 1–32 nagy ASCII latin betű "
+                  },
+                  {
+                    "type": "text",
+                    "text": "A–Z",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " vagy számjegy "
+                  },
+                  {
+                    "type": "text",
+                    "text": "0–9",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "bd75b200-311f-52da-a3d6-c3f25b50f9d7",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Mentés és új választás"
+        }
+      },
+      {
+        "id": "f18f7fd5-fd76-5fa7-94bc-82f530cec8d1",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A mentéshez a beállítások aktuális verziója szükséges. Ha egy másik üzemeltető előbb módosítja őket, a Desk ütközést jelez, és megőrzi a nem mentett változtatásokat, amíg kifejezetten újra nem töltöd az oldalt és el nem veted azokat. Minden sikeres mentés új verziót hoz létre, így a látogatóknak újra választaniuk kell. A kikapcsolás akkor lép életbe, amikor az aktív böngészőkód az időszakos ellenőrzés során észleli; a már elküldött kérések nem vonhatók vissza. A látogató engedélyezhet, elutasíthat vagy újra megnyithatja a választófelületet."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "89d81ee3-4b2e-543f-9712-ed9e256078b0",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "A témában szükséges hely"
+        }
+      },
+      {
+        "id": "163c5224-ee69-57a5-8564-31e13caf03b7",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Az alapértelmezett cikk-sablon tartalmaz mérési helyet. Az egyéni témának a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "{{.Measurement}}",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " elemet a cikk HTML "
+                  },
+                  {
+                    "type": "text",
+                    "text": "<head>",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " elemébe kell helyeznie. A téma manifestje megkövetelheti a gazdagép "
+                  },
+                  {
+                    "type": "text",
+                    "text": "measurement.ga4-consent",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " képességét; ez nem váltja ki a kötelező mérési helyet. A Desk diagnosztikája csak egy alapértelmezett cikkmintát vizsgál. A „Jelen van” csak ezt a mintát igazolja, nem minden alternatív vagy feltételes sablont. Ha hiányzik a hely, a gazdagép nem illeszti be a mérést az oldalra."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "645cafff-9b2a-59f2-a46c-6a77e8cdde99",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Mely oldalak kerülnek mérésre"
+        }
+      },
+      {
+        "id": "c2c9c9dd-f3af-5cab-85bc-d3a55afc5abc",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A böngészős integráció csak a Pressprout által megjelenített, mérésre alkalmas nyilvános cikkeken fut. Kizárja a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "?",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " utáni paramétereket vagy "
+                  },
+                  {
+                    "type": "text",
+                    "text": "#",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " utáni töredéket tartalmazó URL-eket, a Desk hitelesítési sütijeit, valamint a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Authorization",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " fejléces kéréseket. Nem tartoznak ide az előnézetek, a privát vagy jelszóval védett cikkek, archívumok, keresési és bejegyzéslista-oldalak, illetve a beágyazott keretek. A nyilvános tartalmi API-t használó külön felület nem kap automatikusan mérést; ez az integráció a natív oldalkiszolgálás része."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "6d2d2731-8dce-5f4f-8bc8-b58af0b6efb3",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Ellenőrzés a Google betöltése előtt"
+        }
+      },
+      {
+        "id": "5b62ac35-28d7-5f3b-9242-8cb5e5821606",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A Google szkriptjének betöltése előtt a webhely saját böngészőkódja hitelesítési adatok és gyorsítótárazás nélkül lekéri az aktuális beállításokat, majd ellenőrzi a cikk nyilvános jogosultságát. Összeveti a GA4 célt, a beállítások generációját és a visszaállítási azonosítót. A látogató választását a böngésző helyi tárhelye őrzi meg erre a webhelyre, ezekhez az értékekhez kötve. A tárhely törlése eltávolítja a választ; ha nem menthető, a mérés nem indul el. Kifejezett beleegyezés előtt nem történik Google-kérés."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "a14272af-7c1d-5862-af20-db3acd6926a0",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "A beleegyezés után küldött esemény"
+        }
+      },
+      {
+        "id": "4ff2b090-4480-537b-b8c0-50bd9d5d36fb",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A beleegyezés után az integráció bekapcsolja az elemzést, de a hirdetési hozzájárulást elutasított állapotban hagyja; a Google signals és a hirdetések személyre szabása kikapcsolva marad. Az integráció letiltja a saját automatikus oldalmegtekintés-küldését, majd a gazdagép kifejezetten egy "
+                  },
+                  {
+                    "type": "text",
+                    "text": "page_view",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " eseményt kér minden alkalmas dokumentumnavigációhoz. Az esemény a webhely eredetét és a cikk útvonalát tartalmazza URL-paraméterek és töredék nélkül; a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "page_referrer",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " üres. Az útvonal önmagában is azonosíthat valakit, ezért vizsgáld felül az URL-eket. Ez a gazdagép beállítását és eseményét írja le, nem a Google külső szkriptjének minden működését."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "1427f2fc-4e87-5c88-8ee1-d2e14427cff1",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Visszavonás és időszakos ellenőrzés"
+        }
+      },
+      {
+        "id": "c43e0907-3c91-5aca-af1c-6efb168c0d38",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A látogató újra megnyithatja a vezérlőket és elutasíthatja a mérést. A visszavonás, másik lapon megváltoztatott választás, navigáció utáni jogosultságvesztés vagy a vissza/előre gyorsítótárból történő helyreállítás aktív integráció mellett elutasítást és újratöltést okoz. A böngészőkód körülbelül 10 másodpercenként ellenőrzi a beállításokat, a kérés legfeljebb 4 másodpercig vár. Hiba esetén elutasít és újratölt; a böngésző lassítása vagy felfüggesztése késleltetheti az észlelést. Az elküldött kérések nem vonhatók vissza; visszavonáskor a Google beleegyezésfrissítést kaphat."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0092147f-32f3-5d40-a63f-f092998cab34",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Visszaállítás és a funkció határai"
+        }
+      },
+      {
+        "id": "7ffe8868-1499-50f6-a8b0-57b43eec9ee9",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A szokásos visszaállítás kikapcsolja a mérést. Az üzemeltetőnek kifejezetten újra kell engedélyeznie és mentenie. Az egész telepítés új visszaállítási azonosítója érvényteleníti a böngészőben tárolt korábbi választásokat, így a látogatóknak újra dönteniük kell; a korábban elküldött adatokat nem törli vissza. A beépített tájékoztató alkalmazkodik a képernyőhöz, és billentyűzettel kezelhető. A témák formázhatják a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "rcooler-measurement-prompt",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "rcooler-measurement-actions",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "rcooler-measurement-action",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " és "
+                  },
+                  {
+                    "type": "text",
+                    "text": "rcooler-measurement-preferences",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " elemeket. A nyilvános CSP-nek engedélyeznie kell a Google tag szkriptet és a szükséges Analytics-kapcsolatokat. A beállítás nem konfigurál GTM-et, hirdetéseket vagy más elemzőket, nem ad jogi megfelelőségi minősítést, és nem irányítja a téma külön szkriptjeit vagy a Google-fiók beállításait. Ez a beállítás nem módosítja a Desk CSP-szabályzatát, és nem fogad el tetszőleges szkriptet vagy HTML-t. Ellenőrizd a Google-beállításokat, például az enhanced measurement értékét, és próbáld ki a tényleges témát a közzétett környezetben. A későbbi hirdetési vagy más szolgáltatói célhoz külön, kifejezett hozzájárulás szükséges."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "facts_sha256": "ccc016b310b4863a2392ec241c50b67818875a83faef226d7e1b9346900e7499",
+  "title": "Oldalmegtekintések mérése GA4-gyel",
+  "topic_id": "measurement.ga4"
+}

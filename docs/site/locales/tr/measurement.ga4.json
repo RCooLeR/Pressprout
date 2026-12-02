@@ -1,0 +1,448 @@
+{
+  "status": "draft",
+  "locale": "tr",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "9a0ce646-54de-5d09-a93b-5df5c94c5ca2",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Ayarın işlevi"
+        }
+      },
+      {
+        "id": "a8473893-20e7-5898-9824-45b71226b6ae",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Ziyaretçi izin verdikten sonra Pressprout, doğrudan sayfa görüntüleme ölçümlerini Google Analytics 4’e gönderebilir. İşletmeci Desk → Analytics > Measurement bölümünde tüm site için tek bir kimlik belirler; makale başına ayrı bir anahtar yoktur. Yeni kurulumda ve standart geri yüklemeden sonra ölçüm kapalıdır. Pressprout’un kendi barındırdığı istatistikler bağımsızdır. Kimlik herkese açık bir gönderim hedefidir; sır veya Google mülkünün sahiplik kanıtı değildir. Biçim "
+                  },
+                  {
+                    "type": "text",
+                    "text": "G-",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ve ardından 1–32 ASCII büyük Latin harfi "
+                  },
+                  {
+                    "type": "text",
+                    "text": "A–Z",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ya da rakam "
+                  },
+                  {
+                    "type": "text",
+                    "text": "0–9",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " şeklindedir."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "932deace-9807-57c8-a2ec-0041e9e3f78b",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Kaydetme ve ziyaretçi tercihi"
+        }
+      },
+      {
+        "id": "7207d9e7-0394-547b-8462-5c919e42ed58",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Kaydetmek için ayarların güncel sürümü gerekir. Başka bir işletmeci önce değişiklik yaparsa Desk çakışma bildirir ve açıkça yeniden yükleyip vazgeçene kadar kaydedilmemiş düzenlemelerinizi korur. Her başarılı kayıt yeni bir sürüm oluşturur; ziyaretçiler yeniden seçim yapar. Kapatma, etkin tarayıcı kodu düzenli kontrol sırasında değişikliği fark ettiğinde geçerli olur; gönderilmiş istekler geri alınamaz. Ziyaretçi izin verebilir, reddedebilir veya seçimleri yeniden açabilir."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "24aed1ff-415f-50f3-93a8-f5c47865b419",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Temadaki zorunlu yer"
+        }
+      },
+      {
+        "id": "97bc5f58-2774-5756-8baf-780e5c0fda3e",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Varsayılan makale şablonunda ölçüm yuvası bulunur. Özel tema "
+                  },
+                  {
+                    "type": "text",
+                    "text": "{{.Measurement}}",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " öğesini makalenin HTML "
+                  },
+                  {
+                    "type": "text",
+                    "text": "<head>",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " öğesine yerleştirmelidir. Tema manifestinde ana bilgisayarın "
+                  },
+                  {
+                    "type": "text",
+                    "text": "measurement.ga4-consent",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " yeteneğine yönelik bir gereksinim bildirilebilir; bu, zorunlu yuvanın yerini tutmaz. Desk tanılaması yalnızca varsayılan şablon kullanan tek bir örnek makaleyi sınar. “Mevcut” durumu yalnızca bu örneği doğrular, tüm alternatif veya koşullu şablonları değil. Yuva yoksa ana bilgisayar o sayfaya entegrasyonu eklemez."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "753ad359-2712-5866-8025-27b7228f5455",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Hangi sayfalar ölçülür"
+        }
+      },
+      {
+        "id": "533b43e8-2d92-5674-9152-462cca78d1df",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Tarayıcı entegrasyonu yalnızca Pressprout’un kendi gösterdiği uygun herkese açık makalelerde çalışır. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "?",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " sonrasında parametre veya "
+                  },
+                  {
+                    "type": "text",
+                    "text": "#",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " sonrasında parça içeren URL’ler, Desk kimlik doğrulama çerezleri ve "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Authorization",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " taşıyan istekler kapsam dışıdır. Önizlemeler, özel veya parolalı makaleler, arşivler, arama ve gönderi listeleri, gömülü çerçeveler de ölçülmez. Herkese açık içerik API’sini kullanan ayrı bir arayüz otomatik olarak ölçülmez; entegrasyon standart sayfa sunumunun parçasıdır."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "73975cb2-485a-5c59-9276-d4b80f0c37d0",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Google yüklenmeden önceki kontrol"
+        }
+      },
+      {
+        "id": "53c4e539-44ea-5d57-85b5-ba3427ba4197",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Google betiği yüklenmeden önce sitenin tarayıcı kodu geçerli ayarları kimlik bilgisi kullanmadan ve önbelleğe almadan alır, makalenin herkese açık olup olmadığını kontrol eder. GA4 hedefini, ayar neslini ve geri yükleme kimliğini karşılaştırır. Ziyaretçinin tercihi bu site için tarayıcının yerel depolama alanında saklanır ve bu değerlere bağlanır. Depolama silinirse tercih de silinir; kaydedilemiyorsa ölçüm başlamaz. Açık onaydan önce Google’a istek gönderilmez."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "1fabf2dc-6bf9-50ba-ad3a-35652b5082f2",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Onaydan sonra gönderilen olay"
+        }
+      },
+      {
+        "id": "a6e57470-f0e6-5d63-8b9c-2b4107ffc5b8",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Onaydan sonra entegrasyon analiz ölçümünü açar, reklam iznini reddedilmiş tutar; Google signals ve reklam kişiselleştirmesi kapalı kalır. Entegrasyon kendi otomatik sayfa görüntüleme gönderimini devre dışı bırakır ve ana bilgisayardan uygun her belge gezinmesi için açıkça tek bir "
+                  },
+                  {
+                    "type": "text",
+                    "text": "page_view",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " olayı ister. Olay, URL parametreleri ve parçası olmadan site kaynağını ve makale yolunu kullanır; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "page_referrer",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " boştur. Yol tek başına kişiyi tanımlayabilir; URL tasarımını inceleyin. Bu, ana bilgisayar ayarını ve olayı açıklar; Google’ın üçüncü taraf betiğinin tüm davranışlarını değil."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "178b8b7a-9fd0-5a55-9382-0fff9c89f6c1",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "İzni geri çekme ve kontroller"
+        }
+      },
+      {
+        "id": "68e36897-e5d3-51c6-b203-28c32b1fb3e5",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Ziyaretçi seçimleri yeniden açıp reddedebilir. İznin geri çekilmesi, başka sekmede tercihin değiştirilmesi, gezinmeyle uygunluğun kaybolması veya geri/ileri önbelleğinden dönülmesi etkin entegrasyonda ret ve yeniden yükleme doğurur. Tarayıcı ayarları yaklaşık her 10 saniyede bir kontrol eder; isteğin zaman aşımı 4 saniyedir. Kontrol başarısızsa ret ve yeniden yükleme uygulanır. Tarayıcının yavaşlaması veya askıya alınması algılamayı geciktirebilir. Gönderilen istekler geri alınamaz; geri çekme sırasında Google izin güncellemesi alabilir."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "778b49c7-9918-57b9-8e60-a7c75b2fc207",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Geri yükleme ve sınırlar"
+        }
+      },
+      {
+        "id": "7fccc4d8-ee13-5509-9368-275c091e8590",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Standart geri yükleme ölçümü kapatır. İşletmeci ölçümü açıkça yeniden etkinleştirip kaydetmelidir. Tüm kurulum için yeni geri yükleme kimliği tarayıcılardaki eski tercihleri geçersiz kılar ve ziyaretçiler yeniden seçer; önceden gönderilen verileri geri almaz. Yerleşik bildirim ekrana uyum sağlar ve klavyeyle kullanılabilir. Temalar "
+                  },
+                  {
+                    "type": "text",
+                    "text": "rcooler-measurement-prompt",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "rcooler-measurement-actions",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "rcooler-measurement-action",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ve "
+                  },
+                  {
+                    "type": "text",
+                    "text": "rcooler-measurement-preferences",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " öğelerini biçimlendirebilir. Herkese açık CSP, Google tag betiğine ve gerekli Analytics bağlantılarına izin vermelidir. Ayar GTM’yi, reklamları veya başka sağlayıcıları yapılandırmaz; hukuki uygunluk kararı değildir ve temanın bağımsız betiklerini ya da Google ayarlarını denetlemez. Bu ayar Desk’in CSP’sini değiştirmez ve rastgele betik ya da HTML kabul etmez. enhanced measurement dâhil Google ayarlarını gözden geçirin ve gerçek temayı yayın ortamında sınayın. Gelecekte reklam veya başka bir sağlayıcı amacı eklenirse ayrı ve açık izin alınmalıdır."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "facts_sha256": "ccc016b310b4863a2392ec241c50b67818875a83faef226d7e1b9346900e7499",
+  "title": "GA4 ile sayfa görüntüleme ölçümü",
+  "topic_id": "measurement.ga4"
+}

@@ -5,10 +5,11 @@ lists the topics, facts packets and independently authored language editions.
 A website consumes a checked bundle; these files do not seed a running site.
 
 The authoring corpus covers `documentation.authoring`, `themes.development`,
-`projects.structure`, `operations.upgrades`, `search.local` and `api.public` in
+`projects.structure`, `operations.upgrades`, `search.local`, `api.public` and
+`measurement.ga4` in
 all 30 shipped interface languages. Its editions remain `draft`. They have received automated structural and editorial checks,
 not completed language or release approval.
-These six topics are not the complete product documentation inventory.
+These seven topics are not the complete product documentation inventory.
 
 Compute a facts pin with `pressprout docs facts`, review editions against that
 pin, then validate or package the directory using the exact software commit:

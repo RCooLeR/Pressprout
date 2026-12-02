@@ -1,0 +1,448 @@
+{
+  "status": "draft",
+  "locale": "vi",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "eeccd6f2-d073-5844-a4ab-82cf62aede73",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Thiết lập này làm gì"
+        }
+      },
+      {
+        "id": "8abfb606-b880-5ace-8204-a767703958cd",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Sau khi khách truy cập đồng ý, Pressprout có thể gửi dữ liệu đo lượt xem trang trực tiếp đến Google Analytics 4. Người vận hành đặt một mã dùng chung cho toàn bộ trang web tại Desk → Analytics > Measurement; không có công tắc riêng cho từng bài viết. Tính năng đo bị tắt khi cài đặt mới và sau khi khôi phục thông thường. Thống kê do Pressprout tự lưu trữ hoạt động độc lập. Mã này là đích gửi công khai, không phải bí mật hay bằng chứng sở hữu tài sản Google. Định dạng gồm "
+                  },
+                  {
+                    "type": "text",
+                    "text": "G-",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " và 1–32 chữ cái Latin viết hoa ASCII "
+                  },
+                  {
+                    "type": "text",
+                    "text": "A–Z",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " hoặc chữ số "
+                  },
+                  {
+                    "type": "text",
+                    "text": "0–9",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "6ff280d3-8e1f-587a-a4a7-4640fcabb2f5",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Lưu cấu hình và lựa chọn"
+        }
+      },
+      {
+        "id": "9712dd3b-74e4-54b2-9081-e0879607b716",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Thao tác lưu cần phiên bản cấu hình hiện hành. Nếu người vận hành khác thay đổi trước, Desk báo xung đột và giữ các chỉnh sửa chưa lưu cho đến khi bạn chủ động tải lại rồi bỏ chúng. Mỗi lần lưu thành công tạo phiên bản mới, vì vậy khách truy cập cần chọn lại. Việc tắt có hiệu lực khi mã trình duyệt đang hoạt động phát hiện thay đổi ở lần kiểm tra định kỳ; yêu cầu đã gửi không thể thu hồi. Khách có thể cho phép, từ chối hoặc mở lại các lựa chọn."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "eab5bc49-1eba-5266-aa87-31de22a101d7",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Vị trí bắt buộc trong giao diện chủ đề"
+        }
+      },
+      {
+        "id": "e1b0261b-b909-596e-8fa6-ee83b4bbe35a",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Mẫu bài viết mặc định có sẵn vị trí đo lường. Chủ đề tùy chỉnh phải đặt "
+                  },
+                  {
+                    "type": "text",
+                    "text": "{{.Measurement}}",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " trong phần tử HTML "
+                  },
+                  {
+                    "type": "text",
+                    "text": "<head>",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " của bài viết. Tệp khai báo chủ đề có thể nêu yêu cầu đối với khả năng của máy chủ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "measurement.ga4-consent",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; khai báo này không thay thế vị trí bắt buộc. Công cụ chẩn đoán Desk chỉ kiểm tra một bài viết mẫu dùng mẫu mặc định. Trạng thái “Có” chỉ xác nhận mẫu đó, không bảo đảm mọi mẫu thay thế hoặc mẫu có điều kiện. Thiếu vị trí thì máy chủ không chèn tích hợp vào trang đó."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "e1b5ada6-bc2f-50dc-b3f9-27bd270419f3",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Những trang được đo"
+        }
+      },
+      {
+        "id": "dc16db15-e718-5f93-b014-498aebbe42c0",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Tích hợp trong trình duyệt chỉ chạy trên bài viết công khai đủ điều kiện do chính Pressprout hiển thị. Tích hợp loại trừ URL có tham số sau "
+                  },
+                  {
+                    "type": "text",
+                    "text": "?",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " hoặc phần định danh sau "
+                  },
+                  {
+                    "type": "text",
+                    "text": "#",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", cookie xác thực Desk và yêu cầu có "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Authorization",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Bản xem trước, bài viết riêng tư hoặc có mật khẩu, kho lưu trữ, trang tìm kiếm, danh sách bài đăng và khung nhúng cũng không được đo. Giao diện độc lập dùng API nội dung công khai không tự động nhận phép đo này; đây là phần của cách Pressprout hiển thị trang chuẩn."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "07a1f912-7d96-5341-a2b4-f3c5f30f9075",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Kiểm tra trước khi tải Google"
+        }
+      },
+      {
+        "id": "1dfec436-735a-536c-a99d-e0351a133af4",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Trước khi tải tập lệnh Google, mã trình duyệt của chính trang web lấy cấu hình hiện tại mà không gửi thông tin xác thực và không dùng bộ nhớ đệm, đồng thời xác nhận bài viết được công khai. Mã đối chiếu đích GA4, thế hệ cấu hình và mã định danh khôi phục. Lựa chọn của khách được lưu trong bộ nhớ cục bộ của trình duyệt dành cho trang web này và gắn với các giá trị đó. Xóa bộ nhớ sẽ xóa lựa chọn; nếu không lưu được thì phép đo không bắt đầu. Không gửi yêu cầu đến Google trước khi có chấp thuận rõ ràng."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0e301155-660b-52ec-9f3b-abef1ac76974",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Sự kiện sau khi đồng ý"
+        }
+      },
+      {
+        "id": "dcc17f9a-bae0-5279-8f22-66b73d0972da",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Sau khi được đồng ý, tích hợp bật phân tích nhưng vẫn giữ trạng thái từ chối đối với quảng cáo; Google signals và cá nhân hóa quảng cáo tiếp tục tắt. Tích hợp tắt cơ chế tự gửi lượt xem trang của chính nó, rồi yêu cầu máy chủ chủ động gửi một sự kiện "
+                  },
+                  {
+                    "type": "text",
+                    "text": "page_view",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " cho mỗi lần chuyển đến tài liệu đủ điều kiện. Sự kiện dùng nguồn gốc trang web và đường dẫn bài viết, không kèm tham số hoặc phần định danh URL; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "page_referrer",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " để trống. Đường dẫn có thể tự tiết lộ danh tính, nên hãy xem lại URL. Nội dung này mô tả cấu hình của máy chủ và sự kiện được gửi, không bao quát mọi hành vi của tập lệnh bên thứ ba của Google."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0d41aece-119d-54f4-8d02-df28be4705c4",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Rút lại và kiểm tra định kỳ"
+        }
+      },
+      {
+        "id": "bcc4f363-6cd2-5207-8594-75a954ae4ba3",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Khách có thể mở lại lựa chọn và từ chối. Việc rút lại, đổi lựa chọn ở tab khác, mất điều kiện sau khi chuyển trang hoặc quay lại từ bộ nhớ điều hướng lùi/tiến sẽ khiến tích hợp đang hoạt động chuyển sang từ chối và tải lại trang. Trình duyệt kiểm tra cấu hình khoảng 10 giây một lần; mỗi yêu cầu chờ tối đa 4 giây. Kiểm tra thất bại cũng dẫn đến từ chối và tải lại. Trình duyệt bị làm chậm hoặc tạm ngưng có thể phát hiện muộn. Không thể thu hồi yêu cầu đã gửi; Google có thể nhận cập nhật trạng thái đồng ý khi khách rút lại."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "37a55fab-d975-5bea-828c-b0efeb30babf",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Khôi phục và giới hạn"
+        }
+      },
+      {
+        "id": "8725128d-3d29-5f11-ab98-b823c320f008",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Khôi phục thông thường tắt phép đo. Người vận hành phải chủ động bật lại và lưu. Mã khôi phục mới áp dụng cho toàn bộ cài đặt làm mất hiệu lực lựa chọn cũ lưu trong trình duyệt, nên khách phải chọn lại; thao tác này không lấy lại dữ liệu đã gửi. Hộp thông báo tích hợp thích ứng với màn hình và dùng được bằng bàn phím. Chủ đề có thể định kiểu "
+                  },
+                  {
+                    "type": "text",
+                    "text": "rcooler-measurement-prompt",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "rcooler-measurement-actions",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "rcooler-measurement-action",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " và "
+                  },
+                  {
+                    "type": "text",
+                    "text": "rcooler-measurement-preferences",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". CSP công khai phải cho phép tập lệnh Google tag và các kết nối Analytics cần thiết. Thiết lập này không cấu hình GTM, quảng cáo hay nhà cung cấp khác, không đưa ra kết luận pháp lý và không kiểm soát tập lệnh riêng của chủ đề hoặc cài đặt Google. Thiết lập này không thay đổi CSP của Desk và không nhận tập lệnh hoặc HTML tùy ý. Hãy kiểm tra cài đặt Google, bao gồm enhanced measurement, rồi thử chủ đề thực tế trong môi trường đã phát hành. Mục đích quảng cáo hoặc nhà cung cấp khác trong tương lai cần có sự đồng ý riêng và rõ ràng."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "facts_sha256": "ccc016b310b4863a2392ec241c50b67818875a83faef226d7e1b9346900e7499",
+  "title": "Đo lượt xem trang bằng GA4",
+  "topic_id": "measurement.ga4"
+}

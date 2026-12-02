@@ -1,0 +1,448 @@
+{
+  "status": "draft",
+  "locale": "fi",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "6011ec34-9743-59b4-8b27-ec5de62a632f",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Mitä asetus tekee"
+        }
+      },
+      {
+        "id": "cf046fe8-0eb7-5ed2-90b7-8914a1ad9a52",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Pressprout voi lähettää Google Analytics 4:ään suoria sivun katselutietoja vasta, kun kävijä antaa siihen suostumuksen. Ylläpitäjä asettaa koko sivustoa koskevan tunnisteen Deskissä kohdassa Analytics > Measurement; artikkeleille ei ole omia kytkimiä. Mittaus on pois käytöstä uudessa asennuksessa ja tavallisen palautuksen jälkeen. Pressproutin itse ylläpitämät tilastot toimivat erillään. Tunniste on julkinen lähetyskohde, ei salaisuus eikä todiste Google-kohteen omistuksesta. Muoto on "
+                  },
+                  {
+                    "type": "text",
+                    "text": "G-",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ja sen perässä 1–32 ASCII-isolla latinalaisella kirjaimella "
+                  },
+                  {
+                    "type": "text",
+                    "text": "A–Z",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " tai numerolla "
+                  },
+                  {
+                    "type": "text",
+                    "text": "0–9",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "8413a950-0d83-54a4-9065-d010b1cad76b",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Tallennus ja kävijän valinta"
+        }
+      },
+      {
+        "id": "c19e961b-de59-50e1-94aa-750023185b23",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Tallennettaessa on käytettävä asetusten nykyistä versiota. Jos toinen ylläpitäjä ehti muuttaa asetuksia, Desk ilmoittaa ristiriidasta ja säilyttää tallentamattomat muutoksesi, kunnes lataat näkymän uudelleen ja hylkäät ne nimenomaisesti. Jokainen onnistunut tallennus muodostaa uuden version, joten kävijöiden on valittava uudelleen. Poiskytkentä vaikuttaa, kun aktiivinen selainkoodi havaitsee muutoksen määräaikaistarkistuksessa; jo lähetettyjä pyyntöjä ei voi perua. Kävijä voi sallia mittauksen, kieltäytyä tai avata valinnat uudelleen."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "6a20d77c-6a13-5a57-ae39-e578c975fbe3",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Teeman vaatima paikka"
+        }
+      },
+      {
+        "id": "2317e933-bce8-502c-b7b1-e51dcad0be08",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Oletusarvoinen artikkelipohja sisältää mittauspaikan. Oman teeman on sijoitettava "
+                  },
+                  {
+                    "type": "text",
+                    "text": "{{.Measurement}}",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " artikkelin HTML-elementtiin "
+                  },
+                  {
+                    "type": "text",
+                    "text": "<head>",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Teeman manifestissa voi ilmoittaa vaatimuksen isännän ominaisuudelle "
+                  },
+                  {
+                    "type": "text",
+                    "text": "measurement.ga4-consent",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; ilmoitus ei korvaa pakollista paikkaa. Deskin diagnostiikka tarkistaa vain yhden oletusartikkelin. Tila ”Löytyi” vahvistaa tämän esimerkin, ei kaikkia vaihtoehtoisia tai ehdollisia pohjia. Jos paikka puuttuu, isäntä ei lisää mittausta kyseiselle sivulle."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "02c520da-10ac-5dda-8df3-9010f8aeb160",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Mitkä sivut kuuluvat mukaan"
+        }
+      },
+      {
+        "id": "0a90adc2-114f-58d9-95c8-fe1044450094",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Selainintegraatio toimii vain Pressproutin itsensä näyttämillä kelvollisilla julkisilla artikkeleilla. Se jättää pois URL-osoitteet, joissa on kyselyparametreja "
+                  },
+                  {
+                    "type": "text",
+                    "text": "?",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "-merkin jälkeen tai URL-fragmentti "
+                  },
+                  {
+                    "type": "text",
+                    "text": "#",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "-merkin jälkeen, Desk-kirjautumisevästeet sekä "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Authorization",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "-otsakkeen sisältävät pyynnöt. Esikatselut, yksityiset tai salasanalla suojatut artikkelit, arkistot, haut, julkaisuluettelot ja upotetut kehykset eivät kuulu mukaan. Erillinen julkista sisältö-APIa käyttävä käyttöliittymä ei saa mittausta automaattisesti; toiminto kuuluu Pressproutin omaan sivunäkymään."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "e8dd4ae3-836c-5171-aaca-1f5c6336f19a",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Tarkistus ennen Google-koodia"
+        }
+      },
+      {
+        "id": "247ccc96-f4ee-5651-b73c-4fd5f3fbcd1a",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Ennen Google-skriptin lataamista sivuston oma selainkoodi hakee nykyiset asetukset ilman tunnistetietoja ja välimuistia sekä tarkistaa artikkelin julkisuuden. Se vertaa GA4-kohdetta, asetussukupolvea ja palautustunnistetta. Kävijän valinta tallennetaan tämän sivuston selaimen paikalliseen tallennustilaan ja sidotaan näihin tietoihin. Tallennustilan tyhjentäminen poistaa valinnan; jos valintaa ei voi tallentaa, mittaus ei käynnisty. Googlelle ei lähetetä pyyntöä ennen nimenomaista suostumusta."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "23e02949-889a-5be6-8dc5-a390c8a6254a",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Suostumuksen jälkeen lähetettävä tapahtuma"
+        }
+      },
+      {
+        "id": "59a633c5-0f47-5807-86f9-cfe0d85e9545",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Suostumuksen jälkeen integraatio sallii analytiikan mutta pitää mainontaa koskevan suostumuksen hylättynä; Google signals ja mainosten personointi pysyvät pois käytöstä. Integraatio poistaa käytöstä oman automaattisen sivun katselun lähetyksensä, minkä jälkeen isäntä pyytää nimenomaisesti yhden "
+                  },
+                  {
+                    "type": "text",
+                    "text": "page_view",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "-tapahtuman kutakin kelvollista asiakirjan navigointia kohti. Tapahtumassa ovat sivuston alkuperä ja artikkelin polku ilman URL-parametreja tai fragmenttia; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "page_referrer",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " on tyhjä. Polku voi itsessään paljastaa henkilön. Tämä kuvaa isännän asetusta ja tapahtumaa, ei Googlen ulkoisen skriptin kaikkea toimintaa."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "8427505f-6005-52a1-82a8-ba95f096518b",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Suostumuksen peruminen"
+        }
+      },
+      {
+        "id": "040e3c27-5502-5db6-ad1c-c994e7bfe794",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Kävijä voi avata valinnat uudelleen ja kieltäytyä. Peruminen, valinnan muuttaminen toisessa välilehdessä, kelpoisuuden menetys sivusiirtymässä tai palaaminen selaimen takaisin/eteenpäin-välimuistista johtaa aktiivisen integraation kieltäytymistilaan ja sivun lataamiseen uudelleen. Asetukset tarkistetaan noin 10 sekunnin välein, ja pyyntö odottaa enintään 4 sekuntia. Epäonnistunut tarkistus aiheuttaa kieltäytymisen ja uudelleenlatauksen; selaimen hidastaminen tai keskeyttäminen voi viivästyttää havaitsemista. Lähetettyjä pyyntöjä ei voi perua, ja Google voi saada suostumuksen päivityksen perumisen yhteydessä."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "d69b3688-eb0f-583a-bc4b-5374a6142a01",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Palautus ja rajaukset"
+        }
+      },
+      {
+        "id": "78af0c63-f625-5d79-a2f7-d0103c2f1f87",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Tavallinen palautus poistaa mittauksen käytöstä. Ylläpitäjän on otettava se uudelleen käyttöön ja tallennettava valinta. Uusi koko asennuksen palautustunniste mitätöi aiemmat selaimeen tallennetut valinnat, joten kävijät valitsevat uudelleen; jo lähetettyjä tietoja se ei poista. Sisäänrakennettu ilmoitus mukautuu näytön kokoon ja toimii näppäimistöllä. Teemat voivat muotoilla luokkia "
+                  },
+                  {
+                    "type": "text",
+                    "text": "rcooler-measurement-prompt",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "rcooler-measurement-actions",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "rcooler-measurement-action",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ja "
+                  },
+                  {
+                    "type": "text",
+                    "text": "rcooler-measurement-preferences",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Julkisen CSP:n on sallittava Google tag -skripti ja tarvittavat Analytics-yhteydet. Asetus ei määritä GTM:ää, mainontaa tai muita analytiikkapalveluja, arvioi lakien noudattamista eikä hallitse teeman itsenäisiä skriptejä tai Google-tilin asetuksia. Tämä asetus ei muuta Deskin CSP-käytäntöä eikä hyväksy mielivaltaista skriptiä tai HTML:ää. Tarkista Google-asetukset, kuten enhanced measurement, ja testaa käytössä oleva teema julkaisuympäristössä. Tuleva mainonta tai muu palveluntarjoaja tarvitsee erillisen, nimenomaisen suostumuksen."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "facts_sha256": "ccc016b310b4863a2392ec241c50b67818875a83faef226d7e1b9346900e7499",
+  "title": "GA4-sivumittausten käyttöönotto",
+  "topic_id": "measurement.ga4"
+}

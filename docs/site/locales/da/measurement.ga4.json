@@ -1,0 +1,448 @@
+{
+  "status": "draft",
+  "locale": "da",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "9a33d624-465a-5b84-b106-72877425986f",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Hvad indstillingen gør"
+        }
+      },
+      {
+        "id": "7a2a335b-55cc-5c5f-8911-a1d216437695",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Pressprout kan sende direkte målinger af sidevisninger til Google Analytics 4, når den besøgende har givet samtykke. Operatøren angiver ét ID for hele webstedet i Desk → Analytics > Measurement; det er ikke en indstilling pr. artikel. Målingen er slået fra ved en ny installation og efter en almindelig gendannelse. Pressprouts egne, selvhostede statistikker er uafhængige. ID’et er en offentlig modtageradresse, ikke en hemmelighed eller dokumentation for ejerskab af en Google-ejendom. Formatet er "
+                  },
+                  {
+                    "type": "text",
+                    "text": "G-",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " efterfulgt af 1–32 store latinske ASCII-bogstaver "
+                  },
+                  {
+                    "type": "text",
+                    "text": "A–Z",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " eller cifre "
+                  },
+                  {
+                    "type": "text",
+                    "text": "0–9",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "3232c3be-51f1-5e84-8daf-c89d04e3af02",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Gem og samtykke"
+        }
+      },
+      {
+        "id": "2680e7fb-6d3a-57ef-93b6-cb65e084ca06",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "En gemning skal bruge den aktuelle indstillingsversion. Hvis en anden operatør når at ændre indstillingerne først, viser Desk en konflikt og bevarer dine ikke-gemte ændringer, indtil du udtrykkeligt genindlæser og forkaster dem. Hver vellykket gemning opretter en ny version, så besøgende skal vælge igen. En deaktivering træder i kraft, når den aktive browserkode opdager ændringen ved sin periodiske kontrol; anmodninger, der allerede er sendt, kan ikke trækkes tilbage. Den besøgende kan tillade, afslå eller åbne valgene igen."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "fccc2980-b555-5d68-a398-971b5aa4d13c",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Plads i temaet"
+        }
+      },
+      {
+        "id": "6c052612-64d4-5fde-ba39-48f96eef5a42",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Standardartikelskabelonen har målepladsen. Et brugerdefineret tema skal placere "
+                  },
+                  {
+                    "type": "text",
+                    "text": "{{.Measurement}}",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " i artiklens HTML-element "
+                  },
+                  {
+                    "type": "text",
+                    "text": "<head>",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Temaets manifest kan erklære et krav til værtens funktion "
+                  },
+                  {
+                    "type": "text",
+                    "text": "measurement.ga4-consent",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; det erstatter ikke den påkrævede plads. Desk-diagnostikken kontrollerer kun en eksempelartikel med standardskabelonen. Statussen »Til stede« bekræfter dette eksempel, ikke alle alternative eller betingede skabeloner. Uden pladsen indsætter værten ikke integrationen på siden."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "b0f755c0-9e54-5239-917d-264abb49134e",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Hvilke sider tæller med"
+        }
+      },
+      {
+        "id": "f143ba6a-ddd0-5d66-8ce0-3e2caf22fea5",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Browserintegrationen kører kun på egnede offentlige artikler, som Pressprout selv viser. URL’er med parametre efter "
+                  },
+                  {
+                    "type": "text",
+                    "text": "?",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " eller et fragment efter "
+                  },
+                  {
+                    "type": "text",
+                    "text": "#",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", Desk-login-cookies og anmodninger med "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Authorization",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " udelukkes. Det samme gælder forhåndsvisninger, private eller adgangskodebeskyttede artikler, arkiver, søgning, indlægslister og indlejrede rammer. En separat brugerflade, der læser det offentlige indholds-API, får ikke automatisk måling; integrationen hører til den indbyggede sidevisning."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "9f1752a8-1555-5220-816c-3e00db8b7485",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Kontrol før Google indlæses"
+        }
+      },
+      {
+        "id": "ad181c0d-2535-5601-a560-3c9f69c556e0",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Før Googles script indlæses, henter webstedets egen browserkode de aktuelle indstillinger uden loginoplysninger og uden cache og kontrollerer, om artiklen er offentlig. Den sammenholder GA4-modtageren, indstillingsgenerationen og gendannelses-ID’et. Den besøgendes valg gemmes i browserens lokale lager for dette websted og knyttes til disse værdier. Slettet lager fjerner valget; hvis browseren ikke kan gemme det, starter målingen ikke. Der sendes ingen Google-anmodning før et udtrykkeligt ja."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "36d8cee1-4396-548e-bae6-ce8970ebf48e",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Hændelsen efter tilladelse"
+        }
+      },
+      {
+        "id": "21e02b36-df3d-5065-83a4-e814b08dba2f",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Efter samtykke slår integrationen analyse til, mens reklamesamtykke fortsat er afslået; Google signals og annoncetilpasning forbliver slået fra. Integrationen deaktiverer sin egen automatiske sidevisning og beder derefter værten udtrykkeligt sende én "
+                  },
+                  {
+                    "type": "text",
+                    "text": "page_view",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ved hver egnet dokumentnavigation. Hændelsen bruger webstedets oprindelse og artikelsti uden URL-parametre eller fragment; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "page_referrer",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " er tom. Stien kan i sig selv røbe en person, så gennemgå URL-strukturen. Beskrivelsen gælder værtens indstillinger og hændelse, ikke al adfærd i Googles eksterne script."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "d60b2262-8fa4-569b-869e-678a6b8347f1",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Tilbagetrækning og kontrolinterval"
+        }
+      },
+      {
+        "id": "6f8b6eb3-b8cf-5bce-a564-177b8338d077",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Den besøgende kan åbne valgene igen og afslå. Tilbagetrækning, et ændret valg i en anden fane, en navigation væk fra en egnet side eller gendannelse fra browserens tilbage/frem-cache medfører afslag og genindlæsning, mens integrationen er aktiv. Browserkoden kontrollerer indstillinger omtrent hvert 10. sekund med en timeout på 4 sekunder. En fejlet kontrol fører til afslag og genindlæsning; drosling eller pause i browseren kan forsinke reaktionen. Afsendte anmodninger kan ikke hentes tilbage, og Google kan modtage en samtykkeopdatering ved tilbagetrækning."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "dd12219f-32ef-596e-b6a5-a765622f6314",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Gendannelse og afgrænsning"
+        }
+      },
+      {
+        "id": "140924c5-4e2b-5e4c-a5ba-07641ad159d1",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "En almindelig gendannelse slår målingen fra. Operatøren skal aktivere og gemme den igen; et nyt ID for hele installationen gør tidligere browservalg ugyldige, så besøgende skal vælge på ny. Data sendt før gendannelsen kan ikke hentes eller slettes herfra. Den indbyggede prompt fungerer på små skærme og med tastatur. Temaer kan style "
+                  },
+                  {
+                    "type": "text",
+                    "text": "rcooler-measurement-prompt",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "rcooler-measurement-actions",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "rcooler-measurement-action",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " og "
+                  },
+                  {
+                    "type": "text",
+                    "text": "rcooler-measurement-preferences",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Den offentlige CSP skal tillade Google tag-scriptet og nødvendige Analytics-forbindelser. Funktionen konfigurerer ikke GTM, annoncer eller andre analyseudbydere, afgør ikke lovlighed og styrer ikke uafhængige temascripts eller Google-kontoens indstillinger. Indstillingen ændrer ikke Desk-CSP og accepterer ikke vilkårlig scriptkode eller HTML. Gennemgå Googles indstillinger, herunder enhanced measurement, og afprøv det faktiske tema og den udrullede løsning. Et fremtidigt formål med annoncering eller en anden udbyder skal have et særskilt, udtrykkeligt samtykke."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "facts_sha256": "ccc016b310b4863a2392ec241c50b67818875a83faef226d7e1b9346900e7499",
+  "title": "GA4-måling af sidevisninger",
+  "topic_id": "measurement.ga4"
+}

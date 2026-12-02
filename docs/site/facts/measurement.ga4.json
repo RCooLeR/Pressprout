@@ -1,0 +1,107 @@
+{
+  "format": "pressprout.documentation-facts",
+  "version": 1,
+  "topic_id": "measurement.ga4",
+  "facts": [
+    {
+      "id": "enablement",
+      "statement": "A site-wide operator can configure one direct Google Analytics 4 measurement ID in Desk under Analytics > Measurement. A fresh installation and a native restore leave measurement disabled. Native self-hosted statistics are independent. The ID is a public destination identifier, not a secret or a proof of Google property ownership; validation accepts G- followed by 1 to 32 uppercase letters or digits.",
+      "evidence": [
+        {
+          "path": "internal/httpapi/measurement.go",
+          "locator": "RegisterMeasurement and measurement ID validation"
+        }
+      ]
+    },
+    {
+      "id": "settings-version",
+      "statement": "Settings saves require the current version. Concurrent changes return a conflict; the Desk preserves unsaved edits until the operator explicitly reloads and discards them. Each successful save advances the settings version and requires a fresh visitor choice. Disabling does not recall requests already sent.",
+      "evidence": [
+        {
+          "path": "admin/src/features/analytics/measurement-settings.tsx",
+          "locator": "MeasurementSettings save and conflict controls"
+        }
+      ]
+    },
+    {
+      "id": "theme-slot",
+      "statement": "The built-in default article template includes the measurement slot. A custom theme must explicitly put {{.Measurement}} in the article head and may require the measurement.ga4-consent capability. The Desk diagnostic tests a sample default article; present does not prove conditional or alternative templates include it. A theme without the slot has no host-supplied integration.",
+      "evidence": [
+        {
+          "path": "docs/measurement.md",
+          "locator": "Theme slot and sampled diagnostic"
+        }
+      ]
+    },
+    {
+      "id": "eligible-pages",
+      "statement": "Only eligible native public article pages receive this integration. Query strings, fragments, Desk authentication cookies and Authorization requests are excluded, as are previews, private or password-protected articles, archives, search and posts pages. The runtime does not start in an iframe. A separate headless frontend is not automatically instrumented by the public content API.",
+      "evidence": [
+        {
+          "path": "internal/httpserver/public.go",
+          "locator": "measurementEligibleRequest and measurementSlot"
+        }
+      ]
+    },
+    {
+      "id": "visitor-choice",
+      "statement": "Before loading Google, the first-party runtime fetches current settings and public article eligibility without credentials or caching, and verifies destination, settings generation and restore epoch. It offers allow, decline and reopen controls. The choice is stored in browser local storage for the site and bound to destination, settings generation and restore epoch. Clearing storage removes the choice; if the choice cannot be stored, analytics does not start.",
+      "evidence": [
+        {
+          "path": "docs/measurement.md",
+          "locator": "Consent and runtime checks"
+        }
+      ]
+    },
+    {
+      "id": "host-events",
+      "statement": "After affirmative consent, this integration enables analytics while advertising consent remains denied; Google signals and ad personalization are disabled in its configuration. It disables its automatic page view and explicitly requests one page_view per eligible document navigation. The host-supplied event uses origin plus article path without query or fragment and an empty page referrer. Paths may themselves contain identifying information. These controls describe the host dispatch, not all behavior of the third-party script.",
+      "evidence": [
+        {
+          "path": "docs/measurement.md",
+          "locator": "GA4 consent and page event"
+        }
+      ]
+    },
+    {
+      "id": "withdrawal",
+      "statement": "Visitors can reopen the controls and decline. Withdrawal, cross-tab changes, navigation invalidation and back-forward-cache restoration cause denial and reload where active. While active, the runtime rechecks configuration approximately every 10 seconds with a 4-second fetch timeout; a failed check triggers denial and reload. Browser throttling or suspension can delay detection. Previously sent requests cannot be recalled, and Google may receive a consent update during withdrawal. This integration makes no Google request before an affirmative choice.",
+      "evidence": [
+        {
+          "path": "docs/measurement.md",
+          "locator": "Withdrawal and polling bounds"
+        }
+      ]
+    },
+    {
+      "id": "restore",
+      "statement": "Native restore disables measurement; an operator must explicitly re-enable it. A fresh installation-wide restore epoch and the settings version prevent a remembered choice from silently carrying over to the restored configuration. Visitors must choose again.",
+      "evidence": [
+        {
+          "path": "internal/storage/measurement.go",
+          "locator": "MeasurementPublicSetting and restored measurement settings"
+        }
+      ]
+    },
+    {
+      "id": "presentation-csp",
+      "statement": "The built-in presentation is responsive and keyboard accessible. Custom themes can style rcooler-measurement-prompt, rcooler-measurement-actions, rcooler-measurement-action and rcooler-measurement-preferences. Restrictive public CSP must permit the Google tag script and applicable Analytics collection connections. This setting does not change Desk CSP or accept raw script/HTML. Review Google property settings such as enhanced measurement, and test the actual theme and deployment.",
+      "evidence": [
+        {
+          "path": "docs/measurement.md",
+          "locator": "Presentation and Content Security Policy"
+        }
+      ]
+    },
+    {
+      "id": "scope-limits",
+      "statement": "This setting supplies direct GA4 page measurement, not GTM, Google Ads, Microsoft Clarity, UET, conversion uploads or provider reporting APIs. Independent trusted-theme scripts and Google account settings can cause additional behavior; this integration does not control them. It is not a legal-compliance determination. Keep any future advertising or other-provider consent purpose separate and explicit.",
+      "evidence": [
+        {
+          "path": "docs/measurement.md",
+          "locator": "Current integration limits"
+        }
+      ]
+    }
+  ]
+}
