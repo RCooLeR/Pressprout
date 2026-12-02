@@ -1,6 +1,6 @@
 # Commerce catalog offers
 
-`commerce.catalog` 0.3.0 requires extension API 1.3.0 and the `module.public-aggregate` capability. It owns private product drafts and an explicitly approved offer. Native articles own the description, locale, canonical URL and publication visibility; their `commerce.product` version 1 leaf references only the stable `product_id` UUID. A product reference does not publish an article or approve an offer.
+`commerce.catalog` 0.4.0 requires extension API 1.3.0 and the `module.public-aggregate` capability. It owns private product drafts and an explicitly approved offer. Native articles own the description, locale, canonical URL and publication visibility; their `commerce.product` version 1 leaf references only the stable `product_id` UUID. A product reference does not publish an article or approve an offer.
 
 ## Operator workflow
 
@@ -27,3 +27,5 @@ A draft permits 1–100 uniquely identified variants, SKU syntax `[A-Za-z0-9][A-
 Existing 0.1 records keep their historical flat private/public bytes and aggregate versions during package upgrade: no migration rewrites or automatic publication occur. A strict legacy decoder validates that original format but treats it as private and unclassified. Loading does not rewrite it. Explicitly saving converts it into the new private record with an unpublished envelope; choose its kind, save and then publish explicitly. The public-only decoder never treats a historical flat projection as approval. Existing command, aggregate, table and migration IDs are preserved. Previously prepared commands are invalidated by the package change; historical committed receipts retain their original package identity. The old executable cannot read new-format records, so rollbacks require the normal compatible backup/restore procedure rather than interpreting a new record with an old module.
 
 The example desk in `admin/examples/commerce-desk.tsx` is built independently with the public admin SDK. It supplies English, Ukrainian and Arabic labels; other desk languages use the host’s established message fallback. It consumes operator-authorized aggregate data; it is not an anonymous product endpoint. Host publication, module availability, exact installed package generation and native article visibility still determine whether an approved offer can appear publicly.
+
+[Prepared orders](../../../docs/commerce-orders.md) retain authoritative pricing revisions and explicit unresolved checkout policies. They do not accept quotes, confirm sales or start payment.

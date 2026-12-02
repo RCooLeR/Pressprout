@@ -88,3 +88,7 @@ Run `scripts/test-storage.ps1 -ModuleManagementOnly -Line floor` and `-Line curr
 ## Operator quotes and approved public dependencies
 
 Extension API 1.3.0 can declare bounded same-module public aggregate dependencies for a management command, with a trusted host preparation/expiry interval and atomic dependency rechecks. Existing commands omit the optional fields and retain their original fingerprint serialization. The real `commerce.catalog` 0.3.0 consumer issues private immutable operator quotes from approved offers through the existing CLI and admin SDK. [Quote workflow, bounds, authority and recovery](commerce-quotes.md).
+
+## Prepared commerce orders
+
+The optional catalog 0.4 module uses the existing SDK 1.3 public-dependency contract for [prepared orders](commerce-orders.md). A new deliberate operator action retains current approved pricing and unresolved customer/tax/shipping/stock/payment policy state under a durable order identity. It grants no guest checkout or payment authority and adds no private cross-module reads.

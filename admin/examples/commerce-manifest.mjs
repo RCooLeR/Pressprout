@@ -8,6 +8,9 @@ export const widgetID = "commerce.catalog.minor-units";
 export const quoteAggregate = "commerce.catalog.quotes";
 export const createQuoteCommand = "commerce.catalog.create-quote";
 export const quoteViewID = "commerce.catalog.quote-inspector";
+export const orderAggregate = "commerce.catalog.orders";
+export const createOrderCommand = "commerce.catalog.create-order";
+export const orderViewID = "commerce.catalog.order-inspector";
 
 /** @param {import("pressprout-admin/sdk").BackendManifest} backend */
 export function commerceManifest(backend) {
@@ -170,6 +173,192 @@ export function commerceManifest(backend) {
       "إجمالي عرض السعر بأصغر الوحدات",
     ],
   };
+  const orderCopy = {
+  "order-title": [
+    "Prepared orders",
+    "Підготовлені замовлення",
+    "الطلبات المُحضّرة"
+  ],
+  "order-readable-total": [
+    "Order subtotal",
+    "Проміжна сума замовлення",
+    "المجموع الفرعي للطلب"
+  ],
+  "order-expired": [
+    "Prepared — pricing review expired",
+    "Підготовлено — строк перевірки цін минув",
+    "مُحضّر — انتهت مهلة مراجعة الأسعار"
+  ],
+  "order-retained": [
+    "Prepared — review required",
+    "Підготовлено — потрібна перевірка",
+    "مُحضّر — يتطلب المراجعة"
+  ],
+  "order-expiry-help": [
+    "The review indicator uses this device’s clock. Retained pricing is historical; it does not reserve stock or authorize payment.",
+    "Індикатор перевірки використовує годинник цього пристрою. Збережені ціни є історичними даними; вони не резервують товар і не дозволяють оплату.",
+    "يستخدم مؤشر المراجعة ساعة هذا الجهاز. الأسعار المحفوظة سجل تاريخي؛ لا تحجز المخزون ولا تسمح بالدفع."
+  ],
+  "order-scope": [
+    "Prepare a new order from current approved offers. Review its fresh subtotal. Customer details, tax, shipping and stock remain unresolved; this action does not accept a quote, confirm a sale or start payment.",
+    "Підготуйте нове замовлення за поточними схваленими пропозиціями та перевірте нову проміжну суму. Дані покупця, податки, доставка й залишки ще не визначені; ця дія не приймає цінову пропозицію, не підтверджує продаж і не починає оплату.",
+    "حضّر طلبًا جديدًا من العروض المعتمدة الحالية وراجع مجموعه الفرعي الجديد. تبقى بيانات العميل والضرائب والشحن والمخزون دون تسوية؛ لا يقبل هذا الإجراء عرض سعر ولا يؤكد البيع ولا يبدأ الدفع."
+  ],
+  "order-quote-i-d": [
+    "Current order UUID",
+    "UUID поточного замовлення",
+    "معرّف UUID للطلب الحالي"
+  ],
+  "order-saved-i-d": [
+    "Saved order UUID",
+    "UUID збереженого замовлення",
+    "معرّف UUID لطلب محفوظ"
+  ],
+  "order-new": [
+    "New prepared order",
+    "Нове підготовлене замовлення",
+    "طلب مُحضّر جديد"
+  ],
+  "order-load": [
+    "Load prepared order",
+    "Завантажити підготовлене замовлення",
+    "تحميل الطلب المُحضّر"
+  ],
+  "order-new-confirm": [
+    "Prepare a new order? The previous request may have completed; retain its UUID for recovery.",
+    "Підготувати нове замовлення? Попередній запит міг завершитися; збережіть його UUID для відновлення.",
+    "هل تريد تحضير طلب جديد؟ قد يكون الطلب السابق قد اكتمل؛ احتفظ بمعرّف UUID لاسترداده."
+  ],
+  "order-load-confirm": [
+    "Replace this local draft with a retained prepared order?",
+    "Замінити локальну чернетку збереженим підготовленим замовленням?",
+    "هل تريد استبدال المسودة المحلية بطلب مُحضّر محفوظ؟"
+  ],
+  "order-failed": [
+    "Order preparation could not be confirmed. Your exact request is retained; load it or explicitly retry the same request.",
+    "Не вдалося підтвердити підготовку замовлення. Точний запит збережено; завантажте його результат або явно повторіть той самий запит.",
+    "تعذر تأكيد تحضير الطلب. تم الاحتفاظ بالطلب كما هو؛ حمّل نتيجته أو أعد الطلب نفسه صراحةً."
+  ],
+  "order-unconfirmed": [
+    "Unconfirmed order preparation. Its identities and lines are frozen for explicit retry.",
+    "Непідтверджена підготовка замовлення. Ідентифікатори й позиції зафіксовано для явного повторення.",
+    "تحضير طلب غير مؤكد. هوياته وبنوده ثابتة لإعادة المحاولة الصريحة."
+  ],
+  "order-add": [
+    "Add order line",
+    "Додати позицію замовлення",
+    "إضافة بند للطلب"
+  ],
+  "order-lines": [
+    "Prepared order lines",
+    "Позиції підготовленого замовлення",
+    "بنود الطلب المُحضّر"
+  ],
+  "order-remove": [
+    "Remove order line",
+    "Видалити позицію замовлення",
+    "إزالة بند الطلب"
+  ],
+  "order-create": [
+    "Prepare order",
+    "Підготувати замовлення",
+    "تحضير الطلب"
+  ],
+  "order-retry": [
+    "Retry same order request",
+    "Повторити той самий запит замовлення",
+    "إعادة طلب التحضير نفسه"
+  ],
+  "order-result": [
+    "Retained prepared order",
+    "Збережене підготовлене замовлення",
+    "الطلب المُحضّر المحفوظ"
+  ],
+  "order-expires": [
+    "Pricing review until UTC",
+    "Перевірка цін до UTC",
+    "مراجعة الأسعار حتى UTC"
+  ],
+  "order-total": [
+    "Order subtotal in minor units",
+    "Проміжна сума в найменших одиницях",
+    "المجموع الفرعي بأصغر الوحدات"
+  ],
+  "order-units": [
+    "Exact currency amounts; minor units in parentheses",
+    "Точні суми; найменші одиниці в дужках",
+    "مبالغ دقيقة؛ أصغر الوحدات بين قوسين"
+  ],
+  "order-policies": [
+    "Unresolved order policies",
+    "Невизначені умови замовлення",
+    "سياسات الطلب غير المحسومة"
+  ],
+  "order-prepared": [
+    "Prepared only — no sale confirmed",
+    "Лише підготовлено — продаж не підтверджено",
+    "مُحضّر فقط — لم يُؤكّد البيع"
+  ],
+  "order-customer": [
+    "Customer details",
+    "Дані покупця",
+    "بيانات العميل"
+  ],
+  "order-unprovided": [
+    "Not provided",
+    "Не надано",
+    "غير مقدمة"
+  ],
+  "order-tax": [
+    "Tax",
+    "Податки",
+    "الضرائب"
+  ],
+  "order-shipping": [
+    "Shipping",
+    "Доставка",
+    "الشحن"
+  ],
+  "order-unassessed": [
+    "Not assessed",
+    "Не визначено",
+    "غير مُقيّمة"
+  ],
+  "order-stock": [
+    "Stock",
+    "Залишки",
+    "المخزون"
+  ],
+  "order-unreserved": [
+    "Not reserved",
+    "Не зарезервовано",
+    "غير محجوز"
+  ],
+  "order-payment": [
+    "Payment",
+    "Оплата",
+    "الدفع"
+  ],
+  "order-not-started": [
+    "Not started",
+    "Не розпочато",
+    "لم يبدأ"
+  ],
+  "order-not-payable": [
+    "Subtotal only. Resolve customer details, tax, shipping and stock before confirmation or payment.",
+    "Лише проміжна сума. Визначте дані покупця, податки, доставку й наявність перед підтвердженням або оплатою.",
+    "هذا مجموع فرعي فقط. سوِّ بيانات العميل والضرائب والشحن والمخزون قبل التأكيد أو الدفع."
+  ],
+  "order-pricing-revision": [
+    "Retained pricing revision",
+    "Збережена версія цін",
+    "مراجعة الأسعار المحفوظة"
+  ]
+};
+  const orderMessages = Object.fromEntries(Object.entries({
+    ...Object.fromEntries(Object.entries(quoteCopy).map(([key, copy]) => [key.replace(/^quote-/, "order-"), copy])),
+    ...orderCopy,
+  }).map(([key, [en, uk, ar]]) => [key, { en, uk, ar }]));
   const quoteMessages = Object.fromEntries(Object.entries(quoteCopy).map(([key, [en, uk, ar]]) => [key, { en, uk, ar }]));
   return {
     api: "pressprout.admin",
@@ -190,6 +379,13 @@ export function commerceManifest(backend) {
           id: quoteViewID, version: 1,
           title: { en: "Price quotes", uk: "Цінові пропозиції", ar: "عروض الأسعار" },
           messages: quoteMessages, aggregates: [aggregate, quoteAggregate], commands: [createQuoteCommand],
+        }]
+        : []), ...((binding.aggregates ?? []).includes(orderAggregate) &&
+          (binding.commands ?? []).some((item) => item.id === createOrderCommand && item.aggregate === orderAggregate)
+        ? [{
+          id: orderViewID, version: 1,
+          title: { en: "Prepared orders", uk: "Підготовлені замовлення", ar: "الطلبات المُحضّرة" },
+          messages: orderMessages, aggregates: [aggregate, orderAggregate], commands: [createOrderCommand],
         }]
         : [])],
     }],

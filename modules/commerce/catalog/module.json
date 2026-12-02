@@ -1,6 +1,6 @@
 {
   "id": "commerce.catalog",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "extension_api": "^1.3.0",
   "kind": "trusted-go",
   "dependencies": {
@@ -15,7 +15,9 @@
     "001-create-products",
     "002-create-receipts",
     "003-create-quotes",
-    "004-create-quote-receipts"
+    "004-create-quote-receipts",
+    "005-create-orders",
+    "006-create-order-receipts"
   ],
   "aggregates": [
     {
@@ -29,6 +31,12 @@
       "version": 1,
       "table": "quotes",
       "receipts": "quote_receipts"
+    },
+    {
+      "id": "commerce.catalog.orders",
+      "version": 1,
+      "table": "orders",
+      "receipts": "order_receipts"
     }
   ],
   "management": [
@@ -60,6 +68,16 @@
       "id": "commerce.catalog.create-quote",
       "version": 1,
       "aggregate": "commerce.catalog.quotes",
+      "permission": "site.operate",
+      "read_public_aggregates": [
+        "commerce.catalog.products"
+      ],
+      "proposal_lifetime_seconds": 900
+    },
+    {
+      "id": "commerce.catalog.create-order",
+      "version": 1,
+      "aggregate": "commerce.catalog.orders",
       "permission": "site.operate",
       "read_public_aggregates": [
         "commerce.catalog.products"

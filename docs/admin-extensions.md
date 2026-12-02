@@ -56,7 +56,7 @@ The helper uses the registry's real package identities. Their digest covers the 
 
 ## Build a commerce desk
 
-Copy the owned example files [commerce-desk.tsx](../admin/examples/commerce-desk.tsx), [commerce-manifest.mjs](../admin/examples/commerce-manifest.mjs), its [declaration](../admin/examples/commerce-manifest.d.mts), [commerce-values.mjs](../admin/examples/commerce-values.mjs), its [declaration](../admin/examples/commerce-values.d.mts), [commerce-quotes.tsx](../admin/examples/commerce-quotes.tsx), [commerce-quotes-values.mjs](../admin/examples/commerce-quotes-values.mjs), and its [declaration](../admin/examples/commerce-quotes-values.d.mts) into the independent frontend. The metadata module is shared between its Node build and browser entry, without loading the application into Node.
+Copy the owned example files [commerce-desk.tsx](../admin/examples/commerce-desk.tsx), [commerce-manifest.mjs](../admin/examples/commerce-manifest.mjs), its [declaration](../admin/examples/commerce-manifest.d.mts), [commerce-values.mjs](../admin/examples/commerce-values.mjs), its [declaration](../admin/examples/commerce-values.d.mts), [commerce-quotes.tsx](../admin/examples/commerce-quotes.tsx), [commerce-quotes-values.mjs](../admin/examples/commerce-quotes-values.mjs), its [declaration](../admin/examples/commerce-quotes-values.d.mts), [commerce-orders-values.mjs](../admin/examples/commerce-orders-values.mjs), and its [declaration](../admin/examples/commerce-orders-values.d.mts) into the independent frontend. The metadata module is shared between its Node build and browser entry, without loading the application into Node.
 
 An entry can use the public package and the local example:
 
@@ -147,3 +147,5 @@ Drafts stay only in tab memory, keyed by exact site, actor, package ID/version/d
 ## Verification
 
 `npm test` includes the independent tarball consumer and SDK contracts. `npm run test:sdk:host` additionally requires the cached Go/PostgreSQL Docker images and a local browser: it builds a separate Go module using public imports, embeds real consumer assets, and checks routes, RTL, keyboard access, exact values, readonly/missing widgets, conflict/session/module draft retention, and cancellation. Database metadata/context contracts run with `scripts/test-storage.ps1 -AdminExtensionOnly`; normal managed storage runs include them as well. This feature introduces no SQL schema migration.
+
+The shared commerce price-cart example also exports an OrderInspector for catalog 0.4 [prepared orders](commerce-orders.md). Its distinct view shows unresolved policies and an authoritative subtotal, with no sale confirmation or payment action.

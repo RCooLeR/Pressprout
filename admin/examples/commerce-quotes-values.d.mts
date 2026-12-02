@@ -28,3 +28,5 @@ export function approvedQuoteProduct(value: unknown, recordID: string): Approved
 export function immutableQuote(value: unknown, recordID: string): ImmutableQuote;
 
 export function quoteAmount(amount: string, exponent: number): string;
+
+export function validatePricingLines(value: unknown): void;

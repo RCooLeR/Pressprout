@@ -11,3 +11,7 @@ export declare function commerceManifest(backend: BackendManifest): ExtensionMan
 export const quoteAggregate: "commerce.catalog.quotes";
 export const createQuoteCommand: "commerce.catalog.create-quote";
 export const quoteViewID: "commerce.catalog.quote-inspector";
+
+export const orderAggregate: "commerce.catalog.orders";
+export const createOrderCommand: "commerce.catalog.create-order";
+export const orderViewID: "commerce.catalog.order-inspector";
