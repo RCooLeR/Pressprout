@@ -149,6 +149,8 @@ func (g DownloadGrantPassword) proofMAC(origin string, payload []byte) []byte {
 	return mac.Sum(nil)
 }
 
+// The recovery site identifies the backup installation; its epoch is shared by
+// all sites. The actual site remains bound separately in download SQL and MACs.
 func (s *Store) downloadPasswordEpoch(ctx context.Context, q rowQueryer, site uuid.UUID) (uuid.UUID, error) {
 	var epoch, recoverySite uuid.UUID
 	var phase string
@@ -157,7 +159,7 @@ func (s *Store) downloadPasswordEpoch(ctx context.Context, q rowQueryer, site uu
 	if errors.Is(err, sql.ErrNoRows) {
 		return uuid.Nil, nil
 	}
-	if err == nil && (phase != "ready" || recoverySite != site || epoch == uuid.Nil) {
+	if err == nil && (phase != "ready" || recoverySite == uuid.Nil || epoch == uuid.Nil) {
 		return uuid.Nil, ErrRestoreMaintenance
 	}
 	return epoch, err

@@ -516,6 +516,7 @@ func TestBackupCLIContract(t *testing.T) {
 	checkSourceMCP := prepareEditorialMCPBackup(t, ctx, store, site, grantOperator, draft.ContentID)
 	checkArticlePasswordBackup := prepareArticlePasswordBackup(t, ctx, store, site, host, kind, grantOperator, library)
 	checkMeasurementBackup := prepareMeasurementBackup(t, ctx, store, site, host, kind, grantOperator, library)
+	checkSecondaryEpoch := prepareSecondaryEpochBackup(t, ctx, store, privateDir)
 	checkNetworkBackup, prepareRepeatNetworkBackup := prepareNetworkBackup(t, ctx, store, installation, ownerPassword)
 	checkOptionsBackup, prepareRepeatOptionsBackup := prepareOptionsBackup(t, ctx, store, engine, sourceFile, site)
 	// Campaign and password fixtures can publish additional articles of the
@@ -951,6 +952,7 @@ func TestBackupCLIContract(t *testing.T) {
 	}
 	checkArticlePasswordBackup(restoredStore, filepath.Join(assets, "themes"))
 	checkMeasurementBackup(restoredStore, filepath.Join(assets, "themes"))
+	checkSecondaryEpoch(restoredStore)
 	checkNetworkBackup(restoredStore, database)
 	checkOptionsBackup(targetFile)
 	nextBundle, nextAssets := filepath.Join(root, "repeat-bundle"), filepath.Join(root, "repeat-assets")
@@ -1231,6 +1233,7 @@ func TestBackupCLIContract(t *testing.T) {
 	}
 	checkArticlePasswordBackup(repeatStore, filepath.Join(nextAssets, "themes"))
 	checkMeasurementBackup(repeatStore, filepath.Join(nextAssets, "themes"))
+	checkSecondaryEpoch(repeatStore)
 	status, err := repeatStore.ContentStatus(ctx, site, targetOnly.ContentID)
 	check(err)
 	if status.Version != targetOnly.Version || status.DraftRevision != targetOnly.Revision || status.PublishedRevision != nil {

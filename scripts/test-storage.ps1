@@ -762,6 +762,7 @@ try {
             }
             if ($MeasurementOnly) {
                 Invoke-ManagedDatabaseContract storage.test TestMeasurementSettingsContract -Required
+                Invoke-ManagedDatabaseContract storage.test TestSharedRestoreEpochContract -Required
                 Invoke-ManagedDatabaseContract httpapi.test TestMeasurementHTTPContract -Required
                 continue
             }
