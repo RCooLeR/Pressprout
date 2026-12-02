@@ -6104,5 +6104,10 @@
     "Source revision {revision}": "Ревізія джерела {revision}",
     "Choose a different language of the destination type.": "Виберіть іншу мову цільового типу вмісту.",
     "This package contains fields managed by the language group. Include only translated fields; shared and copy-once fields come from the selected edition.": "Цей пакет містить поля, якими керує мовна група. Додавайте лише перекладені поля; спільні поля та поля, що копіюються один раз, беруться з вибраної редакції."
+  },
+  "content-package-source#screen": {
+    "Import content from another site or repository. Review changes before applying drafts.": "Імпортуйте вміст з іншого сайту або репозиторію вихідного коду. Перегляньте зміни, перш ніж застосовувати чернетки.",
+    "Repository source": "Репозиторій вихідного коду",
+    "Source site": "Вихідний сайт"
   }
 }

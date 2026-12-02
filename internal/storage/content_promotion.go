@@ -130,12 +130,13 @@ func (s *Store) prepareContentPromotionItem(ctx context.Context, tx *sql.Tx, in 
 	work := preparedContentPromotion{entry: entry, target: target, translation: translation}
 	item := &work.item
 	item.SourceContentID, item.SourceRevision = entry.ContentID, entry.Revision
+	source := in.Package.sourceIdentity()
 	var linkedID uuid.UUID
 	var baseline, overrides []byte
 	var detached bool
 	err := tx.QueryRowContext(ctx, s.bind(`SELECT target_content_id,source_revision,source_document,override_paths,detached FROM content_promotion_links
-		WHERE site_id=? AND source_site_id=? AND source_content_id=? FOR UPDATE`),
-		s.id(in.SiteID), s.id(in.Package.SourceSiteID), s.id(entry.ContentID)).Scan(&linkedID, &item.BaseRevision, &baseline, &overrides, &detached)
+		WHERE site_id=? AND source_kind=? AND source_site_id=? AND source_content_id=? FOR UPDATE`),
+		s.id(in.SiteID), source.Kind, s.id(source.ID), s.id(entry.ContentID)).Scan(&linkedID, &item.BaseRevision, &baseline, &overrides, &detached)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return work, err
 	}
@@ -148,10 +149,20 @@ func (s *Store) prepareContentPromotionItem(ctx context.Context, tx *sql.Tx, in 
 		item.ContentID = linkedID
 	}
 	if item.ContentID == uuid.Nil {
-		item.ContentID = uuid.NewSHA1(in.SiteID, []byte("content-promotion:"+in.Package.SourceSiteID.String()+":"+entry.ContentID.String()))
+		item.ContentID = in.Package.destinationID(in.SiteID, entry.ContentID)
 	}
 	if !grant.Allows("content.edit", target.Locale, item.ContentID) || !grant.Allows("content.read_draft", target.Locale, item.ContentID) {
 		return work, ErrPromotionForbidden
+	}
+	if source.Kind == "repository" {
+		retired, err := s.repositoryPromotionRetired(ctx, tx, in.SiteID, source, entry.ContentID, item.ContentID)
+		if err != nil {
+			return work, err
+		}
+		if retired {
+			item.Conflicts = append(item.Conflicts, "repository_source_or_target_purged")
+			return work, nil
+		}
 	}
 	if translation != nil {
 		item.TranslationSource = translation.report
@@ -649,18 +660,59 @@ func (s *Store) applyContentPromotionDraft(ctx context.Context, tx *sql.Tx, in C
 	if err != nil {
 		return receipt, err
 	}
-	args := []any{s.id(in.SiteID), s.id(in.Package.SourceSiteID), s.id(work.entry.ContentID)}
+	source := in.Package.sourceIdentity()
+	args := []any{s.id(in.SiteID), source.Kind, s.id(source.ID), s.id(work.entry.ContentID)}
+	if source.Kind == "repository" {
+		if err := s.provisionPoint("content-promotion:repository-before-link-write"); err != nil {
+			return receipt, err
+		}
+	}
+	var written sql.Result
 	if work.linked {
-		_, err = tx.ExecContext(ctx, s.bind(`UPDATE content_promotion_links SET source_revision=?,source_document=?,override_paths=?
-			WHERE site_id=? AND source_site_id=? AND source_content_id=?`),
+		written, err = tx.ExecContext(ctx, s.bind(`UPDATE content_promotion_links SET source_revision=?,source_document=?,override_paths=?
+			WHERE site_id=? AND source_kind=? AND source_site_id=? AND source_content_id=?`),
 			append([]any{work.entry.Revision, string(rawPromotionValue(baseline)), string(rawPromotionValue(item.LocalOverridePaths))}, args...)...)
 	} else {
-		_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO content_promotion_links
-			(site_id,source_site_id,source_content_id,target_content_id,source_revision,source_document,override_paths) VALUES (?,?,?,?,?,?,?)`),
+		written, err = tx.ExecContext(ctx, s.bind(`INSERT INTO content_promotion_links
+			(site_id,source_kind,source_site_id,source_content_id,target_content_id,source_revision,source_document,override_paths) VALUES (?,?,?,?,?,?,?,?)`),
 			append(args, s.id(item.ContentID), work.entry.Revision, string(rawPromotionValue(baseline)), string(rawPromotionValue(item.LocalOverridePaths)))...)
 	}
 	if uniqueViolation(err) {
 		return receipt, ErrConflict
 	}
-	return receipt, err
+	if err != nil {
+		return receipt, err
+	}
+	if source.Kind == "repository" {
+		affected, err := written.RowsAffected()
+		if err != nil {
+			return receipt, err
+		}
+		if affected != 1 {
+			// MySQL/MariaDB report changed rather than matched rows by default.
+			// An unchanged baseline still owns the exact existing unique row lock.
+			if !work.linked || affected != 0 || s.engine == PostgreSQL {
+				return receipt, ErrConflict
+			}
+			var lockedTarget uuid.UUID
+			err = tx.QueryRowContext(ctx, s.bind("SELECT target_content_id FROM content_promotion_links WHERE site_id=? AND source_kind=? AND source_site_id=? AND source_content_id=? FOR UPDATE"), args...).Scan(&lockedTarget)
+			if err != nil || lockedTarget != item.ContentID {
+				if err != nil && !errors.Is(err, sql.ErrNoRows) {
+					return receipt, err
+				}
+				return receipt, ErrConflict
+			}
+		}
+		if err := s.provisionPoint("content-promotion:repository-linked"); err != nil {
+			return receipt, err
+		}
+		retired, err := s.repositoryPromotionRetired(ctx, tx, in.SiteID, source, work.entry.ContentID, item.ContentID)
+		if err != nil {
+			return receipt, err
+		}
+		if retired {
+			return receipt, ErrPromotionConflict
+		}
+	}
+	return receipt, nil
 }

@@ -6056,5 +6056,10 @@
     "Source revision {revision}": "ソースリビジョン {revision}",
     "Choose a different language of the destination type.": "移行先と同じコンテンツ種別の別の言語を選んでください。",
     "This package contains fields managed by the language group. Include only translated fields; shared and copy-once fields come from the selected edition.": "このパッケージには言語グループが管理するフィールドが含まれています。翻訳したフィールドだけを含めてください。共有フィールドと一度だけコピーするフィールドは、選択した版から引き継がれます。"
+  },
+  "content-package-source#screen": {
+    "Import content from another site or repository. Review changes before applying drafts.": "別のサイトまたはソースコードリポジトリからコンテンツをインポートします。下書きを適用する前に変更内容を確認してください。",
+    "Repository source": "ソースコードリポジトリ",
+    "Source site": "ソースサイト"
   }
 }

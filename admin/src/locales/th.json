@@ -6056,5 +6056,10 @@
     "Source revision {revision}": "รีวิชันต้นทาง {revision}",
     "Choose a different language of the destination type.": "เลือกภาษาอื่นที่เป็นประเภทเดียวกับเนื้อหาปลายทาง",
     "This package contains fields managed by the language group. Include only translated fields; shared and copy-once fields come from the selected edition.": "แพ็กเกจนี้มีฟิลด์ที่กลุ่มภาษาดูแล ให้ใส่เฉพาะฟิลด์ที่แปลแล้ว ฟิลด์ที่ใช้ร่วมกันและฟิลด์ที่คัดลอกเพียงครั้งเดียวจะมาจากฉบับที่เลือก"
+  },
+  "content-package-source#screen": {
+    "Import content from another site or repository. Review changes before applying drafts.": "นำเข้าเนื้อหาจากเว็บไซต์อื่นหรือคลังซอร์สโค้ด ตรวจสอบการเปลี่ยนแปลงก่อนนำฉบับร่างไปใช้",
+    "Repository source": "คลังซอร์สโค้ด",
+    "Source site": "เว็บไซต์ต้นทาง"
   }
 }

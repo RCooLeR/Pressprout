@@ -6072,5 +6072,10 @@
     "Source revision {revision}": "Αναθεώρηση πηγής {revision}",
     "Choose a different language of the destination type.": "Επιλέξτε άλλη γλώσσα του τύπου προορισμού.",
     "This package contains fields managed by the language group. Include only translated fields; shared and copy-once fields come from the selected edition.": "Αυτό το πακέτο περιέχει πεδία που διαχειρίζεται η γλωσσική ομάδα. Συμπεριλάβετε μόνο μεταφρασμένα πεδία· τα κοινά πεδία και όσα αντιγράφονται μία φορά προέρχονται από την επιλεγμένη έκδοση."
+  },
+  "content-package-source#screen": {
+    "Import content from another site or repository. Review changes before applying drafts.": "Εισαγάγετε περιεχόμενο από άλλον ιστότοπο ή αποθετήριο πηγαίου κώδικα. Ελέγξτε τις αλλαγές πριν εφαρμόσετε τα προσχέδια.",
+    "Repository source": "Αποθετήριο πηγαίου κώδικα",
+    "Source site": "Ιστότοπος προέλευσης"
   }
 }

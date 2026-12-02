@@ -30,7 +30,8 @@ var ErrPromotionPrecondition = errors.New("content promotion preview changed")
 type ContentPackage struct {
 	Format       string                `json:"format"`
 	Version      int                   `json:"version"`
-	SourceSiteID uuid.UUID             `json:"source_site_id"`
+	SourceSiteID uuid.UUID             `json:"source_site_id,omitzero"`
+	Source       *ContentPackageSource `json:"source,omitempty"`
 	Entries      []ContentPackageEntry `json:"entries"`
 }
 
@@ -377,7 +378,7 @@ func promotionDependencies(doc ContentPromotionDocument) []string {
 }
 
 func validateContentPackage(artifact ContentPackage) error {
-	if artifact.Format != contentPackageFormat || (artifact.Version != 1 && artifact.Version != contentPackageVersion) || artifact.SourceSiteID == uuid.Nil ||
+	if artifact.Format != contentPackageFormat || !artifact.validSource() ||
 		len(artifact.Entries) == 0 || len(artifact.Entries) > MaxContentPackageItems {
 		return ErrInvalid
 	}
@@ -388,7 +389,7 @@ func validateContentPackage(artifact ContentPackage) error {
 			ValidateEditorialTypeKey(entry.Namespace) != nil || ValidateEditorialTypeKey(entry.TypeKey) != nil {
 			return ErrInvalid
 		}
-		assignments := artifact.Version == contentPackageVersion
+		assignments := artifact.Version >= contentPackageVersion
 		if (entry.Document.Assignments != nil) != assignments || (entry.Base != nil && (entry.Base.Assignments != nil) != assignments) {
 			return ErrInvalid
 		}

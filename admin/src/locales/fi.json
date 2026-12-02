@@ -6073,5 +6073,10 @@
     "Source revision {revision}": "Lähderevision {revision}",
     "Choose a different language of the destination type.": "Valitse toinen kohdesisällön tyyppiin kuuluva kieli.",
     "This package contains fields managed by the language group. Include only translated fields; shared and copy-once fields come from the selected edition.": "Paketti sisältää kieliryhmän hallinnoimia kenttiä. Sisällytä vain käännetyt kentät; jaetut ja vain kerran kopioitavat kentät tulevat valitusta versiosta."
+  },
+  "content-package-source#screen": {
+    "Import content from another site or repository. Review changes before applying drafts.": "Tuo sisältöä toiselta sivustolta tai lähdekoodivarastosta. Tarkista muutokset ennen luonnosten käyttöönottoa.",
+    "Repository source": "Lähdekoodivarasto",
+    "Source site": "Lähdesivusto"
   }
 }

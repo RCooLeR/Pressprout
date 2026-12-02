@@ -6089,5 +6089,10 @@
     "Source revision {revision}": "Izvorna revizija {revision}",
     "Choose a different language of the destination type.": "Odaberite drugi jezik vrste odredišnog sadržaja.",
     "This package contains fields managed by the language group. Include only translated fields; shared and copy-once fields come from the selected edition.": "Ovaj paket sadrži polja kojima upravlja jezična grupa. Uključite samo prevedena polja; zajednička polja i ona koja se kopiraju jednom dolaze iz odabranog izdanja."
+  },
+  "content-package-source#screen": {
+    "Import content from another site or repository. Review changes before applying drafts.": "Uvezite sadržaj s druge stranice ili iz repozitorija izvornog koda. Pregledajte promjene prije primjene skica.",
+    "Repository source": "Repozitorij izvornog koda",
+    "Source site": "Izvorna stranica"
   }
 }

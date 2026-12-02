@@ -40,19 +40,22 @@ type PurgeContentInput struct {
 // says that the article existed, where it came from and who removed it, and
 // holds no title, slug, body or field value.
 type ContentPurge struct {
-	ContentID             uuid.UUID  `json:"content_id"`
-	TypeID                uuid.UUID  `json:"type_id"`
-	Locale                string     `json:"locale"`
-	TranslationGroupID    uuid.UUID  `json:"translation_group_id"`
-	OwnerID               uuid.UUID  `json:"owner_id"`
-	ActorID               uuid.UUID  `json:"actor_id"`
-	Revisions             int64      `json:"revisions"`
-	PublicationGeneration int64      `json:"publication_generation"`
-	AuditEntries          int64      `json:"audit_entries"`
-	FirstRevisionAt       *time.Time `json:"first_revision_at,omitempty"`
-	WordPressSourceKey    string     `json:"wordpress_source_key,omitempty"`
-	WordPressExternalID   int64      `json:"wordpress_external_id,omitempty"`
-	PurgedAt              time.Time  `json:"purged_at"`
+	ContentID             uuid.UUID             `json:"content_id"`
+	TypeID                uuid.UUID             `json:"type_id"`
+	Locale                string                `json:"locale"`
+	TranslationGroupID    uuid.UUID             `json:"translation_group_id"`
+	OwnerID               uuid.UUID             `json:"owner_id"`
+	ActorID               uuid.UUID             `json:"actor_id"`
+	Revisions             int64                 `json:"revisions"`
+	PublicationGeneration int64                 `json:"publication_generation"`
+	AuditEntries          int64                 `json:"audit_entries"`
+	FirstRevisionAt       *time.Time            `json:"first_revision_at,omitempty"`
+	WordPressSourceKey    string                `json:"wordpress_source_key,omitempty"`
+	WordPressExternalID   int64                 `json:"wordpress_external_id,omitempty"`
+	Source                *ContentPackageSource `json:"source,omitempty"`
+	SourceContentID       uuid.UUID             `json:"source_content_id,omitzero"`
+	SourceRevision        int64                 `json:"source_revision,omitempty"`
+	PurgedAt              time.Time             `json:"purged_at"`
 	// MenuItems counts the menu entries removed with the article.
 	MenuItems int `json:"menu_items"`
 	// RevokedPackages counts download packages pinned to the article, which
@@ -149,6 +152,9 @@ func (s *Store) PurgeTrashedContent(ctx context.Context, in PurgeContentInput) (
 		if err := s.readPurgeProvenance(ctx, tx, in.SiteID, in.ContentID, &record); err != nil {
 			return err
 		}
+		if err := s.readPurgePromotionSource(ctx, tx, in.SiteID, in.ContentID, &record); err != nil {
+			return err
+		}
 		menus, err := s.linkedNavigationMenus(ctx, tx, in.SiteID, "navigation_menu_targets", "content_id", in.ContentID, "")
 		if err != nil {
 			return err
@@ -176,11 +182,15 @@ func (s *Store) PurgeTrashedContent(ctx context.Context, in PurgeContentInput) (
 			}
 		}
 		record.PurgedAt = s.now().UTC().Truncate(time.Microsecond)
+		var kind, sourceID, sourceContent, sourceRevision any
+		if record.Source != nil {
+			kind, sourceID, sourceContent, sourceRevision = record.Source.Kind, s.id(record.Source.ID), s.id(record.SourceContentID), record.SourceRevision
+		}
 		_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO content_purges(site_id,content_id,type_id,locale,translation_group_id,owner_id,actor_id,
-			revisions,publication_generation,audit_entries,first_revision_at,wordpress_source_key,wordpress_external_id,purged_at)
-			VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`), s.id(in.SiteID), s.id(in.ContentID), s.id(t.typeID), t.locale, s.id(t.groupID),
+			revisions,publication_generation,audit_entries,first_revision_at,wordpress_source_key,wordpress_external_id,purged_at,source_kind,source_id,source_content_id,source_revision)
+			VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`), s.id(in.SiteID), s.id(in.ContentID), s.id(t.typeID), t.locale, s.id(t.groupID),
 			s.id(record.OwnerID), s.id(in.ActorID), record.Revisions, record.PublicationGeneration, record.AuditEntries,
-			nullableTime(record.FirstRevisionAt), nullableText(record.WordPressSourceKey), nullablePositive(record.WordPressExternalID), record.PurgedAt)
+			nullableTime(record.FirstRevisionAt), nullableText(record.WordPressSourceKey), nullablePositive(record.WordPressExternalID), record.PurgedAt, kind, sourceID, sourceContent, sourceRevision)
 		if err != nil {
 			return err
 		}
@@ -306,14 +316,15 @@ func (s *Store) unlinkPurgedContent(ctx context.Context, tx *sql.Tx, site, conte
 		`UPDATE translation_groups SET source_content_id=NULL WHERE site_id=? AND source_content_id=?`,
 		// The posts page reverts to none for its host and language.
 		`DELETE FROM reading_posts_pages WHERE site_id=? AND content_id=?`,
-		// A promotion link belongs to the article it created.
-		`DELETE FROM content_promotion_links WHERE site_id=? AND target_content_id=?`,
 	} {
 		if _, err := tx.ExecContext(ctx, s.bind(statement), s.id(site), s.id(contentID)); err != nil {
 			return err
 		}
 	}
-	return nil
+	if _, err := tx.ExecContext(ctx, s.bind("DELETE FROM content_promotion_links WHERE site_id=? AND target_content_id=?"), s.id(site), s.id(contentID)); err != nil {
+		return err
+	}
+	return s.provisionPoint("content-purge:promotion-unlinked")
 }
 
 func (s *Store) deletePurgedContent(ctx context.Context, tx *sql.Tx, t transition) error {
@@ -459,4 +470,27 @@ func nullablePositive(n int64) any {
 		return nil
 	}
 	return n
+}
+
+// Capture repository provenance before unlinking, including detached links.
+// Site-sourced import/purge behavior deliberately remains unchanged.
+func (s *Store) readPurgePromotionSource(ctx context.Context, tx *sql.Tx, site, contentID uuid.UUID, record *ContentPurge) error {
+	var source ContentPackageSource
+	var entry uuid.UUID
+	var revision int64
+	err := tx.QueryRowContext(ctx, s.bind("SELECT source_kind,source_site_id,source_content_id,source_revision FROM content_promotion_links WHERE site_id=? AND target_content_id=? FOR UPDATE"), s.id(site), s.id(contentID)).Scan(&source.Kind, &source.ID, &entry, &revision)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if source.Kind == "site" {
+		return nil
+	}
+	if source.Kind != "repository" || source.ID == uuid.Nil || entry == uuid.Nil || revision < 1 {
+		return ErrInvalid
+	}
+	record.Source, record.SourceContentID, record.SourceRevision = &source, entry, revision
+	return nil
 }

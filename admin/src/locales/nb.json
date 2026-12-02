@@ -6072,5 +6072,10 @@
     "Source revision {revision}": "Kilderevisjon {revision}",
     "Choose a different language of the destination type.": "Velg et annet språk for måltypen.",
     "This package contains fields managed by the language group. Include only translated fields; shared and copy-once fields come from the selected edition.": "Denne pakken inneholder felt som språkgruppen administrerer. Ta bare med oversatte felt; delte felt og felt som kopieres én gang, hentes fra den valgte versjonen."
+  },
+  "content-package-source#screen": {
+    "Import content from another site or repository. Review changes before applying drafts.": "Importer innhold fra et annet nettsted eller et kodelager. Gå gjennom endringene før du bruker utkastene.",
+    "Repository source": "Kodelager",
+    "Source site": "Kildenettsted"
   }
 }

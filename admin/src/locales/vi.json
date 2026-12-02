@@ -6056,5 +6056,10 @@
     "Source revision {revision}": "Bản sửa đổi nguồn {revision}",
     "Choose a different language of the destination type.": "Chọn ngôn ngữ khác thuộc loại nội dung đích.",
     "This package contains fields managed by the language group. Include only translated fields; shared and copy-once fields come from the selected edition.": "Gói này chứa các trường do nhóm ngôn ngữ quản lý. Chỉ đưa các trường đã dịch vào; trường dùng chung và trường chỉ sao chép một lần sẽ lấy từ bản đã chọn."
+  },
+  "content-package-source#screen": {
+    "Import content from another site or repository. Review changes before applying drafts.": "Nhập nội dung từ một trang web khác hoặc kho mã nguồn. Hãy xem lại các thay đổi trước khi áp dụng bản nháp.",
+    "Repository source": "Kho mã nguồn",
+    "Source site": "Trang web nguồn"
   }
 }

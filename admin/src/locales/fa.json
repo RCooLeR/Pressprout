@@ -6073,5 +6073,10 @@
     "Source revision {revision}": "بازبینی مبدأ {revision}",
     "Choose a different language of the destination type.": "زبان دیگری از نوع محتوای مقصد انتخاب کنید.",
     "This package contains fields managed by the language group. Include only translated fields; shared and copy-once fields come from the selected edition.": "این بسته شامل فیلدهایی است که گروه زبان مدیریت می‌کند. فقط فیلدهای ترجمه‌شده را وارد کنید؛ فیلدهای مشترک و فیلدهایی که فقط یک‌بار کپی می‌شوند از نسخهٔ انتخاب‌شده می‌آیند."
+  },
+  "content-package-source#screen": {
+    "Import content from another site or repository. Review changes before applying drafts.": "محتوا را از سایت دیگری یا یک مخزن کد منبع وارد کنید. پیش از اعمال پیش‌نویس‌ها، تغییرات را بررسی کنید.",
+    "Repository source": "مخزن کد منبع",
+    "Source site": "سایت مبدأ"
   }
 }

@@ -6072,5 +6072,10 @@
     "Source revision {revision}": "Kaynak revizyonu {revision}",
     "Choose a different language of the destination type.": "Hedef içerik türünden başka bir dil seçin.",
     "This package contains fields managed by the language group. Include only translated fields; shared and copy-once fields come from the selected edition.": "Bu paket, dil grubu tarafından yönetilen alanları içeriyor. Yalnızca çevrilmiş alanları ekleyin; paylaşılan ve tek sefer kopyalanan alanlar seçilen sürümden gelir."
+  },
+  "content-package-source#screen": {
+    "Import content from another site or repository. Review changes before applying drafts.": "İçeriği başka bir siteden veya kaynak kod deposundan içe aktarın. Taslakları uygulamadan önce değişiklikleri inceleyin.",
+    "Repository source": "Kaynak kod deposu",
+    "Source site": "Kaynak site"
   }
 }

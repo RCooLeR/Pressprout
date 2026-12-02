@@ -173,6 +173,24 @@ Reusable sections map by exact source pin. Choose a saved destination section re
 
 New exports use content package version 2 for featured image and taxonomy assignments. Receivers can still read version 1 packages. Layouts, module overrides, untyped references, and extension blocks still block the preview. Transfer is operator-managed. Key rotation and reconnecting a detached subscription require a future workflow.
 
+### Repository-authored packages
+
+The same Content packages Desk workflow and content package preview/apply CLI accept authored repository namespaces in format version 3. Native exports remain version 2; versions 1/2 retain their existing site identity, destination UUID derivation and signed-syndication behavior. No new importer, source installation, network fetch or repository ownership verification is involved.
+
+A version 3 package uses source: {kind: "repository", id: "STABLE_NAMESPACE_UUID"} instead of source_site_id. Each entry keeps a stable source content_id, a positive per-entry revision, its destination-compatible schema digest, locale, title/body/values and the same assignments object as version 2. Use a nonzero namespace UUID and keep it stable across corrections. Both identity representations are mutually exclusive: supplying source_site_id in version 3, or source in versions 1/2, is refused even if its value is null or zero. Unknown, duplicate and mis-cased JSON members are refused by the existing strict entry points.
+
+Authoring tools prepare these bounded JSON artifacts offline. This feature does not add a repository loader or documentation adapter. Each package is limited to 32 entries and 16 MiB. Repository entries use a separate deterministic destination identity from site-sourced entries, even when namespace and entry UUIDs are identical. The namespace denotes source identity; it does not prove who authored or reviewed the prose.
+
+Preview, explicit adoption, schema/field/reference permissions, three-way source/base/current merging, retained local overrides and request receipts all use the existing promotion engine. Source corrections advance each entry's revision; an older revision or a different document at the same revision conflicts. Entries may be at different corrections. There is no release-wide ledger or all-edition atomic import across separate packages. Apply creates or updates native drafts, and never publishes, claims routes or activates a package. Optional destination language grouping follows the native policy described below, including its translated-only input requirement.
+
+Repository links display a repository namespace instead of mislabeling it as a source site. Detaching retains that identity. Purging an imported repository article retains only the source kind, namespace UUID, entry UUID and source revision alongside the existing purge record; it retains no source title, body, field baseline or override document. This prevents reimporting the same source through a new deterministic or explicitly adopted target. A native purge of the deterministic destination also blocks its version 3 recreation. Site-sourced purge/reimport behavior remains unchanged outside the earlier explicit language-group checks.
+
+Apply checks retirement again in a separate READ COMMITTED statement after it owns the unique typed source link, before writing the receipt or committing. MySQL/MariaDB unchanged updates can report zero changed rows; those retain and recheck the exact typed row/target lock before the separate retirement check. Native database abort retries remain bounded; an uncertain commit is returned to the caller. Retry with the same reviewed input and request ID to recover a committed receipt rather than inventing a new operation.
+
+Backup verification checks repository identity, bounded baselines and immutable purge provenance. Native restore retains both active and retired source associations. Schema 291/292 use additive atomic DDL; downgrade refuses retained repository links or tombstones and requires a verified pre-update backup. Signed syndication remains site-only, with version 1/2 package envelopes.
+
+Run scripts/test-storage.ps1 -RepositoryContentPackagesOnly for the managed native feature contracts; RepositoryContentPackagesPart storage, upgrade, races, large or adapters narrows a changed subset. These checks also run in the ordinary managed harness.
+
 ### Import into an existing language group
 
 The existing Content packages Desk workflow and content package preview/apply CLI can optionally link a new draft to an existing destination edition's native language group. This reuses ordinary content types, native revisions, shared-field editions, permissions, preview fingerprints and request receipts. Package formats 1 and 2 remain unchanged; omitting the selector keeps the existing transfer behavior. It adds neither a documentation content model nor a new background import engine.
