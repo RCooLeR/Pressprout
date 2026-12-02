@@ -26,7 +26,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "API-ul public de conținut Pressprout oferă acces anonim numai la materialele deja publicate și este dezactivat implicit. Îl puteți activa cu "
+                    "text": "API-ul public de conținut Pressprout oferă acces anonim doar pentru citirea materialelor deja publicate și este dezactivat implicit. Activați-l cu "
                   },
                   {
                     "type": "text",
@@ -52,7 +52,7 @@
                   },
                   {
                     "type": "text",
-                    "text": "; consola de publicare nu trebuie să ruleze. Cererile folosesc origin-ul public configurat și respectă regulile Gate și IP existente. API-ul editorial "
+                    "text": "; consola de publicare nu trebuie să ruleze. Cererile folosesc origin-ul public configurat și regulile Gate și IP existente. API-ul editorial "
                   },
                   {
                     "type": "text",
@@ -65,7 +65,7 @@
                   },
                   {
                     "type": "text",
-                    "text": " rămâne separat și protejat pentru editare și administrare. Nu există CORS pentru apeluri directe din browser. O aplicație web poate citi prin propriul server. Credențialele, cheile de previzualizare și origin-urile arbitrare nu extind vizibilitatea; regulile de publicare stabilesc conținutul disponibil."
+                    "text": " rămâne separat și autentificat pentru editarea schițelor. O aplicație de browser pe alt origin poate citi direct dacă origin-ul public exact este permis; citirea same-origin nu necesită CORS. API-ul rămâne anonim și nu acceptă credențiale. Origin-ul sau proxy-ul nu schimbă eligibilitatea publicării: schițele și articolele protejate rămân private."
                   }
                 ]
               }
@@ -148,6 +148,53 @@
                   {
                     "type": "text",
                     "text": ". Fiecare cerere este limitată la site-ul asociat host-ului și arată starea publică actuală, nu un instantaneu istoric."
+                  },
+                  {
+                    "type": "text",
+                    "text": " "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Citirea folosește "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " și "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; browserul folosește "
+                  },
+                  {
+                    "type": "text",
+                    "text": "OPTIONS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " numai ca transport pentru preflight CORS de la un origin permis."
                   }
                 ]
               }
@@ -832,11 +879,276 @@
             ]
           }
         }
+      },
+      {
+        "id": "a03dd6cc-770d-4082-8378-df174d685a33",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Permiteți citirea API-ului public din browser"
+        }
+      },
+      {
+        "id": "c1e41426-864c-4dd7-9215-2e00a2cb49a8",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Accesul din browser este o politică opțională pentru partajarea răspunsurilor API-ului anonim. Cu API-ul activ, repetați "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--public-content-api-origin https://frontend.example",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " pentru fiecare origin exact și de încredere, până la 32 de intrări, sau setați lista separată prin virgule "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PRESSPROUT_PUBLIC_CONTENT_API_ORIGINS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Setarea se aplică la pornirea procesului: reporniți deployment-ul și configurați aceeași listă pentru fiecare replică. Sunt acceptate doar origin-uri HTTPS exacte sau origin-uri HTTP loopback permise explicit. Nu adăugați cale, bară finală, date de utilizator, wildcard sau "
+                  },
+                  {
+                    "type": "text",
+                    "text": "null",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; majusculele hostului și porturile implicite se normalizează. În browser fetch folosiți "
+                  },
+                  {
+                    "type": "text",
+                    "text": "credentials: omit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Browserul poate trimite un preflight "
+                  },
+                  {
+                    "type": "text",
+                    "text": "OPTIONS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " înaintea unui "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " sau "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " permis. Singurul antet suplimentar poate fi "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-None-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Authorization",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " nu este permis. Un preflight valid răspunde 204 numai după pregătirea runtime-ului și controalele Gate/IP externe, fără să caute articolul. Răspunsurile preflight nu se păstrează în cache. Fără origin-uri configurate, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "OPTIONS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " rămâne 405."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Răspunsurile permise trimit "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Access-Control-Allow-Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " exact, includ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Vary: Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", nu permit credențiale și expun "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Link",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Content-Language",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " și ambele antete ale contractului Markdown. Erorile API, redirecționările și răspunsurile 304 permise păstrează antetele CORS. Un Origin invalid sau nelistat pe o rută cunoscută primește 403; un host greșit, o rută necunoscută sau un preflight refuzat nu oferă acces. Cererile fără "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " păstrează comportamentul anonim al API-ului."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "CORS controlează dacă pagina din browser poate partaja răspunsul; nu asigură secret sau autentificare. Politica se aplică numai acestor rute publice API, nu API-ului admin, MCP, previzualizărilor, media, scrierilor vizitatorilor sau întregului site. Verificările de publicare, câmpuri, media, aggregate și restore rămân active. Nu introduceți o cheie admin cu valabilitate lungă în JavaScript public."
+                  }
+                ]
+              }
+            ]
+          }
+        }
       }
     ],
     "format": "pressprout.blocks"
   },
-  "facts_sha256": "9d0ff1aad9bfd7d37623dcdcb03cc5fce7ca31f5cceee649359631184e3b78f2",
+  "facts_sha256": "d84f9c1e68c37043651ed6f8a89fe75ca78bf2b0aecdbea78aad1a0cd799d186",
   "title": "Citirea conținutului public",
   "topic_id": "api.public"
 }

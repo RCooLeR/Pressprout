@@ -26,7 +26,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "ממשק התוכן הציבורי של Pressprout מאפשר קריאה אנונימית של תוכן שכבר פורסם, והוא כבוי כברירת מחדל. מפעילים אותו באמצעות "
+                    "text": "ממשק התוכן הציבורי של Pressprout מאפשר קריאה אנונימית של חומר שכבר פורסם והוא כבוי כברירת מחדל. הפעילו אותו באמצעות "
                   },
                   {
                     "type": "text",
@@ -52,7 +52,7 @@
                   },
                   {
                     "type": "text",
-                    "text": "; אין צורך שממשק הניהול של הפרסום יפעל. הבקשות עוברות דרך ה-origin הציבורי שהוגדר ודרך כללי Gate ו-IP הקיימים. ממשק העריכה "
+                    "text": "; אין צורך להפעיל את ממשק הניהול של הפרסום. הבקשות משתמשות ב-origin הציבורי שהוגדר ובכללי Gate ו-IP הקיימים. "
                   },
                   {
                     "type": "text",
@@ -65,7 +65,7 @@
                   },
                   {
                     "type": "text",
-                    "text": " נשאר נפרד ומוגן לצורכי עריכה וניהול. אין תמיכת CORS לקריאות ישירות מהדפדפן. אפליקציית Web יכולה לקרוא דרך השרת שלה. פרטי גישה, מפתחות תצוגה מקדימה או origin שרירותי אינם מרחיבים את הנראות. רק כללי הפרסום קובעים מה ציבורי."
+                    "text": " העריכתי נשאר נפרד ומאומת לעריכת טיוטות. אפליקציית דפדפן ב-origin אחר יכולה לקרוא ישירות כש-origin הציבורי המדויק שלה מאושר; קריאה מאותו origin אינה דורשת CORS. הממשק נשאר אנונימי ואינו מקבל פרטי גישה. origin או proxy אינם משנים את זכאות הפרסום: טיוטות ומאמרים מוגנים נשארים פרטיים."
                   }
                 ]
               }
@@ -148,6 +148,53 @@
                   {
                     "type": "text",
                     "text": ". כל בקשה מוגבלת לאתר המשויך ל-host שלה ומחזירה את המצב הציבורי הנוכחי, לא צילום מצב היסטורי."
+                  },
+                  {
+                    "type": "text",
+                    "text": " "
+                  },
+                  {
+                    "type": "text",
+                    "text": "קריאת תוכן משתמשת ב-"
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " וב-"
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; הדפדפן משתמש ב-"
+                  },
+                  {
+                    "type": "text",
+                    "text": "OPTIONS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " רק ל-preflight של CORS כאשר ה-origin מורשה."
                   }
                 ]
               }
@@ -832,11 +879,276 @@
             ]
           }
         }
+      },
+      {
+        "id": "2b2aee66-bc61-4843-b84e-488a6aed6ed5",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "אפשרו לדפדפן לקרוא את ה-API הציבורי"
+        }
+      },
+      {
+        "id": "c1ebc50c-840a-4228-8dfd-de33f3de3097",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "גישה מדפדפן היא מדיניות רשות לשיתוף התשובות של ה-API האנונימי. כשה-API פעיל, חזרו על "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--public-content-api-origin https://frontend.example",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " לכל origin מדויק ומהימן, עד 32 רשומות, או הגדירו את הרשימה המופרדת בפסיקים "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PRESSPROUT_PUBLIC_CONTENT_API_ORIGINS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". ההגדרה נקראת עם תחילת התהליך; הפעילו מחדש את הפריסה והגדירו רשימה זהה בכל replica. יש להשתמש ב-origin מדויק של HTTPS או ב-origin HTTP של loopback שאושר במפורש. אין להוסיף נתיב, לוכסן בסוף, פרטי משתמש, wildcard או "
+                  },
+                  {
+                    "type": "text",
+                    "text": "null",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; רישיות שם המארח ויציאות ברירת מחדל מנורמלות. ב-fetch בדפדפן הגדירו "
+                  },
+                  {
+                    "type": "text",
+                    "text": "credentials: omit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "דפדפן מורשה עשוי לשלוח "
+                  },
+                  {
+                    "type": "text",
+                    "text": "OPTIONS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " כ-preflight לפני בקשת "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " או "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". הכותרת הנוספת היחידה שניתן לבקש היא "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-None-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Authorization",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " אסורה תמיד. Preflight תקין מחזיר 204 רק לאחר readiness של התהליך ובדיקות Gate/IP החיצוניות, בלי לחפש אם המאמר קיים. תשובות preflight אינן נשמרות במטמון. בלי origins מוגדרים, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "OPTIONS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ממשיך להחזיר 405."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "תשובות מורשות מחזירות "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Access-Control-Allow-Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " מדויק, כוללות "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Vary: Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", אינן מאפשרות credentials וחושפות "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Link",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Content-Language",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ושתי כותרות חוזה Markdown. שגיאות API, הפניות ותשובות 304 מורשות שומרות כותרות CORS. Origin פגום או לא רשום במסלול מוכר מקבל 403; host שגוי, מסלול לא מוכר או preflight שנדחה אינם מעניקים גישה. בקשות ללא "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " שומרות על התנהגות ה-API האנונימית."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "CORS קובע אם דף בדפדפן רשאי לשתף תגובה; הוא אינו מספק סודיות או אימות. המדיניות חלה רק על מסלולי API ציבוריים אלה, לא על admin API, MCP, תצוגות מקדימות, מדיה, כתיבות מבקרים או האתר כולו. בדיקות פרסום, שדות, מדיה, aggregate ושחזור ממשיכות לפעול. אל תטמיעו מפתח admin ארוך-טווח ב-JavaScript ציבורי."
+                  }
+                ]
+              }
+            ]
+          }
+        }
       }
     ],
     "format": "pressprout.blocks"
   },
-  "facts_sha256": "9d0ff1aad9bfd7d37623dcdcb03cc5fce7ca31f5cceee649359631184e3b78f2",
+  "facts_sha256": "d84f9c1e68c37043651ed6f8a89fe75ca78bf2b0aecdbea78aad1a0cd799d186",
   "title": "קריאת תוכן ציבורי",
   "topic_id": "api.public"
 }

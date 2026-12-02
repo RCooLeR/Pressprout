@@ -26,7 +26,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Pressproutin julkinen sisältörajapinta antaa anonyymin pääsyn jo julkaistuun sisältöön. Oletuksena se on pois käytöstä. Ota se käyttöön komennolla "
+                    "text": "Pressproutin julkinen sisältörajapinta tarjoaa anonyymin vain luku -pääsyn jo julkaistuun sisältöön ja on oletuksena pois käytöstä. Ota se käyttöön komennolla "
                   },
                   {
                     "type": "text",
@@ -52,7 +52,7 @@
                   },
                   {
                     "type": "text",
-                    "text": "; julkaisun hallintapaneelin ei tarvitse olla käynnissä. Pyynnöt kulkevat määritetyn julkisen originin sekä nykyisten Gate- ja IP-sääntöjen kautta. Toimituksellinen "
+                    "text": "; julkaisupaneelin ei tarvitse olla käynnissä. Pyynnöt käyttävät määritettyä julkista originia sekä nykyisiä Gate- ja IP-sääntöjä. Toimituksellinen "
                   },
                   {
                     "type": "text",
@@ -65,7 +65,7 @@
                   },
                   {
                     "type": "text",
-                    "text": " pysyy erillisenä ja suojattuna muokkausta ja hallintaa varten. Rajapinta ei tarjoa CORS-asetusta suoraan selaimesta tehtäville pyynnöille. Verkkosovellus voi hakea tiedot oman palvelimensa kautta. Tunnistetiedot, esikatseluavaimet tai mielivaltaiset origin-asetukset eivät laajenna näkyvyyttä; julkaisusäännöt ratkaisevat, mikä on julkista."
+                    "text": " pysyy erillisenä ja todennettuna luonnosten muokkausta varten. Eri originissa toimiva selain sovellus voi lukea suoraan, kun tarkka julkinen origin on sallittu; same-origin-luku ei tarvitse CORS-asetusta. Rajapinta pysyy anonyyminä eikä tue tunnistetietoja. Origin tai välityspalvelin ei muuta julkaisukelpoisuutta: luonnokset ja suojatut artikkelit pysyvät yksityisinä."
                   }
                 ]
               }
@@ -148,6 +148,53 @@
                   {
                     "type": "text",
                     "text": ". Pyyntö rajautuu host-otsaketta vastaavaan sivustoon ja palauttaa nykyisen julkisen tilan, ei historiallista tilannekuvaa."
+                  },
+                  {
+                    "type": "text",
+                    "text": " "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Sisällön lukumetodit ovat "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ja "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; selain käyttää "
+                  },
+                  {
+                    "type": "text",
+                    "text": "OPTIONS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "-metodia vain sallitun originin CORS-esitarkistukseen."
                   }
                 ]
               }
@@ -832,11 +879,276 @@
             ]
           }
         }
+      },
+      {
+        "id": "f95cfd6b-e762-4a31-b952-6eb5e8a4a54e",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Salli selaimen luku julkisesta rajapinnasta"
+        }
+      },
+      {
+        "id": "54fd0647-f561-4e2e-9f5f-1212ff7f9efc",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Selainkäyttö on valinnainen käytäntö anonyymin rajapinnan vastausten jakamiseen. Kun rajapinta on käytössä, toista "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--public-content-api-origin https://frontend.example",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " jokaiselle täsmälliselle luotetulle originille, enintään 32 kertaa, tai aseta pilkuilla erotettu "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PRESSPROUT_PUBLIC_CONTENT_API_ORIGINS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "-ympäristömuuttuja. Asetus luetaan prosessin käynnistyessä: käynnistä käyttöönotto uudelleen ja aseta sama lista jokaiselle replikaalle. Salli vain täsmälliset HTTPS-origin-osoitteet tai erikseen sallitut loopback-HTTP-origin-osoitteet. Älä lisää polkua, lopun kauttaviivaa, käyttäjätietoja, wildcardia tai "
+                  },
+                  {
+                    "type": "text",
+                    "text": "null",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "-arvoa; isäntänimen kirjainkoko ja oletusportit normalisoidaan. Käytä selaimen fetchissä "
+                  },
+                  {
+                    "type": "text",
+                    "text": "credentials: omit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Sallittu selain voi lähettää "
+                  },
+                  {
+                    "type": "text",
+                    "text": "OPTIONS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "-esitarkistuksen myöhempää "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "- tai "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "-pyyntöä varten. Ainoa pyydettävä lisäotsake on "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-None-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Authorization",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ei ole koskaan sallittu. Kelvollinen esitarkistus palauttaa 204:n vasta käyttövalmiuden ja ulompien Gate/IP-tarkistusten jälkeen, eikä selvitä artikkelin olemassaoloa. Esitarkistusvastauksia ei välimuistita. Ilman määritettyjä origineja "
+                  },
+                  {
+                    "type": "text",
+                    "text": "OPTIONS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " palauttaa edelleen 405."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Sallitut vastaukset palauttavat tarkan "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Access-Control-Allow-Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "-arvon, sisältävät "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Vary: Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", eivät koskaan salli tunnistetietoja ja paljastavat "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Link",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Content-Language",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "- sekä molemmat Markdown-sopimusotsakkeet. Sallitut API-virheet, uudelleenohjaukset ja 304-vastaukset säilyttävät CORS-otsakkeet. Virheellinen tai listaamaton Origin tunnetulla reitillä palauttaa 403:n; väärä host, tuntematon reitti tai hylätty esitarkistus ei anna pääsyä. Ilman "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "-otsaketta pyynnöt säilyttävät anonyymin API-toiminnan."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "CORS määrittää, saako selain jakaa vastauksen sivulleen; se ei tarjoa salassapitoa tai tunnistautumista. Käytäntö koskee vain näitä julkisia API-reittejä, ei admin-rajapintaa, MCP:tä, esikatseluja, mediaa, kävijöiden kirjoituksia eikä koko sivustoa. Julkaisu-, kenttä-, media-, aggregaatti- ja palautustarkistukset pysyvät voimassa. Älä upota pitkäikäistä admin-avainta julkiseen frontend-JavaScriptiin."
+                  }
+                ]
+              }
+            ]
+          }
+        }
       }
     ],
     "format": "pressprout.blocks"
   },
-  "facts_sha256": "9d0ff1aad9bfd7d37623dcdcb03cc5fce7ca31f5cceee649359631184e3b78f2",
+  "facts_sha256": "d84f9c1e68c37043651ed6f8a89fe75ca78bf2b0aecdbea78aad1a0cd799d186",
   "title": "Julkisen sisällön lukeminen",
   "topic_id": "api.public"
 }

@@ -26,7 +26,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "A Pressprout nyilvános tartalmi API-ja névtelen olvasást biztosít a már közzétett anyagokhoz, és alapértelmezés szerint ki van kapcsolva. A "
+                    "text": "A Pressprout nyilvános tartalmi API-ja névtelen, csak olvasási hozzáférést biztosít a már közzétett anyagokhoz, és alapértelmezésben ki van kapcsolva. Kapcsolja be a "
                   },
                   {
                     "type": "text",
@@ -52,7 +52,7 @@
                   },
                   {
                     "type": "text",
-                    "text": " beállítással kapcsolható be; a publikálási adminisztrációnak nem kell futnia. A kérések a beállított nyilvános originen, valamint a meglévő Gate- és IP-szabályokon keresztül érkeznek. A szerkesztői "
+                    "text": " beállítással; a publikálási adminisztrációnak nem kell futnia. A kérések a beállított nyilvános origint és a meglévő Gate- és IP-szabályokat követik. A szerkesztői "
                   },
                   {
                     "type": "text",
@@ -65,7 +65,7 @@
                   },
                   {
                     "type": "text",
-                    "text": " külön, védett felület marad a szerkesztéshez és kezeléshez. Böngészőből indított közvetlen hívásokhoz nincs CORS. A webalkalmazás a saját szerverén keresztül olvashat. A hitelesítő adatok, előnézeti kulcsok és tetszőleges origin-beállítások nem bővítik a nyilvános tartalmat; erről kizárólag a közzétételi szabályok döntenek."
+                    "text": " külön és hitelesített marad a piszkozatok módosításához. Más originről működő böngészőalkalmazás közvetlenül olvashat, ha pontos nyilvános origint engedélyeztek; a same-origin olvasáshoz nem kell CORS. Az API névtelen marad, hitelesítő adatokat nem fogad. Origin vagy proxy nem változtatja meg a közzétételi jogosultságot: piszkozatok és védett cikkek privátak maradnak."
                   }
                 ]
               }
@@ -148,6 +148,53 @@
                   {
                     "type": "text",
                     "text": " címen érhető el. Minden kérés a hostjához tartozó webhelyre korlátozódik, és a pillanatnyi nyilvános állapotot adja, nem előzmény-pillanatképet."
+                  },
+                  {
+                    "type": "text",
+                    "text": " "
+                  },
+                  {
+                    "type": "text",
+                    "text": "A tartalomolvasás "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " és "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " metódust használ; a böngésző "
+                  },
+                  {
+                    "type": "text",
+                    "text": "OPTIONS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "-ot csak az engedélyezett origin CORS preflight kérésére használ."
                   }
                 ]
               }
@@ -832,11 +879,276 @@
             ]
           }
         }
+      },
+      {
+        "id": "bbf21d65-003e-49ce-84c1-f8df8a1f6225",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Böngészős hozzáférés engedélyezése a nyilvános API-hoz"
+        }
+      },
+      {
+        "id": "652d7325-24d2-4575-aec6-f7437991ceda",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A böngészős hozzáférés az anonim API-válaszok megosztásának választható szabálya. Bekapcsolt API mellett ismételje a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--public-content-api-origin https://frontend.example",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " paramétert minden pontos, megbízható originhez, legfeljebb 32 alkalommal, vagy állítson be vesszővel elválasztott "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PRESSPROUT_PUBLIC_CONTENT_API_ORIGINS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " környezeti változót. A beállítás a folyamat indulásakor lép életbe; indítsa újra a deploymentet, és minden replikán ugyanazt a listát használja. Csak pontos HTTPS-origin vagy kifejezetten engedélyezett loopback HTTP-origin adható meg. Ne adjon hozzá útvonalat, záró perjelet, felhasználói adatot, wildcardot vagy "
+                  },
+                  {
+                    "type": "text",
+                    "text": "null",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " értéket; a host kis-/nagybetűit és az alapértelmezett portokat a rendszer normalizálja. Böngészős fetchben használja a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "credentials: omit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " beállítást."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Az engedélyezett böngésző "
+                  },
+                  {
+                    "type": "text",
+                    "text": "OPTIONS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " preflight kérést küldhet a későbbi "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " vagy "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " előtt. Egyetlen további kért fejléc az "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-None-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " lehet; az "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Authorization",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " soha nem engedélyezett. A helyes preflight 204-et ad a runtime készenléte és a külső Gate/IP-ellenőrzések után, a cikk létezésének keresése nélkül. A preflight-válaszok nem kerülnek gyorsítótárba. Beállított originek nélkül az "
+                  },
+                  {
+                    "type": "text",
+                    "text": "OPTIONS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " továbbra is 405."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Az engedélyezett válasz pontos "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Access-Control-Allow-Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " értéket küld, tartalmazza a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Vary: Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " fejlécet, nem engedélyez hitelesítő adatokat, és elérhetővé teszi az "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Link",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Content-Language",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " és mindkét Markdown-szerződés fejlécet. Az engedélyezett API-hibák, átirányítások és 304-es válaszok megtartják a CORS-fejléceket. Ismert útvonalon a hibás vagy nem engedélyezett Origin 403-at kap; a rossz host, ismeretlen útvonal vagy elutasított preflight nem ad hozzáférést. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " nélküli kéréseknél megmarad az API névtelen működése."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A CORS azt szabályozza, hogy a böngésző oldala megoszthatja-e a választ; nem ad titkosságot vagy hitelesítést. A szabály csak ezekre a nyilvános API-útvonalakra vonatkozik, az admin API-ra, MCP-re, előnézetekre, médiára, látogatói írásokra vagy az egész webhelyre nem. A publikálási, mező-, média-, aggregátum- és visszaállítási ellenőrzések továbbra is érvényesek. Ne építsen hosszú élettartamú admin kulcsot nyilvános frontend JavaScriptbe."
+                  }
+                ]
+              }
+            ]
+          }
+        }
       }
     ],
     "format": "pressprout.blocks"
   },
-  "facts_sha256": "9d0ff1aad9bfd7d37623dcdcb03cc5fce7ca31f5cceee649359631184e3b78f2",
+  "facts_sha256": "d84f9c1e68c37043651ed6f8a89fe75ca78bf2b0aecdbea78aad1a0cd799d186",
   "title": "Nyilvános tartalom olvasása",
   "topic_id": "api.public"
 }

@@ -35,6 +35,7 @@ func serveCommand(output io.Writer) *cli.Command {
 			&cli.StringFlag{Name: "aegrail-gate-state", Usage: "Enable Aegrail Gate using this private state file (requires aegrailgate build tag)"},
 			&cli.StringFlag{Name: "public-origin", Usage: "Public origin used for host matching and canonical URLs", Value: "http://localhost:8080", Sources: cli.EnvVars("PRESSPROUT_PUBLIC_ORIGIN")},
 			&cli.BoolFlag{Name: "public-content-api", Usage: "Enable the anonymous public content API under /_pressprout/api/v1", Sources: cli.EnvVars("PRESSPROUT_PUBLIC_CONTENT_API")},
+			&cli.StringSliceFlag{Name: "public-content-api-origin", Usage: "Allow anonymous public API browser reads from this HTTPS or loopback HTTP origin; repeat up to 32 times", Sources: cli.EnvVars("PRESSPROUT_PUBLIC_CONTENT_API_ORIGINS")},
 			&cli.BoolFlag{Name: "llms-txt", Usage: "Enable the public agent reading index at /llms.txt (requires public-content-api)", Sources: cli.EnvVars("PRESSPROUT_LLMS_TXT")},
 			&cli.StringSliceFlag{Name: "llms-path", Usage: "Select a local published article route for llms.txt; repeat up to 32 times"},
 			&cli.StringFlag{Name: "search-fallback-locale", Usage: "Offer a link to search this language when another edition returns no articles", Sources: cli.EnvVars("PRESSPROUT_SEARCH_FALLBACK_LOCALE")},
@@ -84,6 +85,9 @@ func serveCommand(output io.Writer) *cli.Command {
 		}, searchFlags()...),
 		Action: func(ctx context.Context, c *cli.Command) error {
 			if err := httpserver.ValidateAgentDiscovery(c.Bool("llms-txt"), c.Bool("public-content-api"), c.StringSlice("llms-path")); err != nil {
+				return err
+			}
+			if err := httpserver.ValidateContentAPIOrigins(c.Bool("public-content-api"), c.StringSlice("public-content-api-origin")); err != nil {
 				return err
 			}
 			if err := validateDevelopmentTheme(c.String("theme-dir"), c.String("theme-source"), c.Bool("watch-theme")); err != nil {
@@ -226,9 +230,10 @@ func serveCommand(output io.Writer) *cli.Command {
 			})
 			public, err := newSiteHandler(ctx, siteID, hostID, store, registry, siteConfig{adminBundle: commandAdminBundle(c), gate: securityGate, gatePeer: func(r *http.Request) string { return proxies.ResolveClientIP(r).String() },
 				ipAccess: ipAccess, securityEvents: securityEvents, clientAddr: proxies.ResolveClientIP, public: publicOrigin, admin: adminOrigin, hybridSearch: search, postmarkEvents: postmarkEvents,
-				searchFallbackLocale: c.String("search-fallback-locale"),
-				publicContentAPI:     c.Bool("public-content-api"),
-				llmsTXT:              c.Bool("llms-txt"), llmsPaths: c.StringSlice("llms-path"),
+				searchFallbackLocale:    c.String("search-fallback-locale"),
+				publicContentAPI:        c.Bool("public-content-api"),
+				publicContentAPIOrigins: c.StringSlice("public-content-api-origin"),
+				llmsTXT:                 c.Bool("llms-txt"), llmsPaths: c.StringSlice("llms-path"),
 				contentFallbackLocale: c.String("content-fallback-locale"),
 				newsPublicationName:   c.String("news-publication-name"), patternRedirects: c.Bool("pattern-redirects"),
 				preview: featureOrigin("preview-origin"), themeDir: c.String("theme-dir"), themeSource: c.String("theme-source"), watchTheme: c.Bool("watch-theme"), themesDir: c.String("themes-dir"), privateFiles: c.String("private-files-dir"),

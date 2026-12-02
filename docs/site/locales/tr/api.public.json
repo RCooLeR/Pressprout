@@ -26,7 +26,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Pressprout genel içerik API’si, yalnızca yayımlanmış materyalin anonim olarak okunmasını sağlar ve varsayılan olarak kapalıdır. "
+                    "text": "Pressprout genel içerik API’si yayımlanmış materyali anonim ve salt okunur sunar; varsayılan olarak kapalıdır. "
                   },
                   {
                     "type": "text",
@@ -39,7 +39,7 @@
                   },
                   {
                     "type": "text",
-                    "text": " komutuyla veya "
+                    "text": " veya "
                   },
                   {
                     "type": "text",
@@ -52,7 +52,7 @@
                   },
                   {
                     "type": "text",
-                    "text": " ayarıyla etkinleştirilir; yayın yönetim masasının çalışıyor olması gerekmez. İstekler yapılandırılmış genel origin’i ve mevcut Gate ile IP kurallarını izler. Düzenleme ve yönetim için kullanılan "
+                    "text": " ile etkinleştirin; yayın masası çalışmak zorunda değildir. İstekler yapılandırılmış genel origin ve mevcut Gate/IP kurallarını izler. Düzenleme için "
                   },
                   {
                     "type": "text",
@@ -65,7 +65,7 @@
                   },
                   {
                     "type": "text",
-                    "text": " ayrı ve korumalı kalır. Tarayıcıdan doğrudan çağrı yapmak üzere CORS sunulmaz; web uygulaması verileri kendi sunucusu üzerinden okuyabilir. Kimlik bilgileri, önizleme anahtarları ve rastgele origin’ler görünürlüğü genişletmez. Hangi içeriğin açık olduğuna yayın kuralları karar verir."
+                    "text": " ayrı ve kimlik doğrulamalı kalır. Başka origin’deki tarayıcı uygulaması, tam eşleşen genel origin izinliyse doğrudan okuyabilir; same-origin okumada CORS gerekmez. API anonim kalır ve kimlik bilgisi ayarı sunmaz. Origin veya proxy yayın uygunluğunu değiştirmez; taslaklar ve korunan makaleler özel kalır."
                   }
                 ]
               }
@@ -148,6 +148,53 @@
                   {
                     "type": "text",
                     "text": " adresinde sunulur. Her istek host ile ilişkili siteye bağlıdır ve geçmiş bir anlık görüntüyü değil, mevcut açık durumu gösterir."
+                  },
+                  {
+                    "type": "text",
+                    "text": " "
+                  },
+                  {
+                    "type": "text",
+                    "text": "İçerik okuması "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ve "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " kullanır; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "OPTIONS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " yalnızca izin verilen origin için CORS preflight taşımasıdır."
                   }
                 ]
               }
@@ -828,11 +875,276 @@
             ]
           }
         }
+      },
+      {
+        "id": "876ccd06-2110-48cf-904f-9081970947e1",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Tarayıcıdan genel API okumasına izin verin"
+        }
+      },
+      {
+        "id": "def7d2ed-2943-4217-b710-d2dfe64b6af7",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Tarayıcı erişimi, anonim API yanıtlarını paylaşmak için isteğe bağlı bir politikadır. API açıkken her kesin ve güvenilir origin için "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--public-content-api-origin https://frontend.example",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " seçeneğini tekrarlayın (en fazla 32) veya virgülle ayrılmış "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PRESSPROUT_PUBLIC_CONTENT_API_ORIGINS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ortam değişkenini kullanın. Ayar süreç başında okunur; deployment’ı yeniden başlatın ve tüm replikalara aynı listeyi verin. Yalnızca tam HTTPS origin’leri veya açıkça izin verilen loopback HTTP origin’leri geçerlidir. Path, sondaki slash, kullanıcı bilgisi, wildcard veya "
+                  },
+                  {
+                    "type": "text",
+                    "text": "null",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " eklemeyin; host harf biçimi ve varsayılan portlar normalize edilir. Browser fetch’te "
+                  },
+                  {
+                    "type": "text",
+                    "text": "credentials: omit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " kullanın."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "İzinli tarayıcı daha sonra yapacağı "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ya da "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " için "
+                  },
+                  {
+                    "type": "text",
+                    "text": "OPTIONS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " preflight gönderebilir. İstenen tek ek header "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-None-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " olabilir; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Authorization",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " hiçbir zaman izinli değildir. Geçerli preflight, runtime hazır olunca ve dış Gate/IP kontrollerinden sonra 204 verir; makalenin varlığını sorgulamaz. Preflight yanıtları cache’lenmez. Origin ayarı yoksa "
+                  },
+                  {
+                    "type": "text",
+                    "text": "OPTIONS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 405 kalır."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "İzinli yanıtlar tam "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Access-Control-Allow-Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " değerini gönderir, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Vary: Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " içerir, credentials’a izin vermez ve "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Link",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Content-Language",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ile iki Markdown sözleşme header’ını açar. İzinli API hataları, yönlendirmeler ve 304 yanıtları CORS header’larını korur. Bilinen rotadaki hatalı ya da listelenmemiş Origin 403 alır; yanlış host, bilinmeyen rota veya reddedilmiş preflight erişim vermez. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " olmadan gelen istekler anonim API davranışını korur."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "CORS, tarayıcı sayfasının yanıtı paylaşıp paylaşamayacağını belirler; gizlilik veya kimlik doğrulama sağlamaz. Politika yalnızca bu genel API rotalarını kapsar; admin API, MCP, önizleme, medya, ziyaretçi yazma işlemleri ya da sitenin tamamı kapsam dışıdır. Yayın, alan, medya, aggregate ve geri yükleme kontrolleri sürer. Uzun ömürlü admin anahtarını genel frontend JavaScript’ine koymayın."
+                  }
+                ]
+              }
+            ]
+          }
+        }
       }
     ],
     "format": "pressprout.blocks"
   },
-  "facts_sha256": "9d0ff1aad9bfd7d37623dcdcb03cc5fce7ca31f5cceee649359631184e3b78f2",
+  "facts_sha256": "d84f9c1e68c37043651ed6f8a89fe75ca78bf2b0aecdbea78aad1a0cd799d186",
   "title": "Herkese açık içeriği okuma",
   "topic_id": "api.public"
 }

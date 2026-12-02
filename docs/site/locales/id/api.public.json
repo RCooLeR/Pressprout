@@ -26,7 +26,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "API konten publik Pressprout menyediakan akses anonim hanya ke materi yang sudah diterbitkan dan secara bawaan tidak aktif. Aktifkan dengan "
+                    "text": "API konten publik Pressprout memberikan akses baca anonim ke materi yang sudah diterbitkan dan secara bawaan dinonaktifkan. Aktifkan dengan "
                   },
                   {
                     "type": "text",
@@ -52,7 +52,7 @@
                   },
                   {
                     "type": "text",
-                    "text": "; desk penerbitan tidak harus berjalan. Permintaan mengikuti origin publik yang dikonfigurasi serta aturan Gate dan IP yang berlaku. "
+                    "text": "; desk penerbitan tidak perlu berjalan. Permintaan memakai public origin yang dikonfigurasi serta aturan Gate dan IP yang ada. "
                   },
                   {
                     "type": "text",
@@ -65,7 +65,7 @@
                   },
                   {
                     "type": "text",
-                    "text": " editorial tetap menjadi jalur terpisah dan terlindungi untuk mengedit serta mengelola konten. Tidak tersedia CORS untuk panggilan browser secara langsung. Aplikasi web dapat membaca dari servernya sendiri. Kredensial, kunci pratinjau, dan origin sembarang tidak memperluas visibilitas. Aturan publikasi tetap menjadi penentu konten yang terlihat."
+                    "text": " editorial tetap terpisah dan memerlukan autentikasi untuk mengedit draf. Aplikasi browser dari origin berbeda dapat membaca langsung bila origin publik yang tepat diizinkan; pembacaan same-origin tidak memerlukan CORS. API tetap anonim dan tidak menerima kredensial. Origin atau proxy tidak memperluas kelayakan publikasi; draf dan artikel terlindungi tetap privat."
                   }
                 ]
               }
@@ -148,6 +148,53 @@
                   {
                     "type": "text",
                     "text": ". Setiap permintaan dibatasi pada situs yang terkait dengan host-nya dan menunjukkan keadaan publik saat ini, bukan snapshot historis."
+                  },
+                  {
+                    "type": "text",
+                    "text": " "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Pembacaan konten memakai "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " dan "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; browser memakai "
+                  },
+                  {
+                    "type": "text",
+                    "text": "OPTIONS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " hanya sebagai transport CORS preflight untuk origin yang diizinkan."
                   }
                 ]
               }
@@ -832,11 +879,276 @@
             ]
           }
         }
+      },
+      {
+        "id": "1e92fef7-6d0f-4249-b669-0a8fec5b77db",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Izinkan browser membaca API publik"
+        }
+      },
+      {
+        "id": "e3d5d59c-dcc4-4a15-b7b4-14803ef3c4ab",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Akses browser adalah kebijakan opsional untuk berbagi respons API anonim. Saat API aktif, ulangi "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--public-content-api-origin https://frontend.example",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " untuk setiap origin tepercaya yang tepat, maksimal 32, atau atur daftar dipisahkan koma melalui "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PRESSPROUT_PUBLIC_CONTENT_API_ORIGINS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Pengaturan berlaku saat proses dimulai; mulai ulang deployment dan gunakan daftar identik pada setiap replika. Hanya origin HTTPS yang tepat atau origin HTTP loopback yang diizinkan secara eksplisit. Jangan sertakan path, garis miring penutup, info pengguna, wildcard, atau "
+                  },
+                  {
+                    "type": "text",
+                    "text": "null",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; kapitalisasi host dan port bawaan dinormalisasi. Gunakan "
+                  },
+                  {
+                    "type": "text",
+                    "text": "credentials: omit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " dalam browser fetch."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Sebelum "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " atau "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " yang diizinkan, browser dapat mengirim "
+                  },
+                  {
+                    "type": "text",
+                    "text": "OPTIONS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " preflight. Satu-satunya header tambahan yang boleh diminta ialah "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-None-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Authorization",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " tidak pernah diizinkan. Preflight valid menghasilkan 204 setelah runtime siap dan pemeriksaan Gate/IP luar, tanpa mencari keberadaan artikel. Respons preflight tidak di-cache. Jika origin belum dikonfigurasi, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "OPTIONS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " tetap 405."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Respons yang diizinkan mengirim "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Access-Control-Allow-Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " yang persis, menyertakan "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Vary: Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", tidak pernah mengizinkan kredensial, dan mengekspos "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Link",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Content-Language",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", serta kedua header kontrak Markdown. Error API, redirect, dan 304 yang diizinkan mempertahankan header CORS. Origin tidak valid atau tidak terdaftar pada rute yang dikenal menghasilkan 403; host salah, rute tidak dikenal, atau preflight ditolak tidak memberi akses. Permintaan tanpa "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " mempertahankan perilaku API anonim."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "CORS mengatur apakah halaman browser boleh membagikan respons; CORS bukan kerahasiaan atau autentikasi. Kebijakan hanya mencakup rute API publik ini, bukan admin API, MCP, pratinjau, media, penulisan pengunjung, atau seluruh situs. Pemeriksaan publikasi, field, media, aggregate, dan pemulihan tetap berlaku. Jangan menaruh kunci admin berumur panjang dalam JavaScript frontend publik."
+                  }
+                ]
+              }
+            ]
+          }
+        }
       }
     ],
     "format": "pressprout.blocks"
   },
-  "facts_sha256": "9d0ff1aad9bfd7d37623dcdcb03cc5fce7ca31f5cceee649359631184e3b78f2",
+  "facts_sha256": "d84f9c1e68c37043651ed6f8a89fe75ca78bf2b0aecdbea78aad1a0cd799d186",
   "title": "Membaca konten publik",
   "topic_id": "api.public"
 }

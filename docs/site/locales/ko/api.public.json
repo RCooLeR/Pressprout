@@ -26,7 +26,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Pressprout 공개 콘텐츠 API는 이미 게시된 콘텐츠를 익명으로 읽을 수 있는 인터페이스이며 기본적으로 꺼져 있습니다. "
+                    "text": "Pressprout 공개 콘텐츠 API는 이미 게시된 자료를 익명으로 읽게 하며 기본적으로 꺼져 있습니다. "
                   },
                   {
                     "type": "text",
@@ -52,7 +52,7 @@
                   },
                   {
                     "type": "text",
-                    "text": "로 활성화할 수 있고, 게시 데스크가 실행 중일 필요는 없습니다. 요청은 설정된 공개 origin과 기존 Gate 및 IP 규칙을 따릅니다. 편집 및 관리용 "
+                    "text": "로 켤 수 있고 게시 데스크는 실행할 필요가 없습니다. 요청은 설정된 공개 origin과 기존 Gate/IP 규칙을 따릅니다. 편집용 "
                   },
                   {
                     "type": "text",
@@ -65,7 +65,7 @@
                   },
                   {
                     "type": "text",
-                    "text": "은 별도의 보호된 영역으로 유지됩니다. 브라우저에서 직접 호출하기 위한 CORS는 제공하지 않습니다. 웹 앱은 자체 서버에서 API를 읽어 전달할 수 있습니다. 자격 증명, 미리보기 키, 임의 origin 설정은 공개 범위를 넓히지 않습니다. 공개 여부는 게시 규칙으로만 결정됩니다."
+                    "text": "은 초안 수정에 필요한 인증을 유지하는 별도 API입니다. 다른 origin의 브라우저 앱은 정확한 공개 origin을 허용 목록에 넣으면 직접 읽을 수 있고, same-origin 읽기에는 CORS 설정이 필요하지 않습니다. API는 익명으로 유지되며 자격 증명 설정은 없습니다. origin이나 프록시가 공개 자격을 넓히지 않으므로 초안과 보호된 글은 계속 비공개입니다."
                   }
                 ]
               }
@@ -148,6 +148,53 @@
                   {
                     "type": "text",
                     "text": "에서 제공합니다. 각 요청은 요청 host에 연결된 사이트 범위 안에서 처리되며 과거 스냅샷이 아니라 현재 공개 상태를 보여 줍니다."
+                  },
+                  {
+                    "type": "text",
+                    "text": " "
+                  },
+                  {
+                    "type": "text",
+                    "text": "콘텐츠 읽기에는 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "과 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "를 사용하며, 브라우저의 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "OPTIONS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "는 허용된 origin의 CORS preflight를 위한 전송에만 사용됩니다."
                   }
                 ]
               }
@@ -828,11 +875,276 @@
             ]
           }
         }
+      },
+      {
+        "id": "444f7039-0a25-4be2-bb94-29d2cbdf4058",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "브라우저에서 공개 API 읽기 허용"
+        }
+      },
+      {
+        "id": "cba4c2ea-f42c-452c-a944-5b0e692b3cf8",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "브라우저 접근은 익명 API 응답을 공유하기 위한 선택 정책입니다. API를 켠 상태에서 정확히 신뢰하는 origin마다 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--public-content-api-origin https://frontend.example",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "을 반복해 최대 32개까지 지정하거나 쉼표로 구분한 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PRESSPROUT_PUBLIC_CONTENT_API_ORIGINS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 환경 변수를 설정합니다. 설정은 프로세스 시작 시 적용되므로 배포를 재시작하고 모든 replica에 같은 목록을 적용하세요. 정확한 HTTPS origin 또는 명시적으로 허용한 loopback HTTP origin만 허용됩니다. 경로, 끝 슬래시, 사용자 정보, wildcard, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "null",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "은 넣지 마세요. host 대소문자와 기본 포트는 정규화됩니다. 브라우저 fetch는 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "credentials: omit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "으로 설정하세요."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "허용된 브라우저는 후속 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 또는 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 전에 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "OPTIONS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " preflight를 보낼 수 있습니다. 추가로 요청할 수 있는 헤더는 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-None-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "뿐이며 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Authorization",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "은 허용하지 않습니다. 유효한 preflight는 runtime 준비 상태와 외부 Gate/IP 검사를 통과한 뒤 204를 반환하며 글 존재 여부는 조회하지 않습니다. preflight 응답은 캐시하지 않습니다. origin을 설정하지 않으면 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "OPTIONS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "는 계속 405입니다."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "허용된 응답은 정확한 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Access-Control-Allow-Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "과 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Vary: Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "을 보내고, credentials를 허용하지 않으며 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Link",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Content-Language",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "와 두 Markdown 계약 헤더를 노출합니다. 허용된 API 오류, 리디렉션, 304에도 CORS 헤더가 남습니다. 알려진 경로에서 잘못되거나 허용되지 않은 Origin은 403을 반환하고, host가 틀리거나 경로가 없거나 preflight가 거부되면 접근할 수 없습니다. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "이 없는 요청은 익명 API 동작을 유지합니다."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "CORS는 브라우저 페이지가 응답을 공유할 수 있는지를 정할 뿐 비밀성이나 인증을 제공하지 않습니다. 정책은 이 공개 API 경로에만 적용되며 admin API, MCP, 미리보기, 미디어, 방문자 쓰기 또는 사이트 전체에는 적용되지 않습니다. 게시, 필드, 미디어, 집계, 복원 검사는 계속 적용됩니다. 장기 admin 키를 공개 프런트엔드 JavaScript에 넣지 마세요."
+                  }
+                ]
+              }
+            ]
+          }
+        }
       }
     ],
     "format": "pressprout.blocks"
   },
-  "facts_sha256": "9d0ff1aad9bfd7d37623dcdcb03cc5fce7ca31f5cceee649359631184e3b78f2",
+  "facts_sha256": "d84f9c1e68c37043651ed6f8a89fe75ca78bf2b0aecdbea78aad1a0cd799d186",
   "title": "공개 콘텐츠 읽기",
   "topic_id": "api.public"
 }

@@ -3,7 +3,7 @@
   "info": {
     "title": "Pressprout public content API",
     "version": "1.0.0",
-    "description": "Opt in with serve --public-content-api or PRESSPROUT_PUBLIC_CONTENT_API. This anonymous API is served only on the configured public origin through the public Gate and IP rules. Cookies and authorization do not expand eligibility. CORS is not enabled. Only current canonical public publications in configured reader locales qualify. Core presentation DTOs omit editorial fields, raw revisions, original media, and private module attributes. Exact software_release and topic_id selectors use existing native importer bindings. Releases are not implicitly merged, latest is not inferred, and mutable import correction metadata is not publication provenance. Every conditional request reads current eligibility before returning 304; Cache-Control is no-cache and errors use no-store. Responses are bounded at 16 MiB. Resolve endpoints also accept format=markdown, derived from the same public DTO with exact locale/release context and an explicit incomplete-presentation marker."
+    "description": "Opt in with serve --public-content-api or PRESSPROUT_PUBLIC_CONTENT_API. This anonymous API is served only on the configured public origin through the public Gate and IP rules. Cookies and authorization do not expand eligibility. CORS is disabled by default. Repeat --public-content-api-origin for up to 32 exact HTTPS or loopback HTTP origins to permit anonymous GET/HEAD and validated OPTIONS preflights on these routes only. Credentials and Authorization preflight headers are not supported. Allowed known-route responses vary by Origin and expose ETag, Link, Content-Language and Markdown contract headers. A disallowed or malformed Origin on a known route returns 403. Server requests without Origin retain the ordinary anonymous contract. Only current canonical public publications in configured reader locales qualify. Core presentation DTOs omit editorial fields, raw revisions, original media, and private module attributes. Exact software_release and topic_id selectors use existing native importer bindings. Releases are not implicitly merged, latest is not inferred, and mutable import correction metadata is not publication provenance. Every conditional request reads current eligibility before returning 304; Cache-Control is no-cache and errors use no-store. Responses are bounded at 16 MiB. Resolve endpoints also accept format=markdown, derived from the same public DTO with exact locale/release context and an explicit incomplete-presentation marker."
   },
   "servers": [
     {
@@ -41,6 +41,12 @@
                 "schema": {
                   "type": "integer"
                 }
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
               }
             },
             "content": {
@@ -74,6 +80,12 @@
                 "schema": {
                   "type": "integer"
                 }
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
               }
             }
           },
@@ -85,6 +97,14 @@
                   "$ref": "#/components/schemas/Problem"
                 }
               }
+            },
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
             }
           },
           "404": {
@@ -95,13 +115,40 @@
                   "$ref": "#/components/schemas/Problem"
                 }
               }
+            },
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
             }
           },
           "405": {
-            "description": "Only GET and HEAD are supported."
+            "description": "Only GET and HEAD are supported.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
+            }
           },
           "503": {
-            "description": "Unavailable primary store, restore maintenance or response exceeding 16 MiB. No partial JSON is returned."
+            "description": "Unavailable primary store, restore maintenance or response exceeding 16 MiB. No partial JSON is returned.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/PublicCORSRefused"
           }
         }
       },
@@ -133,6 +180,12 @@
                 "schema": {
                   "type": "integer"
                 }
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
               }
             }
           },
@@ -159,20 +212,118 @@
                 "schema": {
                   "type": "integer"
                 }
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
               }
             }
           },
           "400": {
-            "description": "Unknown, duplicate or invalid query/cursor."
+            "description": "Unknown, duplicate or invalid query/cursor.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
+            }
           },
           "404": {
-            "description": "Disabled, unknown route, unconfigured language or unavailable public publication."
+            "description": "Disabled, unknown route, unconfigured language or unavailable public publication.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
+            }
           },
           "405": {
-            "description": "Only GET and HEAD are supported."
+            "description": "Only GET and HEAD are supported.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
+            }
           },
           "503": {
-            "description": "Unavailable primary store, restore maintenance or response exceeding 16 MiB. No partial JSON is returned."
+            "description": "Unavailable primary store, restore maintenance or response exceeding 16 MiB. No partial JSON is returned.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/PublicCORSRefused"
+          }
+        }
+      },
+      "options": {
+        "operationId": "preflightPublicLocales",
+        "summary": "Check optional anonymous browser-read transport",
+        "description": "Available only with an explicit public-read origin allowlist; otherwise 405. The URL may retain the corresponding read query. Validates known query names but performs no publication lookup. Does not grant admin, MCP, preview or media access.",
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "One exact configured serialized HTTPS or loopback HTTP origin."
+          },
+          {
+            "name": "Access-Control-Request-Method",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "GET",
+                "HEAD"
+              ]
+            }
+          },
+          {
+            "name": "Access-Control-Request-Headers",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "If supplied, only one If-None-Match header name is supported, case-insensitively."
+          }
+        ],
+        "responses": {
+          "204": {
+            "$ref": "#/components/responses/PublicCORSPreflight"
+          },
+          "400": {
+            "description": "Invalid bounded read query."
+          },
+          "403": {
+            "$ref": "#/components/responses/PublicCORSRefused"
+          },
+          "404": {
+            "description": "Unknown public route or wrong request host."
+          },
+          "405": {
+            "description": "Public browser reads are not configured."
+          },
+          "503": {
+            "description": "Runtime is unavailable or under restore maintenance."
           }
         }
       }
@@ -237,6 +388,12 @@
                 "schema": {
                   "type": "integer"
                 }
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
               }
             },
             "content": {
@@ -270,6 +427,12 @@
                 "schema": {
                   "type": "integer"
                 }
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
               }
             }
           },
@@ -281,6 +444,14 @@
                   "$ref": "#/components/schemas/Problem"
                 }
               }
+            },
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
             }
           },
           "404": {
@@ -291,13 +462,40 @@
                   "$ref": "#/components/schemas/Problem"
                 }
               }
+            },
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
             }
           },
           "405": {
-            "description": "Only GET and HEAD are supported."
+            "description": "Only GET and HEAD are supported.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
+            }
           },
           "503": {
-            "description": "Unavailable primary store, restore maintenance or response exceeding 16 MiB. No partial JSON is returned."
+            "description": "Unavailable primary store, restore maintenance or response exceeding 16 MiB. No partial JSON is returned.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/PublicCORSRefused"
           }
         }
       },
@@ -360,6 +558,12 @@
                 "schema": {
                   "type": "integer"
                 }
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
               }
             }
           },
@@ -386,20 +590,118 @@
                 "schema": {
                   "type": "integer"
                 }
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
               }
             }
           },
           "400": {
-            "description": "Unknown, duplicate or invalid query/cursor."
+            "description": "Unknown, duplicate or invalid query/cursor.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
+            }
           },
           "404": {
-            "description": "Disabled, unknown route, unconfigured language or unavailable public publication."
+            "description": "Disabled, unknown route, unconfigured language or unavailable public publication.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
+            }
           },
           "405": {
-            "description": "Only GET and HEAD are supported."
+            "description": "Only GET and HEAD are supported.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
+            }
           },
           "503": {
-            "description": "Unavailable primary store, restore maintenance or response exceeding 16 MiB. No partial JSON is returned."
+            "description": "Unavailable primary store, restore maintenance or response exceeding 16 MiB. No partial JSON is returned.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/PublicCORSRefused"
+          }
+        }
+      },
+      "options": {
+        "operationId": "preflightPublicContentTypes",
+        "summary": "Check optional anonymous browser-read transport",
+        "description": "Available only with an explicit public-read origin allowlist; otherwise 405. The URL may retain the corresponding read query. Validates known query names but performs no publication lookup. Does not grant admin, MCP, preview or media access.",
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "One exact configured serialized HTTPS or loopback HTTP origin."
+          },
+          {
+            "name": "Access-Control-Request-Method",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "GET",
+                "HEAD"
+              ]
+            }
+          },
+          {
+            "name": "Access-Control-Request-Headers",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "If supplied, only one If-None-Match header name is supported, case-insensitively."
+          }
+        ],
+        "responses": {
+          "204": {
+            "$ref": "#/components/responses/PublicCORSPreflight"
+          },
+          "400": {
+            "description": "Invalid bounded read query."
+          },
+          "403": {
+            "$ref": "#/components/responses/PublicCORSRefused"
+          },
+          "404": {
+            "description": "Unknown public route or wrong request host."
+          },
+          "405": {
+            "description": "Public browser reads are not configured."
+          },
+          "503": {
+            "description": "Runtime is unavailable or under restore maintenance."
           }
         }
       }
@@ -493,6 +795,12 @@
                 "schema": {
                   "type": "integer"
                 }
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
               }
             },
             "content": {
@@ -526,6 +834,12 @@
                 "schema": {
                   "type": "integer"
                 }
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
               }
             }
           },
@@ -537,6 +851,14 @@
                   "$ref": "#/components/schemas/Problem"
                 }
               }
+            },
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
             }
           },
           "404": {
@@ -547,13 +869,40 @@
                   "$ref": "#/components/schemas/Problem"
                 }
               }
+            },
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
             }
           },
           "405": {
-            "description": "Only GET and HEAD are supported."
+            "description": "Only GET and HEAD are supported.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
+            }
           },
           "503": {
-            "description": "Unavailable primary store, restore maintenance or response exceeding 16 MiB. No partial JSON is returned."
+            "description": "Unavailable primary store, restore maintenance or response exceeding 16 MiB. No partial JSON is returned.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/PublicCORSRefused"
           }
         }
       },
@@ -645,6 +994,12 @@
                 "schema": {
                   "type": "integer"
                 }
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
               }
             }
           },
@@ -671,20 +1026,118 @@
                 "schema": {
                   "type": "integer"
                 }
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
               }
             }
           },
           "400": {
-            "description": "Unknown, duplicate or invalid query/cursor."
+            "description": "Unknown, duplicate or invalid query/cursor.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
+            }
           },
           "404": {
-            "description": "Disabled, unknown route, unconfigured language or unavailable public publication."
+            "description": "Disabled, unknown route, unconfigured language or unavailable public publication.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
+            }
           },
           "405": {
-            "description": "Only GET and HEAD are supported."
+            "description": "Only GET and HEAD are supported.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
+            }
           },
           "503": {
-            "description": "Unavailable primary store, restore maintenance or response exceeding 16 MiB. No partial JSON is returned."
+            "description": "Unavailable primary store, restore maintenance or response exceeding 16 MiB. No partial JSON is returned.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/PublicCORSRefused"
+          }
+        }
+      },
+      "options": {
+        "operationId": "preflightPublicContent",
+        "summary": "Check optional anonymous browser-read transport",
+        "description": "Available only with an explicit public-read origin allowlist; otherwise 405. The URL may retain the corresponding read query. Validates known query names but performs no publication lookup. Does not grant admin, MCP, preview or media access.",
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "One exact configured serialized HTTPS or loopback HTTP origin."
+          },
+          {
+            "name": "Access-Control-Request-Method",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "GET",
+                "HEAD"
+              ]
+            }
+          },
+          {
+            "name": "Access-Control-Request-Headers",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "If supplied, only one If-None-Match header name is supported, case-insensitively."
+          }
+        ],
+        "responses": {
+          "204": {
+            "$ref": "#/components/responses/PublicCORSPreflight"
+          },
+          "400": {
+            "description": "Invalid bounded read query."
+          },
+          "403": {
+            "$ref": "#/components/responses/PublicCORSRefused"
+          },
+          "404": {
+            "description": "Unknown public route or wrong request host."
+          },
+          "405": {
+            "description": "Public browser reads are not configured."
+          },
+          "503": {
+            "description": "Runtime is unavailable or under restore maintenance."
           }
         }
       }
@@ -768,6 +1221,12 @@
                   ]
                 },
                 "description": "Markdown only: observed unsupported content or formatting. False does not claim full theme equivalence."
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
               }
             },
             "content": {
@@ -792,6 +1251,12 @@
                   "type": "string",
                   "format": "uri"
                 }
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
               }
             }
           },
@@ -803,6 +1268,12 @@
                   "type": "string",
                   "format": "uri"
                 }
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
               }
             }
           },
@@ -854,6 +1325,12 @@
                   ]
                 },
                 "description": "Markdown only: observed unsupported content or formatting. False does not claim full theme equivalence."
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
               }
             }
           },
@@ -865,6 +1342,12 @@
                   "type": "string",
                   "format": "uri"
                 }
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
               }
             }
           },
@@ -876,6 +1359,12 @@
                   "type": "string",
                   "format": "uri"
                 }
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
               }
             }
           },
@@ -887,6 +1376,14 @@
                   "$ref": "#/components/schemas/Problem"
                 }
               }
+            },
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
             }
           },
           "404": {
@@ -897,13 +1394,40 @@
                   "$ref": "#/components/schemas/Problem"
                 }
               }
+            },
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
             }
           },
           "405": {
-            "description": "Only GET and HEAD are supported."
+            "description": "Only GET and HEAD are supported.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
+            }
           },
           "503": {
-            "description": "Unavailable primary store, restore maintenance or response exceeding 16 MiB. No partial JSON is returned."
+            "description": "Unavailable primary store, restore maintenance or response exceeding 16 MiB. No partial JSON is returned.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/PublicCORSRefused"
           }
         }
       },
@@ -985,6 +1509,12 @@
                   ]
                 },
                 "description": "Markdown only: observed unsupported content or formatting. False does not claim full theme equivalence."
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
               }
             }
           },
@@ -1036,20 +1566,118 @@
                   ]
                 },
                 "description": "Markdown only: observed unsupported content or formatting. False does not claim full theme equivalence."
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
               }
             }
           },
           "400": {
-            "description": "Unknown, duplicate or invalid query/cursor."
+            "description": "Unknown, duplicate or invalid query/cursor.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
+            }
           },
           "404": {
-            "description": "Disabled, unknown route, unconfigured language or unavailable public publication."
+            "description": "Disabled, unknown route, unconfigured language or unavailable public publication.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
+            }
           },
           "405": {
-            "description": "Only GET and HEAD are supported."
+            "description": "Only GET and HEAD are supported.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
+            }
           },
           "503": {
-            "description": "Unavailable primary store, restore maintenance or response exceeding 16 MiB. No partial JSON is returned."
+            "description": "Unavailable primary store, restore maintenance or response exceeding 16 MiB. No partial JSON is returned.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/PublicCORSRefused"
+          }
+        }
+      },
+      "options": {
+        "operationId": "preflightPublicContentResolve",
+        "summary": "Check optional anonymous browser-read transport",
+        "description": "Available only with an explicit public-read origin allowlist; otherwise 405. The URL may retain the corresponding read query. Validates known query names but performs no publication lookup. Does not grant admin, MCP, preview or media access.",
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "One exact configured serialized HTTPS or loopback HTTP origin."
+          },
+          {
+            "name": "Access-Control-Request-Method",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "GET",
+                "HEAD"
+              ]
+            }
+          },
+          {
+            "name": "Access-Control-Request-Headers",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "If supplied, only one If-None-Match header name is supported, case-insensitively."
+          }
+        ],
+        "responses": {
+          "204": {
+            "$ref": "#/components/responses/PublicCORSPreflight"
+          },
+          "400": {
+            "description": "Invalid bounded read query."
+          },
+          "403": {
+            "$ref": "#/components/responses/PublicCORSRefused"
+          },
+          "404": {
+            "description": "Unknown public route or wrong request host."
+          },
+          "405": {
+            "description": "Public browser reads are not configured."
+          },
+          "503": {
+            "description": "Runtime is unavailable or under restore maintenance."
           }
         }
       }
@@ -1067,7 +1695,18 @@
                   "type": "object"
                 }
               }
+            },
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
             }
+          },
+          "403": {
+            "$ref": "#/components/responses/PublicCORSRefused"
           }
         }
       },
@@ -1075,7 +1714,75 @@
         "operationId": "getPublicContentOpenAPIHeaders",
         "responses": {
           "200": {
-            "description": "Representation headers."
+            "description": "Representation headers.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/PublicCORSRefused"
+          }
+        }
+      },
+      "options": {
+        "operationId": "preflightPublicContentOpenAPI",
+        "summary": "Check optional anonymous browser-read transport",
+        "description": "Available only with an explicit public-read origin allowlist; otherwise 405. The URL may retain the corresponding read query. Validates known query names but performs no publication lookup. Does not grant admin, MCP, preview or media access.",
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "One exact configured serialized HTTPS or loopback HTTP origin."
+          },
+          {
+            "name": "Access-Control-Request-Method",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "GET",
+                "HEAD"
+              ]
+            }
+          },
+          {
+            "name": "Access-Control-Request-Headers",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "If supplied, only one If-None-Match header name is supported, case-insensitively."
+          }
+        ],
+        "responses": {
+          "204": {
+            "$ref": "#/components/responses/PublicCORSPreflight"
+          },
+          "400": {
+            "description": "Invalid bounded read query."
+          },
+          "403": {
+            "$ref": "#/components/responses/PublicCORSRefused"
+          },
+          "404": {
+            "description": "Unknown public route or wrong request host."
+          },
+          "405": {
+            "description": "Public browser reads are not configured."
+          },
+          "503": {
+            "description": "Runtime is unavailable or under restore maintenance."
           }
         }
       }
@@ -1140,6 +1847,12 @@
                 "schema": {
                   "type": "integer"
                 }
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
               }
             },
             "content": {
@@ -1173,6 +1886,12 @@
                 "schema": {
                   "type": "integer"
                 }
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
               }
             }
           },
@@ -1184,6 +1903,14 @@
                   "$ref": "#/components/schemas/Problem"
                 }
               }
+            },
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
             }
           },
           "404": {
@@ -1194,13 +1921,40 @@
                   "$ref": "#/components/schemas/Problem"
                 }
               }
+            },
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
             }
           },
           "405": {
-            "description": "Only GET and HEAD are supported."
+            "description": "Only GET and HEAD are supported.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
+            }
           },
           "503": {
-            "description": "Unavailable primary store, restore maintenance or response exceeding 16 MiB. No partial JSON is returned."
+            "description": "Unavailable primary store, restore maintenance or response exceeding 16 MiB. No partial JSON is returned.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/PublicCORSRefused"
           }
         },
         "description": "Only configured-locale canonical public editions count. Order is lexical, not semantic-version precedence. next is development content; no latest is inferred."
@@ -1264,6 +2018,12 @@
                 "schema": {
                   "type": "integer"
                 }
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
               }
             }
           },
@@ -1290,23 +2050,121 @@
                 "schema": {
                   "type": "integer"
                 }
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
               }
             }
           },
           "400": {
-            "description": "Unknown, duplicate or invalid query/cursor."
+            "description": "Unknown, duplicate or invalid query/cursor.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
+            }
           },
           "404": {
-            "description": "Disabled, unknown route, unconfigured language or unavailable public publication."
+            "description": "Disabled, unknown route, unconfigured language or unavailable public publication.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
+            }
           },
           "405": {
-            "description": "Only GET and HEAD are supported."
+            "description": "Only GET and HEAD are supported.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
+            }
           },
           "503": {
-            "description": "Unavailable primary store, restore maintenance or response exceeding 16 MiB. No partial JSON is returned."
+            "description": "Unavailable primary store, restore maintenance or response exceeding 16 MiB. No partial JSON is returned.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/PublicCORSRefused"
           }
         },
         "description": "Only configured-locale canonical public editions count. Order is lexical, not semantic-version precedence. next is development content; no latest is inferred."
+      },
+      "options": {
+        "operationId": "preflightPublicDocumentationReleases",
+        "summary": "Check optional anonymous browser-read transport",
+        "description": "Available only with an explicit public-read origin allowlist; otherwise 405. The URL may retain the corresponding read query. Validates known query names but performs no publication lookup. Does not grant admin, MCP, preview or media access.",
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "One exact configured serialized HTTPS or loopback HTTP origin."
+          },
+          {
+            "name": "Access-Control-Request-Method",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "GET",
+                "HEAD"
+              ]
+            }
+          },
+          {
+            "name": "Access-Control-Request-Headers",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "If supplied, only one If-None-Match header name is supported, case-insensitively."
+          }
+        ],
+        "responses": {
+          "204": {
+            "$ref": "#/components/responses/PublicCORSPreflight"
+          },
+          "400": {
+            "description": "Invalid bounded read query."
+          },
+          "403": {
+            "$ref": "#/components/responses/PublicCORSRefused"
+          },
+          "404": {
+            "description": "Unknown public route or wrong request host."
+          },
+          "405": {
+            "description": "Public browser reads are not configured."
+          },
+          "503": {
+            "description": "Runtime is unavailable or under restore maintenance."
+          }
+        }
       }
     },
     "/documentation/resolve": {
@@ -1403,6 +2261,12 @@
                   ]
                 },
                 "description": "Markdown only: observed unsupported content or formatting. False does not claim full theme equivalence."
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
               }
             },
             "content": {
@@ -1467,6 +2331,12 @@
                   ]
                 },
                 "description": "Markdown only: observed unsupported content or formatting. False does not claim full theme equivalence."
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
               }
             }
           },
@@ -1478,6 +2348,14 @@
                   "$ref": "#/components/schemas/Problem"
                 }
               }
+            },
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
             }
           },
           "404": {
@@ -1488,13 +2366,40 @@
                   "$ref": "#/components/schemas/Problem"
                 }
               }
+            },
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
             }
           },
           "405": {
-            "description": "Only GET and HEAD are supported."
+            "description": "Only GET and HEAD are supported.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
+            }
           },
           "503": {
-            "description": "Unavailable primary store, restore maintenance or response exceeding 16 MiB. No partial JSON is returned."
+            "description": "Unavailable primary store, restore maintenance or response exceeding 16 MiB. No partial JSON is returned.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/PublicCORSRefused"
           }
         },
         "description": "Returns the current public DTO directly, including the actual canonical URL. A route move does not redirect this logical identity. Import corrections do not change the selected publication. Mutable docs revisions, bundle and facts digests are never exposed as publication provenance."
@@ -1592,6 +2497,12 @@
                   ]
                 },
                 "description": "Markdown only: observed unsupported content or formatting. False does not claim full theme equivalence."
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
               }
             }
           },
@@ -1643,23 +2554,121 @@
                   ]
                 },
                 "description": "Markdown only: observed unsupported content or formatting. False does not claim full theme equivalence."
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
               }
             }
           },
           "400": {
-            "description": "Unknown, duplicate or invalid query/cursor."
+            "description": "Unknown, duplicate or invalid query/cursor.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
+            }
           },
           "404": {
-            "description": "Disabled, unknown route, unconfigured language or unavailable public publication."
+            "description": "Disabled, unknown route, unconfigured language or unavailable public publication.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
+            }
           },
           "405": {
-            "description": "Only GET and HEAD are supported."
+            "description": "Only GET and HEAD are supported.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
+            }
           },
           "503": {
-            "description": "Unavailable primary store, restore maintenance or response exceeding 16 MiB. No partial JSON is returned."
+            "description": "Unavailable primary store, restore maintenance or response exceeding 16 MiB. No partial JSON is returned.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/PublicCORSRefused"
           }
         },
         "description": "Returns the current public DTO directly, including the actual canonical URL. A route move does not redirect this logical identity. Import corrections do not change the selected publication. Mutable docs revisions, bundle and facts digests are never exposed as publication provenance."
+      },
+      "options": {
+        "operationId": "preflightPublicDocumentationResolve",
+        "summary": "Check optional anonymous browser-read transport",
+        "description": "Available only with an explicit public-read origin allowlist; otherwise 405. The URL may retain the corresponding read query. Validates known query names but performs no publication lookup. Does not grant admin, MCP, preview or media access.",
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "One exact configured serialized HTTPS or loopback HTTP origin."
+          },
+          {
+            "name": "Access-Control-Request-Method",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "GET",
+                "HEAD"
+              ]
+            }
+          },
+          {
+            "name": "Access-Control-Request-Headers",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "If supplied, only one If-None-Match header name is supported, case-insensitively."
+          }
+        ],
+        "responses": {
+          "204": {
+            "$ref": "#/components/responses/PublicCORSPreflight"
+          },
+          "400": {
+            "description": "Invalid bounded read query."
+          },
+          "403": {
+            "$ref": "#/components/responses/PublicCORSRefused"
+          },
+          "404": {
+            "description": "Unknown public route or wrong request host."
+          },
+          "405": {
+            "description": "Public browser reads are not configured."
+          },
+          "503": {
+            "description": "Runtime is unavailable or under restore maintenance."
+          }
+        }
       }
     }
   },
@@ -2501,6 +3510,68 @@
           }
         ],
         "description": "All unknown, legacy, unapproved, withdrawn, purged or malformed targets have the same unavailable shape."
+      }
+    },
+    "headers": {
+      "PublicCORSOrigin": {
+        "description": "Exact allowed request Origin when public browser reads are explicitly configured. No credential sharing. Absent for unapproved origins.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "PublicCORSVary": {
+        "description": "Preserves existing Vary values and adds Origin whenever a public browser allowlist is configured. Preflights also vary by requested method and headers.",
+        "schema": {
+          "type": "string"
+        }
+      }
+    },
+    "responses": {
+      "PublicCORSRefused": {
+        "description": "Configured public browser origin/preflight policy refused the request. Outer Gate/IP policy may also refuse access.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "PublicCORSPreflight": {
+        "description": "Anonymous GET/HEAD transport allowed for this exact origin after runtime readiness checks. No publication lookup or credential grant. Preflight caching disabled.",
+        "headers": {
+          "Access-Control-Allow-Origin": {
+            "$ref": "#/components/headers/PublicCORSOrigin"
+          },
+          "Vary": {
+            "$ref": "#/components/headers/PublicCORSVary"
+          },
+          "Access-Control-Allow-Methods": {
+            "schema": {
+              "type": "string",
+              "const": "GET, HEAD"
+            }
+          },
+          "Access-Control-Allow-Headers": {
+            "description": "Present only when If-None-Match was requested.",
+            "schema": {
+              "type": "string",
+              "const": "If-None-Match"
+            }
+          },
+          "Access-Control-Max-Age": {
+            "schema": {
+              "type": "string",
+              "const": "0"
+            }
+          },
+          "Cache-Control": {
+            "schema": {
+              "type": "string",
+              "const": "no-store"
+            }
+          }
+        }
       }
     }
   }

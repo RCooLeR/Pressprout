@@ -26,7 +26,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "L’API pubblica dei contenuti di Pressprout consente di leggere in forma anonima materiale già pubblicato ed è disattivata per impostazione predefinita. Si attiva con "
+                    "text": "L’API pubblica dei contenuti di Pressprout consente la lettura anonima di materiale già pubblicato ed è disattivata per impostazione predefinita. Attivala con "
                   },
                   {
                     "type": "text",
@@ -39,7 +39,7 @@
                   },
                   {
                     "type": "text",
-                    "text": " oppure "
+                    "text": " o "
                   },
                   {
                     "type": "text",
@@ -52,7 +52,7 @@
                   },
                   {
                     "type": "text",
-                    "text": "; la console di pubblicazione non deve essere in esecuzione. Le richieste rispettano l’origine pubblica configurata e le regole Gate e IP già presenti. L’API editoriale "
+                    "text": "; la console di pubblicazione non deve essere in esecuzione. Le richieste rispettano l’origine pubblica configurata e le regole Gate e IP esistenti. L’API editoriale "
                   },
                   {
                     "type": "text",
@@ -65,7 +65,7 @@
                   },
                   {
                     "type": "text",
-                    "text": " resta separata e protetta per modifiche e gestione. Non è previsto CORS per chiamate dirette dal browser. Un’app web può effettuare le richieste dal proprio server. Credenziali, chiavi di anteprima e origini arbitrarie non ampliano la visibilità: sono le regole di pubblicazione a stabilire cosa è pubblico."
+                    "text": " resta separata e autenticata per modificare le bozze. Un’app browser su un’origine diversa può leggere direttamente se l’esatta origine pubblica è autorizzata; la lettura same-origin non richiede CORS. L’API rimane anonima e non accetta credenziali. Origine e proxy non ampliano l’idoneità alla pubblicazione: bozze e articoli protetti restano privati."
                   }
                 ]
               }
@@ -148,6 +148,53 @@
                   {
                     "type": "text",
                     "text": ". Ogni richiesta resta nel sito associato al proprio host e mostra lo stato pubblico attuale, non uno snapshot storico."
+                  },
+                  {
+                    "type": "text",
+                    "text": " "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Le letture usano "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " e "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; il browser usa "
+                  },
+                  {
+                    "type": "text",
+                    "text": "OPTIONS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " solo come trasporto per il preflight CORS da un’origine consentita."
                   }
                 ]
               }
@@ -832,11 +879,276 @@
             ]
           }
         }
+      },
+      {
+        "id": "bd631616-e416-4c07-af94-ef02ec1a784b",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Consentire al browser di leggere l’API pubblica"
+        }
+      },
+      {
+        "id": "ed7ac662-99e4-45dd-9552-087f28f5ec8c",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "L’accesso dal browser è una politica facoltativa per condividere le risposte dell’API anonima. Con API attiva, ripeti "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--public-content-api-origin https://frontend.example",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " per ogni origine fidata esatta, fino a 32, oppure imposta "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PRESSPROUT_PUBLIC_CONTENT_API_ORIGINS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " come elenco separato da virgole. L’impostazione vale all’avvio del processo: riavvia il deployment e configura lo stesso elenco su ogni replica. Sono ammesse origini HTTPS esatte o origini HTTP loopback esplicitamente consentite. Non aggiungere percorso, barra finale, informazioni utente, wildcard o "
+                  },
+                  {
+                    "type": "text",
+                    "text": "null",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; maiuscole dell’host e porte predefinite vengono normalizzate. Nel fetch del browser usa "
+                  },
+                  {
+                    "type": "text",
+                    "text": "credentials: omit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Il browser può inviare un preflight "
+                  },
+                  {
+                    "type": "text",
+                    "text": "OPTIONS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " prima di un successivo "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " o "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". L’unico header aggiuntivo richiesto può essere "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-None-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Authorization",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " non è mai consentito. Un preflight valido restituisce 204 dopo la disponibilità del runtime e i controlli esterni Gate/IP, senza verificare l’esistenza dell’articolo. I preflight non vengono memorizzati in cache. Senza origini configurate, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "OPTIONS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " resta 405."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Le risposte consentite restituiscono l’esatto "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Access-Control-Allow-Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", includono "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Vary: Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", non autorizzano credenziali ed espongono "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Link",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Content-Language",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ed entrambi gli header del contratto Markdown. Errori API consentiti, reindirizzamenti e risposte 304 conservano gli header CORS. Un’Origine malformata o non elencata su una route nota restituisce 403; host errato, route sconosciuta o preflight rifiutato non concedono accesso. Le richieste senza "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " mantengono il comportamento anonimo dell’API."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "CORS stabilisce se una pagina browser può condividere una risposta; non offre segretezza né autenticazione. La policy copre solo queste route pubbliche dell’API, non admin API, MCP, anteprime, media, scritture dei visitatori o l’intero sito. Restano attivi i controlli su pubblicazione, campi, media, aggregati e ripristino. Non incorporare chiavi admin di lunga durata nel JavaScript frontend pubblico."
+                  }
+                ]
+              }
+            ]
+          }
+        }
       }
     ],
     "format": "pressprout.blocks"
   },
-  "facts_sha256": "9d0ff1aad9bfd7d37623dcdcb03cc5fce7ca31f5cceee649359631184e3b78f2",
+  "facts_sha256": "d84f9c1e68c37043651ed6f8a89fe75ca78bf2b0aecdbea78aad1a0cd799d186",
   "title": "Leggere i contenuti pubblici",
   "topic_id": "api.public"
 }
