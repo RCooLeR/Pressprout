@@ -1304,12 +1304,346 @@
             ]
           }
         }
+      },
+      {
+        "id": "c2dbd595-6174-501f-b4b5-f1e74ab99f79",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Webstedets identitet og kalender"
+        }
+      },
+      {
+        "id": "de837757-5ffd-531a-a80f-c485d847cd00",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/_pressprout/api/v1/site?locale=en",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " giver offentlige data for præcis den valgte vært og det valgte sprog. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "locale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " skal være kanonisk og konfigureret på værten; et andet sprog indsættes ikke, og tom titel eller undertitel forbliver tom. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "DTO",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "’en har præcis otte felter: "
+                  },
+                  {
+                    "type": "text",
+                    "text": "locale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "public_origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "site_title",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "tagline",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "time_zone",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "date_format",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "time_format",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " og "
+                  },
+                  {
+                    "type": "text",
+                    "text": "week_start",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Dato- og tidsformater gælder hele webstedet og følger "
+                  },
+                  {
+                    "type": "text",
+                    "text": "WordPress/PHP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "-syntaks, ikke indstillingerne i "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Intl.DateTimeFormat",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". "
+                  },
+                  {
+                    "type": "text",
+                    "text": "week_start",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " er 0 for søndag og 6 for lørdag. Sprogopsætning, matchende branding og datoindstillinger læses i ét snapshot. Et fjernet sprog giver 404 også med en ældre "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; offentlige værdier og "
+                  },
+                  {
+                    "type": "text",
+                    "text": "restore epoch",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ændrer validatoren, men en ændring af admin-e-mail alene gør ikke. Den anonyme API’s "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Gate/IP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "-regler, konfigurerede "
+                  },
+                  {
+                    "type": "text",
+                    "text": "CORS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "/"
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " og no-cache med stærk "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " og "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-None-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " gælder. Svaret udelader private indstillinger, forsidekladder, legitimationsoplysninger og navigation."
+                  }
+                ]
+              }
+            ]
+          }
+        }
       }
     ],
     "format": "pressprout.blocks",
     "version": 1
   },
-  "facts_sha256": "d84f9c1e68c37043651ed6f8a89fe75ca78bf2b0aecdbea78aad1a0cd799d186",
+  "facts_sha256": "9a901e3b629f6cad886b21166e47f244c5a0dc9855012968cf96c183f8d80cc9",
   "title": "Offentligt indholds-API til læsere",
   "topic_id": "api.public"
 }

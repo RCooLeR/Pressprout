@@ -1304,12 +1304,346 @@
             ]
           }
         }
+      },
+      {
+        "id": "fbe41ce7-7c94-5e68-a822-d82afe27256f",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Брандинг на сайта и календарни настройки"
+        }
+      },
+      {
+        "id": "780cd7a9-f4a8-5526-b60e-92306dc24d3e",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/_pressprout/api/v1/site?locale=en",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " връща публични данни за точния хост и език. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "locale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " трябва да е каноничен и настроен за този хост; няма замяна с друг език, а празните заглавие и подзаглавие остават празни. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "DTO",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " съдържа точно осем полета: "
+                  },
+                  {
+                    "type": "text",
+                    "text": "locale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "public_origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "site_title",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "tagline",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "time_zone",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "date_format",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "time_format",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " и "
+                  },
+                  {
+                    "type": "text",
+                    "text": "week_start",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Форматите за дата и час са общи за сайта и следват синтаксиса на "
+                  },
+                  {
+                    "type": "text",
+                    "text": "WordPress/PHP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", а не опциите на "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Intl.DateTimeFormat",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". "
+                  },
+                  {
+                    "type": "text",
+                    "text": "week_start",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 0 означава неделя, 6 — събота. Езиковата конфигурация, съответният брандинг и общите настройки се четат от един snapshot. Премахнат език връща 404 дори със стар "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; публичните стойности и "
+                  },
+                  {
+                    "type": "text",
+                    "text": "restore epoch",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " променят валидатора, но самостоятелна промяна на администраторския имейл не. Прилагат се "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Gate/IP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", конфигуриран "
+                  },
+                  {
+                    "type": "text",
+                    "text": "CORS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "/"
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " и no-cache със силен "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " и "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-None-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Отговорът не включва частни настройки, чернови за началната страница, данни за вход или навигация."
+                  }
+                ]
+              }
+            ]
+          }
+        }
       }
     ],
     "format": "pressprout.blocks",
     "version": 1
   },
-  "facts_sha256": "d84f9c1e68c37043651ed6f8a89fe75ca78bf2b0aecdbea78aad1a0cd799d186",
+  "facts_sha256": "9a901e3b629f6cad886b21166e47f244c5a0dc9855012968cf96c183f8d80cc9",
   "title": "Публичният API за съдържание в помощ на читателя",
   "topic_id": "api.public"
 }

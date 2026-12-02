@@ -1144,11 +1144,336 @@
             ]
           }
         }
+      },
+      {
+        "id": "9633b2c7-57be-5600-8268-8ed9d7356ec8",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "A webhely arculata és naptárbeállításai"
+        }
+      },
+      {
+        "id": "cf051674-1221-55e0-9a55-66d5d5cfcdd1",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/_pressprout/api/v1/site?locale=en",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " pontosan a megadott gazdagép és nyelv nyilvános adatait adja vissza. A "
+                  },
+                  {
+                    "type": "text",
+                    "text": "locale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " a gazdagépen beállított kanonikus nyelv legyen; nincs nyelvi tartalék, az üres cím vagy jelmondat üres marad. A "
+                  },
+                  {
+                    "type": "text",
+                    "text": "DTO",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " pontosan nyolc mezőt tartalmaz: "
+                  },
+                  {
+                    "type": "text",
+                    "text": "locale",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "public_origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "site_title",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "tagline",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "time_zone",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "date_format",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "time_format",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " és "
+                  },
+                  {
+                    "type": "text",
+                    "text": "week_start",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A dátum- és időformátumok az egész webhelyre érvényesek, a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "WordPress/PHP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " szintaxisát használják, nem az "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Intl.DateTimeFormat",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " beállításait. A "
+                  },
+                  {
+                    "type": "text",
+                    "text": "week_start",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " értéke 0 vasárnapot, 6 szombatot jelent. A nyelvi beállítás, az arculat és az általános dátumbeállítások egy konzisztens pillanatképből származnak. Eltávolított nyelvnél régi "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " esetén is 404 érkezik; a nyilvános értékek és a visszaállítási korszak módosítja a validátort, az adminisztrációs e-mail önmagában nem. Az anonim API "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Gate/IP",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "-ellenőrzései, a beállított "
+                  },
+                  {
+                    "type": "text",
+                    "text": "CORS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "/"
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " és a no-cache erős "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "gel, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-None-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " újraellenőrzéssel érvényesek. Privát adminadatok, címlapvázlatok és hitelesítő adatok nem kerülnek vissza; navigáció és piszkozat sem jelenik meg."
+                  }
+                ]
+              }
+            ]
+          }
+        }
       }
     ],
     "format": "pressprout.blocks"
   },
-  "facts_sha256": "d84f9c1e68c37043651ed6f8a89fe75ca78bf2b0aecdbea78aad1a0cd799d186",
+  "facts_sha256": "9a901e3b629f6cad886b21166e47f244c5a0dc9855012968cf96c183f8d80cc9",
   "title": "Nyilvános tartalom olvasása",
   "topic_id": "api.public"
 }

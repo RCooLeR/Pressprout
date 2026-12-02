@@ -15,7 +15,7 @@
     },
     {
       "id": "public-read-routes",
-      "statement": "Public read requests use GET and HEAD. Configured browser access also supports validated OPTIONS preflights on those same seven routes; this adds no visitor write operation. Readers can discover configured locales and currently public content types, list current article summaries, resolve an article, discover documentation releases, and resolve a release/topic/locale edition. The endpoint family is under `/_pressprout/api/v1`; the public specification is `/_pressprout/api/v1/openapi.json`. Source: `docs/public-content-api.md:7,11-22`; OpenAPI `paths`.",
+      "statement": "Public read requests use GET and HEAD. Configured browser access also supports validated OPTIONS preflights on those same eight routes; this adds no visitor write operation. Readers can retrieve site branding and date conventions, discover configured locales and currently public content types, list current article summaries, resolve an article, discover documentation releases, and resolve a release/topic/locale edition. The endpoint family is under `/_pressprout/api/v1`; the public specification is `/_pressprout/api/v1/openapi.json`. Source: `docs/public-content-api.md:7,11-22`; OpenAPI `paths`.",
       "evidence": [
         {
           "path": "docs/public-content-api.md",
@@ -146,6 +146,28 @@
         {
           "path": "internal/app/site.go",
           "locator": "publicContentAPIOrigins wiring within public handler"
+        }
+      ]
+    },
+    {
+      "id": "site-presentation",
+      "statement": "GET /_pressprout/api/v1/site?locale=<locale> returns a bounded public presentation for that exact canonical locale configured on the current host. The DTO has exactly eight fields: locale, public_origin, site_title, tagline, time_zone, date_format, time_format, and week_start. It never falls back to another locale; empty title or tagline remains empty. Date and time patterns are site-wide native WordPress/PHP-style formats, not JavaScript Intl.DateTimeFormat options; week_start is 0 for Sunday through 6 for Saturday. The endpoint reads locale configuration, matching branding, and general date settings from one repeatable-read snapshot. It uses the anonymous public API response contract, including Gate/IP checks, configured public-read CORS, GET/HEAD, no-cache with a strong ETag and If-None-Match revalidation; removing a locale returns 404 even with an older ETag. Public values and the restore epoch affect the validator; changing only the administration email does not. The response excludes administration email, private settings versions, homepage draft assignments, and credentials, and does not expose navigation definitions or publish drafts.",
+      "evidence": [
+        {
+          "path": "docs/public-content-api.md",
+          "locator": "Site presentation"
+        },
+        {
+          "path": "internal/httpserver/content_api_site.go",
+          "locator": "contentAPISite and serveSite"
+        },
+        {
+          "path": "internal/storage/public_site_presentation.go",
+          "locator": "ReadPublicSitePresentation"
+        },
+        {
+          "path": "internal/httpserver/content_api.go",
+          "locator": "write"
         }
       ]
     }
