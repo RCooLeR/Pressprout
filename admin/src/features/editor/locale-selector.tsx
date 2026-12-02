@@ -1,16 +1,12 @@
-import {useEffect, useState} from "react";
-import type {MouseEvent} from "react";
+import {useEffect, useId, useState} from "react";
 import {api} from "../../api";
 import type {Article, ArticleSummary} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
-import {deskHref} from "../../desk/router";
 import {loadSiteLanguages} from "../taxonomies/term-api";
 import {editorMessages} from "./editor-messages";
 
-// One tab per language edition of the article, above the title: the edition being edited, the
-// other translations the reader may open, and for those who may translate, a tab per site
-// language without an edition ("+ Polski"), or one "Add translation" tab when the site's
-// languages are not readable (they are an operator setting).
+// Keep edition navigation compact even when an article has every supported language.
+// Missing editions remain separate choices and follow the existing translation permission.
 
 type EditionState = "Published" | "Private" | "Draft";
 
@@ -19,7 +15,7 @@ function editionState(summary: Pick<ArticleSummary, "visibility" | "published_re
   return summary.visibility === "private" ? "Private" : "Published";
 }
 
-export function LocaleTabs({article, canTranslate, canReadSiteLanguages, disabled, onOpen, onTranslate}: {
+export function LocaleSelector({article, canTranslate, canReadSiteLanguages, disabled, onOpen, onTranslate}: {
   article: Article;
   /** The reader may create translations in other languages. */
   canTranslate: boolean;
@@ -29,6 +25,7 @@ export function LocaleTabs({article, canTranslate, canReadSiteLanguages, disable
   onTranslate: (locale?: string) => void;
 }) {
   const e = useMessages(editorMessages);
+  const selectID = useId();
   const {locale: deskLocale} = useDeskLanguage();
   const [siblings, setSiblings] = useState<ArticleSummary[]>([]);
   const [siteLocales, setSiteLocales] = useState<string[]>();
@@ -39,7 +36,7 @@ export function LocaleTabs({article, canTranslate, canReadSiteLanguages, disable
       const items = Array.isArray(page?.items) ? page.items as ArticleSummary[] : [];
       if (!request.signal.aborted) setSiblings(items.filter(item => item && typeof item.content_id === "string" && typeof item.locale === "string"
         && item.content_id !== article.content_id));
-    }, () => { /* The tabs then show only this edition; the Language box can still list translations. */ });
+    }, () => { /* Keep this edition available; the Language box can still list translations. */ });
     return () => request.abort();
   }, [article.content_id, article.version]);
   useEffect(() => {
@@ -57,25 +54,33 @@ export function LocaleTabs({article, canTranslate, canReadSiteLanguages, disable
   const missing = canTranslate && siteLocales ? siteLocales.filter(tag => !taken.has(tag.toLowerCase())) : [];
   const genericAdd = canTranslate && !siteLocales;
   if (!siblings.length && !missing.length && !genericAdd) return null;
-  const open = (id: string) => (event: MouseEvent<HTMLAnchorElement>) => {
-    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
-    onOpen(id);
-  };
-  return <nav className="ps-locale-tabs" aria-label={e("Article languages")}>
-    <a className="ps-locale-tab is-current" aria-current="page" href={deskHref(`articles/${encodeURIComponent(article.content_id)}`)}
-      onClick={event => event.preventDefault()}>
-      <b>{languageName(article.locale)}</b><span>{e("Editing · {state}", {state: e(editionState(article))})}</span>
-    </a>
-    {siblings.map(item => <a key={item.content_id} className="ps-locale-tab" href={deskHref(`articles/${encodeURIComponent(item.content_id)}`)}
-      onClick={open(item.content_id)} title={item.title || undefined}>
-      <b>{languageName(item.locale)}</b><span>{e(editionState(item))}</span>
-    </a>)}
-    {missing.map(tag => <button key={tag} type="button" className="ps-locale-tab is-missing" disabled={disabled} onClick={() => onTranslate(tag)}>
-      <b>+ {languageName(tag)}</b><span>{e("Add translation")}</span>
-    </button>)}
-    {genericAdd && <button type="button" className="ps-locale-tab is-missing" disabled={disabled} onClick={() => onTranslate()}>
-      <b>+</b><span>{e("Add translation")}</span>
-    </button>}
-  </nav>;
+  const collator = new Intl.Collator(deskLocale);
+  const editions = [...siblings].sort((a, b) => collator.compare(languageName(a.locale), languageName(b.locale)));
+  const additions = [...missing].sort((a, b) => collator.compare(languageName(a), languageName(b)));
+  return <div className="ps-locale-selector">
+    <label htmlFor={selectID}>{e("Article languages")}</label>
+    <select id={selectID} value={`edition:${article.content_id}`} onChange={event => {
+      const value = event.target.value;
+      const selected = siblings.find(item => value === `edition:${item.content_id}`);
+      if (selected) onOpen(selected.content_id);
+      else if (!disabled && genericAdd && value === "new") onTranslate();
+      else if (!disabled) {
+        const locale = missing.find(tag => value === `new:${tag}`);
+        if (locale) onTranslate(locale);
+      }
+    }}>
+      <optgroup label={e("Article languages")}>
+        <option value={`edition:${article.content_id}`}>
+          {languageName(article.locale)} — {e("Editing · {state}", {state: e(editionState(article))})}
+        </option>
+        {editions.map(item => <option key={item.content_id} value={`edition:${item.content_id}`}>
+          {languageName(item.locale)} — {e(editionState(item))}
+        </option>)}
+      </optgroup>
+      {!!additions.length && <optgroup label={e("Add translation")} disabled={disabled}>
+        {additions.map(tag => <option key={tag} value={`new:${tag}`}>+ {languageName(tag)}</option>)}
+      </optgroup>}
+      {genericAdd && <option value="new" disabled={disabled}>+ {e("Add translation")}</option>}
+    </select>
+  </div>;
 }

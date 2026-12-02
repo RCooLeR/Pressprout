@@ -1,7 +1,7 @@
 import {defineMessages} from "../../desk-language-packs";
 
 // Texts of the classic edit screen's frame: boxes, the Publish box rows, the featured image,
-// the language tabs and the media picker for images in the text. The article editor's older
+// the language selector and the media picker for images in the text. The article editor's older
 // texts stay in article-messages.ts.
 export const editorMessages = defineMessages("features/editor/editor-messages", [
   "SEO",

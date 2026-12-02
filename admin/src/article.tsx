@@ -55,7 +55,7 @@ import {EditorSidebar} from "./features/editor/blocks/editor-sidebar";
 import {FeaturedImageBox} from "./features/editor/featured-image-box";
 import {fieldGroupBoxID, fieldGroups} from "./features/editor/field-groups";
 import type {FieldGroup} from "./features/editor/field-groups";
-import {LocaleTabs} from "./features/editor/locale-tabs";
+import {LocaleSelector} from "./features/editor/locale-selector";
 import {PublishBox} from "./features/editor/publish-box";
 import {PostBoxColumn} from "./features/editor/ui/postbox-column";
 import type {ColumnBox} from "./features/editor/ui/postbox-column";
@@ -791,7 +791,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
       <div className="ps-editor-main">
       <form id="article-draft-form" className="ps-edit-form" onSubmit={save} onInvalidCapture={event => { if (revealInvalidField(event.target)) event.preventDefault(); }}>
         <div className="ps-writing-column">
-        {article && <LocaleTabs article={article} canTranslate={editableAcrossLocales} canReadSiteLanguages={!!session.can_operate}
+        {article && <LocaleSelector article={article} canTranslate={editableAcrossLocales} canReadSiteLanguages={!!session.can_operate}
           disabled={saveBlocked || dirty} onOpen={onOpen} onTranslate={locale => onTranslate(article, locale)}/>}
         <div className="ps-article-title">
           <label htmlFor={titleID}>{t("Title")}</label>

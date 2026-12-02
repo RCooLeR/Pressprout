@@ -1,6 +1,6 @@
 @use "bootstrap/scss/bootstrap" as bs;
 
-// The classic edit screen's frame (features/editor): Screen options, language tabs, the
+// The classic edit screen's frame (features/editor): Screen options, language selector, the
 // postbox columns and the boxes this feature draws. The writing surface keeps its rules in
 // _editor.scss and _classic-body.scss; SEO's fields and phrase editor in _article-seo.scss.
 .ps-admin .ps-article-editor {
@@ -37,39 +37,27 @@
     &.ps-danger-link:hover:not(:disabled) { color: var(--ps-danger); }
   }
 
-  // Language tabs above the title, one per edition.
-  .ps-locale-tabs {
+  .ps-locale-selector {
     display: flex;
     flex-wrap: wrap;
-    gap: .25rem;
+    align-items: center;
+    gap: .35rem .65rem;
     margin: 0 0 .75rem;
-    border-bottom: 1px solid var(--ps-border);
-  }
-  .ps-locale-tab {
-    display: inline-flex;
-    flex-direction: column;
-    min-width: 0;
-    margin: 0 0 -1px;
-    padding: .35rem .85rem .45rem;
-    border: 1px solid transparent;
-    border-bottom: 0;
-    border-radius: .4rem .4rem 0 0;
-    background: none;
-    color: var(--ps-muted);
-    font-size: .8rem;
-    font-weight: 400;
-    line-height: 1.3;
-    text-align: start;
-    text-decoration: none;
-    b { color: var(--ps-ink); font-size: .9rem; font-weight: 600; }
-    &:hover:not(:disabled):not(.is-current) { background: var(--ps-rail); border-color: var(--ps-border); }
-    &.is-current {
-      border-color: var(--ps-border);
-      background: var(--ps-paper);
-      box-shadow: inset 0 2px 0 var(--ps-green);
-      cursor: default;
+    min-inline-size: 0;
+    label {
+      margin: 0;
+      color: var(--ps-muted);
+      font-size: .85rem;
+      font-weight: 500;
     }
-    &.is-missing b { color: var(--ps-green); }
+    select {
+      inline-size: 26rem;
+      max-inline-size: 100%;
+      min-inline-size: 0;
+      margin: 0;
+      font-size: .9rem;
+      text-overflow: ellipsis;
+    }
   }
 
   // Publish: rows of state, then the actions at the foot of the box.
