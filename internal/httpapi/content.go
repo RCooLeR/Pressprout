@@ -158,49 +158,20 @@ func (a *API) scopedStatus(w http.ResponseWriter, r *http.Request, p access.Prin
 }
 
 func (a *API) content(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	if r.Method == http.MethodGet || r.Method == http.MethodHead || r.Method == http.MethodPut {
+		a.sessionDraft(w, r, p)
+		return
+	}
 	status, ok := a.target(w, r, p)
 	if !ok {
 		return
 	}
-	if r.Method == http.MethodGet || r.Method == http.MethodHead {
-		snap, err := a.store.GetRevision(r.Context(), status.ContentID, status.TypeID, status.DraftRevision)
-		if err != nil {
-			failure(w, err)
-			return
-		}
-		a.sendEditorialArticle(w, r, p, 200, status, snap)
-		return
-	}
 	cap := access.Publish
-	if r.Method == http.MethodPut {
-		cap = access.Edit
-	}
 	if !p.Allows(cap, status.Locale, status.ContentID) {
 		problem(w, 403, "forbidden", "This account cannot perform this action.")
 		return
 	}
 	if !condition(w, r, status.Version) {
-		return
-	}
-	if r.Method == http.MethodPut {
-		var in draft
-		if !decode(w, r, &in, storage.MaxFieldsDocumentBytes+storage.MaxJSONBytes+(1<<20)) {
-			return
-		}
-		if in.LayoutKey != nil && !a.allowLayout(w, r, *in.LayoutKey, &status) {
-			return
-		}
-		referenceScope := scope(p)
-		snap, err := a.store.SaveDraft(r.Context(), storage.SaveDraftInput{ContentID: status.ContentID, TypeID: status.TypeID,
-			EditorID: p.UserID, ExpectedVersion: status.Version, Title: in.Title, Slug: in.Slug, Body: in.Body, Values: in.Values, FieldEditRole: string(p.Role),
-			TermIDs: in.TermIDs, LayoutKey: in.LayoutKey, FeaturedImageVersionID: in.FeaturedImage.VersionID, ModuleOverrides: in.ModuleOverrides,
-			ReferenceScope: &referenceScope, CanSelectPrivateMedia: p.Allows(access.Operate, "", uuid.Nil)})
-		if err != nil {
-			a.transitionError(w, r, status, err)
-			return
-		}
-		status.Version, status.DraftRevision = snap.Version, snap.Revision
-		a.sendEditorialArticle(w, r, p, 200, status, snap)
 		return
 	}
 	ctx, capture := a.beginPublicationTrace(r)

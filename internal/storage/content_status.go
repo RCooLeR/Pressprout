@@ -27,12 +27,16 @@ func (s *Store) ContentStatus(ctx context.Context, siteID, contentID uuid.UUID) 
 	if siteID == uuid.Nil || contentID == uuid.Nil {
 		return ContentStatus{}, ErrInvalid
 	}
+	return s.contentStatus(ctx, s.db, siteID, contentID)
+}
+
+func (s *Store) contentStatus(ctx context.Context, q rowQueryer, siteID, contentID uuid.UUID) (ContentStatus, error) {
 	const query = `SELECT i.content_id,i.type_id,i.locale,i.concurrency_version,i.draft_revision,i.publication_generation,i.trashed,
 		p.revision,p.visibility,p.canonical_path
 		FROM content_items i LEFT JOIN published_items p ON p.content_id=i.content_id AND p.site_id=i.site_id
 		WHERE i.site_id=? AND i.content_id=?`
 	var result ContentStatus
-	err := s.db.QueryRowContext(ctx, s.bind(query), s.id(siteID), s.id(contentID)).
+	err := q.QueryRowContext(ctx, s.bind(query), s.id(siteID), s.id(contentID)).
 		Scan(&result.ContentID, &result.TypeID, &result.Locale, &result.Version, &result.DraftRevision, &result.Generation, &result.Trashed,
 			&result.PublishedRevision, &result.Visibility, &result.Path)
 	if errors.Is(err, sql.ErrNoRows) {
