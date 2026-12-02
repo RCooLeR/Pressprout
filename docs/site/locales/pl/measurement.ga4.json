@@ -1,0 +1,448 @@
+{
+  "status": "draft",
+  "locale": "pl",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "d1a11d7e-c207-5713-87fd-f840fe0741be",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Co zapewnia to ustawienie"
+        }
+      },
+      {
+        "id": "31f826a4-1701-5679-b4d0-5db841ac1416",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Po zgodzie odwiedzającego Pressprout może bezpośrednio wysyłać pomiary odsłon do Google Analytics 4. Operator ustawia jeden identyfikator dla całej witryny w Desk → Analytics > Measurement; nie ma osobnego przełącznika dla każdego artykułu. Po nowej instalacji i standardowym odtworzeniu pomiar jest wyłączony. Statystyki hostowane przez Pressprout działają niezależnie. Identyfikator jest publicznym miejscem docelowym wysyłki, a nie sekretem ani dowodem własności usługi Google. Ma postać "
+                  },
+                  {
+                    "type": "text",
+                    "text": "G-",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " oraz 1–32 wielkich liter łacińskich ASCII "
+                  },
+                  {
+                    "type": "text",
+                    "text": "A–Z",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " lub cyfr "
+                  },
+                  {
+                    "type": "text",
+                    "text": "0–9",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "062d1d2f-fba0-59ed-9167-705d055e8f6a",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Zapisywanie i wybór odwiedzającego"
+        }
+      },
+      {
+        "id": "e9d8f177-6cee-5f97-8687-828c85139de1",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Zapis wymaga aktualnej wersji ustawień. Jeśli inny operator zmienił je wcześniej, Desk zgłosi konflikt i zachowa niezapisane zmiany, dopóki jawnie nie odświeżysz widoku i ich nie odrzucisz. Każdy udany zapis tworzy nową wersję, więc odwiedzający muszą wybrać ponownie. Wyłączenie zaczyna obowiązywać, gdy aktywny kod przeglądarki wykryje zmianę podczas okresowego sprawdzenia; wysłanych żądań nie można cofnąć. Odwiedzający może zezwolić, odmówić lub ponownie otworzyć panel wyboru."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "ea30115a-1bed-59e2-9082-de6946645c2d",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Wymagane miejsce w motywie"
+        }
+      },
+      {
+        "id": "c4eef852-063b-54c8-bc7d-0e5f0515c4a8",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Domyślny szablon artykułu zawiera miejsce pomiaru. Niestandardowy motyw musi umieścić "
+                  },
+                  {
+                    "type": "text",
+                    "text": "{{.Measurement}}",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " w elemencie HTML "
+                  },
+                  {
+                    "type": "text",
+                    "text": "<head>",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " artykułu. Manifest motywu może zadeklarować wymaganie funkcji hosta "
+                  },
+                  {
+                    "type": "text",
+                    "text": "measurement.ga4-consent",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; nie zastępuje ono obowiązkowego miejsca. Diagnostyka Desk sprawdza jeden przykładowy artykuł z domyślnego szablonu. „Obecny” potwierdza tylko ten przykład, a nie wszystkie alternatywne lub warunkowe szablony. Bez tego miejsca host nie doda integracji do strony."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "1d521ac3-2ee0-5e85-ac15-a363e4c677aa",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Które strony są mierzone"
+        }
+      },
+      {
+        "id": "779c6037-2a0b-50d7-9840-2b4ad9f5dd6b",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Integracja przeglądarkowa działa wyłącznie na odpowiednich publicznych artykułach wyświetlanych przez sam Pressprout. Wyklucza adresy URL z parametrami po "
+                  },
+                  {
+                    "type": "text",
+                    "text": "?",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " lub fragmentem po "
+                  },
+                  {
+                    "type": "text",
+                    "text": "#",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", ciasteczka uwierzytelniające Desk i żądania zawierające "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Authorization",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Nie obejmuje podglądów, prywatnych lub zabezpieczonych hasłem artykułów, archiwów, wyszukiwania, list wpisów ani osadzonych ramek. Osobny interfejs korzystający z publicznego API treści nie jest automatycznie mierzony; ta integracja należy do standardowego renderowania strony."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "627ca62f-db5e-567b-8b87-c2f8b34e1c83",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Sprawdzenie przed wczytaniem Google"
+        }
+      },
+      {
+        "id": "2d8f8e53-fc6a-591b-9bca-7223fe2cc5bb",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Zanim załaduje się skrypt Google, kod witryny działający w przeglądarce pobiera aktualne ustawienia bez danych logowania i bez pamięci podręcznej oraz sprawdza publiczną dostępność artykułu. Porównuje cel GA4, generację ustawień i identyfikator odtworzenia. Wybór odwiedzającego trafia do lokalnego magazynu przeglądarki dla tej witryny i jest powiązany z tymi wartościami. Wyczyszczenie magazynu usuwa wybór; jeśli nie da się go zapisać, pomiar się nie rozpoczyna. Przed jawną zgodą nie ma żądania do Google."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "96d998ee-0b54-541d-b653-40b0d2817e0d",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Zdarzenie wysyłane po zgodzie"
+        }
+      },
+      {
+        "id": "6b86e0ee-a172-5503-9106-7c0ffd225563",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Po zgodzie integracja włącza analitykę, pozostawiając zgodę na reklamy odrzuconą; Google signals i personalizacja reklam nadal są wyłączone. Wyłącza własne automatyczne wysyłanie odsłon, po czym host jawnie zleca jedno zdarzenie "
+                  },
+                  {
+                    "type": "text",
+                    "text": "page_view",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " przy każdej kwalifikującej się nawigacji do dokumentu. Zdarzenie zawiera źródło witryny i ścieżkę artykułu bez parametrów ani fragmentu URL; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "page_referrer",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " jest pusty. Sama ścieżka może identyfikować osobę, dlatego sprawdź adresy. To opis ustawień hosta i zdarzenia, nie całego zachowania zewnętrznego skryptu Google."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "1fa828c0-cf0e-59b2-ae0a-6dadb6b2f1bf",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Wycofanie zgody i kontrole"
+        }
+      },
+      {
+        "id": "3863c437-dc00-5d8c-a5bd-c3a58b908e13",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Odwiedzający może ponownie otworzyć panel i odmówić. Wycofanie zgody, zmiana wyboru w innej karcie, utrata kwalifikacji po nawigacji lub przywrócenie z pamięci wstecz/w przód powoduje odmowę i przeładowanie, gdy integracja jest aktywna. Ustawienia są sprawdzane mniej więcej co 10 sekund, a żądanie czeka maksymalnie 4 sekundy. Błąd oznacza odmowę i przeładowanie; spowolnienie lub uśpienie przeglądarki może opóźnić wykrycie. Wysłanych żądań nie da się cofnąć, a Google może otrzymać aktualizację zgody przy jej wycofaniu."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0f458db7-5721-54d8-8c35-7170b3a7f9e7",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Odtworzenie i zakres"
+        }
+      },
+      {
+        "id": "349f3787-ac97-5f6e-9cd5-4aebdcde9039",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Standardowe odtworzenie wyłącza pomiar. Operator musi ponownie jawnie go włączyć i zapisać. Nowy identyfikator odtworzenia dla całej instalacji unieważnia stare wybory w przeglądarkach, więc odwiedzający wybierają od nowa; wcześniej wysłanych danych nie da się odzyskać ani wycofać. Wbudowany komunikat dopasowuje się do ekranu i obsługuje klawiaturę. Motywy mogą stylować "
+                  },
+                  {
+                    "type": "text",
+                    "text": "rcooler-measurement-prompt",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "rcooler-measurement-actions",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "rcooler-measurement-action",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " i "
+                  },
+                  {
+                    "type": "text",
+                    "text": "rcooler-measurement-preferences",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Publiczna CSP musi dopuszczać skrypt Google tag i wymagane połączenia Analytics. Ustawienie nie konfiguruje GTM, reklam ani innych dostawców, nie stanowi oceny prawnej i nie kontroluje niezależnych skryptów motywu ani ustawień Google. To ustawienie nie zmienia CSP Desk i nie przyjmuje dowolnych skryptów ani HTML. Sprawdź ustawienia Google, w tym enhanced measurement, i przetestuj rzeczywisty motyw w opublikowanym środowisku. Przyszły cel reklamowy lub związany z innym dostawcą wymaga odrębnej, wyraźnej zgody."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "facts_sha256": "ccc016b310b4863a2392ec241c50b67818875a83faef226d7e1b9346900e7499",
+  "title": "Pomiar odsłon za pomocą GA4",
+  "topic_id": "measurement.ga4"
+}

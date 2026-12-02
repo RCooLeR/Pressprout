@@ -1,0 +1,448 @@
+{
+  "status": "draft",
+  "locale": "cs",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "aab0c096-903a-5d9c-8de7-9674c4dc3af9",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Co nastavení zapíná"
+        }
+      },
+      {
+        "id": "6912bb54-7fb3-5714-be15-000cd66aa4fa",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Pressprout může po souhlasu návštěvníka odesílat přímá měření zobrazení stránek do Google Analytics 4. Správce nastaví jeden identifikátor pro celý web v Desk → Analytics > Measurement; nejde o přepínač pro jednotlivé články. Po nové instalaci i standardním obnovení je měření vypnuté. Vlastní statistiky hostované Pressproutem zůstávají nezávislé. Identifikátor je veřejný cíl odesílání, nikoli tajný údaj ani důkaz vlastnictví Google služby. Musí jít o "
+                  },
+                  {
+                    "type": "text",
+                    "text": "G-",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " následované 1 až 32 velkými latinskými ASCII písmeny "
+                  },
+                  {
+                    "type": "text",
+                    "text": "A–Z",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " nebo číslicemi "
+                  },
+                  {
+                    "type": "text",
+                    "text": "0–9",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "6894828e-0cf9-5b37-889c-50d0ff9f1ffd",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Ukládání a nové volby"
+        }
+      },
+      {
+        "id": "f74347de-34c9-57a7-a5c4-c93c0293f3c0",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Uložit lze pouze proti aktuální verzi nastavení. Pokud mezitím změnil nastavení jiný správce, Desk zobrazí konflikt a ponechá vaše neuložené úpravy, dokud je výslovně znovu nenačtete a nezahodíte. Každé úspěšné uložení vytvoří novou verzi a návštěvníci musí zvolit znovu. Vypnutí se projeví, až ho aktivní kód v prohlížeči zachytí při pravidelné kontrole; již odeslané požadavky nelze vzít zpět. Návštěvník může měření povolit, odmítnout nebo znovu otevřít ovládací prvky."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "81125643-9502-5e7f-abe2-1d0e99904cc7",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Umístění v šabloně"
+        }
+      },
+      {
+        "id": "e46daef6-eca2-59de-bc98-1d7a97ba3f80",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Výchozí šablona článku obsahuje měřicí slot. Vlastní téma musí vložit "
+                  },
+                  {
+                    "type": "text",
+                    "text": "{{.Measurement}}",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " do HTML prvku "
+                  },
+                  {
+                    "type": "text",
+                    "text": "<head>",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". V manifestu tématu lze deklarovat požadavek na schopnost hostitele "
+                  },
+                  {
+                    "type": "text",
+                    "text": "measurement.ga4-consent",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; nenahrazuje to povinný slot. Diagnostika v Desk kontroluje pouze ukázkový výchozí článek. Stav „Přítomno“ potvrzuje jen tento vzorek, nikoli každou alternativní nebo podmíněnou šablonu. Pokud slot chybí, hostitelská integrace se na stránku nevloží."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "89c5265a-3157-5ec2-9d64-91fb8f55a927",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Rozsah měřených stránek"
+        }
+      },
+      {
+        "id": "3ce5cf72-120b-5a30-833a-0c29a3e7e558",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Integrace v prohlížeči běží jen na způsobilých veřejných článcích vykreslených Pressproutem. Vylučuje adresy URL s parametry za "
+                  },
+                  {
+                    "type": "text",
+                    "text": "?",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " nebo fragmentem za "
+                  },
+                  {
+                    "type": "text",
+                    "text": "#",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", přihlašovací cookies Desk a požadavky s hlavičkou "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Authorization",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Nezahrnuje náhledy, soukromé články či články chráněné heslem, archivy, vyhledávání, stránky se seznamem příspěvků ani vložené rámce. Samostatné rozhraní využívající veřejné obsahové API se neměří automaticky; integrace patří k nativnímu vykreslení stránky."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "12765272-2a19-50b5-8dda-1881eaa552d8",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Kontrola před načtením Googlu"
+        }
+      },
+      {
+        "id": "46d55ada-39b9-5eb1-b8ae-80499ad4f05f",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Před načtením skriptu Google získá vlastní kód webu bez přihlašovacích údajů a bez ukládání do cache aktuální nastavení a ověří veřejnou dostupnost článku. Porovná cíl GA4, generaci nastavení a identifikátor obnovení. Volba návštěvníka se ukládá do místního úložiště prohlížeče pro tento web a váže se na tyto hodnoty. Vymazání úložiště volbu odstraní; pokud ji nelze uložit, měření se nespustí. Před výslovným souhlasem se Googlu žádný požadavek neposílá."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "885b5fd6-a3f4-5993-9360-d380cece5c9f",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Událost po souhlasu"
+        }
+      },
+      {
+        "id": "fa3c1fa2-e12b-53e2-af5f-d8dccb0cc897",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Po souhlasu integrace zapne analytické měření, ale ponechá reklamní souhlas odmítnutý; Google signals a personalizace reklam zůstávají vypnuté. Integrace vypne vlastní automatické odesílání zobrazení stránky a hostitel výslovně odešle jedno "
+                  },
+                  {
+                    "type": "text",
+                    "text": "page_view",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " při každé způsobilé navigaci na dokument. Událost používá původ webu a cestu článku bez parametrů a fragmentu; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "page_referrer",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " je prázdné. Cesta může sama identifikovat osobu, proto zkontrolujte návrh URL. Jde o chování hostitelského nastavení a události, nikoli o úplný popis skriptu třetí strany."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "f3db167b-8087-5278-85a7-40dcb9e0387c",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Odmítnutí a opakované kontroly"
+        }
+      },
+      {
+        "id": "e71977c0-1bca-553b-8eb7-be70da895c41",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Návštěvník může ovládací prvky znovu otevřít a souhlas odvolat. Odvolání, změna volby v jiné kartě, ztráta způsobilosti po navigaci nebo návrat z cache zpět/vpřed způsobí odmítnutí a obnovení stránky, pokud je integrace aktivní. Nastavení se kontroluje přibližně každých 10 sekund; požadavek čeká nejvýše 4 sekundy. Neúspěšná kontrola vede k odmítnutí a obnovení. Zpomalení či pozastavení prohlížeče může reakci odložit. Odeslané požadavky nelze odvolat a Google může při odvolání obdržet aktualizaci souhlasu."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "3de8af8a-1a37-5244-a7fa-903c7715ce93",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Obnovení a hranice funkce"
+        }
+      },
+      {
+        "id": "e20cdd83-6222-5edb-8505-d7c18397b7ae",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Standardní obnovení měření vypne. Správce ho musí znovu výslovně zapnout a uložit; nový identifikátor celé instalace zneplatní uloženou volbu, takže návštěvníci vybírají znovu. Již odeslaná data to nevrátí. Vestavěný panel je přizpůsobivý a ovladatelný klávesnicí. Témata mohou upravovat "
+                  },
+                  {
+                    "type": "text",
+                    "text": "rcooler-measurement-prompt",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "rcooler-measurement-actions",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "rcooler-measurement-action",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "rcooler-measurement-preferences",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Veřejná CSP musí povolit skript Google tag a potřebná spojení pro odesílání Analytics. Nastavení nepřidává GTM, reklamu ani jiné analytické služby; nejde o právní posouzení a nekontroluje samostatné skripty tématu ani nastavení Google. Toto nastavení nemění CSP Desk a nepřijímá libovolný skript ani HTML. Prověřte nastavení Google včetně enhanced measurement a otestujte skutečné téma i nasazené prostředí. Případný budoucí účel reklamy nebo jiného poskytovatele musí mít samostatný a výslovný souhlas."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "facts_sha256": "ccc016b310b4863a2392ec241c50b67818875a83faef226d7e1b9346900e7499",
+  "title": "Měření návštěvnosti pomocí GA4",
+  "topic_id": "measurement.ga4"
+}

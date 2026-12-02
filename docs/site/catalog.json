@@ -2,7 +2,7 @@
   "format": "pressprout.documentation-source",
   "version": 1,
   "software_release": "next",
-  "docs_revision": 7,
+  "docs_revision": 8,
   "required_locales": [
     "ar",
     "bg",
@@ -789,6 +789,132 @@
         {
           "locale": "zh",
           "file": "locales/zh/api.public.json"
+        }
+      ]
+    },
+    {
+      "id": "measurement.ga4",
+      "facts": "facts/measurement.ga4.json",
+      "editions": [
+        {
+          "locale": "ar",
+          "file": "locales/ar/measurement.ga4.json"
+        },
+        {
+          "locale": "bg",
+          "file": "locales/bg/measurement.ga4.json"
+        },
+        {
+          "locale": "cs",
+          "file": "locales/cs/measurement.ga4.json"
+        },
+        {
+          "locale": "da",
+          "file": "locales/da/measurement.ga4.json"
+        },
+        {
+          "locale": "de",
+          "file": "locales/de/measurement.ga4.json"
+        },
+        {
+          "locale": "el",
+          "file": "locales/el/measurement.ga4.json"
+        },
+        {
+          "locale": "en",
+          "file": "locales/en/measurement.ga4.json"
+        },
+        {
+          "locale": "es",
+          "file": "locales/es/measurement.ga4.json"
+        },
+        {
+          "locale": "fa",
+          "file": "locales/fa/measurement.ga4.json"
+        },
+        {
+          "locale": "fi",
+          "file": "locales/fi/measurement.ga4.json"
+        },
+        {
+          "locale": "fr",
+          "file": "locales/fr/measurement.ga4.json"
+        },
+        {
+          "locale": "he",
+          "file": "locales/he/measurement.ga4.json"
+        },
+        {
+          "locale": "hr",
+          "file": "locales/hr/measurement.ga4.json"
+        },
+        {
+          "locale": "hu",
+          "file": "locales/hu/measurement.ga4.json"
+        },
+        {
+          "locale": "id",
+          "file": "locales/id/measurement.ga4.json"
+        },
+        {
+          "locale": "it",
+          "file": "locales/it/measurement.ga4.json"
+        },
+        {
+          "locale": "ja",
+          "file": "locales/ja/measurement.ga4.json"
+        },
+        {
+          "locale": "ko",
+          "file": "locales/ko/measurement.ga4.json"
+        },
+        {
+          "locale": "nb",
+          "file": "locales/nb/measurement.ga4.json"
+        },
+        {
+          "locale": "nl",
+          "file": "locales/nl/measurement.ga4.json"
+        },
+        {
+          "locale": "pl",
+          "file": "locales/pl/measurement.ga4.json"
+        },
+        {
+          "locale": "pt",
+          "file": "locales/pt/measurement.ga4.json"
+        },
+        {
+          "locale": "ro",
+          "file": "locales/ro/measurement.ga4.json"
+        },
+        {
+          "locale": "sk",
+          "file": "locales/sk/measurement.ga4.json"
+        },
+        {
+          "locale": "sv",
+          "file": "locales/sv/measurement.ga4.json"
+        },
+        {
+          "locale": "th",
+          "file": "locales/th/measurement.ga4.json"
+        },
+        {
+          "locale": "tr",
+          "file": "locales/tr/measurement.ga4.json"
+        },
+        {
+          "locale": "uk",
+          "file": "locales/uk/measurement.ga4.json"
+        },
+        {
+          "locale": "vi",
+          "file": "locales/vi/measurement.ga4.json"
+        },
+        {
+          "locale": "zh",
+          "file": "locales/zh/measurement.ga4.json"
         }
       ]
     }

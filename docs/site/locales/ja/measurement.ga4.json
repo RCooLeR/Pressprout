@@ -1,0 +1,508 @@
+{
+  "status": "draft",
+  "locale": "ja",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "d9eac3ff-c371-46e9-9f38-47773b205236",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "サイト全体の計測先"
+        }
+      },
+      {
+        "id": "637c2ec9-8d26-46a8-8837-c1dfefed90e9",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Pressprout は、訪問者が許可した後に Google Analytics 4 へページ計測を送信できます。サイト管理者が Desk の Analytics > Measurement で設定する、サイト全体で共通の ID です。記事ごとの設定ではありません。新規インストール時と標準の復元後は無効です。Pressprout のセルフホスト統計は別に動作します。GA4 ID は公開される送信先であり、秘密情報でも Google プロパティの所有証明でもありません。形式は "
+                  },
+                  {
+                    "type": "text",
+                    "text": "G-",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " の後に ASCII の英大文字 ("
+                  },
+                  {
+                    "type": "text",
+                    "text": "A–Z",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ") または数字 ("
+                  },
+                  {
+                    "type": "text",
+                    "text": "0–9",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ") が1〜32文字です。GA4 へ直接送る計測であり、公開の条件ではありません。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "a7490f2a-5d35-4ca5-b595-e26d93828f8c",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "設定保存と競合"
+        }
+      },
+      {
+        "id": "a5355428-80e7-47cf-a661-5df1bc2b310e",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "保存には設定の現行バージョンが必要です。他の管理者が先に変更すると競合になり、Desk は未保存の編集を保持します。再読み込みは編集を破棄する明示操作です。各保存が成功するとバージョンが進み、訪問者に新しい選択を求めます。無効化は、動作中のブラウザー処理が定期確認で変更を検知した時点で反映されます。すでに送信した要求を取り消すことはできません。確認の間隔は後の節で説明します。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "fefa63d2-48f6-4916-8e16-5683de30e1c9",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "テーマに測定スロットを用意する"
+        }
+      },
+      {
+        "id": "4f046bf3-d593-44b9-9415-fc4dc3adebc1",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "組み込みの標準記事テンプレートには計測スロットがあります。カスタムテーマでは記事の HTML 要素 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "<head>",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 内に "
+                  },
+                  {
+                    "type": "text",
+                    "text": "{{.Measurement}}",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " を配置してください。テーマ設定ファイルではサイト側の機能要件として "
+                  },
+                  {
+                    "type": "text",
+                    "text": "measurement.ga4-consent",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " を宣言できます。この宣言は必須スロットの代わりにはなりません。Desk の診断は標準記事のサンプルだけを調べます。「present」はそのサンプルにあったという意味で、代替テンプレートや条件分岐までは保証しません。テーマにスロットがなければ、そのページには計測を挿入しません。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "1eca03d9-aaaf-4e93-87f7-4499b0ccdc06",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "対象となるページ"
+        }
+      },
+      {
+        "id": "80618998-904b-4679-bc6c-97325069b261",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "計測するのは対象となる Pressprout 標準の公開記事ページだけです。URL に "
+                  },
+                  {
+                    "type": "text",
+                    "text": "?",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 以降のクエリや "
+                  },
+                  {
+                    "type": "text",
+                    "text": "#",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 以降のフラグメントがある場合、Desk 認証 cookie がある場合、"
+                  },
+                  {
+                    "type": "text",
+                    "text": "Authorization",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " を含む要求は対象外です。プレビュー、非公開・パスワード保護記事、アーカイブ、検索、投稿一覧、iframe も対象外です。公開コンテンツ API を利用する別の閲覧画面に、この計測が自動で追加されることはありません。標準ページの表示に組み込まれた機能です。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "7ff2dc27-6de7-4ba6-a565-bc7268b4ecbb",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Google より先に訪問者の選択"
+        }
+      },
+      {
+        "id": "9c7a7795-2415-4fc2-b58b-fe1992a59a6a",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Google の script を読み込む前に、サイト側の処理が認証情報を付けず、キャッシュも使わずに現在の設定と記事の公開可否を確認します。送信先、設定世代、復元識別子も照合します。訪問者は許可、拒否、設定の再表示を選べます。選択はこのサイト用のブラウザー内ローカル保存領域に記録され、送信先、設定世代、復元識別子に結び付きます。保存領域を消すと選択も消えます。保存できなければ計測は始まりません。明示的な許可が記録されるまでは Google への要求を送りません。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "c346f2a0-043f-4583-9201-05bab2656974",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "同意後に送る page_view"
+        }
+      },
+      {
+        "id": "c997ce61-1f57-4ab8-b01a-e28e17fcecaf",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "許可後、計測連携はアクセス解析を有効にしつつ広告利用への同意を拒否状態に保ちます。Google signals と広告のパーソナライズも無効です。連携自身による自動のページ閲覧送信を止め、対象文書への遷移ごとにホストが "
+                  },
+                  {
+                    "type": "text",
+                    "text": "page_view",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " を1回明示的に送ります。イベントではサイトのオリジンと記事のパスを使い、クエリとフラグメントを除き、"
+                  },
+                  {
+                    "type": "text",
+                    "text": "page_referrer",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " は空にします。パスに個人を特定する情報が含まれる場合があるため、URL を確認してください。これはホスト側の設定と送信イベントについての説明であり、第三者スクリプトの全動作を示すものではありません。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "77c38bfd-644e-4b28-a037-f175ed2b1a5f",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "撤回と定期確認"
+        }
+      },
+      {
+        "id": "014a353a-c49d-4a67-a7f0-e37abd394a7c",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "訪問者は設定を再表示して拒否できます。撤回、別タブでの選択変更、ページ遷移による対象外化、ブラウザーの戻る・進むキャッシュからの復帰を検知すると、動作中の計測を拒否状態にして再読み込みします。動作中は約10秒ごとに設定を確認し、通信の待ち時間は4秒です。確認に失敗すると拒否して再読み込みします。ブラウザーが処理を遅らせたり停止したりすると検知が遅れる場合があります。送信済みの要求は取り消せず、撤回時に Google へ同意状態の更新を送る場合があります。最初の許可前に Google へ要求することはありません。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "c81906a5-5de6-491e-8f20-bc6a8e1a7dab",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "native restore 後は再選択"
+        }
+      },
+      {
+        "id": "c55ac9fd-5edb-4602-9286-8298a6d1864c",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "標準の復元後は計測が無効になります。管理者が明示的に再有効化して保存する必要があります。復元ではインストール全体の識別子が新しくなり、ブラウザーに保存されていた以前の選択は無効となるため、訪問者には再選択を求めます。復元前に送信されたデータを回収・取消しするものではありません。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "2d3156fc-a122-4185-a818-a91cc35c3f58",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "表示、キーボード操作、CSP"
+        }
+      },
+      {
+        "id": "895c26e8-315e-4be6-b3ac-b1479d8a5dcf",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "組み込みの同意画面は画面幅に対応し、キーボードでも操作できます。テーマでは "
+                  },
+                  {
+                    "type": "text",
+                    "text": "rcooler-measurement-prompt",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "、"
+                  },
+                  {
+                    "type": "text",
+                    "text": "rcooler-measurement-actions",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "、"
+                  },
+                  {
+                    "type": "text",
+                    "text": "rcooler-measurement-action",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "、"
+                  },
+                  {
+                    "type": "text",
+                    "text": "rcooler-measurement-preferences",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " をスタイルできます。厳格な公開 CSP では Google tag script と必要な Analytics 送信先への接続を許可してください。この設定は Desk の CSP を変更せず、script や HTML を直接受け取る機能もありません。Google プロパティの enhanced measurement を確認し、実際のテーマと公開環境で動作を確かめてください。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "d7e7d5fd-0cb2-45c6-87d1-f6c88f7686c4",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "この連携が扱わないもの"
+        }
+      },
+      {
+        "id": "48c7b077-39e0-420d-989d-0fff95d25434",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "この設定が行うのは GA4 への直接ページ計測だけです。GTM、Google Ads、Microsoft Clarity、UET、コンバージョン送信、各社のレポート API は設定しません。信頼済みテーマの独立した script や Google アカウント設定が追加の動作を生む場合があり、この連携では制御できません。法令遵守を判定するものでもありません。広告や別の提供元を目的に加える場合は、同意の目的を分けて明示してください。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "facts_sha256": "ccc016b310b4863a2392ec241c50b67818875a83faef226d7e1b9346900e7499",
+  "title": "GA4 の任意計測を設定する",
+  "topic_id": "measurement.ga4"
+}
