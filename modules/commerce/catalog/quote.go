@@ -5,8 +5,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"math"
-	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -140,54 +138,11 @@ func createQuote(ctx context.Context, in extension.ManagementInput) (extension.A
 	if err != nil || in.Current.Version != 0 || len(in.Current.PrivateData) != 0 || len(in.Current.PublicData) != 0 || in.PreparedAt.IsZero() || in.PreparedAt.Location() != time.UTC || in.ExpiresAt.Location() != time.UTC || in.ExpiresAt.Sub(in.PreparedAt) != QuoteLifetime {
 		return extension.AggregateChange{}, errors.New("invalid quote preparation")
 	}
-	offers := map[uuid.UUID]PublicOffer{}
-	for _, record := range in.PublicRecords {
-		offer, err := PublicOfferFromData(record.PublicData)
-		if err != nil || record.Aggregate != Products || offer.ProductID != record.RecordID || offer.State != Published || offer.Product == nil || offers[record.RecordID].ProductID != uuid.Nil {
-			return extension.AggregateChange{}, errors.New("quote requires currently approved public offers")
-		}
-		offers[record.RecordID] = offer
+	pricing, err := priceApprovedRequest(request, in.PublicRecords)
+	if err != nil {
+		return extension.AggregateChange{}, err
 	}
-	quote := Quote{Format: QuoteFormat, FormatVersion: 1, ID: in.RecordID, CreatedAt: in.PreparedAt.Format(time.RFC3339), ExpiresAt: in.ExpiresAt.Format(time.RFC3339), Lines: []QuoteLine{}}
-	used := map[uuid.UUID]bool{}
-	for _, item := range request.Lines {
-		offer, ok := offers[item.ProductID]
-		if !ok {
-			return extension.AggregateChange{}, errors.New("missing approved product")
-		}
-		used[item.ProductID] = true
-		if quote.Currency == "" {
-			quote.Currency, quote.Exponent = offer.Product.Currency, offer.Product.Exponent
-		}
-		if quote.Currency != offer.Product.Currency || quote.Exponent != offer.Product.Exponent {
-			return extension.AggregateChange{}, errors.New("one quote requires one currency and exponent")
-		}
-		var variant *PublicVariant
-		for index := range offer.Product.Variants {
-			if offer.Product.Variants[index].ID == item.VariantID {
-				variant = &offer.Product.Variants[index]
-				break
-			}
-		}
-		if variant == nil || int64(variant.SaleAmount) > math.MaxInt64/int64(item.Quantity) {
-			return extension.AggregateChange{}, errors.New("invalid variant or quote amount overflow")
-		}
-		amount := int64(variant.SaleAmount) * int64(item.Quantity)
-		if int64(quote.TotalAmount) > math.MaxInt64-amount {
-			return extension.AggregateChange{}, errors.New("quote total overflow")
-		}
-		quote.TotalAmount += MinorUnits(amount)
-		quote.Lines = append(quote.Lines, QuoteLine{ProductID: item.ProductID, VariantID: item.VariantID, Quantity: item.Quantity, SKU: variant.SKU, Kind: offer.Product.Kind, UnitAmount: variant.SaleAmount, LineAmount: MinorUnits(amount), OfferRevision: offer.OfferRevision, SourceAggregateVersion: offer.SourceAggregateVersion})
-	}
-	if len(used) != len(offers) {
-		return extension.AggregateChange{}, errors.New("unexpected prepared product")
-	}
-	slices.SortFunc(quote.Lines, func(a, b QuoteLine) int {
-		if c := bytes.Compare(a.ProductID[:], b.ProductID[:]); c != 0 {
-			return c
-		}
-		return bytes.Compare(a.VariantID[:], b.VariantID[:])
-	})
+	quote := Quote{Format: QuoteFormat, FormatVersion: 1, ID: in.RecordID, CreatedAt: in.PreparedAt.Format(time.RFC3339), ExpiresAt: in.ExpiresAt.Format(time.RFC3339), Currency: pricing.Currency, Exponent: pricing.Exponent, Lines: pricing.Lines, TotalAmount: pricing.TotalAmount}
 	raw, err := json.Marshal(quote)
 	if err != nil {
 		return extension.AggregateChange{}, err
@@ -195,10 +150,10 @@ func createQuote(ctx context.Context, in extension.ManagementInput) (extension.A
 	return extension.AggregateChange{PrivateData: raw, PublicData: json.RawMessage("{}")}, nil
 }
 
-func quoteTime(value string) (time.Time, error) {
+func pricingTime(value string) (time.Time, error) {
 	parsed, err := time.Parse(time.RFC3339, value)
 	if err != nil || parsed.Location() != time.UTC || parsed.Format(time.RFC3339) != value {
-		return time.Time{}, errors.New("quote timestamps require canonical UTC seconds")
+		return time.Time{}, errors.New("pricing timestamps require canonical UTC seconds")
 	}
 	return parsed, nil
 }
@@ -212,28 +167,16 @@ func QuoteFromData(raw json.RawMessage) (Quote, error) {
 			return quote, errors.New("invalid quote currency")
 		}
 	}
-	created, err := quoteTime(quote.CreatedAt)
+	created, err := pricingTime(quote.CreatedAt)
 	if err != nil {
 		return quote, err
 	}
-	expires, err := quoteTime(quote.ExpiresAt)
+	expires, err := pricingTime(quote.ExpiresAt)
 	if err != nil || expires.Sub(created) != QuoteLifetime {
 		return quote, errors.New("invalid quote lifetime")
 	}
-	seen := map[[2]uuid.UUID]bool{}
-	products := map[uuid.UUID]bool{}
-	var total int64
-	for _, line := range quote.Lines {
-		pair := [2]uuid.UUID{line.ProductID, line.VariantID}
-		if line.ProductID == uuid.Nil || line.VariantID == uuid.Nil || line.Quantity < 1 || line.Quantity > 999 || seen[pair] || !skuPattern.MatchString(line.SKU) || (line.Kind != Digital && line.Kind != Physical) || line.UnitAmount < 0 || line.LineAmount < 0 || line.OfferRevision < 1 || line.SourceAggregateVersion < 1 || int64(line.UnitAmount) > math.MaxInt64/int64(line.Quantity) || line.LineAmount != line.UnitAmount*MinorUnits(line.Quantity) || total > math.MaxInt64-int64(line.LineAmount) {
-			return quote, errors.New("invalid approved quote line")
-		}
-		seen[pair] = true
-		products[line.ProductID] = true
-		total += int64(line.LineAmount)
-	}
-	if len(products) > MaxQuoteProducts || total != int64(quote.TotalAmount) {
-		return quote, errors.New("invalid quote total or product bound")
+	if err := validateRetainedPricing(approvedPricing{Currency: quote.Currency, Exponent: quote.Exponent, Lines: quote.Lines, TotalAmount: quote.TotalAmount}); err != nil {
+		return quote, err
 	}
 	return quote, nil
 }

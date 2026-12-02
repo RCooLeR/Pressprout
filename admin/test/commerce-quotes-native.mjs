@@ -132,7 +132,7 @@ export async function exerciseOperatorQuotes({ context, rtl, origin, host, ident
   assert.equal(JSON.stringify(read).includes("private_supplier_cost"), false);
   assert.deepEqual(Object.keys(requests[0].body.payload), ["lines"]);
   assert.deepEqual(Object.keys(requests[0].body.payload.lines[0]).sort(), ["product_id", "quantity", "variant_id"]);
-  assert.ok(requests[0].headers["x-pressprout-module-package"].startsWith("commerce.catalog@0.3.0#"));
+  assert.ok(requests[0].headers["x-pressprout-module-package"].startsWith("commerce.catalog@0.4.0#"));
   assert.ok(
     requests[0].headers["x-pressprout-module-context"].startsWith(identity.site_id + "/" + identity.user_id + "/"),
   );

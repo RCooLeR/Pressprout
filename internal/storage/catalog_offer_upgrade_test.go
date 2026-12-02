@@ -36,7 +36,7 @@ var legacyOfferRequest = uuid.MustParse("019ab080-0000-7000-8000-000000000115")
 
 func historicalCatalogRegistry(t *testing.T) *extension.Registry {
 	t.Helper()
-	current := catalogFixtureRegistry(t, "0.3.0")
+	current := catalogFixtureRegistry(t, "0.4.0")
 	files := fstest.MapFS{"module.json": {Data: []byte(legacyCatalogManifest)}}
 	for _, plan := range current.MigrationPlans() {
 		if plan.ModuleID == catalog.ModuleID {
@@ -156,7 +156,7 @@ func TestCatalogOfferLegacyUpgradeContract(t *testing.T) {
 	must(err)
 	change, err := old.RunManagement(ctx, stale.Command, extension.ManagementInput{SiteID: contractSite, ActorID: actor, RecordID: stale.RecordID, Current: prepared.Snapshot, Payload: stale.Payload})
 	must(err)
-	current := catalogFixtureRegistry(t, "0.3.0")
+	current := catalogFixtureRegistry(t, "0.4.0")
 	must(store.MigrateModuleRegistry(ctx, current))
 	must(store.UseModuleRegistry(current))
 	must(store.VerifyModuleAggregates(ctx, current))
@@ -242,7 +242,7 @@ func TestCatalogOfferLegacyUpgradeContract(t *testing.T) {
 
 func TestCatalogOfferLegacyRestored(t *testing.T) {
 	ctx, store, _, _ := contractStore(t, true)
-	registry := catalogFixtureRegistry(t, "0.3.0")
+	registry := catalogFixtureRegistry(t, "0.4.0")
 	if err := store.UseModuleRegistry(registry); err != nil {
 		t.Fatal(err)
 	}
