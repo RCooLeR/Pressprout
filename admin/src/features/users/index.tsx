@@ -1,4 +1,6 @@
 import {deskMessage, defineDeskFeature} from "../../desk/registry";
+import {IntegrationKeys} from "../integration-keys/screen";
+import {integrationKeyMessages} from "../integration-keys/messages";
 import {Profile} from "./profile";
 import {RolesScreen} from "./roles-screen";
 import {UserEdit} from "./user-edit";
@@ -16,6 +18,10 @@ const linkOutcome = (value: string | null): LinkOutcome => value === "failed" ||
 export const usersFeature = defineDeskFeature({
   key: "users",
   screens: [
+    {id: "integration-keys", path: "integration-keys", title: deskMessage(integrationKeyMessages, "Integration keys"), visible: () => true,
+      render: ({session, setDirty, setBusy, close}) => <IntegrationKeys key={`${session.site_id}/${session.user_id}`} session={session} onDirty={setDirty} onBusy={setBusy} close={close}/>},
+    {id: "user-integration-keys", path: "user-integration-keys", prefix: true, title: deskMessage(integrationKeyMessages, "User integration keys"), visible: session => session.can_operate,
+      render: ({session, rest, setDirty, setBusy, close}) => <IntegrationKeys key={`${session.site_id}/${session.user_id}/${rest}`} session={session} userID={rest} onDirty={setDirty} onBusy={setBusy} close={close}/>},
     // users lists the accounts; users/<id> edits one, as articles/<id> opens an article.
     {id: "users", path: "users", prefix: true, title: deskMessage(usersMessages, "Users"), visible: session => session.can_operate,
       render: ({rest, session, location, setDirty, setBusy, close}) => rest
@@ -30,6 +36,7 @@ export const usersFeature = defineDeskFeature({
         onDirty={setDirty} onBusy={setBusy} close={close}/>},
   ],
   menu: [
+    {section: "users", screen: "integration-keys", order: 45},
     {section: "users", screen: "users", label: deskMessage(usersMessages, "All users"), order: 10},
     {section: "users", screen: "user-new", order: 20},
     {section: "users", screen: "user-roles", order: 30},

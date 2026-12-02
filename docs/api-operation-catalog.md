@@ -1,12 +1,12 @@
 # Admin operation catalog
 
-The admin [OpenAPI document](../internal/httpapi/openapi.json) describes 331 registered operations, including optional external editorial, remote article MCP and embedded security routes. Each operation has a stable existing operation ID and an explicit version-1 `x-pressprout-operation` classification. The document is available through the existing OpenAPI endpoint; this feature adds no endpoint or credential type. Public reader API operations are documented separately in [Public content API](public-content-api.md).
+The admin [OpenAPI document](../internal/httpapi/openapi.json) describes 338 registered operations, including optional external editorial, remote article MCP and embedded security routes. Each operation has a stable existing operation ID and an explicit version-1 `x-pressprout-operation` classification. The document is available through the existing OpenAPI endpoint; the catalog itself does not authorize a credential. [Personal integration keys](personal-integration-keys.md) add seven session-only lifecycle operations and a bounded credential alternative on two existing article operations. Public reader API operations are documented separately in [Public content API](public-content-api.md).
 
 ## Current access and coverage
 
 General admin operations use the existing authenticated cookie session. The OpenAPI `apiKey` security schemes refer to cookie names, not issued machine API keys. Authentication and federation ceremonies keep their existing protocol-specific checks. The limited external editorial bearer is scoped to a saved article connection; it is not a general admin bearer.
 
-Every catalog entry reports `machine_http: unsupported` and `admin_mcp: unsupported`. These fields describe general machine access and full admin MCP parity. They do not remove the existing article MCP integrations: `editorial_mcp` distinguishes the local editorial tool's HTTP bridge from a related remote tool implemented directly against the article domain. Remote article MCP does not advertise proposal submission.
+Only `article` and `save` report `machine_http: personal_key`, with `credential: cookie_or_personal_key`; all other entries report machine HTTP unsupported. Every entry still reports `admin_mcp: unsupported`. These fields describe reviewed machine access and full admin MCP parity. They do not remove the existing article MCP integrations: `editorial_mcp` distinguishes the local editorial tool's HTTP bridge from a related remote tool implemented directly against the article domain. Remote article MCP does not advertise proposal submission.
 
 This catalog covers registered admin HTTP operations, not every CLI or background-worker action. Module installation and activation remain operator CLI operations; backup HTTP access is status-oriented; job administration is specific to each implemented workflow. It adds neither missing admin routes nor public reader navigation, taxonomy, search or settings routes.
 
@@ -30,7 +30,7 @@ A new account password is a newly created credential, not proof of the operator'
 
 A module management command has a request-ID receipt. A legacy module action instead invokes trusted compiled code against the specified published article revision, then records an audit entry; it has no general idempotency guarantee. Version CAS alone does not provide a request receipt. The schema import, syndication, schedule, reference, import-job, IP-rule, module and embedded-security dispatches require semantic subaction review before future machine or MCP exposure.
 
-The saved-draft read and versioned save now use a [session-fenced native authority boundary](editorial-authority.md). This hardens those browser operations without making them generally machine-ready.
+The saved-draft read and versioned save now use a [session-fenced native authority boundary](editorial-authority.md). The two reviewed article adapters additionally accept the explicit personal-key authority; the remaining browser routes retain their current contracts.
 
 ## Validation and adapter use
 

@@ -231,6 +231,9 @@ func verifyBackupData(ctx context.Context, s *storage.Store, registry *extension
 	if err := s.VerifyModuleAggregates(ctx, registry); err != nil {
 		return err
 	}
+	if err := s.VerifyPersonalKeys(ctx); err != nil {
+		return err
+	}
 	if err := s.VerifyDocumentationImports(ctx); err != nil {
 		return err
 	}

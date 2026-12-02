@@ -11,6 +11,7 @@ import (
 // EditorialScope contains restrictions from the principal and collection filters.
 type EditorialScope struct {
 	SiteID, ContentID uuid.UUID
+	TypeID            uuid.UUID // Optional exact type restriction for integration-key references.
 	Locale            string
 	TypeKey           string
 	TypeNamespace     string // Optional qualifier for ArticleRedirectDestinations.

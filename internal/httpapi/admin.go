@@ -49,6 +49,7 @@ type editorialMux interface {
 }
 
 type API struct {
+	personalKeys         *personalKeyRequests
 	crawlerReadinessInfo crawlerReadinessResponse
 	securityAdmin        http.Handler
 	ipAccess             *ipaccess.Guard
@@ -479,6 +480,8 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.mux.HandleFunc("PUT /api/v1/types/{id}/settings", api.auth(api.typeSettings))
 	api.mux.HandleFunc("GET /api/v1/field-groups/{location}/{key}", api.auth(api.fieldGroup))
 	api.mux.HandleFunc("PUT /api/v1/field-groups/{location}/{key}", api.auth(api.fieldGroup))
+	api.personalKeys = newPersonalKeyRequests()
+	api.registerPersonalKeys()
 	if err := validateOperationRegistrations(catalog, registrations, c); err != nil {
 		return nil, err
 	}
@@ -490,6 +493,9 @@ func (a *API) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	if !strings.EqualFold(r.Host, a.origin.Host) {
 		http.NotFound(w, r)
+		return
+	}
+	if a.handlePersonalKeyRequest(w, r) {
 		return
 	}
 	// Browsers attach the session cookie automatically. Require the full admin

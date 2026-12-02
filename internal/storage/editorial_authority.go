@@ -14,7 +14,10 @@ import (
 // Its zero value is never a trusted local operator.
 type EditorialCredentialKind uint8
 
-const EditorialSession EditorialCredentialKind = 1
+const (
+	EditorialSession     EditorialCredentialKind = 1
+	EditorialPersonalKey EditorialCredentialKind = 2
+)
 
 // EditorialAuthority is server-prepared and must never be decoded from request
 // JSON. The live grant is derived under lock; callers cannot supply a role.
@@ -23,12 +26,26 @@ type EditorialAuthority struct {
 	SiteID, ActorID uuid.UUID
 	SessionDigest   [32]byte
 	ExpectedEpoch   uuid.UUID
+	KeyID           uuid.UUID
+	KeyDigest       [32]byte
+	KeyVersion      int64
+	Operation       string
 }
 
-var ErrEditorialCredentials = errors.New("editorial session is no longer valid")
+var ErrEditorialCredentials = errors.New("editorial credential is no longer valid")
 
 func (a EditorialAuthority) valid() bool {
-	return a.Kind == EditorialSession && a.SiteID != uuid.Nil && a.ActorID != uuid.Nil && a.SessionDigest != [32]byte{}
+	if a.SiteID == uuid.Nil || a.ActorID == uuid.Nil {
+		return false
+	}
+	switch a.Kind {
+	case EditorialSession:
+		return a.SessionDigest != [32]byte{} && a.KeyID == uuid.Nil && a.KeyDigest == [32]byte{} && a.KeyVersion == 0 && a.Operation == ""
+	case EditorialPersonalKey:
+		return a.SessionDigest == [32]byte{} && a.KeyID != uuid.Nil && a.KeyDigest != [32]byte{} && a.KeyVersion > 0 && a.KeyVersion <= PersonalKeyMaxVersion && (a.Operation == PersonalKeyArticle || a.Operation == PersonalKeySave)
+	default:
+		return false
+	}
 }
 
 // EditorialDraftChange contains native editable data, with no authority fields.
@@ -47,13 +64,15 @@ type EditorialDraftChange struct {
 // EditorialRelease is an opaque request-local fence, not a reusable credential.
 // Its complete live grant and active schema pin the projection already prepared.
 type EditorialRelease struct {
-	store         *Store
-	authority     EditorialAuthority
-	grant         UserGrant
-	content, typ  uuid.UUID
-	locale        string
-	schemaVersion int64
-	readVersion   int64
+	store          *Store
+	authority      EditorialAuthority
+	grant          UserGrant
+	key            personalKeyProof
+	keyCorrelation uuid.UUID
+	content, typ   uuid.UUID
+	locale         string
+	schemaVersion  int64
+	readVersion    int64
 }
 
 type EditorialDraftResult struct {
@@ -63,35 +82,42 @@ type EditorialDraftResult struct {
 	Release  EditorialRelease
 }
 
-func (s *Store) lockEditorialAuthority(ctx context.Context, tx *sql.Tx, a EditorialAuthority) (UserGrant, time.Time, error) {
+func (s *Store) lockEditorialAuthority(ctx context.Context, tx *sql.Tx, a EditorialAuthority) (UserGrant, time.Time, personalKeyProof, error) {
 	if !a.valid() {
-		return UserGrant{}, time.Time{}, ErrEditorialCredentials
+		return UserGrant{}, time.Time{}, personalKeyProof{}, ErrEditorialCredentials
 	}
-	grant, expiry, err := s.lockSessionGrant(ctx, tx, a.SiteID, a.ActorID, a.SessionDigest)
-	if errors.Is(err, ErrNotFound) {
-		return UserGrant{}, time.Time{}, ErrEditorialCredentials
+	var grant UserGrant
+	var expiry time.Time
+	var proof personalKeyProof
+	var err error
+	if a.Kind == EditorialPersonalKey {
+		grant, expiry, proof, err = s.lockPersonalKeyAuthority(ctx, tx, a)
+	} else {
+		grant, expiry, err = s.lockSessionGrant(ctx, tx, a.SiteID, a.ActorID, a.SessionDigest)
+		if errors.Is(err, ErrNotFound) {
+			err = ErrEditorialCredentials
+		}
 	}
 	if err != nil {
-		return UserGrant{}, time.Time{}, err
+		return UserGrant{}, time.Time{}, personalKeyProof{}, err
 	}
 	recovery, err := s.lockRuntimeRecovery(ctx, tx)
 	if err != nil {
-		return UserGrant{}, time.Time{}, err
+		return UserGrant{}, time.Time{}, personalKeyProof{}, err
 	}
-	// The recovery guard names the installation, which can retain several
-	// explicitly served sites. Site authority is enforced by session/target SQL.
+	// The installation guard applies to every manually configured retained site.
 	if recovery.epoch != a.ExpectedEpoch {
-		return UserGrant{}, time.Time{}, ErrRestoreMaintenance
+		return UserGrant{}, time.Time{}, personalKeyProof{}, ErrRestoreMaintenance
 	}
 	if err := s.provisionPoint("editorial:authority-locked"); err != nil {
-		return UserGrant{}, time.Time{}, err
+		return UserGrant{}, time.Time{}, personalKeyProof{}, err
 	}
-	return grant, expiry, nil
+	return grant, expiry, proof, nil
 }
 
 // A nonlocking identity read precedes the type lock. Native reference writes
 // must still acquire their source and referenced item locks in UUID order.
-func (s *Store) editorialTarget(ctx context.Context, tx *sql.Tx, a EditorialAuthority, id uuid.UUID, grant UserGrant, edit bool) (ContentStatus, int64, error) {
+func (s *Store) editorialTarget(ctx context.Context, tx *sql.Tx, a EditorialAuthority, id uuid.UUID, grant UserGrant, key personalKeyProof, edit bool) (ContentStatus, int64, error) {
 	status, err := s.contentStatus(ctx, tx, a.SiteID, id)
 	if err != nil {
 		return ContentStatus{}, 0, err
@@ -99,8 +125,11 @@ func (s *Store) editorialTarget(ctx context.Context, tx *sql.Tx, a EditorialAuth
 	if status.Trashed || !grant.Allows("content.read_draft", status.Locale, id) {
 		return ContentStatus{}, 0, ErrNotFound
 	}
-	if edit && !grant.Allows("content.edit", status.Locale, id) {
+	if (edit || a.Kind == EditorialPersonalKey && a.Operation == PersonalKeySave) && !grant.Allows("content.edit", status.Locale, id) {
 		return ContentStatus{}, 0, ErrForbidden
+	}
+	if key.id != uuid.Nil && !key.policy.covers(status) {
+		return ContentStatus{}, 0, ErrNotFound
 	}
 	if err := s.lockActiveDraftType(ctx, tx, a.SiteID, status.TypeID); err != nil {
 		return ContentStatus{}, 0, err
@@ -123,7 +152,7 @@ func (s *Store) lockEditorialItem(ctx context.Context, tx *sql.Tx, site, id uuid
 	return err
 }
 
-func (s *Store) editorialResult(ctx context.Context, tx *sql.Tx, a EditorialAuthority, grant UserGrant, expiry time.Time, initial ContentStatus, schema int64, snap Snapshot, read bool) (EditorialDraftResult, error) {
+func (s *Store) editorialResult(ctx context.Context, tx *sql.Tx, a EditorialAuthority, grant UserGrant, key personalKeyProof, expiry time.Time, initial ContentStatus, schema int64, snap Snapshot, read bool) (EditorialDraftResult, error) {
 	status, err := s.contentStatus(ctx, tx, a.SiteID, initial.ContentID)
 	if err != nil {
 		return EditorialDraftResult{}, err
@@ -136,13 +165,28 @@ func (s *Store) editorialResult(ctx context.Context, tx *sql.Tx, a EditorialAuth
 		return EditorialDraftResult{}, err
 	}
 	snap.Values = values
+	var keyCorrelation uuid.UUID
+	if key.id != uuid.Nil {
+		keyCorrelation, err = s.newID()
+		if err != nil {
+			return EditorialDraftResult{}, err
+		}
+		action, outcome := "save_committed", "committed"
+		if read {
+			action, outcome = "read_prepared", "prepared"
+		}
+		event := PersonalKeyEvent{Pool: "request", KeyID: key.id, ActorID: a.ActorID, OwnerID: key.owner, Operation: a.Operation, Action: action, Outcome: outcome, Version: key.version, TargetID: status.ContentID, CorrelationID: keyCorrelation}
+		if err := s.writePersonalKeyEvents(ctx, tx, a.SiteID, "request", []PersonalKeyEvent{event}); err != nil {
+			return EditorialDraftResult{}, err
+		}
+	}
 	if err := s.provisionPoint("editorial:before-commit"); err != nil {
 		return EditorialDraftResult{}, err
 	}
 	if !s.now().Before(expiry) {
 		return EditorialDraftResult{}, ErrEditorialCredentials
 	}
-	release := EditorialRelease{store: s, authority: a, grant: grant, content: status.ContentID, typ: status.TypeID, locale: status.Locale, schemaVersion: schema}
+	release := EditorialRelease{store: s, authority: a, grant: grant, key: key, keyCorrelation: keyCorrelation, content: status.ContentID, typ: status.TypeID, locale: status.Locale, schemaVersion: schema}
 	if read {
 		release.readVersion = status.Version
 	}
@@ -161,11 +205,11 @@ func (s *Store) ReadEditorialDraft(ctx context.Context, a EditorialAuthority, id
 	}
 	var result EditorialDraftResult
 	err := s.runWrite(ctx, func(tx *sql.Tx) error {
-		grant, expiry, err := s.lockEditorialAuthority(ctx, tx, a)
+		grant, expiry, key, err := s.lockEditorialAuthority(ctx, tx, a)
 		if err != nil {
 			return err
 		}
-		status, schema, err := s.editorialTarget(ctx, tx, a, id, grant, false)
+		status, schema, err := s.editorialTarget(ctx, tx, a, id, grant, key, false)
 		if err != nil {
 			return err
 		}
@@ -184,7 +228,7 @@ func (s *Store) ReadEditorialDraft(ctx context.Context, a EditorialAuthority, id
 		if err != nil {
 			return err
 		}
-		result, err = s.editorialResult(ctx, tx, a, grant, expiry, current, schema, snap, true)
+		result, err = s.editorialResult(ctx, tx, a, grant, key, expiry, current, schema, snap, true)
 		return err
 	})
 	if err != nil {
@@ -199,6 +243,9 @@ func (s *Store) SaveEditorialDraft(ctx context.Context, a EditorialAuthority, ch
 	if !a.valid() {
 		return EditorialDraftResult{}, ErrEditorialCredentials
 	}
+	if a.Kind == EditorialPersonalKey && a.Operation != PersonalKeySave {
+		return EditorialDraftResult{}, ErrEditorialCredentials
+	}
 	if change.ContentID == uuid.Nil || change.ExpectedVersion < 1 {
 		return EditorialDraftResult{}, ErrInvalid
 	}
@@ -208,24 +255,39 @@ func (s *Store) SaveEditorialDraft(ctx context.Context, a EditorialAuthority, ch
 	}
 	var result EditorialDraftResult
 	err = s.runWrite(ctx, func(tx *sql.Tx) error {
-		grant, expiry, err := s.lockEditorialAuthority(ctx, tx, a)
+		grant, expiry, key, err := s.lockEditorialAuthority(ctx, tx, a)
 		if err != nil {
 			return err
 		}
-		status, schema, err := s.editorialTarget(ctx, tx, a, change.ContentID, grant, true)
+		status, schema, err := s.editorialTarget(ctx, tx, a, change.ContentID, grant, key, true)
 		if err != nil {
 			return err
 		}
 		references := EditorialScope{SiteID: a.SiteID, ContentID: grant.ObjectID, Locale: grant.Locale, FieldRole: grant.Role}
+		if key.id != uuid.Nil {
+			references.TypeID = key.policy.typ
+			if key.policy.locale != "" {
+				if references.Locale != "" && references.Locale != key.policy.locale {
+					return ErrForbidden
+				}
+				references.Locale = key.policy.locale
+			}
+			if key.policy.content != uuid.Nil {
+				if references.ContentID != uuid.Nil && references.ContentID != key.policy.content {
+					return ErrForbidden
+				}
+				references.ContentID = key.policy.content
+			}
+		}
 		in := SaveDraftInput{ContentID: change.ContentID, TypeID: status.TypeID, EditorID: a.ActorID, ExpectedVersion: change.ExpectedVersion,
 			Title: change.Title, Slug: change.Slug, LayoutKey: change.LayoutKey, Body: data, Values: change.Values, TermIDs: change.TermIDs,
 			FeaturedImageVersionID: change.FeaturedImageVersionID, ModuleOverrides: change.ModuleOverrides,
-			ReferenceScope: &references, FieldEditRole: grant.Role, CanSelectPrivateMedia: grant.Allows("site.operate", "", uuid.Nil)}
+			ReferenceScope: &references, FieldEditRole: grant.Role, CanSelectPrivateMedia: a.Kind == EditorialSession && grant.Allows("site.operate", "", uuid.Nil)}
 		snap, err := s.saveCurrentDraft(ctx, tx, in, data)
 		if err != nil {
 			return err
 		}
-		result, err = s.editorialResult(ctx, tx, a, grant, expiry, status, schema, snap, false)
+		result, err = s.editorialResult(ctx, tx, a, grant, key, expiry, status, schema, snap, false)
 		return err
 	})
 	if err != nil {
@@ -242,14 +304,14 @@ func (s *Store) FenceEditorialDraftRelease(ctx context.Context, token EditorialR
 		return ErrEditorialCredentials
 	}
 	return s.runWrite(ctx, func(tx *sql.Tx) error {
-		grant, expiry, err := s.lockEditorialAuthority(ctx, tx, token.authority)
+		grant, expiry, key, err := s.lockEditorialAuthority(ctx, tx, token.authority)
 		if err != nil {
 			return err
 		}
-		if grant != token.grant {
+		if grant != token.grant || key != token.key {
 			return ErrEditorialCredentials
 		}
-		status, schema, err := s.editorialTarget(ctx, tx, token.authority, token.content, grant, false)
+		status, schema, err := s.editorialTarget(ctx, tx, token.authority, token.content, grant, key, false)
 		if err != nil {
 			return err
 		}
@@ -265,6 +327,12 @@ func (s *Store) FenceEditorialDraftRelease(ctx context.Context, token EditorialR
 		}
 		if current.TypeID != token.typ || current.Locale != token.locale || token.readVersion != 0 && current.Version != token.readVersion {
 			return ErrConflict
+		}
+		if key.id != uuid.Nil {
+			event := PersonalKeyEvent{Pool: "request", KeyID: key.id, ActorID: token.authority.ActorID, OwnerID: key.owner, Operation: token.authority.Operation, Action: "release_authorized", Outcome: "authorized", Version: key.version, TargetID: token.content, CorrelationID: token.keyCorrelation}
+			if err := s.writePersonalKeyEvents(ctx, tx, token.authority.SiteID, "request", []PersonalKeyEvent{event}); err != nil {
+				return err
+			}
 		}
 		if !s.now().Before(expiry) {
 			return ErrEditorialCredentials

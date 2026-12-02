@@ -303,3 +303,13 @@
     input { flex: none; margin-top: .3rem; }
   }
 }
+
+.ps-admin .ps-integration-keys {
+  .ps-key-list { list-style: none; padding: 0; display: grid; gap: 1rem; }
+  .ps-key-list > li, .ps-key-secret { padding: 1rem; min-inline-size: 0; }
+  .ps-key-list h3 { font-size: 1rem; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+  .ps-key-list p, .ps-key-list code { overflow-wrap: anywhere; }
+  .ps-key-list dl { display: flex; flex-wrap: wrap; gap: .5rem 2rem; }
+  .ps-key-list dd { margin-inline-start: 0; }
+  .ps-key-secret textarea { inline-size: 100%; max-inline-size: 48rem; font-family: var(--bs-font-monospace, monospace); overflow-wrap: anywhere; }
+}

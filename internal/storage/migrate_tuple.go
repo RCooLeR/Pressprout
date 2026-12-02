@@ -409,6 +409,14 @@ func (d mysqlMigrationDriver) Run(reader io.Reader) error {
 	case "-- require_no_editorial_field_roles":
 		return d.guardedDDL("schema_versions WRITE", "schema_versions WHERE has_editorial_field_roles",
 			strings.TrimSpace(strings.TrimPrefix(script, marker)), "retained editorial field policies require a verified pre-update backup")
+	case "-- require_empty_site_api_key_admission":
+		return d.dropEmptyManagedTable("site_api_key_admission", "retained integration key admission history requires a verified pre-update backup")
+	case "-- require_empty_site_api_keys":
+		return d.dropEmptyManagedTable("site_api_keys", "retained personal integration keys require a verified pre-update backup")
+	case "-- require_empty_site_api_key_operations":
+		return d.dropEmptyManagedTable("site_api_key_operations", "retained integration key permissions require a verified pre-update backup")
+	case "-- require_empty_site_api_key_events":
+		return d.dropEmptyManagedTable("site_api_key_events", "retained integration key events require a verified pre-update backup")
 	case "-- require_empty_site_account_audit":
 		return d.dropEmptyManagedTable("site_account_audit", "retained account audit entries require a verified pre-update backup")
 	case "-- require_no_first_grant_history":

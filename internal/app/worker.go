@@ -206,8 +206,9 @@ func runWorker(ctx context.Context, store *storage.Store, registry *extension.Re
 			morePostmark, postmarkErr := store.PrunePostmarkEvents(work, siteID)
 			moreDevices, deviceErr := store.PruneSignInDevices(work, siteID)
 			moreSecurity, securityErr := store.PruneSecurityEvents(work, siteID)
+			moreKeys, keyErr := store.PrunePersonalKeyHistory(work, siteID)
 			cancel()
-			pruneErr := errors.Join(reportErr, grantErr, remoteErr, limitErr, statisticsErr, mailErr, postmarkErr, deviceErr, securityErr)
+			pruneErr := errors.Join(reportErr, grantErr, remoteErr, limitErr, statisticsErr, mailErr, postmarkErr, deviceErr, securityErr, keyErr)
 			switch {
 			case ctx.Err() != nil:
 				return nil
@@ -217,7 +218,7 @@ func runWorker(ctx context.Context, store *storage.Store, registry *extension.Re
 				}
 				slog.WarnContext(ctx, "could not expire site data", "error", pruneErr)
 				nextPrune = time.Now().Add(time.Minute)
-			case more || expired == grantBatch || expiredRemote >= grantBatch/2 || moreLimits || moreStatistics || moreMail || morePostmark || moreDevices || moreSecurity:
+			case more || expired == grantBatch || expiredRemote >= grantBatch/2 || moreLimits || moreStatistics || moreMail || morePostmark || moreDevices || moreSecurity || moreKeys:
 				progress = true
 			default:
 				nextPrune = time.Now().Add(10 * time.Minute)

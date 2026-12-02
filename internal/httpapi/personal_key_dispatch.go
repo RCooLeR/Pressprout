@@ -1,0 +1,174 @@
+package httpapi
+
+import (
+	"context"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/RCooLeR/kit/webauth"
+	"github.com/google/uuid"
+
+	"pressprout/internal/storage"
+)
+
+type personalKeyRequestContext struct{}
+type personalKeyRequests struct {
+	slots, waiters chan struct{}
+	perKey, total  *webauth.Limiter
+}
+
+func newPersonalKeyRequests() *personalKeyRequests {
+	return &personalKeyRequests{slots: make(chan struct{}, 4), waiters: make(chan struct{}, 32), perKey: webauth.NewLimiter(120, time.Minute, time.Now), total: webauth.NewLimiter(1200, time.Minute, time.Now)}
+}
+
+// This is an exact adapter allowlist, independent of descriptive catalog labels.
+func personalKeyOperation(method, pattern string) string {
+	if pattern == "GET /api/v1/content/{id}" && (method == http.MethodGet || method == http.MethodHead) {
+		return storage.PersonalKeyArticle
+	}
+	if pattern == "PUT /api/v1/content/{id}" && method == http.MethodPut {
+		return storage.PersonalKeySave
+	}
+	return ""
+}
+func (a *API) handlePersonalKeyRequest(w http.ResponseWriter, r *http.Request) bool {
+	headers := r.Header.Values("Authorization")
+	if len(headers) == 0 {
+		return false
+	}
+	// Keep the existing scoped editorial bearer protocol separate. Its parser
+	// rejects the new credential; it never falls back to a Desk cookie.
+	if a.externalEditorial && isExternalEditorialBearerPath(r.URL.Path) {
+		return false
+	}
+	if r.Method == http.MethodHead {
+		w = editorialHeadWriter{w}
+	}
+	if len(headers) != 1 {
+		problem(w, 400, "credentials", "Send exactly one Authorization header.")
+		return true
+	}
+	for _, cookie := range r.Cookies() {
+		if cookie.Name == a.cookie {
+			problem(w, 400, "credentials", "Use one credential path for this request.")
+			return true
+		}
+	}
+	if len(r.Header.Values("Origin")) != 0 {
+		problem(w, 403, "origin", "Integration keys are for server-to-server requests without Origin.")
+		return true
+	}
+	if !a.personalKeyTransport() {
+		problem(w, 403, "integration-key-transport", "Personal integration keys require HTTPS or explicit loopback development.")
+		return true
+	}
+	_, pattern := a.mux.Handler(r)
+	operation := personalKeyOperation(r.Method, pattern)
+	if operation == "" {
+		problem(w, 401, "credentials", "This operation does not accept personal integration keys.")
+		return true
+	}
+	scheme, raw, ok := strings.Cut(headers[0], " ")
+	if !ok || !strings.EqualFold(scheme, "Bearer") {
+		problem(w, 401, "credentials", "Use a personal integration key bearer credential.")
+		return true
+	}
+	id, digest, err := storage.ParsePersonalKeyCredential(raw)
+	if err != nil {
+		editorialAuthorityFailure(w, err)
+		return true
+	}
+	pathID := strings.TrimPrefix(r.URL.Path, "/api/v1/content/")
+	target, err := uuid.Parse(pathID)
+	if err != nil || target == uuid.Nil || target.String() != pathID || (r.URL.RawPath != "" && r.URL.EscapedPath() != r.URL.Path) {
+		failure(w, storage.ErrNotFound)
+		return true
+	}
+	control := a.personalKeys
+	if control == nil {
+		failure(w, storage.ErrPersonalKeyUnavailable)
+		return true
+	}
+	if !control.total.Allow(a.siteID.String()) || !control.perKey.Allow(id.String()) {
+		w.Header().Set("Retry-After", "60")
+		problem(w, 429, "integration-key-rate", "Too many integration key requests. Try again later.")
+		return true
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
+	defer cancel()
+	select {
+	case control.waiters <- struct{}{}:
+	default:
+		problem(w, 503, "integration-key-busy", "The integration key service is busy. Try again later.")
+		return true
+	}
+	select {
+	case control.slots <- struct{}{}:
+		<-control.waiters
+		defer func() { <-control.slots }()
+	case <-ctx.Done():
+		<-control.waiters
+		failure(w, ctx.Err())
+		return true
+	}
+	identity, err := a.store.LookupPersonalKey(ctx, a.siteID, id)
+	if err != nil {
+		editorialAuthorityFailure(w, err)
+		return true
+	}
+	epoch, err := a.store.RuntimeEpoch(ctx)
+	if err != nil {
+		editorialAuthorityFailure(w, err)
+		return true
+	}
+	authority := storage.EditorialAuthority{Kind: storage.EditorialPersonalKey, SiteID: a.siteID, ActorID: identity.OwnerID, ExpectedEpoch: epoch, KeyID: id, KeyDigest: digest, KeyVersion: identity.Version, Operation: operation}
+	tracked := &personalKeyResponse{ResponseWriter: w}
+	r = r.WithContext(context.WithValue(ctx, personalKeyRequestContext{}, true))
+	a.authorityDraft(tracked, r, authority, target)
+	if tracked.status >= 400 {
+		reason := "unavailable"
+		switch tracked.status {
+		case 401:
+			reason = "credentials"
+		case 403, 404:
+			reason = "scope"
+		case 409, 412, 428:
+			reason = "conflict"
+		case 400, 413, 415, 422:
+			reason = "invalid"
+		}
+		event := storage.PersonalKeyEvent{KeyID: id, OwnerID: identity.OwnerID, Operation: operation, Reason: reason, Version: identity.Version, TargetID: target}
+		audit, cancel := context.WithTimeout(ctx, time.Second)
+		_ = a.store.RecordPersonalKeyRefusal(audit, a.siteID, event)
+		cancel()
+	}
+	return true
+}
+
+type personalKeyResponse struct {
+	http.ResponseWriter
+	status int
+}
+
+func (w *personalKeyResponse) WriteHeader(status int) {
+	if w.status == 0 {
+		w.status = status
+	}
+	w.ResponseWriter.WriteHeader(status)
+}
+func (w *personalKeyResponse) Write(data []byte) (int, error) {
+	if w.status == 0 {
+		w.status = http.StatusOK
+	}
+	return w.ResponseWriter.Write(data)
+}
+
+func (a *API) notePersonalKeyUse(r *http.Request, token storage.EditorialRelease) {
+	if active, _ := r.Context().Value(personalKeyRequestContext{}).(bool); !active {
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), time.Second)
+	defer cancel()
+	_ = a.store.RecordPersonalKeyUse(ctx, token)
+}

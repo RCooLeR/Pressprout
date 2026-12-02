@@ -517,6 +517,7 @@ func TestBackupCLIContract(t *testing.T) {
 	checkArticlePasswordBackup := prepareArticlePasswordBackup(t, ctx, store, site, host, kind, grantOperator, library)
 	checkMeasurementBackup := prepareMeasurementBackup(t, ctx, store, site, host, kind, grantOperator, library)
 	checkSecondaryEpoch := prepareSecondaryEpochBackup(t, ctx, store, privateDir)
+	checkSourceKeys, prepareRepeatKeys := preparePersonalKeyBackup(t, ctx, store, engine, site, kind, grantOperator, draft.ContentID)
 	checkNetworkBackup, prepareRepeatNetworkBackup := prepareNetworkBackup(t, ctx, store, installation, ownerPassword)
 	checkOptionsBackup, prepareRepeatOptionsBackup := prepareOptionsBackup(t, ctx, store, engine, sourceFile, site)
 	// Campaign and password fixtures can publish additional articles of the
@@ -875,6 +876,7 @@ func TestBackupCLIContract(t *testing.T) {
 	check(cli(targetFile, "check"))
 	check(cli(targetFile, "worker", "--site-id", site.String(), "--once"))
 	checkSourceRecovery(restoredStore)
+	checkSourceKeys(restoredStore, targetDSN)
 
 	// Use a fresh asset path and a stopped target so the command must
 	// distinguish a populated database from a truly empty destination.
@@ -960,6 +962,7 @@ func TestBackupCLIContract(t *testing.T) {
 	checkRepeatRecovery := preparePasswordRecoveryBackup(t, ctx, restoredStore, recoveryKey, site, "restored-author", "second@example.test")
 	checkRepeatNetworkBackup := prepareRepeatNetworkBackup(restoredStore)
 	checkRepeatOptionsBackup := prepareRepeatOptionsBackup(restoredStore)
+	checkRepeatKeys := prepareRepeatKeys(restoredStore)
 	check(cli(targetFile, "backup", "--site-id", site.String(), "--output", nextBundle,
 		"--private-files-dir", filepath.Join(assets, "private"), "--themes-dir", filepath.Join(assets, "themes")))
 	check(cli(repeatFile, "restore", "--input", nextBundle, "--assets-dir", nextAssets))
@@ -977,6 +980,8 @@ func TestBackupCLIContract(t *testing.T) {
 	check(cli(repeatFile, "restore", "finish", "--assets-dir", nextAssets))
 	checkSourceRecovery(repeatStore)
 	checkRepeatRecovery(repeatStore)
+	checkSourceKeys(repeatStore, repeatDSN)
+	checkRepeatKeys(repeatStore, repeatDSN)
 	repeatDatabase, err := sql.Open(driver, repeatDSN)
 	check(err)
 	t.Cleanup(func() { _ = repeatDatabase.Close() })

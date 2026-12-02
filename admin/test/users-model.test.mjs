@@ -64,13 +64,15 @@ test("users screens have addresses, operator-only menus and a profile for everyo
   assert.equal(open("users/new").screen?.id, "user-new");
   assert.equal(open("users/roles").screen?.id, "user-roles");
   assert.equal(open("profile").screen?.id, "profile");
-  for (const id of ["users", "user-new", "user-roles"]) {
+  assert.equal(open("integration-keys", translator).screen?.id, "integration-keys");
+  assert.equal(open(`user-integration-keys/${article}`).screen?.id, "user-integration-keys");
+  for (const id of ["users", "user-new", "user-roles", "user-integration-keys"]) {
     assert.equal(deskFeatures.flatMap(feature => feature.screens).find(screen => screen.id === id).visible(translator), false, id);
   }
   const menu = session => buildDeskMenu(deskFeatures, deskMenuSections, session, {href: "/admin/"}, {canCreate: false})
     .find(section => section.id === "users")?.items.map(item => item.href);
-  assert.deepEqual(menu(operator), ["/admin/users", "/admin/users/new", "/admin/users/roles", "/admin/profile"]);
-  assert.deepEqual(menu(translator), ["/admin/profile"]);
+  assert.deepEqual(menu(operator), ["/admin/users", "/admin/users/new", "/admin/users/roles", "/admin/profile", "/admin/integration-keys"]);
+  assert.deepEqual(menu(translator), ["/admin/profile", "/admin/integration-keys"]);
   assert.equal(translateMessage("uk", usersMessages, "Profile"), "Профіль");
   assert.equal(translateMessage("pl", usersMessages, "Add user"), "Dodaj użytkownika");
 });

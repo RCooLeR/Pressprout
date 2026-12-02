@@ -30,6 +30,9 @@ param(
     [switch]$ModuleManagementOnly,
     [switch]$CommerceQuotesOnly,
     [switch]$CommerceOrdersOnly,
+    [switch]$PersonalKeysOnly,
+    [ValidateSet('all','authority','remaining')]
+    [string]$PersonalKeysPart = 'all',
     [switch]$EditorialAuthorityOnly,
     [ValidateSet('all','storage','http')]
     [string]$EditorialAuthorityPart = 'all',
@@ -115,6 +118,12 @@ if ($PublicAggregateViewsOnly) {
         if ($key -notin @('Engine','Line','PublicAggregateViewsOnly','Verbose','Debug')) { throw '-PublicAggregateViewsOnly uses isolated native public view and restore contracts.' }
     }
 }
+if ($PersonalKeysPart -ne 'all' -and -not $PersonalKeysOnly) { throw '-PersonalKeysPart requires -PersonalKeysOnly.' }
+if ($PersonalKeysOnly) {
+    foreach ($key in $PSBoundParameters.Keys) {
+        if ($key -notin @('Engine','Line','PersonalKeysOnly','PersonalKeysPart','Verbose','Debug')) { throw '-PersonalKeysOnly uses isolated key lifecycle, HTTP, upgrade and restore contracts.' }
+    }
+}
 if ($EditorialAuthorityPart -ne 'all' -and -not $EditorialAuthorityOnly) { throw '-EditorialAuthorityPart requires -EditorialAuthorityOnly.' }
 if ($EditorialAuthorityOnly) {
     foreach ($key in $PSBoundParameters.Keys) {
@@ -132,7 +141,7 @@ if ($CommerceQuotesOnly) {
         if ($key -notin @('Engine','Line','CommerceQuotesOnly','Verbose','Debug')) { throw '-CommerceQuotesOnly uses isolated immutable quote and opposite-dependency contracts.' }
     }
 }
-$fullRun = -not $EditorialAuthorityOnly -and -not $CommerceOrdersOnly -and -not $MeasurementOnly -and -not $CommerceQuotesOnly -and -not $RemoteMCPOnly -and -not $PublicAggregateViewsOnly -and -not $ResponsiveImagesOnly -and -not $ThemeExamplesOnly -and -not $CrawlerReadinessOnly -and -not $UpgradePlanOnly -and -not $AdminExtensionOnly -and $ScaleItems -eq 0 -and -not $BackupOnly -and -not $DiscussionFeedOnly -and -not $AccountRecoveryOnly -and -not $ThemeManagementOnly -and -not $NetworkOnly -and -not $SearchSettingsOnly -and -not $DocumentationImportOnly -and -not $SearchLanguagesOnly -and -not $ModuleManagementOnly -and -not $PublicContentOnly -and -not $MailRoutesOnly -and -not $PublicDocumentationOnly -and -not $previousReleaseOnly
+$fullRun = -not $PersonalKeysOnly -and -not $EditorialAuthorityOnly -and -not $CommerceOrdersOnly -and -not $MeasurementOnly -and -not $CommerceQuotesOnly -and -not $RemoteMCPOnly -and -not $PublicAggregateViewsOnly -and -not $ResponsiveImagesOnly -and -not $ThemeExamplesOnly -and -not $CrawlerReadinessOnly -and -not $UpgradePlanOnly -and -not $AdminExtensionOnly -and $ScaleItems -eq 0 -and -not $BackupOnly -and -not $DiscussionFeedOnly -and -not $AccountRecoveryOnly -and -not $ThemeManagementOnly -and -not $NetworkOnly -and -not $SearchSettingsOnly -and -not $DocumentationImportOnly -and -not $SearchLanguagesOnly -and -not $ModuleManagementOnly -and -not $PublicContentOnly -and -not $MailRoutesOnly -and -not $PublicDocumentationOnly -and -not $previousReleaseOnly
 if ($useCandidate -and -not ($fullRun -or $previousReleaseOnly)) {
     throw '-CandidateReleaseBinary requires a functional run with worker restart or an upgrade rehearsal.'
 }
@@ -398,7 +407,7 @@ try {
     }
     go test -c -o $appBin ./internal/app
     if ($LASTEXITCODE -ne 0) { throw 'CLI test build failed.' }
-    if ($EditorialAuthorityOnly -or $MeasurementOnly -or $CrawlerReadinessOnly -or $fullRun -or $ThemeManagementOnly -or $NetworkOnly -or $SearchSettingsOnly -or $SearchLanguagesOnly -or $MailRoutesOnly) {
+    if ($PersonalKeysOnly -or $EditorialAuthorityOnly -or $MeasurementOnly -or $CrawlerReadinessOnly -or $fullRun -or $ThemeManagementOnly -or $NetworkOnly -or $SearchSettingsOnly -or $SearchLanguagesOnly -or $MailRoutesOnly) {
         go test -c -o $httpBin ./internal/httpapi
         if ($LASTEXITCODE -ne 0) { throw 'Editorial HTTP test build failed.' }
     }
@@ -466,7 +475,7 @@ try {
         }
         try {
             Write-Host "Starting disposable $imageName"
-            if ($EditorialAuthorityOnly -or $CommerceOrdersOnly -or $MeasurementOnly -or $CommerceQuotesOnly -or $ResponsiveImagesOnly -or $PublicAggregateViewsOnly -or $ThemeExamplesOnly -or $CrawlerReadinessOnly -or $previousReleaseOnly -or $SearchSettingsOnly -or $DocumentationImportOnly -or $SearchLanguagesOnly -or $PublicContentOnly -or $MailRoutesOnly -or $PublicDocumentationOnly -or $ModuleManagementOnly -or $AdminExtensionOnly -or $RemoteMCPOnly -or $UpgradePlanOnly) { $imageArgs += @('--pull','never') }
+            if ($PersonalKeysOnly -or $EditorialAuthorityOnly -or $CommerceOrdersOnly -or $MeasurementOnly -or $CommerceQuotesOnly -or $ResponsiveImagesOnly -or $PublicAggregateViewsOnly -or $ThemeExamplesOnly -or $CrawlerReadinessOnly -or $previousReleaseOnly -or $SearchSettingsOnly -or $DocumentationImportOnly -or $SearchLanguagesOnly -or $PublicContentOnly -or $MailRoutesOnly -or $PublicDocumentationOnly -or $ModuleManagementOnly -or $AdminExtensionOnly -or $RemoteMCPOnly -or $UpgradePlanOnly) { $imageArgs += @('--pull','never') }
             $containerID = docker run --rm --detach --network none @imageArgs $imageName
             if ($LASTEXITCODE -ne 0 -or $containerID -notmatch '^[a-f0-9]{64}$') { throw "Could not launch $imageName." }
             if (-not $ThemeExamplesOnly -and -not $CrawlerReadinessOnly -and -not $BackupOnly -and -not $previousReleaseOnly) {
@@ -488,7 +497,7 @@ try {
                 if ($LASTEXITCODE -ne 0) { throw 'Could not prepare the rehearsal binaries.' }
                 if ($stagePriorRuntime) { Copy-PreviousReleaseRuntime }
             }
-            if ($EditorialAuthorityOnly -or $MeasurementOnly -or $CrawlerReadinessOnly -or $fullRun -or $ThemeManagementOnly -or $NetworkOnly -or $SearchSettingsOnly -or $SearchLanguagesOnly -or $MailRoutesOnly) {
+            if ($PersonalKeysOnly -or $EditorialAuthorityOnly -or $MeasurementOnly -or $CrawlerReadinessOnly -or $fullRun -or $ThemeManagementOnly -or $NetworkOnly -or $SearchSettingsOnly -or $SearchLanguagesOnly -or $MailRoutesOnly) {
                 docker cp $httpBin "${containerID}:/tmp/httpapi.test"
                 if ($LASTEXITCODE -ne 0) { throw 'Could not copy HTTP test binary.' }
                 docker exec $containerID chmod 755 /tmp/httpapi.test
@@ -712,6 +721,15 @@ try {
                 Invoke-ManagedDatabaseContract app.test TestModuleManagementCLIHTTPContract -Required
                 continue
             }
+            if ($PersonalKeysOnly) {
+                if ($PersonalKeysPart -eq 'all') { Invoke-ManagedDatabaseContract storage.test TestPersonalKeyUpgrade -Upgrade -Required }
+                Invoke-ManagedDatabaseContract storage.test TestPersonalKeyContract -RestoredTest TestPersonalKeyRestored -Required
+                if ($PersonalKeysPart -ne 'authority') {
+                    Invoke-ManagedDatabaseContract storage.test TestPersonalKeyMaintenanceContract -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestPersonalKeyHTTPContract -Required
+                }
+                continue
+            }
             if ($EditorialAuthorityOnly) {
                 if ($EditorialAuthorityPart -ne 'http') { Invoke-ManagedDatabaseContract storage.test TestEditorialAuthorityContract -RestoredTest TestEditorialAuthorityRestored -Required }
                 if ($EditorialAuthorityPart -ne 'storage') {
@@ -890,6 +908,11 @@ try {
                     Invoke-ManagedDatabaseContract httpapi.test TestArticleSEOFocusHTTPContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestReadingSettingsHTTPContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestReadingSiteProfileHTTPContract -Required
+                    # Personal integration keys keep lifecycle, native authority and restore evidence isolated.
+                    Invoke-ManagedDatabaseContract storage.test TestPersonalKeyUpgrade -Upgrade -Required
+                    Invoke-ManagedDatabaseContract storage.test TestPersonalKeyContract -RestoredTest TestPersonalKeyRestored -Required
+                    Invoke-ManagedDatabaseContract storage.test TestPersonalKeyMaintenanceContract -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestPersonalKeyHTTPContract -Required
                     # Session-fenced saved-draft storage, private HTTP release and native restore.
                     Invoke-ManagedDatabaseContract storage.test TestEditorialAuthorityContract -RestoredTest TestEditorialAuthorityRestored -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestEditorialAuthorityHTTPContract -Required

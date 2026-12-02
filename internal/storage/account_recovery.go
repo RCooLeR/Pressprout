@@ -245,7 +245,10 @@ func (s *Store) ClearRestoredAccountAccess(ctx context.Context) error {
 			return err
 		}
 		_, err = tx.ExecContext(ctx, "DELETE FROM site_user_recovery")
-		return err
+		if err != nil {
+			return err
+		}
+		return s.disarmPersonalKeysTx(ctx, tx, uuid.Nil, uuid.Nil, "restore", false)
 	})
 }
 
