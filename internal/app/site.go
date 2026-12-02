@@ -153,7 +153,7 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 	if c.admin != "" && c.traceEvery > 0 {
 		traces = diagnostics.NewStore(c.traceCapacity, c.traceRetention)
 	}
-	pageOptions := httpserver.PublicPageOptions{TraceStore: traces, TraceEvery: c.traceEvery,
+	pageOptions := httpserver.PublicPageOptions{Measurement: true, TraceStore: traces, TraceEvery: c.traceEvery,
 		SearchFallbackLocale:  c.searchFallbackLocale,
 		ContentFallbackLocale: c.contentFallbackLocale,
 		NewsPublicationName:   c.newsPublicationName, PatternRedirects: c.patternRedirects,
@@ -233,12 +233,17 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 			}
 		}
 	}
+	measurementPublic := measurementHandler(siteID, hostID, publicOrigin, store)
 	postmarkHooks := http.NewServeMux()
 	if c.postmarkEvents != nil {
 		postmarkHooks.Handle("POST /hooks/postmark/{generation}", c.postmarkEvents)
 	}
 	public := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		path := r.URL.EscapedPath()
+		if strings.HasPrefix(path, measurementPrefix) {
+			measurementPublic.ServeHTTP(w, r)
+			return
+		}
 		if strings.HasPrefix(path, "/hooks/postmark/") {
 			postmarkHooks.ServeHTTP(w, r)
 			return

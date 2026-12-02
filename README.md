@@ -733,6 +733,8 @@ The desk's **Analytics** section shows first-party statistics: views of publishe
 
 The same reports are available at `/api/v1/analytics/overview`, `articles`, `articles/{id}`, `listings`, `referrers`, `searches`, `not-found`, `settings` and `export.csv?report=days|articles|listings|referrers|searches` on the admin origin; `/api/v1/analytics/summary` returns the last seven days for a dashboard widget.
 
+Operators can optionally enable [consent-gated GA4 measurement](docs/measurement.md) for eligible public articles; native statistics remain independent.
+
 ### Verify public addresses after a change
 
 `verify-urls` checks an operator-supplied baseline through the installation's public HTTP handlers. A receipt identifies each check by its operator-defined ID and reports the observed status, redirect and final language. The command exits unsuccessfully if any expectations differ. Use the same host, theme and file configuration as the serving process. An authorized private download check uses a normal audited HEAD request.

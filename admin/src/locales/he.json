@@ -1305,6 +1305,16 @@
     "The proposed image is unavailable as a cover.": "התמונה המוצעת אינה זמינה כסיפור.",
     "The request could not be completed.": "לא ניתן היה להשלים את הבקשה."
   },
+  "features/analytics/measurement-messages": {
+    "Google Analytics": "Google Analytics",
+    "Enable Google Analytics": "הפעלת Google Analytics",
+    "Measurement ID": "מזהה מדידה",
+    "Visitors choose whether to allow analytics. Advertising remains denied.": "המבקרים בוחרים אם לאפשר ניתוח. פרסום נשאר חסום.",
+    "Only published articles without a query or fragment are eligible.": "רק מאמרים שפורסמו ללא שאילתה או מקטע בכתובת מתאימים.",
+    "The sample default article includes the measurement slot. Other templates may differ.": "מאמר ברירת המחדל לדוגמה כולל את מקום המדידה. תבניות אחרות עשויות להיות שונות.",
+    "The sample default article has no measurement slot. Add .Measurement to your theme.": "במאמר לדוגמה חסר מקום המדידה. יש להוסיף .Measurement לערכת העיצוב.",
+    "Could not check the default article template.": "לא ניתן לבדוק את תבנית המאמר המוגדרת כברירת מחדל."
+  },
   "features/analytics/analytics-messages": {
     "Analytics": "אנליטיקה",
     "Article views": "Articles views",

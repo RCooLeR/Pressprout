@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   {{if .Head}}{{.Head}}{{else}}<title>{{.Content.Title}}</title>
   {{if .CanonicalURL}}<link rel="canonical" href="{{.CanonicalURL}}">{{end}}{{end}}
+  {{.Measurement}}
   <style>
     :root {
       color-scheme: light dark;
@@ -29,9 +30,28 @@
     }
     h2 { margin: 2rem 0 .75rem; font-size: 1.5rem; line-height: 1.25; }
     p { margin: 0 0 1.25rem; font-size: 1.125rem; line-height: 1.65; white-space: pre-wrap; }
+    .rcooler-measurement-prompt {
+      position: fixed; z-index: 10; inset-inline-end: 1rem; inset-block-end: 1rem;
+      box-sizing: border-box; width: min(28rem, calc(100% - 2rem)); max-height: 80vh;
+      overflow: auto; padding: 1rem; border: 1px solid currentColor; border-radius: .5rem;
+      background: #faf8f2; color: #262920; box-shadow: 0 .25rem 1rem #0004;
+    }
+    .rcooler-measurement-prompt h2 { margin: 0 0 .5rem; font-size: 1.2rem; }
+    .rcooler-measurement-prompt p { margin: 0 0 1rem; font-size: 1rem; }
+    .rcooler-measurement-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .rcooler-measurement-action, .rcooler-measurement-preferences {
+      font: inherit; padding: .6rem .8rem; cursor: pointer;
+      color: inherit; background: transparent; border: 1px solid currentColor; border-radius: .25rem;
+    }
+    .rcooler-measurement-action:focus-visible, .rcooler-measurement-preferences:focus-visible {
+      outline: .2rem solid #536e37; outline-offset: .15rem;
+    }
+    .rcooler-measurement-preferences { margin: 1rem; }
     @media (prefers-color-scheme: dark) {
       :root { background: #232720; color: #f1eee3; }
       h1 { border-block-start-color: #aebf97; }
+      .rcooler-measurement-prompt { background: #232720; color: #f1eee3; }
+      .rcooler-measurement-action:focus-visible, .rcooler-measurement-preferences:focus-visible { outline-color: #c6dfa8; }
     }
   </style>
 </head>

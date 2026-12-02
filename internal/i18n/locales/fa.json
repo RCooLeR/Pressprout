@@ -132,5 +132,11 @@
     "Unlock download": "باز کردن قفل بارگیری",
     "The package password did not match.": "گذرواژهٔ بسته مطابقت نداشت.",
     "What is new in this version": "تازه‌های این نسخه"
+  },
+  "measurement": {
+    "Analytics preferences": "تنظیمات تحلیل",
+    "Allow this site to use Google Analytics to measure public page visits?": "آیا به این سایت اجازه می‌دهید از Google Analytics برای سنجش بازدید صفحه‌های عمومی استفاده کند؟",
+    "Allow analytics": "پذیرفتن تحلیل",
+    "Decline analytics": "رد کردن تحلیل"
   }
 }

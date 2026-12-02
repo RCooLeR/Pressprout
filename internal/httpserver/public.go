@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"errors"
 	"fmt"
+	"html/template"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -100,6 +101,7 @@ type publicHandler struct {
 	searchFallbackLocale  string
 	articleLanguages      articleLanguageReader
 	contentFallbackLocale string
+	measurement           bool
 	cached                *cachedPublic
 	navigation            hostNavigation
 	notFound              *NotFoundRecorder
@@ -119,6 +121,8 @@ type publicHandler struct {
 // A nil trace store disables capture. Supplying a store samples every article
 // unless TraceEvery selects a larger interval.
 type PublicPageOptions struct {
+	// Measurement enables the host-managed first-party measurement slot on public articles.
+	Measurement       bool
 	PasswordAccess    *ArticlePasswordAccess
 	OmitArticleImages bool
 	NotFoundRecorder  *NotFoundRecorder
@@ -184,7 +188,7 @@ func newPublicHandler(siteID, hostID uuid.UUID, origin string, lookup PublicRead
 	}
 	h := &publicHandler{
 		siteID: siteID, hostID: hostID, origin: parsed, lookup: lookup, omitArticleImages: options.OmitArticleImages,
-		notFound: options.NotFoundRecorder, analytics: options.Analytics, passwords: options.PasswordAccess, moduleBlocks: options.ModuleBlocks, traceStore: options.TraceStore, traceEvery: options.TraceEvery,
+		measurement: options.Measurement, notFound: options.NotFoundRecorder, analytics: options.Analytics, passwords: options.PasswordAccess, moduleBlocks: options.ModuleBlocks, traceStore: options.TraceStore, traceEvery: options.TraceEvery,
 		hybridSearch: options.HybridSearch, searchFallbackLocale: options.SearchFallbackLocale,
 	}
 	if options.PatternRedirects {
@@ -407,7 +411,7 @@ func (h *publicHandler) servePage(w http.ResponseWriter, r *http.Request, page s
 	if capture != nil {
 		started = time.Now()
 	}
-	value, err := h.renderPage(ctx, page, canonical, theme, "", false)
+	value, err := h.renderPage(ctx, page, canonical, theme, "", false, measurementEligibleRequest(r))
 	if capture != nil {
 		traceTemplate(capture, time.Since(started), theme, page.Locale, theme.ArticleLookup(page.ContentID, page.TypeKey, page.LayoutKey))
 	}
@@ -447,7 +451,26 @@ func (h *publicHandler) checkCanonical(w http.ResponseWriter, r *http.Request, r
 	return "", false
 }
 
-func (h *publicHandler) renderPage(ctx context.Context, page storage.PublicPage, canonical string, theme *rendering.Renderer, epoch string, requireDeclared bool) (representation, error) {
+func measurementEligibleRequest(r *http.Request) bool {
+	if r.URL.RawQuery != "" || r.URL.ForceQuery || len(r.Header.Values("Authorization")) != 0 {
+		return false
+	}
+	for _, name := range []string{"__Host-pressprout", "pressprout_dev"} {
+		if _, err := r.Cookie(name); err == nil {
+			return false
+		}
+	}
+	return true
+}
+
+func (h *publicHandler) measurementSlot(eligible bool) template.HTML {
+	if !h.measurement || !eligible {
+		return ""
+	}
+	return template.HTML(`<script defer src="/_pressprout/measurement/runtime.js" data-measurement-config="/_pressprout/measurement/config"></script>`)
+}
+
+func (h *publicHandler) renderPage(ctx context.Context, page storage.PublicPage, canonical string, theme *rendering.Renderer, epoch string, requireDeclared, measurementEligible bool) (representation, error) {
 	if page.PublicAggregates != nil && requireDeclared {
 		return representation{}, errUnknownDependencies
 	}
@@ -606,7 +629,7 @@ func (h *publicHandler) renderPage(ctx context.Context, page storage.PublicPage,
 		ContentID: page.ContentID, LayoutKey: page.LayoutKey, Navigation: page.Navigation, PublishedAt: page.PublishedAt,
 		Title: page.Title, Locale: page.Locale, CanonicalURL: canonical,
 		SiteTitle: page.SiteTitle, Tagline: page.Tagline,
-		Head: head, TypeKey: page.TypeKey, Revision: page.Revision, Body: renderBody, PreparedBlocks: prepared, Fields: page.Fields, ModuleFields: page.ModuleFields,
+		Head: head, Measurement: h.measurementSlot(measurementEligible), TypeKey: page.TypeKey, Revision: page.Revision, Body: renderBody, PreparedBlocks: prepared, Fields: page.Fields, ModuleFields: page.ModuleFields,
 	})
 	if err != nil {
 		return representation{}, err

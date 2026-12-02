@@ -114,6 +114,8 @@ Within a supported API major, keep documented manifest fields, template data and
 
 On the main archive and the configured posts Page, an item in `.Archive.Items` exposes `.Sticky` when the listing promotes that Post. Inside the item loop, `{{if .Sticky}}<span>{{$.Archive.StickyLabel}}</span>{{end}}` displays a localized label. The bundled template also adds the `sticky` class to the list item. An ordinary item renders without a label. [Pin a Post](../README.md#pin-a-post)
 
+Public article templates can opt into the host-owned consent-gated GA4 control by declaring the `measurement.ga4-consent` capability and placing `{{.Measurement}}` inside the article's `<head>`. The host supplies only its own first-party runtime; the slot is empty in previews and protected article rendering. The host's sample-template diagnostic does not prove that every conditional or content-specific template emits the slot. Search, archives, forms and other public pages are outside this initial article-only capability. Previously released themes need an explicitly versioned update to add it.
+
 The renderer generates the following filenames from the validated route and stops at the first eligible entry. An article can select a named layout on its saved revision. An archive uses its route's type or taxonomy. The built-in layout for each page family is the final fallback.
 
 | Public page | Theme entries, most specific first |

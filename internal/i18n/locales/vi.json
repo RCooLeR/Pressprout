@@ -132,5 +132,11 @@
     "Unlock download": "Mở khóa tải xuống",
     "The package password did not match.": "Mật khẩu gói không khớp.",
     "What is new in this version": "Điểm mới trong phiên bản này"
+  },
+  "measurement": {
+    "Analytics preferences": "Tùy chọn phân tích",
+    "Allow this site to use Google Analytics to measure public page visits?": "Cho phép trang web này sử dụng Google Analytics để đo lượt truy cập các trang công khai?",
+    "Allow analytics": "Cho phép phân tích",
+    "Decline analytics": "Từ chối phân tích"
   }
 }

@@ -132,5 +132,11 @@
     "Unlock download": "解锁下载",
     "The package password did not match.": "软件包密码不匹配。",
     "What is new in this version": "此版本的新功能"
+  },
+  "measurement": {
+    "Analytics preferences": "分析偏好",
+    "Allow this site to use Google Analytics to measure public page visits?": "允许本站使用 Google Analytics 衡量公开页面的访问情况吗？",
+    "Allow analytics": "允许分析",
+    "Decline analytics": "拒绝分析"
   }
 }

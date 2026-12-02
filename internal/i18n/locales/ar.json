@@ -132,5 +132,11 @@
     "Unlock download": "فتح التنزيل",
     "The package password did not match.": "كلمة مرور الحزمة غير مطابقة.",
     "What is new in this version": "الجديد في هذا الإصدار"
+  },
+  "measurement": {
+    "Analytics preferences": "تفضيلات التحليلات",
+    "Allow this site to use Google Analytics to measure public page visits?": "هل تسمح لهذا الموقع باستخدام Google Analytics لقياس زيارات الصفحات العامة؟",
+    "Allow analytics": "السماح بالتحليلات",
+    "Decline analytics": "رفض التحليلات"
   }
 }

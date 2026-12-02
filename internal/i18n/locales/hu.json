@@ -132,5 +132,11 @@
     "Unlock download": "Letöltés feloldása",
     "The package password did not match.": "A csomag jelszava nem egyezik.",
     "What is new in this version": "A verzió újdonságai"
+  },
+  "measurement": {
+    "Analytics preferences": "Analitikai beállítások",
+    "Allow this site to use Google Analytics to measure public page visits?": "Engedélyezi, hogy ez a webhely a Google Analytics használatával mérje a nyilvános oldalak látogatottságát?",
+    "Allow analytics": "Analitika engedélyezése",
+    "Decline analytics": "Analitika elutasítása"
   }
 }

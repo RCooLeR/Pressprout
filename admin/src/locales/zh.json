@@ -1295,6 +1295,16 @@
     "The proposed image is unavailable as a cover.": "所提出的图像无法作为封面使用。",
     "The request could not be completed.": "请求无法完成。"
   },
+  "features/analytics/measurement-messages": {
+    "Google Analytics": "Google Analytics",
+    "Enable Google Analytics": "启用 Google Analytics",
+    "Measurement ID": "衡量 ID",
+    "Visitors choose whether to allow analytics. Advertising remains denied.": "访客可选择是否允许分析。广告仍处于拒绝状态。",
+    "Only published articles without a query or fragment are eligible.": "仅符合地址中没有查询参数或片段的已发布文章。",
+    "The sample default article includes the measurement slot. Other templates may differ.": "默认文章示例包含衡量位置。其他模板可能不同。",
+    "The sample default article has no measurement slot. Add .Measurement to your theme.": "文章示例缺少衡量位置。请在主题中添加 .Measurement。",
+    "Could not check the default article template.": "无法检查默认文章模板。"
+  },
   "features/analytics/analytics-messages": {
     "Analytics": "分析",
     "Article views": "文章观点",

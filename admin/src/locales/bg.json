@@ -1300,6 +1300,16 @@
     "The proposed image is unavailable as a cover.": "Предложеното изображение не е достъпно като корица.",
     "The request could not be completed.": "Заявлението не може да бъде завършено."
   },
+  "features/analytics/measurement-messages": {
+    "Google Analytics": "Google Analytics",
+    "Enable Google Analytics": "Включване на Google Analytics",
+    "Measurement ID": "Идентификатор за измерване",
+    "Visitors choose whether to allow analytics. Advertising remains denied.": "Посетителите избират дали да разрешат анализ. Рекламите остават забранени.",
+    "Only published articles without a query or fragment are eligible.": "Допускат се само публикувани статии без заявка или фрагмент в адреса.",
+    "The sample default article includes the measurement slot. Other templates may differ.": "Примерната статия използва мястото за измерване. Други шаблони може да се различават.",
+    "The sample default article has no measurement slot. Add .Measurement to your theme.": "Примерната статия няма място за измерване. Добавете .Measurement към темата.",
+    "Could not check the default article template.": "Шаблонът за статия не можа да бъде проверен."
+  },
   "features/analytics/analytics-messages": {
     "Analytics": "Анализът",
     "Article views": "Статия мнения",

@@ -132,5 +132,11 @@
     "Unlock download": "Deblochează descărcarea",
     "The package password did not match.": "Parola pachetului nu corespunde.",
     "What is new in this version": "Noutăți în această versiune"
+  },
+  "measurement": {
+    "Analytics preferences": "Preferințe de analiză",
+    "Allow this site to use Google Analytics to measure public page visits?": "Permiteți acestui site să folosească Google Analytics pentru a măsura vizitele la paginile publice?",
+    "Allow analytics": "Permite analiza",
+    "Decline analytics": "Refuză analiza"
   }
 }

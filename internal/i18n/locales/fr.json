@@ -132,5 +132,11 @@
     "Unlock download": "Déverrouiller le téléchargement",
     "The package password did not match.": "Le mot de passe du paquet ne correspond pas.",
     "What is new in this version": "Nouveautés de cette version"
+  },
+  "measurement": {
+    "Analytics preferences": "Préférences de mesure",
+    "Allow this site to use Google Analytics to measure public page visits?": "Autorisez-vous ce site à utiliser Google Analytics pour mesurer les visites des pages publiques ?",
+    "Allow analytics": "Autoriser la mesure",
+    "Decline analytics": "Refuser la mesure"
   }
 }

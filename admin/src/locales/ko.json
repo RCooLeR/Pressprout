@@ -1295,6 +1295,16 @@
     "The proposed image is unavailable as a cover.": "제안된 이미지는 커버로 사용할 수 없습니다.",
     "The request could not be completed.": "요청은 완료할 수 없었습니다."
   },
+  "features/analytics/measurement-messages": {
+    "Google Analytics": "Google Analytics",
+    "Enable Google Analytics": "Google Analytics 사용",
+    "Measurement ID": "측정 ID",
+    "Visitors choose whether to allow analytics. Advertising remains denied.": "방문자가 분석 허용 여부를 선택합니다. 광고는 계속 거부됩니다.",
+    "Only published articles without a query or fragment are eligible.": "쿼리나 프래그먼트가 없는 게시된 글만 대상입니다.",
+    "The sample default article includes the measurement slot. Other templates may differ.": "기본 글 샘플에 측정 슬롯이 있습니다. 다른 템플릿은 다를 수 있습니다.",
+    "The sample default article has no measurement slot. Add .Measurement to your theme.": "글 샘플에 측정 슬롯이 없습니다. 테마에 .Measurement를 추가하세요.",
+    "Could not check the default article template.": "기본 글 템플릿을 확인하지 못했습니다."
+  },
   "features/analytics/analytics-messages": {
     "Analytics": "분석",
     "Article views": "기사 보기",

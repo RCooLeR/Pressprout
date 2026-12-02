@@ -132,5 +132,11 @@
     "Unlock download": "Unlock download",
     "The package password did not match.": "The package password did not match.",
     "What is new in this version": "What is new in this version"
+  },
+  "measurement": {
+    "Analytics preferences": "Analytics preferences",
+    "Allow this site to use Google Analytics to measure public page visits?": "Allow this site to use Google Analytics to measure public page visits?",
+    "Allow analytics": "Allow analytics",
+    "Decline analytics": "Decline analytics"
   }
 }

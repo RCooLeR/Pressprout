@@ -132,5 +132,11 @@
     "Unlock download": "Lås download op",
     "The package password did not match.": "Pakkens adgangskode stemte ikke.",
     "What is new in this version": "Nyt i denne version"
+  },
+  "measurement": {
+    "Analytics preferences": "Analyseindstillinger",
+    "Allow this site to use Google Analytics to measure public page visits?": "Må dette websted bruge Google Analytics til at måle besøg på offentlige sider?",
+    "Allow analytics": "Tillad statistik",
+    "Decline analytics": "Afvis statistik"
   }
 }

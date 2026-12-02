@@ -1295,6 +1295,16 @@
     "The proposed image is unavailable as a cover.": "提案された画像はカバーとして利用できません。",
     "The request could not be completed.": "申請は完了できませんでした。"
   },
+  "features/analytics/measurement-messages": {
+    "Google Analytics": "Google Analytics",
+    "Enable Google Analytics": "Google Analytics を有効にする",
+    "Measurement ID": "測定 ID",
+    "Visitors choose whether to allow analytics. Advertising remains denied.": "アクセス解析を許可するかは訪問者が選びます。広告は拒否のままです。",
+    "Only published articles without a query or fragment are eligible.": "対象はクエリやフラグメントのない公開済み記事のみです。",
+    "The sample default article includes the measurement slot. Other templates may differ.": "既定の記事サンプルには計測用スロットがあります。他のテンプレートは異なる場合があります。",
+    "The sample default article has no measurement slot. Add .Measurement to your theme.": "記事サンプルに計測用スロットがありません。テーマに .Measurement を追加してください。",
+    "Could not check the default article template.": "既定の記事テンプレートを確認できませんでした。"
+  },
   "features/analytics/analytics-messages": {
     "Analytics": "アナリティクス",
     "Article views": "記事の見解",

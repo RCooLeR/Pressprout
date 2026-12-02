@@ -857,6 +857,16 @@
     "The cover image changed in your working draft.": "Obraz okładki zmienił się w projekcie pracy.",
     "The proposed image is unavailable as a cover.": "Wymienione zdjęcie nie jest dostępne jako okładka."
   },
+  "features/analytics/measurement-messages": {
+    "Google Analytics": "Google Analytics",
+    "Enable Google Analytics": "Włącz Google Analytics",
+    "Measurement ID": "Identyfikator pomiaru",
+    "Visitors choose whether to allow analytics. Advertising remains denied.": "Odwiedzający decydują o analityce. Reklamy pozostają wyłączone.",
+    "Only published articles without a query or fragment are eligible.": "Uwzględniane są tylko opublikowane artykuły bez zapytania ani fragmentu w adresie.",
+    "The sample default article includes the measurement slot. Other templates may differ.": "Przykładowy artykuł domyślny zawiera miejsce pomiaru. Inne szablony mogą się różnić.",
+    "The sample default article has no measurement slot. Add .Measurement to your theme.": "W przykładowym artykule brakuje miejsca pomiaru. Dodaj .Measurement do motywu.",
+    "Could not check the default article template.": "Nie udało się sprawdzić domyślnego szablonu artykułu."
+  },
   "features/analytics/analytics-messages": {
     "Analytics": "Analityka",
     "Article views": "Wyświetlenia artykułów",

@@ -223,6 +223,10 @@ func (s *Store) ClearRestoredAccountAccess(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
+		// Restored measurement must be explicitly re-enabled; advance its policy once.
+		if _, err = tx.ExecContext(ctx, "UPDATE measurement_settings SET enabled=FALSE,settings_version=settings_version+1 WHERE enabled=TRUE"); err != nil {
+			return err
+		}
 		// A restored OAuth configuration must be explicitly re-enabled with a new generation.
 		if _, err = tx.ExecContext(ctx, "UPDATE remote_mcp_admission SET enabled=FALSE,config_digest=NULL,generation=generation+1 WHERE enabled=TRUE"); err != nil {
 			return err

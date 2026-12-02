@@ -132,5 +132,11 @@
     "Unlock download": "İndirme kilidini aç",
     "The package password did not match.": "Paket parolası eşleşmedi.",
     "What is new in this version": "Bu sürümdeki yenilikler"
+  },
+  "measurement": {
+    "Analytics preferences": "Analiz tercihleri",
+    "Allow this site to use Google Analytics to measure public page visits?": "Bu sitenin herkese açık sayfa ziyaretlerini ölçmek için Google Analytics kullanmasına izin verilsin mi?",
+    "Allow analytics": "Analize izin ver",
+    "Decline analytics": "Analizi reddet"
   }
 }

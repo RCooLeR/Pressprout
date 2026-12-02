@@ -1005,6 +1005,16 @@
     "The proposed image is unavailable as a cover.": "Запропоноване зображення недоступне як обкладинка.",
     "The request could not be completed.": "Не вдалося виконати запит."
   },
+  "features/analytics/measurement-messages": {
+    "Google Analytics": "Google Analytics",
+    "Enable Google Analytics": "Увімкнути Google Analytics",
+    "Measurement ID": "Ідентифікатор вимірювання",
+    "Visitors choose whether to allow analytics. Advertising remains denied.": "Відвідувачі вирішують, чи дозволити аналітику. Рекламу й надалі заборонено.",
+    "Only published articles without a query or fragment are eligible.": "Ураховуються лише опубліковані статті без запиту чи фрагмента в адресі.",
+    "The sample default article includes the measurement slot. Other templates may differ.": "Типова стаття у зразку містить місце для вимірювання. Інші шаблони можуть відрізнятися.",
+    "The sample default article has no measurement slot. Add .Measurement to your theme.": "У типовій статті зразка немає місця для вимірювання. Додайте .Measurement до теми.",
+    "Could not check the default article template.": "Не вдалося перевірити типовий шаблон статті."
+  },
   "features/analytics/analytics-messages": {
     "Analytics": "Аналітика",
     "Article views": "Перегляди статей",

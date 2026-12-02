@@ -388,7 +388,7 @@ func TestBackupCLIContract(t *testing.T) {
 	check(os.MkdirAll(filepath.Join(themeSource, "templates"), 0700))
 	check(os.WriteFile(filepath.Join(themeSource, "theme.json"), []byte(`{"id":"bundle.fixture","version":"1.0.0","theme_api":"1.0.0"}`), 0600))
 	const themeMarker = "Bundle theme"
-	const theme = `<!doctype html><html lang="{{.Locale}}"><head>{{.Head}}</head><body><main><h1>{{.Content.Title}}</h1>
+	const theme = `<!doctype html><html lang="{{.Locale}}"><head>{{.Head}}{{.Measurement}}</head><body><main><h1>{{.Content.Title}}</h1>
 		<p>Bundle theme</p>{{range .Content.Blocks}}{{if eq .Type "library.resource-summary"}}<a id="{{.ID}}" href="{{.URL}}">{{.Text}}</a>{{else}}<p>{{.Text}}</p>{{end}}{{end}}</main></body></html>`
 	check(os.WriteFile(filepath.Join(themeSource, "templates", "single-guide.html"), []byte(theme), 0600))
 	const resourceTheme = `<!doctype html><html lang="{{.Locale}}"><head>{{.Head}}</head><body>
@@ -515,6 +515,7 @@ func TestBackupCLIContract(t *testing.T) {
 	check(cli(sourceFile, "module", "disable", "--module", sampleModule))
 	checkSourceMCP := prepareEditorialMCPBackup(t, ctx, store, site, grantOperator, draft.ContentID)
 	checkArticlePasswordBackup := prepareArticlePasswordBackup(t, ctx, store, site, host, kind, grantOperator, library)
+	checkMeasurementBackup := prepareMeasurementBackup(t, ctx, store, site, host, kind, grantOperator, library)
 	checkNetworkBackup, prepareRepeatNetworkBackup := prepareNetworkBackup(t, ctx, store, installation, ownerPassword)
 	checkOptionsBackup, prepareRepeatOptionsBackup := prepareOptionsBackup(t, ctx, store, engine, sourceFile, site)
 	// Campaign and password fixtures can publish additional articles of the
@@ -949,6 +950,7 @@ func TestBackupCLIContract(t *testing.T) {
 		t.Fatal("the first restored installation has no cache epoch")
 	}
 	checkArticlePasswordBackup(restoredStore, filepath.Join(assets, "themes"))
+	checkMeasurementBackup(restoredStore, filepath.Join(assets, "themes"))
 	checkNetworkBackup(restoredStore, database)
 	checkOptionsBackup(targetFile)
 	nextBundle, nextAssets := filepath.Join(root, "repeat-bundle"), filepath.Join(root, "repeat-assets")
@@ -1228,6 +1230,7 @@ func TestBackupCLIContract(t *testing.T) {
 		t.Fatal("the second restore reused the first installation's cache epoch")
 	}
 	checkArticlePasswordBackup(repeatStore, filepath.Join(nextAssets, "themes"))
+	checkMeasurementBackup(repeatStore, filepath.Join(nextAssets, "themes"))
 	status, err := repeatStore.ContentStatus(ctx, site, targetOnly.ContentID)
 	check(err)
 	if status.Version != targetOnly.Version || status.DraftRevision != targetOnly.Revision || status.PublishedRevision != nil {

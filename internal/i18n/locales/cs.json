@@ -132,5 +132,11 @@
     "Unlock download": "Odemknout stažení",
     "The package password did not match.": "Heslo balíčku nesouhlasí.",
     "What is new in this version": "Co je v této verzi nového"
+  },
+  "measurement": {
+    "Analytics preferences": "Nastavení analytiky",
+    "Allow this site to use Google Analytics to measure public page visits?": "Povolit webu používat Google Analytics k měření návštěv veřejných stránek?",
+    "Allow analytics": "Povolit analytiku",
+    "Decline analytics": "Odmítnout analytiku"
   }
 }

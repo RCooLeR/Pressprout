@@ -132,5 +132,11 @@
     "Unlock download": "Otključaj preuzimanje",
     "The package password did not match.": "Lozinka paketa ne podudara se.",
     "What is new in this version": "Što je novo u ovoj verziji"
+  },
+  "measurement": {
+    "Analytics preferences": "Postavke analitike",
+    "Allow this site to use Google Analytics to measure public page visits?": "Dopuštate li web-mjestu korištenje Google Analyticsa za mjerenje posjeta javnim stranicama?",
+    "Allow analytics": "Dopusti analitiku",
+    "Decline analytics": "Odbij analitiku"
   }
 }

@@ -1310,6 +1310,16 @@
     "The proposed image is unavailable as a cover.": "Navrhovaný obrázok nie je k dispozícii ako obal.",
     "The request could not be completed.": "Žiadosť sa nedalo dokončiť."
   },
+  "features/analytics/measurement-messages": {
+    "Google Analytics": "Google Analytics",
+    "Enable Google Analytics": "Zapnúť Google Analytics",
+    "Measurement ID": "ID merania",
+    "Visitors choose whether to allow analytics. Advertising remains denied.": "Návštevníci rozhodujú o analytike. Reklama zostáva zamietnutá.",
+    "Only published articles without a query or fragment are eligible.": "Oprávnené sú len zverejnené články bez dotazu alebo fragmentu v adrese.",
+    "The sample default article includes the measurement slot. Other templates may differ.": "Vzorový predvolený článok obsahuje miesto na meranie. Iné šablóny sa môžu líšiť.",
+    "The sample default article has no measurement slot. Add .Measurement to your theme.": "Vzorový článok nemá miesto na meranie. Pridajte .Measurement do témy.",
+    "Could not check the default article template.": "Predvolenú šablónu článku sa nepodarilo overiť."
+  },
   "features/analytics/analytics-messages": {
     "Analytics": "analytické",
     "Article views": "Článok názory",

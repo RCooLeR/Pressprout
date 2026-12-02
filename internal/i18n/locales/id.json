@@ -132,5 +132,11 @@
     "Unlock download": "Buka kunci unduhan",
     "The package password did not match.": "Kata sandi paket tidak cocok.",
     "What is new in this version": "Yang baru dalam versi ini"
+  },
+  "measurement": {
+    "Analytics preferences": "Preferensi analitik",
+    "Allow this site to use Google Analytics to measure public page visits?": "Izinkan situs ini menggunakan Google Analytics untuk mengukur kunjungan halaman publik?",
+    "Allow analytics": "Izinkan analitik",
+    "Decline analytics": "Tolak analitik"
   }
 }

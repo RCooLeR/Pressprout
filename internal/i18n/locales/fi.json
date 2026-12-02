@@ -132,5 +132,11 @@
     "Unlock download": "Avaa latauksen lukitus",
     "The package password did not match.": "Paketin salasana ei täsmää.",
     "What is new in this version": "Tämän version uutuudet"
+  },
+  "measurement": {
+    "Analytics preferences": "Analytiikka-asetukset",
+    "Allow this site to use Google Analytics to measure public page visits?": "Saako sivusto mitata julkisten sivujen käyntejä Google Analyticsilla?",
+    "Allow analytics": "Salli analytiikka",
+    "Decline analytics": "Kiellä analytiikka"
   }
 }
