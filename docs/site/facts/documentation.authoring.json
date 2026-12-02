@@ -5,7 +5,7 @@
   "facts": [
     {
       "id": "core-ownership",
-      "statement": "The Pressprout core repository owns authored release documentation. A website consumes a bundle; authoring and bundling do not publish website content.",
+      "statement": "The Pressprout core repository owns authored release documentation. A consuming site can prepare ordinary content packages from it; authoring and package preparation do not publish website content.",
       "evidence": [
         {
           "path": "docs/release-documentation.md",
@@ -115,7 +115,7 @@
     },
     {
       "id": "boundaries",
-      "statement": "Sources are bounded regular JSON files with strict member validation. Links escaping the source directory, symbolic links, aliases and stale facts pins fail. The commands do not import articles, create menus or activate publication. Full source/tag and language-review provenance requires separate release checks.",
+      "statement": "Authoring source inputs are bounded regular JSON files with strict member validation. Links escaping the source directory, symbolic links, aliases and stale facts pins fail. Validation and bundling do not import articles, create menus or publish. Full source/tag and language-review provenance requires separate release checks.",
       "evidence": [
         {
           "path": "internal/docbundle/source.go",
@@ -124,6 +124,84 @@
         {
           "path": "docs/release-documentation.md",
           "locator": "Artifact identity and release ownership"
+        }
+      ]
+    },
+    {
+      "id": "ordinary-content",
+      "statement": "Documentation can use the ordinary site.documentation content type, native articles and language groups. Export the active destination schema; the adapter uses its type, field IDs and field-definition digest. The topic_id and software_release fields are shared; each edition keeps its own authored title, body and block IDs.",
+      "evidence": [
+        {
+          "path": "examples/content-types/documentation/README.md",
+          "locator": "Model a release and its languages; Import content with the existing tools"
+        },
+        {
+          "path": "internal/docpackages/docpackages.go",
+          "locator": "Build"
+        }
+      ]
+    },
+    {
+      "id": "content-package-workflow",
+      "statement": "Run go run ./tools/docs-content with --schema, --source-id, --topic, --anchor-locale, --phase and a new --output-dir. Supply either --bundle or --source-dir with --source-commit. The anchor phase emits package.json and targets.json for existing content package preview and apply. Save the anchor apply receipt; the editions phase takes --anchor-receipt and may select non-anchor languages with --locales.",
+      "evidence": [
+        {
+          "path": "tools/docs-content/main.go",
+          "locator": "run"
+        },
+        {
+          "path": "examples/content-types/documentation/README.md",
+          "locator": "Import content with the existing tools"
+        }
+      ]
+    },
+    {
+      "id": "import-conflicts",
+      "statement": "The receipt is operator-supplied metadata, not proof of a site or source. The importer checks destination authority, type, anchor revision and version. A changed anchor needs a fresh reviewed precondition. Source corrections and local Desk edits use normal content-package preview and conflict choices; adoption is not automatic.",
+      "evidence": [
+        {
+          "path": "internal/storage/content_promotion_translation.go",
+          "locator": "prepareContentPromotionTranslations"
+        },
+        {
+          "path": "internal/storage/content_promotion.go",
+          "locator": "prepareContentPromotionItem"
+        },
+        {
+          "path": "examples/content-types/documentation/README.md",
+          "locator": "Import content with the existing tools"
+        }
+      ]
+    },
+    {
+      "id": "package-limits",
+      "statement": "Without --release-ready the adapter accepts valid draft editions. With it the full bundle must meet the existing complete 30-language declared-approval gate; declarations do not establish facts, tag trust or human review. Packages are bounded and applied separately, with no atomic whole-release import or automatic publication, menus or routes.",
+      "evidence": [
+        {
+          "path": "internal/docpackages/docpackages.go",
+          "locator": "Build; Encode"
+        },
+        {
+          "path": "internal/docbundle/bundle.go",
+          "locator": "Validate"
+        },
+        {
+          "path": "examples/content-types/documentation/README.md",
+          "locator": "Import content with the existing tools"
+        }
+      ]
+    },
+    {
+      "id": "legacy-import",
+      "statement": "The specialized docs plan and docs apply workflow and its public release/topic selectors remain available for retained legacy bindings. Generic content-package imports do not automatically create those bindings. Preserve existing routes and history; do not treat the two independent workflows as an automatic migration.",
+      "evidence": [
+        {
+          "path": "docs/release-documentation.md",
+          "locator": "Legacy documentation import compatibility"
+        },
+        {
+          "path": "internal/storage/public_documentation.go",
+          "locator": "publicDocumentationBinding"
         }
       ]
     }

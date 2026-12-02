@@ -2,7 +2,7 @@
   "topic_id": "documentation.authoring",
   "locale": "pt",
   "title": "Preparar a documentação de lançamento",
-  "facts_sha256": "8e9ba1ecc24da29a7451ae4ead7be956e1c7ed0ff1b2d2f4ad3afa94e665ac48",
+  "facts_sha256": "dddffbd9813bbe4b33bdbab1246bc27f6378a8d6af77f81b2b9074c947712b94",
   "status": "draft",
   "body": {
     "format": "pressprout.blocks",
@@ -22,7 +22,7 @@
         "type": "core.paragraph",
         "version": 1,
         "attrs": {
-          "text": "O repositório core do Pressprout é responsável pelos textos da documentação de lançamento. Um site recebe um bundle depois; escrever e empacotar não publica artigos. Em SOURCE_DIR, mantenha catalog.json, um arquivo de fatos por tópico e um JSON de edição por tópico e idioma. O catálogo registra os caminhos relativos explicitamente. O corpo de cada edição é um documento nativo pressprout.blocks. Assim, a edição em português pode escolher seus próprios títulos, exemplos e sequência de parágrafos, sem imitar a organização de outra língua."
+          "text": "O repositório core do Pressprout é responsável pela fonte redigida. O site recebe os artigos nativos como rascunhos através dos pacotes de conteúdo normais; escrever, criar o bundle e preparar os pacotes não os publica. Em SOURCE_DIR, mantenha catalog.json, um arquivo de fatos por tópico e um JSON de edição por tópico e idioma. O catálogo registra os caminhos relativos explicitamente. O corpo de cada edição é um documento nativo pressprout.blocks. Assim, a edição em português pode escolher seus próprios títulos, exemplos e sequência de parágrafos, sem imitar a organização de outra língua."
         }
       },
       {
@@ -30,7 +30,7 @@
         "type": "core.paragraph",
         "version": 1,
         "attrs": {
-          "text": "Antes de começar, execute pressprout docs facts --file FACTS_FILE --topic TOPIC_ID para verificar a estrutura do pacote. Redija a partir dos fatos confirmados e confira cada afirmação no final. Só então copie o facts_sha256 retornado como pin da edição. Uma alteração nos fatos ou nas evidências invalida pins antigos; a montagem não os atualiza silenciosamente. A identidade do tópico liga as versões linguísticas, mas não exige o mesmo número de parágrafos nem a mesma ordem de títulos."
+          "text": "Antes de começar, execute pressprout docs facts --file FACTS_FILE --topic TOPIC_ID para verificar a estrutura do pacote. Redija a partir dos fatos confirmados e confira cada afirmação no final. Só então copie o facts_sha256 retornado como impressão digital da edição. Uma alteração nos fatos ou nas evidências invalida impressão digital antigos; a montagem não os atualiza silenciosamente. A identidade do tópico liga as versões linguísticas, mas não exige o mesmo número de parágrafos nem a mesma ordem de títulos."
         }
       },
       {
@@ -63,7 +63,58 @@
         "type": "core.paragraph",
         "version": 1,
         "attrs": {
-          "text": "No modo draft, faltas de edição são permitidas. --release-ready exige uma edição approved para cada tópico em todos os 30 idiomas públicos de interface distribuídos. O verificador lê os estados declarados; não comprova correção técnica, revisão humana ou naturalidade do texto. Trate draft, technically-checked, language-reviewed e approved como etapas diferentes e avalie separadamente fidelidade técnica e qualidade linguística. Uma correção aumenta docs_revision; software_release continua next ou um identificador estável vMAJOR.MINOR.PATCH. Não mova a tag do software por causa de uma correção documental. O bundle não inclui o próprio hash. Os comandos não importam artigos, criam menus nem ativam publicação. Conferir a tag e registrar a proveniência das revisões são tarefas separadas."
+          "text": "No modo draft, faltas de edição são permitidas. --release-ready exige uma edição approved para cada tópico em todos os 30 idiomas públicos de interface distribuídos. O verificador lê os estados declarados; não comprova correção técnica, revisão humana ou naturalidade do texto. Trate draft, technically-checked, language-reviewed e approved como etapas diferentes e avalie separadamente fidelidade técnica e qualidade linguística. Uma correção aumenta docs_revision; software_release continua next ou um identificador estável vMAJOR.MINOR.PATCH. Não mova a tag do software por causa de uma correção documental. O bundle não inclui o próprio hash. pressprout docs validate e pressprout docs bundle não importam artigos, criam menus nem ativam publicação. Conferir a tag e registrar a proveniência das revisões são tarefas separadas."
+        }
+      },
+      {
+        "id": "4b3acf02-9fb3-48c8-9a0d-6816593302c2",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Um tipo de conteúdo normal",
+          "level": 2
+        }
+      },
+      {
+        "id": "c91456dd-4633-4135-abcc-cae38d577b94",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "site.documentation guarda a documentação como artigos nativos normais, com as revisões, os grupos linguísticos e o fluxo de publicação habituais. Depois de configurar o tipo, exporte o esquema ativo do destino. O adaptador usa o identificador real do tipo, os identificadores dos campos e a impressão digital das respetivas definições nessa exportação; um esquema de exemplo não a substitui. topic_id e software_release são partilhados a partir da edição âncora escolhida. Cada edição linguística mantém o seu próprio título, corpo e identificadores de blocos. O adaptador não inventa resumos, secções, ordem, rotas ou definições de publicação e rejeita campos obrigatórios que não consiga preencher."
+        }
+      },
+      {
+        "id": "5e2b37db-081a-4e45-aa5a-27b0d552f82d",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Prepare um tópico de cada vez",
+          "level": 2
+        }
+      },
+      {
+        "id": "6031473a-f4fb-47a3-a998-a3660892b9f8",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "A ferramenta opcional go run ./tools/docs-content funciona offline. Indique --source-dir SOURCE_DIR com --source-commit SOFTWARE_COMMIT ou, em alternativa, --bundle BUNDLE_FILE, além de --schema SCHEMA_FILE, --source-id SOURCE_UUID, --topic TOPIC_ID e --anchor-locale LOCALE. Comece com --phase anchor e um --output-dir novo. A ferramenta cria package.json e targets.json para os comandos existentes de pré-visualização e aplicação de pacotes de conteúdo. Guarde o recibo de aplicação com uma única entrada. Depois use --phase editions com --anchor-receipt RECEIPT_FILE; --locales pode selecionar outros idiomas. A ferramenta apenas prepara ficheiros: não se liga ao site nem guarda artigos. Sem --release-ready, o adaptador aceita edições draft válidas; com a opção, o bundle completo tem de cumprir o mesmo requisito de 30 idiomas e estados declarados."
+        }
+      },
+      {
+        "id": "a887f6d7-7d8f-4c21-820b-c2f6de307187",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Revisão, limites e compatibilidade",
+          "level": 2
+        }
+      },
+      {
+        "id": "3142bdad-8e45-4e56-8376-41944e7a00ca",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "O recibo é metadado fornecido pelo operador, não uma prova do site, do repositório ou de revisão. A pré-visualização volta a verificar o destino, o artigo selecionado, o tipo, a permissão e a revisão e versão atuais do artigo âncora. Se o artigo âncora mudou, crie e reveja uma nova precondição. Use as opções normais de resolução de conflitos do pacote para conciliar correções da origem com edições feitas no Desk; não há adoção automática. Identificadores nativos estáveis permitem comparar blocos independentes, mas mudar um identificador altera a identidade usada na união. Os pacotes têm limites e são aplicados separadamente, pelo que uma versão completa não constitui uma importação atómica. O conteúdo não é publicado e não são criadas rotas ou menus. pressprout docs validate e pressprout docs bundle especializados docs plan e docs apply continuam disponíveis para associações existentes; a importação genérica de pacotes não as cria nem migra. A montagem só aceita ficheiros JSON normais com limite de tamanho dentro de SOURCE_DIR; a validação rejeita caminhos fora da pasta, ligações, aliases e uma impressão digital desatualizada do pacote de factos."
         }
       }
     ]

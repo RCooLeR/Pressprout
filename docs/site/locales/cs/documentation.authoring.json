@@ -2,7 +2,7 @@
   "topic_id": "documentation.authoring",
   "locale": "cs",
   "title": "Příprava dokumentace k vydání",
-  "facts_sha256": "8e9ba1ecc24da29a7451ae4ead7be956e1c7ed0ff1b2d2f4ad3afa94e665ac48",
+  "facts_sha256": "dddffbd9813bbe4b33bdbab1246bc27f6378a8d6af77f81b2b9074c947712b94",
   "status": "draft",
   "body": {
     "format": "pressprout.blocks",
@@ -22,7 +22,7 @@
         "type": "core.paragraph",
         "version": 1,
         "attrs": {
-          "text": "Za autorskou dokumentaci k vydání odpovídá core repozitář Pressprout. Web přebírá bundle až následně; psaní ani sestavení bundle obsah webu nezveřejňuje. Do SOURCE_DIR patří catalog.json, jeden soubor facts pro každé téma a jeden JSON edice pro každou dvojici téma–jazyk. Katalog výslovně uvádí relativní cesty. Tělo edice je nativní dokument pressprout.blocks, takže česká verze může mít vlastní členění nadpisů, příkladů i odstavců."
+          "text": "Autorský zdroj dokumentace vlastní core repozitář Pressprout. Web dostává nativní články jako koncepty přes běžné balíčky obsahu; psaní, sestavení ani příprava balíčku je nezveřejní. V SOURCE_DIR patří catalog.json, jeden soubor facts pro každé téma a jeden JSON edice pro každou dvojici téma–jazyk. Katalog výslovně uvádí relativní cesty. Tělo edice je nativní dokument pressprout.blocks, takže česká verze může mít vlastní členění nadpisů, příkladů i odstavců."
         }
       },
       {
@@ -30,7 +30,7 @@
         "type": "core.paragraph",
         "version": 1,
         "attrs": {
-          "text": "Než začnete psát, zkontrolujte strukturu balíčku faktů příkazem pressprout docs facts --file FACTS_FILE --topic TOPIC_ID. Každý jazyk zpracujte samostatně podle potvrzených skutečností a hotový text s nimi znovu porovnejte. Hodnotu facts_sha256 zkopírujte jako pin teprve po této kontrole. Změna faktů nebo důkazů zneplatní staré piny; sestavení je samo tiše neopraví. Společné topic_id propojuje jazykové edice, ale neurčuje stejný počet odstavců ani pořadí nadpisů."
+          "text": "Než začnete psát, zkontrolujte strukturu balíčku faktů příkazem pressprout docs facts --file FACTS_FILE --topic TOPIC_ID. Každý jazyk zpracujte samostatně podle potvrzených skutečností a hotový text s nimi znovu porovnejte. Hodnotu facts_sha256 zkopírujte jako otisk teprve po této kontrole. Změna faktů nebo důkazů zneplatní staré otisky; sestavení je samo tiše neopraví. Společné topic_id propojuje jazykové edice, ale neurčuje stejný počet odstavců ani pořadí nadpisů."
         }
       },
       {
@@ -63,7 +63,58 @@
         "type": "core.paragraph",
         "version": 1,
         "attrs": {
-          "text": "Režim draft dovoluje chybějící edice. S --release-ready musí mít každé téma edici approved ve všech 30 dodávaných veřejných jazycích rozhraní. Kontrola čte deklarované stavy; neprokazuje technickou správnost, lidskou revizi ani přirozenost jazyka. Rozlišujte draft, technically-checked, language-reviewed a approved a zvlášť posuzujte technickou věrnost i jazykovou kvalitu. Oprava zvýší docs_revision, zatímco software_release zůstane next nebo stabilní identifikátor vMAJOR.MINOR.PATCH. Kvůli opravě dokumentace neposouvejte softwarový tag. Bundle nemá vlastní hash. Příkazy neimportují články, nevytvářejí menu a nespouštějí publikaci; kontrola tagu a doklady revizí patří do samostatné přípravy vydání."
+          "text": "Režim draft dovoluje chybějící edice. S --release-ready musí mít každé téma edici approved ve všech 30 dodávaných veřejných jazycích rozhraní. Kontrola čte deklarované stavy; neprokazuje technickou správnost, lidskou revizi ani přirozenost jazyka. Rozlišujte draft, technically-checked, language-reviewed a approved a zvlášť posuzujte technickou věrnost i jazykovou kvalitu. Oprava zvýší docs_revision, zatímco software_release zůstane next nebo stabilní identifikátor vMAJOR.MINOR.PATCH. Kvůli opravě dokumentace neposouvejte softwarový tag. Bundle nemá vlastní hash. pressprout docs validate a pressprout docs bundle neimportují články, nevytvářejí menu a nespouštějí publikaci; kontrola tagu a doklady revizí patří do samostatné přípravy vydání."
+        }
+      },
+      {
+        "id": "9f0203dc-5c02-4250-b4b1-541c9d362488",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Použijte běžný typ obsahu",
+          "level": 2
+        }
+      },
+      {
+        "id": "d04659c5-9ad8-4b39-a6fd-b36eb0387845",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Typ site.documentation ukládá dokumentaci jako běžné nativní články se standardními revizemi, jazykovými skupinami a procesem publikování. Po nastavení typu exportujte aktivní schéma cíle. Adaptér používá skutečné ID typu, ID polí a otisk jejich definic z tohoto exportu; ukázkové schéma export nenahrazuje. Pole topic_id a software_release se sdílejí z vybrané výchozí edice. Každá jazyková edice si zachovává vlastní název, text a ID bloků. Adaptér nevymýšlí shrnutí, sekce, pořadí, trasy ani nastavení publikování a odmítne povinná pole, která neumí vyplnit."
+        }
+      },
+      {
+        "id": "3bc89fc2-13d5-43ed-b144-f23825b8a2e9",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Připravujte vždy jedno téma",
+          "level": 2
+        }
+      },
+      {
+        "id": "edc72fe4-2192-47b9-9430-3a5d47c39d63",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Volitelný příkaz go run ./tools/docs-content funguje offline. Předejte buď --source-dir SOURCE_DIR spolu s --source-commit SOFTWARE_COMMIT, nebo --bundle BUNDLE_FILE, a také --schema SCHEMA_FILE, --source-id SOURCE_UUID, --topic TOPIC_ID a --anchor-locale LOCALE. Začněte s --phase anchor a novým --output-dir; vzniknou soubory package.json a targets.json pro existující příkazy k náhledu a použití balíčku obsahu. Uložte potvrzení o použití s jediným záznamem. Potom spusťte --phase editions s --anchor-receipt RECEIPT_FILE; pomocí --locales lze vybrat další jazyky. Příkaz pouze připraví soubory: nepřipojuje se k webu ani neukládá články. Bez --release-ready adaptér přijme platné edice ve stavu draft; s ním musí celý balíček splnit stejnou podmínku 30 jazyků a deklarovaných stavů."
+        }
+      },
+      {
+        "id": "e0c09c33-65c3-45da-b2a7-a64337952fc2",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Kontrola, omezení a kompatibilita",
+          "level": 2
+        }
+      },
+      {
+        "id": "c32a8f35-0c12-474e-818b-f44118d32f64",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Potvrzení je metadata dodaná operátorem, nikoli důkaz o webu, repozitáři nebo kontrole. Náhled importu znovu ověří cíl, vybraný článek, typ, oprávnění a aktuální revizi i verzi výchozího článku. Pokud se výchozí článek změnil, připravte a zkontrolujte novou podmínku. Pro sladění oprav zdroje s úpravami v Desk použijte běžné volby řešení konfliktů v balíčku; k automatickému převzetí nedochází. Stabilní ID nativních bloků umožňují porovnat nezávislé bloky, změna ID však mění jejich identitu při slučování. Balíčky mají omezenou velikost a používají se jednotlivě, celý release proto není jedním atomickým importem. Obsah se nezveřejní a nevytvoří se trasy ani nabídky. Specializované příkazy docs plan a docs apply zůstávají pro existující vazby; běžné importy tyto vazby nevytvářejí ani automaticky nemigrují. Sestavení přijímá pouze běžné soubory JSON s omezenou velikostí v SOURCE_DIR; kontrola odmítne cesty mimo adresář, odkazy, aliasy i zastaralý otisk balíčku faktů."
         }
       }
     ]

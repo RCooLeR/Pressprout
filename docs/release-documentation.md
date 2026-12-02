@@ -2,7 +2,7 @@
 
 Pressprout can validate and package release documentation without a database or running site. A bundle contains a topic inventory and independently authored language editions. Software release, documentation revision and source commit are separate fields so a documentation correction can describe the same software release.
 
-The core repository owns the release documentation sources. A consuming site such as pressprout.org imports the resulting artifact. Validation and packaging work offline; `docs plan` and `docs apply` use an installed database to reconcile one topic's native drafts. Publication remains an editorial action.
+The core repository owns the release documentation sources. A consuming site can prepare ordinary content packages from those sources and import them into a Documentation content type. Validation and packaging work offline; the existing content package importer saves native drafts. Publication remains an editorial action.
 
 ## Validate and package
 
@@ -177,7 +177,17 @@ Verification only reads the local repository; it does not fetch, create or move 
 
 Release preparation still needs to verify the source commit against the intended tag, validate facts and executable examples, gather technical and language reviews, and record provenance. An approved JSON status alone cannot do those things. Correct an older release with a new documentation revision and artifact digest; do not move its software tag.
 
-## Import a topic as native drafts
+## Import ordinary documentation drafts
+
+Use the [ordinary Documentation content type and content-package workflow](../examples/content-types/documentation/README.md). Import or configure the destination schema, export its active type and field definitions, and choose a stable repository namespace UUID. The optional `tools/docs-content` command prepares one topic at a time: first an anchor edition, then independently authored editions using the anchor's native apply receipt. It writes a new `package.json` and `targets.json`; preview and apply them with the existing `content package` commands or select equivalent destinations in the Desk. The import preserves native article, revision and language-group behavior and never publishes or assigns routes automatically.
+
+The required `topic_id` and `software_release` fields are shared from the selected destination anchor. Other editions retain their own titles, bodies and block identities. A stale anchor revision or version requires a new reviewed destination precondition. Later source corrections and local Desk edits use the normal content-package preview and conflict choices. The operator-supplied receipt and repository UUID are not proof of site identity, source authorship or review. Packages apply separately; there is no atomic whole-release import. Generic public release/topic filters, field ordering and release-scoped search are not yet supplied by this schema.
+
+The examples include exact commands, including `--source-dir` with `--source-commit` or `--bundle`, `--phase anchor` or `--phase editions`, `--anchor-receipt`, optional `--locales`, and the existing preview/apply request and plan preconditions. `--release-ready` checks the complete bundle's declared statuses; it does not verify evidence or independently establish human review.
+
+## Legacy documentation import compatibility
+
+The specialized `docs plan` and `docs apply` commands and their retained release bindings remain available for existing installations. Their workflow and public documentation selectors below describe those legacy bindings; generic content-package imports do not automatically create them. Continue preserving the original content IDs, published routes, receipts and purge history when operating an existing installation. Do not run both import workflows against the same drafts without an explicitly reviewed transition.
 
 Upgrade the destination to the schema required by the running binary (at least 266) before importing. Choose an existing destination content type and an active site operator account with unrestricted site and editorial access. The type must accept a new article without required custom-field values and must use the ordinary translated field policy. Shared, copy-once and excluded translation policies are rejected by this importer. Provision that type through the normal schema workflow first.
 
@@ -229,4 +239,4 @@ Native backups include release bindings, source baselines, override paths and re
 
 Purging an imported article clears retained source title/body and override payloads in the purge transaction. A tombstone reserves the identity so a subsequent import cannot silently recreate that article. Restore rejects a purged binding that retains source content or whose article has reappeared. Importing another release creates distinct identities and does not resurrect the old release.
 
-The checked-in 30-language authoring pilot remains a draft topic, not the complete product documentation. Release navigation, portable links/assets, coordinated publication and the complete reviewed corpus remain separate work.
+The checked-in 30-language authoring pilot remains draft content, not the complete product documentation. Release navigation, portable links/assets, coordinated publication and the complete reviewed corpus remain separate work.

@@ -2,7 +2,7 @@
   "topic_id": "documentation.authoring",
   "locale": "da",
   "title": "Skrivning af versionsdokumentation",
-  "facts_sha256": "8e9ba1ecc24da29a7451ae4ead7be956e1c7ed0ff1b2d2f4ad3afa94e665ac48",
+  "facts_sha256": "dddffbd9813bbe4b33bdbab1246bc27f6378a8d6af77f81b2b9074c947712b94",
   "status": "draft",
   "body": {
     "format": "pressprout.blocks",
@@ -22,7 +22,7 @@
         "type": "core.paragraph",
         "version": 1,
         "attrs": {
-          "text": "Pressprouts core-repository ejer den skrevne versionsdokumentation. Et website modtager en bundle senere; hverken skrivning eller pakning udgiver artikler. SOURCE_DIR rummer catalog.json, én facts-fil pr. emne og én edition-JSON for hver kombination af emne og sprog. Kataloget angiver de relative stier tydeligt. Indholdet af hver edition er et indbygget pressprout.blocks-dokument, så dansk kan bruge en naturlig rækkefølge af overskrifter, eksempler og afsnit."
+          "text": "Pressprouts core-repository ejer kildematerialet til dokumentationen. Webstedet modtager native artikler som kladder gennem almindelige indholdspakker; hverken skrivning, pakning eller klargøring udgiver dem. I SOURCE_DIR rummer catalog.json, én facts-fil pr. emne og én edition-JSON for hver kombination af emne og sprog. Kataloget angiver de relative stier tydeligt. Indholdet af hver edition er et indbygget pressprout.blocks-dokument, så dansk kan bruge en naturlig rækkefølge af overskrifter, eksempler og afsnit."
         }
       },
       {
@@ -30,7 +30,7 @@
         "type": "core.paragraph",
         "version": 1,
         "attrs": {
-          "text": "Kontrollér faktapakkens struktur med pressprout docs facts --file FACTS_FILE --topic TOPIC_ID, før du skriver. Udarbejd hvert sprog selvstændigt ud fra bekræftede oplysninger, og sammenhold bagefter hele teksten med kilden. Kopiér først derefter facts_sha256 ind som editionens pin. Ændrede fakta eller belæg gør den gamle pin ugyldig; samlingen opdaterer den ikke lydløst. Det fælles topic_id forbinder sprogudgaverne uden at bestemme samme afsnitsantal eller overskriftsrækkefølge."
+          "text": "Kontrollér faktapakkens struktur med pressprout docs facts --file FACTS_FILE --topic TOPIC_ID, før du skriver. Udarbejd hvert sprog selvstændigt ud fra bekræftede oplysninger, og sammenhold bagefter hele teksten med kilden. Kopiér først derefter facts_sha256 ind som editionens fingeraftryk. Ændrede fakta eller belæg gør den gamle fingeraftryk ugyldig; samlingen opdaterer den ikke lydløst. Det fælles topic_id forbinder sprogudgaverne uden at bestemme samme afsnitsantal eller overskriftsrækkefølge."
         }
       },
       {
@@ -63,7 +63,58 @@
         "type": "core.paragraph",
         "version": 1,
         "attrs": {
-          "text": "Draft-tilstand tillader manglende editions. Med --release-ready skal hvert emne have en approved edition på alle 30 leverede offentlige grænsefladesprog. Kontrolløren læser de erklærede statusser og beviser hverken teknisk korrekthed, menneskelig gennemgang eller idiomatisk kvalitet. Hold draft, technically-checked, language-reviewed og approved som særskilte trin; vurder teknik og sprog hver for sig. En rettelse øger docs_revision, mens software_release forbliver next eller en stabil vMAJOR.MINOR.PATCH-identifikator. Flyt ikke softwaretagget for en dokumentationsrettelse. Bundle-filen har ikke sin egen hash. Kommandoerne importerer ikke artikler, opretter ikke menuer og aktiverer ikke udgivelse; tagkontrol og dokumentation af review er separate releasekontroller."
+          "text": "Draft-tilstand tillader manglende editions. Med --release-ready skal hvert emne have en approved edition på alle 30 leverede offentlige grænsefladesprog. Kontrolløren læser de erklærede statusser og beviser hverken teknisk korrekthed, menneskelig gennemgang eller idiomatisk kvalitet. Hold draft, technically-checked, language-reviewed og approved som særskilte trin; vurder teknik og sprog hver for sig. En rettelse øger docs_revision, mens software_release forbliver next eller en stabil vMAJOR.MINOR.PATCH-identifikator. Flyt ikke softwaretagget for en dokumentationsrettelse. Bundle-filen har ikke sin egen hash. pressprout docs validate og pressprout docs bundle importerer ikke artikler, opretter ikke menuer og aktiverer ikke udgivelse; tagkontrol og dokumentation af review er separate releasekontroller."
+        }
+      },
+      {
+        "id": "09337f41-4933-4a85-b780-59b12d0bb127",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Brug en almindelig indholdstype",
+          "level": 2
+        }
+      },
+      {
+        "id": "cc2ed84c-b65f-4cc0-8318-8634c50bbcdc",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "site.documentation gemmer dokumentation som almindelige artikler med de sædvanlige versioner, sproggrupper og publiceringsforløb. Når typen er sat op, skal du eksportere destinationens aktive skema. Adapteren bruger den faktiske typeidentifikator, feltidentifikatorerne og feltdefinitionernes fingeraftryk fra eksporten; et eksempelskema kan ikke erstatte den. Felterne topic_id og software_release deles fra den valgte ankerudgave. Hver sprogudgave beholder sin egen titel, tekst og blokidentifikatorer. Adapteren opfinder ikke resuméer, sektioner, rækkefølge, ruter eller publiceringsindstillinger og afviser obligatoriske felter, den ikke kan udfylde."
+        }
+      },
+      {
+        "id": "e1ea2709-0fef-4a93-9ce0-e4e5acff414a",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Klargør ét emne ad gangen",
+          "level": 2
+        }
+      },
+      {
+        "id": "585c6221-ad20-4fa5-a09e-092059473af2",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Det valgfrie værktøj go run ./tools/docs-content fungerer offline. Angiv enten --source-dir SOURCE_DIR sammen med --source-commit SOFTWARE_COMMIT eller --bundle BUNDLE_FILE samt --schema SCHEMA_FILE, --source-id SOURCE_UUID, --topic TOPIC_ID og --anchor-locale LOCALE. Start med --phase anchor og en ny --output-dir. Så oprettes package.json og targets.json til de eksisterende kommandoer for forhåndsvisning og anvendelse af indholdspakker. Gem kvitteringen med den ene anvendte post. Brug derefter --phase editions med --anchor-receipt RECEIPT_FILE; --locales kan udvælge andre sprog. Værktøjet klargør kun filer: det forbinder ikke til et websted og gemmer ikke artikler. Uden --release-ready accepterer adapteren gyldige draft-udgaver; med flaget skal hele pakken opfylde samme krav om 30 sprog og erklærede statusser."
+        }
+      },
+      {
+        "id": "80c82f78-1c5c-42dd-9fb5-56f7723401ac",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Kontrol, grænser og kompatibilitet",
+          "level": 2
+        }
+      },
+      {
+        "id": "d7e7c486-eb58-4394-855f-03d09cd3885f",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Kvitteringen er metadata fra operatøren, ikke bevis på et websted, et repository eller en gennemgang. Forhåndsvisningen kontrollerer destination, valgt artikel, type, tilladelse og ankerets aktuelle revision og version igen. Hvis ankeret er ændret, skal du oprette og gennemgå en ny forudsætning. Brug indholdspakkens almindelige konfliktvalg til at afstemme kildeændringer med Desk-redigeringer; intet overtages automatisk. Stabile native blok-id’er hjælper med at sammenligne uafhængige blokke, mens et ændret id ændrer identiteten ved sammenfletning. Pakker har størrelsesgrænser og anvendes hver for sig, så et helt release importeres ikke atomisk. Indhold publiceres ikke, og ruter eller menuer oprettes ikke. De særlige docs plan- og docs apply-kommandoer findes fortsat til eksisterende bindinger; generisk import af indholdspakker opretter eller migrerer dem ikke. Samlingen accepterer kun almindelige JSON-filer med en størrelsesgrænse i SOURCE_DIR; valideringen afviser stier uden for mappen, links, aliaser og et forældet fingeraftryk af faktapakken."
         }
       }
     ]

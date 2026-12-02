@@ -2,7 +2,7 @@
   "topic_id": "documentation.authoring",
   "locale": "en",
   "title": "Authoring release documentation",
-  "facts_sha256": "8e9ba1ecc24da29a7451ae4ead7be956e1c7ed0ff1b2d2f4ad3afa94e665ac48",
+  "facts_sha256": "dddffbd9813bbe4b33bdbab1246bc27f6378a8d6af77f81b2b9074c947712b94",
   "status": "draft",
   "body": {
     "format": "pressprout.blocks",
@@ -22,7 +22,7 @@
         "type": "core.paragraph",
         "version": 1,
         "attrs": {
-          "text": "The Pressprout core repository owns authored release documentation. A website consumes a bundle later; authoring and bundling do not publish articles. In SOURCE_DIR, keep catalog.json, one facts file for each topic, and one edition JSON for each topic and locale. The catalog names each relative file path. An edition is a native pressprout.blocks document, so its headings, examples, and paragraph arrangement can suit its language."
+          "text": "The Pressprout core repository owns the authored source. The site receives native articles as drafts through ordinary content packages; authoring, bundling, and package preparation do not publish them. In SOURCE_DIR, keep catalog.json, one facts file for each topic, and one edition JSON for each topic and locale. The catalog names each relative file path. An edition is a native pressprout.blocks document, so its headings, examples, and paragraph arrangement can suit its language."
         }
       },
       {
@@ -30,7 +30,7 @@
         "type": "core.paragraph",
         "version": 1,
         "attrs": {
-          "text": "Before writing, run pressprout docs facts --file FACTS_FILE --topic TOPIC_ID. Check the packet and its evidence, then use the returned facts_sha256 as the edition pin. Re-read the prose against those facts. If the facts or their evidence change, the old pin is stale; assembly will not update it silently. Keep the same topic identity across locales without forcing their bodies into the same shape."
+          "text": "Before writing, run pressprout docs facts --file FACTS_FILE --topic TOPIC_ID. Check the packet and its evidence, then use the returned facts_sha256 as the edition fingerprint. Re-read the prose against those facts. If the facts or their evidence change, the old fingerprint is stale; assembly will not update it silently. Keep the same topic identity across locales without forcing their bodies into the same shape."
         }
       },
       {
@@ -63,7 +63,58 @@
         "type": "core.paragraph",
         "version": 1,
         "attrs": {
-          "text": "Draft mode allows missing editions. Add --release-ready to validate or bundle only when every topic has an approved edition in all 30 shipped public interface languages. The gate checks declarations; it cannot establish technical truth, human review, or idiomatic language. Track draft, technically-checked, language-reviewed, and approved as distinct review stages, checking technical fidelity and language quality separately. A correction increments docs_revision while software_release remains next or a stable vMAJOR.MINOR.PATCH identifier; never move the software release tag for a documentation correction. The bundle has no self-hash. These commands do not import articles, create menus, or activate publication. Full source/tag checks and review provenance remain separate release work."
+          "text": "Draft mode allows missing editions. Add --release-ready to validate or bundle only when every topic has an approved edition in all 30 shipped public interface languages. The gate checks declarations; it cannot establish technical truth, human review, or idiomatic language. Track draft, technically-checked, language-reviewed, and approved as distinct review stages, checking technical fidelity and language quality separately. A correction increments docs_revision while software_release remains next or a stable vMAJOR.MINOR.PATCH identifier; never move the software release tag for a documentation correction. The bundle has no self-hash. pressprout docs validate and pressprout docs bundle do not import articles, create menus, or activate publication. Full source/tag checks and review provenance remain separate release work."
+        }
+      },
+      {
+        "id": "ca36f920-8b88-45e3-aa3f-7f826513700d",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Use an ordinary content type",
+          "level": 2
+        }
+      },
+      {
+        "id": "dd6ef549-14dd-4f43-8ce3-0bf513c2aa09",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "The site.documentation type stores documentation as ordinary native articles, with the usual revisions, language groups and publication workflow. Export the active destination schema after configuring the type. The adapter reads that export’s real type ID, field IDs and field-definition digest; a sample schema is not a substitute. The topic_id and software_release fields are shared from the selected anchor edition. Each language edition keeps its own title, body and block IDs. The adapter does not invent summaries, section labels, display order, routes or publication settings, and it rejects required fields it cannot populate."
+        }
+      },
+      {
+        "id": "381aa68e-fb75-4803-92b2-0892fb28de0e",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Prepare one topic at a time",
+          "level": 2
+        }
+      },
+      {
+        "id": "6a16092c-db9d-40fe-b31d-49eeb6359d26",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "The optional go run ./tools/docs-content command works offline. Give it either --source-dir SOURCE_DIR with --source-commit SOFTWARE_COMMIT, or --bundle BUNDLE_FILE, plus --schema SCHEMA_FILE, --source-id SOURCE_UUID, --topic TOPIC_ID and --anchor-locale LOCALE. Start with --phase anchor and a new --output-dir; this produces package.json and targets.json for the existing content-package preview and apply commands. Keep the single-entry apply receipt. Then use --phase editions with --anchor-receipt RECEIPT_FILE; --locales can select non-anchor languages. The command prepares files only: it does not connect to a site or save articles. Without --release-ready the adapter accepts valid draft editions; with it, the full bundle must meet the same 30-language declared-status gate."
+        }
+      },
+      {
+        "id": "b7bef155-c66c-4537-a5f7-c9c9055600f2",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Review, limits, and compatibility",
+          "level": 2
+        }
+      },
+      {
+        "id": "f1face56-d532-4a3b-aba1-837790fda2ec",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "The receipt is operator-supplied metadata, not proof of a site, repository or review. Import preview checks the destination, selected article, type, permission and current anchor revision and version. If the anchor changed, obtain a fresh reviewed precondition. Use normal content-package conflict choices to reconcile source corrections with Desk edits; adoption is never automatic. Stable native block IDs let independent blocks be compared, while changing an ID changes merge identity. Packages are bounded and applied separately, so a whole release is not one atomic import. Nothing here publishes content or creates routes or menus. The specialized docs plan and docs apply workflow remains for existing bindings; generic content packages do not create those bindings or migrate them. Assembly accepts only regular JSON files within the size limit in SOURCE_DIR; validation rejects paths outside the directory, links, aliases, and a stale fingerprint of the facts packet."
         }
       }
     ]

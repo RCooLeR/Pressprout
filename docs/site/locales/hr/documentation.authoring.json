@@ -2,7 +2,7 @@
   "topic_id": "documentation.authoring",
   "locale": "hr",
   "title": "Pisanje dokumentacije izdanja",
-  "facts_sha256": "8e9ba1ecc24da29a7451ae4ead7be956e1c7ed0ff1b2d2f4ad3afa94e665ac48",
+  "facts_sha256": "dddffbd9813bbe4b33bdbab1246bc27f6378a8d6af77f81b2b9074c947712b94",
   "status": "draft",
   "body": {
     "format": "pressprout.blocks",
@@ -22,7 +22,7 @@
         "type": "core.paragraph",
         "version": 1,
         "attrs": {
-          "text": "Core repozitorij Pressprouta vlasnik je napisane dokumentacije izdanja. Web-stranica kasnije preuzima bundle; pisanje i pakiranje ne objavljuju članke. U SOURCE_DIR smjestite catalog.json, po jednu datoteku facts za svaku temu i po jedan edition JSON za svaki par teme i jezika. Katalog izričito navodi relativne putanje. Tijelo svakog izdanja nativni je dokument pressprout.blocks, pa hrvatska verzija može prirodno rasporediti naslove, primjere i odlomke."
+          "text": "Core repozitorij Pressprouta vlasnik je pisanog izvora. Web-mjesto prima izvorne članke kao skice putem uobičajenih paketa sadržaja; pisanje, pakiranje i priprema paketa ne objavljuju ih. U SOURCE_DIR smjestite catalog.json, po jednu datoteku facts za svaku temu i po jedan edition JSON za svaki par teme i jezika. Katalog izričito navodi relativne putanje. Tijelo svakog izdanja nativni je dokument pressprout.blocks, pa hrvatska verzija može prirodno rasporediti naslove, primjere i odlomke."
         }
       },
       {
@@ -30,7 +30,7 @@
         "type": "core.paragraph",
         "version": 1,
         "attrs": {
-          "text": "Prije pisanja provjerite strukturu paketa činjenica naredbom pressprout docs facts --file FACTS_FILE --topic TOPIC_ID. Svaku jezičnu verziju napišite zasebno na temelju potvrđenog, a zatim cijeli tekst ponovno usporedite s izvorom. Tek nakon te provjere kopirajte facts_sha256 kao pin izdanja. Promjena činjenica ili dokaza čini stari pin nevažećim; sastavljanje ga neće potajno osvježiti. Zajednički topic_id povezuje jezične verzije, ali ne propisuje isti broj odlomaka ni redoslijed naslova."
+          "text": "Prije pisanja provjerite strukturu paketa činjenica naredbom pressprout docs facts --file FACTS_FILE --topic TOPIC_ID. Svaku jezičnu verziju napišite zasebno na temelju potvrđenog, a zatim cijeli tekst ponovno usporedite s izvorom. Tek nakon te provjere kopirajte facts_sha256 kao otisak izdanja. Promjena činjenica ili dokaza čini stari otisak nevažećim; sastavljanje ga neće potajno osvježiti. Zajednički topic_id povezuje jezične verzije, ali ne propisuje isti broj odlomaka ni redoslijed naslova."
         }
       },
       {
@@ -63,7 +63,58 @@
         "type": "core.paragraph",
         "version": 1,
         "attrs": {
-          "text": "Način draft dopušta nedostajuća izdanja. Uz --release-ready svaka tema mora imati izdanje approved na svih 30 isporučenih javnih jezika sučelja. Provjera čita prijavljene statuse, ali ne dokazuje tehničku točnost, ljudsku recenziju ni prirodnost jezika. Razlikujte draft, technically-checked, language-reviewed i approved; tehničku vjernost i kvalitetu jezika procjenjujte odvojeno. Ispravak povećava docs_revision, dok software_release ostaje next ili stabilni identifikator vMAJOR.MINOR.PATCH. Nemojte pomicati oznaku softvera radi ispravka dokumentacije. Bundle nema vlastiti hash. Naredbe ne uvoze članke, ne izrađuju izbornike i ne uključuju objavu; provjera oznake i evidencija recenzije zasebni su poslovi izdanja."
+          "text": "Način draft dopušta nedostajuća izdanja. Uz --release-ready svaka tema mora imati izdanje approved na svih 30 isporučenih javnih jezika sučelja. Provjera čita prijavljene statuse, ali ne dokazuje tehničku točnost, ljudsku recenziju ni prirodnost jezika. Razlikujte draft, technically-checked, language-reviewed i approved; tehničku vjernost i kvalitetu jezika procjenjujte odvojeno. Ispravak povećava docs_revision, dok software_release ostaje next ili stabilni identifikator vMAJOR.MINOR.PATCH. Nemojte pomicati oznaku softvera radi ispravka dokumentacije. Bundle nema vlastiti hash. pressprout docs validate i pressprout docs bundle ne uvoze članke, ne izrađuju izbornike i ne uključuju objavu; provjera oznake i evidencija recenzije zasebni su poslovi izdanja."
+        }
+      },
+      {
+        "id": "9ca5e881-9ffa-4a75-9449-60b0f7c84ab7",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Uobičajena vrsta sadržaja",
+          "level": 2
+        }
+      },
+      {
+        "id": "f9a9687c-7f3a-46d0-9181-ee879e2e1dc6",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "site.documentation pohranjuje dokumentaciju kao obične izvorne članke sa standardnim revizijama, jezičnim grupama i postupkom objave. Nakon postavljanja vrste izvezite aktivnu shemu odredišta. Prilagodnik iz tog izvoza koristi stvarni ID vrste, ID-jeve polja i sažetak njihovih definicija; ogledna shema nije zamjena. Polja topic_id i software_release dijele se iz odabranog sidrenog izdanja. Svako jezično izdanje zadržava vlastiti naslov, tijelo i ID-jeve blokova. Prilagodnik ne izmišlja sažetke, odjeljke, redoslijed, putanje ni postavke objave te odbija obavezna polja koja ne može popuniti."
+        }
+      },
+      {
+        "id": "6a2925c7-9e80-4241-b9b5-2d4af748cc9a",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Pripremajte jednu temu odjednom",
+          "level": 2
+        }
+      },
+      {
+        "id": "42fa13c6-167a-412b-ac02-11191626940e",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Izborni alat go run ./tools/docs-content radi izvan mreže. Navedite ili --source-dir SOURCE_DIR uz --source-commit SOFTWARE_COMMIT ili --bundle BUNDLE_FILE, kao i --schema SCHEMA_FILE, --source-id SOURCE_UUID, --topic TOPIC_ID i --anchor-locale LOCALE. Započnite s --phase anchor i novim direktorijem --output-dir. Time nastaju package.json i targets.json za postojeće naredbe pregleda i primjene paketa sadržaja. Sačuvajte potvrdu o primjeni s jednim zapisom. Zatim pokrenite --phase editions uz --anchor-receipt RECEIPT_FILE; --locales može odabrati dodatne jezike. Alat samo priprema datoteke: ne povezuje se s web-mjestom i ne sprema članke. Bez --release-ready prilagodnik prihvaća valjana izdanja sa statusom draft; uz tu opciju cijeli paket mora zadovoljiti isti uvjet od 30 jezika i deklariranih statusa."
+        }
+      },
+      {
+        "id": "136350b5-a70f-4906-89ea-97c65fbe5d52",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Pregled, ograničenja i kompatibilnost",
+          "level": 2
+        }
+      },
+      {
+        "id": "f843a92a-e032-40af-ad1a-4915989d1663",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Potvrda je metapodatak koji dostavlja operater, a ne dokaz o web-mjestu, repozitoriju ili pregledu. Pregled uvoza ponovno provjerava odredište, odabrani članak, vrstu, ovlasti te trenutačnu reviziju i verziju sidrenog članka. Ako se sidro promijenilo, pripremite i pregledajte novi preduvjet. Uobičajenim odabirom rješenja sukoba u paketu uskladite ispravke izvora s izmjenama u Desk-u; nema automatskog preuzimanja. Stabilni ID-jevi izvornih blokova pomažu usporediti neovisne blokove, ali promjena ID-ja mijenja identitet spajanja. Paketi su ograničeni i primjenjuju se zasebno, pa cijelo izdanje nije jedan atomski uvoz. Sadržaj se ne objavljuje i ne stvaraju se putanje ni izbornici. Posebne naredbe docs plan i docs apply ostaju za postojeće veze; opći uvoz paketa ne stvara ih niti ih automatski prenosi. Sastavljanje prihvaća samo obične JSON datoteke ograničene veličine unutar SOURCE_DIR; provjera odbacuje putanje izvan direktorija, poveznice, pseudonime i zastarjeli otisak paketa činjenica."
         }
       }
     ]

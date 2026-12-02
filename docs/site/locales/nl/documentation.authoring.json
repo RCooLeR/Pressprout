@@ -2,7 +2,7 @@
   "topic_id": "documentation.authoring",
   "locale": "nl",
   "title": "Releasedocumentatie schrijven",
-  "facts_sha256": "8e9ba1ecc24da29a7451ae4ead7be956e1c7ed0ff1b2d2f4ad3afa94e665ac48",
+  "facts_sha256": "dddffbd9813bbe4b33bdbab1246bc27f6378a8d6af77f81b2b9074c947712b94",
   "status": "draft",
   "body": {
     "format": "pressprout.blocks",
@@ -22,7 +22,7 @@
         "type": "core.paragraph",
         "version": 1,
         "attrs": {
-          "text": "De Pressprout-core-repository beheert de geschreven releasedocumentatie. Een website neemt later een bundle af; schrijven en bundelen publiceren geen artikelen. In SOURCE_DIR staan catalog.json, één facts-bestand per onderwerp en één editie-JSON per onderwerp en taal. De catalogus vermeldt de relatieve paden expliciet. Elke editie heeft een native pressprout.blocks-document als inhoud. Daardoor kunnen koppen, voorbeelden en alineaopbouw aansluiten op het Nederlands, zonder de vorm van een andere taal over te nemen."
+          "text": "De Pressprout-core-repository beheert de geschreven bron. De site ontvangt native artikelen als concept via gewone contentpakketten; schrijven, bundelen en pakketten voorbereiden publiceert ze niet. In SOURCE_DIR staan catalog.json, één facts-bestand per onderwerp en één editie-JSON per onderwerp en taal. De catalogus vermeldt de relatieve paden expliciet. Elke editie heeft een native pressprout.blocks-document als inhoud. Daardoor kunnen koppen, voorbeelden en alineaopbouw aansluiten op het Nederlands, zonder de vorm van een andere taal over te nemen."
         }
       },
       {
@@ -30,7 +30,7 @@
         "type": "core.paragraph",
         "version": 1,
         "attrs": {
-          "text": "Controleer eerst de structuur van het feitenpakket met pressprout docs facts --file FACTS_FILE --topic TOPIC_ID. Schrijf elke taaleditie zelfstandig op basis van die bevestigde feiten en leg de uiteindelijke tekst er opnieuw naast. Neem facts_sha256 als pin over nadat de inhoud is gecontroleerd. Veranderen feiten of bewijs, dan is de oude pin ongeldig; de assemblage vervangt die niet ongemerkt. De topic-identiteit koppelt edities, maar bepaalt niet hoeveel alinea’s ze hebben of in welke volgorde koppen staan."
+          "text": "Controleer eerst de structuur van het feitenpakket met pressprout docs facts --file FACTS_FILE --topic TOPIC_ID. Schrijf elke taaleditie zelfstandig op basis van die bevestigde feiten en leg de uiteindelijke tekst er opnieuw naast. Neem facts_sha256 als vingerafdruk over nadat de inhoud is gecontroleerd. Veranderen feiten of bewijs, dan is de oude vingerafdruk ongeldig; de assemblage vervangt die niet ongemerkt. De topic-identiteit koppelt edities, maar bepaalt niet hoeveel alinea’s ze hebben of in welke volgorde koppen staan."
         }
       },
       {
@@ -63,7 +63,58 @@
         "type": "core.paragraph",
         "version": 1,
         "attrs": {
-          "text": "In draft-modus mogen edities ontbreken. --release-ready vereist voor elk onderwerp een approved editie in alle 30 meegeleverde openbare interfacetalen. De controle leest de opgegeven statussen en bewijst geen technische juistheid, menselijke beoordeling of natuurlijk taalgebruik. Houd draft, technically-checked, language-reviewed en approved als aparte stappen bij; beoordeel technische trouw en taal afzonderlijk. Een correctie verhoogt docs_revision; software_release blijft next of een stabiele vMAJOR.MINOR.PATCH-aanduiding. Verplaats de softwaretag niet voor een documentatiecorrectie. De bundle bevat geen eigen hash. De opdrachten importeren geen artikelen, maken geen menu’s en activeren geen publicatie. Tagcontrole en reviewherkomst horen bij afzonderlijke releasecontroles."
+          "text": "In draft-modus mogen edities ontbreken. --release-ready vereist voor elk onderwerp een approved editie in alle 30 meegeleverde openbare interfacetalen. De controle leest de opgegeven statussen en bewijst geen technische juistheid, menselijke beoordeling of natuurlijk taalgebruik. Houd draft, technically-checked, language-reviewed en approved als aparte stappen bij; beoordeel technische trouw en taal afzonderlijk. Een correctie verhoogt docs_revision; software_release blijft next of een stabiele vMAJOR.MINOR.PATCH-aanduiding. Verplaats de softwaretag niet voor een documentatiecorrectie. De bundle bevat geen eigen hash. pressprout docs validate en pressprout docs bundle importeren geen artikelen, maken geen menu’s en activeren geen publicatie. Tagcontrole en reviewherkomst horen bij afzonderlijke releasecontroles."
+        }
+      },
+      {
+        "id": "0d98f6bc-a0b9-41a5-93a9-23911fd616c3",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Een gewoon inhoudstype",
+          "level": 2
+        }
+      },
+      {
+        "id": "08c50511-b9f6-4691-9c89-abf9b3027afb",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "site.documentation bewaart documentatie als gewone native artikelen, met de gebruikelijke revisies, taalgroepen en publicatieworkflow. Exporteer na het instellen van het type het actieve doelschema. De adapter gebruikt de echte type-ID, veld-ID’s en de vingerafdruk van de velddefinities uit die export; een voorbeeldschema is geen vervanging. topic_id en software_release worden gedeeld vanuit de gekozen ankereditie. Elke taaleditie behoudt de eigen titel, tekst en blok-ID’s. De adapter verzint geen samenvattingen, secties, volgorde, routes of publicatie-instellingen en weigert verplichte velden die hij niet kan invullen."
+        }
+      },
+      {
+        "id": "0dbad829-0801-40de-bf7b-2b8531b8f0fb",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Bereid één onderwerp tegelijk voor",
+          "level": 2
+        }
+      },
+      {
+        "id": "f2d3c038-f9b0-42b4-959b-473c1d26d5fb",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Het optionele programma go run ./tools/docs-content werkt offline. Geef óf --source-dir SOURCE_DIR met --source-commit SOFTWARE_COMMIT op, óf --bundle BUNDLE_FILE, samen met --schema SCHEMA_FILE, --source-id SOURCE_UUID, --topic TOPIC_ID en --anchor-locale LOCALE. Begin met --phase anchor en een nieuwe --output-dir. Dit levert package.json en targets.json op voor de bestaande opdrachten om contentpakketten vooraf te bekijken en toe te passen. Bewaar het toepassingsbewijs met één regel. Gebruik daarna --phase editions met --anchor-receipt RECEIPT_FILE; met --locales selecteer je eventueel andere talen. Het programma maakt alleen bestanden klaar: het maakt geen verbinding met de site en slaat geen artikelen op. Zonder --release-ready accepteert de adapter geldige draft-edities; met die optie moet de volledige bundle voldoen aan dezelfde eis voor 30 talen en opgegeven statussen."
+        }
+      },
+      {
+        "id": "d8c90840-68a7-451c-bdc1-b63421c457cc",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Controle, grenzen en compatibiliteit",
+          "level": 2
+        }
+      },
+      {
+        "id": "0e52dc0f-2fd2-4282-bd6a-78be02058c01",
+        "type": "core.paragraph",
+        "version": 1,
+        "attrs": {
+          "text": "Het bewijs is metadata van de operator, geen bewijs van een site, repository of beoordeling. De preview controleert de bestemming, het gekozen artikel, het type, de bevoegdheid en de huidige revisie en versie van het anker opnieuw. Is het anker gewijzigd, maak en beoordeel dan een nieuwe voorwaarde. Gebruik de normale conflictkeuzes van het contentpakket om broncorrecties en Desk-bewerkingen op elkaar af te stemmen; overname gebeurt nooit automatisch. Stabiele native blok-ID’s helpen onafhankelijke blokken vergelijken, maar een gewijzigde ID verandert de identiteit voor het samenvoegen. Pakketten zijn begrensd en worden afzonderlijk toegepast, zodat een volledige release geen atomaire import is. Er wordt niets gepubliceerd en er worden geen routes of menu’s gemaakt. De speciale opdrachten docs plan en docs apply blijven beschikbaar voor bestaande koppelingen; generieke contentpakketimports maken of migreren die koppelingen niet. De samenstelling accepteert alleen gewone JSON-bestanden met een maximale grootte binnen SOURCE_DIR; de validatie wijst paden buiten de map, links, aliassen en een verouderde vingerafdruk van het feitenpakket af."
         }
       }
     ]
