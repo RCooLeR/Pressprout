@@ -145,6 +145,12 @@ func New(c Config) (*API, error) {
 }
 
 func newAPI(c Config, mux editorialMux) (*API, error) {
+	catalog, catalogErr := OperationCatalog()
+	if catalogErr != nil {
+		return nil, catalogErr
+	}
+	registrations := &operationMux{editorialMux: mux}
+	mux = registrations
 	siteID, hostID, store, origin, publicOrigin := c.SiteID, c.HostID, c.Store, c.AdminOrigin, c.PublicOrigin
 	if siteID == uuid.Nil || hostID == uuid.Nil || store == nil || origin == nil || origin.Host == "" || publicOrigin == nil || publicOrigin.Host == "" {
 		return nil, errors.New("admin requires a site, host, store and configured origin")
@@ -473,6 +479,9 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.mux.HandleFunc("PUT /api/v1/types/{id}/settings", api.auth(api.typeSettings))
 	api.mux.HandleFunc("GET /api/v1/field-groups/{location}/{key}", api.auth(api.fieldGroup))
 	api.mux.HandleFunc("PUT /api/v1/field-groups/{location}/{key}", api.auth(api.fieldGroup))
+	if err := validateOperationRegistrations(catalog, registrations, c); err != nil {
+		return nil, err
+	}
 	return api, nil
 }
 
