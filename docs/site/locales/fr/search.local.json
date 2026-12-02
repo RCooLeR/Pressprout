@@ -1,0 +1,283 @@
+{
+  "status": "draft",
+  "locale": "fr",
+  "body": {
+    "blocks": [
+      {
+        "attrs": {
+          "text": "Commencer par la recherche par mots",
+          "level": 2
+        },
+        "id": "a45cabc1-0f88-473c-986e-2b428db1adc1",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "La recherche par mots-clés de Pressprout fonctionne sans modèle d’embeddings. La recherche par pertinence est facultative : elle associe l’index de mots à un index vectoriel séparé et reconstructible. Les moteurs vectoriels pris en charge sont PostgreSQL avec pgvector et MariaDB avec vecteurs natifs. PostgreSQL, MariaDB ou MySQL peuvent rester la base principale du CMS, avec une base vectorielle distincte si nécessaire. MySQL 8.4 et 9.7 peuvent utiliser l’un de ces moteurs secondaires ; MySQL lui-même n’est pas le moteur vectoriel.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "597b2458-bdf5-4e5f-b9ea-9d584be3cc95",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Épingler un profil local précis",
+          "level": 2
+        },
+        "id": "1a181d31-05ff-44f3-90a3-4081e23394ea",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Les profils Ollama pris en charge sont qwen3-embedding:0.6b, qwen3-embedding:4b, qwen3-embedding:8b et embeddinggemma:300m. Épinglez le SHA-256 complet du modèle installé. Qwen3 utilise 1024 dimensions par défaut. EmbeddingGemma utilise 768 par défaut et accepte 128, 256, 512 ou 768. L’empreinte du profil inclut modèle, digest, dimensions et format prompt/passage. Les consignes de recherche de Gemma en font un profil distinct. L’encodeur accepte uniquement une origine HTTP(S) loopback, par défaut http://127.0.0.1:11434. Le seuil cosine-distance 0.64 est calibré avec Qwen3, pas recommandé pour Gemma.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "4e3560ac-ba73-4d0d-b0c8-840520f015dc",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Choisir un mode déjà provisionné",
+          "level": 2
+        },
+        "id": "9daf00a4-f50e-4c95-b29e-cfc086170329",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "À partir du schéma 263, un opérateur du site peut choisir Use server configuration, Keyword only ou Ranked search dans Search settings. Sans ligne enregistrée, l’exécution suit la configuration du déploiement. Keyword only désactive la recherche vectorielle pour cet hôte public. Ranked search enregistre l’identifiant exact du profil déjà provisionné. Les réglages résident dans la base principale et sont partagés par les processus qui s’y connectent. Le point de terminaison exige le droit opérateur et un contrôle de version optimiste. Il n’accepte ni origine de service ni identifiants : l’interface d’administration ne télécharge aucun modèle, ne révèle aucun secret et ne crée pas de profils candidats.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "914320ef-e408-46ac-9e3a-342cb24ab77e",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Limiter les passages au contenu public",
+          "level": 2
+        },
+        "id": "97f23028-a6d0-4591-a970-cac01974592a",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "L’indexation prend les titres d’articles publiés, les extraits rédigés, le texte visible des blocs publics et les champs texte publics personnalisés marqués recherchables à la fois dans la révision et le schéma actif. Brouillons, contenus privés et blocs source non rendus sont exclus. L’indexation et le chargement final des résultats sont limités au site, à l’hôte de publication et à la langue demandés ; les éditions publiques actuelles sont revérifiées. La requête et ces passages sont envoyés à l’encodeur loopback configuré. L’opérateur fournit le modèle et la base vectorielle séparée. Cela ne signifie ni qu’aucune donnée n’est stockée ni que l’installation est anonyme.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "45ad235f-b7d2-40fd-997b-6218f09661df",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Revenir aux résultats par mots en cas d’échec",
+          "level": 2
+        },
+        "id": "741d6a8b-9b47-4701-a4f3-fe47f6d9bb1d",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Les requêtes de recherche par pertinence bornent les appels à l’encodeur et à l’index. Si la capacité est occupée, l’index absent ou non prêt, le modèle ou l’encodeur échoue, ou le délai expire, la recherche renvoie les résultats ordinaires par mots-clés. Le même repli s’applique si le profil enregistré manque ou ne correspond pas au processus serveur. La recherche par mots reste disponible sans service facultatif. Le statut d’index prêt concerne uniquement l’index ; il ne prouve ni le bon fonctionnement actuel de l’inférence ni la pertinence des résultats.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "5849ebe8-85f9-4663-8483-e4f05ff8952c",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Suivre les langues configurées sur l’hôte",
+          "level": 2
+        },
+        "id": "9d4dd279-4697-4030-a391-2e9cd969e042",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Le lecteur peut choisir scope=all indépendamment du mode de recherche par pertinence. La liste vient des paramètres de l’hôte, et le client ne peut pas imposer ses propres locales. La recherche par pertinence dans toutes les langues encode la question une seule fois et interroge les index prêts. Une couverture partielle est signalée et les candidats par mots de chaque langue configurée sont inclus. Le repli conserve le périmètre multilingue. La première page est limitée : 20 par défaut, limite de 1 à 50, sans curseur. Les groupes de traduction enregistrés sont réunis en un résultat et l’édition dans la langue du lecteur est privilégiée si elle figure parmi les candidats. Des éditions publiées séparément peuvent toutes deux apparaître ; aucun filtre de recherche par édition documentaire n’existe. Des titres ou chemins proches ne créent pas un groupe de traduction. La recherche par mots utilise les termes saisis ; le sens interlingue dépend du modèle et de la couverture mesurée.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "10e6a5d5-1350-4ca5-a184-2c023742536c",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Construire et actualiser chaque index",
+          "level": 2
+        },
+        "id": "eb41bf4e-0644-47cc-b22c-058559996739",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "pressprout migrate à partir du schéma 178 indexe les extraits existants. Pour chaque langue servie, lancez pressprout search index --locale <locale> avec la même identité de site/hôte et la même configuration qu’en service. Un worker démarré avec --every 5m peut prendre en charge les publications. Une édition modifiée devient éligible après le prochain passage terminé ; un retrait ou changement de mot de passe exclut immédiatement les anciens résultats. Construisez l’index du nouveau profil dans toutes les langues avant de faire basculer les processus vers son digest et ses dimensions. La base vectorielle secondaire est reconstructible. Après restauration de la base principale, reconstruisez l’index de cette installation. Les sauvegardes conservent et valident les réglages opérateur sans exiger le service vectoriel facultatif.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "ec53fb24-f758-43f7-ba89-7649736df275",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Évaluer sur des jugements éditoriaux",
+          "level": 2
+        },
+        "id": "f6701924-2c72-48e1-8671-5557485c7b05",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "pressprout search evaluate compare la première page publique à des jugements UTF-8 rédigés pour un site et un hôte précis. Les jugements utilisent des locales canoniques et des chemins publics relatifs à la racine ; scope=all doit être explicite. Limites : 250 cas, 32 chemins pertinents par cas et 1 MiB. Le rapport compare la recherche par pertinence à sa recherche par mots appariée, conserve les cas par mots pour toutes les langues et signale replis ou couverture partielle. Chaque exécution identifie le SHA-256 des jugements, le digest profil/modèle, les dimensions, le seuil, runtime epoch et horodatages UTC. La requête n’est pas incluse, mais un hash n’anonymise pas et les chemins publics peuvent être sensibles. Comparez séquentiellement sur un corpus publié stable ; les publications continuent. p95 couvre les appels CLI séquentiels avec encodage, pas HTTP, charge simultanée, mémoire ou délai d’indexation. recall_at_5 sur des chemins traduits mesure la couverture des chemins, pas celle des sujets ; inspectez aussi les chemins et les premiers résultats.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "0a0c33e5-66b4-4e75-abca-535774e0c319",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Les fixtures ne mesurent pas la pertinence",
+          "level": 2
+        },
+        "id": "fe4f58c5-0ec1-4b1e-9f4d-71206be7d278",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Le test facultatif du contrat de l’encodeur couvre six langues de requête et trois passages anglais synthétiques ; il ne teste ni indexation SQL, ni HTTP public, ni toutes les langues, ni la pertinence. Un test d’intégration publique séparé vérifie la bonne intégration des composants dans 30 langues d’interface avec trois articles anglais synthétiques et une distance permissive de 2. Ce n’est ni un benchmark de pertinence ni un seuil de production. 0.64 n’est pas non plus un conseil Gemma calibré. Évaluez l’utilité avec les questions du site et les jugements éditoriaux.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "3e7beceb-8c7f-4f01-a851-daf420997289",
+        "type": "core.rich-text",
+        "version": 1
+      }
+    ],
+    "format": "pressprout.blocks",
+    "version": 1
+  },
+  "facts_sha256": "312353fbaf121fea2cc7854cac710b0af0b0162e0e085ce2aa46f2494068879c",
+  "title": "Recherche locale classée pour les lecteurs",
+  "topic_id": "search.local"
+}

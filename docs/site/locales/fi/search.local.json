@@ -1,0 +1,283 @@
+{
+  "status": "draft",
+  "locale": "fi",
+  "body": {
+    "blocks": [
+      {
+        "attrs": {
+          "text": "Valitse tarpeeseen sopiva haku",
+          "level": 2
+        },
+        "id": "41a6f61c-68dc-4e01-a3b5-c891ad4facb8",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Pressproutin tavallinen avainsanahaku toimii ilman upotusmallia. Järjestetty haku on valinnainen: se yhdistää avainsanaindeksin erilliseen, uudelleen rakennettavaan vektori-indeksiin. Tuettuja vektorimoottoreita ovat PostgreSQL ja pgvector sekä MariaDB:n natiivit vektorit. CMS:n ensisijainen tietokanta voi olla PostgreSQL, MariaDB tai MySQL; vektoritietokanta voidaan pitää erillään. MySQL 8.4 ja 9.7 voivat käyttää tuettua toissijaista moottoria, mutta MySQL itse ei ole vektoritausta.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "39f83746-3872-4b0d-8597-fa7ab69c544f",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Kiinnitä tunnettu paikallinen profiili",
+          "level": 2
+        },
+        "id": "d3a34ad7-56bb-475f-927c-ae22c48785d6",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Tuetut Ollama-profiilit ovat qwen3-embedding:0.6b, qwen3-embedding:4b, qwen3-embedding:8b ja embeddinggemma:300m. Kiinnitä asennetun mallin koko SHA-256-tiiviste. Qwen3 käyttää oletuksena 1024 ulottuvuutta. EmbeddingGemman oletus on 768, ja se hyväksyy arvot 128, 256, 512 tai 768. Profiilin sormenjälki sisältää mallin, tiivisteen, ulottuvuudet ja prompt/passage-muodon. Gemman hakukehotteet tekevät siitä erillisen profiilin. Encoder hyväksyy vain HTTP(S)-loopback-osoitteen, oletuksena http://127.0.0.1:11434. Cosine-distance-oletus 0.64 on kalibroitu Qwen3:lle, ei Gemma-suositus.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "c6daaaff-f909-48f5-8f5d-619e24d2dfee",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Valitse vain valmiiksi määritetty tila",
+          "level": 2
+        },
+        "id": "daaeaea4-a4e2-4e41-93f1-5354c3230ddd",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Kaavion 263 jälkeen koko sivuston ylläpitäjä voi valita Search settings -näkymässä Use server configuration, Keyword only tai Ranked search. Jos tallennettua riviä ei ole, suoritus noudattaa käyttöönoton asetuksia. Keyword only poistaa vektorihakua käytöstä kyseiseltä julkiselta hostilta. Ranked search tallentaa käyttöönotossa valmiiksi määritetyn profiilin tarkan tunnisteen. Asetukset ovat ensisijaisessa tietokannassa ja yhteisiä siihen yhdistetyille palveluprosesseille. Päätepiste vaatii sivuston ylläpitäjän oikeuden ja käyttää optimistista versiointia. Se ei hyväksy palvelun osoitetta eikä tunnuksia; hallintapaneeli ei lataa malleja, paljasta salaisuuksia tai rakenna ehdokasprofiileja.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "df9dd200-73b7-433e-95f6-7f3355e6d616",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Rajaa indeksin teksti julkiseen sisältöön",
+          "level": 2
+        },
+        "id": "54c3e922-757b-4dfe-8398-54bfcecfc4dc",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Indeksi käyttää julkaistujen artikkeleiden otsikoita, kirjoittajien otteita, näkyvää julkisten lohkojen tekstiä sekä mukautettuja julkisia tekstikenttiä, jotka on merkitty haettaviksi sekä versiossa että aktiivisessa skeemassa. Luonnokset, yksityiset kohteet ja renderöimättömät lähdelohkot jäävät pois. Indeksointi ja lopullinen tulosten lataus rajataan pyydettyyn sivustoon, julkaisuhostiin ja kieleen; nykyiset julkiset versiot tarkistetaan uudelleen. Lukijan kysely ja nämä tekstikatkelmat lähetetään määritettyyn loopback-enkooderiin. Ylläpitäjä järjestää mallin ja erillisen vektoritietokannan. Tämä ei tarkoita, ettei tietoja tallentuisi tai että asennus olisi anonyymi.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "23f2ab06-f384-4bf7-8c21-13a5c1b69a67",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Palaa avainsanahakuun, jos järjestys ei toimi",
+          "level": 2
+        },
+        "id": "f850f939-ed1b-4629-bc34-50f6e65ff5bb",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Järjestetyt pyynnöt rajaavat encoder- ja indeksikutsut. Varattu kapasiteetti, puuttuva tai keskeneräinen indeksi, mallin tai encoderin virhe tai hakuajan päättyminen palauttaa tavalliset avainsanatulokset. Sama koskee puuttuvaa tai palveluprosessiin sopimatonta tallennettua profiilia. Avainsanahaku toimii ilman valinnaista palvelua. Indeksin valmiustila kertoo vain indeksistä; se ei todista inference-palvelun nykyistä toimintaa eikä tulosten osuvuutta.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "ef751769-0218-4458-a770-8b58fea519bf",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Hae hostille määritetyillä kielillä",
+          "level": 2
+        },
+        "id": "ac9789a1-6a42-4943-9a3d-4f8e3e6f8ff3",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Lukija voi valita scope=all erillään järjestystilasta. Kielet tulevat hostin asetuksista; asiakas ei toimita omaa locale-luetteloa. Kaikkien kielten järjestetty haku upottaa kysymyksen kerran ja hakee valmiista kieli-indekseistä. Osittainen kattavuus ilmoitetaan ja mukaan otetaan avainsanaehdokkaat kaikista määritetyistä kielistä. Virhetilanteen varahaku säilyttää saman laajuuden. Ensimmäinen sivu on rajattu: oletuksena 20, raja 1–50, ei kursoria. Tallennetut käännösryhmät yhdistetään yhdeksi tulokseksi ja lukijan kielinen versio asetetaan etusijalle, jos se löytyy. Erillisinä julkaistut versiot voivat näkyä molemmat; dokumentaatioversion hakusuodatinta ei ole. Samanlaiset otsikot tai polut eivät muodosta käännösryhmää. Avainsanahaku käyttää syötettyjä sanoja; kieltenvälinen merkitys riippuu mallista ja mitatusta kattavuudesta.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "eac8acdf-cd75-420b-afb0-a0bfd3a95aec",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Rakenna ja päivitä kieli-indeksit",
+          "level": 2
+        },
+        "id": "0891a49a-3ea1-415e-8c01-625e7ae665e5",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "pressprout migrate kaaviosta 178 alkaen indeksoi nykyiset otteet. Rakenna järjestetyt tekstikatkelmat jokaiselle tarjotulle kielelle komennolla pressprout search index --locale <locale> ja käytä samaa sivusto-/hostitunnistetta ja hakuasetusta kuin palvelussa. --every 5m-työntekijä voi poimia julkaisuja. Muutettu versio tulee mukaan seuraavan valmiin kierroksen jälkeen; julkaisun peruminen tai salasanan vaihtaminen sulkee vanhat osumat heti pois. Rakenna uuden profiilin indeksi kaikille kielille ennen palveluprosessien vaihtoa sen tiivisteeseen ja ulottuvuuksiin. Toissijainen vektoritietokanta voidaan rakentaa uudelleen. Palauta ensisijaisen tietokannan jälkeen sen asennuksen indeksi uudelleen. Varmuuskopiot säilyttävät ja tarkistavat ylläpitoasetukset ilman valinnaista vektoripalvelua.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "03c4f6e0-b100-430f-b12b-2c6bd4b53fcd",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Arvioi osuvuutta toimituksellisilla arvioilla",
+          "level": 2
+        },
+        "id": "832c2805-46cf-41da-9025-b4279b6976ec",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "pressprout search evaluate vertaa julkista ensimmäistä sivua arvioijien UTF-8-arvioihin tietylle sivustolle ja hostille. Arviot käyttävät kanonisia locale-arvoja ja juureen suhteutettuja julkisia polkuja; scope=all ilmoitetaan erikseen. Rajat: 250 tapausta, 32 olennaista polkua tapausta kohden ja 1 MiB. Raportit vertaavat järjestettyä hakua rinnakkaiseen avainsanahakuun, säilyttävät avainsanatapaukset kaikilla kielillä ja merkitsevät varahaun tai osittaisen kattavuuden. Ajo yksilöi arvioiden SHA-256:n, profiilin ja mallin tiivisteet, ulottuvuudet, rajan, runtime epochin ja UTC-ajat. Kyselyteksti jätetään pois, mutta hash ei anonymisoi ja julkiset polut voivat olla arkaluonteisia. Vertaa peräkkäin vakaalla julkaistulla aineistolla; julkaisuja ei pysäytetä. p95 kattaa peräkkäiset CLI-kutsut enkoodauksineen, ei HTTP:tä, rinnakkaista kuormaa, muistia tai indeksoinnin viivettä. Käännöspolkujen recall_at_5 mittaa polkujen, ei aiheiden kattavuutta; tarkista myös polut ja ensimmäiset osumat.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "dd4b3d52-db87-4768-a135-a6fb1567b24c",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "Testifixturet eivät ole laatumittari",
+          "level": 2
+        },
+        "id": "1bb2db71-8fec-4e89-b53e-70937afd583d",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Valinnainen encoder-sopimus kattaa kuusi kyselykieltä ja kolme synteettistä englanninkielistä tekstiä; se ei testaa SQL-indeksointia, julkista HTTP:tä, kaikkia kieliä eikä osuvuutta. Erillinen julkinen integraatiosopimus tarkistaa yhteydet 30 käyttöliittymäkielellä kolmen synteettisen englanninkielisen artikkelin ja sallivan etäisyyden 2 avulla. Se ei ole osuvuustesti eikä tuotantoraja. 0.64 ei ole Gemmalle kalibroitu ohje. Arvioi hyötyä sivustosi kysymyksillä ja toimituksellisilla arvioilla.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "daf96782-6113-4f55-8ac0-9dd2514657e6",
+        "type": "core.rich-text",
+        "version": 1
+      }
+    ],
+    "format": "pressprout.blocks",
+    "version": 1
+  },
+  "facts_sha256": "312353fbaf121fea2cc7854cac710b0af0b0162e0e085ce2aa46f2494068879c",
+  "title": "Paikallinen järjestetty haku lukijoille",
+  "topic_id": "search.local"
+}

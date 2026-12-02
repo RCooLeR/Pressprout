@@ -1,0 +1,283 @@
+{
+  "status": "draft",
+  "locale": "ko",
+  "body": {
+    "blocks": [
+      {
+        "attrs": {
+          "text": "검색 방식을 이해하세요",
+          "level": 2
+        },
+        "id": "944694ea-9b41-40b7-9658-2707f6711a68",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "Pressprout의 일반 키워드 검색은 임베딩 모델 없이 작동합니다. 순위 검색은 선택 기능으로, 키워드 인덱스와 별도로 재구축 가능한 벡터 인덱스를 결합합니다. 지원하는 벡터 엔진은 pgvector를 사용하는 PostgreSQL과 네이티브 벡터를 지원하는 MariaDB입니다. CMS 주 데이터베이스는 PostgreSQL, MariaDB 또는 MySQL일 수 있으며 벡터 데이터베이스는 필요에 따라 분리합니다. MySQL 8.4와 9.7은 지원되는 보조 벡터 엔진을 사용할 수 있지만 MySQL 자체는 벡터 백엔드가 아닙니다.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "3a633e52-6c63-4a48-881a-eabfbb50bb6f",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "로컬 모델 프로필을 고정하세요",
+          "level": 2
+        },
+        "id": "6347aa31-b0ea-4ebf-b38b-175013200ab0",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "지원하는 Ollama 프로필은 qwen3-embedding:0.6b, qwen3-embedding:4b, qwen3-embedding:8b, embeddinggemma:300m입니다. 설치한 모델의 전체 SHA-256 다이제스트를 고정하세요. Qwen3의 기본 차원은 1024입니다. EmbeddingGemma의 기본값은 768이며 128, 256, 512, 768을 지원합니다. 프로필 지문에는 모델, 다이제스트, 차원, prompt/passage 형식이 포함됩니다. Gemma의 검색 지침은 별도 프로필로 취급해야 합니다. 인코더는 HTTP(S) loopback 주소만 허용하며 기본값은 http://127.0.0.1:11434입니다. cosine-distance 기본 임계값 0.64는 Qwen3에 맞춰 조정된 값이며 Gemma 권장값이 아닙니다.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "f01c7ec5-a2d9-4e33-9b59-47eb375b8f16",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "이미 준비된 검색 모드만 선택하세요",
+          "level": 2
+        },
+        "id": "e796fe4c-c6ce-49c3-a022-82943d699947",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "스키마 263 이후 사이트 운영자는 Search settings에서 Use server configuration, Keyword only, Ranked search 중 하나를 선택할 수 있습니다. 저장된 행이 없으면 런타임은 배포 구성을 따릅니다. Keyword only는 해당 공개 호스트의 벡터 검색을 끕니다. Ranked search는 배포에서 이미 준비한 정확한 프로필 ID를 저장합니다. 설정은 주 데이터베이스에 저장되고 연결된 서버 프로세스가 공유합니다. 엔드포인트에는 사이트 운영자 권한이 필요하며 낙관적 버전 관리를 사용합니다. 서비스 주소나 자격 증명을 받지 않으므로 관리 화면에서 모델을 내려받거나 비밀 정보를 표시하거나 후보 프로필을 만들 수 없습니다.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "9c6ed9d2-f58f-4a1e-8b48-dd49f20f1e1a",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "공개 콘텐츠만 검색 구간으로 사용하세요",
+          "level": 2
+        },
+        "id": "9417a9cf-038d-40b8-be38-7cc090d3406b",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "인덱스에는 게시된 문서 제목, 작성자가 쓴 발췌문, 표시되는 공개 블록 텍스트, 그리고 리비전과 활성 스키마 양쪽에서 검색 가능으로 명시된 사용자 지정 공개 텍스트 필드가 들어갑니다. 초안, 비공개 항목, 렌더링되지 않은 원본 블록은 제외됩니다. 인덱싱과 최종 결과 조회는 요청된 사이트, 게시 호스트, 로캘로 제한하며 현재 공개 에디션을 다시 확인합니다. 독자 질의와 공개 구간은 설정된 loopback 인코더로 전송됩니다. 운영자가 모델과 별도 벡터 데이터베이스를 준비합니다. 데이터가 저장되지 않는다거나 익명이라는 뜻은 아닙니다.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "80bdd5cc-c9d6-4066-ab9d-0e646b7c321d",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "순위 검색이 실패하면 키워드 결과를 제공하세요",
+          "level": 2
+        },
+        "id": "4cdde34d-3135-48ac-977f-b62e1d6c0567",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "순위 검색 요청은 인코더와 인덱스 호출을 제한된 범위로 수행합니다. 용량 부족, 인덱스 사용 불가 또는 미준비, 모델이나 인코더 오류, 검색 기한 초과 시 일반 키워드 결과를 반환합니다. 저장된 프로필이 없거나 서버 프로세스와 맞지 않아도 동일하게 처리합니다. 선택 서비스가 없어도 키워드 검색은 계속 이용할 수 있습니다. 인덱스 준비 상태는 인덱스만 설명하며 추론이 정상인지, 결과가 관련 있는지는 보장하지 않습니다.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "d4719bd3-cf7e-4d6c-80ef-44131ea68fea",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "호스트에서 설정한 언어를 검색하세요",
+          "level": 2
+        },
+        "id": "c0d64e34-05ca-4fb1-80cf-33229ff6a9af",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "독자는 순위 모드와 별개로 scope=all을 선택할 수 있습니다. 언어 목록은 호스트 설정에서 오며 클라이언트가 임의의 로캘 목록을 보낼 수 없습니다. 전체 언어 순위 검색은 질문을 한 번 임베딩하고 준비된 언어 인덱스를 검색합니다. 일부 언어만 준비된 경우 이를 알리고 설정된 모든 언어의 키워드 후보를 포함합니다. 실패해도 전체 언어 범위는 유지됩니다. 첫 페이지는 기본 20개, limit 1–50으로 제한되며 cursor는 없습니다. 기록된 번역 그룹은 한 결과로 합쳐지고 후보에 독자 언어 에디션이 있으면 우선합니다. 별도로 게시한 릴리스는 둘 다 나타날 수 있습니다. 문서 릴리스 검색 필터는 없습니다. 제목이나 경로가 비슷하다고 번역 그룹으로 추정하지 않습니다. 키워드는 입력된 단어를 사용하며 언어 간 의미는 모델과 측정된 범위에 달려 있습니다.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "04985bb2-9937-4f94-859a-236840cad601",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "언어별 인덱스를 구축하고 갱신하세요",
+          "level": 2
+        },
+        "id": "3b18fcaf-806c-46ab-96c5-a8e156133d56",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "스키마 178부터 pressprout migrate가 기존 발췌문을 인덱싱합니다. 제공하는 각 언어에 대해 pressprout search index --locale <locale>을 실행하고 서버와 동일한 사이트/호스트 ID와 검색 설정을 사용하세요. --every 5m 워커가 게시물을 가져올 수 있습니다. 수정된 에디션은 다음 처리가 끝난 뒤 검색 대상이 됩니다. 게시 취소나 암호 변경은 오래된 일치 항목을 결과에서 즉시 제외합니다. 서버 프로세스를 새 다이제스트와 차원으로 전환하기 전에 모든 언어의 새 프로필 인덱스를 구축하세요. 보조 벡터 데이터베이스는 재구축할 수 있습니다. 주 데이터베이스 복원 후에는 해당 설치의 인덱스를 다시 만드세요. 백업은 선택적 벡터 서비스 없이 운영자 설정을 보존하고 검증합니다.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "bf4cdac5-5374-4fd3-b8c3-26e816eeecf0",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "편집 검토로 검색 품질을 평가하세요",
+          "level": 2
+        },
+        "id": "3a3a4db9-0afd-4327-ae3a-f147417f65a8",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "pressprout search evaluate는 특정 사이트와 호스트의 공개 첫 페이지를 검토자가 작성한 UTF-8 판단 자료와 비교합니다. 판단 자료에는 표준 로캘과 루트 기준 공개 경로를 사용하고 scope=all은 명시해야 합니다. 제한은 사례 250개, 사례당 관련 경로 32개, 1 MiB입니다. 보고서는 순위 검색과 짝지은 키워드 검색을 비교하고 모든 언어의 키워드 사례를 유지하며 fallback이나 부분 범위를 표시합니다. 실행마다 판단 자료 SHA-256, 프로필/모델 다이제스트, 차원, 임계값, runtime epoch, UTC 시각을 기록합니다. 질의 텍스트는 빠지지만 해시는 익명화가 아니며 공개 경로도 민감할 수 있습니다. 게시가 계속되는 동안 안정된 공개 코퍼스에서 순차 비교하세요. p95는 인코딩을 포함한 순차 CLI 호출을 다루며 HTTP 렌더링, 동시 부하, 메모리, 인덱싱 지연은 제외합니다. 번역 경로의 recall_at_5는 경로 범위이지 주제 범위가 아닙니다. 반환 경로와 첫 적중도 확인하세요.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "94d1b366-ffd7-4c58-9f0e-42b7e6fb1767",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "테스트 픽스처를 벤치마크로 보지 마세요",
+          "level": 2
+        },
+        "id": "0081ce45-5a40-4642-af16-76cb1fee0a8b",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "선택형 인코더 계약은 6개 질의 언어와 3개의 합성 영어 구간을 다룹니다. SQL 인덱싱, 공개 HTTP, 모든 언어, 관련성은 검사하지 않습니다. 별도 공개 통합 계약은 30개 인터페이스 언어와 3개 합성 영어 기사, 완화된 거리 2로 연결을 확인합니다. 이는 관련성 벤치마크도 운영 임계값도 아닙니다. 0.64 또한 Gemma에 맞춘 권장값이 아닙니다. 실제 사이트 질문과 편집자의 평가로 유용성을 판단하세요.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "40e149fa-272d-4caf-8417-ee1e647241c2",
+        "type": "core.rich-text",
+        "version": 1
+      }
+    ],
+    "format": "pressprout.blocks",
+    "version": 1
+  },
+  "facts_sha256": "312353fbaf121fea2cc7854cac710b0af0b0162e0e085ce2aa46f2494068879c",
+  "title": "독자를 위한 로컬 순위 검색",
+  "topic_id": "search.local"
+}

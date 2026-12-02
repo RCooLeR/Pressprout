@@ -1,0 +1,283 @@
+{
+  "status": "draft",
+  "locale": "th",
+  "body": {
+    "blocks": [
+      {
+        "attrs": {
+          "text": "เลือกวิธีค้นหาให้เหมาะกับการใช้งาน",
+          "level": 2
+        },
+        "id": "9ef6e98f-9eac-4559-8294-0a31f5059070",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "การค้นหาคำสำคัญปกติของ Pressprout ทำงานได้โดยไม่ต้องใช้โมเดล embedding ส่วนการค้นหาแบบจัดอันดับเป็นตัวเลือกเสริม โดยรวมดัชนีคำกับดัชนีเวกเตอร์แยกต่างหากที่สร้างใหม่ได้ รองรับ PostgreSQL ที่ใช้ pgvector และ MariaDB ที่มีเวกเตอร์ในตัว ฐานข้อมูลหลักของ CMS ใช้ PostgreSQL, MariaDB หรือ MySQL ได้ และแยกฐานเวกเตอร์ได้เมื่อจำเป็น MySQL 8.4 และ 9.7 ใช้เอนจินเวกเตอร์รองที่รองรับได้ แต่ MySQL เองไม่ใช่ backend เวกเตอร์",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "01f7e79d-e73a-444f-a19a-1c734ac2ffd2",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "กำหนดโปรไฟล์โมเดลในเครื่องให้แน่นอน",
+          "level": 2
+        },
+        "id": "5c771562-c893-4236-bddd-82b274330040",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "โปรไฟล์ Ollama ที่รองรับคือ qwen3-embedding:0.6b, qwen3-embedding:4b, qwen3-embedding:8b และ embeddinggemma:300m ให้ pin ค่า SHA-256 digest เต็มของโมเดลที่ติดตั้ง Qwen3 ใช้ 1024 มิติเป็นค่าเริ่มต้น ส่วน EmbeddingGemma ใช้ 768 และรับค่า 128, 256, 512 หรือ 768 ลายนิ้วมือโปรไฟล์ประกอบด้วยโมเดล digest จำนวนมิติ และรูปแบบ prompt/passage คำสั่งค้นคืนของ Gemma ทำให้เป็นโปรไฟล์แยกต่างหาก encoder รับเฉพาะ HTTP(S) loopback origin โดยค่าเริ่มต้นคือ http://127.0.0.1:11434 ค่า cosine-distance 0.64 ปรับเทียบกับ Qwen3 ไม่ใช่คำแนะนำสำหรับ Gemma",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "eda3f4ca-951c-4f0f-9f74-0277254d86e1",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "ให้ผู้ดูแลเลือกเฉพาะโหมดที่เตรียมไว้",
+          "level": 2
+        },
+        "id": "6ed78e91-db81-4977-aa33-6dc359a797d7",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "หลังใช้ schema 263 ผู้ดูแลทั้งไซต์เลือก Use server configuration, Keyword only หรือ Ranked search ได้ใน Search settings หากไม่มีแถวที่บันทึกไว้ runtime จะใช้ค่าของ deployment Keyword only ปิดการค้นหาเวกเตอร์สำหรับ public host นั้น Ranked search บันทึก ID ของโปรไฟล์ที่เตรียมไว้แล้วอย่างตรงตัว การตั้งค่าอยู่ในฐานข้อมูลหลักและแชร์ระหว่าง process ที่เชื่อมต่อ endpoint ต้องใช้สิทธิ์ผู้ดูแลไซต์และ optimistic versioning ไม่รับ service origin หรือ credentials; desk ไม่ดาวน์โหลดโมเดล ไม่เปิดเผย secret และไม่สร้างโปรไฟล์ทดลอง",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "8d183667-bf7e-4ae9-b79f-8680ed54b2b5",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "จำกัด passage ไว้กับเนื้อหาสาธารณะ",
+          "level": 2
+        },
+        "id": "ef7315df-028d-4ed2-a05c-23c9749a1139",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "ดัชนีใช้ชื่อบทความที่เผยแพร่แล้ว ข้อความคัดย่อจากผู้เขียน ข้อความบล็อกสาธารณะที่มองเห็น และ custom public text field ที่ระบุว่าค้นหาได้ทั้งใน revision และ active schema ไม่รวมฉบับร่าง รายการส่วนตัว หรือ source block ที่ไม่ได้ render การทำดัชนีและโหลดผลลัพธ์สุดท้ายจำกัดตามไซต์ host ที่เผยแพร่ และภาษาที่ร้องขอ พร้อมตรวจ edition สาธารณะปัจจุบันอีกครั้ง คำถามและ passage เหล่านี้ส่งไปยัง loopback encoder ที่ตั้งค่าไว้ ผู้ดูแลจัดเตรียมโมเดลและฐานเวกเตอร์แยกต่างหาก นี่ไม่ได้หมายความว่าไม่มีการเก็บข้อมูลหรือระบบเป็นนิรนาม",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "8302d327-70e9-4190-863e-fd41a8b947fa",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "เมื่อจัดอันดับใช้ไม่ได้ ให้กลับไปใช้คำสำคัญ",
+          "level": 2
+        },
+        "id": "e6624dbc-c22c-4fe0-a1de-b4b81e3a7888",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "คำขอแบบจัดอันดับจำกัดการเรียก encoder และดัชนี หากกำลังใช้งานเต็ม ดัชนีใช้ไม่ได้หรือยังไม่พร้อม โมเดลหรือ encoder ล้มเหลว หรือหมดเวลา จะคืนผลลัพธ์คำสำคัญปกติ เช่นเดียวกันเมื่อไม่มีโปรไฟล์ที่บันทึกไว้หรือไม่ตรงกับ process ที่ให้บริการ การค้นหาคำยังใช้ได้โดยไม่มีบริการเสริม สถานะ index-ready บอกเฉพาะความพร้อมของดัชนี ไม่ได้ยืนยันว่า inference ทำงานปกติหรือผลลัพธ์เกี่ยวข้อง",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "194badbb-f64a-48f6-acdd-86b30b8b6cb8",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "ค้นหาในภาษาที่ host ตั้งค่าไว้",
+          "level": 2
+        },
+        "id": "8ceeabdd-fe5e-4b27-8fa2-057d4373604a",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "ผู้อ่านเลือก scope=all ได้แยกจากโหมดจัดอันดับ รายการภาษามาจากการตั้งค่า host; client ส่งรายการ locale เองไม่ได้ การค้นหาแบบจัดอันดับทุกภาษาฝังคำถามหนึ่งครั้งแล้วค้นในดัชนีภาษาที่พร้อมใช้งาน หากครอบคลุมบางภาษาเท่านั้นจะแจ้งให้ทราบและรวมผู้สมัครจากคำสำคัญของทุกภาษาที่ตั้งค่าไว้ fallback ยังคงขอบเขตเดิม หน้าแรกจำกัดไว้ที่ 20 รายการโดยค่าเริ่มต้น limit 1–50 และไม่มี cursor กลุ่มคำแปลที่บันทึกไว้จะรวมเป็นผลลัพธ์เดียว โดยให้ edition ภาษาของผู้อ่านมาก่อนเมื่อพบ ทั้งสอง release ที่เผยแพร่แยกกันอาจแสดงพร้อมกัน ไม่มีตัวกรองค้นหาตาม release ของเอกสาร ชื่อหรือ path คล้ายกันไม่สร้างกลุ่มคำแปล การค้นหาคำใช้คำที่พิมพ์ ส่วนความหมายข้ามภาษาขึ้นกับโมเดลและ coverage ที่วัดได้",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "369392c2-8445-4079-a566-a8329e17619e",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "สร้างและปรับปรุงดัชนีแยกตามภาษา",
+          "level": 2
+        },
+        "id": "567e4c34-912e-4e4b-a2ba-1c7a029e8619",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "pressprout migrate ตั้งแต่ schema 178 จะทำดัชนีข้อความคัดย่อที่มีอยู่ ใช้ pressprout search index --locale <locale> สำหรับแต่ละภาษาที่ให้บริการ โดยใช้ site/host identity และการตั้งค่าเดียวกับ server worker ที่ใช้ --every 5m รับสิ่งที่เผยแพร่ใหม่ได้ edition ที่แก้ไขจะค้นเจอหลังรอบถัดไปเสร็จสมบูรณ์; การถอนเผยแพร่หรือเปลี่ยนรหัสผ่านจะนำรายการเก่าออกจากผลลัพธ์ทันที สร้างดัชนีโปรไฟล์ใหม่สำหรับทุกภาษาก่อนเปลี่ยน process ไปใช้ digest และมิติใหม่ ฐานเวกเตอร์รองสร้างใหม่ได้ หลังคืนค่าฐานหลักให้สร้างดัชนีของ installation นั้นใหม่ backup เก็บและตรวจสอบการตั้งค่าผู้ดูแลได้โดยไม่ต้องมีบริการเวกเตอร์เสริม",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "2ca1adb6-7487-4edc-beb8-6f09e8309a35",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "ประเมินความเกี่ยวข้องด้วยการตัดสินของบรรณาธิการ",
+          "level": 2
+        },
+        "id": "54441698-032b-4dd2-969d-15515f300790",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "pressprout search evaluate เปรียบเทียบหน้าแรกสาธารณะกับ judgment แบบ UTF-8 ที่ผู้ตรวจทำขึ้นสำหรับไซต์และ host ที่ระบุ judgment ใช้ canonical locale และ public path ที่อ้างอิงจาก root; ต้องระบุ scope=all อย่างชัดเจน ข้อจำกัดคือ 250 กรณี 32 path ที่เกี่ยวข้องต่อกรณี และ 1 MiB รายงานเทียบการค้นหาแบบจัดอันดับกับการค้นหาคำที่จับคู่กัน เก็บกรณีคำของทุกภาษา และทำเครื่องหมาย fallback หรือ coverage บางส่วน แต่ละรอบระบุ SHA-256 ของ judgment, profile/model digest, มิติ, threshold, runtime epoch และเวลา UTC ไม่แสดงข้อความคำถาม แต่ hash ไม่ใช่การทำให้ไม่ระบุตัวตนและ public path อาจอ่อนไหว ให้เปรียบเทียบตามลำดับบนคลังข้อมูลที่เผยแพร่คงที่; การเผยแพร่ยังดำเนินต่อ p95 ครอบคลุม CLI ที่เรียกตามลำดับรวม encoding แต่ไม่รวม HTTP, โหลดพร้อมกัน, หน่วยความจำ หรือความล่าช้าการทำดัชนี recall_at_5 บน path ที่แปลแล้ววัดความครอบคลุมของ path ไม่ใช่หัวข้อ ควรตรวจ path และผลลัพธ์แรกด้วย",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "295ad690-ce1a-4446-ba32-d974d8a274ad",
+        "type": "core.rich-text",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "text": "อย่าใช้ fixture เป็นเกณฑ์วัดความเกี่ยวข้อง",
+          "level": 2
+        },
+        "id": "3453143c-b633-42c1-9787-6a5de9cd6080",
+        "type": "core.heading",
+        "version": 1
+      },
+      {
+        "attrs": {
+          "document": {
+            "content": [
+              {
+                "content": [
+                  {
+                    "text": "สัญญา encoder แบบเลือกใช้ครอบคลุมภาษาคำถามหกภาษาและ passage อังกฤษสังเคราะห์สามรายการ แต่ไม่ได้ทดสอบ SQL indexing, public HTTP, ทุกภาษา หรือความเกี่ยวข้อง สัญญา integration สาธารณะแยกต่างหากตรวจการเชื่อมต่อใน 30 ภาษา UI ด้วยบทความอังกฤษสังเคราะห์สามรายการและระยะห่างแบบผ่อนปรน 2 นี่ไม่ใช่ benchmark ความเกี่ยวข้องหรือ threshold สำหรับ production ค่า 0.64 ก็ไม่ใช่คำแนะนำที่ปรับเทียบสำหรับ Gemma ให้ใช้คำถามจริงของไซต์และการประเมินจากบรรณาธิการ",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "type": "doc"
+          }
+        },
+        "id": "75440abd-6f3d-4916-ab9c-1d211c514320",
+        "type": "core.rich-text",
+        "version": 1
+      }
+    ],
+    "format": "pressprout.blocks",
+    "version": 1
+  },
+  "facts_sha256": "312353fbaf121fea2cc7854cac710b0af0b0162e0e085ce2aa46f2494068879c",
+  "title": "การค้นหาแบบจัดอันดับในเครื่องสำหรับผู้อ่าน",
+  "topic_id": "search.local"
+}
