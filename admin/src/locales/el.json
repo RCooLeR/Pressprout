@@ -5987,7 +5987,14 @@
     "Revoke": "Ανάκληση",
     "No connections found.": "Δεν βρέθηκαν συνδέσεις.",
     "Page": "Σελίδα",
-    "The request could not be completed.": "Δεν ήταν δυνατή η ολοκλήρωση του αιτήματος."
+    "The request could not be completed.": "Δεν ήταν δυνατή η ολοκλήρωση του αιτήματος.",
+    "Read saved article and fields": "Ανάγνωση αποθηκευμένου άρθρου και πεδίων",
+    "Save changes to this article": "Αποθήκευση αλλαγών σε αυτό το άρθρο",
+    "Full read includes the saved body and custom fields you can access.": "Η πλήρης ανάγνωση περιλαμβάνει το αποθηκευμένο περιεχόμενο και τα προσαρμοσμένα πεδία στα οποία έχετε πρόσβαση.",
+    "Saving requires full read. This permission does not allow publishing.": "Η αποθήκευση απαιτεί πλήρη ανάγνωση. Αυτή η άδεια δεν επιτρέπει δημοσίευση.",
+    "Only this article is shared. Changes made outside this connection require new consent.": "Κοινοποιείται μόνο αυτό το άρθρο. Οι αλλαγές εκτός αυτής της σύνδεσης απαιτούν νέα συγκατάθεση.",
+    "Your current permissions do not allow this access.": "Τα τρέχοντα δικαιώματά σας δεν επιτρέπουν αυτή την πρόσβαση.",
+    "Granted access": "Η πρόσβαση παραχωρήθηκε"
   },
   "product-reference-picker": {
     "Product reference": "Αναφορά προϊόντος",

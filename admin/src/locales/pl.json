@@ -6019,7 +6019,14 @@
     "Revoke": "Unieważnij",
     "No connections found.": "Nie znaleziono połączeń.",
     "Page": "Strona",
-    "The request could not be completed.": "Nie udało się zrealizować żądania."
+    "The request could not be completed.": "Nie udało się zrealizować żądania.",
+    "Read saved article and fields": "Odczytaj zapisany artykuł i pola",
+    "Save changes to this article": "Zapisz zmiany w tym artykule",
+    "Full read includes the saved body and custom fields you can access.": "Pełny odczyt obejmuje zapisaną treść i dostępne dla Ciebie pola niestandardowe.",
+    "Saving requires full read. This permission does not allow publishing.": "Zapis wymaga pełnego odczytu. To uprawnienie nie pozwala publikować.",
+    "Only this article is shared. Changes made outside this connection require new consent.": "Udostępniany jest tylko ten artykuł. Zmiany poza tym połączeniem wymagają nowej zgody.",
+    "Your current permissions do not allow this access.": "Twoje obecne uprawnienia nie pozwalają na ten dostęp.",
+    "Granted access": "Przyznano dostęp"
   },
   "product-reference-picker": {
     "Product reference": "Odwołanie do produktu",

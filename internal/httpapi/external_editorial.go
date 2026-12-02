@@ -30,6 +30,13 @@ type externalEditorialScope struct {
 	ShareArtwork bool `json:"share_artwork,omitempty"`
 }
 
+func externalScopeView(scope storage.EditorialMCPScope) externalEditorialScope {
+	return externalEditorialScope{ShareText: scope.ShareText, ShareSEO: scope.ShareSEO, ShareMedia: scope.ShareMedia, ShareArtwork: scope.ShareArtwork}
+}
+func (scope externalEditorialScope) storageScope() storage.EditorialMCPScope {
+	return storage.EditorialMCPScope{ShareText: scope.ShareText, ShareSEO: scope.ShareSEO, ShareMedia: scope.ShareMedia, ShareArtwork: scope.ShareArtwork}
+}
+
 type externalEditorialGrant struct {
 	ID        uuid.UUID `json:"id"`
 	ContentID uuid.UUID `json:"content_id"`
@@ -79,7 +86,7 @@ func isExternalEditorialBearerPath(path string) bool {
 func externalEditorialDeskView(c storage.EditorialMCPConnection, token string) externalEditorialDeskState {
 	view := externalEditorialDeskState{
 		Grant: &externalEditorialGrant{ID: c.ID, ContentID: c.ContentID, Version: c.Version, Revision: c.DraftRevision,
-			externalEditorialScope: externalEditorialScope(c.Scope), ExpiresAt: c.ExpiresAt, Active: c.Active},
+			externalEditorialScope: externalScopeView(c.Scope), ExpiresAt: c.ExpiresAt, Active: c.Active},
 		Token:            token,
 		CoverUnavailable: c.CoverUnavailable,
 		ArtworkDecision:  c.ArtworkDecision,
@@ -153,7 +160,7 @@ func (a *API) externalEditorialDesk(w http.ResponseWriter, r *http.Request, p ac
 				return
 			}
 		}
-		connection, token, err := a.store.IssueEditorialMCP(r.Context(), binding, storage.EditorialMCPScope(scope))
+		connection, token, err := a.store.IssueEditorialMCP(r.Context(), binding, scope.storageScope())
 		if err != nil {
 			failure(w, err)
 			return
@@ -268,7 +275,7 @@ func (a *API) externalEditorialDraft(w http.ResponseWriter, r *http.Request) {
 		TextTruncated  bool      `json:"text_truncated"`
 	}{
 		ContentID: draft.ContentID, Locale: draft.Locale, Version: draft.Version, Revision: draft.DraftRevision,
-		externalEditorialScope: externalEditorialScope(draft.Scope),
+		externalEditorialScope: externalScopeView(draft.Scope),
 	}
 	if draft.Scope.ShareText {
 		title := externalEditorialTextLimit(draft.Title, 1024)

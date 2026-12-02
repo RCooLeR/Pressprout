@@ -351,7 +351,7 @@
         "dispatch": "direct",
         "machine_http": "unsupported",
         "admin_mcp": "unsupported"
-      },"summary":"Inspect the current browser-bound client request","responses":{"200":{"description":"Private client, redirect and requested scopes; no OAuth state or credentials."},"default":{"$ref":"#/components/responses/Problem"}}}
+      },"summary":"Inspect the current browser-bound client request","responses":{"200":{"description":"Private client, redirect and requested scopes; live consent eligibility does not itself authorize an article. No OAuth state or credentials.","content":{"application/json":{"schema":{"$ref":"#/components/schemas/RemoteMCPPending"}}}},"default":{"$ref":"#/components/responses/Problem"}}}
     },
     "/remote-mcp/pending/approve": {
       "post": {"operationId":"remoteMCPApprove",
@@ -373,7 +373,7 @@
         "dispatch": "direct",
         "machine_http": "unsupported",
         "admin_mcp": "unsupported"
-      },"summary":"Approve one saved article and selected fields","parameters":[{"$ref":"#/components/parameters/origin"}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"required":["pending_id","review_context","content_id","version","revision","text","seo","media"],"properties":{"pending_id":{"type":"string","format":"uuid"},"review_context":{"type":"string"},"content_id":{"type":"string","format":"uuid"},"version":{"type":"integer","format":"int64","minimum":1},"revision":{"type":"integer","format":"int64","minimum":1},"text":{"type":"boolean"},"seo":{"type":"boolean"},"media":{"type":"boolean"}}}}}},"responses":{"200":{"description":"One-time registered client redirect; do not cache."},"default":{"$ref":"#/components/responses/Problem"}}}
+      },"summary":"Approve one saved article and selected fields","parameters":[{"$ref":"#/components/parameters/origin"}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"required":["pending_id","review_context","content_id","version","revision","text","seo","media"],"properties":{"pending_id":{"type":"string","format":"uuid"},"review_context":{"type":"string"},"content_id":{"type":"string","format":"uuid"},"version":{"type":"integer","format":"int64","minimum":1},"revision":{"type":"integer","format":"int64","minimum":1},"text":{"type":"boolean"},"seo":{"type":"boolean"},"media":{"type":"boolean"},"full_read":{"type":"boolean","default":false,"description":"Complete permitted saved article; explicitly requested article:full-read scope only."},"save":{"type":"boolean","default":false,"description":"Versioned draft save; requires full_read and requested article:save scope."}}}}}},"responses":{"200":{"description":"One-time registered client redirect; do not cache."},"default":{"$ref":"#/components/responses/Problem"}}}
     },
     "/remote-mcp/pending/deny": {
       "post": {"operationId":"remoteMCPDeny",
@@ -414,7 +414,7 @@
         "dispatch": "direct",
         "machine_http": "unsupported",
         "admin_mcp": "unsupported"
-      },"summary":"List the current account's delegated connection metadata","parameters":[{"name":"after","in":"query","schema":{"type":"string","format":"uuid"}},{"name":"limit","in":"query","schema":{"type":"integer","minimum":1,"maximum":50}}],"responses":{"200":{"description":"Own connections; expiry and revocation are facts, not a promise of current authorization."},"default":{"$ref":"#/components/responses/Problem"}}}
+      },"summary":"List the current account's delegated connection metadata","parameters":[{"name":"after","in":"query","schema":{"type":"string","format":"uuid"}},{"name":"limit","in":"query","schema":{"type":"integer","minimum":1,"maximum":50}}],"responses":{"200":{"description":"Own connections; expiry and revocation are facts, not a promise of current authorization.","content":{"application/json":{"schema":{"type":"object","required":["items"],"properties":{"items":{"type":"array","maxItems":50,"items":{"$ref":"#/components/schemas/RemoteMCPConnection"}},"next":{"type":"string","format":"uuid"}}}}}},"default":{"$ref":"#/components/responses/Problem"}}}
     },
     "/remote-mcp/connections/{id}/revoke": {
       "post": {"operationId":"remoteMCPRevoke",
@@ -11415,7 +11415,8 @@
           "registration": "base",
           "dispatch": "direct",
           "machine_http": "personal_key",
-          "admin_mcp": "unsupported"
+          "admin_mcp": "remote_oauth",
+          "editorial_mcp": [{"transport":"remote_editorial","tool":"get_saved_article","relation":"shared_authority"}]
         },
         "security": [{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}],
         "summary": "Read the current editorial draft",
@@ -11454,7 +11455,8 @@
           "registration": "base",
           "dispatch": "direct",
           "machine_http": "personal_key",
-          "admin_mcp": "unsupported"
+          "admin_mcp": "remote_oauth",
+          "editorial_mcp": [{"transport":"remote_editorial","tool":"save_draft","relation":"shared_authority"}]
         },
         "security": [{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}],
         "summary": "Save a complete replacement draft",
@@ -13432,6 +13434,28 @@
             "max_snippet":{"type":"integer"},
             "max_video_preview":{"type":"integer"},
             "max_image_preview":{"type":"string"}
+          }}
+        }
+      },
+      "RemoteMCPPending": {
+        "type":"object","additionalProperties":false,
+        "required":["can_share_legacy","can_full_read","can_save","account","review_context","pending_id","client_name","client_id","redirect_uri","resource","requested_scopes","expires_at"],
+        "properties":{
+          "can_share_legacy":{"type":"boolean"},"can_full_read":{"type":"boolean"},"can_save":{"type":"boolean"},
+          "account":{"type":"string"},"review_context":{"type":"string"},"pending_id":{"type":"string","format":"uuid"},
+          "client_name":{"type":"string"},"client_id":{"type":"string"},"redirect_uri":{"type":"string","format":"uri"},"resource":{"type":"string","format":"uri"},
+          "requested_scopes":{"type":"array","uniqueItems":true,"items":{"type":"string","enum":["article:text","article:seo","article:media","article:full-read","article:save"]}},
+          "expires_at":{"type":"string","format":"date-time"}
+        }
+      },
+      "RemoteMCPConnection": {
+        "type":"object","additionalProperties":false,"required":["id","content_id","client_id","scope","approved_at","expires_at","revoked"],
+        "properties":{
+          "id":{"type":"string","format":"uuid"},"content_id":{"type":"string","format":"uuid"},"client_id":{"type":"string"},
+          "approved_at":{"type":"string","format":"date-time"},"expires_at":{"type":"string","format":"date-time"},"revoked":{"type":"boolean"},
+          "scope":{"type":"object","additionalProperties":false,"required":["share_text","share_seo","share_media","share_artwork"],"properties":{
+            "share_text":{"type":"boolean"},"share_seo":{"type":"boolean"},"share_media":{"type":"boolean"},"share_artwork":{"type":"boolean","const":false},
+            "share_full_read":{"type":"boolean","default":false},"share_save":{"type":"boolean","default":false}
           }}
         }
       },

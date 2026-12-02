@@ -5971,7 +5971,14 @@
     "Revoke": "接続を取り消す",
     "No connections found.": "接続が見つかりません。",
     "Page": "ページ",
-    "The request could not be completed.": "リクエストを完了できませんでした。"
+    "The request could not be completed.": "リクエストを完了できませんでした。",
+    "Read saved article and fields": "保存済みの記事とフィールドを読む",
+    "Save changes to this article": "この記事の変更を保存",
+    "Full read includes the saved body and custom fields you can access.": "全文読み取りには、保存済み本文とアクセス可能なカスタムフィールドが含まれます。",
+    "Saving requires full read. This permission does not allow publishing.": "保存には全文読み取りが必要です。この権限では公開できません。",
+    "Only this article is shared. Changes made outside this connection require new consent.": "共有されるのはこの記事だけです。この接続外での変更には改めて同意が必要です。",
+    "Your current permissions do not allow this access.": "現在の権限ではこのアクセスを許可できません。",
+    "Granted access": "アクセスを許可済み"
   },
   "product-reference-picker": {
     "Product reference": "商品参照",

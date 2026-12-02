@@ -6003,7 +6003,14 @@
     "Revoke": "ביטול חיבור",
     "No connections found.": "לא נמצאו חיבורים.",
     "Page": "עמוד",
-    "The request could not be completed.": "לא ניתן להשלים את הבקשה."
+    "The request could not be completed.": "לא ניתן להשלים את הבקשה.",
+    "Read saved article and fields": "קריאת מאמר שמור ושדות",
+    "Save changes to this article": "שמירת השינויים במאמר הזה",
+    "Full read includes the saved body and custom fields you can access.": "קריאה מלאה כוללת את התוכן השמור ואת השדות המותאמים אישית שהגישה אליהם מותרת לך.",
+    "Saving requires full read. This permission does not allow publishing.": "שמירה דורשת קריאה מלאה. ההרשאה הזאת אינה מאפשרת פרסום.",
+    "Only this article is shared. Changes made outside this connection require new consent.": "רק המאמר הזה משותף. שינויים מחוץ לחיבור הזה דורשים הסכמה חדשה.",
+    "Your current permissions do not allow this access.": "ההרשאות הנוכחיות שלך אינן מאפשרות את הגישה הזאת.",
+    "Granted access": "הגישה ניתנה"
   },
   "product-reference-picker": {
     "Product reference": "הפניה למוצר",

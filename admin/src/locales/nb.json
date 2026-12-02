@@ -5987,7 +5987,14 @@
     "Revoke": "Tilbakekall",
     "No connections found.": "Fant ingen tilkoblinger.",
     "Page": "Side",
-    "The request could not be completed.": "Forespørselen kunne ikke fullføres."
+    "The request could not be completed.": "Forespørselen kunne ikke fullføres.",
+    "Read saved article and fields": "Les lagret artikkel og felter",
+    "Save changes to this article": "Lagre endringer i denne artikkelen",
+    "Full read includes the saved body and custom fields you can access.": "Full lesetilgang omfatter det lagrede innholdet og de egendefinerte feltene du har tilgang til.",
+    "Saving requires full read. This permission does not allow publishing.": "Lagring krever full lesetilgang. Denne tillatelsen gir ikke publiseringstilgang.",
+    "Only this article is shared. Changes made outside this connection require new consent.": "Bare denne artikkelen deles. Endringer utenfor denne tilkoblingen krever nytt samtykke.",
+    "Your current permissions do not allow this access.": "De nåværende tillatelsene dine gir ikke tilgang her.",
+    "Granted access": "Tilgang gitt"
   },
   "product-reference-picker": {
     "Product reference": "Produktreferanse",

@@ -6003,7 +6003,14 @@
     "Revoke": "Révoquer",
     "No connections found.": "Aucune connexion trouvée.",
     "Page": "Page",
-    "The request could not be completed.": "La demande n’a pas pu aboutir."
+    "The request could not be completed.": "La demande n’a pas pu aboutir.",
+    "Read saved article and fields": "Lire l’article enregistré et ses champs",
+    "Save changes to this article": "Enregistrer les modifications de cet article",
+    "Full read includes the saved body and custom fields you can access.": "La lecture complète inclut le contenu enregistré et les champs personnalisés auxquels vous avez accès.",
+    "Saving requires full read. This permission does not allow publishing.": "L’enregistrement exige un accès complet en lecture. Cette autorisation ne permet pas de publier.",
+    "Only this article is shared. Changes made outside this connection require new consent.": "Seul cet article est partagé. Les modifications effectuées hors de cette connexion exigent un nouveau consentement.",
+    "Your current permissions do not allow this access.": "Vos autorisations actuelles ne permettent pas cet accès.",
+    "Granted access": "Accès accordé"
   },
   "product-reference-picker": {
     "Product reference": "Référence de produit",

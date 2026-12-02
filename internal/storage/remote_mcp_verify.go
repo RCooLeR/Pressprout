@@ -132,7 +132,7 @@ func (s *Store) VerifyRemoteMCPState(ctx context.Context) error {
 	site, id = uuid.Nil, uuid.Nil
 	have = false
 	for {
-		q := `SELECT site_id,grant_id,actor_id,content_id,config_generation,config_digest,session_digest,code_digest,token_digest,code_consumed,approved_at,code_expires_at,expires_at,content_version,draft_revision,share_text,share_seo,share_media,client_id,redirect_uri,resource_uri,challenge FROM remote_mcp_grants`
+		q := `SELECT site_id,grant_id,actor_id,content_id,config_generation,config_digest,session_digest,code_digest,token_digest,code_consumed,approved_at,code_expires_at,expires_at,content_version,draft_revision,share_text,share_seo,share_media,full_read,save_draft,grant_format,client_id,redirect_uri,resource_uri,challenge FROM remote_mcp_grants`
 		var args []any
 		if have {
 			q += ` WHERE (site_id>? OR (site_id=? AND grant_id>?))`
@@ -148,10 +148,11 @@ func (s *Store) VerifyRemoteMCPState(ctx context.Context) error {
 			var rowSite, rowID, actor, contentID uuid.UUID
 			var generation, version, revision int64
 			var config, session, code, token []byte
-			var consumed, text, seo, media bool
+			var consumed, text, seo, media, full, save bool
+			var format int
 			var client, redirect, resource, challenge string
 			var approved, codeExpiry, expiry time.Time
-			if err := rows.Scan(&rowSite, &rowID, &actor, &contentID, &generation, &config, &session, &code, &token, &consumed, &approved, &codeExpiry, &expiry, &version, &revision, &text, &seo, &media, &client, &redirect, &resource, &challenge); err != nil {
+			if err := rows.Scan(&rowSite, &rowID, &actor, &contentID, &generation, &config, &session, &code, &token, &consumed, &approved, &codeExpiry, &expiry, &version, &revision, &text, &seo, &media, &full, &save, &format, &client, &redirect, &resource, &challenge); err != nil {
 				rows.Close()
 				return err
 			}
@@ -165,6 +166,16 @@ func (s *Store) VerifyRemoteMCPState(ctx context.Context) error {
 			if media {
 				scopes = append(scopes, "article:media")
 			}
+			if full {
+				scopes = append(scopes, "article:full-read")
+			}
+			if save {
+				scopes = append(scopes, "article:save")
+			}
+			if !validRemoteGrantScope(format, EditorialMCPScope{ShareText: text, ShareSEO: seo, ShareMedia: media, ShareFullRead: full, ShareSave: save}) {
+				rows.Close()
+				return errors.New("invalid remote MCP grant format or scope")
+			}
 			var fingerprint [32]byte
 			if len(config) == 32 {
 				copy(fingerprint[:], config)
@@ -174,7 +185,7 @@ func (s *Store) VerifyRemoteMCPState(ctx context.Context) error {
 				rows.Close()
 				return errors.New("invalid remote MCP grant protocol state")
 			}
-			if rowSite == uuid.Nil || rowID == uuid.Nil || actor == uuid.Nil || contentID == uuid.Nil || generation < 1 || version < 1 || revision < 1 || !nonzeroRemoteDigest(config) || !nonzeroRemoteDigest(session) || !nonzeroRemoteDigest(code) || (consumed && !nonzeroRemoteDigest(token)) || (!consumed && token != nil) || (!text && !seo && !media) || !codeExpiry.After(approved) || codeExpiry.After(approved.Add(remoteMCPCodeLifetime)) || expiry.Before(codeExpiry) || expiry.After(approved.Add(remoteMCPGrantLifetime)) || approved.Year() < 1000 || expiry.Year() > 9998 {
+			if rowSite == uuid.Nil || rowID == uuid.Nil || actor == uuid.Nil || contentID == uuid.Nil || generation < 1 || version < 1 || revision < 1 || !nonzeroRemoteDigest(config) || !nonzeroRemoteDigest(session) || !nonzeroRemoteDigest(code) || (consumed && !nonzeroRemoteDigest(token)) || (!consumed && token != nil) || (!text && !seo && !media && !full) || !codeExpiry.After(approved) || codeExpiry.After(approved.Add(remoteMCPCodeLifetime)) || expiry.Before(codeExpiry) || expiry.After(approved.Add(remoteMCPGrantLifetime)) || approved.Year() < 1000 || expiry.Year() > 9998 {
 				rows.Close()
 				return errors.New("invalid remote MCP grant state")
 			}

@@ -5971,7 +5971,14 @@
     "Revoke": "Thu hồi",
     "No connections found.": "Không tìm thấy kết nối nào.",
     "Page": "Trang",
-    "The request could not be completed.": "Không thể hoàn tất yêu cầu."
+    "The request could not be completed.": "Không thể hoàn tất yêu cầu.",
+    "Read saved article and fields": "Đọc bài viết đã lưu và các trường",
+    "Save changes to this article": "Lưu thay đổi cho bài viết này",
+    "Full read includes the saved body and custom fields you can access.": "Quyền đọc đầy đủ bao gồm nội dung đã lưu và các trường tùy chỉnh bạn được phép truy cập.",
+    "Saving requires full read. This permission does not allow publishing.": "Muốn lưu phải có quyền đọc đầy đủ. Quyền này không cho phép xuất bản.",
+    "Only this article is shared. Changes made outside this connection require new consent.": "Chỉ chia sẻ bài viết này. Thay đổi ngoài kết nối này cần có sự đồng ý mới.",
+    "Your current permissions do not allow this access.": "Quyền hiện tại của bạn không cho phép truy cập này.",
+    "Granted access": "Đã cấp quyền truy cập"
   },
   "product-reference-picker": {
     "Product reference": "Tham chiếu sản phẩm",

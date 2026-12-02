@@ -1,9 +1,10 @@
 # Connect a remote MCP client
 
-A site can offer a read-only MCP connection to a pre-registered public client. The editor explicitly
-chooses one saved article and selects which text, search description or eligible cover images to
-share. A connection cannot save or publish content. The existing article-specific stdio connection
-remains separate.
+A site can offer an editor-approved MCP connection to a pre-registered public client. By default,
+its legacy tools share only selected text, search description or eligible cover images from one saved
+article. A deployment may explicitly enable native full-article read and versioned draft save. No
+connection can publish, create another article or broaden its selected article. The existing
+article-specific stdio connection and personal integration keys remain separate.
 
 The deployment owns a JSON configuration file with its canonical HTTPS desk origin and exact client
 redirects. For example, replace the example origins with those registered for the deployment:
@@ -12,6 +13,7 @@ redirects. For example, replace the example origins with those registered for th
 {
   "issuer": "https://desk.example.org/oauth",
   "resource": "https://desk.example.org/mcp",
+  "shared_article_operations": false,
   "clients": [{
     "id": "editor-client",
     "name": "Editor client",
@@ -40,6 +42,11 @@ pressprout serve --remote-mcp-config-file <path>
 `configure` advances the durable generation even when restoring an earlier file. Existing requests
 and grants no longer work. A serving process starts the remote feature only when its validated file
 matches the active stored fingerprint; it does not activate or rewrite configuration at startup.
+Omitting `shared_article_operations` or setting it to false preserves the exact legacy scope
+fingerprint. Setting it to true adds `article:full-read` and `article:save`; explicitly configure that
+file with the expected generation and restart every serving process. Switching it back off requires
+the same explicit generation change and restart. Either change invalidates the previous generation
+of outstanding requests and tokens; installing this release alone does not enable native writes.
 Restart all processes after changing configuration. `remote-mcp disable` takes the site ID and
 expected generation, immediately invalidating the old generation. Remove the serve flag or explicitly
 configure a fresh generation before restarting a disabled installation. The separate
@@ -52,7 +59,7 @@ resource and redirect, selects a saved article and explicitly selects fields bef
 denying the request. The approval is tied to that desk session and article revision. The request
 expires after five minutes; an authorization code lasts at most one minute. A granted connection lasts
 at most 15 minutes from approval and never outlives its approving desk session. Logging out, account
-recovery, permission changes, a saved revision change, explicit revocation or expiration can stop it
+recovery, permission changes, an external saved revision change, explicit revocation or expiration can stop it
 earlier. The desk's Connected clients screen lists the account's own retained connection metadata;
 its expiry and revoke fields are not a promise that access is currently valid.
 
@@ -69,10 +76,66 @@ A connection's tool results can be sent to the model chosen by its client. Treat
 client output as untrusted. See the [MCP authorization specification](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
 and [Streamable HTTP requirements](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http).
 
+## Native saved-article tools
+
+With the deployment opt-in enabled, a client may request article:full-read and optionally article:save.
+Save requires full-read. Both consent choices default off; the user selects a saved article and
+explicitly approves the requested privileges. Full read exposes the same body and actor-visible
+structured fields as the native private article API. It does not make hidden fields visible or grant
+private module aggregate access. A read-only owner can approve native full read, while draft save and
+the legacy selected-field choices retain their respective live edit requirement. Explicitly requested
+legacy choices may be combined with the new scopes; unrequested choices cannot be added at approval.
+
+The new tools are get_saved_article (empty argument object) and save_draft. The read result is one JSON
+text object containing article and its strong etag. Copy that exact etag into the save tool's if_match
+string and supply the native editable draft object. There is no model-supplied site, actor or article
+selector. The same native parser, field merge, current role/schema projection, layout validation and
+version CAS used by Desk govern the save. New references stay within the selected article's scope;
+private-media selection is not inherited from an operator owner. Existing unchanged references retain
+the native draft rules. The tool cannot create, translate, publish or restore an article.
+
+A successful save advances only that grant's selected version and revision in the same transaction
+as the immutable native draft. It never extends the original 15-minute/session deadline. The client
+can read its own save. A Desk edit or another grant's save invalidates the old binding and requires
+fresh consent. Legacy-only grants never acquire full read/save and never follow later revisions.
+Their read_draft projection and list_cover_images eligibility remain unchanged.
+
+A stale version is not a request receipt. A lost response or release failure can follow a committed
+save, so do not blindly retry a write. Re-read through the same connection when it remains valid and
+review the saved state; an externally invalidated connection requires fresh consent. Credential,
+complete live grant, active schema, article binding, config generation, expiry and restore epoch are
+rechecked immediately before private output. That fence cannot retract network bytes already sent.
+OAuth consent grants authority for the connection; it is not per-call human confirmation of a model's
+proposed edit. API keys are never accepted at /mcp, and the native OAuth bearer is not a general REST
+admin credential. Only these two reviewed admin operations are mapped to the new tools.
+
+Native grants use a separate single active large-request slot, with busy calls refused; legacy-only
+grants retain their 128 KiB input limit and existing bounded admission. Native input is bounded by the
+native draft envelope (about 60.8 MiB plus 64 KiB JSON-RPC framing), and native article output by its
+existing roughly 70.8 MiB bound before SDK escaping. The tools return one JSON text representation,
+without duplicating the article in structuredContent. JSON escaping and several live input/output
+buffers still require substantial memory. An optimized maximum-input benchmark allocated roughly
+64 MB and peaked near 192 MiB in its container; a synthetic maximum escaped SDK response allocated
+about 1.54 GB per operation and peaked near 1 GiB. These isolated measurements are not a full-host
+peak-memory guarantee: provision additional headroom beyond that response peak. The single active
+slot bounds concurrency, not the memory required by one request.
+Serving instances have independent admission slots, while the persisted authorization quotas remain
+shared per site. Batches and overlong encoded JSON-RPC IDs are refused before the native SDK body
+path. Client compatibility still requires the documented pre-registration and stateless transport.
+
+Schema 290 records closed legacy-v1 and native-v2 grant shapes, with historical rows defaulting to
+legacy permissions. Rollback refuses retained native grants or pending requests that an older binary
+cannot interpret. Use the normal offline migration/release workflow and verified pre-update backup;
+there is no automatic permission downgrade. Restore verifies the grant format/scope/binding and
+then disarms its configuration generation and copied issuing sessions before release. Reusing the
+old configuration fingerprint in a later generation cannot reactivate an old token.
+
 ## Verify the integration
 
 Run the native authority, consent and populated restore contracts with
-`pwsh -File scripts/test-storage.ps1 -RemoteMCPOnly`. Use `-Engine` and `-Line`
+`pwsh -File scripts/test-storage.ps1 -RemoteMCPOnly`. The native shared read/save, populated legacy
+upgrade, concurrency and dump/restore contracts use `-MCPSharedDraftsOnly`; use
+`-MCPSharedDraftsPart storage` for the SQL subset or `app` for the HTTP/protocol subset. Use `-Engine` and `-Line`
 to select a supported database family and version line.
 
 After building Desk with its locked dependencies, run

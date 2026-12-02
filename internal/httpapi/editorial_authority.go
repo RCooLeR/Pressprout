@@ -1,16 +1,13 @@
 package httpapi
 
 import (
-	"bytes"
-	"context"
-	"encoding/json"
 	"errors"
 	"net/http"
 
 	"github.com/google/uuid"
 
 	"pressprout/internal/access"
-	"pressprout/internal/content"
+	"pressprout/internal/editorialservice"
 	"pressprout/internal/storage"
 )
 
@@ -45,18 +42,8 @@ func (a *API) releaseDraft(w http.ResponseWriter, r *http.Request, result storag
 	if r.Method == http.MethodHead {
 		w = editorialHeadWriter{w}
 	}
-	var body bytes.Buffer
-	if err := json.NewEncoder(&body).Encode(view(result.Status, result.Snapshot)); err != nil {
-		editorialAuthorityFailure(w, err)
-		return
-	}
-	// Native fields already account for sixfold text escaping and per-value
-	// metadata. Allow the body and fixed article envelope alongside that bound.
-	if body.Len() > storage.MaxFieldsDocumentBytes+6*storage.MaxJSONBytes+(1<<20) {
-		editorialAuthorityFailure(w, storage.ErrInvalid)
-		return
-	}
-	if err := a.store.FenceEditorialDraftRelease(r.Context(), result.Release); err != nil {
+	body, err := (editorialservice.Service{Store: a.store}).EncodeAndFence(r.Context(), result)
+	if err != nil {
 		editorialAuthorityFailure(w, err)
 		return
 	}
@@ -65,7 +52,7 @@ func (a *API) releaseDraft(w http.ResponseWriter, r *http.Request, result storag
 	w.Header().Set("ETag", versionTag(result.Status.Version))
 	w.WriteHeader(http.StatusOK)
 	if r.Method != http.MethodHead {
-		_, _ = w.Write(body.Bytes())
+		_, _ = w.Write(body)
 	}
 	a.notePersonalKeyUse(r, result.Release)
 }
@@ -91,7 +78,8 @@ func (a *API) authorityDraft(w http.ResponseWriter, r *http.Request, authority s
 		w = editorialHeadWriter{w}
 	}
 	w.Header().Set("Cache-Control", "private, no-store")
-	current, err := a.store.ReadEditorialDraft(r.Context(), authority, id)
+	service := editorialservice.Service{Store: a.store, Layouts: a.themeLayouts}
+	current, err := service.Read(r.Context(), authority, id)
 	if err != nil {
 		editorialAuthorityFailure(w, err)
 		return
@@ -120,24 +108,11 @@ func (a *API) authorityDraft(w http.ResponseWriter, r *http.Request, authority s
 	if !decode(w, r, &in, storage.MaxFieldsDocumentBytes+storage.MaxJSONBytes+(1<<20)) {
 		return
 	}
-	if in.LayoutKey != nil {
-		valid, layoutErr := a.editorialDraftLayout(r.Context(), *in.LayoutKey, current.Snapshot.LayoutKey)
-		if layoutErr != nil || !valid {
-			if fenceErr := a.store.FenceEditorialDraftRelease(r.Context(), current.Release); fenceErr != nil {
-				editorialAuthorityFailure(w, fenceErr)
-				return
-			}
-			if layoutErr != nil {
-				editorialAuthorityFailure(w, layoutErr)
-			} else {
-				problem(w, 422, "invalid-layout", "Choose an article layout offered by the active theme.")
-			}
-			return
-		}
+	saved, err := service.Save(r.Context(), authority, current, in)
+	if errors.Is(err, editorialservice.ErrInvalidLayout) {
+		problem(w, 422, "invalid-layout", "Choose an article layout offered by the active theme.")
+		return
 	}
-	saved, err := a.store.SaveEditorialDraft(r.Context(), authority, storage.EditorialDraftChange{ContentID: id, ExpectedVersion: current.Status.Version,
-		Title: in.Title, Slug: in.Slug, Body: in.Body, Values: in.Values, TermIDs: in.TermIDs, LayoutKey: in.LayoutKey,
-		FeaturedImageVersionID: in.FeaturedImage.VersionID, ModuleOverrides: in.ModuleOverrides})
 	if err != nil {
 		if errors.Is(err, storage.ErrConflict) {
 			latest, readErr := a.store.ReadEditorialDraft(r.Context(), authority, id)
@@ -157,25 +132,4 @@ func (a *API) authorityDraft(w http.ResponseWriter, r *http.Request, authority s
 		return
 	}
 	a.releaseDraft(w, r, saved)
-}
-
-// Use the already prepared native snapshot for retained layouts. Theme lookup
-// happens outside SQL; any data-dependent failure is fenced before release.
-func (a *API) editorialDraftLayout(ctx context.Context, key, retained string) (bool, error) {
-	if key == "" {
-		return true, nil
-	}
-	if !content.ValidLayoutKey(key) {
-		return false, nil
-	}
-	layouts, err := a.themeLayouts(ctx)
-	if err != nil {
-		return false, err
-	}
-	for _, layout := range layouts {
-		if layout.Key == key {
-			return true, nil
-		}
-	}
-	return key == retained, nil
 }

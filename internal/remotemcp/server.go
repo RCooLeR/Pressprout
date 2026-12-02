@@ -18,6 +18,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"pressprout/internal/editorialmcp"
+	"pressprout/internal/rendering"
 	"pressprout/internal/storage"
 )
 
@@ -29,6 +30,8 @@ type Server struct {
 	Origin        string
 	host          string
 	slots         chan struct{}
+	nativeSlots   chan struct{}
+	Layouts       func(context.Context) ([]rendering.Layout, error)
 	admissionMu   sync.Mutex
 	nextAdmission time.Time
 	bodyTimeout   time.Duration
@@ -47,7 +50,7 @@ func New(store *storage.Store, site uuid.UUID, protocol *oauthserver.Server, gen
 	if u.Scheme != "https" && !(u.Scheme == "http" && (u.Hostname() == "localhost" || ip != nil && ip.IsLoopback())) {
 		return nil, errors.New("invalid remote MCP configuration")
 	}
-	return &Server{Store: store, Site: site, Protocol: protocol, Generation: generation, Origin: origin, host: u.Host, slots: make(chan struct{}, 16), bodyTimeout: 15 * time.Second}, nil
+	return &Server{Store: store, Site: site, Protocol: protocol, Generation: generation, Origin: origin, host: u.Host, slots: make(chan struct{}, 16), nativeSlots: make(chan struct{}, 1), bodyTimeout: 15 * time.Second}, nil
 }
 
 // allowRequest never consults Forwarded or X-Forwarded-Host.
@@ -97,6 +100,12 @@ func (s *Server) TokenHandler() http.Handler {
 		}
 		if result.Scope.ShareMedia {
 			scopes = append(scopes, "article:media")
+		}
+		if result.Scope.ShareFullRead {
+			scopes = append(scopes, "article:full-read")
+		}
+		if result.Scope.ShareSave {
+			scopes = append(scopes, "article:save")
 		}
 		seconds := int64(time.Until(result.ExpiresAt).Seconds())
 		return oauthserver.TokenResult{AccessToken: token, ExpiresIn: seconds, Scopes: scopes}, nil
@@ -190,7 +199,23 @@ func (s *Server) Handler() http.Handler {
 			http.Error(w, "unavailable", http.StatusServiceUnavailable)
 			return
 		}
-		server := mcp.NewServer(&mcp.Implementation{Name: "pressprout", Version: "1"}, &mcp.ServerOptions{Instructions: "Read only the saved article and fields selected by the editor."})
+		requestLimit := int64(128 << 10)
+		if scopes.ShareFullRead || scopes.ShareSave {
+			select {
+			case s.nativeSlots <- struct{}{}:
+				defer func() { <-s.nativeSlots }()
+			default:
+				http.Error(w, "busy", http.StatusServiceUnavailable)
+				return
+			}
+			// Native JSON plus a bounded JSON-RPC envelope. The slot is chosen
+			// only from the authenticated grant, before the SDK reads the body.
+			requestLimit = int64(storage.MaxFieldsDocumentBytes + storage.MaxJSONBytes + (1 << 20) + (64 << 10))
+			if !prepareNativeRequest(w, r, requestLimit) {
+				return
+			}
+		}
+		server := mcp.NewServer(&mcp.Implementation{Name: "pressprout", Version: "1"}, &mcp.ServerOptions{Instructions: "Use only the article and permissions selected by the editor."})
 		server.AddReceivingMiddleware(func(next mcp.MethodHandler) mcp.MethodHandler {
 			return func(ctx context.Context, method string, request mcp.Request) (mcp.Result, error) {
 				result, err := next(ctx, method, request)
@@ -243,7 +268,8 @@ func (s *Server) Handler() http.Handler {
 				return nil, out, nil
 			})
 		}
-		mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return server }, &mcp.StreamableHTTPOptions{Stateless: true, JSONResponse: true, MaxRequestBodyBytes: 128 << 10,
+		s.registerNativeTools(server, scopes, authority)
+		mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return server }, &mcp.StreamableHTTPOptions{Stateless: true, JSONResponse: true, MaxRequestBodyBytes: requestLimit,
 			// The configured Host and Origin are validated above; this permits a loopback reverse proxy.
 			DisableLocalhostProtection: true}).ServeHTTP(w, r)
 	})

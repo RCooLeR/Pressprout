@@ -25,6 +25,13 @@ func (d mysqlMigrationDriver) Run(reader io.Reader) error {
 		return err
 	}
 	script := string(raw)
+	if strings.HasPrefix(script, "-- require_no_remote_mcp_shared_scopes") {
+		ddl := strings.TrimSpace(strings.TrimPrefix(script, "-- require_no_remote_mcp_shared_scopes"))
+		if d.engine == MariaDB {
+			ddl = strings.Replace(ddl, "DROP CHECK remote_mcp_shared_scopes", "DROP CONSTRAINT remote_mcp_shared_scopes", 1)
+		}
+		return d.runGuardedDDL("remote_mcp_grants WRITE, remote_mcp_pending WRITE", "SELECT EXISTS(SELECT 1 FROM remote_mcp_grants WHERE grant_format<>1 OR full_read OR save_draft) OR EXISTS(SELECT 1 FROM remote_mcp_pending WHERE requested_scopes LIKE '%article:full-read%' OR requested_scopes LIKE '%article:save%')", ddl, "retained shared article OAuth authority requires a verified pre-update backup")
+	}
 	const fieldRowSearch = "-- require_no_field_row_search"
 	if strings.HasPrefix(script, fieldRowSearch) {
 		return d.runGuardedDDL("content_search_documents WRITE, schema_versions WRITE",
@@ -578,6 +585,17 @@ func (d mysqlMigrationDriver) Run(reader io.Reader) error {
 			return err
 		}
 		script = strings.Replace(script, legacyPublicationTupleMarker, "DROP FOREIGN KEY "+quoteMigrationIdentifier(name), 1)
+	}
+	if strings.Contains(script, legacyRemoteMCPScopeMarker) {
+		name, err := legacyRemoteMCPScopeName(d.ctx, d.db, d.engine)
+		if err != nil {
+			return err
+		}
+		drop := "DROP CHECK "
+		if d.engine == MariaDB {
+			drop = "DROP CONSTRAINT "
+		}
+		script = strings.Replace(script, legacyRemoteMCPScopeMarker, drop+quoteMigrationIdentifier(name), 1)
 	}
 	return d.Driver.Run(strings.NewReader(script))
 }

@@ -48,18 +48,8 @@ func (s *Store) ReadRemoteMCPConfig(ctx context.Context, site uuid.UUID) (Remote
 	return c, err
 }
 func (s *Store) readyForRemoteMCPTx(ctx context.Context, tx *sql.Tx) error {
-	var phase string
-	err := tx.QueryRowContext(ctx, "SELECT phase FROM "+s.restoreTable()+" WHERE singleton=1 FOR UPDATE").Scan(&phase)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	if phase != "ready" {
-		return ErrRestoreMaintenance
-	}
-	return nil
+	_, err := s.lockRuntimeRecovery(ctx, tx)
+	return err
 }
 func (s *Store) requireRemoteMCPConfig(ctx context.Context, tx *sql.Tx, site uuid.UUID, generation int64, fingerprint [32]byte) error {
 	if err := s.readyForRemoteMCPTx(ctx, tx); err != nil {

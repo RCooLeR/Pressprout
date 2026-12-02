@@ -5971,7 +5971,14 @@
     "Revoke": "연결 취소",
     "No connections found.": "연결을 찾을 수 없습니다.",
     "Page": "페이지",
-    "The request could not be completed.": "요청을 완료하지 못했습니다."
+    "The request could not be completed.": "요청을 완료하지 못했습니다.",
+    "Read saved article and fields": "저장된 글과 필드 읽기",
+    "Save changes to this article": "이 글의 변경 사항 저장",
+    "Full read includes the saved body and custom fields you can access.": "전체 읽기에는 저장된 본문과 접근 가능한 사용자 지정 필드가 포함됩니다.",
+    "Saving requires full read. This permission does not allow publishing.": "저장하려면 전체 읽기 권한이 필요합니다. 이 권한으로 게시할 수는 없습니다.",
+    "Only this article is shared. Changes made outside this connection require new consent.": "이 글만 공유됩니다. 이 연결 외부에서 변경하려면 다시 동의해야 합니다.",
+    "Your current permissions do not allow this access.": "현재 권한으로는 이 접근을 허용할 수 없습니다.",
+    "Granted access": "접근 권한 부여됨"
   },
   "product-reference-picker": {
     "Product reference": "상품 참조",

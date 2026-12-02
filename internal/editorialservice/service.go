@@ -1,0 +1,115 @@
+package editorialservice
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+
+	"github.com/google/uuid"
+	"pressprout/internal/content"
+	"pressprout/internal/rendering"
+	"pressprout/internal/storage"
+)
+
+// Article and Draft preserve the native editorial API representation.
+type Article struct {
+	storage.ContentStatus
+	PublicationEventID     uuid.UUID                    `json:"publication_event_id,omitzero"`
+	WordPressAttribution   storage.WordPressAttribution `json:"wordpress_attribution,omitzero"`
+	Title                  string                       `json:"title"`
+	Slug                   string                       `json:"slug"`
+	Body                   json.RawMessage              `json:"body"`
+	Values                 []storage.FieldValue         `json:"values"`
+	SchemaVersion          int64                        `json:"schema_version"`
+	SharedEditionID        *uuid.UUID                   `json:"shared_edition_id,omitempty"`
+	TermIDs                []uuid.UUID                  `json:"term_ids"`
+	LayoutKey              string                       `json:"layout_key"`
+	FeaturedImageVersionID *uuid.UUID                   `json:"featured_image_version_id,omitempty"`
+	ModuleOverrides        map[string]int64             `json:"module_overrides,omitempty"`
+	DroppedTermIDs         []uuid.UUID                  `json:"dropped_term_ids,omitempty"`
+}
+type DraftFields struct {
+	Title           string                     `json:"title"`
+	Slug            string                     `json:"slug"`
+	Body            json.RawMessage            `json:"body"`
+	Values          []storage.FieldValue       `json:"values"`
+	TermIDs         []uuid.UUID                `json:"term_ids,omitempty"`
+	FeaturedImage   content.FeaturedImageInput `json:"featured_image_version_id"`
+	ModuleOverrides map[string]*int64          `json:"module_overrides"`
+}
+type Draft struct {
+	DraftFields
+	LayoutKey *string `json:"layout_key"`
+}
+
+func View(status storage.ContentStatus, snap storage.Snapshot) Article {
+	result := Article{ContentStatus: status, Title: snap.Title, Slug: snap.Slug, Body: snap.Body,
+		Values: snap.Values, SchemaVersion: snap.SchemaVersion, TermIDs: snap.TermIDs, LayoutKey: snap.LayoutKey,
+		FeaturedImageVersionID: snap.FeaturedImageVersionID, WordPressAttribution: snap.Attribution, ModuleOverrides: snap.ModuleOverrides, DroppedTermIDs: snap.DroppedTermIDs}
+	if snap.SharedEditionID != uuid.Nil {
+		result.SharedEditionID = &snap.SharedEditionID
+	}
+	return result
+}
+
+var ErrInvalidLayout = errors.New("invalid article layout")
+
+type Service struct {
+	Store   *storage.Store
+	Layouts func(context.Context) ([]rendering.Layout, error)
+}
+
+func (s Service) Read(ctx context.Context, a storage.EditorialAuthority, id uuid.UUID) (storage.EditorialDraftResult, error) {
+	return s.Store.ReadEditorialDraft(ctx, a, id)
+}
+
+// Save checks layout against the prepared, already scoped snapshot. The native
+// transaction still rechecks authority and the expected content version.
+func (s Service) Save(ctx context.Context, a storage.EditorialAuthority, current storage.EditorialDraftResult, in Draft) (storage.EditorialDraftResult, error) {
+	if in.LayoutKey != nil && *in.LayoutKey != "" {
+		valid := false
+		var err error
+		if content.ValidLayoutKey(*in.LayoutKey) {
+			var layouts []rendering.Layout
+			if s.Layouts != nil {
+				layouts, err = s.Layouts(ctx)
+			}
+			for _, layout := range layouts {
+				if layout.Key == *in.LayoutKey {
+					valid = true
+					break
+				}
+			}
+			valid = valid || *in.LayoutKey == current.Snapshot.LayoutKey
+		}
+		if err != nil || !valid {
+			if fenceErr := s.Store.FenceEditorialDraftRelease(ctx, current.Release); fenceErr != nil {
+				return storage.EditorialDraftResult{}, fenceErr
+			}
+			if err != nil {
+				return storage.EditorialDraftResult{}, err
+			}
+			return storage.EditorialDraftResult{}, ErrInvalidLayout
+		}
+	}
+	return s.Store.SaveEditorialDraft(ctx, a, storage.EditorialDraftChange{ContentID: current.Status.ContentID, ExpectedVersion: current.Status.Version,
+		Title: in.Title, Slug: in.Slug, Body: in.Body, Values: in.Values, TermIDs: in.TermIDs, LayoutKey: in.LayoutKey,
+		FeaturedImageVersionID: in.FeaturedImage.VersionID, ModuleOverrides: in.ModuleOverrides})
+}
+
+// EncodeAndFence prepares the native JSON representation before the final
+// authority check, so a revoked or changed credential releases no private data.
+func (s Service) EncodeAndFence(ctx context.Context, result storage.EditorialDraftResult) ([]byte, error) {
+	var body bytes.Buffer
+	if err := json.NewEncoder(&body).Encode(View(result.Status, result.Snapshot)); err != nil {
+		return nil, err
+	}
+	if body.Len() > storage.MaxFieldsDocumentBytes+6*storage.MaxJSONBytes+(1<<20) {
+		return nil, storage.ErrInvalid
+	}
+	if err := s.Store.FenceEditorialDraftRelease(ctx, result.Release); err != nil {
+		return nil, err
+	}
+	return body.Bytes(), nil
+}

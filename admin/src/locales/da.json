@@ -5987,7 +5987,14 @@
     "Revoke": "Tilbagekald",
     "No connections found.": "Ingen forbindelser fundet.",
     "Page": "Side",
-    "The request could not be completed.": "Anmodningen kunne ikke gennemføres."
+    "The request could not be completed.": "Anmodningen kunne ikke gennemføres.",
+    "Read saved article and fields": "Læs gemt artikel og felter",
+    "Save changes to this article": "Gem ændringer til denne artikel",
+    "Full read includes the saved body and custom fields you can access.": "Fuld læseadgang omfatter det gemte indhold og de brugerdefinerede felter, du har adgang til.",
+    "Saving requires full read. This permission does not allow publishing.": "Lagring kræver fuld læseadgang. Denne tilladelse giver ikke ret til at udgive.",
+    "Only this article is shared. Changes made outside this connection require new consent.": "Kun denne artikel deles. Ændringer uden for denne forbindelse kræver nyt samtykke.",
+    "Your current permissions do not allow this access.": "Dine nuværende rettigheder giver ikke adgang til dette.",
+    "Granted access": "Adgang givet"
   },
   "product-reference-picker": {
     "Product reference": "Produktreference",
