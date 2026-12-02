@@ -229,6 +229,25 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		if err != nil {
 			return nil, err
 		}
+		api.SetNavigationLocations(func(ctx context.Context, ref *storage.ThemeReference, location string) (bool, string, error) {
+			var renderer *rendering.Renderer
+			var err error
+			if developmentMode {
+				renderer, err = currentTheme(ctx)
+			} else {
+				renderer, err = selected.renderReference(ctx, ref)
+			}
+			if err != nil {
+				return false, "", err
+			}
+			locations := renderer.NavigationLocations()
+			for _, key := range locations {
+				if key == location {
+					return true, fmt.Sprintf("%q", locations), nil
+				}
+			}
+			return false, "", nil
+		})
 		publicContent = api
 		if c.llmsTXT {
 			agentDiscovery, err = api.AgentDiscovery(c.llmsPaths)

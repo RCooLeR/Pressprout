@@ -12,6 +12,126 @@
   ],
   "security": [],
   "paths": {
+    "/navigation": {
+      "get": {
+        "operationId": "getPublicNavigation",
+        "summary": "Read eligible links in an active theme navigation location",
+        "description": "Requires an exact configured locale and a location declared by the active theme. Omits term archives and manually entered internal or same-host URLs; only public article targets and safe external links are included.",
+        "parameters": [
+          {
+            "name": "locale",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "location",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ordered bounded public navigation tree.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "locale",
+                    "location",
+                    "items"
+                  ],
+                  "properties": {
+                    "locale": {
+                      "type": "string"
+                    },
+                    "location": {
+                      "type": "string"
+                    },
+                    "items": {
+                      "type": "array",
+                      "maxItems": 100,
+                      "items": {
+                        "$ref": "#/components/schemas/PublicNavigationItem"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Current projection matches If-None-Match."
+          },
+          "400": {
+            "description": "Invalid query."
+          },
+          "404": {
+            "description": "Locale or theme location unavailable."
+          },
+          "503": {
+            "description": "Projection unavailable or changed while reading."
+          }
+        }
+      },
+      "head": {
+        "operationId": "headPublicNavigation",
+        "summary": "Validate public navigation without a body",
+        "parameters": [
+          {
+            "name": "locale",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "location",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current navigation headers."
+          },
+          "304": {
+            "description": "Current projection matches If-None-Match."
+          },
+          "400": {
+            "description": "Invalid query."
+          },
+          "404": {
+            "description": "Locale or location unavailable."
+          },
+          "503": {
+            "description": "Projection unavailable."
+          }
+        }
+      },
+      "options": {
+        "operationId": "optionsPublicNavigation",
+        "summary": "Validate anonymous CORS preflight",
+        "responses": {
+          "204": {
+            "description": "Allowed preflight."
+          },
+          "403": {
+            "description": "Origin or preflight denied."
+          }
+        }
+      }
+    },
     "/locales": {
       "get": {
         "operationId": "getPublicLocales",
@@ -3010,6 +3130,42 @@
   },
   "components": {
     "schemas": {
+      "PublicNavigationItem": {
+        "type": "object",
+        "required": [
+          "label"
+        ],
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "group": {
+            "type": "boolean"
+          },
+          "new_tab": {
+            "type": "boolean"
+          },
+          "rel": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "class": {
+            "type": "string"
+          },
+          "children": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/PublicNavigationItem"
+            }
+          }
+        }
+      },
       "Problem": {
         "type": "object",
         "additionalProperties": false,
