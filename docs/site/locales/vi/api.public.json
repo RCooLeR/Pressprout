@@ -52,7 +52,7 @@
                   },
                   {
                     "type": "text",
-                    "text": "; không cần chạy desk xuất bản. Yêu cầu đi qua public origin đã cấu hình và tuân theo các quy tắc Gate và IP hiện có. "
+                    "text": "; desk xuất bản không cần chạy. Yêu cầu dùng public origin đã cấu hình và tuân theo quy tắc Gate/IP hiện có. "
                   },
                   {
                     "type": "text",
@@ -65,7 +65,7 @@
                   },
                   {
                     "type": "text",
-                    "text": " dành cho biên tập vẫn là giao diện riêng, được bảo vệ để sửa đổi và quản trị. API không cung cấp CORS để trình duyệt gọi trực tiếp; ứng dụng web có thể đọc từ máy chủ của chính mình. Thông tin xác thực, khóa xem trước và origin tùy ý không mở rộng khả năng hiển thị. Quy tắc xuất bản quyết định nội dung nào được công khai."
+                    "text": " biên tập vẫn riêng và yêu cầu xác thực để sửa bản nháp. Ứng dụng trình duyệt ở origin khác có thể đọc trực tiếp nếu origin công khai chính xác được cho phép; đọc same-origin không cần CORS. API vẫn ẩn danh và không cấu hình thông tin xác thực. Origin hoặc proxy không mở rộng quyền xuất bản; bản nháp và bài được bảo vệ vẫn riêng tư."
                   }
                 ]
               }
@@ -148,6 +148,53 @@
                   {
                     "type": "text",
                     "text": ". Mỗi yêu cầu bị giới hạn trong website gắn với host và phản ánh trạng thái công khai hiện tại, không phải bản chụp lịch sử."
+                  },
+                  {
+                    "type": "text",
+                    "text": " "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Đọc nội dung dùng "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " và "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; trình duyệt chỉ dùng "
+                  },
+                  {
+                    "type": "text",
+                    "text": "OPTIONS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " làm transport preflight CORS cho origin được phép."
                   }
                 ]
               }
@@ -832,11 +879,276 @@
             ]
           }
         }
+      },
+      {
+        "id": "8d9c89f3-e449-4418-a1b5-964d7299bf7c",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Cho phép trình duyệt đọc API công khai"
+        }
+      },
+      {
+        "id": "b04f56de-f76a-4307-b5b3-8bfd18f0e0a7",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Truy cập từ trình duyệt là chính sách tùy chọn để chia sẻ phản hồi của API ẩn danh. Khi API bật, lặp lại "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--public-content-api-origin https://frontend.example",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " cho từng origin tin cậy chính xác, tối đa 32 mục, hoặc đặt danh sách phân tách bằng dấu phẩy trong "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PRESSPROUT_PUBLIC_CONTENT_API_ORIGINS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Cấu hình có hiệu lực khi tiến trình khởi động; khởi động lại deployment và đặt cùng danh sách trên mọi replica. Chỉ cho phép HTTPS origin chính xác hoặc loopback HTTP origin được cho phép rõ ràng. Không thêm path, slash cuối, userinfo, wildcard hay "
+                  },
+                  {
+                    "type": "text",
+                    "text": "null",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; hostname và port mặc định được chuẩn hóa. Dùng "
+                  },
+                  {
+                    "type": "text",
+                    "text": "credentials: omit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " trong browser fetch."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Trình duyệt được phép có thể gửi "
+                  },
+                  {
+                    "type": "text",
+                    "text": "OPTIONS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " preflight trước "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " hoặc "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Header bổ sung duy nhất được yêu cầu là "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-None-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; không bao giờ cho phép "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Authorization",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Preflight hợp lệ trả 204 sau khi runtime sẵn sàng và qua kiểm tra Gate/IP bên ngoài, không tra cứu sự tồn tại của bài viết. Không cache phản hồi preflight. Nếu chưa cấu hình origin, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "OPTIONS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " vẫn trả 405."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Phản hồi được phép trả đúng "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Access-Control-Allow-Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", có "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Vary: Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", không cho phép credentials và hiển thị "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Link",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Content-Language",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " cùng hai header hợp đồng Markdown. Lỗi API, redirect và phản hồi 304 được phép vẫn giữ CORS headers. Origin sai định dạng hoặc không có trong danh sách trên route đã biết trả 403; host sai, route không biết hoặc preflight bị từ chối không cấp quyền. Yêu cầu không có "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " vẫn giữ hành vi API ẩn danh."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "CORS kiểm soát liệu trang trình duyệt có thể chia sẻ phản hồi; không cung cấp bí mật hay xác thực. Chính sách chỉ áp dụng cho các public API route này, không bao gồm admin API, MCP, preview, media, thao tác ghi của khách hay toàn bộ website. Kiểm tra xuất bản, field, media, aggregate và khôi phục vẫn được áp dụng. Không nhúng admin key dài hạn vào JavaScript frontend công khai."
+                  }
+                ]
+              }
+            ]
+          }
+        }
       }
     ],
     "format": "pressprout.blocks"
   },
-  "facts_sha256": "9d0ff1aad9bfd7d37623dcdcb03cc5fce7ca31f5cceee649359631184e3b78f2",
+  "facts_sha256": "d84f9c1e68c37043651ed6f8a89fe75ca78bf2b0aecdbea78aad1a0cd799d186",
   "title": "Đọc nội dung công khai",
   "topic_id": "api.public"
 }

@@ -71,8 +71,32 @@ Successful responses without aggregate blocks use `Cache-Control: no-cache` and 
 
 Responses are limited to 16 MiB. If the projection cannot be completed within its request deadline or byte bound, the server returns 503 without a partial JSON document. Consumers should handle this status without treating it as an empty publication.
 
-The API is anonymous. Desk sessions and article-unlock cookies do not expand its visibility, and password-protected articles remain unavailable. CORS is not enabled; a separate browser application should read through its own server. No credential or arbitrary origin configuration is accepted by this API.
+The API is anonymous. Desk sessions and article-unlock cookies do not expand its visibility, and password-protected articles remain unavailable. Cross-origin browser access is disabled by default; an application can always read through its own server. An explicit public-read origin allowlist enables the browser flow below. It grants no private API or MCP access.
 
 Approved native image DTOs also expose optional `variants` and `srcset` with actual width descriptors and URLs under the configured public origin. Only fixed JPEG presets are supported. Native placement approval is checked again when each image is requested, including conditional requests. [Preset, cache and restore contract](responsive-images.md).
 
 Approved module aggregate blocks use the closed `public-aggregate` DTO. Aggregate-containing responses are buffered and rechecked before delivery, with `private, no-store`, no ETag and no 304. Markdown retains its omitted/incomplete behavior and does not invoke aggregate presenters. [Contract and limits](public-aggregate-views.md).
+
+
+## Read directly from a browser application
+
+With the public API enabled, add `--public-content-api-origin https://frontend.example` for each allowed frontend origin, up to 32 entries, or set `PRESSPROUT_PUBLIC_CONTENT_API_ORIGINS` using the CLI's comma-separated list convention. This is deployment configuration and takes effect when that server starts. Use the same configuration across replicas. HTTPS origins and explicit loopback HTTP origins such as `http://127.0.0.1:3000` are accepted; paths, trailing slashes, credentials, wildcard origins and `null` are refused. Standard default ports and hostname case are canonicalized. Configuring origins without enabling the public API is an error.
+
+Browser clients use anonymous reads:
+
+```javascript
+const response = await fetch(
+  "https://cms.example/_pressprout/api/v1/content?locale=en",
+  { credentials: "omit" }
+);
+if (!response.ok) throw new Error(`Public API returned ${response.status}`);
+const page = await response.json();
+```
+
+Only the seven public API routes receive this policy. Public JSON and Markdown still use GET or HEAD. A valid browser preflight uses OPTIONS, requests GET or HEAD, and may request `If-None-Match` for manual revalidation. Other extra headers, including `Authorization`, are refused. Valid preflights return 204 after runtime readiness checks and retain the public Gate and IP rules. They check transport availability, not whether an article currently exists. Preflight caching is disabled. Without a configured origin allowlist, OPTIONS retains the existing 405 behavior.
+
+An allowed response returns the exact origin and `Vary: Origin`; it never sends `Access-Control-Allow-Credentials`. JavaScript can inspect `ETag`, `Link`, `Content-Language`, `X-Pressprout-Markdown-Version` and `X-Pressprout-Markdown-Incomplete`. Allowed requests' API errors, canonical redirects and 304 responses retain those headers, so handle their normal status codes. Wrong hosts, unknown routes and denied origins/preflights grant no browser access. A known public route with a disallowed or malformed Origin returns 403. Requests without Origin retain the ordinary server-client contract; CORS is browser response-sharing policy, not authentication or content secrecy.
+
+No headers are added to the admin API, MCP, previews, media files, visitor commands or the rest of the website. Do not put long-lived admin keys in frontend JavaScript. Cookies and article-unlock state never expand public visibility, and `credentials: "include"` is not supported for cross-origin reads. Current publication checks, field/media policy, byte limits, cache rules and aggregate rechecks remain unchanged.
+
+To exercise the browser contract after installing the admin's Playwright dependency and Chrome, set `PRESSPROUT_PUBLIC_API_BROWSER=1` and run `go test ./internal/httpserver -run '^TestContentAPIBrowserContract$' -count=1 -v`. `PRESSPROUT_BROWSER_CHANNEL` selects another installed Playwright browser channel. The test uses three disposable local HTTP origins and the actual Go handler; the native host contract separately checks stored publications and Gate/IP composition.

@@ -26,7 +26,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Pressprouts offentliga innehålls-API ger anonym åtkomst till material som redan har publicerats och är avstängt som standard. Aktivera det med "
+                    "text": "Pressprouts offentliga innehålls-API ger anonym läsåtkomst till redan publicerat material och är avstängt som standard. Aktivera det med "
                   },
                   {
                     "type": "text",
@@ -52,7 +52,7 @@
                   },
                   {
                     "type": "text",
-                    "text": "; publiceringsgränssnittet behöver inte vara igång. Anrop följer konfigurerad offentlig origin och befintliga Gate- och IP-regler. Det redaktionella "
+                    "text": "; publiceringsgränssnittet behöver inte köras. Anrop följer den konfigurerade offentliga origin och befintliga Gate- och IP-regler. Det redaktionella "
                   },
                   {
                     "type": "text",
@@ -65,7 +65,7 @@
                   },
                   {
                     "type": "text",
-                    "text": " förblir separat och skyddat för redigering och administration. Direktanrop från webbläsaren stöds inte med CORS. En webbapp kan läsa via sin egen server. Inloggningsuppgifter, förhandsvisningsnycklar eller godtyckliga origins utökar inte synligheten; publiceringsreglerna bestämmer vad som är offentligt."
+                    "text": " förblir separat och autentiserat för redigering av utkast. En webbläsarapp på en annan origin kan läsa direkt när den exakta offentliga originen är tillåten; same-origin-läsning kräver inte CORS. API:et förblir anonymt utan inställning för inloggningsuppgifter. Origin eller proxy ändrar inte publiceringsbehörighet: utkast och skyddade artiklar förblir privata."
                   }
                 ]
               }
@@ -148,6 +148,53 @@
                   {
                     "type": "text",
                     "text": ". Varje anrop begränsas till webbplatsen som hör till dess host och visar det aktuella offentliga läget, inte en historisk ögonblicksbild."
+                  },
+                  {
+                    "type": "text",
+                    "text": " "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Innehåll läses med "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " och "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "OPTIONS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " används bara som transport för CORS preflight från en tillåten origin."
                   }
                 ]
               }
@@ -832,11 +879,276 @@
             ]
           }
         }
+      },
+      {
+        "id": "1a33ef03-259c-4da9-8412-d04c47357ce6",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Tillåt webbläsare att läsa det offentliga API:et"
+        }
+      },
+      {
+        "id": "bea85971-43a9-4a55-9a77-9fc5de22bd6f",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Webbläsaråtkomst är en valfri policy för att dela svar från det anonyma API:et. När API:et är aktiverat upprepar du "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--public-content-api-origin https://frontend.example",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " för varje exakt betrodd origin, högst 32 poster, eller anger den kommaseparerade "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PRESSPROUT_PUBLIC_CONTENT_API_ORIGINS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Inställningen läses när processen startar; starta om deploymentet och använd samma lista på varje replik. Endast exakta HTTPS-origins eller uttryckligen tillåtna loopback-HTTP-origins godtas. Lägg inte till sökväg, avslutande snedstreck, användarinfo, wildcard eller "
+                  },
+                  {
+                    "type": "text",
+                    "text": "null",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; värdnamnets skiftläge och standardportar normaliseras. Använd "
+                  },
+                  {
+                    "type": "text",
+                    "text": "credentials: omit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " i browser fetch."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "En tillåten webbläsare kan skicka "
+                  },
+                  {
+                    "type": "text",
+                    "text": "OPTIONS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " preflight före ett senare "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " eller "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Den enda extra begärda headern får vara "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-None-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Authorization",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " tillåts aldrig. Giltig preflight ger 204 efter runtime readiness och yttre Gate/IP-kontroller, utan att slå upp om artikeln finns. Preflight-svar cachas inte. Utan konfigurerade origins förblir "
+                  },
+                  {
+                    "type": "text",
+                    "text": "OPTIONS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 405."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Tillåtna svar skickar exakt "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Access-Control-Allow-Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", innehåller "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Vary: Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", tillåter aldrig autentiseringsuppgifter och exponerar "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Link",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Content-Language",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " och båda Markdown-kontraktsheaders. Tillåtna API-fel, omdirigeringar och 304-svar behåller CORS-headers. Felaktig eller olistad Origin på en känd rutt ger 403; fel host, okänd rutt eller nekad preflight ger ingen åtkomst. Begäranden utan "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " behåller API:ets anonyma beteende."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "CORS styr om en webbläsarsida får dela ett svar; det ger inte sekretess eller autentisering. Policyn omfattar bara dessa offentliga API-rutter, inte admin-API, MCP, förhandsvisningar, media, besökares skrivningar eller hela webbplatsen. Kontroller av publicering, fält, media, aggregate och återställning gäller fortfarande. Bädda aldrig in en långlivad adminnyckel i offentlig frontend-JavaScript."
+                  }
+                ]
+              }
+            ]
+          }
+        }
       }
     ],
     "format": "pressprout.blocks"
   },
-  "facts_sha256": "9d0ff1aad9bfd7d37623dcdcb03cc5fce7ca31f5cceee649359631184e3b78f2",
+  "facts_sha256": "d84f9c1e68c37043651ed6f8a89fe75ca78bf2b0aecdbea78aad1a0cd799d186",
   "title": "Läsa offentligt innehåll",
   "topic_id": "api.public"
 }

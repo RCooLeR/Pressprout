@@ -26,7 +26,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "API เนื้อหาสาธารณะของ Pressprout เปิดให้อ่านเนื้อหาที่เผยแพร่แล้วแบบไม่ต้องยืนยันตัวตน และปิดไว้เป็นค่าเริ่มต้น เปิดใช้ด้วย "
+                    "text": "API เนื้อหาสาธารณะของ Pressprout เปิดให้อ่านเนื้อหาที่เผยแพร่แล้วแบบไม่ระบุตัวตน และปิดไว้เป็นค่าเริ่มต้น เปิดด้วย "
                   },
                   {
                     "type": "text",
@@ -52,7 +52,7 @@
                   },
                   {
                     "type": "text",
-                    "text": " โดยไม่จำเป็นต้องเปิด desk สำหรับเผยแพร่คำขอจะผ่าน public origin ที่กำหนดไว้ รวมถึงกฎ Gate และ IP ที่ใช้อยู่ API สำหรับงานบรรณาธิการ "
+                    "text": "; ไม่จำเป็นต้องเปิด desk เผยแพร่ คำขอใช้ public origin ที่กำหนดและกฎ Gate/IP ที่มีอยู่ "
                   },
                   {
                     "type": "text",
@@ -65,7 +65,7 @@
                   },
                   {
                     "type": "text",
-                    "text": " ยังคงแยกและมีการป้องกันสำหรับแก้ไขและจัดการ ไม่มี CORS สำหรับเรียกตรงจากเบราว์เซอร์ เว็บแอปสามารถอ่านผ่านเซิร์ฟเวอร์ของตนเองได้ การตั้งค่าข้อมูลรับรอง คีย์พรีวิว หรือ origin อื่นตามใจไม่ทำให้เห็นเนื้อหาเพิ่ม กฎการเผยแพร่เป็นตัวกำหนดสิ่งที่เปิดเผยต่อสาธารณะ"
+                    "text": " สำหรับงานบรรณาธิการยังแยกและต้องยืนยันตัวตนสำหรับแก้ไข draft แอปเบราว์เซอร์จาก origin อื่นอ่านตรงได้เมื่ออนุญาต public origin ที่แน่นอน ส่วน same-origin ไม่ต้องตั้ง CORS API ยังคงไม่ระบุตัวตนและไม่มีการตั้งค่า credentials origin หรือ proxy ไม่ขยายสิทธิ์การเผยแพร่ draft และบทความที่ป้องกันยังเป็นส่วนตัว"
                   }
                 ]
               }
@@ -148,6 +148,53 @@
                   {
                     "type": "text",
                     "text": " แต่ละคำขอจำกัดอยู่ในไซต์ของ host นั้นและแสดงสถานะสาธารณะปัจจุบัน ไม่ใช่ snapshot ในอดีต"
+                  },
+                  {
+                    "type": "text",
+                    "text": " "
+                  },
+                  {
+                    "type": "text",
+                    "text": "การอ่านเนื้อหาใช้ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " และ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; เบราว์เซอร์ใช้ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "OPTIONS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " เฉพาะเป็น transport สำหรับ CORS preflight จาก origin ที่อนุญาต"
                   }
                 ]
               }
@@ -832,11 +879,276 @@
             ]
           }
         }
+      },
+      {
+        "id": "9dc714a4-e9a1-4728-bf60-0a5c9d41d563",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "อนุญาตให้เบราว์เซอร์อ่าน API สาธารณะ"
+        }
+      },
+      {
+        "id": "52a569b4-ac96-4554-be46-435b2a99aa42",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "การเข้าถึงจากเบราว์เซอร์เป็นนโยบายเสริมสำหรับแชร์คำตอบจาก API แบบไม่ระบุตัวตน เมื่อเปิด API แล้วให้ระบุ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--public-content-api-origin https://frontend.example",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ซ้ำสำหรับแต่ละ origin ที่เชื่อถือและตรงกันทุกประการ สูงสุด 32 รายการ หรือใช้ตัวแปรคั่นด้วยจุลภาค "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PRESSPROUT_PUBLIC_CONTENT_API_ORIGINS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " การตั้งค่ามีผลเมื่อเริ่ม process จึงต้อง restart deployment และกำหนดรายการเดียวกันให้ทุก replica อนุญาตเฉพาะ HTTPS origin แบบตรงตัว หรือ HTTP loopback ที่อนุญาตอย่างชัดเจน ห้ามใส่ path, slash ท้าย, userinfo, wildcard หรือ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "null",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; ระบบปรับตัวพิมพ์ host และพอร์ตเริ่มต้นให้เป็นมาตรฐาน ตั้ง "
+                  },
+                  {
+                    "type": "text",
+                    "text": "credentials: omit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ใน browser fetch"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "เบราว์เซอร์ที่ได้รับอนุญาตอาจส่ง "
+                  },
+                  {
+                    "type": "text",
+                    "text": "OPTIONS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " preflight ก่อน "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " หรือ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " เพิ่ม header ได้เพียง "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-None-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; ไม่อนุญาต "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Authorization",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " preflight ที่ถูกต้องตอบ 204 หลัง runtime พร้อมและผ่านการตรวจ Gate/IP ชั้นนอก โดยไม่ตรวจว่าบทความมีอยู่หรือไม่ ไม่ cache preflight หากยังไม่กำหนด origin "
+                  },
+                  {
+                    "type": "text",
+                    "text": "OPTIONS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ยังคงตอบ 405"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "คำตอบที่อนุญาตส่ง "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Access-Control-Allow-Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ที่ตรงกับ origin จริง มี "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Vary: Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ไม่อนุญาต credentials และเปิดเผย "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Link",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Content-Language",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " กับ Markdown contract headers ทั้งสองรายการ error, redirect และ 304 ของ API ที่อนุญาตยังมี CORS headers Origin ที่ผิดรูปแบบหรือไม่อยู่ในรายการบน route ที่รู้จักตอบ 403; host ผิด route ไม่รู้จัก หรือ preflight ที่ถูกปฏิเสธไม่ให้สิทธิ์ คำขอที่ไม่มี "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ยังคงใช้พฤติกรรม API แบบไม่ระบุตัวตน"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "CORS ควบคุมว่าหน้าเว็บแชร์คำตอบได้หรือไม่ ไม่ใช่การยืนยันตัวตนหรือการรักษาความลับ นโยบายนี้ใช้เฉพาะ public API routes เหล่านี้ ไม่ครอบคลุม admin API, MCP, preview, media, การเขียนของผู้เยี่ยมชม หรือทั้งเว็บไซต์ กฎตรวจ publication, fields, media, aggregate และ restore ยังคงทำงาน ห้ามใส่ admin key อายุยาวใน JavaScript สาธารณะ"
+                  }
+                ]
+              }
+            ]
+          }
+        }
       }
     ],
     "format": "pressprout.blocks"
   },
-  "facts_sha256": "9d0ff1aad9bfd7d37623dcdcb03cc5fce7ca31f5cceee649359631184e3b78f2",
+  "facts_sha256": "d84f9c1e68c37043651ed6f8a89fe75ca78bf2b0aecdbea78aad1a0cd799d186",
   "title": "อ่านเนื้อหาสาธารณะ",
   "topic_id": "api.public"
 }

@@ -15,57 +15,57 @@
       {
         "attrs": {
           "document": {
+            "type": "doc",
             "content": [
               {
+                "type": "paragraph",
                 "content": [
                   {
-                    "text": "Pressprout の公開コンテンツ API は、すでに公開済みの記事を読者や外部クライアントへ匿名で読み取り専用提供します。既定では無効です。",
-                    "type": "text"
+                    "type": "text",
+                    "text": "Pressprout の公開コンテンツ API は、公開済み内容を匿名・読み取り専用で提供し、既定では無効です。"
                   },
                   {
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ],
+                    "type": "text",
                     "text": "pressprout serve --public-content-api",
-                    "type": "text"
-                  },
-                  {
-                    "text": " または ",
-                    "type": "text"
-                  },
-                  {
                     "marks": [
                       {
                         "type": "code"
                       }
-                    ],
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " または "
+                  },
+                  {
+                    "type": "text",
                     "text": "PRESSPROUT_PUBLIC_CONTENT_API=true",
-                    "type": "text"
-                  },
-                  {
-                    "text": " で有効にします。公開デスクを有効にする必要はありません。リクエストには設定済みの公開 origin と既存の Gate/IP ルールが適用されます。編集用の ",
-                    "type": "text"
-                  },
-                  {
                     "marks": [
                       {
                         "type": "code"
                       }
-                    ],
-                    "text": "/api/v1",
-                    "type": "text"
+                    ]
                   },
                   {
-                    "text": " は従来どおり認証と下書き編集を必要とします。CORS は無効のため、別のブラウザーアプリケーションは独自のサーバー経由で読み取ります。API は認証情報や任意 origin の設定を受け付けません。そのサーバーや認証情報を使っても公開範囲は広がらず、非公開の下書きや保護された記事は取得できません。",
-                    "type": "text"
+                    "type": "text",
+                    "text": " で有効にします。公開デスクの稼働は不要です。リクエストには設定済みの公開 origin と既存の Gate/IP ルールが適用されます。編集用 "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " は認証が必要な別の API です。別 origin のブラウザーアプリは正確な公開 origin の許可リストがあれば直接読み取れます。同一 origin のブラウザー要求には CORS 設定は不要です。許可リストのない別 origin のアプリは独自サーバー経由で読み取ってください。API は匿名のままで認証情報設定もありません。ブラウザー origin やプロキシを通しても公開資格は変わらず、下書きや保護された記事は非公開です。"
                   }
-                ],
-                "type": "paragraph"
+                ]
               }
-            ],
-            "type": "doc"
+            ]
           }
         },
         "id": "01addad6-d842-4ac2-9b0b-8c0edd8cc6fc",
@@ -84,135 +84,174 @@
       {
         "attrs": {
           "document": {
+            "type": "doc",
             "content": [
               {
+                "type": "paragraph",
                 "content": [
                   {
-                    "text": "公開ルートの共通 prefix は ",
-                    "type": "text"
+                    "type": "text",
+                    "text": "公開ルートは "
                   },
                   {
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ],
+                    "type": "text",
                     "text": "/_pressprout/api/v1/",
-                    "type": "text"
-                  },
-                  {
-                    "text": " です。",
-                    "type": "text"
-                  },
-                  {
                     "marks": [
                       {
                         "type": "code"
                       }
-                    ],
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 配下です。"
+                  },
+                  {
+                    "type": "text",
                     "text": "/locales",
-                    "type": "text"
-                  },
-                  {
-                    "text": " で既定言語とホストの読者向け言語を確認できます。",
-                    "type": "text"
-                  },
-                  {
                     "marks": [
                       {
                         "type": "code"
                       }
-                    ],
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " で読者向け言語、"
+                  },
+                  {
+                    "type": "text",
                     "text": "/types?locale=en",
-                    "type": "text"
-                  },
-                  {
-                    "text": " は指定言語で現在公開中のコンテンツ型を示し、",
-                    "type": "text"
-                  },
-                  {
                     "marks": [
                       {
                         "type": "code"
                       }
-                    ],
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " で現在公開中の型、"
+                  },
+                  {
+                    "type": "text",
                     "text": "/content?locale=en",
-                    "type": "text"
-                  },
-                  {
-                    "text": " は記事の概要一覧を返します。型レスポンスの ",
-                    "type": "text"
-                  },
-                  {
                     "marks": [
                       {
                         "type": "code"
                       }
-                    ],
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " で記事概要を確認できます。返された "
+                  },
+                  {
+                    "type": "text",
                     "text": "selector",
-                    "type": "text"
-                  },
-                  {
-                    "text": " をそのまま使うと型で絞り込めます。記事をパスで解決するには ",
-                    "type": "text"
-                  },
-                  {
                     "marks": [
                       {
                         "type": "code"
                       }
-                    ],
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " で型を絞れます。"
+                  },
+                  {
+                    "type": "text",
                     "text": "/content/resolve?path=%2Fguide",
-                    "type": "text"
-                  },
-                  {
-                    "text": " を使います。公開中のドキュメントリリースは ",
-                    "type": "text"
-                  },
-                  {
                     "marks": [
                       {
                         "type": "code"
                       }
-                    ],
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " は記事を解決し、"
+                  },
+                  {
+                    "type": "text",
                     "text": "/documentation/releases?locale=en",
-                    "type": "text"
-                  },
-                  {
-                    "text": " で探し、正確なリリース、トピック、言語が分かる場合は ",
-                    "type": "text"
-                  },
-                  {
                     "marks": [
                       {
                         "type": "code"
                       }
-                    ],
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " と "
+                  },
+                  {
+                    "type": "text",
                     "text": "/documentation/resolve",
-                    "type": "text"
-                  },
-                  {
-                    "text": " を使います。有効中の OpenAPI 契約は ",
-                    "type": "text"
-                  },
-                  {
                     "marks": [
                       {
                         "type": "code"
                       }
-                    ],
-                    "text": "/_pressprout/api/v1/openapi.json",
-                    "type": "text"
+                    ]
                   },
                   {
-                    "text": " です。どのルートも読み取り専用で、GET と HEAD を受け付けます。",
-                    "type": "text"
+                    "type": "text",
+                    "text": " はドキュメント版を扱います。有効中の OpenAPI は "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/_pressprout/api/v1/openapi.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " です。内容の読み取りには "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " と "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " を使います。許可されたブラウザー origin からの "
+                  },
+                  {
+                    "type": "text",
+                    "text": "OPTIONS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " は CORS preflight のみです。"
                   }
-                ],
-                "type": "paragraph"
+                ]
               }
-            ],
-            "type": "doc"
+            ]
           }
         },
         "id": "cb35d001-1486-4b37-a7ac-7f409b57c54d",
@@ -1048,12 +1087,277 @@
         "id": "f6144256-3574-47e2-be3c-35b2af83a7e5",
         "type": "core.rich-text",
         "version": 1
+      },
+      {
+        "id": "6f24b829-b4da-4142-be6a-619e7ebd1005",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "ブラウザーから公開 API を読む"
+        }
+      },
+      {
+        "id": "a9fd6746-681f-4cbe-8af0-fd43ef33051d",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "ブラウザーアクセスは匿名 API の応答共有に追加する任意のポリシーです。API を有効にし、信頼する origin ごとに "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--public-content-api-origin https://frontend.example",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " を繰り返して指定します（最大32件）。またはカンマ区切りの "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PRESSPROUT_PUBLIC_CONTENT_API_ORIGINS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " を設定します。設定はプロセス起動時に読み込まれるため、デプロイを再起動し、全レプリカに同じ一覧を設定してください。許可対象は正確な HTTPS origin、または明示した loopback の HTTP origin です。パス、末尾の slash、userinfo、wildcard、"
+                  },
+                  {
+                    "type": "text",
+                    "text": "null",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " は不可です。ホスト名の大小文字と既定ポートは正規化されます。fetch では "
+                  },
+                  {
+                    "type": "text",
+                    "text": "credentials: omit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " を使います。"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "許可された要求の前に "
+                  },
+                  {
+                    "type": "text",
+                    "text": "OPTIONS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " preflight が送られる場合があります。後続の "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " または "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " を指定し、追加で要求できるヘッダーは "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-None-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " のみです。"
+                  },
+                  {
+                    "type": "text",
+                    "text": "Authorization",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " は許可されません。有効な preflight は runtime readiness と外側の Gate/IP チェック後に204を返し、記事の存在は調べません。preflight はキャッシュされません。origin 未設定時の "
+                  },
+                  {
+                    "type": "text",
+                    "text": "OPTIONS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " は405です。"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "許可された応答は正確な "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Access-Control-Allow-Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " と "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Vary: Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " を返し、credentials を許可せず、"
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "、"
+                  },
+                  {
+                    "type": "text",
+                    "text": "Link",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "、"
+                  },
+                  {
+                    "type": "text",
+                    "text": "Content-Language",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " と2つの Markdown 契約ヘッダーを公開します。許可された API エラー、リダイレクト、304にも CORS ヘッダーが残ります。既知ルートで不正または未許可の Origin は403です。host 不一致、未知ルート、拒否された preflight はアクセスを許可しません。"
+                  },
+                  {
+                    "type": "text",
+                    "text": "Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " のない要求は匿名 API の従来動作を維持します。"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "CORS は応答をブラウザーのページと共有できるかを制御し、認証や秘密保持を提供しません。対象の公開 API ルートだけに適用され、管理 API、MCP、プレビュー、メディア、訪問者書き込み、サイト全体には及びません。公開資格、フィールド、メディア、aggregate、復元のチェックは継続します。長期有効な管理キーを公開 JavaScript に埋め込まないでください。"
+                  }
+                ]
+              }
+            ]
+          }
+        }
       }
     ],
     "format": "pressprout.blocks",
     "version": 1
   },
-  "facts_sha256": "9d0ff1aad9bfd7d37623dcdcb03cc5fce7ca31f5cceee649359631184e3b78f2",
+  "facts_sha256": "d84f9c1e68c37043651ed6f8a89fe75ca78bf2b0aecdbea78aad1a0cd799d186",
   "title": "公開コンテンツ API の利用",
   "topic_id": "api.public"
 }

@@ -26,7 +26,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "API محتوای عمومی Pressprout امکان خواندن ناشناس محتوایی را می‌دهد که قبلاً منتشر شده است و به‌صورت پیش‌فرض غیرفعال است. آن را با "
+                    "text": "API محتوای عمومی Pressprout محتوای منتشرشده را به‌شکل ناشناس و فقط‌خواندنی ارائه می‌کند و به‌طور پیش‌فرض خاموش است. با "
                   },
                   {
                     "type": "text",
@@ -39,7 +39,7 @@
                   },
                   {
                     "type": "text",
-                    "text": " یا تنظیم "
+                    "text": " یا "
                   },
                   {
                     "type": "text",
@@ -52,7 +52,7 @@
                   },
                   {
                     "type": "text",
-                    "text": " فعال کنید؛ لازم نیست میز انتشار در حال اجرا باشد. درخواست‌ها از origin عمومی پیکربندی‌شده و قواعد فعلی Gate و IP پیروی می‌کنند. "
+                    "text": " آن را فعال کنید؛ میز انتشار لازم نیست اجرا شود. درخواست‌ها از origin عمومی پیکربندی‌شده و قواعد موجود Gate و IP پیروی می‌کنند. "
                   },
                   {
                     "type": "text",
@@ -65,7 +65,7 @@
                   },
                   {
                     "type": "text",
-                    "text": " تحریریه برای ویرایش و مدیریت جدا و محافظت‌شده باقی می‌ماند. برای فراخوانی مستقیم از مرورگر CORS وجود ندارد؛ برنامه وب می‌تواند از سرور خودش داده‌ها را بخواند. اطلاعات اعتبارسنجی، کلیدهای پیش‌نمایش یا origin دلخواه دامنه دید را گسترش نمی‌دهند. فقط قواعد انتشار تعیین می‌کنند چه چیزی عمومی است."
+                    "text": " تحریریه برای ویرایش پیش‌نویس جدا و احراز هویت‌شده می‌ماند. برنامه مرورگر روی origin متفاوت، در صورت تنظیم فهرست دقیق originهای مجاز، می‌تواند مستقیم بخواند؛ درخواست‌های same-origin به CORS نیاز ندارند. API ناشناس است و تنظیم اعتبارنامه ندارد. origin مرورگر یا proxy صلاحیت انتشار را تغییر نمی‌دهد؛ پیش‌نویس و مقاله محافظت‌شده خصوصی می‌ماند."
                   }
                 ]
               }
@@ -148,6 +148,53 @@
                   {
                     "type": "text",
                     "text": " ارائه می‌شود. هر درخواست به سایتی محدود است که به host آن تعلق دارد و وضعیت عمومی فعلی را نشان می‌دهد، نه یک snapshot تاریخی."
+                  },
+                  {
+                    "type": "text",
+                    "text": " "
+                  },
+                  {
+                    "type": "text",
+                    "text": "خواندن محتوا از "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " و "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " استفاده می‌کند؛ مرورگر فقط برای preflight مربوط به CORS و origin مجاز از "
+                  },
+                  {
+                    "type": "text",
+                    "text": "OPTIONS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " استفاده می‌کند."
                   }
                 ]
               }
@@ -832,11 +879,276 @@
             ]
           }
         }
+      },
+      {
+        "id": "b111c3ac-80c2-4a8f-b90f-613a6d0763d7",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "اجازه خواندن API عمومی در مرورگر"
+        }
+      },
+      {
+        "id": "aeb47b14-65ec-4f8e-97de-58cec068e899",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "دسترسی مرورگر سیاستی اختیاری برای اشتراک پاسخ‌های API ناشناس است. درحالی‌که API فعال است، برای هر origin دقیق و مورد اعتماد، "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--public-content-api-origin https://frontend.example",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " را تکرار کنید (حداکثر ۳۲ مورد) یا فهرست جداشده با ویرگول را در "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PRESSPROUT_PUBLIC_CONTENT_API_ORIGINS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " قرار دهید. تنظیم هنگام شروع فرایند خوانده می‌شود؛ deployment را راه‌اندازی مجدد کنید و همین فهرست را روی همه replicaها اعمال کنید. origin باید HTTPS دقیق یا HTTP صریحاً مجاز برای loopback باشد. مسیر، اسلش پایانی، اطلاعات کاربر، wildcard یا "
+                  },
+                  {
+                    "type": "text",
+                    "text": "null",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " اضافه نکنید؛ حروف host و پورت پیش‌فرض نرمال می‌شوند. در fetch مرورگر "
+                  },
+                  {
+                    "type": "text",
+                    "text": "credentials: omit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " بگذارید."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "مرورگر پیش از "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " یا "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " بعدی ممکن است "
+                  },
+                  {
+                    "type": "text",
+                    "text": "OPTIONS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " preflight بفرستد. تنها header اضافی مجاز "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-None-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " است؛ "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Authorization",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " هرگز مجاز نیست. preflight معتبر پس از آماده‌بودن runtime و کنترل‌های بیرونی Gate/IP پاسخ 204 می‌دهد و وجود مقاله را جستجو نمی‌کند. پاسخ preflight cache نمی‌شود. تا زمانی که origin تنظیم نشده، "
+                  },
+                  {
+                    "type": "text",
+                    "text": "OPTIONS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " همچنان 405 است."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "پاسخ مجاز مقدار دقیق "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Access-Control-Allow-Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " را برمی‌گرداند، "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Vary: Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " دارد، هرگز credentials را مجاز نمی‌کند و "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "، "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Link",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "، "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Content-Language",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " و هر دو header قرارداد Markdown را آشکار می‌کند. خطاهای API، redirectها و پاسخ‌های 304 مجاز headerهای CORS را نگه می‌دارند. Origin نامعتبر یا ثبت‌نشده روی مسیر شناخته‌شده 403 می‌گیرد؛ host اشتباه، مسیر ناشناخته یا preflight ردشده دسترسی نمی‌دهد. درخواست بدون "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " رفتار ناشناس API را حفظ می‌کند."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "CORS تعیین می‌کند صفحه مرورگر بتواند پاسخ را به اشتراک بگذارد؛ محرمانگی یا احراز هویت فراهم نمی‌کند. این سیاست فقط مسیرهای API عمومی را پوشش می‌دهد، نه admin API، MCP، preview، رسانه، نوشتن بازدیدکننده یا کل سایت را. بررسی‌های انتشار، فیلد، رسانه، aggregate و restore ادامه دارند. کلید مدیریتی بلندمدت را در JavaScript عمومی قرار ندهید."
+                  }
+                ]
+              }
+            ]
+          }
+        }
       }
     ],
     "format": "pressprout.blocks"
   },
-  "facts_sha256": "9d0ff1aad9bfd7d37623dcdcb03cc5fce7ca31f5cceee649359631184e3b78f2",
+  "facts_sha256": "d84f9c1e68c37043651ed6f8a89fe75ca78bf2b0aecdbea78aad1a0cd799d186",
   "title": "خواندن محتوای عمومی",
   "topic_id": "api.public"
 }

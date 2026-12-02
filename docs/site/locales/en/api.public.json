@@ -15,57 +15,57 @@
       {
         "attrs": {
           "document": {
+            "type": "doc",
             "content": [
               {
+                "type": "paragraph",
                 "content": [
                   {
-                    "text": "Pressprout’s public content API gives readers and external clients anonymous, read-only access to content that is already public. It is disabled by default. Enable it with ",
-                    "type": "text"
+                    "type": "text",
+                    "text": "Pressprout’s public content API provides anonymous read-only access to already public material and is disabled by default. Enable it with "
                   },
                   {
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ],
+                    "type": "text",
                     "text": "pressprout serve --public-content-api",
-                    "type": "text"
-                  },
-                  {
-                    "text": " or ",
-                    "type": "text"
-                  },
-                  {
                     "marks": [
                       {
                         "type": "code"
                       }
-                    ],
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " or "
+                  },
+                  {
+                    "type": "text",
                     "text": "PRESSPROUT_PUBLIC_CONTENT_API=true",
-                    "type": "text"
-                  },
-                  {
-                    "text": "; the publishing desk does not need to be enabled. Requests use the configured public origin and the existing Gate and IP rules. This is separate from the editorial API at ",
-                    "type": "text"
-                  },
-                  {
                     "marks": [
                       {
                         "type": "code"
                       }
-                    ],
-                    "text": "/api/v1",
-                    "type": "text"
+                    ]
                   },
                   {
-                    "text": ", which keeps its authentication and draft-editing behavior. CORS is disabled, so a separate browser application reads through its own server. The API accepts no credential or arbitrary-origin configuration; neither that server nor credentials widen visibility: private drafts and protected articles remain private.",
-                    "type": "text"
+                    "type": "text",
+                    "text": "; the publishing desk need not run. Requests use the configured public origin and existing Gate/IP rules. The editorial "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " remains separate and authenticated for draft editing. Cross-origin browser applications may read directly when their exact public origins are configured; same-origin browser reads need no CORS setting. A separate-origin app without an allowlist can use its own server. The API remains anonymous and has no credential setting. A browser origin or proxy never changes publication eligibility: drafts and protected articles remain private."
                   }
-                ],
-                "type": "paragraph"
+                ]
               }
-            ],
-            "type": "doc"
+            ]
           }
         },
         "id": "b7caaabb-5083-4433-9fb6-e5560e12d606",
@@ -84,135 +84,174 @@
       {
         "attrs": {
           "document": {
+            "type": "doc",
             "content": [
               {
+                "type": "paragraph",
                 "content": [
                   {
-                    "text": "The public routes sit below ",
-                    "type": "text"
+                    "type": "text",
+                    "text": "The public routes sit below "
                   },
                   {
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ],
+                    "type": "text",
                     "text": "/_pressprout/api/v1/",
-                    "type": "text"
-                  },
-                  {
-                    "text": ". Use ",
-                    "type": "text"
-                  },
-                  {
                     "marks": [
                       {
                         "type": "code"
                       }
-                    ],
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". "
+                  },
+                  {
+                    "type": "text",
                     "text": "/locales",
-                    "type": "text"
-                  },
-                  {
-                    "text": " to see the host’s default and configured reader locales, ",
-                    "type": "text"
-                  },
-                  {
                     "marks": [
                       {
                         "type": "code"
                       }
-                    ],
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " lists configured reader locales; "
+                  },
+                  {
+                    "type": "text",
                     "text": "/types?locale=en",
-                    "type": "text"
-                  },
-                  {
-                    "text": " to discover types with current public content in one locale, and ",
-                    "type": "text"
-                  },
-                  {
                     "marks": [
                       {
                         "type": "code"
                       }
-                    ],
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " discovers types with current public content, and "
+                  },
+                  {
+                    "type": "text",
                     "text": "/content?locale=en",
-                    "type": "text"
-                  },
-                  {
-                    "text": " to list current article summaries. A returned type ",
-                    "type": "text"
-                  },
-                  {
                     "marks": [
                       {
                         "type": "code"
                       }
-                    ],
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " lists summaries. Use a returned "
+                  },
+                  {
+                    "type": "text",
                     "text": "selector",
-                    "type": "text"
-                  },
-                  {
-                    "text": " can narrow a content list. Use ",
-                    "type": "text"
-                  },
-                  {
                     "marks": [
                       {
                         "type": "code"
                       }
-                    ],
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " to filter by type. "
+                  },
+                  {
+                    "type": "text",
                     "text": "/content/resolve?path=%2Fguide",
-                    "type": "text"
-                  },
-                  {
-                    "text": " to resolve an article, ",
-                    "type": "text"
-                  },
-                  {
                     "marks": [
                       {
                         "type": "code"
                       }
-                    ],
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " resolves an article, while "
+                  },
+                  {
+                    "type": "text",
                     "text": "/documentation/releases?locale=en",
-                    "type": "text"
-                  },
-                  {
-                    "text": " to discover public documentation identities, and ",
-                    "type": "text"
-                  },
-                  {
                     "marks": [
                       {
                         "type": "code"
                       }
-                    ],
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
                     "text": "/documentation/resolve",
-                    "type": "text"
-                  },
-                  {
-                    "text": " when you know the exact release, topic, and locale. The live OpenAPI contract is at ",
-                    "type": "text"
-                  },
-                  {
                     "marks": [
                       {
                         "type": "code"
                       }
-                    ],
-                    "text": "/_pressprout/api/v1/openapi.json",
-                    "type": "text"
+                    ]
                   },
                   {
-                    "text": " while the feature is enabled. Every route is read-only and accepts GET and HEAD.",
-                    "type": "text"
+                    "type": "text",
+                    "text": " discover and resolve documentation editions. The enabled API publishes its OpenAPI contract at "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/_pressprout/api/v1/openapi.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Content reads use "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". A browser may send "
+                  },
+                  {
+                    "type": "text",
+                    "text": "OPTIONS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " only to preflight a CORS request for an allowed origin."
                   }
-                ],
-                "type": "paragraph"
+                ]
               }
-            ],
-            "type": "doc"
+            ]
           }
         },
         "id": "a5c64c9a-5308-416f-ada9-642c74724c81",
@@ -957,12 +996,277 @@
         "id": "3ebc40bb-e227-4b9a-bb49-4d5abaf7f8b8",
         "type": "core.rich-text",
         "version": 1
+      },
+      {
+        "id": "74161919-4058-479f-8446-6bb328e29f87",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Allow browser reads"
+        }
+      },
+      {
+        "id": "5bd162ae-bffd-40e4-9271-3d8019f78320",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Browser access is optional sharing for the anonymous API. With the API enabled, repeat "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--public-content-api-origin https://frontend.example",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for each exact trusted origin (up to 32), or use the comma-separated "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PRESSPROUT_PUBLIC_CONTENT_API_ORIGINS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " environment variable. The setting applies at process startup: restart the deployment and configure every replica identically. Origins must be exact HTTPS origins or explicitly allowed loopback HTTP origins. Do not include a path, trailing slash, userinfo, wildcard, or "
+                  },
+                  {
+                    "type": "text",
+                    "text": "null",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; hostname case and default ports are normalized. Browser fetches should use "
+                  },
+                  {
+                    "type": "text",
+                    "text": "credentials: omit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "An allowed browser may preflight a later "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " or "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " with "
+                  },
+                  {
+                    "type": "text",
+                    "text": "OPTIONS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". The only optional requested header is "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-None-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Authorization",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " is never allowed. A valid preflight returns 204 only after runtime readiness and outer Gate/IP checks, without looking up an article. Preflight responses are not cached. Without configured origins, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "OPTIONS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " remains 405."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Allowed responses return the exact "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Access-Control-Allow-Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", include "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Vary: Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", never allow credentials, and expose "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Link",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Content-Language",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " and both Markdown contract headers. Allowed API errors, redirects and 304 responses retain CORS headers. A malformed or unlisted Origin on a known route returns 403; a wrong host, unknown route or refused preflight grants no access. Requests without "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " keep the anonymous API behavior."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "CORS controls browser response sharing, not secrecy or authentication. This policy covers only these public API routes, not the admin API, MCP, previews, media, visitor writes or the whole site. Publication, field, media, aggregate and restore checks still apply. Never place a long-lived admin key in public frontend JavaScript."
+                  }
+                ]
+              }
+            ]
+          }
+        }
       }
     ],
     "format": "pressprout.blocks",
     "version": 1
   },
-  "facts_sha256": "9d0ff1aad9bfd7d37623dcdcb03cc5fce7ca31f5cceee649359631184e3b78f2",
+  "facts_sha256": "d84f9c1e68c37043651ed6f8a89fe75ca78bf2b0aecdbea78aad1a0cd799d186",
   "title": "Using the public content API",
   "topic_id": "api.public"
 }

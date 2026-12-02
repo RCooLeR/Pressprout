@@ -136,6 +136,36 @@ func TestPublicContentAPIContract(t *testing.T) {
 	gate.deny = true
 	readDiscovery(discovery, discoveryTag, allowed, 403)
 	gate.deny = false
+	corsConfig := config
+	corsConfig.publicContentAPIOrigins = []string{"https://frontend.example"}
+	corsHandler, err := siteHandler(ctx, site, host, store, corsConfig)
+	must(err)
+	browserRead := func(method, path, peer string, want int) *httptest.ResponseRecorder {
+		t.Helper()
+		r := httptest.NewRequest(method, config.public+httpserver.ContentAPIPath+path, nil)
+		r.RemoteAddr = peer
+		r.Header.Set("Origin", "https://frontend.example")
+		if method == http.MethodOptions {
+			r.Header.Set("Access-Control-Request-Method", "GET")
+		}
+		w := httptest.NewRecorder()
+		corsHandler.ServeHTTP(w, r)
+		if w.Code != want {
+			t.Fatalf("browser %s %s: %d %s", method, path, w.Code, w.Body)
+		}
+		return w
+	}
+	if w := browserRead("GET", "/content/resolve?path=%2Ffirst", allowed, 200); w.Header().Get("Access-Control-Allow-Origin") != "https://frontend.example" || strings.Contains(w.Body.String(), privateValue) {
+		t.Fatal("configured public browser read lost its projection boundary")
+	}
+	browserRead("GET", "/content/resolve?path=%2Fprivate", allowed, 404)
+	browserRead("OPTIONS", "/locales", allowed, 204)
+	browserRead("OPTIONS", "/locales", "192.0.2.3:1234", 403)
+	gate.deny = true
+	if w := browserRead("OPTIONS", "/locales", allowed, 403); w.Header().Get("Access-Control-Allow-Origin") != "" {
+		t.Fatal("preflight bypassed the deployment gate")
+	}
+	gate.deny = false
 	response := request(handler, "GET", "/content/resolve?path=%2Ffirst", "", allowed, 200)
 	body, tag := response.Body.String(), response.Header().Get("ETag")
 	if !strings.Contains(body, "Public paragraph") || !strings.Contains(body, "Public field") || strings.Contains(body, privateValue) || strings.Contains(body, "schema_version") || tag == "" || response.Header().Get("Access-Control-Allow-Origin") != "" {

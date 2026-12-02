@@ -5,7 +5,7 @@
   "facts": [
     {
       "id": "enablement",
-      "statement": "The anonymous content API is disabled by default. Enable it with `pressprout serve --public-content-api` or `PRESSPROUT_PUBLIC_CONTENT_API=true`; it works without enabling the publishing desk. Requests use the configured public origin and existing Gate and IP rules. The editorial API at `/api/v1` retains authentication and draft-editing behavior. Source: `docs/public-content-api.md:3`. CORS is not enabled; a separate browser application currently reads through its own server. The anonymous interface has no credential configuration, and editorial or article-unlock credentials do not expand visibility. (docs/public-content-api.md: Validation and access.)",
+      "statement": "The anonymous content API is disabled by default. Enable it with pressprout serve --public-content-api or PRESSPROUT_PUBLIC_CONTENT_API=true; it works without enabling the publishing desk. Requests use the configured public origin and existing Gate and IP rules. The editorial API at /api/v1 retains its separate authenticated contract. Cross-origin browser access is disabled by default; a server-side consumer needs no CORS configuration. Explicit configured public-read origins can enable anonymous browser reads, as described in browser-origins. No editorial credential or article-unlock state expands public visibility.",
       "evidence": [
         {
           "path": "docs/public-content-api.md",
@@ -15,7 +15,7 @@
     },
     {
       "id": "public-read-routes",
-      "statement": "Public endpoints accept GET and HEAD. Readers can discover configured locales and currently public content types, list current article summaries, resolve an article, discover documentation releases, and resolve a release/topic/locale edition. The endpoint family is under `/_pressprout/api/v1`; the public specification is `/_pressprout/api/v1/openapi.json`. Source: `docs/public-content-api.md:7,11-22`; OpenAPI `paths`.",
+      "statement": "Public read requests use GET and HEAD. Configured browser access also supports validated OPTIONS preflights on those same seven routes; this adds no visitor write operation. Readers can discover configured locales and currently public content types, list current article summaries, resolve an article, discover documentation releases, and resolve a release/topic/locale edition. The endpoint family is under `/_pressprout/api/v1`; the public specification is `/_pressprout/api/v1/openapi.json`. Source: `docs/public-content-api.md:7,11-22`; OpenAPI `paths`.",
       "evidence": [
         {
           "path": "docs/public-content-api.md",
@@ -85,7 +85,7 @@
     },
     {
       "id": "native-projection",
-      "statement": "Summaries expose public article ID, actual locale, type identity, title, authored excerpt, canonical/detail URLs, and publication/update times. Detail adds native body, approved public fields/media, translations and flags. `body.format` is `pressprout.public-blocks`, version 1. Raw revisions, editable drafts, editorial values, private originals and module attributes are excluded. Public fields must be public in the published revision's retained schema and remain public in the current schema; changing a formerly private field to public does not expose old saved values, and revocation applies on the next read. Integer, decimal and price values use exact decimal strings. A posts page has `posts_page: true` and empty saved body/fields; use the list endpoint for articles. Source: `docs/public-content-api.md:58-66`; OpenAPI `Summary`, `Detail`, `Body`, `Field` schemas.",
+      "statement": "Summaries expose public article ID, actual locale, type identity, title, authored excerpt, canonical/detail URLs, and publication/update times. Detail adds native body, approved public fields/media, translations and flags. `body.format` is `pressprout.public-blocks`, version 1. Raw revisions, editable drafts, editorial values, private originals and module attributes are excluded. Public fields must be public in the published revision's retained schema and remain public in the current schema; changing a formerly private field to public does not expose old saved values, and revocation applies on the next read. Integer and decimal values and price amounts use exact decimal strings; a price DTO also carries its currency. A posts page has `posts_page: true` and empty saved body/fields; use the list endpoint for articles. Source: `docs/public-content-api.md:58-66`; OpenAPI `Summary`, `Detail`, `Body`, `Field` schemas.",
       "evidence": [
         {
           "path": "docs/public-content-api.md",
@@ -128,6 +128,24 @@
         {
           "path": "docs/public-aggregate-views.md",
           "locator": "Public presentation and validation"
+        }
+      ]
+    },
+    {
+      "id": "browser-origins",
+      "statement": "With the public API enabled, repeat --public-content-api-origin https://frontend.example up to 32 entries or use the comma-separated PRESSPROUT_PUBLIC_CONTENT_API_ORIGINS environment variable. The deployment setting takes effect on process startup; replicas need the same configuration. Allow only exact HTTPS origins or explicit loopback HTTP origins, no path/trailing slash/userinfo/wildcard/null; normalize hostname case/default ports. Browser fetch uses credentials: omit. Optional OPTIONS preflights request GET or HEAD and may request only If-None-Match as an extra header, never Authorization. Valid preflight returns 204 after runtime readiness and outer Gate/IP checks without querying article existence; preflight caching is disabled. Default unconfigured OPTIONS remains 405. Allowed responses emit the exact Access-Control-Allow-Origin and Vary: Origin, never Access-Control-Allow-Credentials, and expose ETag, Link, Content-Language and both Markdown contract headers. Allowed requests' API errors, redirects and 304 retain headers. A disallowed/malformed Origin on a known route returns 403; wrong host/unknown route/refused preflight grant no browser access. No-Origin clients retain the anonymous contract. CORS controls browser response sharing, not secrecy/authentication. The policy covers only these public API routes, not admin API, MCP, previews, media, visitor writes or the whole site. Existing publication/field/media/aggregate/restore checks remain. Never embed long-lived admin keys in public frontend JavaScript.",
+      "evidence": [
+        {
+          "path": "docs/public-content-api.md",
+          "locator": "Read directly from a browser application"
+        },
+        {
+          "path": "internal/httpserver/content_api_cors.go",
+          "locator": "ValidateContentAPIOrigins and applyCORS"
+        },
+        {
+          "path": "internal/app/site.go",
+          "locator": "publicContentAPIOrigins wiring within public handler"
         }
       ]
     }

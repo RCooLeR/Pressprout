@@ -40,14 +40,15 @@ import (
 )
 
 type siteConfig struct {
-	llmsTXT        bool
-	llmsPaths      []string
-	adminBundle    *admin.Bundle
-	postmarkEvents http.Handler
-	watchTheme     bool
-	themeSource    string
-	gate           siteGate
-	gatePeer       func(*http.Request) string
+	publicContentAPIOrigins []string
+	llmsTXT                 bool
+	llmsPaths               []string
+	adminBundle             *admin.Bundle
+	postmarkEvents          http.Handler
+	watchTheme              bool
+	themeSource             string
+	gate                    siteGate
+	gatePeer                func(*http.Request) string
 	// ipAccess enforces the site's own IP lists; clientAddr resolves the client behind trusted proxies.
 	ipAccess *ipaccess.Guard
 	// securityEvents records refused requests; nil records none.
@@ -87,6 +88,9 @@ type siteConfig struct {
 
 func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storage.Store, registry *extension.Registry, c siteConfig) (http.Handler, error) {
 	if err := httpserver.ValidateAgentDiscovery(c.llmsTXT, c.publicContentAPI, c.llmsPaths); err != nil {
+		return nil, err
+	}
+	if err := httpserver.ValidateContentAPIOrigins(c.publicContentAPI, c.publicContentAPIOrigins); err != nil {
 		return nil, err
 	}
 	var assistant httpapi.TextAssistant
@@ -221,7 +225,7 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 	var publicContent http.Handler = http.NotFoundHandler()
 	var agentDiscovery http.Handler
 	if c.publicContentAPI {
-		api, err := httpserver.NewContentAPI(siteID, hostID, c.public, store, c.privateFiles != "", c.cacheEpoch)
+		api, err := httpserver.NewContentAPI(siteID, hostID, c.public, store, c.privateFiles != "", c.cacheEpoch, c.publicContentAPIOrigins...)
 		if err != nil {
 			return nil, err
 		}

@@ -26,7 +26,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "La API pública de contenido de Pressprout permite consultar de forma anónima material ya publicado y viene desactivada. Se habilita con "
+                    "text": "La API pública de contenido de Pressprout permite leer anónimamente material ya publicado y está desactivada de forma predeterminada. Actívela con "
                   },
                   {
                     "type": "text",
@@ -52,7 +52,7 @@
                   },
                   {
                     "type": "text",
-                    "text": "; no hace falta mantener en marcha el desk de publicación. Las solicitudes usan el origen público configurado y las reglas vigentes de Gate y de IP. La API editorial "
+                    "text": "; el desk de publicación no necesita ejecutarse. Las solicitudes usan el origen público configurado y las reglas actuales de Gate e IP. La API editorial "
                   },
                   {
                     "type": "text",
@@ -65,7 +65,7 @@
                   },
                   {
                     "type": "text",
-                    "text": " sigue separada y protegida para editar y administrar. No hay CORS para llamadas directas desde el navegador; una aplicación web puede pedir los datos desde su propio servidor. Añadir credenciales, claves de vista previa u orígenes arbitrarios no amplía el contenido visible. La publicación actual determina qué es público."
+                    "text": " sigue separada y autenticada para editar borradores. Una aplicación de otro origen puede leer directamente si se permite su origen público exacto; las lecturas same-origin no necesitan CORS. La API sigue siendo anónima y no admite credenciales. Un origen o proxy no cambia la elegibilidad de publicación: los borradores y artículos protegidos siguen siendo privados."
                   }
                 ]
               }
@@ -121,20 +121,7 @@
                   },
                   {
                     "type": "text",
-                    "text": " y comparten el prefijo "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/_pressprout/api/v1",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Incluyen idiomas y tipos disponibles, listas de resúmenes, resolución de rutas, versiones de documentación y resolución de documentación. El contrato OpenAPI se sirve en "
+                    "text": " y comparten el prefijo /_pressprout/api/v1. Incluyen idiomas y tipos disponibles, listas de resúmenes, resolución de rutas, versiones de documentación y resolución de documentación. El contrato OpenAPI se sirve en "
                   },
                   {
                     "type": "text",
@@ -147,7 +134,46 @@
                   },
                   {
                     "type": "text",
-                    "text": ". Cada solicitud se limita al sitio asociado a su host y refleja el estado público actual, no una instantánea histórica."
+                    "text": ". Cada solicitud se limita al sitio asociado a su host y refleja el estado público actual, no una instantánea histórica. Las lecturas de contenido usan "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " y "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "OPTIONS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " solo es transporte para el preflight CORS si el origen está permitido."
                   }
                 ]
               }
@@ -832,11 +858,276 @@
             ]
           }
         }
+      },
+      {
+        "id": "eef08a73-36fa-45c0-bd3f-72e6a913a22b",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Permitir la lectura del API desde el navegador"
+        }
+      },
+      {
+        "id": "1c1f5fab-4858-40a6-a23b-04ba9292cda5",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "El acceso desde el navegador es una política opcional para compartir respuestas del API anónimo. Con la API activa, repita "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--public-content-api-origin https://frontend.example",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " para cada origen de confianza exacto, hasta 32 entradas, o use la variable separada por comas "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PRESSPROUT_PUBLIC_CONTENT_API_ORIGINS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". El ajuste se aplica al iniciar el proceso: reinicie el despliegue y configure la misma lista en cada réplica. Solo se aceptan orígenes HTTPS exactos o HTTP de loopback permitidos expresamente. No añada una ruta, barra final, datos de usuario, wildcard o "
+                  },
+                  {
+                    "type": "text",
+                    "text": "null",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; se normalizan las mayúsculas del host y los puertos predeterminados. En el fetch del navegador use "
+                  },
+                  {
+                    "type": "text",
+                    "text": "credentials: omit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Antes de una solicitud de navegador permitida puede enviarse "
+                  },
+                  {
+                    "type": "text",
+                    "text": "OPTIONS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " como preflight de un "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " o "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " posterior. El único encabezado adicional permitido es "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-None-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Authorization",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " nunca se permite. Un preflight válido devuelve 204 después de comprobar la disponibilidad del proceso y las reglas externas de Gate/IP, sin buscar si existe el artículo. Las respuestas preflight no se almacenan en caché. Sin orígenes configurados, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "OPTIONS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " sigue devolviendo 405."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Las respuestas permitidas devuelven el "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Access-Control-Allow-Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " exacto, incluyen "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Vary: Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", nunca permiten credenciales y exponen "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Link",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Content-Language",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " y los dos encabezados del contrato Markdown. Los errores de API permitidos, las redirecciones y las respuestas 304 conservan CORS. Un Origin mal formado o no incluido en la lista en una ruta conocida devuelve 403; un host incorrecto, ruta desconocida o preflight rechazado no concede acceso. Las solicitudes sin "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " mantienen el comportamiento anónimo del API."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "CORS controla si la página del navegador puede compartir una respuesta; no aporta secreto ni autenticación. La política solo cubre estas rutas públicas del API, no el API de administración, MCP, vistas previas, medios, escrituras de visitantes ni todo el sitio. Se mantienen las comprobaciones de publicación, campos, medios, agregados y restauración. No incluya una clave de administración de larga duración en JavaScript público."
+                  }
+                ]
+              }
+            ]
+          }
+        }
       }
     ],
     "format": "pressprout.blocks"
   },
-  "facts_sha256": "9d0ff1aad9bfd7d37623dcdcb03cc5fce7ca31f5cceee649359631184e3b78f2",
+  "facts_sha256": "d84f9c1e68c37043651ed6f8a89fe75ca78bf2b0aecdbea78aad1a0cd799d186",
   "title": "Lectura de contenido público",
   "topic_id": "api.public"
 }

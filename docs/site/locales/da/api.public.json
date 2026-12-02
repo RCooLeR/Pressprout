@@ -15,57 +15,57 @@
       {
         "attrs": {
           "document": {
+            "type": "doc",
             "content": [
               {
+                "type": "paragraph",
                 "content": [
                   {
-                    "text": "Pressprouts offentlige indholds-API giver anonym, skrivebeskyttet adgang til materiale, der allerede er udgivet. Det er slået fra som standard. Aktivér med ",
-                    "type": "text"
+                    "type": "text",
+                    "text": "Pressprouts offentlige indholds-API giver anonym læseadgang til indhold, der allerede er udgivet, og er slået fra som standard. Aktivér med "
                   },
                   {
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ],
+                    "type": "text",
                     "text": "pressprout serve --public-content-api",
-                    "type": "text"
-                  },
-                  {
-                    "text": " eller ",
-                    "type": "text"
-                  },
-                  {
                     "marks": [
                       {
                         "type": "code"
                       }
-                    ],
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " eller "
+                  },
+                  {
+                    "type": "text",
                     "text": "PRESSPROUT_PUBLIC_CONTENT_API=true",
-                    "type": "text"
-                  },
-                  {
-                    "text": "; publiceringsdesken behøver ikke være slået til. Kald bruger den konfigurerede offentlige origin og de eksisterende Gate- og IP-regler. Det redaktionelle ",
-                    "type": "text"
-                  },
-                  {
                     "marks": [
                       {
                         "type": "code"
                       }
-                    ],
-                    "text": "/api/v1",
-                    "type": "text"
+                    ]
                   },
                   {
-                    "text": " beholder sin autentificering og redigering af kladder. CORS er slået fra, så en browserapp læser gennem sin egen server. API’et accepterer ingen credential- eller vilkårlig origin-konfiguration; proxy eller loginoplysninger udvider ikke synligheden.",
-                    "type": "text"
+                    "type": "text",
+                    "text": "; publiceringsdesken behøver ikke køre. Kald bruger den konfigurerede offentlige origin og de eksisterende Gate- og IP-regler. Det redaktionelle "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " forbliver separat og godkendt til redigering af kladder. En browserapp fra en anden origin kan læse direkte, når den præcise offentlige origin er tilladt; same-origin læsning kræver ikke CORS. API’et er fortsat anonymt og har ingen credential-indstilling. Origin eller proxy ændrer ikke publiceringsadgang: kladder og beskyttede artikler forbliver private."
                   }
-                ],
-                "type": "paragraph"
+                ]
               }
-            ],
-            "type": "doc"
+            ]
           }
         },
         "id": "2aa8fcd7-c3e0-4d36-88b9-06a7955be700",
@@ -84,135 +84,200 @@
       {
         "attrs": {
           "document": {
+            "type": "doc",
             "content": [
               {
+                "type": "paragraph",
                 "content": [
                   {
-                    "text": "Ruterne ligger under ",
-                    "type": "text"
+                    "type": "text",
+                    "text": "Ruterne ligger under "
                   },
                   {
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ],
+                    "type": "text",
                     "text": "/_pressprout/api/v1/",
-                    "type": "text"
-                  },
-                  {
-                    "text": " og accepterer kun GET og HEAD. ",
-                    "type": "text"
-                  },
-                  {
                     "marks": [
                       {
                         "type": "code"
                       }
-                    ],
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " og accepterer kun "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " og "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". "
+                  },
+                  {
+                    "type": "text",
                     "text": "/locales",
-                    "type": "text"
-                  },
-                  {
-                    "text": " viser standardlocale og værtens læsersprog. ",
-                    "type": "text"
-                  },
-                  {
                     "marks": [
                       {
                         "type": "code"
                       }
-                    ],
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " viser standardlocale og værtens læsersprog. "
+                  },
+                  {
+                    "type": "text",
                     "text": "/types?locale=en",
-                    "type": "text"
-                  },
-                  {
-                    "text": " viser aktive typer med aktuelle offentlige udgivelser; ",
-                    "type": "text"
-                  },
-                  {
                     "marks": [
                       {
                         "type": "code"
                       }
-                    ],
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " viser aktive typer med aktuelle offentlige udgivelser; "
+                  },
+                  {
+                    "type": "text",
                     "text": "/content?locale=en",
-                    "type": "text"
-                  },
-                  {
-                    "text": " lister artikelresuméer med nyeste publikation først. Brug typens præcise ",
-                    "type": "text"
-                  },
-                  {
                     "marks": [
                       {
                         "type": "code"
                       }
-                    ],
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " lister artikelresuméer med nyeste publikation først. Brug typens præcise "
+                  },
+                  {
+                    "type": "text",
                     "text": "selector",
-                    "type": "text"
-                  },
-                  {
-                    "text": " som filter. ",
-                    "type": "text"
-                  },
-                  {
                     "marks": [
                       {
                         "type": "code"
                       }
-                    ],
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " som filter. "
+                  },
+                  {
+                    "type": "text",
                     "text": "/content/resolve?path=%2Fguide",
-                    "type": "text"
-                  },
-                  {
-                    "text": " finder artiklen efter kanonisk sti. ",
-                    "type": "text"
-                  },
-                  {
                     "marks": [
                       {
                         "type": "code"
                       }
-                    ],
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " finder artiklen efter kanonisk sti. "
+                  },
+                  {
+                    "type": "text",
                     "text": "/documentation/releases?locale=en",
-                    "type": "text"
-                  },
-                  {
-                    "text": " opdager dokumentationsudgaver, og ",
-                    "type": "text"
-                  },
-                  {
                     "marks": [
                       {
                         "type": "code"
                       }
-                    ],
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " opdager dokumentationsudgaver, og "
+                  },
+                  {
+                    "type": "text",
                     "text": "/documentation/resolve",
-                    "type": "text"
-                  },
-                  {
-                    "text": " henter en bestemt release, topic og locale. OpenAPI-specifikationen findes på ",
-                    "type": "text"
-                  },
-                  {
                     "marks": [
                       {
                         "type": "code"
                       }
-                    ],
-                    "text": "/_pressprout/api/v1/openapi.json",
-                    "type": "text"
+                    ]
                   },
                   {
-                    "text": ", når funktionen er aktiv.",
-                    "type": "text"
+                    "type": "text",
+                    "text": " henter en bestemt release, topic og locale. OpenAPI-specifikationen findes på "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/_pressprout/api/v1/openapi.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", når funktionen er aktiv. Indhold læses med "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " og "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "OPTIONS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " er kun transport til CORS preflight for en tilladt origin."
                   }
-                ],
-                "type": "paragraph"
+                ]
               }
-            ],
-            "type": "doc"
+            ]
           }
         },
         "id": "eccfb36c-cfa3-4ad2-916b-c4f1de093b68",
@@ -974,12 +1039,277 @@
         "id": "f3b01bf6-9706-4290-93bd-e891dc33d6e3",
         "type": "core.rich-text",
         "version": 1
+      },
+      {
+        "id": "5ff539a9-1a09-4092-a1e4-bcf0aee11469",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Giv browseren adgang til det offentlige API"
+        }
+      },
+      {
+        "id": "e71291d0-f11b-4f90-b0cf-e3c38a9f1200",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Browseradgang er en valgfri delingspolitik for det anonyme API’s svar. Når API’et er aktiveret, gentages "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--public-content-api-origin https://frontend.example",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " for hver præcis, betroet origin, højst 32 gange, eller angiv en kommasepareret liste i "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PRESSPROUT_PUBLIC_CONTENT_API_ORIGINS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Indstillingen træder i kraft ved processtart; genstart deploymentet og brug samme liste på alle replikaer. Kun præcise HTTPS-origins eller udtrykkeligt tilladte loopback-HTTP-origins kan bruges. Tilføj ikke sti, afsluttende skråstreg, brugeroplysninger, wildcard eller "
+                  },
+                  {
+                    "type": "text",
+                    "text": "null",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; værtsnavnets store/små bogstaver og standardporte normaliseres. Brug "
+                  },
+                  {
+                    "type": "text",
+                    "text": "credentials: omit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " i browserens fetch."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "En tilladt browser kan sende "
+                  },
+                  {
+                    "type": "text",
+                    "text": "OPTIONS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " preflight før en efterfølgende "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " eller "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Den eneste ekstra anmodede header må være "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-None-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Authorization",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " er aldrig tilladt. Et gyldigt preflight-svar er 204 først efter runtime readiness og de ydre Gate/IP-kontroller, uden opslag af artiklens eksistens. Preflight-svar caches ikke. Uden konfigurerede origins forbliver "
+                  },
+                  {
+                    "type": "text",
+                    "text": "OPTIONS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 405."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Tilladte svar returnerer den præcise "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Access-Control-Allow-Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", indeholder "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Vary: Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", tillader aldrig credentials og eksponerer "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Link",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Content-Language",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " og begge Markdown-kontraktheadere. Tilladte API-fejl, omdirigeringer og 304-svar beholder CORS-headere. En ugyldig eller ikke-listet Origin på en kendt rute giver 403; forkert host, ukendt rute eller afvist preflight giver ingen adgang. Kald uden "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " bevarer API’ets anonyme adfærd."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "CORS styrer, om browsersiden må dele et svar; det er ikke fortrolighed eller godkendelse. Politikken dækker kun disse offentlige API-ruter, ikke admin-API, MCP, forhåndsvisninger, medier, besøgendes skrivninger eller hele webstedet. Kontroller af publicering, felter, medier, aggregater og gendannelse gælder fortsat. Indlejr aldrig en langlivet admin-nøgle i offentlig frontend-JavaScript."
+                  }
+                ]
+              }
+            ]
+          }
+        }
       }
     ],
     "format": "pressprout.blocks",
     "version": 1
   },
-  "facts_sha256": "9d0ff1aad9bfd7d37623dcdcb03cc5fce7ca31f5cceee649359631184e3b78f2",
+  "facts_sha256": "d84f9c1e68c37043651ed6f8a89fe75ca78bf2b0aecdbea78aad1a0cd799d186",
   "title": "Offentligt indholds-API til læsere",
   "topic_id": "api.public"
 }

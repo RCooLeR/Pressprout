@@ -306,7 +306,7 @@ The `user create` and `user grant` commands accept built-in and site-defined rol
 
 The desk calls the versioned REST API on its own origin. Its machine-readable contract is available at `/api/v1/openapi.json`. A write to an existing draft uses the strong `ETag` from its last read as `If-Match`. A stale write returns 412 with the current version. [Editorial API specification](internal/httpapi/openapi.json)
 
-For a separate website or application that reads published content, start `serve` with `--public-content-api` or `PRESSPROUT_PUBLIC_CONTENT_API=true`. The public origin then offers locale and type discovery, paginated article summaries and a safe core presentation of each current public article under `/_pressprout/api/v1`. It uses the site's public Gate and IP rules and requires no desk session. [Public content API guide](docs/public-content-api.md) · [Public OpenAPI specification](internal/httpserver/content_api_openapi.json)
+For a separate website or application that reads published content, start `serve` with `--public-content-api` or `PRESSPROUT_PUBLIC_CONTENT_API=true`. The public origin then offers locale and type discovery, paginated article summaries and a safe core presentation of each current public article under `/_pressprout/api/v1`. It uses the site's public Gate and IP rules and requires no desk session. For direct browser reads, explicitly allow each frontend with `--public-content-api-origin https://frontend.example`; credentials and private APIs remain separate. [Public content API guide](docs/public-content-api.md) · [Public OpenAPI specification](internal/httpserver/content_api_openapi.json)
 
 ### Manage the media library
 

@@ -26,7 +26,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Pressproutov javni API za sadržaj omogućuje anonimno čitanje već objavljenog materijala i zadano je isključen. Uključuje se naredbom "
+                    "text": "Javni API sadržaja Pressprout omogućuje anonimno čitanje već objavljenog sadržaja i zadano je isključen. Uključite ga naredbom "
                   },
                   {
                     "type": "text",
@@ -52,7 +52,7 @@
                   },
                   {
                     "type": "text",
-                    "text": "; administrativno sučelje za objavu ne mora biti pokrenuto. Zahtjevi prolaze kroz konfigurirani javni origin i postojeća pravila Gatea i IP adresa. Uređivački "
+                    "text": "; administracija objave ne mora raditi. Zahtjevi slijede konfigurirani javni origin i postojeća pravila Gatea i IP adresa. Uređivački "
                   },
                   {
                     "type": "text",
@@ -65,7 +65,7 @@
                   },
                   {
                     "type": "text",
-                    "text": " ostaje zaseban i zaštićen za uređivanje i upravljanje. Nema CORS-a za izravne pozive preglednika; web-aplikacija može čitati preko vlastitog poslužitelja. Vjerodajnice, ključevi pretpregleda i proizvoljni origin ne proširuju vidljivost. Javno je samo ono što dopuštaju pravila objave."
+                    "text": " ostaje zaseban i autentificiran za izmjene nacrta. Aplikacija u pregledniku s drugim originom može čitati izravno ako je dopušten njezin točan javni origin; čitanje same-origin ne treba CORS. API ostaje anoniman i ne prihvaća vjerodajnice. Origin ili proxy ne mijenjaju javnu podobnost: nacrti i zaštićeni članci ostaju privatni."
                   }
                 ]
               }
@@ -148,6 +148,53 @@
                   {
                     "type": "text",
                     "text": ". Svaki zahtjev ograničen je na web-mjesto povezano s njegovim hostom i prikazuje trenutačno javno stanje, a ne povijesni presjek."
+                  },
+                  {
+                    "type": "text",
+                    "text": " "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Za čitanje se koriste "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " i "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; preglednik šalje "
+                  },
+                  {
+                    "type": "text",
+                    "text": "OPTIONS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " samo kao CORS preflight za dopušteni origin."
                   }
                 ]
               }
@@ -832,11 +879,276 @@
             ]
           }
         }
+      },
+      {
+        "id": "f8dae1ce-36ff-4c53-a48f-127c56f35634",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Omogućite čitanje javnog API-ja u pregledniku"
+        }
+      },
+      {
+        "id": "f4e0986d-804b-4f9d-b0ae-4a400a10fe98",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Pristup pregledniku neobvezno je pravilo dijeljenja odgovora anonimnog API-ja. Kada je API uključen, ponovite "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--public-content-api-origin https://frontend.example",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " za svaki točan pouzdani origin, do 32 unosa, ili postavite popis odvojen zarezima u "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PRESSPROUT_PUBLIC_CONTENT_API_ORIGINS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Postavka vrijedi nakon pokretanja procesa; ponovno pokrenite deployment i primijenite isti popis na svaku repliku. Dopušteni su samo točni HTTPS origin-i ili izričito dopušteni loopback HTTP origin-i. Nemojte dodavati putanju, završnu kosu crtu, podatke o korisniku, wildcard ni "
+                  },
+                  {
+                    "type": "text",
+                    "text": "null",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; velika/mala slova hosta i zadani portovi normaliziraju se. U browser fetchu koristite "
+                  },
+                  {
+                    "type": "text",
+                    "text": "credentials: omit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Dopušteni preglednik može poslati "
+                  },
+                  {
+                    "type": "text",
+                    "text": "OPTIONS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " preflight za naknadni "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ili "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Jedino dodatno zaglavlje koje se smije zatražiti jest "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-None-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Authorization",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " nije dopušten. Valjan preflight vraća 204 tek nakon spremnosti runtimea i vanjskih provjera Gate/IP, bez provjere postoji li članak. Preflight odgovori ne spremaju se u cache. Bez postavljenih origin-a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "OPTIONS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ostaje 405."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Dopušteni odgovori vraćaju točan "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Access-Control-Allow-Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", sadrže "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Vary: Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", nikad ne dopuštaju vjerodajnice i izlažu "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Link",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Content-Language",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " te oba zaglavlja Markdown ugovora. Dopuštene API pogreške, preusmjeravanja i odgovori 304 zadržavaju CORS zaglavlja. Neispravan ili nenavedeni Origin na poznatoj ruti vraća 403; pogrešan host, nepoznata ruta ili odbijeni preflight ne daju pristup. Zahtjevi bez "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " zadržavaju anonimno ponašanje API-ja."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "CORS određuje smije li stranica u pregledniku dijeliti odgovor; ne pruža tajnost ni autentifikaciju. Pravilo obuhvaća samo ove javne API rute, ne admin API, MCP, pretpreglede, medije, upise posjetitelja ni cijelo web-mjesto. Provjere objave, polja, medija, agregata i obnove i dalje vrijede. Nemojte ugrađivati dugotrajni admin ključ u javni frontend JavaScript."
+                  }
+                ]
+              }
+            ]
+          }
+        }
       }
     ],
     "format": "pressprout.blocks"
   },
-  "facts_sha256": "9d0ff1aad9bfd7d37623dcdcb03cc5fce7ca31f5cceee649359631184e3b78f2",
+  "facts_sha256": "d84f9c1e68c37043651ed6f8a89fe75ca78bf2b0aecdbea78aad1a0cd799d186",
   "title": "Čitanje javnog sadržaja",
   "topic_id": "api.public"
 }

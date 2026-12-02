@@ -26,7 +26,7 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Verejné obsahové API Pressprout umožňuje anonymne čítať už publikovaný materiál a predvolene je vypnuté. Zapnite ho príkazom "
+                    "text": "Verejné obsahové API Pressprout umožňuje anonymné čítanie už publikovaného obsahu a predvolene je vypnuté. Zapnite ho príkazom "
                   },
                   {
                     "type": "text",
@@ -65,7 +65,7 @@
                   },
                   {
                     "type": "text",
-                    "text": " zostáva samostatné a chránené na úpravy a správu obsahu. Pre priame volania z prehliadača nie je k dispozícii CORS. Webová aplikácia môže čítať cez vlastný server. Prihlasovacie údaje, kľúče náhľadu ani svojvoľné originy nerozširujú viditeľnosť; verejnosť určuje publikovanie."
+                    "text": " zostáva samostatné a autentifikované na úpravu konceptov. Prehliadačová aplikácia z iného originu môže čítať priamo, ak je presný verejný origin povolený; čítanie same-origin CORS nepotrebuje. API zostáva anonymné a neponúka prihlasovacie údaje. Origin ani proxy nemenia oprávnenie publikácie: koncepty a chránené články zostávajú súkromné."
                   }
                 ]
               }
@@ -148,6 +148,53 @@
                   {
                     "type": "text",
                     "text": ". Každá požiadavka je obmedzená na web priradený k hostu a vracia aktuálny verejný stav, nie historický výrez."
+                  },
+                  {
+                    "type": "text",
+                    "text": " "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Čítanie obsahu používa "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " a "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "OPTIONS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " slúži iba ako transport pre CORS preflight z povoleného originu."
                   }
                 ]
               }
@@ -832,11 +879,276 @@
             ]
           }
         }
+      },
+      {
+        "id": "a39a5beb-07b2-4774-a3e0-0fa098b843a8",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Povoľte čítanie verejného API v prehliadači"
+        }
+      },
+      {
+        "id": "5be90011-e82b-4e93-af7e-028fd4948f16",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Prístup z prehliadača je voliteľná politika zdieľania odpovedí anonymného API. Pri zapnutom API opakujte "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--public-content-api-origin https://frontend.example",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " pre každý presný dôveryhodný origin, najviac 32-krát, alebo nastavte zoznam oddelený čiarkami v "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PRESSPROUT_PUBLIC_CONTENT_API_ORIGINS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Nastavenie sa načíta pri štarte procesu; reštartujte deployment a použite rovnaký zoznam na každej replike. Povolené sú presné HTTPS originy alebo výslovne povolené loopback HTTP originy. Nepridávajte cestu, koncové lomítko, údaje používateľa, wildcard ani "
+                  },
+                  {
+                    "type": "text",
+                    "text": "null",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; veľkosť písmen hostu a predvolené porty sa normalizujú. V browser fetch použite "
+                  },
+                  {
+                    "type": "text",
+                    "text": "credentials: omit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Povolený prehliadač môže poslať "
+                  },
+                  {
+                    "type": "text",
+                    "text": "OPTIONS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " preflight pred následným "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " alebo "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Jedinou ďalšou požadovanou hlavičkou môže byť "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-None-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Authorization",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " nie je povolené. Platný preflight vráti 204 až po pripravenosti runtime a vonkajších kontrolách Gate/IP, bez zisťovania existencie článku. Odpovede preflight sa neukladajú do cache. Bez nastavených originov zostáva "
+                  },
+                  {
+                    "type": "text",
+                    "text": "OPTIONS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " 405."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Povolené odpovede vracajú presné "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Access-Control-Allow-Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", obsahujú "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Vary: Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", nikdy nepovoľujú prihlasovacie údaje a sprístupňujú "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Link",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Content-Language",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " a obe hlavičky Markdown kontraktu. Povolené chyby API, presmerovania a odpovede 304 si zachovajú hlavičky CORS. Neplatný alebo neuvedený Origin na známej ceste vráti 403; nesprávny host, neznáma cesta alebo odmietnutý preflight prístup neposkytnú. Požiadavky bez "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " zachovajú anonymné správanie API."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "CORS určuje, či stránka v prehliadači môže zdieľať odpoveď; nezabezpečuje utajenie ani autentifikáciu. Politika sa týka iba týchto verejných API ciest, nie admin API, MCP, náhľadov, médií, zápisov návštevníkov ani celého webu. Kontroly publikácie, polí, médií, agregátov a obnovy zostávajú aktívne. Dlhodobý admin kľúč nevkladajte do verejného frontend JavaScriptu."
+                  }
+                ]
+              }
+            ]
+          }
+        }
       }
     ],
     "format": "pressprout.blocks"
   },
-  "facts_sha256": "9d0ff1aad9bfd7d37623dcdcb03cc5fce7ca31f5cceee649359631184e3b78f2",
+  "facts_sha256": "d84f9c1e68c37043651ed6f8a89fe75ca78bf2b0aecdbea78aad1a0cd799d186",
   "title": "Čítanie verejného obsahu",
   "topic_id": "api.public"
 }

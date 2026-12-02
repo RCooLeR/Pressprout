@@ -38,19 +38,24 @@ type ContentAPIReader interface {
 // ContentAPI is an anonymous public projection. Editorial sessions and article
 // unlock cookies do not grant any additional access through this handler.
 type ContentAPI struct {
-	site, host uuid.UUID
-	origin     url.URL
-	reader     ContentAPIReader
-	images     bool
-	epoch      string
+	site, host     uuid.UUID
+	origin         url.URL
+	reader         ContentAPIReader
+	images         bool
+	epoch          string
+	allowedOrigins map[string]struct{}
 }
 
-func NewContentAPI(site, host uuid.UUID, origin string, reader ContentAPIReader, images bool, epoch string) (*ContentAPI, error) {
+func NewContentAPI(site, host uuid.UUID, origin string, reader ContentAPIReader, images bool, epoch string, allowedOrigins ...string) (*ContentAPI, error) {
 	parsed, err := ParseOrigin(origin)
 	if err != nil || site == uuid.Nil || host == uuid.Nil || reader == nil {
 		return nil, storage.ErrInvalid
 	}
-	return &ContentAPI{site: site, host: host, origin: *parsed, reader: reader, images: images, epoch: epoch}, nil
+	allowed, err := contentAPIOrigins(allowedOrigins)
+	if err != nil {
+		return nil, err
+	}
+	return &ContentAPI{site: site, host: host, origin: *parsed, reader: reader, images: images, epoch: epoch, allowedOrigins: allowed}, nil
 }
 
 type contentAPICursor struct {
@@ -119,14 +124,21 @@ func (a *ContentAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		a.problem(w, r, 404)
 		return
 	}
-	if r.Method != http.MethodGet && r.Method != http.MethodHead {
-		w.Header().Set("Allow", "GET, HEAD")
+	if r.Method != http.MethodGet && r.Method != http.MethodHead && !(r.Method == http.MethodOptions && len(a.allowedOrigins) != 0) {
+		allow := "GET, HEAD"
+		if len(a.allowedOrigins) != 0 {
+			allow += ", OPTIONS"
+		}
+		w.Header().Set("Allow", allow)
 		a.problem(w, r, 405)
 		return
 	}
 	kind := strings.TrimPrefix(path, ContentAPIPath+"/")
 	if kind != "locales" && kind != "types" && kind != "content" && kind != "content/resolve" && kind != "openapi.json" && kind != "documentation/releases" && kind != "documentation/resolve" {
 		a.problem(w, r, 404)
+		return
+	}
+	if !a.applyCORS(w, r) {
 		return
 	}
 	values, err := url.ParseQuery(r.URL.RawQuery)
@@ -151,6 +163,11 @@ func (a *ContentAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	epoch, err := a.reader.RuntimeEpoch(ctx)
 	if err != nil {
 		a.failure(w, r, err)
+		return
+	}
+	if r.Method == http.MethodOptions {
+		w.Header().Del("Content-Type")
+		w.WriteHeader(http.StatusNoContent)
 		return
 	}
 	if kind == "openapi.json" {

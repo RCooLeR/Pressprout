@@ -15,57 +15,57 @@
       {
         "attrs": {
           "document": {
+            "type": "doc",
             "content": [
               {
+                "type": "paragraph",
                 "content": [
                   {
-                    "text": "يوفر API المحتوى العام في Pressprout للقراء والعملاء الخارجيين وصولاً مجهول الهوية ومخصصاً للقراءة إلى مواد منشورة بالفعل. وهو معطّل افتراضياً. فعّله بالأمر ",
-                    "type": "text"
+                    "type": "text",
+                    "text": "يوفر API المحتوى العام في Pressprout قراءة مجهولة للمواد المنشورة بالفعل، وهو معطّل افتراضياً. فعّله بالأمر "
                   },
                   {
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ],
+                    "type": "text",
                     "text": "pressprout serve --public-content-api",
-                    "type": "text"
-                  },
-                  {
-                    "text": " أو بالمتغير ",
-                    "type": "text"
-                  },
-                  {
                     "marks": [
                       {
                         "type": "code"
                       }
-                    ],
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " أو المتغير "
+                  },
+                  {
+                    "type": "text",
                     "text": "PRESSPROUT_PUBLIC_CONTENT_API=true",
-                    "type": "text"
-                  },
-                  {
-                    "text": "؛ ولا يلزم تشغيل مكتب النشر. تستخدم الطلبات الأصل العام المضبوط وقواعد Gate وIP القائمة. أما API التحريري عند ",
-                    "type": "text"
-                  },
-                  {
                     "marks": [
                       {
                         "type": "code"
                       }
-                    ],
-                    "text": "/api/v1",
-                    "type": "text"
+                    ]
                   },
                   {
-                    "text": " فيحتفظ بالمصادقة وإمكان تحرير المسودات. CORS معطّل، لذا يقرأ تطبيق المتصفح المنفصل عبر خادمه الخاص. لا يقبل API إعدادات بيانات اعتماد أو أصلاً عشوائياً؛ ولا يوسّع ذلك الخادم أو استخدام بيانات الاعتماد نطاق الرؤية: تظل المسودات الخاصة والمقالات المحمية خاصة.",
-                    "type": "text"
+                    "type": "text",
+                    "text": "؛ ولا يلزم تشغيل مكتب النشر. تستخدم الطلبات الأصل العام المضبوط وقواعد Gate/IP. يظل "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " التحريري منفصلاً ومحمياً لتحرير المسودات. يمكن لتطبيق المتصفح ذي الأصل المختلف القراءة مباشرة عند ضبط قائمة دقيقة بالأصول العامة المسموح بها؛ ولا تحتاج طلبات same-origin إلى إعداد CORS. ويمكن لتطبيق من أصل مختلف دون قائمة سماح القراءة عبر خادمه. يظل API مجهولاً ولا يقبل بيانات اعتماد. لا يغيّر أصل المتصفح أو الوكيل أهلية النشر: تبقى المسودات والمقالات المحمية خاصة."
                   }
-                ],
-                "type": "paragraph"
+                ]
               }
-            ],
-            "type": "doc"
+            ]
           }
         },
         "id": "f6843f5f-5310-4560-b7a1-44c5b01ddaa4",
@@ -84,135 +84,174 @@
       {
         "attrs": {
           "document": {
+            "type": "doc",
             "content": [
               {
+                "type": "paragraph",
                 "content": [
                   {
-                    "text": "تقع المسارات العامة تحت ",
-                    "type": "text"
+                    "type": "text",
+                    "text": "تقع المسارات العامة تحت "
                   },
                   {
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ],
+                    "type": "text",
                     "text": "/_pressprout/api/v1/",
-                    "type": "text"
-                  },
-                  {
-                    "text": ". يعرض ",
-                    "type": "text"
-                  },
-                  {
                     "marks": [
                       {
                         "type": "code"
                       }
-                    ],
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". يعرض "
+                  },
+                  {
+                    "type": "text",
                     "text": "/locales",
-                    "type": "text"
-                  },
-                  {
-                    "text": " اللغة الافتراضية ولغات القراءة المضبوطة للمضيف. ويكشف ",
-                    "type": "text"
-                  },
-                  {
                     "marks": [
                       {
                         "type": "code"
                       }
-                    ],
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " لغات القراءة، ويكشف "
+                  },
+                  {
+                    "type": "text",
                     "text": "/types?locale=en",
-                    "type": "text"
-                  },
-                  {
-                    "text": " أنواع المحتوى ذات المنشورات العامة الحالية بتلك اللغة، بينما يسرد ",
-                    "type": "text"
-                  },
-                  {
                     "marks": [
                       {
                         "type": "code"
                       }
-                    ],
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " الأنواع ذات المحتوى العام الحالي، ويسرد "
+                  },
+                  {
+                    "type": "text",
                     "text": "/content?locale=en",
-                    "type": "text"
-                  },
-                  {
-                    "text": " ملخصات المقالات الحالية. يمكن تمرير ",
-                    "type": "text"
-                  },
-                  {
                     "marks": [
                       {
                         "type": "code"
                       }
-                    ],
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " الملخصات. استخدم "
+                  },
+                  {
+                    "type": "text",
                     "text": "selector",
-                    "type": "text"
-                  },
-                  {
-                    "text": " الدقيق المعاد من النوع لتصفية القائمة. استخدم ",
-                    "type": "text"
-                  },
-                  {
                     "marks": [
                       {
                         "type": "code"
                       }
-                    ],
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " الدقيق لتصفية النوع. يحل "
+                  },
+                  {
+                    "type": "text",
                     "text": "/content/resolve?path=%2Fguide",
-                    "type": "text"
-                  },
-                  {
-                    "text": " لحل مقال بحسب مساره، و",
-                    "type": "text"
-                  },
-                  {
                     "marks": [
                       {
                         "type": "code"
                       }
-                    ],
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " المسار، ويكتشف "
+                  },
+                  {
+                    "type": "text",
                     "text": "/documentation/releases?locale=en",
-                    "type": "text"
-                  },
-                  {
-                    "text": " لاكتشاف هويات الوثائق المنشورة، و",
-                    "type": "text"
-                  },
-                  {
                     "marks": [
                       {
                         "type": "code"
                       }
-                    ],
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " و"
+                  },
+                  {
+                    "type": "text",
                     "text": "/documentation/resolve",
-                    "type": "text"
-                  },
-                  {
-                    "text": " لقراءة إصدار بمعرّفات الإصدار والموضوع واللغة المحددة. عند التفعيل تتوفر مواصفة OpenAPI عند ",
-                    "type": "text"
-                  },
-                  {
                     "marks": [
                       {
                         "type": "code"
                       }
-                    ],
-                    "text": "/_pressprout/api/v1/openapi.json",
-                    "type": "text"
+                    ]
                   },
                   {
-                    "text": ". كل المسارات للقراءة فقط وتقبل GET وHEAD.",
-                    "type": "text"
+                    "type": "text",
+                    "text": " إصدارات الوثائق. مواصفة OpenAPI متاحة عند "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/_pressprout/api/v1/openapi.json",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " أثناء تفعيل الميزة. تستخدم قراءة المحتوى "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " و"
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "؛ وقد يرسل المتصفح "
+                  },
+                  {
+                    "type": "text",
+                    "text": "OPTIONS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " فقط كطلب تمهيدي لـCORS عند السماح بالأصل."
                   }
-                ],
-                "type": "paragraph"
+                ]
               }
-            ],
-            "type": "doc"
+            ]
           }
         },
         "id": "4a4a8bd1-6528-49f3-8251-7369cd49fc96",
@@ -1052,12 +1091,277 @@
         "id": "6505a84b-5ff3-401c-ae6f-22baf8d92be4",
         "type": "core.rich-text",
         "version": 1
+      },
+      {
+        "id": "1baf642d-efb9-450b-97af-09f165758577",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "السماح للمتصفح بقراءة API العام"
+        }
+      },
+      {
+        "id": "2de719d3-e2de-44a4-9607-a953954b80b8",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "الوصول من المتصفح سياسة اختيارية لمشاركة استجابات API المجهول. بعد تفعيل API، كرر "
+                  },
+                  {
+                    "type": "text",
+                    "text": "--public-content-api-origin https://frontend.example",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " لكل أصل موثوق دقيق، حتى 32 إدخالاً، أو اضبط قائمة مفصولة بفواصل في "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PRESSPROUT_PUBLIC_CONTENT_API_ORIGINS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". تُقرأ الإعدادات عند بدء العملية؛ أعد تشغيل النشر وطبّق القائمة نفسها على كل نسخة. يجب أن يكون الأصل HTTPS دقيقاً أو HTTP على loopback محدد صراحة. لا تضف مساراً أو شرطة أخيرة أو بيانات مستخدم أو wildcard أو "
+                  },
+                  {
+                    "type": "text",
+                    "text": "null",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "؛ يوحّد النظام حالة اسم المضيف والمنافذ الافتراضية. استخدم "
+                  },
+                  {
+                    "type": "text",
+                    "text": "credentials: omit",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " في المتصفح."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "قد يرسل المتصفح "
+                  },
+                  {
+                    "type": "text",
+                    "text": "OPTIONS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " تمهيدياً لطلب "
+                  },
+                  {
+                    "type": "text",
+                    "text": "GET",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " أو "
+                  },
+                  {
+                    "type": "text",
+                    "text": "HEAD",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". لا يسمح كرأس إضافي سوى "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-None-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "؛ ولا يسمح بـ"
+                  },
+                  {
+                    "type": "text",
+                    "text": "Authorization",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " مطلقاً. يعيد الطلب التمهيدي الصحيح 204 بعد جاهزية التشغيل وفحوص Gate/IP الخارجية، من دون البحث عن وجود المقال. لا تخزن استجابات التمهيد. إذا لم تضبط أصول، تظل "
+                  },
+                  {
+                    "type": "text",
+                    "text": "OPTIONS",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ترجع 405."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "تعيد الاستجابات المسموحة قيمة "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Access-Control-Allow-Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " الدقيقة وتضم "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Vary: Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "، ولا تسمح ببيانات الاعتماد، وتكشف "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " و"
+                  },
+                  {
+                    "type": "text",
+                    "text": "Link",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " و"
+                  },
+                  {
+                    "type": "text",
+                    "text": "Content-Language",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ورأسي عقد Markdown. تبقى رؤوس CORS في أخطاء API المسموحة والتحويلات واستجابات 304. يعيد أصل غير صالح أو غير مدرج على مسار معروف 403؛ أما المضيف الخطأ أو المسار المجهول أو التمهيد المرفوض فلا يمنح وصولاً. الطلبات بلا "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " تحتفظ بسلوك API المجهول."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "يتحكم CORS في مشاركة المتصفح للاستجابة، لا في سريتها أو المصادقة. تنطبق السياسة على مسارات API العامة هذه فقط، لا على API الإدارة أو MCP أو المعاينات أو الوسائط أو كتابات الزوار أو الموقع كله. تظل فحوص النشر والحقول والوسائط والتجميع والاستعادة قائمة. لا تضع مفتاح إدارة طويل الأمد في JavaScript عام."
+                  }
+                ]
+              }
+            ]
+          }
+        }
       }
     ],
     "format": "pressprout.blocks",
     "version": 1
   },
-  "facts_sha256": "9d0ff1aad9bfd7d37623dcdcb03cc5fce7ca31f5cceee649359631184e3b78f2",
+  "facts_sha256": "d84f9c1e68c37043651ed6f8a89fe75ca78bf2b0aecdbea78aad1a0cd799d186",
   "title": "استخدام API المحتوى العام",
   "topic_id": "api.public"
 }
