@@ -2,7 +2,7 @@
   "format": "pressprout.documentation-source",
   "version": 1,
   "software_release": "next",
-  "docs_revision": 9,
+  "docs_revision": 10,
   "required_locales": [
     "ar",
     "bg",
@@ -915,6 +915,132 @@
         {
           "locale": "zh",
           "file": "locales/zh/measurement.ga4.json"
+        }
+      ]
+    },
+    {
+      "id": "api.integration-keys",
+      "facts": "facts/api.integration-keys.json",
+      "editions": [
+        {
+          "locale": "ar",
+          "file": "locales/ar/api.integration-keys.json"
+        },
+        {
+          "locale": "bg",
+          "file": "locales/bg/api.integration-keys.json"
+        },
+        {
+          "locale": "cs",
+          "file": "locales/cs/api.integration-keys.json"
+        },
+        {
+          "locale": "da",
+          "file": "locales/da/api.integration-keys.json"
+        },
+        {
+          "locale": "de",
+          "file": "locales/de/api.integration-keys.json"
+        },
+        {
+          "locale": "el",
+          "file": "locales/el/api.integration-keys.json"
+        },
+        {
+          "locale": "en",
+          "file": "locales/en/api.integration-keys.json"
+        },
+        {
+          "locale": "es",
+          "file": "locales/es/api.integration-keys.json"
+        },
+        {
+          "locale": "fa",
+          "file": "locales/fa/api.integration-keys.json"
+        },
+        {
+          "locale": "fi",
+          "file": "locales/fi/api.integration-keys.json"
+        },
+        {
+          "locale": "fr",
+          "file": "locales/fr/api.integration-keys.json"
+        },
+        {
+          "locale": "he",
+          "file": "locales/he/api.integration-keys.json"
+        },
+        {
+          "locale": "hr",
+          "file": "locales/hr/api.integration-keys.json"
+        },
+        {
+          "locale": "hu",
+          "file": "locales/hu/api.integration-keys.json"
+        },
+        {
+          "locale": "id",
+          "file": "locales/id/api.integration-keys.json"
+        },
+        {
+          "locale": "it",
+          "file": "locales/it/api.integration-keys.json"
+        },
+        {
+          "locale": "ja",
+          "file": "locales/ja/api.integration-keys.json"
+        },
+        {
+          "locale": "ko",
+          "file": "locales/ko/api.integration-keys.json"
+        },
+        {
+          "locale": "nb",
+          "file": "locales/nb/api.integration-keys.json"
+        },
+        {
+          "locale": "nl",
+          "file": "locales/nl/api.integration-keys.json"
+        },
+        {
+          "locale": "pl",
+          "file": "locales/pl/api.integration-keys.json"
+        },
+        {
+          "locale": "pt",
+          "file": "locales/pt/api.integration-keys.json"
+        },
+        {
+          "locale": "ro",
+          "file": "locales/ro/api.integration-keys.json"
+        },
+        {
+          "locale": "sk",
+          "file": "locales/sk/api.integration-keys.json"
+        },
+        {
+          "locale": "sv",
+          "file": "locales/sv/api.integration-keys.json"
+        },
+        {
+          "locale": "th",
+          "file": "locales/th/api.integration-keys.json"
+        },
+        {
+          "locale": "tr",
+          "file": "locales/tr/api.integration-keys.json"
+        },
+        {
+          "locale": "uk",
+          "file": "locales/uk/api.integration-keys.json"
+        },
+        {
+          "locale": "vi",
+          "file": "locales/vi/api.integration-keys.json"
+        },
+        {
+          "locale": "zh",
+          "file": "locales/zh/api.integration-keys.json"
         }
       ]
     }

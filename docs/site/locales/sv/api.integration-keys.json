@@ -1,0 +1,517 @@
+{
+  "status": "draft",
+  "locale": "sv",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "d4dc93e3-9164-54fe-97bb-2f8fd01d8ccd",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Två artikelåtgärder"
+        }
+      },
+      {
+        "id": "f528fbe4-0620-53e3-9925-fd6731ffb8fc",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "En personlig Bearer-nyckel gäller två befintliga åtgärder: läsa en sparad artikel med GET eller HEAD på "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/content/{id}",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " och spara dess utkast med PUT på samma adress. Att spara publicerar inte. Nyckeln skapar inte utkast, bläddrar inte i innehållsregistret, läser eller väljer inte privat media, hanterar inte nycklar via API och ger inte MCP-behörighet."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "81fc9abc-60e1-5185-9b39-be558f3c181f",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Ägarens aktuella behörighet gäller"
+        }
+      },
+      {
+        "id": "0cbf62a4-d4b6-564f-8c07-ca1f5541b92b",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Tillåtna åtgärder är "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " och eventuellt "
+                  },
+                  {
+                    "type": "text",
+                    "text": "save",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; sparande kräver även läsrätt. Varje begäran kontrolleras mot ägarens aktuella roll och resursbehörighet. Aktuellt schema, dolda fält, redigeringsregler och normal validering gäller fortfarande. Ändrade behörigheter eller en ny autentiseringsgeneration kan göra befintliga nycklar ogiltiga."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "08cda330-045c-5be8-8a3b-291e0cdb3260",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Begränsningarna kombineras"
+        }
+      },
+      {
+        "id": "d9fcc7ef-39db-5ede-906d-e3ab39d0358f",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Du kan begränsa efter språk, innehållstyp och artikel. Alla angivna begränsningar måste stämma, och åtkomsten ligger alltid inom ägarens nuvarande behörighet. En tom begränsning utökar inte åtkomsten. Typbegränsningen gäller även nya artikelreferenser och hindrar återanvändbara avsnitt av en annan typ."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "f746cbb4-333d-5002-81a7-604a6d1dea8f",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Privat media ingår inte"
+        }
+      },
+      {
+        "id": "a83942e5-b454-5f0a-974c-5a3200ece897",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Ny privat mediaversion kan inte väljas med nyckeln, även om ägaren administrerar webbplatsen. Nyckeln ger inte heller läs- eller urvalsrätt till privat media. Oförändrade befintliga referenser följer vanliga utkastregler. Nya referenser måste klara nyckelns begränsningar. Sparandet använder befintlig artikel-JSON och ordinarie kontroller av fält, layout och version."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "90e51892-5631-5f43-880b-a21e68acc953",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Ägaren hanterar nycklar i Desk"
+        }
+      },
+      {
+        "id": "36d44b55-7e9a-5876-8675-c25fca92e51f",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Öppna avsnittet Integrationsnycklar i din Desk-profil för att visa eller skapa egna nycklar. Bara ägaren får skapa, rotera eller begränsa en nyckel. Operatörer kan se begränsade metadata på användarsidan och återkalla användarens nyckel, men inte utfärda, rotera eller begränsa den. Hanteringen kräver Desk-session och CSRF-skydd."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "8bd6df0f-447a-51a0-82e2-6d9caefda81d",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Hanteringsvägar"
+        }
+      },
+      {
+        "id": "3c99733c-cf70-5d01-89bd-bd7902ea7536",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Ägaren använder GET och POST "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/session/integration-keys",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", PUT "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/session/integration-keys/{key}/policy",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", POST "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/session/integration-keys/{key}/rotate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " och DELETE "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/session/integration-keys/{key}",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Operatörer har GET "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/users/{id}/integration-keys",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " och DELETE "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/users/{id}/integration-keys/{key}",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Vägarna kräver Desk-session och accepterar inte integrationsnycklar."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "c4b9c33b-e203-5e7f-ba90-839b1bb86d54",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Hemligheten visas bara en gång"
+        }
+      },
+      {
+        "id": "d373cef2-5cec-5b7f-bf60-7b4a3cd0dfdc",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Efter att en nyckel skapats eller roterats visas Bearer-hemligheten en gång. Listor visar varken hemligheten eller dess verifierare. Format: "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ppk1_<UUID>_<43-character base64url secret>",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Spara den i den serverbaserade tjänstens hemlighetshanterare. Lägg den inte i webbläsarkod, URL:er, källkodshantering, skärmbilder eller loggar. En borttappad hemlighet kan inte visas igen."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "19c30b1b-cbe0-5a3b-bc3f-dd31d3a20170",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Säker transport och ändringar"
+        }
+      },
+      {
+        "id": "a05cfe41-01c9-5e81-8204-aa3c36a1816e",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Skicka "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Authorization: Bearer <credential>",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " från servern utan "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " och utan Desk-sessionens cookie. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "-begäranden och tvetydiga cookie-plus-nyckel-begäranden avvisas. Den konfigurerade admin-originen kräver HTTPS; HTTP gäller endast uttryckligen tillåten localhost/loopback-utveckling. Rotation byter hemligheten direkt utan överlappning och behåller omfattning och giltighetstid. Begränsning kan inte utöka åtkomst. Efter 412 laddar du om och granskar. Efter förlorat svar laddar du om innan nästa ändring. En ändring av en befintlig nyckel skickar stark "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " med versionen i listan; skapande har ingen tidigare version. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PUT",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " för utkast använder "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " med artikelns aktuella starka "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " eller innehållsversion, inte ett revisions-ID. Efter 412 läser du in nyckelns metadata innan du ändrar den, eller artikelns senaste tillstånd och "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " innan du medvetet försöker spara igen."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "85332f40-78ec-5b1c-95b8-c22323c283cc",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Giltighet, kvoter och återställning"
+        }
+      },
+      {
+        "id": "efc04b8b-206f-5482-ac63-2da9c8e6df00",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Välj ett uttryckligt slutdatum högst 90 dagar framåt. Mottagningsgränsen är 25 icke återkallade nyckelrader per ägare och 1 000 per webbplats. Utgångna rader och rader som ogiltigförklarats av en ändring i ägarens generation räknas fortfarande tills begränsat underhåll fasar ut dem; utgång frigör alltså inte mottagningskapacitet direkt. Utfasning frigör bara mottagningskapacitet, inte utrymme för bevarade rader: gränserna är 250 per ägare och 10 000 per webbplats tills underhåll tar bort gamla rader. En återkallad rad kan tas bort 90 dagar efter återkallandet; rensningen sker stegvis och ett exakt datum garanteras inte. Utloggning från Desk återkallar inte nyckeln. Behörighetsändring, utgång eller återställning kan göra den ogiltig; skapa en ny efter återställningskontroll. Granskningen innehåller inte hemligheter eller artikeltext, kan förlora händelser vid kapacitetspress och saknar Desk-vy. Senaste användning förlänger inte nyckeln."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "facts_sha256": "15da79314e54f173bd048106f8d870242b448665e1dd9603786338def7355f82",
+  "title": "Personliga integrationsnycklar för sparade artiklar",
+  "topic_id": "api.integration-keys"
+}

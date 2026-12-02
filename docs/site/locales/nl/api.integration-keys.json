@@ -1,0 +1,517 @@
+{
+  "status": "draft",
+  "locale": "nl",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "0ba23db7-d97c-540f-9cb0-60eab74dac4e",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Twee artikelbewerkingen"
+        }
+      },
+      {
+        "id": "26d7c3c0-32a6-5aae-b4d5-56c956db7723",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Een persoonlijke Bearer-sleutel is bedoeld voor twee bestaande bewerkingen: opgeslagen artikelen lezen met GET of HEAD op "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/content/{id}",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " en een concept opslaan met PUT op hetzelfde pad. Opslaan publiceert niet. De sleutel maakt geen concepten aan, doorzoekt het inhoudsregister niet, leest of kiest geen privémedia, beheert geen sleutels via de API en machtigt geen MCP."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "077a1d5a-b919-58d4-b5ff-f26e837c4899",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "De huidige rechten van de eigenaar blijven gelden"
+        }
+      },
+      {
+        "id": "affeebc3-a8a3-5b0b-94a9-c1988ea501c2",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "De toegestane bewerkingen zijn "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " en eventueel "
+                  },
+                  {
+                    "type": "text",
+                    "text": "save",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; opslaan vereist ook leesrechten. Elke aanvraag wordt gecontroleerd met de actuele rol en bronrechten van de eigenaar. Het actieve schema, verborgen velden, bewerkingsregels en normale validatie blijven van toepassing. Wijzigingen in rechten of de generatie van aanmeldgegevens kunnen bestaande sleutels ongeldig maken."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "7e4aee8b-2a22-50a7-9c06-3699b0e14f26",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Filters beperken samen"
+        }
+      },
+      {
+        "id": "db0624e5-8c87-58bc-814a-29fd3ebfece3",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Je kunt beperken op taal, inhoudstype en artikel. Elk ingesteld filter moet overeenkomen en de toegang blijft binnen de actuele rechten van de eigenaar. Een leeg filter vergroot de toegang niet. De typebeperking geldt ook voor nieuwe artikelverwijzingen en voorkomt een herbruikbare sectie van een ander type."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "55f559ea-7480-5942-ab33-c72f1dfa619a",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Privémedia blijven uitgesloten"
+        }
+      },
+      {
+        "id": "291351d9-3da2-5f38-b2b5-f004468ce52c",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "De sleutel kan geen nieuwe versie van privémedia selecteren en geeft geen lees- of selectierecht, ook niet als de eigenaar de site beheert. Ongewijzigde bestaande verwijzingen volgen de normale conceptregels. Nieuwe verwijzingen moeten aan de filters voldoen. Opslaan gebruikt de bestaande artikel-JSON en controles voor velden, lay-out en versie."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "f991bd4d-9f67-5466-980f-d921fc65535f",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "De eigenaar beheert sleutels in Desk"
+        }
+      },
+      {
+        "id": "6803f4df-d86b-5421-a095-03b7fa0afea7",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Open Integratiesleutels in je Desk-profiel om je eigen sleutels te bekijken of aan te maken. Alleen de eigenaar kan een sleutel aanmaken, roteren of beperken. Beheerders kunnen beperkte metadata op de gebruikerspagina bekijken en de sleutel intrekken, maar niet namens de eigenaar uitgeven, roteren of beperken. Beheer vereist een Desk-sessie en CSRF-bescherming."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "e905c288-5812-597d-bf21-e546cb5d0efc",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Beheerroutes"
+        }
+      },
+      {
+        "id": "57688568-2d5b-51b1-8d91-eaefff927caf",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "De eigenaar gebruikt GET en POST "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/session/integration-keys",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", PUT "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/session/integration-keys/{key}/policy",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", POST "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/session/integration-keys/{key}/rotate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " en DELETE "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/session/integration-keys/{key}",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Beheerders kunnen GET "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/users/{id}/integration-keys",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " en DELETE "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/users/{id}/integration-keys/{key}",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " gebruiken. Deze routes vereisen Desk-authenticatie en accepteren geen integratiesleutels."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "6ac786e0-105f-50f1-a778-43f4d52ac1de",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Het geheim wordt één keer getoond"
+        }
+      },
+      {
+        "id": "d23eb99f-44a2-5903-85a0-1c41205f2883",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Na een geslaagde aanmaak of rotatie wordt het Bearer-geheim één keer getoond. Lijsten geven het geheim of de verificatiewaarde niet terug. De vorm is "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ppk1_<UUID>_<43-character base64url secret>",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Bewaar het in de geheimenkluis van de serverdienst. Zet het niet in browsercode, URL’s, broncodebeheer, screenshots of logs. Een verloren geheim kan niet opnieuw worden getoond."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "3271dc08-1c2b-550e-b672-48bbf14bb3e4",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Veilig transport en wijzigingen"
+        }
+      },
+      {
+        "id": "4ecceed8-cc96-54b2-be6f-72a6ca65999a",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Stuur vanaf een server één "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Authorization: Bearer <credential>",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " zonder "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " en zonder Desk-sessiecookie. Verzoeken met "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " of een onduidelijke combinatie van cookie en sleutel worden geweigerd. De ingestelde beheerorigin vereist HTTPS; HTTP is alleen toegestaan voor uitdrukkelijk toegestane localhost- of loopbackontwikkeling. Rotatie vervangt het geheim direct zonder overlap en behoudt bereik en vervaldatum. Beperken kan toegang niet uitbreiden. Na 412 laad je opnieuw en controleer je de rechten. Na een verloren antwoord laad je de lijst opnieuw voordat je verdergaat. Een wijziging van een bestaande sleutel stuurt sterke "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " met de versie uit de lijst; aanmaken heeft geen eerdere versie. De "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PUT",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " voor het concept stuurt "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " met de huidige sterke "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " of inhoudsversie van het artikel, geen revisie-ID. Laad na 412 de sleutelgegevens opnieuw vóór je de sleutel wijzigt, of de nieuwste artikelstatus en "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " voordat je het opslaan bewust opnieuw probeert."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "3a8ada23-74d4-5ed1-b2cb-8b079aa8e323",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Verval, quota en herstel"
+        }
+      },
+      {
+        "id": "643717e2-281a-5da2-a8e0-6c19c1bb2301",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Stel een vervaldatum in binnen 90 dagen. De toelatingslimiet is 25 niet-ingetrokken sleutelregels per eigenaar en 1.000 per site. Verlopen regels en regels die ongeldig zijn geworden door een wijziging van de eigenaarsgeneratie blijven meetellen totdat beperkt onderhoud ze buiten gebruik stelt; alleen het verlopen maakt dus niet meteen ruimte vrij. Buiten gebruik stellen verlaagt alleen de toelatingslimiet, niet de limiet voor bewaarde regels: die is 250 per eigenaar en 10.000 per site totdat onderhoud oude regels verwijdert. Een ingetrokken regel komt 90 dagen na intrekking in aanmerking voor verwijdering; opruimen gebeurt geleidelijk en een exacte datum is niet gegarandeerd. Uitloggen bij Desk trekt een sleutel niet in. Rechtenwijzigingen, verval en herstel kunnen hem ongeldig maken; geef na herstelcontrole een nieuwe uit. Audit bevat geen geheimen of artikeltekst, kan onder capaciteitsdruk eerder worden verwijderd en heeft geen Desk-weergave. Laatst gebruikt verlengt de sleutel niet."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "facts_sha256": "15da79314e54f173bd048106f8d870242b448665e1dd9603786338def7355f82",
+  "title": "Persoonlijke integratiesleutels voor opgeslagen artikelen",
+  "topic_id": "api.integration-keys"
+}

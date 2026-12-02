@@ -1,0 +1,517 @@
+{
+  "status": "draft",
+  "locale": "fa",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "853cb556-13c1-5f6c-93bc-dbb98a24c157",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "دسترسی محدود به دو عملیات"
+        }
+      },
+      {
+        "id": "43ce6ba4-d12b-5775-91eb-aaebcd47ff62",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "کلید شخصی Bearer فقط برای خواندن مقاله ذخیره‌شده با GET یا HEAD در "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/content/{id}",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " و ذخیره پیش‌نویس با PUT در همان مسیر است. ذخیره باعث انتشار نمی‌شود. کلید پیش‌نویس تازه نمی‌سازد، فهرست محتوا را مرور نمی‌کند، رسانه خصوصی را نمی‌خواند یا انتخاب نمی‌کند، از API برای مدیریت کلید استفاده نمی‌کند و دسترسی MCP نمی‌دهد."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "70cd162d-1e0f-56e0-9307-dba17b123d65",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "مجوزهای جاری مالک پابرجاست"
+        }
+      },
+      {
+        "id": "ead35300-9d4f-50c9-9cc1-66b8dc9af873",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "عملیات مجاز "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " و به‌صورت اختیاری "
+                  },
+                  {
+                    "type": "text",
+                    "text": "save",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " است؛ ذخیره‌سازی به مجوز خواندن هم نیاز دارد. درخواست با نقش و مجوزهای فعلی مالک بررسی می‌شود. طرح، فیلدهای پنهان، قواعد ویرایش و اعتبارسنجی موجود همچنان اعمال می‌شوند. تغییر مجوز یا نسل اعتبارنامه مالک ممکن است کلید را بی‌اعتبار کند."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0cfe0caa-aeb7-5319-8112-9533387a8f94",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "محدودیت‌ها هم‌زمان اعمال می‌شوند"
+        }
+      },
+      {
+        "id": "0effa59d-2eb9-5497-af9e-51e3cac0ee0a",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "می‌توانید زبان، نوع محتوا و مقاله را محدود کنید. هر مورد تعیین‌شده باید منطبق باشد و دسترسی از مجوز فعلی مالک فراتر نمی‌رود. خالی‌گذاشتن موردی دامنه را گسترش نمی‌دهد. محدودیت نوع برای ارجاع‌های مقاله تازه هم اعمال می‌شود و افزودن بخش قابل‌استفاده مجدد از نوع دیگر را منع می‌کند."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "e2109a2c-e08f-5bbc-b7ec-d2dcb5bea1eb",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "رسانه خصوصی در دسترس نیست"
+        }
+      },
+      {
+        "id": "3f366c84-efe9-53bf-a943-f3b99ebd82bb",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "کلید حتی برای مالکِ اپراتور، نسخه تازه رسانه خصوصی را انتخاب نمی‌کند و اجازه خواندن یا انتخاب رسانه خصوصی نمی‌دهد. ارجاع‌های موجودِ بدون تغییر تابع قواعد عادی پیش‌نویس‌اند. ارجاع تازه باید محدودیت کلید را رعایت کند. ذخیره از JSON مقاله و بررسی‌های معمول فیلد، چیدمان و نسخه استفاده می‌کند."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "dc7e94d8-4719-562e-9134-85996454d675",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "مدیریت در Desk"
+        }
+      },
+      {
+        "id": "f802e47d-8a07-5500-9946-a3943fde2d98",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "در نمایه Desk خود صفحه کلیدهای یکپارچه‌سازی را باز کنید. فقط مالک می‌تواند کلید را بسازد، تعویض کند یا محدود کند. اپراتور می‌تواند فراداده محدود را در صفحه کاربر ببیند و کلید را لغو کند، اما نمی‌تواند از طرف مالک صادر، تعویض یا محدود کند. این عملیات به نشست Desk و محافظت CSRF نیاز دارد."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "54076f81-3cb3-5301-8441-5177c33bae6a",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "مسیرهای مدیریت"
+        }
+      },
+      {
+        "id": "b1fdfbd3-3db2-52a5-b40d-210a78b23399",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "مالک با نشست Desk از GET و POST "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/session/integration-keys",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "، PUT "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/session/integration-keys/{key}/policy",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "، POST "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/session/integration-keys/{key}/rotate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " و DELETE "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/session/integration-keys/{key}",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " استفاده می‌کند. اپراتور فقط GET "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/users/{id}/integration-keys",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " و DELETE "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/users/{id}/integration-keys/{key}",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " دارد. این مسیرها کلید یکپارچه‌سازی را قبول نمی‌کنند."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "21b07e9c-d2f3-5662-987a-60d6f4b6f840",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "راز فقط یک‌بار نمایش داده می‌شود"
+        }
+      },
+      {
+        "id": "e4c98e98-ca89-57ba-b34b-f8e712f621dd",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "پس از ساخت یا تعویض موفق، راز Bearer یک بار نمایش داده می‌شود؛ فهرست‌ها خود راز یا مقدار وارسی آن را برنمی‌گردانند. قالب "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ppk1_<UUID>_<43-character base64url secret>",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " است. آن را در مدیر اسرار سرویس سروری بگذارید، نه در کد مرورگر، URL، کنترل نسخه، تصویر صفحه یا گزارش. راز گم‌شده دوباره قابل نمایش نیست."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "58d45226-b50e-5b22-b792-dda397bfef10",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "ارسال ایمن و تغییر حساب‌شده"
+        }
+      },
+      {
+        "id": "dde3efd1-6b4a-56a6-9444-a1ccc1ff63d4",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "از سرور "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Authorization: Bearer <credential>",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " را بدون "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " و کوکی Desk بفرستید. درخواست‌های دارای "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " یا ترکیب کوکی و کلید رد می‌شوند. مبدأ تنظیم‌شده باید HTTPS باشد؛ HTTP فقط در localhost یا loopback مجاز برای توسعه است. تعویض فوراً و بدون هم‌پوشانی انجام می‌شود و دامنه و انقضا را حفظ می‌کند؛ محدودکردن فقط دسترسی را کاهش می‌دهد. پس از 412 دوباره بارگیری و بررسی کنید. پاسخ گمشده ممکن است پس از انجام تغییر باشد؛ قبل از اقدام بعدی فهرست را تازه کنید. تغییر کلید موجود، "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " قوی را با نسخه فهرست‌شده می‌فرستد؛ ایجاد کلید نسخه قبلی ندارد. درخواست "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PUT",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " پیش‌نویس، "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " را با "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " قوی یا نسخه محتوای فعلی مقاله می‌فرستد، نه شناسه بازبینی. پس از 412، پیش از تغییر کلید اطلاعات آن را تازه کنید، یا پیش از تلاش دوباره آگاهانه، آخرین وضعیت مقاله و "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " را دوباره بگیرید."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "72b9f45d-8b4b-522d-934b-295263da6f96",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "انقضا، بازیابی و سابقه"
+        }
+      },
+      {
+        "id": "c3c0e83f-a808-5d49-9fe3-ec8c7463acbf",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "انقضای صریح را حداکثر تا ۹۰ روز تعیین کنید. سقف پذیرش برای هر مالک ۲۵ ردیف کلید لغونشده و برای هر سایت ۱۰۰۰ ردیف است. ردیف‌های منقضی یا نامعتبرشده بر اثر تغییر نسل مالک تا بازنشستگی محدود همچنان شمرده می‌شوند؛ پس انقضا به‌تنهایی ظرفیت پذیرش را فوراً آزاد نمی‌کند. بازنشستگی فقط ظرفیت پذیرش را آزاد می‌کند، نه ظرفیت ردیف‌های نگه‌داری‌شده: سقف نگه‌داری ۲۵۰ ردیف برای هر مالک و ۱۰۰۰۰ برای هر سایت است تا نگه‌داری، ردیف‌های قدیمی را حذف کند. ردیف لغوشده ۹۰ روز پس از لغو واجد حذف می‌شود؛ پاک‌سازی تدریجی است و روز دقیق تضمین نمی‌شود. خروج از Desk کلید را لغو نمی‌کند. تغییر مجوز، انقضا یا بازیابی آن را بی‌اعتبار می‌کند؛ پس از بررسی بازیابی کلید تازه بسازید. گزارش ممیزی راز یا متن مقاله ندارد و زیر فشار ظرفیت ممکن است پیش از ۹۰ روز حذف شود؛ این مدت سقف تدریجی است، نه حداقل تضمینی. Desk نمای رویداد ندارد و آخرین استفاده عمر را تمدید نمی‌کند."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "facts_sha256": "15da79314e54f173bd048106f8d870242b448665e1dd9603786338def7355f82",
+  "title": "کلیدهای شخصی یکپارچه‌سازی برای مقاله‌ها",
+  "topic_id": "api.integration-keys"
+}

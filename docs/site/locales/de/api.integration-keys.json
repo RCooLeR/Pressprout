@@ -1,0 +1,530 @@
+{
+  "status": "draft",
+  "locale": "de",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "a9a5b5f7-a711-55cf-9af7-62e97431b97a",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Nur zwei Artikeloperationen"
+        }
+      },
+      {
+        "id": "0c8dc06e-8b2d-55a1-838b-2b7efeba7cfe",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Ein persönlicher Integrationsschlüssel erlaubt zwei vorhandene Vorgänge: gespeicherte Artikel mit GET oder HEAD unter "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/content/{id}",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " lesen und einen Entwurf mit PUT unter demselben Pfad speichern. Das Speichern veröffentlicht nicht. Der Schlüssel kann weder publizieren noch Entwürfe anlegen, das Inhaltsregister durchsuchen, private Medien lesen oder auswählen, Schlüssel per API verwalten oder MCP autorisieren. Er ist kein allgemeiner Admin-Zugang."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "680295df-95d4-5c5d-bb84-6573d9994c3b",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Die aktuellen Rechte des Eigentümers gelten"
+        }
+      },
+      {
+        "id": "b939d1d2-00c0-54ae-bb09-aa2c44a39ec7",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Erlaubt sind "
+                  },
+                  {
+                    "type": "text",
+                    "text": "article",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " und optional "
+                  },
+                  {
+                    "type": "text",
+                    "text": "save",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "; zum Speichern ist auch Leserecht nötig. Jede Anfrage wird anhand der aktuellen Rolle und Ressourcenrechte des Eigentümers geprüft. Schema, ausgeblendete Felder, Bearbeitungsregeln und Validierung bleiben wirksam. Änderungen relevanter Rechte oder der Zugangsgeneration können Schlüssel ungültig machen."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "c243490d-b85d-595e-8060-6febd8939f13",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Filter schränken gemeinsam ein"
+        }
+      },
+      {
+        "id": "27dbd4c3-6c2a-5f8c-ab3a-f8f0d1d3ce20",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Sie können Sprache, Inhaltstyp und Artikel festlegen. Alle gesetzten Filter müssen auf den angefragten Artikel passen; zusätzlich gelten die aktuellen Rechte des Eigentümers. Ein leerer Filter erweitert den Zugriff nicht. Die Typbeschränkung gilt auch für neue Artikelverweise und verhindert Abschnitte aus einem anderen Typ."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "6ddfded5-04e5-5c90-9a8b-eba6fbdf6f90",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Private Medien bleiben ausgeschlossen"
+        }
+      },
+      {
+        "id": "6f174b74-b1d1-5ef9-b9b7-96cd0ee90506",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Der Schlüssel kann keine neue Version privater Medien auswählen und erhält auch sonst keinen Lese- oder Auswahlzugriff, selbst wenn der Eigentümer Websitebetreiber ist. Unveränderte Medienverweise folgen den üblichen Entwurfsregeln. Neue Artikel- und Abschnittsverweise müssen die Filter erfüllen. Gespeichert wird mit dem vorhandenen Artikel-JSON und den üblichen Feld-, Layout- und Versionsprüfungen."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "8362111d-9ef1-55a8-82a4-f5eb68f6eebb",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Verwaltung durch den Eigentümer"
+        }
+      },
+      {
+        "id": "b12c1f2d-6174-51f5-b10b-b21e8aaf06c4",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Öffnen Sie Integrationsschlüssel im eigenen Desk-Profil. Nur der Eigentümer darf eigene Schlüssel erstellen, rotieren oder einschränken. Betreiber können begrenzte Metadaten auf der Benutzerdetailseite einsehen und einen Schlüssel widerrufen, aber nicht für andere ausstellen, rotieren oder einschränken. Verwaltung benötigt Desk-Sitzung und CSRF-Schutz."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "569dc0f6-e0c7-51cc-9446-330e46f0460c",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Routen für die Verwaltung"
+        }
+      },
+      {
+        "id": "aa37edb9-c055-5149-ac79-0f0949c63b29",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Eigentümer nutzen GET und POST "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/session/integration-keys",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", PUT "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/session/integration-keys/{key}/policy",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", POST "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/session/integration-keys/{key}/rotate",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " und DELETE "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/session/integration-keys/{key}",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Betreiber nutzen GET "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/users/{id}/integration-keys",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " und DELETE "
+                  },
+                  {
+                    "type": "text",
+                    "text": "/api/v1/users/{id}/integration-keys/{key}",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Diese Routen verwenden Desk-Sitzungen und akzeptieren keine Integrationsschlüssel."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "5c3c7fc6-5496-5b3f-ac98-81a13c4fbeac",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Das Geheimnis sicher speichern"
+        }
+      },
+      {
+        "id": "578bfa48-bffd-5a96-b8f2-4224013ca778",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Nach Erstellung oder Rotation wird das Bearer-Geheimnis einmal angezeigt; Listen liefern weder Geheimnis noch Prüfsumme. Format: "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ppk1_<UUID>_<43-character base64url secret>",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ". Speichern Sie es im serverseitigen Geheimnisspeicher. Nicht in Browsercode, URLs, Quellcodeverwaltung, Screenshots oder Protokolle übernehmen. Ein verlorenes Geheimnis lässt sich nicht erneut anzeigen."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "e3efb586-c533-541c-b044-4441d6b6a2ef",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Transport und sichere Änderungen"
+        }
+      },
+      {
+        "id": "5f35332e-aa21-567b-9558-dd45d36a4042",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Senden Sie "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Authorization: Bearer <credential>",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ohne "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " und ohne Desk-Cookie. "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "-Anfragen und mehrdeutige Cookie-plus-Schlüssel-Anfragen werden abgewiesen. Die Admin-"
+                  },
+                  {
+                    "type": "text",
+                    "text": "Origin",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " muss HTTPS verwenden; HTTP gilt nur als ausdrücklich erlaubte localhost/loopback-Entwicklung. Rotation ersetzt sofort ohne Überschneidung und erhält Umfang und Ablauf. Einschränken kann Zugriffe nur reduzieren. Bei 412 laden Sie neu und prüfen die Rechte. Nach verlorener Antwort erst neu laden, bevor Sie weiter ändern. Eine Änderung eines bestehenden Schlüssels sendet starkes "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " mit der Listen-Version; beim Erstellen gibt es keine vorherige Version. Der Entwurfs-"
+                  },
+                  {
+                    "type": "text",
+                    "text": "PUT",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " verwendet "
+                  },
+                  {
+                    "type": "text",
+                    "text": "If-Match",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " mit dem aktuellen starken "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " oder der Inhaltsversion des Artikels, nicht mit einer Revisions-ID. Laden Sie bei 412 vor einer Schlüsseländerung die Schlüsseldaten oder vor einem bewussten erneuten Speichern den aktuellen Artikelstand samt "
+                  },
+                  {
+                    "type": "text",
+                    "text": "ETag",
+                    "marks": [
+                      {
+                        "type": "code"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " neu."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "e2d41964-ed46-53eb-a20f-7d93823108b8",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "level": 2,
+          "text": "Ablauf, Wiederherstellung und Audit"
+        }
+      },
+      {
+        "id": "898e7de2-5e53-5c1c-80fc-c69fde814bb9",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Legen Sie einen Ablauf höchstens 90 Tage im Voraus fest. Die Zulassungsgrenze beträgt 25 nicht widerrufene Schlüsselzeilen pro Eigentümer und 1.000 pro Website. Abgelaufene oder durch eine Änderung der Eigentümergeneration ungültige Zeilen zählen bis zur begrenzten Ausmusterung weiter; der Ablauf allein gibt also nicht sofort Kapazität frei. Die Ausmusterung entlastet nur die Zulassungsgrenze, nicht den Bestand: Dafür gelten 250 Zeilen pro Eigentümer und 10.000 pro Website, bis die Wartung gealterte Einträge löscht. Widerrufene Zeilen können 90 Tage nach dem Widerruf gelöscht werden; die Bereinigung erfolgt schrittweise, ein genaues Datum ist nicht garantiert. Desk-Abmeldung widerruft keinen Schlüssel. Rechteänderungen, Ablauf oder Wiederherstellung machen ihn ungültig; nach Wiederherstellungsprüfung erstellen Sie einen neuen. Audit enthält weder Geheimnisse noch Artikeltext; Ereignisse können bei Kapazitätsdruck früher entfallen. In Desk gibt es keine Ereignisansicht, und letzte Nutzung verlängert die Laufzeit nicht."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "facts_sha256": "15da79314e54f173bd048106f8d870242b448665e1dd9603786338def7355f82",
+  "title": "Persönliche Integrationsschlüssel für gespeicherte Artikel",
+  "topic_id": "api.integration-keys"
+}
