@@ -3,7 +3,7 @@
   "info": {
     "title": "Pressprout public content API",
     "version": "1.0.0",
-    "description": "Opt in with serve --public-content-api or PRESSPROUT_PUBLIC_CONTENT_API. This anonymous API is served only on the configured public origin through the public Gate and IP rules. Cookies and authorization do not expand eligibility. CORS is disabled by default. Repeat --public-content-api-origin for up to 32 exact HTTPS or loopback HTTP origins to permit anonymous GET/HEAD and validated OPTIONS preflights on these routes only. Credentials and Authorization preflight headers are not supported. Allowed known-route responses vary by Origin and expose ETag, Link, Content-Language and Markdown contract headers. A disallowed or malformed Origin on a known route returns 403. Server requests without Origin retain the ordinary anonymous contract. Only current canonical public publications in configured reader locales qualify. Core presentation DTOs omit editorial fields, raw revisions, original media, and private module attributes. Exact software_release and topic_id selectors use existing native importer bindings. Releases are not implicitly merged, latest is not inferred, and mutable import correction metadata is not publication provenance. Every conditional request reads current eligibility before returning 304; Cache-Control is no-cache and errors use no-store. Responses are bounded at 16 MiB. Resolve endpoints also accept format=markdown, derived from the same public DTO with exact locale/release context and an explicit incomplete-presentation marker."
+    "description": "Opt in with serve --public-content-api or PRESSPROUT_PUBLIC_CONTENT_API. This anonymous API is served only on the configured public origin through the public Gate and IP rules. Cookies and authorization do not expand eligibility. CORS is disabled by default. Repeat --public-content-api-origin for up to 32 exact HTTPS or loopback HTTP origins to permit anonymous GET/HEAD and validated OPTIONS preflights on these routes only. Credentials and Authorization preflight headers are not supported. Allowed known-route responses vary by Origin and expose ETag, Link, Content-Language and Markdown contract headers. A disallowed or malformed Origin on a known route returns 403. Server requests without Origin retain the ordinary anonymous contract. Only current canonical public publications in configured reader locales qualify. Core presentation DTOs omit editorial fields, raw revisions, original media, and private module attributes. Exact software_release and topic_id selectors use existing native importer bindings. Releases are not implicitly merged, latest is not inferred, and mutable import correction metadata is not publication provenance. Every conditional request reads current eligibility before returning 304; Cache-Control is no-cache and errors use no-store. Responses are bounded at 16 MiB. Resolve endpoints also accept format=markdown, derived from the same public DTO with exact locale/release context and an explicit incomplete-presentation marker. The site endpoint separately exposes only public branding for an exact configured locale and allowlisted date conventions; it contains no private General settings or homepage assignments."
   },
   "servers": [
     {
@@ -2670,6 +2670,342 @@
           }
         }
       }
+    },
+    "/site": {
+      "get": {
+        "operationId": "getPublicSitePresentation",
+        "summary": "Read public branding and date conventions for an exact locale",
+        "parameters": [
+          {
+            "name": "locale",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact canonical locale configured in this public host's Reading settings."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current anonymous public projection.",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Strong validator for the freshly read representation and restore epoch."
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Language": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Length": {
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SitePresentation"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "The current representation matches If-None-Match.",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Strong validator for the freshly read representation and restore epoch."
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Language": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Length": {
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
+            }
+          },
+          "400": {
+            "description": "Unknown, duplicate or invalid query/cursor.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
+            }
+          },
+          "404": {
+            "description": "Disabled, unknown route, unconfigured language or unavailable public publication.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
+            }
+          },
+          "405": {
+            "description": "Only GET and HEAD are supported.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable primary store, restore maintenance or response exceeding 16 MiB. No partial JSON is returned.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/PublicCORSRefused"
+          }
+        }
+      },
+      "head": {
+        "operationId": "headPublicSitePresentation",
+        "summary": "Validate public site presentation without a body",
+        "parameters": [
+          {
+            "name": "locale",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact canonical locale configured in this public host's Reading settings."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current anonymous public projection.",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Strong validator for the freshly read representation and restore epoch."
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Language": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Length": {
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
+            }
+          },
+          "304": {
+            "description": "The current representation matches If-None-Match.",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Strong validator for the freshly read representation and restore epoch."
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Language": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Length": {
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
+            }
+          },
+          "400": {
+            "description": "Unknown, duplicate or invalid query/cursor.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
+            }
+          },
+          "404": {
+            "description": "Disabled, unknown route, unconfigured language or unavailable public publication.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
+            }
+          },
+          "405": {
+            "description": "Only GET and HEAD are supported.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable primary store, restore maintenance or response exceeding 16 MiB. No partial JSON is returned.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/PublicCORSRefused"
+          }
+        }
+      },
+      "options": {
+        "operationId": "optionsPublicSitePresentation",
+        "summary": "Check anonymous browser access to public site presentation",
+        "description": "Available only with an explicit public-read origin allowlist; otherwise 405. The URL may retain the corresponding read query. Validates known query names but performs no publication lookup. Does not grant admin, MCP, preview or media access.",
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "One exact configured serialized HTTPS or loopback HTTP origin."
+          },
+          {
+            "name": "Access-Control-Request-Method",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "GET",
+                "HEAD"
+              ]
+            }
+          },
+          {
+            "name": "Access-Control-Request-Headers",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "If supplied, only one If-None-Match header name is supported, case-insensitively."
+          }
+        ],
+        "responses": {
+          "204": {
+            "$ref": "#/components/responses/PublicCORSPreflight"
+          },
+          "400": {
+            "description": "Invalid bounded read query."
+          },
+          "403": {
+            "$ref": "#/components/responses/PublicCORSRefused"
+          },
+          "404": {
+            "description": "Unknown public route or wrong request host."
+          },
+          "405": {
+            "description": "Public browser reads are not configured."
+          },
+          "503": {
+            "description": "Runtime is unavailable or under restore maintenance."
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3510,6 +3846,57 @@
           }
         ],
         "description": "All unknown, legacy, unapproved, withdrawn, purged or malformed targets have the same unavailable shape."
+      },
+      "SitePresentation": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "locale",
+          "public_origin",
+          "site_title",
+          "tagline",
+          "time_zone",
+          "date_format",
+          "time_format",
+          "week_start"
+        ],
+        "properties": {
+          "locale": {
+            "type": "string",
+            "description": "The exact configured locale requested; no automatic fallback."
+          },
+          "public_origin": {
+            "type": "string",
+            "format": "uri",
+            "description": "Configured public origin, independent of caller-supplied headers."
+          },
+          "site_title": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "tagline": {
+            "type": "string",
+            "maxLength": 280
+          },
+          "time_zone": {
+            "type": "string",
+            "description": "Site IANA time zone."
+          },
+          "date_format": {
+            "type": "string",
+            "description": "WordPress/PHP-style date pattern, not an Intl.DateTimeFormat option."
+          },
+          "time_format": {
+            "type": "string",
+            "description": "WordPress/PHP-style time pattern."
+          },
+          "week_start": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 6,
+            "description": "0 is Sunday; 6 is Saturday."
+          }
+        }
       }
     },
     "headers": {

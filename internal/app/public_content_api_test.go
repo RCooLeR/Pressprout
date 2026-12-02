@@ -125,6 +125,19 @@ func TestPublicContentAPIContract(t *testing.T) {
 		return out
 	}
 	const allowed = "198.51.100.10:1234"
+	branding := request(handler, "GET", "/site?locale=en", "", allowed, 200)
+	var publicSite map[string]any
+	must(json.Unmarshal(branding.Body.Bytes(), &publicSite))
+	if len(publicSite) != 8 || publicSite["public_origin"] != config.public || publicSite["locale"] != "en" || publicSite["admin_email"] != nil {
+		t.Fatal("public site response exposed private settings or wrong origin")
+	}
+	request(handler, "HEAD", "/site?locale=en", "", allowed, 200)
+	request(handler, "GET", "/site?locale=en", branding.Header().Get("ETag"), allowed, 304)
+	request(handler, "GET", "/site?locale=en", "", "192.0.2.3:1234", 403)
+	request(handler, "GET", "/site?locale=fr", "", allowed, 404)
+	gate.deny = true
+	request(handler, "GET", "/site?locale=en", branding.Header().Get("ETag"), allowed, 403)
+	gate.deny = false
 	discovered := readDiscovery(discovery, "", allowed, 200)
 	discoveryTag := discovered.Header().Get("ETag")
 	if !strings.Contains(discovered.Body.String(), "path=%2Ffirst") || strings.Contains(discovered.Body.String(), "path=%2Fprivate") || strings.Contains(discovered.Body.String(), privateValue) {
@@ -266,7 +279,7 @@ func TestPublicContentAPIContract(t *testing.T) {
 		Paths map[string]json.RawMessage `json:"paths"`
 	}
 	must(json.Unmarshal(spec.Body.Bytes(), &document))
-	if len(document.Paths) != 7 {
+	if len(document.Paths) != 8 || document.Paths["/site"] == nil {
 		t.Fatal("public OpenAPI route inventory incomplete")
 	}
 	count := gate.calls
