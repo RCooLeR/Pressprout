@@ -134,7 +134,7 @@ func (a *ContentAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	kind := strings.TrimPrefix(path, ContentAPIPath+"/")
-	if kind != "locales" && kind != "types" && kind != "content" && kind != "content/resolve" && kind != "openapi.json" && kind != "documentation/releases" && kind != "documentation/resolve" {
+	if kind != "site" && kind != "locales" && kind != "types" && kind != "content" && kind != "content/resolve" && kind != "openapi.json" && kind != "documentation/releases" && kind != "documentation/resolve" {
 		a.problem(w, r, 404)
 		return
 	}
@@ -147,7 +147,7 @@ func (a *ContentAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	for key, v := range values {
-		allowed := kind == "content/resolve" && key == "path" || (kind == "types" || kind == "content" || kind == "documentation/releases") && (key == "locale" || key == "limit" || key == "after" || kind == "content" && (key == "type" || key == "software_release" || key == "topic_id")) || kind == "documentation/resolve" && (key == "locale" || key == "software_release" || key == "topic_id")
+		allowed := kind == "site" && key == "locale" || kind == "content/resolve" && key == "path" || (kind == "types" || kind == "content" || kind == "documentation/releases") && (key == "locale" || key == "limit" || key == "after" || kind == "content" && (key == "type" || key == "software_release" || key == "topic_id")) || kind == "documentation/resolve" && (key == "locale" || key == "software_release" || key == "topic_id")
 		allowed = allowed || (kind == "content/resolve" || kind == "documentation/resolve") && key == "format"
 		if !allowed || len(v) != 1 || v[0] == "" {
 			a.problem(w, r, 400)
@@ -172,6 +172,10 @@ func (a *ContentAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if kind == "openapi.json" {
 		a.write(w, r, contentAPIOpenAPI, "", epoch)
+		return
+	}
+	if kind == "site" {
+		a.serveSite(ctx, w, r, values, epoch)
 		return
 	}
 	if kind == "locales" {

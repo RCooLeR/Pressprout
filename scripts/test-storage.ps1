@@ -691,6 +691,7 @@ try {
             }
             if ($PublicContentOnly) {
                 Invoke-ManagedDatabaseContract storage.test TestPublicContentContract -Required
+                Invoke-ManagedDatabaseContract storage.test TestPublicSitePresentationContract -Required
                 Invoke-ManagedDatabaseContract app.test TestPublicContentAPIContract -Required
                 continue
             }

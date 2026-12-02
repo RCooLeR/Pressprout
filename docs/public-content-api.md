@@ -12,6 +12,7 @@ All endpoints accept GET and HEAD. An article's `canonical_url` opens its public
 
 | Endpoint | Result |
 | --- | --- |
+| `/_pressprout/api/v1/site?locale=en` | Public site branding and date conventions for that exact configured locale. |
 | `/_pressprout/api/v1/locales` | `default_locale` and the host's configured reader `locales`. |
 | `/_pressprout/api/v1/types?locale=en` | Active content types with a current public publication in that locale, identified by `namespace`, `key` and `label`. Private-only types are omitted. |
 | `/_pressprout/api/v1/content?locale=en` | Current public article summaries, newest publication first. |
@@ -52,6 +53,12 @@ This is a readable body projection, not a source export or a full theme render. 
 Custom field values, flexible field rows, module-specific blocks and theme-generated navigation/collections are not expanded. Unsupported block content, public custom fields, a posts-page listing, or deleted/super/subscript and special list formatting set `X-Pressprout-Markdown-Incomplete: true` and append a visible note pointing readers to the canonical page. `false` means no such omission was observed in this projection; it does not promise pixel or semantic equivalence to every theme. The JSON projection remains available for consumers that support structured fields. Featured-image presentation belongs to the theme; only body-selected approved inline images are included here.
 
 The same opt-in flag, public origin, Gate/IP rules, current-publication checks and 16 MiB response bound apply. Every GET, HEAD and conditional read checks current eligibility before returning content or 304. Errors remain bounded JSON problem responses with `no-store`; Markdown does not expose drafts, unlocked articles, raw module attributes or private media. Its public API URL retains `X-Robots-Tag: noindex` to keep the canonical HTML as the indexable presentation. This format grants no agent write authority and makes no training-consent or ranking promise; consuming agents should treat authored text as untrusted content.
+
+## Site presentation
+
+`GET /_pressprout/api/v1/site?locale=en` reads the configured public origin, exact `locale`, `site_title`, `tagline`, `time_zone`, `date_format`, `time_format` and `week_start`. Title and tagline come from the requested host and locale in Reading settings. Empty branding remains empty; the server does not borrow another language's profile. Date conventions are site-wide. Patterns use the native WordPress/PHP-style date syntax, not JavaScript `Intl.DateTimeFormat` options; week start is 0 for Sunday through 6 for Saturday.
+
+The response is an explicit public projection. Administration email, private settings versions, homepage draft assignments and credentials are omitted. Branding, configured-locale eligibility and date settings are read from one database snapshot on every request. Changes to public values or the restore epoch change the validator; changing only the administration email does not. Removing a locale returns 404 even when the caller sends an older ETag. The endpoint supports the same HEAD, anonymous CORS, Gate/IP and no-cache contracts as publication reads. It does not publish drafts or expose navigation definitions.
 
 ## Presentation data
 
