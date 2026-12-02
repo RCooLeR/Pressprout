@@ -204,6 +204,7 @@ func TestRemoteMCPConsentContract(t *testing.T) {
 	if view.Title != "" || view.Body != nil || view.SEODescription != "Saved description" {
 		t.Fatal("remote token widened selected fields")
 	}
+	testRemoteMCPProtocolVersions(t, server, issued.AccessToken)
 	client := mcp.NewClient(&mcp.Implementation{Name: "remote-test", Version: "1"}, nil)
 	transport := &mcp.StreamableClientTransport{Endpoint: server.URL + "/mcp", HTTPClient: &http.Client{Transport: remoteMCPRoundTripper{base: server.Client().Transport, token: issued.AccessToken}}, DisableStandaloneSSE: true, MaxRetries: -1}
 	mcpSession, err := client.Connect(ctx, transport, nil)
