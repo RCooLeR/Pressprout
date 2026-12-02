@@ -40,7 +40,7 @@ func catalogFixtureRegistry(t *testing.T, version string, validators ...extensio
 	if err != nil {
 		t.Fatal(err)
 	}
-	if version == "0.3.0" && len(validators) == 0 {
+	if version == "0.4.0" && len(validators) == 0 {
 		return registry
 	}
 	var manifest extension.Manifest
@@ -135,7 +135,7 @@ func TestModuleManagementContract(t *testing.T) {
 			t.Fatalf("got %v want %v", err, expected)
 		}
 	}
-	registry := catalogFixtureRegistry(t, "0.3.0")
+	registry := catalogFixtureRegistry(t, "0.4.0")
 	must(store.VerifyModuleAggregates(ctx, registry)) // compiled optional owner has not been installed
 	must(store.MigrateModuleRegistry(ctx, registry))
 	must(store.UseModuleRegistry(registry))
@@ -391,7 +391,7 @@ func TestModuleManagementContract(t *testing.T) {
 	}
 	previousMax := store.db.Stats().MaxOpenConnections
 	store.db.SetMaxOpenConns(1)
-	probeRegistry := catalogFixtureRegistry(t, "0.3.0", func(ctx context.Context, record extension.AggregateSnapshot) error {
+	probeRegistry := catalogFixtureRegistry(t, "0.4.0", func(ctx context.Context, record extension.AggregateSnapshot) error {
 		var value int
 		if err := store.db.QueryRowContext(ctx, "SELECT 1").Scan(&value); err != nil {
 			return err
@@ -408,7 +408,7 @@ func TestModuleManagementContract(t *testing.T) {
 	upgradeInput.ExpectedVersion = read.Version
 	oldPrepared, err := store.PrepareModuleManagement(ctx, authority, upgradeInput, pkg)
 	must(err)
-	upgraded := catalogFixtureRegistry(t, "0.3.1")
+	upgraded := catalogFixtureRegistry(t, "0.4.1")
 	store.provisionHook = func(stage string) error {
 		if stage != "module-management:before-authority" {
 			return nil
@@ -423,7 +423,7 @@ func TestModuleManagementContract(t *testing.T) {
 	want(err, ErrModulePackageMismatch)
 	want(store.VerifyModuleAggregates(ctx, registry), ErrModulePackageMismatch)
 	upgradedBinding, _ := upgraded.Aggregate(catalog.Products)
-	finalRegistry := catalogFixtureRegistry(t, "0.3.2")
+	finalRegistry := catalogFixtureRegistry(t, "0.4.2")
 	store.provisionHook = func(stage string) error {
 		if stage != "module-management:before-authority" {
 			return nil
@@ -455,7 +455,7 @@ func TestModuleManagementContract(t *testing.T) {
 func TestModuleManagementRestored(t *testing.T) {
 	ctx, store, _, _ := contractStore(t, true)
 	var pkg extension.ModulePackage
-	registry := catalogFixtureRegistry(t, "0.3.2")
+	registry := catalogFixtureRegistry(t, "0.4.2")
 	binding, _ := registry.Aggregate(catalog.Products)
 	pkg = binding.Package
 	if err := store.UseModuleRegistry(registry); err != nil {
@@ -471,7 +471,7 @@ func TestModuleManagementRestored(t *testing.T) {
 	authority := ModuleManagementAuthority{SiteID: contractSite, ActorID: actor}
 	in := ModuleManagementRequest{Command: catalog.SaveProduct, RecordID: catalogProductID, RequestID: catalogRequestID, Payload: catalogFixturePayload(catalogProductID)}
 	receipt, err := runCatalogFixture(ctx, store, registry, authority, in)
-	if err != nil || receipt.Version != 1 || receipt.Package.Version != "0.3.0" {
+	if err != nil || receipt.Version != 1 || receipt.Package.Version != "0.4.0" {
 		t.Fatalf("restored request replay lost historical identity: %v", err)
 	}
 	record, err := store.ReadOwnedAggregate(ctx, authority, catalog.Products, catalogProductID, pkg)

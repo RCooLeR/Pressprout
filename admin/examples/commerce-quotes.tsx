@@ -3,14 +3,44 @@ import { newID } from "pressprout-admin/sdk";
 import type { AdminViewProps } from "pressprout-admin/sdk";
 import { approvedQuoteProduct, immutableQuote, quoteAmount } from "./commerce-quotes-values.mjs";
 import type { ApprovedQuoteProduct, ImmutableQuote } from "./commerce-quotes-values.mjs";
-import { aggregate, createQuoteCommand, quoteAggregate } from "./commerce-manifest.mjs";
+import {
+  aggregate,
+  createOrderCommand,
+  createQuoteCommand,
+  orderAggregate,
+  quoteAggregate,
+} from "./commerce-manifest.mjs";
+import { preparedOrder } from "./commerce-orders-values.mjs";
+import type { PreparedOrder } from "./commerce-orders-values.mjs";
 
 type Line = { product_id: string; variant_id: string; quantity: string };
-type Draft = { recordID: string; requestID: string; lines: Line[]; pending: boolean; quote?: ImmutableQuote };
+type Draft = {
+  recordID: string;
+  requestID: string;
+  lines: Line[];
+  pending: boolean;
+  quote?: ImmutableQuote;
+  order?: PreparedOrder;
+};
 const fresh = (): Draft => ({ recordID: newID(), requestID: newID(), lines: [], pending: false });
 const quantity = (value: string) => /^[1-9][0-9]{0,2}$/.test(value);
 
 export function QuoteInspector(props: AdminViewProps) {
+  return <PriceInspector {...props} orderMode={false} />;
+}
+
+export function OrderInspector(props: AdminViewProps) {
+  return <PriceInspector {...props} orderMode />;
+}
+
+function PriceInspector(props: AdminViewProps & { orderMode: boolean }) {
+  const t = (key: string) => props.t(props.orderMode ? key.replace(/^quote-/, "order-") : key);
+  const targetAggregate = props.orderMode ? orderAggregate : quoteAggregate;
+  const targetCommand = props.orderMode ? createOrderCommand : createQuoteCommand;
+  const decoded = (value: unknown, id: string) =>
+    props.orderMode
+      ? { order: preparedOrder(value, id), quote: undefined }
+      : { quote: immutableQuote(value, id), order: undefined };
   const productField = useId(), variantField = useId();
   const [initial] = useState(fresh);
   const memory = props.draft.value as Partial<Draft> | null;
@@ -18,6 +48,18 @@ export function QuoteInspector(props: AdminViewProps) {
       Array.isArray(memory.lines) && memory.lines.length <= 20
     ? memory as Draft
     : initial;
+  const pricing = draft.order?.pricing_snapshots[0];
+  const result = draft.quote ?? (draft.order && pricing
+    ? {
+      id: draft.order.id,
+      created_at: pricing.prepared_at,
+      expires_at: pricing.valid_until,
+      currency: pricing.currency,
+      exponent: pricing.exponent,
+      lines: pricing.lines,
+      total_amount_minor: pricing.subtotal_amount_minor,
+    }
+    : undefined);
   const [products, setProducts] = useState<ApprovedQuoteProduct[]>([]),
     [next, setNext] = useState<string | undefined>();
   const [listed, setListed] = useState(false),
@@ -26,10 +68,10 @@ export function QuoteInspector(props: AdminViewProps) {
   const [lookup, setLookup] = useState(draft.recordID);
   const [displayTime, setDisplayTime] = useState(Date.now);
   useEffect(() => {
-    if (!draft.quote) return;
+    if (!result) return;
     const timer = setInterval(() => setDisplayTime(Date.now()), 30000);
     return () => clearInterval(timer);
-  }, [draft.quote?.id]);
+  }, [result?.id]);
   const [busy, setBusy] = useState(false), [problem, setProblem] = useState("");
   const active = useRef<AbortController | undefined>(undefined);
   const product = products.find((item) => item.id === productID);
@@ -45,7 +87,7 @@ export function QuoteInspector(props: AdminViewProps) {
     try {
       await operation(request.signal);
     } catch {
-      if (!request.signal.aborted) setProblem(props.t("quote-failed"));
+      if (!request.signal.aborted) setProblem(t("quote-failed"));
     } finally {
       setBusy(false);
       props.setBusy(false);
@@ -70,13 +112,13 @@ export function QuoteInspector(props: AdminViewProps) {
     run(async (signal) => {
       if (
         recordID !== draft.recordID && (props.draft.dirty || draft.pending) &&
-        !window.confirm(props.t("quote-load-confirm"))
+        !window.confirm(t("quote-load-confirm"))
       ) return;
-      const record = await props.client.read(quoteAggregate, recordID, signal);
+      const record = await props.client.read(targetAggregate, recordID, signal);
       if (signal.aborted) return;
       if (record.version !== "1") throw Error("Immutable quote version changed");
-      const quote = immutableQuote(record.privateData, record.recordId);
-      remember({ ...draft, recordID: record.recordId, quote, pending: false }, false);
+      const value = decoded(record.privateData, record.recordId);
+      remember({ ...draft, recordID: record.recordId, ...value, pending: false }, false);
     });
   const create = () =>
     run(async (signal) => {
@@ -84,7 +126,7 @@ export function QuoteInspector(props: AdminViewProps) {
       if (!draft.lines.length || draft.lines.some((line) => !quantity(line.quantity))) return;
       const submitted = { ...draft, pending: true };
       remember(submitted);
-      const receipt = await props.client.run(createQuoteCommand, {
+      const receipt = await props.client.run(targetCommand, {
         recordId: draft.recordID,
         requestId: draft.requestID,
         expectedVersion: "0",
@@ -97,46 +139,46 @@ export function QuoteInspector(props: AdminViewProps) {
         },
       }, signal);
       if (signal.aborted) return;
-      const record = await props.client.read(quoteAggregate, receipt.recordId, signal);
+      const record = await props.client.read(targetAggregate, receipt.recordId, signal);
       if (signal.aborted) return;
       if (record.version !== "1") throw Error("Immutable quote version changed");
-      remember({ ...submitted, quote: immutableQuote(record.privateData, record.recordId), pending: false }, false);
+      remember({ ...submitted, ...decoded(record.privateData, record.recordId), pending: false }, false);
     });
   const locked = busy || props.busy;
-  const editable = !locked && !props.readOnly && !draft.pending && !draft.quote;
+  const editable = !locked && !props.readOnly && !draft.pending && !result;
   return (
     <section dir={props.direction}>
-      <p>{props.t("quote-scope")}</p>
+      <p>{t("quote-scope")}</p>
       <fieldset disabled={locked}>
-        <legend>{props.t("quote-quote-i-d")}</legend>
+        <legend>{t("quote-quote-i-d")}</legend>
         <code dir="ltr">{draft.recordID}</code>
         <button
           type="button"
           disabled={props.readOnly}
           onClick={() => {
-            if ((props.draft.dirty || draft.pending) && !window.confirm(props.t("quote-new-confirm"))) return;
+            if ((props.draft.dirty || draft.pending) && !window.confirm(t("quote-new-confirm"))) return;
             remember(fresh());
           }}
         >
-          {props.t("quote-new")}
+          {t("quote-new")}
         </button>
         <label>
-          {props.t("quote-saved-i-d")}
+          {t("quote-saved-i-d")}
           <input value={lookup} maxLength={36} onChange={(event) => setLookup(event.target.value)} />
         </label>
-        <button type="button" onClick={() => void load()}>{props.t("quote-load")}</button>
+        <button type="button" onClick={() => void load()}>{t("quote-load")}</button>
       </fieldset>
       {problem && <p role="alert">{problem}</p>}
-      {draft.pending && <p role="status">{props.t("quote-unconfirmed")}</p>}
-      {!draft.quote && (
+      {draft.pending && <p role="status">{t("quote-unconfirmed")}</p>}
+      {!result && (
         <>
           <fieldset disabled={!editable}>
-            <legend>{props.t("quote-approved")}</legend>
-            <button type="button" onClick={() => void browse()}>{props.t("quote-browse")}</button>
-            {listed && products.length === 0 && <p role="status">{props.t("quote-empty")}</p>}
+            <legend>{t("quote-approved")}</legend>
+            <button type="button" onClick={() => void browse()}>{t("quote-browse")}</button>
+            {listed && products.length === 0 && <p role="status">{t("quote-empty")}</p>}
             {!!products.length && (
               <>
-                <label htmlFor={productField}>{props.t("quote-product")}</label>
+                <label htmlFor={productField}>{t("quote-product")}</label>
                 <select
                   id={productField}
                   value={productID}
@@ -150,7 +192,7 @@ export function QuoteInspector(props: AdminViewProps) {
                     <option key={item.id} value={item.id}>{item.variants[0]?.sku} · {item.id}</option>
                   ))}
                 </select>
-                <label htmlFor={variantField}>{props.t("quote-variant")}</label>
+                <label htmlFor={variantField}>{t("quote-variant")}</label>
                 <select id={variantField} value={variantID} onChange={(event) => setVariantID(event.target.value)}>
                   {product?.variants.map((item) => (
                     <option key={item.id} value={item.id}>{item.sku} · {item.id}</option>
@@ -167,11 +209,11 @@ export function QuoteInspector(props: AdminViewProps) {
                       lines: [...draft.lines, { product_id: productID, variant_id: variantID, quantity: "1" }],
                     })}
                 >
-                  {props.t("quote-add")}
+                  {t("quote-add")}
                 </button>
               </>
             )}
-            {next && <button type="button" onClick={() => void browse(next)}>{props.t("quote-next")}</button>}
+            {next && <button type="button" onClick={() => void browse(next)}>{t("quote-next")}</button>}
           </fieldset>
           <form
             onSubmit={(event) => {
@@ -180,14 +222,14 @@ export function QuoteInspector(props: AdminViewProps) {
             }}
           >
             <fieldset disabled={!editable}>
-              <legend>{props.t("quote-lines")}</legend>
+              <legend>{t("quote-lines")}</legend>
               {draft.lines.map((line, index) => (
                 <div key={line.product_id + "/" + line.variant_id}>
                   <code dir="ltr">{line.product_id} / {line.variant_id}</code>
                   <label>
-                    {props.t("quote-quantity")}
+                    {t("quote-quantity")}
                     <input
-                      aria-label={props.t("quote-quantity") + " " + (index + 1)}
+                      aria-label={t("quote-quantity") + " " + (index + 1)}
                       inputMode="numeric"
                       pattern="[1-9][0-9]{0,2}"
                       maxLength={3}
@@ -206,7 +248,7 @@ export function QuoteInspector(props: AdminViewProps) {
                     type="button"
                     onClick={() => remember({ ...draft, lines: draft.lines.filter((_, at) => at !== index) })}
                   >
-                    {props.t("quote-remove")}
+                    {t("quote-remove")}
                   </button>
                 </div>
               ))}
@@ -214,46 +256,66 @@ export function QuoteInspector(props: AdminViewProps) {
                 type="submit"
                 disabled={!draft.lines.length || draft.lines.some((line) => !quantity(line.quantity))}
               >
-                {props.t("quote-create")}
+                {t("quote-create")}
               </button>
             </fieldset>
           </form>
           {draft.pending && (
             <button type="button" disabled={locked || props.readOnly} onClick={() => void create()}>
-              {props.t("quote-retry")}
+              {t("quote-retry")}
             </button>
           )}
         </>
       )}
-      {draft.quote && (
-        <section aria-label={props.t("quote-result")}>
+      {result && (
+        <section aria-label={t("quote-result")}>
           <p role="status">
-            {props.t(Date.parse(draft.quote.expires_at) <= displayTime ? "quote-expired" : "quote-retained")}
+            {t(Date.parse(result.expires_at) <= displayTime ? "quote-expired" : "quote-retained")}
           </p>
-          <p>{props.t("quote-expiry-help")}</p>
+          <p>{t("quote-expiry-help")}</p>
+          {draft.order && (
+            <section aria-label={t("order-policies")}>
+              <p role="status">{t("order-prepared")}</p>
+              <dl>
+                <dt>{t("order-customer")}</dt>
+                <dd>{t("order-unprovided")}</dd>
+                <dt>{t("order-tax")}</dt>
+                <dd>{t("order-unassessed")}</dd>
+                <dt>{t("order-shipping")}</dt>
+                <dd>{t("order-unassessed")}</dd>
+                <dt>{t("order-stock")}</dt>
+                <dd>{t("order-unreserved")}</dd>
+                <dt>{t("order-payment")}</dt>
+                <dd>{t("order-not-started")}</dd>
+              </dl>
+              <p>{t("order-not-payable")}</p>
+              <p>
+                {t("order-pricing-revision")} <code>{draft.order.active_pricing_revision}</code>
+              </p>
+            </section>
+          )}
           <p>
-            {props.t("quote-created")} <time dateTime={draft.quote.created_at}>{draft.quote.created_at}</time>
+            {t("quote-created")} <time dateTime={result.created_at}>{result.created_at}</time>
           </p>
           <p>
-            {props.t("quote-expires")} <time dateTime={draft.quote.expires_at}>{draft.quote.expires_at}</time>
+            {t("quote-expires")} <time dateTime={result.expires_at}>{result.expires_at}</time>
           </p>
           <p>
-            {props.t("quote-units")} <code>{draft.quote.currency}</code> · {props.t("quote-exponent")}{" "}
-            {draft.quote.exponent}
+            {t("quote-units")} <code>{result.currency}</code> · {t("quote-exponent")} {result.exponent}
           </p>
           <table>
-            <caption>{props.t("quote-lines")}</caption>
+            <caption>{t("quote-lines")}</caption>
             <thead>
               <tr>
                 <th scope="col">SKU</th>
-                <th scope="col">{props.t("quote-quantity")}</th>
-                <th scope="col">{props.t("quote-unit")}</th>
-                <th scope="col">{props.t("quote-line-total")}</th>
-                <th scope="col">{props.t("quote-approval")}</th>
+                <th scope="col">{t("quote-quantity")}</th>
+                <th scope="col">{t("quote-unit")}</th>
+                <th scope="col">{t("quote-line-total")}</th>
+                <th scope="col">{t("quote-approval")}</th>
               </tr>
             </thead>
             <tbody>
-              {draft.quote.lines.map((line) => (
+              {result.lines.map((line) => (
                 <tr key={line.product_id + "/" + line.variant_id}>
                   <th scope="row">
                     <bdi>{line.sku}</bdi>
@@ -263,13 +325,13 @@ export function QuoteInspector(props: AdminViewProps) {
                   <td>{line.quantity}</td>
                   <td>
                     <output>
-                      {quoteAmount(line.unit_amount_minor, draft.quote!.exponent)} {draft.quote!.currency}
+                      {quoteAmount(line.unit_amount_minor, result.exponent)} {result.currency}
                     </output>
                     <small>({line.unit_amount_minor})</small>
                   </td>
                   <td>
                     <output>
-                      {quoteAmount(line.line_amount_minor, draft.quote!.exponent)} {draft.quote!.currency}
+                      {quoteAmount(line.line_amount_minor, result.exponent)} {result.currency}
                     </output>
                     <small>({line.line_amount_minor})</small>
                   </td>
@@ -281,13 +343,12 @@ export function QuoteInspector(props: AdminViewProps) {
             </tbody>
           </table>
           <p>
-            <output aria-label={props.t("quote-readable-total")}>
-              {quoteAmount(draft.quote.total_amount_minor, draft.quote.exponent)} {draft.quote.currency}
+            <output aria-label={t("quote-readable-total")}>
+              {quoteAmount(result.total_amount_minor, result.exponent)} {result.currency}
             </output>
           </p>
           <p>
-            {props.t("quote-total")}{" "}
-            <output aria-label={props.t("quote-total")}>{draft.quote.total_amount_minor}</output>
+            {t("quote-total")} <output aria-label={t("quote-total")}>{result.total_amount_minor}</output>
           </p>
         </section>
       )}

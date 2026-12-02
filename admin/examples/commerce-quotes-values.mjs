@@ -63,6 +63,27 @@ export function immutableQuote(value, recordID) {
     !timestamp(value.created_at) || !timestamp(value.expires_at) ||
     Date.parse(value.expires_at) - Date.parse(value.created_at) !== 900000
   ) throw Error("Invalid trusted quote lifetime");
+  validatePricingLines(value);
+  return structuredClone(value);
+}
+
+/** Exact display from decimal integer strings; never converts money to Number. */
+export function quoteAmount(amount, exponent) {
+  if (!exact(amount) || !Number.isInteger(exponent) || exponent < 0 || exponent > 4) {
+    throw Error("Invalid quote amount");
+  }
+  if (exponent === 0) return amount;
+  const digits = amount.padStart(exponent + 1, "0");
+  return digits.slice(0, -exponent) + "." + digits.slice(-exponent);
+}
+
+/** Validate exact approved line facts independently of record format and time policy. */
+export function validatePricingLines(value) {
+  if (
+    !object(value) || typeof value.currency !== "string" || !/^[A-Z]{3}$/.test(value.currency) ||
+    !Number.isInteger(value.exponent) || value.exponent < 0 || value.exponent > 4 || !exact(value.total_amount_minor) ||
+    !Array.isArray(value.lines) || value.lines.length < 1 || value.lines.length > 20
+  ) throw Error("Invalid retained pricing");
   const ids = new Set(), products = new Set();
   let total = 0n;
   for (const line of value.lines) {
@@ -94,15 +115,4 @@ export function immutableQuote(value, recordID) {
     if (total > maximum) throw Error("Quote total exceeds int64");
   }
   if (products.size > 16 || total !== BigInt(value.total_amount_minor)) throw Error("Invalid quote total");
-  return structuredClone(value);
-}
-
-/** Exact display from decimal integer strings; never converts money to Number. */
-export function quoteAmount(amount, exponent) {
-  if (!exact(amount) || !Number.isInteger(exponent) || exponent < 0 || exponent > 4) {
-    throw Error("Invalid quote amount");
-  }
-  if (exponent === 0) return amount;
-  const digits = amount.padStart(exponent + 1, "0");
-  return digits.slice(0, -exponent) + "." + digits.slice(-exponent);
 }

@@ -156,10 +156,10 @@ func Register(builder *extension.Builder) error {
 		PublicAggregates: map[string]extension.PublicAggregatePresenter{ProductBlock: presentOffer},
 		Management: map[string]extension.ManagementCommand{
 			SaveProduct: saveProduct, PurgeProduct: purgeProduct,
-			PublishOffer: publishOffer, WithdrawOffer: withdrawOffer, CreateQuote: createQuote,
+			PublishOffer: publishOffer, WithdrawOffer: withdrawOffer, CreateQuote: createQuote, CreateOrder: createOrder,
 		},
-		Aggregates:           map[string]extension.AggregateValidator{Products: validateRecord, Quotes: validateQuote},
-		ManagementReferences: map[string]extension.ManagementReferenceSelector{CreateQuote: quoteReferences},
+		Aggregates:           map[string]extension.AggregateValidator{Products: validateRecord, Quotes: validateQuote, Orders: validateOrder},
+		ManagementReferences: map[string]extension.ManagementReferenceSelector{CreateQuote: quoteReferences, CreateOrder: quoteReferences},
 	})
 }
 
