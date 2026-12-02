@@ -25,6 +25,19 @@ func (d mysqlMigrationDriver) Run(reader io.Reader) error {
 		return err
 	}
 	script := string(raw)
+
+	for _, guard := range []struct{ marker, table, check, constraint, problem string }{
+		{"-- require_no_repository_content_links", "content_promotion_links", "source_kind<>'site'", "content_promotion_source_kind", "retained repository content links require a verified pre-update backup"},
+		{"-- require_no_repository_content_purges", "content_purges", "source_kind IS NOT NULL", "content_purge_repository_source", "retained repository content tombstones require a verified pre-update backup"},
+	} {
+		if strings.HasPrefix(script, guard.marker) {
+			ddl := strings.TrimSpace(strings.TrimPrefix(script, guard.marker))
+			if d.engine == MariaDB {
+				ddl = strings.Replace(ddl, "DROP CHECK "+guard.constraint, "DROP CONSTRAINT "+guard.constraint, 1)
+			}
+			return d.runGuardedDDL(guard.table+" WRITE", "SELECT EXISTS(SELECT 1 FROM "+guard.table+" WHERE "+guard.check+")", ddl, guard.problem)
+		}
+	}
 	if strings.HasPrefix(script, "-- require_no_remote_mcp_shared_scopes") {
 		ddl := strings.TrimSpace(strings.TrimPrefix(script, "-- require_no_remote_mcp_shared_scopes"))
 		if d.engine == MariaDB {

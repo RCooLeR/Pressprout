@@ -48,14 +48,14 @@ func promotionTranslationValues(fields []FieldDefinition, incoming, current []Fi
 	return rebaseOrdinals(values)
 }
 
-func promotionDestinationID(site, sourceSite uuid.UUID, entry ContentPackageEntry, target ContentPromotionTarget, linked uuid.UUID) uuid.UUID {
+func promotionDestinationID(site uuid.UUID, artifact ContentPackage, entry ContentPackageEntry, target ContentPromotionTarget, linked uuid.UUID) uuid.UUID {
 	if linked != uuid.Nil {
 		return linked
 	}
 	if target.ContentID != uuid.Nil {
 		return target.ContentID
 	}
-	return uuid.NewSHA1(site, []byte("content-promotion:"+sourceSite.String()+":"+entry.ContentID.String()))
+	return artifact.destinationID(site, entry.ContentID)
 }
 
 // This opt-in preflight collects the complete bounded article lock set before
@@ -69,6 +69,7 @@ func (s *Store) prepareContentPromotionTranslations(ctx context.Context, tx *sql
 	if !grant.Allows("content.read_draft", grant.Locale, grant.ObjectID) || !grant.Allows("content.edit", grant.Locale, grant.ObjectID) {
 		return nil, ErrPromotionForbidden
 	}
+	sourceIdentity := in.Package.sourceIdentity()
 	targets := make(map[uuid.UUID]ContentPromotionTarget, len(in.Targets))
 	for _, target := range in.Targets {
 		targets[target.SourceContentID] = target
@@ -90,11 +91,11 @@ func (s *Store) prepareContentPromotionTranslations(ctx context.Context, tx *sql
 	for _, entry := range entries {
 		target := targets[entry.ContentID]
 		var linked uuid.UUID
-		err := tx.QueryRowContext(ctx, s.bind("SELECT target_content_id FROM content_promotion_links WHERE site_id=? AND source_site_id=? AND source_content_id=? FOR UPDATE"), s.id(in.SiteID), s.id(in.Package.SourceSiteID), s.id(entry.ContentID)).Scan(&linked)
+		err := tx.QueryRowContext(ctx, s.bind("SELECT target_content_id FROM content_promotion_links WHERE site_id=? AND source_kind=? AND source_site_id=? AND source_content_id=? FOR UPDATE"), s.id(in.SiteID), sourceIdentity.Kind, s.id(sourceIdentity.ID), s.id(entry.ContentID)).Scan(&linked)
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return nil, err
 		}
-		id := promotionDestinationID(in.SiteID, in.Package.SourceSiteID, entry, target, linked)
+		id := promotionDestinationID(in.SiteID, in.Package, entry, target, linked)
 		targetIDs[entry.ContentID] = id
 		linkedTargets[entry.ContentID] = linked
 		if target.TranslationSource != nil && (!grant.Allows("content.read_draft", target.Locale, id) || !grant.Allows("content.edit", target.Locale, id)) {

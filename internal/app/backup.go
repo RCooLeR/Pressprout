@@ -282,6 +282,9 @@ func verifyBackupData(ctx context.Context, s *storage.Store, registry *extension
 	if err := checkActiveModules(ctx, s, registry); err != nil {
 		return err
 	}
+	if err := s.VerifyContentPromotionSources(ctx); err != nil {
+		return err
+	}
 	if err := s.VerifyContentSelections(ctx); err != nil {
 		return err
 	}

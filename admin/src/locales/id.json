@@ -6057,5 +6057,10 @@
     "Source revision {revision}": "Revisi sumber {revision}",
     "Choose a different language of the destination type.": "Pilih bahasa lain untuk jenis konten tujuan.",
     "This package contains fields managed by the language group. Include only translated fields; shared and copy-once fields come from the selected edition.": "Paket ini berisi bidang yang dikelola oleh grup bahasa. Sertakan hanya bidang terjemahan; bidang bersama dan bidang yang hanya disalin sekali berasal dari edisi yang dipilih."
+  },
+  "content-package-source#screen": {
+    "Import content from another site or repository. Review changes before applying drafts.": "Impor konten dari situs lain atau repositori kode sumber. Tinjau perubahan sebelum menerapkan draf.",
+    "Repository source": "Repositori kode sumber",
+    "Source site": "Situs sumber"
   }
 }

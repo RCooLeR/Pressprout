@@ -6056,5 +6056,10 @@
     "Source revision {revision}": "源修订版 {revision}",
     "Choose a different language of the destination type.": "请选择目标内容类型中的另一种语言。",
     "This package contains fields managed by the language group. Include only translated fields; shared and copy-once fields come from the selected edition.": "此软件包包含由语言组管理的字段。请仅包含已翻译的字段；共享字段和仅复制一次的字段均来自所选版本。"
+  },
+  "content-package-source#screen": {
+    "Import content from another site or repository. Review changes before applying drafts.": "从其他网站或源代码仓库导入内容。应用草稿前，请先检查更改。",
+    "Repository source": "源代码仓库",
+    "Source site": "来源网站"
   }
 }

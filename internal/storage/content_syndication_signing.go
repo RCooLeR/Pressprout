@@ -222,7 +222,7 @@ func verifySyndicationUpdate(update SyndicationUpdate) error {
 	}
 	switch update.Kind {
 	case "update":
-		if update.Package == nil || len(update.Package.Entries) != 1 || update.SourceSiteID != update.Package.SourceSiteID ||
+		if update.Package == nil || (update.Package.Version != 1 && update.Package.Version != contentPackageVersion) || update.Package.Source != nil || len(update.Package.Entries) != 1 || update.SourceSiteID != update.Package.SourceSiteID ||
 			update.Package.Entries[0].ContentID != update.SourceContentID || update.Package.Entries[0].Locale != update.SourceLocale ||
 			validateContentPackage(*update.Package) != nil {
 			return ErrInvalid

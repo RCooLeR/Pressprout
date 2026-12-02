@@ -6088,5 +6088,10 @@
     "Source revision {revision}": "Révision source {revision}",
     "Choose a different language of the destination type.": "Choisissez une autre langue du type de contenu de destination.",
     "This package contains fields managed by the language group. Include only translated fields; shared and copy-once fields come from the selected edition.": "Ce paquet contient des champs gérés par le groupe linguistique. Incluez uniquement les champs traduits ; les champs partagés et ceux copiés une seule fois proviennent de l’édition sélectionnée."
+  },
+  "content-package-source#screen": {
+    "Import content from another site or repository. Review changes before applying drafts.": "Importez du contenu depuis un autre site ou un dépôt de code source. Vérifiez les modifications avant d’appliquer les brouillons.",
+    "Repository source": "Dépôt de code source",
+    "Source site": "Site source"
   }
 }

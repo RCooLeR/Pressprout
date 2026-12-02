@@ -6104,5 +6104,10 @@
     "Source revision {revision}": "Zdrojová revízia {revision}",
     "Choose a different language of the destination type.": "Vyberte iný jazyk cieľového typu obsahu.",
     "This package contains fields managed by the language group. Include only translated fields; shared and copy-once fields come from the selected edition.": "Balík obsahuje polia spravované jazykovou skupinou. Zahrňte iba preložené polia; zdieľané a jednorazovo kopírované polia pochádzajú z vybraného vydania."
+  },
+  "content-package-source#screen": {
+    "Import content from another site or repository. Review changes before applying drafts.": "Importujte obsah z iného webu alebo z repozitára zdrojového kódu. Pred použitím konceptov skontrolujte zmeny.",
+    "Repository source": "Repozitár zdrojového kódu",
+    "Source site": "Zdrojový web"
   }
 }

@@ -154,6 +154,7 @@ func TestBackupCLIContract(t *testing.T) {
 	checkWritingGuideBackup := prepareWritingGuideBackup(t, ctx, store, site, grantOperator)
 	checkDraftSEOBackup := prepareDraftSEOBackup(t, store, site, kind, host, grantOperator)
 	checkACFBodyBackup := prepareACFBodyBackup(t, store, site, kind, host, grantOperator)
+	checkRepositoryPackageBackup := prepareRepositoryPackageBackup(t, ctx, store, site)
 	attribution := storage.WordPressAttribution{AuthorID: authorID, PublishedAt: time.Date(2005, 5, 6, 7, 8, 9, 0, time.UTC)}
 	draft, err := store.ImportWordPressItem(ctx, storage.WordPressImportInput{
 		SourceKey: "backup-example", ExternalID: 1, Fingerprint: sha256.Sum256(draftBody), Attribution: attribution, FeaturedImages: true,
@@ -1101,6 +1102,7 @@ func TestBackupCLIContract(t *testing.T) {
 		checkWritingGuideBackup(restored)
 		checkDraftSEOBackup(restored)
 		checkACFBodyBackup(restored)
+		checkRepositoryPackageBackup(restored)
 		checkDownloadTermsBackup(restored)
 		// Reconciliation needs the last importer-owned private version as well
 		// as the phrases themselves. Both copies were backed up before this edit.

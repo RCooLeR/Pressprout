@@ -6072,5 +6072,10 @@
     "Source revision {revision}": "Källrevision {revision}",
     "Choose a different language of the destination type.": "Välj ett annat språk för målinnehållets typ.",
     "This package contains fields managed by the language group. Include only translated fields; shared and copy-once fields come from the selected edition.": "Paketet innehåller fält som hanteras av språkgruppen. Ta bara med översatta fält; delade fält och fält som kopieras en gång hämtas från den valda versionen."
+  },
+  "content-package-source#screen": {
+    "Import content from another site or repository. Review changes before applying drafts.": "Importera innehåll från en annan webbplats eller ett källkodslager. Granska ändringarna innan du tillämpar utkasten.",
+    "Repository source": "Källkodslager",
+    "Source site": "Källwebbplats"
   }
 }

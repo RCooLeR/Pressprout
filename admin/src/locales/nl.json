@@ -6072,5 +6072,10 @@
     "Source revision {revision}": "Bronrevisie {revision}",
     "Choose a different language of the destination type.": "Kies een andere taal van het doeltype.",
     "This package contains fields managed by the language group. Include only translated fields; shared and copy-once fields come from the selected edition.": "Dit pakket bevat velden die door de taalgroep worden beheerd. Neem alleen vertaalde velden op; gedeelde velden en velden die eenmalig worden gekopieerd, komen uit de geselecteerde versie."
+  },
+  "content-package-source#screen": {
+    "Import content from another site or repository. Review changes before applying drafts.": "Importeer inhoud van een andere site of uit een broncoderepository. Controleer de wijzigingen voordat je concepten toepast.",
+    "Repository source": "Broncoderepository",
+    "Source site": "Bronwebsite"
   }
 }

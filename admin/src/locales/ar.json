@@ -6136,5 +6136,10 @@
     "Source revision {revision}": "مراجعة المصدر {revision}",
     "Choose a different language of the destination type.": "اختر لغة أخرى من نوع المحتوى الوجهة.",
     "This package contains fields managed by the language group. Include only translated fields; shared and copy-once fields come from the selected edition.": "تتضمن هذه الحزمة حقولًا تديرها مجموعة اللغات. أدرج الحقول المترجمة فقط؛ تأتي الحقول المشتركة والحقول المنسوخة مرة واحدة من الإصدار المحدد."
+  },
+  "content-package-source#screen": {
+    "Import content from another site or repository. Review changes before applying drafts.": "استورد المحتوى من موقع آخر أو من مستودع الشيفرة المصدرية. راجع التغييرات قبل تطبيق المسودات.",
+    "Repository source": "مستودع الشيفرة المصدرية",
+    "Source site": "الموقع المصدر"
   }
 }

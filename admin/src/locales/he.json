@@ -6089,5 +6089,10 @@
     "Source revision {revision}": "גרסת מקור {revision}",
     "Choose a different language of the destination type.": "יש לבחור שפה אחרת מסוג התוכן של היעד.",
     "This package contains fields managed by the language group. Include only translated fields; shared and copy-once fields come from the selected edition.": "החבילה כוללת שדות המנוהלים בקבוצת השפות. יש לכלול רק שדות מתורגמים; שדות משותפים ושדות שמועתקים פעם אחת מגיעים מהמהדורה שנבחרה."
+  },
+  "content-package-source#screen": {
+    "Import content from another site or repository. Review changes before applying drafts.": "ייבאו תוכן מאתר אחר או ממאגר קוד מקור. בדקו את השינויים לפני החלת הטיוטות.",
+    "Repository source": "מאגר קוד מקור",
+    "Source site": "אתר המקור"
   }
 }

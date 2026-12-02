@@ -6088,5 +6088,10 @@
     "Source revision {revision}": "Revizia sursă {revision}",
     "Choose a different language of the destination type.": "Alegeți altă limbă pentru tipul de conținut destinație.",
     "This package contains fields managed by the language group. Include only translated fields; shared and copy-once fields come from the selected edition.": "Acest pachet conține câmpuri gestionate de grupul lingvistic. Includeți numai câmpurile traduse; câmpurile comune și cele copiate o singură dată provin din ediția selectată."
+  },
+  "content-package-source#screen": {
+    "Import content from another site or repository. Review changes before applying drafts.": "Importați conținut de pe alt site sau dintr-un depozit de cod sursă. Verificați modificările înainte de a aplica schițele.",
+    "Repository source": "Depozit de cod sursă",
+    "Source site": "Site sursă"
   }
 }

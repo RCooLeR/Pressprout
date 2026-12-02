@@ -4,6 +4,8 @@ import type {Article, ContentType} from "./api";
 import {TransferMappingFields} from "./transfer-mappings";
 import {ContentPromotionTranslation, ContentPromotionConflict} from "./content-promotion-translation";
 import type {TranslationSource} from "./content-promotion-translation";
+import {ContentPackageIntroduction, ContentPackageSource, supportedPackageSource} from "./content-package-source";
+import type {PackageSource} from "./content-package-source";
 import type {TransferDependency, TransferMappings} from "./transfer-mappings";
 import {useMessages} from "./desk-language";
 import {defineMessages} from "./desk-language-packs";
@@ -57,7 +59,7 @@ const screenMessages = defineMessages("content-promotion#screen", [
 
 interface Selection {content_id: string; revision: string; base_revision: string;}
 interface Entry {content_id: string; revision: number; type_key: string; locale: string; document: {title: string};}
-interface Artifact {format: string; version: number; entries: Entry[];}
+interface Artifact extends PackageSource {format: string; version: number; entries: Entry[];}
 interface Target {source_content_id: string; type_id: string; content_id?: string; locale: string; path?: string; choices?: Record<string, string>; mappings?: TransferMappings; translation_source?: TranslationSource;}
 interface Change {path: string; source_changed: boolean; local_changed: boolean; resolution: string;}
 interface PlanItem {
@@ -67,14 +69,14 @@ interface PlanItem {
 }
 interface Plan {fingerprint: string; entries: PlanItem[];}
 interface Receipt {entries: {source_content_id: string; content_id: string; revision: number}[];}
-interface Link {source_revision: number; content_version: number; local_override_paths?: string[]; detached: boolean; can_detach: boolean;}
+interface Link extends PackageSource {source_revision: number; content_version: number; local_override_paths?: string[]; detached: boolean; can_detach: boolean;}
 
 const emptySelection = (): Selection => ({content_id: "", revision: "", base_revision: ""});
 const packageLimit = 16 << 20;
 
 function openPackage(raw: string): Artifact {
   const value = parseJSON(raw) as Artifact | null;
-  if (!value || value.format !== "pressprout.content" || ![1, 2].includes(value.version) ||
+  if (!value || value.format !== "pressprout.content" || !supportedPackageSource(value) ||
     !Array.isArray(value.entries) || value.entries.length < 1 || value.entries.length > 32 ||
     value.entries.some(entry => !entry || typeof entry.content_id !== "string" || typeof entry.locale !== "string" ||
       typeof entry.type_key !== "string" || !Number.isSafeInteger(entry.revision) || typeof entry.document?.title !== "string")) {
@@ -156,7 +158,7 @@ export function ContentPromotionDesk({types, onOpen}: {types: ContentType[]; onO
 
   return <main className="ps-main ps-content-packages" id="main">
     <div className="ps-page-heading"><div><h1>{t("Content packages")}</h1>
-      <p className="ps-muted">{t("Move selected article revisions between installations. Review destination changes before applying drafts.")}</p>
+      <ContentPackageIntroduction/>
     </div></div>
     {problem && <p className="ps-notice" role="alert">{Object.hasOwn(screenMessages, problem) ? t(problem as keyof typeof screenMessages) : problem}</p>}
     <div className="ps-package-workspace">
@@ -183,6 +185,7 @@ export function ContentPromotionDesk({types, onOpen}: {types: ContentType[]; onO
       <label className="ps-package-file">{t("Open package")}<input type="file" accept=".json,application/json" disabled={busy}
         onChange={event => { const file = event.target.files?.[0]; void run(() => choose(file)); }}/></label>
       {artifact && <form onSubmit={event => { event.preventDefault(); void run(preview); }}>
+        <ContentPackageSource value={artifact}/>
         {targets.map((target, index) => {
           const entry = artifact.entries[index];
           const item = plan?.entries.find(candidate => candidate.source_content_id === entry.content_id);
@@ -265,6 +268,7 @@ export function ArticlePromotionLink({article, disabled}: {article: Article; dis
     {problem && <p role="alert">{Object.hasOwn(screenMessages, problem) ? t(problem as keyof typeof screenMessages) : problem}</p>}
     {link === null && <p>{t("No source edition is linked.")}</p>}
     {link && <>
+      <ContentPackageSource value={link}/>
       <p>{link.detached ? t("Detached") : t("Linked")} {t("· Accepted source revision {source_revision}", {source_revision: link.source_revision})}</p>
       {(link.local_override_paths?.length ?? 0) > 0 && <ul>{link.local_override_paths?.map(path => <li key={path}>{t("Kept local · {path}", {path})}</li>)}</ul>}
       {link.can_detach && <button type="button" disabled={disabled || busy} onClick={() => void detach()}>{t("Detach edition")}</button>}

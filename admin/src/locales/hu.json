@@ -6073,5 +6073,10 @@
     "Source revision {revision}": "Forrásrevízió {revision}",
     "Choose a different language of the destination type.": "Válasszon másik nyelvet a cél tartalomtípusából.",
     "This package contains fields managed by the language group. Include only translated fields; shared and copy-once fields come from the selected edition.": "A csomag a nyelvi csoport által kezelt mezőket tartalmaz. Csak a lefordított mezőket vegye bele; a közös és az egyszer másolt mezők a kiválasztott kiadásból származnak."
+  },
+  "content-package-source#screen": {
+    "Import content from another site or repository. Review changes before applying drafts.": "Importáljon tartalmat egy másik webhelyről vagy forráskód-tárolóból. A piszkozatok alkalmazása előtt tekintse át a módosításokat.",
+    "Repository source": "Forráskód-tároló",
+    "Source site": "Forráswebhely"
   }
 }
