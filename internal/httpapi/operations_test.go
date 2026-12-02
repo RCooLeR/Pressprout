@@ -66,7 +66,15 @@ func TestOperationCatalogCurrentContracts(t *testing.T) {
 		} else if entry.Metadata.MachineHTTP != operationcatalog.Unsupported {
 			t.Fatalf("unreviewed machine operation %s", entry.ID)
 		}
-		if entry.Metadata.AdminMCP != operationcatalog.Unsupported {
+		if entry.ID == "article" || entry.ID == "save" {
+			tool := "get_saved_article"
+			if entry.ID == "save" {
+				tool = "save_draft"
+			}
+			if entry.Metadata.AdminMCP != operationcatalog.RemoteOAuth || len(entry.Metadata.EditorialMCP) != 1 || entry.Metadata.EditorialMCP[0] != (operationcatalog.MCPRelation{Transport: "remote_editorial", Tool: tool, Relation: "shared_authority"}) {
+				t.Fatalf("reviewed shared authority adapter missing for %s", entry.ID)
+			}
+		} else if entry.Metadata.AdminMCP != operationcatalog.Unsupported {
 			t.Fatalf("catalog claims admin MCP authentication for %s", entry.ID)
 		}
 	}
@@ -241,5 +249,58 @@ func TestOperationCatalogPreconditionDeclarations(t *testing.T) {
 		if !slices.Contains(schema.Required, "expected_version") || len(schema.Properties["expected_version"]) == 0 {
 			t.Fatalf("%s body CAS declaration changed", id)
 		}
+	}
+}
+
+// Optional native approval choices cannot silently change a legacy request.
+func TestRemoteMCPConsentOpenAPIContract(t *testing.T) {
+	var spec struct {
+		Paths      map[string]map[string]json.RawMessage
+		Components struct{ Schemas map[string]json.RawMessage }
+	}
+	if err := json.Unmarshal(openAPI, &spec); err != nil {
+		t.Fatal(err)
+	}
+	var approval struct {
+		RequestBody struct {
+			Content map[string]struct {
+				Schema struct {
+					Required   []string
+					Properties map[string]struct {
+						Type    string
+						Default bool
+					}
+				}
+			}
+		}
+	}
+	if err := json.Unmarshal(spec.Paths["/remote-mcp/pending/approve"]["post"], &approval); err != nil {
+		t.Fatal(err)
+	}
+	schema := approval.RequestBody.Content["application/json"].Schema
+	for _, name := range []string{"full_read", "save"} {
+		prop, ok := schema.Properties[name]
+		if !ok || prop.Type != "boolean" || prop.Default || slices.Contains(schema.Required, name) {
+			t.Fatal("native consent no longer explicit optional false", name)
+		}
+	}
+	var pending struct {
+		Required   []string
+		Properties map[string]json.RawMessage
+	}
+	if err := json.Unmarshal(spec.Components.Schemas["RemoteMCPPending"], &pending); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"can_share_legacy", "can_full_read", "can_save"} {
+		if !slices.Contains(pending.Required, name) || len(pending.Properties[name]) == 0 {
+			t.Fatal("missing live eligibility contract", name)
+		}
+	}
+	var legacy struct{ Properties map[string]json.RawMessage }
+	if err := json.Unmarshal(spec.Components.Schemas["ExternalEditorialScope"], &legacy); err != nil {
+		t.Fatal(err)
+	}
+	if len(legacy.Properties["share_full_read"]) != 0 || len(legacy.Properties["share_save"]) != 0 {
+		t.Fatal("legacy external bearer schema gained native grants")
 	}
 }

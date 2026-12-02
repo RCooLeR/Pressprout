@@ -38,6 +38,9 @@ param(
     [string]$EditorialAuthorityPart = 'all',
     [switch]$AdminExtensionOnly,
     [switch]$RemoteMCPOnly,
+    [switch]$MCPSharedDraftsOnly,
+    [ValidateSet('all','storage','app','remaining')]
+    [string]$MCPSharedDraftsPart='all',
     [switch]$SearchLanguagesOnly,
     [switch]$PublicContentOnly,
     [switch]$CrawlerReadinessOnly,
@@ -141,7 +144,7 @@ if ($CommerceQuotesOnly) {
         if ($key -notin @('Engine','Line','CommerceQuotesOnly','Verbose','Debug')) { throw '-CommerceQuotesOnly uses isolated immutable quote and opposite-dependency contracts.' }
     }
 }
-$fullRun = -not $PersonalKeysOnly -and -not $EditorialAuthorityOnly -and -not $CommerceOrdersOnly -and -not $MeasurementOnly -and -not $CommerceQuotesOnly -and -not $RemoteMCPOnly -and -not $PublicAggregateViewsOnly -and -not $ResponsiveImagesOnly -and -not $ThemeExamplesOnly -and -not $CrawlerReadinessOnly -and -not $UpgradePlanOnly -and -not $AdminExtensionOnly -and $ScaleItems -eq 0 -and -not $BackupOnly -and -not $DiscussionFeedOnly -and -not $AccountRecoveryOnly -and -not $ThemeManagementOnly -and -not $NetworkOnly -and -not $SearchSettingsOnly -and -not $DocumentationImportOnly -and -not $SearchLanguagesOnly -and -not $ModuleManagementOnly -and -not $PublicContentOnly -and -not $MailRoutesOnly -and -not $PublicDocumentationOnly -and -not $previousReleaseOnly
+$fullRun = -not $MCPSharedDraftsOnly -and -not $PersonalKeysOnly -and -not $EditorialAuthorityOnly -and -not $CommerceOrdersOnly -and -not $MeasurementOnly -and -not $CommerceQuotesOnly -and -not $RemoteMCPOnly -and -not $PublicAggregateViewsOnly -and -not $ResponsiveImagesOnly -and -not $ThemeExamplesOnly -and -not $CrawlerReadinessOnly -and -not $UpgradePlanOnly -and -not $AdminExtensionOnly -and $ScaleItems -eq 0 -and -not $BackupOnly -and -not $DiscussionFeedOnly -and -not $AccountRecoveryOnly -and -not $ThemeManagementOnly -and -not $NetworkOnly -and -not $SearchSettingsOnly -and -not $DocumentationImportOnly -and -not $SearchLanguagesOnly -and -not $ModuleManagementOnly -and -not $PublicContentOnly -and -not $MailRoutesOnly -and -not $PublicDocumentationOnly -and -not $previousReleaseOnly
 if ($useCandidate -and -not ($fullRun -or $previousReleaseOnly)) {
     throw '-CandidateReleaseBinary requires a functional run with worker restart or an upgrade rehearsal.'
 }
@@ -381,6 +384,12 @@ if ($CrawlerReadinessOnly) {
     }
 }
 
+if ($MCPSharedDraftsPart -ne 'all' -and -not $MCPSharedDraftsOnly) { throw '-MCPSharedDraftsPart requires -MCPSharedDraftsOnly.' }
+if ($MCPSharedDraftsOnly) {
+    foreach ($key in $PSBoundParameters.Keys) {
+        if ($key -notin @('Engine','Line','MCPSharedDraftsOnly','MCPSharedDraftsPart','Verbose','Debug')) { throw '-MCPSharedDraftsOnly uses isolated native OAuth editorial and legacy compatibility contracts.' }
+    }
+}
 if ($RemoteMCPOnly) {
     foreach ($key in $PSBoundParameters.Keys) {
         if ($key -notin @('Engine','Line','RemoteMCPOnly','Verbose','Debug')) { throw '-RemoteMCPOnly runs only its isolated managed contracts.' }
@@ -405,9 +414,11 @@ try {
         go test -c -o $storageBin ./internal/storage
         if ($LASTEXITCODE -ne 0) { throw 'Storage test build failed.' }
     }
+    if (-not ($MCPSharedDraftsOnly -and $MCPSharedDraftsPart -in @('storage','remaining'))) {
     go test -c -o $appBin ./internal/app
     if ($LASTEXITCODE -ne 0) { throw 'CLI test build failed.' }
-    if ($PersonalKeysOnly -or $EditorialAuthorityOnly -or $MeasurementOnly -or $CrawlerReadinessOnly -or $fullRun -or $ThemeManagementOnly -or $NetworkOnly -or $SearchSettingsOnly -or $SearchLanguagesOnly -or $MailRoutesOnly) {
+    }
+    if (($MCPSharedDraftsOnly -and $MCPSharedDraftsPart -in @('all','app')) -or $PersonalKeysOnly -or $EditorialAuthorityOnly -or $MeasurementOnly -or $CrawlerReadinessOnly -or $fullRun -or $ThemeManagementOnly -or $NetworkOnly -or $SearchSettingsOnly -or $SearchLanguagesOnly -or $MailRoutesOnly) {
         go test -c -o $httpBin ./internal/httpapi
         if ($LASTEXITCODE -ne 0) { throw 'Editorial HTTP test build failed.' }
     }
@@ -475,7 +486,7 @@ try {
         }
         try {
             Write-Host "Starting disposable $imageName"
-            if ($PersonalKeysOnly -or $EditorialAuthorityOnly -or $CommerceOrdersOnly -or $MeasurementOnly -or $CommerceQuotesOnly -or $ResponsiveImagesOnly -or $PublicAggregateViewsOnly -or $ThemeExamplesOnly -or $CrawlerReadinessOnly -or $previousReleaseOnly -or $SearchSettingsOnly -or $DocumentationImportOnly -or $SearchLanguagesOnly -or $PublicContentOnly -or $MailRoutesOnly -or $PublicDocumentationOnly -or $ModuleManagementOnly -or $AdminExtensionOnly -or $RemoteMCPOnly -or $UpgradePlanOnly) { $imageArgs += @('--pull','never') }
+            if ($MCPSharedDraftsOnly -or $PersonalKeysOnly -or $EditorialAuthorityOnly -or $CommerceOrdersOnly -or $MeasurementOnly -or $CommerceQuotesOnly -or $ResponsiveImagesOnly -or $PublicAggregateViewsOnly -or $ThemeExamplesOnly -or $CrawlerReadinessOnly -or $previousReleaseOnly -or $SearchSettingsOnly -or $DocumentationImportOnly -or $SearchLanguagesOnly -or $PublicContentOnly -or $MailRoutesOnly -or $PublicDocumentationOnly -or $ModuleManagementOnly -or $AdminExtensionOnly -or $RemoteMCPOnly -or $UpgradePlanOnly) { $imageArgs += @('--pull','never') }
             $containerID = docker run --rm --detach --network none @imageArgs $imageName
             if ($LASTEXITCODE -ne 0 -or $containerID -notmatch '^[a-f0-9]{64}$') { throw "Could not launch $imageName." }
             if (-not $ThemeExamplesOnly -and -not $CrawlerReadinessOnly -and -not $BackupOnly -and -not $previousReleaseOnly) {
@@ -484,10 +495,12 @@ try {
                 docker exec $containerID chmod 755 /tmp/storage.test
                 if ($LASTEXITCODE -ne 0) { throw 'Could not prepare test binaries.' }
             }
+            if (-not ($MCPSharedDraftsOnly -and $MCPSharedDraftsPart -in @('storage','remaining'))) {
             docker cp $appBin "${containerID}:/tmp/app.test"
             if ($LASTEXITCODE -ne 0) { throw 'Could not copy CLI test binary.' }
             docker exec $containerID chmod 755 /tmp/app.test
             if ($LASTEXITCODE -ne 0) { throw 'Could not prepare CLI test binary.' }
+            }
             if ($previousReleaseOnly) {
                 docker cp $previousRelease.Path "${containerID}:/tmp/pressprout-prior"
                 if ($LASTEXITCODE -ne 0) { throw 'Could not copy the supplied prior CLI.' }
@@ -497,7 +510,7 @@ try {
                 if ($LASTEXITCODE -ne 0) { throw 'Could not prepare the rehearsal binaries.' }
                 if ($stagePriorRuntime) { Copy-PreviousReleaseRuntime }
             }
-            if ($PersonalKeysOnly -or $EditorialAuthorityOnly -or $MeasurementOnly -or $CrawlerReadinessOnly -or $fullRun -or $ThemeManagementOnly -or $NetworkOnly -or $SearchSettingsOnly -or $SearchLanguagesOnly -or $MailRoutesOnly) {
+            if (($MCPSharedDraftsOnly -and $MCPSharedDraftsPart -in @('all','app')) -or $PersonalKeysOnly -or $EditorialAuthorityOnly -or $MeasurementOnly -or $CrawlerReadinessOnly -or $fullRun -or $ThemeManagementOnly -or $NetworkOnly -or $SearchSettingsOnly -or $SearchLanguagesOnly -or $MailRoutesOnly) {
                 docker cp $httpBin "${containerID}:/tmp/httpapi.test"
                 if ($LASTEXITCODE -ne 0) { throw 'Could not copy HTTP test binary.' }
                 docker exec $containerID chmod 755 /tmp/httpapi.test
@@ -708,6 +721,20 @@ try {
                 Invoke-ManagedDatabaseContract storage.test TestSearchLanguagesContract -Required
                 Invoke-ManagedDatabaseContract httpapi.test TestSearchLanguagesHTTPContract -Required
                 Invoke-ManagedDatabaseContract app.test TestSearchLanguagesEvaluationContract -Required
+                continue
+            }
+            if ($MCPSharedDraftsOnly) {
+                if ($MCPSharedDraftsPart -ne 'app') {
+                    if ($MCPSharedDraftsPart -ne 'remaining') { Invoke-ManagedDatabaseContract storage.test TestRemoteMCPSharedDraftUpgrade -Upgrade -Required }
+                    Invoke-ManagedDatabaseContract storage.test TestRemoteMCPSharedDraftContract -RestoredTest TestRemoteMCPSharedDraftRestored -Required
+                    Invoke-ManagedDatabaseContract storage.test TestRemoteMCPEditorialReferencesContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestRemoteMCPAuthorityContract -Required
+                }
+                if ($MCPSharedDraftsPart -notin @('storage','remaining')) {
+                    Invoke-ManagedDatabaseContract httpapi.test TestRemoteMCPReadOnlyConsentHTTPContract -Required
+                    Invoke-ManagedDatabaseContract app.test TestRemoteMCPConsentContract -Required
+                    Invoke-ManagedDatabaseContract app.test TestRemoteMCPNativeProtocolContract -Required
+                }
                 continue
             }
             if ($RemoteMCPOnly) {
@@ -938,8 +965,13 @@ try {
                     Invoke-ManagedDatabaseContract app.test TestDocumentationImportCLIContract -Required
 
                     # Remote delegation requires scoped authority, consent, and restore disarm.
+                    Invoke-ManagedDatabaseContract storage.test TestRemoteMCPSharedDraftUpgrade -Upgrade -Required
+                    Invoke-ManagedDatabaseContract storage.test TestRemoteMCPSharedDraftContract -RestoredTest TestRemoteMCPSharedDraftRestored -Required
+                    Invoke-ManagedDatabaseContract storage.test TestRemoteMCPEditorialReferencesContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestRemoteMCPAuthorityContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestRemoteMCPRestoreSource -RestoredTest TestRemoteMCPRestored -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestRemoteMCPReadOnlyConsentHTTPContract -Required
+                    Invoke-ManagedDatabaseContract app.test TestRemoteMCPNativeProtocolContract -Required
                     Invoke-ManagedDatabaseContract app.test TestRemoteMCPConsentContract -Required
 
                     # Optional commerce proves authorized owned module transactions.

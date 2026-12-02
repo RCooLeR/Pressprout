@@ -15,8 +15,14 @@ type Pending = {
   resource: string;
   requested_scopes: string[];
   expires_at: string;
+  can_share_legacy: boolean;
+  can_full_read: boolean;
+  can_save: boolean;
 };
-type Connection = {id: string; content_id: string; client_id: string; expires_at: string; revoked: boolean};
+type Connection = {
+  id: string; content_id: string; client_id: string; expires_at: string; revoked: boolean;
+  scope: {share_text: boolean; share_seo: boolean; share_media: boolean; share_full_read?: boolean; share_save?: boolean};
+};
 
 export function RemoteMCPScreen({rest}: {rest: string}) {
   const {locale} = useDeskLanguage();
@@ -32,6 +38,8 @@ export function RemoteMCPScreen({rest}: {rest: string}) {
   const [text, setText] = useState(false);
   const [seo, setSEO] = useState(false);
   const [media, setMedia] = useState(false);
+  const [fullRead, setFullRead] = useState(false);
+  const [save, setSave] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const [connections, setConnections] = useState<Connection[]>([]);
@@ -47,6 +55,8 @@ export function RemoteMCPScreen({rest}: {rest: string}) {
     setText(false);
     setSEO(false);
     setMedia(false);
+    setFullRead(false);
+    setSave(false);
     api<Pending>("/remote-mcp/pending", "GET", undefined, undefined, controller.signal).then(
       result => { if (!controller.signal.aborted) { setPending(result); setPendingLoading(false); } },
       error => { if (!controller.signal.aborted) { setProblem(errorText(error)); setPendingLoading(false); } },
@@ -79,14 +89,20 @@ export function RemoteMCPScreen({rest}: {rest: string}) {
   }, [consent, after]);
 
   const chosen = articles.find(article => article.content_id === selected);
+  const canText = !!pending?.can_share_legacy && pending.requested_scopes.includes("article:text");
+  const canSEO = !!pending?.can_share_legacy && pending.requested_scopes.includes("article:seo");
+  const canMedia = !!pending?.can_share_legacy && pending.requested_scopes.includes("article:media");
+  const canFullRead = !!pending?.can_full_read && pending.requested_scopes.includes("article:full-read");
+  const canSave = canFullRead && !!pending?.can_save && pending.requested_scopes.includes("article:save");
+  const hasSelection = (canText && text) || (canSEO && seo) || (canMedia && media) || (canFullRead && fullRead);
   const respond = async (approve: boolean) => {
-    if (!pending || busy || (approve && (!chosen || (!text && !seo && !media)))) return;
+    if (!pending || busy || (approve && (!chosen || !hasSelection))) return;
     const reviewed = pending;
     setBusy(true);
     setProblem("");
     try {
       const body = approve && chosen
-        ? {pending_id: reviewed.pending_id, review_context: reviewed.review_context, content_id: chosen.content_id, version: chosen.version, revision: chosen.draft_revision, text, seo, media}
+        ? {pending_id: reviewed.pending_id, review_context: reviewed.review_context, content_id: chosen.content_id, version: chosen.version, revision: chosen.draft_revision, text: canText && text, seo: canSEO && seo, media: canMedia && media, full_read: canFullRead && fullRead, save: canSave && fullRead && save}
         : {pending_id: reviewed.pending_id, review_context: reviewed.review_context};
       const result = await api<{redirect: string}>(`/remote-mcp/pending/${approve ? "approve" : "deny"}`, "POST", body);
       const target = new URL(result.redirect);
@@ -101,6 +117,8 @@ export function RemoteMCPScreen({rest}: {rest: string}) {
       setText(false);
       setSEO(false);
       setMedia(false);
+      setFullRead(false);
+      setSave(false);
       setProblem(errorText(error));
       setBusy(false);
     }
@@ -120,7 +138,7 @@ export function RemoteMCPScreen({rest}: {rest: string}) {
     }
   };
 
-  return <main id="main" className="ps-main" lang={locale}>
+  return <main id="main" className="ps-main ps-remote-mcp" lang={locale}>
     <h1>{t(consent ? "Review client request" : "Connected clients")}</h1>
     {problem && <p role="alert">{problem}</p>}
     {consent && pendingLoading && <p role="status">{common("Loading…")}</p>}
@@ -147,17 +165,39 @@ export function RemoteMCPScreen({rest}: {rest: string}) {
       <button type="button" disabled={page * 50 >= total || busy} onClick={() => setPage(page + 1)}>{t("Next")}</button>
       <fieldset disabled={busy}>
         <legend>{t("Requested access")}</legend>
-        {pending.requested_scopes.includes("article:text") && <label><input type="checkbox" checked={text} onChange={event => setText(event.target.checked)}/>{t("Article text")}</label>}
-        {pending.requested_scopes.includes("article:seo") && <label><input type="checkbox" checked={seo} onChange={event => setSEO(event.target.checked)}/>{t("Search description")}</label>}
-        {pending.requested_scopes.includes("article:media") && <label><input type="checkbox" checked={media} onChange={event => setMedia(event.target.checked)}/>{t("Eligible cover images")}</label>}
+        {pending.requested_scopes.includes("article:text") && <label><input type="checkbox" checked={text} disabled={!canText} onChange={event => setText(event.target.checked)}/>{t("Article text")}</label>}
+        {pending.requested_scopes.includes("article:seo") && <label><input type="checkbox" checked={seo} disabled={!canSEO} onChange={event => setSEO(event.target.checked)}/>{t("Search description")}</label>}
+        {pending.requested_scopes.includes("article:media") && <label><input type="checkbox" checked={media} disabled={!canMedia} onChange={event => setMedia(event.target.checked)}/>{t("Eligible cover images")}</label>}
+        {pending.requested_scopes.includes("article:full-read") && <>
+          <label><input type="checkbox" checked={fullRead} disabled={!canFullRead} onChange={event => {
+            setFullRead(event.target.checked);
+            if (!event.target.checked) setSave(false);
+          }}/>{t("Read saved article and fields")}</label>
+          <p>{t("Full read includes the saved body and custom fields you can access.")}</p>
+        </>}
+        {pending.requested_scopes.includes("article:save") && <>
+          <label><input type="checkbox" checked={save} disabled={!canSave || !fullRead} onChange={event => setSave(event.target.checked)}/>{t("Save changes to this article")}</label>
+          <p>{t("Saving requires full read. This permission does not allow publishing.")}</p>
+        </>}
+        {((pending.requested_scopes.some(scope => ["article:text", "article:seo", "article:media"].includes(scope)) && !pending.can_share_legacy) ||
+          (pending.requested_scopes.includes("article:full-read") && !canFullRead) ||
+          (pending.requested_scopes.includes("article:save") && !canSave)) && <p>{t("Your current permissions do not allow this access.")}</p>}
       </fieldset>
-      <button type="button" disabled={busy || !chosen || (!text && !seo && !media)} onClick={() => void respond(true)}>{t("Allow access")}</button>{" "}
+      <p>{t("Only this article is shared. Changes made outside this connection require new consent.")}</p>
+      <button type="button" disabled={busy || !chosen || !hasSelection} onClick={() => void respond(true)}>{t("Allow access")}</button>{" "}
       <button type="button" disabled={busy} onClick={() => void respond(false)}>{t("Deny access")}</button>
     </section>}
     {!consent && <section>
       <h2>{t("Connections")}</h2>
       {connections.length === 0 ? <p>{t("No connections found.")}</p> : <ul>{connections.map(item =>
         <li key={item.id}>{item.client_id} - {item.content_id} - {t("Expires")}: {item.expires_at}{" "}
+          {item.scope && <div>{t("Granted access")}: <ul>
+            {item.scope.share_text && <li>{t("Article text")}</li>}
+            {item.scope.share_seo && <li>{t("Search description")}</li>}
+            {item.scope.share_media && <li>{t("Eligible cover images")}</li>}
+            {item.scope.share_full_read && <li>{t("Read saved article and fields")}</li>}
+            {item.scope.share_save && <li>{t("Save changes to this article")}</li>}
+          </ul></div>}
           {item.revoked ? <span>{t("Revoked")}</span> : <button type="button" disabled={busy} onClick={() => void revoke(item.id)}>{t("Revoke")}</button>}
         </li>)}</ul>}
       {next && <button type="button" disabled={busy} onClick={() => setAfter(next)}>{t("Next")}</button>}

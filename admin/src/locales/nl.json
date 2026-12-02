@@ -5987,7 +5987,14 @@
     "Revoke": "Intrekken",
     "No connections found.": "Geen verbindingen gevonden.",
     "Page": "Pagina",
-    "The request could not be completed.": "Het verzoek kon niet worden voltooid."
+    "The request could not be completed.": "Het verzoek kon niet worden voltooid.",
+    "Read saved article and fields": "Opgeslagen artikel en velden lezen",
+    "Save changes to this article": "Wijzigingen aan dit artikel opslaan",
+    "Full read includes the saved body and custom fields you can access.": "Volledige leestoegang omvat de opgeslagen inhoud en de aangepaste velden waartoe je toegang hebt.",
+    "Saving requires full read. This permission does not allow publishing.": "Opslaan vereist volledige leestoegang. Met deze toestemming kun je niet publiceren.",
+    "Only this article is shared. Changes made outside this connection require new consent.": "Alleen dit artikel wordt gedeeld. Voor wijzigingen buiten deze verbinding is nieuwe toestemming nodig.",
+    "Your current permissions do not allow this access.": "Je huidige rechten staan deze toegang niet toe.",
+    "Granted access": "Toegang verleend"
   },
   "product-reference-picker": {
     "Product reference": "Productverwijzing",

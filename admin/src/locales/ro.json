@@ -6003,7 +6003,14 @@
     "Revoke": "Revocă",
     "No connections found.": "Nu s-au găsit conexiuni.",
     "Page": "Pagină",
-    "The request could not be completed.": "Solicitarea nu a putut fi finalizată."
+    "The request could not be completed.": "Solicitarea nu a putut fi finalizată.",
+    "Read saved article and fields": "Citește articolul salvat și câmpurile",
+    "Save changes to this article": "Salvează modificările acestui articol",
+    "Full read includes the saved body and custom fields you can access.": "Citirea completă include conținutul salvat și câmpurile personalizate la care ai acces.",
+    "Saving requires full read. This permission does not allow publishing.": "Salvarea necesită citire completă. Această permisiune nu permite publicarea.",
+    "Only this article is shared. Changes made outside this connection require new consent.": "Este partajat doar acest articol. Modificările din afara acestei conexiuni necesită un nou consimțământ.",
+    "Your current permissions do not allow this access.": "Permisiunile tale actuale nu permit acest acces.",
+    "Granted access": "Acces acordat"
   },
   "product-reference-picker": {
     "Product reference": "Referință de produs",

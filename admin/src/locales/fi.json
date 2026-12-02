@@ -5987,7 +5987,14 @@
     "Revoke": "Peruuta",
     "No connections found.": "Yhteyksiä ei löytynyt.",
     "Page": "Sivu",
-    "The request could not be completed.": "Pyyntöä ei voitu suorittaa."
+    "The request could not be completed.": "Pyyntöä ei voitu suorittaa.",
+    "Read saved article and fields": "Lue tallennettu artikkeli ja kentät",
+    "Save changes to this article": "Tallenna tämän artikkelin muutokset",
+    "Full read includes the saved body and custom fields you can access.": "Täysi lukuoikeus sisältää tallennetun sisällön ja mukautetut kentät, joihin sinulla on pääsy.",
+    "Saving requires full read. This permission does not allow publishing.": "Tallentaminen edellyttää täyttä lukuoikeutta. Tämä oikeus ei salli julkaisemista.",
+    "Only this article is shared. Changes made outside this connection require new consent.": "Vain tämä artikkeli jaetaan. Tämän yhteyden ulkopuoliset muutokset vaativat uuden suostumuksen.",
+    "Your current permissions do not allow this access.": "Nykyiset käyttöoikeutesi eivät salli tätä käyttöä.",
+    "Granted access": "Käyttöoikeus myönnetty"
   },
   "product-reference-picker": {
     "Product reference": "Tuoteviittaus",

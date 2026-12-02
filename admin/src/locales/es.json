@@ -6003,7 +6003,14 @@
     "Revoke": "Revocar",
     "No connections found.": "No se encontraron conexiones.",
     "Page": "Página",
-    "The request could not be completed.": "No se pudo completar la solicitud."
+    "The request could not be completed.": "No se pudo completar la solicitud.",
+    "Read saved article and fields": "Leer el artículo guardado y sus campos",
+    "Save changes to this article": "Guardar cambios en este artículo",
+    "Full read includes the saved body and custom fields you can access.": "La lectura completa incluye el contenido guardado y los campos personalizados a los que tienes acceso.",
+    "Saving requires full read. This permission does not allow publishing.": "Para guardar se necesita lectura completa. Este permiso no permite publicar.",
+    "Only this article is shared. Changes made outside this connection require new consent.": "Solo se comparte este artículo. Los cambios fuera de esta conexión requieren un nuevo consentimiento.",
+    "Your current permissions do not allow this access.": "Tus permisos actuales no permiten este acceso.",
+    "Granted access": "Acceso concedido"
   },
   "product-reference-picker": {
     "Product reference": "Referencia de producto",

@@ -5987,7 +5987,14 @@
     "Revoke": "Återkalla",
     "No connections found.": "Inga anslutningar hittades.",
     "Page": "Sida",
-    "The request could not be completed.": "Begäran kunde inte slutföras."
+    "The request could not be completed.": "Begäran kunde inte slutföras.",
+    "Read saved article and fields": "Läs sparad artikel och fält",
+    "Save changes to this article": "Spara ändringar i den här artikeln",
+    "Full read includes the saved body and custom fields you can access.": "Full läsbehörighet omfattar det sparade innehållet och de anpassade fält du har åtkomst till.",
+    "Saving requires full read. This permission does not allow publishing.": "Det krävs full läsbehörighet för att spara. Den här behörigheten tillåter inte publicering.",
+    "Only this article is shared. Changes made outside this connection require new consent.": "Endast den här artikeln delas. Ändringar utanför den här anslutningen kräver nytt samtycke.",
+    "Your current permissions do not allow this access.": "Dina nuvarande behörigheter tillåter inte den här åtkomsten.",
+    "Granted access": "Åtkomst beviljad"
   },
   "product-reference-picker": {
     "Product reference": "Produktreferens",

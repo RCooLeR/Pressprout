@@ -6051,7 +6051,14 @@
     "Revoke": "إلغاء الاتصال",
     "No connections found.": "لم يتم العثور على اتصالات.",
     "Page": "الصفحة",
-    "The request could not be completed.": "تعذر إكمال الطلب."
+    "The request could not be completed.": "تعذر إكمال الطلب.",
+    "Read saved article and fields": "قراءة المقال والحقول المحفوظة",
+    "Save changes to this article": "حفظ التغييرات على هذا المقال",
+    "Full read includes the saved body and custom fields you can access.": "تتضمن القراءة الكاملة النص المحفوظ والحقول المخصصة التي يمكنك الوصول إليها.",
+    "Saving requires full read. This permission does not allow publishing.": "يتطلب الحفظ صلاحية القراءة الكاملة. هذه الصلاحية لا تسمح بالنشر.",
+    "Only this article is shared. Changes made outside this connection require new consent.": "تتم مشاركة هذا المقال وحده. تتطلب التغييرات التي تُجرى خارج هذا الاتصال موافقة جديدة.",
+    "Your current permissions do not allow this access.": "لا تسمح صلاحياتك الحالية بهذا الوصول.",
+    "Granted access": "تم منح الوصول"
   },
   "product-reference-picker": {
     "Product reference": "مرجع المنتج",

@@ -6003,7 +6003,14 @@
     "Revoke": "Opozovi",
     "No connections found.": "Nije pronađena nijedna veza.",
     "Page": "Stranica",
-    "The request could not be completed.": "Zahtjev nije moguće dovršiti."
+    "The request could not be completed.": "Zahtjev nije moguće dovršiti.",
+    "Read saved article and fields": "Pročitaj spremljeni članak i polja",
+    "Save changes to this article": "Spremi promjene ovog članka",
+    "Full read includes the saved body and custom fields you can access.": "Potpuno čitanje uključuje spremljeni sadržaj i prilagođena polja kojima možete pristupiti.",
+    "Saving requires full read. This permission does not allow publishing.": "Spremanje zahtijeva potpuno čitanje. Ovo dopuštenje ne omogućuje objavu.",
+    "Only this article is shared. Changes made outside this connection require new consent.": "Dijeli se samo ovaj članak. Promjene izvan ove veze zahtijevaju novu privolu.",
+    "Your current permissions do not allow this access.": "Vaša trenutačna prava ne dopuštaju ovaj pristup.",
+    "Granted access": "Pristup je odobren"
   },
   "product-reference-picker": {
     "Product reference": "Referenca proizvoda",

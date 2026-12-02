@@ -5987,7 +5987,14 @@
     "Revoke": "لغو اتصال",
     "No connections found.": "اتصالی پیدا نشد.",
     "Page": "صفحه",
-    "The request could not be completed.": "تکمیل درخواست ممکن نبود."
+    "The request could not be completed.": "تکمیل درخواست ممکن نبود.",
+    "Read saved article and fields": "خواندن مقاله و فیلدهای ذخیره‌شده",
+    "Save changes to this article": "ذخیره تغییرات این مقاله",
+    "Full read includes the saved body and custom fields you can access.": "دسترسی کاملِ خواندن شامل متن ذخیره‌شده و فیلدهای سفارشی‌ای است که به آن‌ها دسترسی دارید.",
+    "Saving requires full read. This permission does not allow publishing.": "ذخیره‌سازی به دسترسی کاملِ خواندن نیاز دارد. این مجوز اجازه انتشار نمی‌دهد.",
+    "Only this article is shared. Changes made outside this connection require new consent.": "فقط همین مقاله به اشتراک گذاشته می‌شود. تغییرات خارج از این اتصال به رضایت تازه نیاز دارد.",
+    "Your current permissions do not allow this access.": "مجوزهای فعلی شما اجازه این دسترسی را نمی‌دهند.",
+    "Granted access": "دسترسی داده شد"
   },
   "product-reference-picker": {
     "Product reference": "ارجاع محصول",

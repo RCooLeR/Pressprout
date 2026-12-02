@@ -44,6 +44,7 @@ const (
 	SecurityAdminRegistration     Registration = "security_admin"
 	Unsupported                   Readiness    = "unsupported"
 	PersonalKey                   Readiness    = "personal_key"
+	RemoteOAuth                   Readiness    = "remote_oauth"
 )
 
 type MCPRelation struct {
@@ -208,7 +209,7 @@ func validateMetadata(m Metadata) error {
 		!oneOf(string(m.Replay), "read_again", "conditional_version", "request_id_receipt", "domain_receipt", "one_time_protocol", "no_general_guarantee") ||
 		!oneOf(string(m.Registration), "base", "external_editorial", "remote_mcp", "security_admin") ||
 		!oneOf(string(m.Dispatch), "direct", "module_command", "module_action", "reference_action", "import_job_action", "embedded_security", "schedule_action", "schema_import", "syndication_action", "ip_rule_action") ||
-		!oneOf(string(m.MachineHTTP), "unsupported", "personal_key") || m.AdminMCP != Unsupported {
+		!oneOf(string(m.MachineHTTP), "unsupported", "personal_key") || !oneOf(string(m.AdminMCP), "unsupported", "remote_oauth") {
 		return errors.New("unknown operation classification or readiness")
 	}
 	if (m.Credential == CookieOrPersonalKey) != (m.MachineHTTP == PersonalKey) {
@@ -221,6 +222,12 @@ func validateMetadata(m Metadata) error {
 			return oneOf(s, "admin_origin", "if_match", "conditional_if_match", "body_version", "query_version", "saved_revision", "published_revision", "scoped_editorial_grant", "protocol_state", "human_secret", "conditional_human_secret", "review_context", "module_binding")
 		}) {
 		return errors.New("invalid effect or precondition classification")
+	}
+	if m.AdminMCP == RemoteOAuth {
+		if m.Credential != CookieOrPersonalKey || m.Registration != BaseRegistration || m.Scope != "article" || m.Interaction != "business" || len(m.EditorialMCP) != 1 || m.EditorialMCP[0].Transport != "remote_editorial" || m.EditorialMCP[0].Relation != "shared_authority" || !oneOf(m.EditorialMCP[0].Tool, "get_saved_article", "save_draft") {
+			return errors.New("remote OAuth readiness requires the reviewed shared article authority")
+		}
+		return nil
 	}
 	if len(m.EditorialMCP) > 0 && (m.Credential != EditorialBearer || m.Registration != ExternalEditorialRegistration || m.Interaction != "delegated_editorial") {
 		return errors.New("editorial MCP relation requires the existing delegated editorial boundary")
@@ -372,6 +379,17 @@ func Parse(raw []byte) (*Catalog, error) {
 			if metadata.Credential == CookieOrPersonalKey {
 				if path != "/content/{id}" || !((entry.ID == "article" && method == "get") || (entry.ID == "save" && method == "put")) || !validPersonalKeySecurityScheme(doc.Components.SecuritySchemes) {
 					return nil, errors.New("personal key adapter is not an explicitly reviewed operation")
+				}
+			}
+			if metadata.AdminMCP == RemoteOAuth {
+				tool := ""
+				if path == "/content/{id}" && entry.ID == "article" && method == "get" {
+					tool = "get_saved_article"
+				} else if path == "/content/{id}" && entry.ID == "save" && method == "put" {
+					tool = "save_draft"
+				}
+				if tool == "" || metadata.EditorialMCP[0].Tool != tool {
+					return nil, errors.New("remote OAuth adapter is not an explicitly reviewed shared operation")
 				}
 			}
 			operation := Operation{ID: entry.ID, Method: strings.ToUpper(method), Path: path, Metadata: metadata}

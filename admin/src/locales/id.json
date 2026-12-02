@@ -5971,7 +5971,14 @@
     "Revoke": "Cabut",
     "No connections found.": "Koneksi tidak ditemukan.",
     "Page": "Halaman",
-    "The request could not be completed.": "Permintaan tidak dapat diselesaikan."
+    "The request could not be completed.": "Permintaan tidak dapat diselesaikan.",
+    "Read saved article and fields": "Baca artikel tersimpan dan bidangnya",
+    "Save changes to this article": "Simpan perubahan pada artikel ini",
+    "Full read includes the saved body and custom fields you can access.": "Akses baca penuh mencakup isi tersimpan dan bidang khusus yang boleh Anda akses.",
+    "Saving requires full read. This permission does not allow publishing.": "Penyimpanan memerlukan akses baca penuh. Izin ini tidak mengizinkan penerbitan.",
+    "Only this article is shared. Changes made outside this connection require new consent.": "Hanya artikel ini yang dibagikan. Perubahan di luar koneksi ini memerlukan persetujuan baru.",
+    "Your current permissions do not allow this access.": "Izin Anda saat ini tidak mengizinkan akses ini.",
+    "Granted access": "Akses diberikan"
   },
   "product-reference-picker": {
     "Product reference": "Referensi produk",

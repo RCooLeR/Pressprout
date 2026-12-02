@@ -26,10 +26,12 @@ const (
 var ErrEditorialMCPScope = errors.New("editorial MCP connection does not share that field")
 
 type EditorialMCPScope struct {
-	ShareText    bool `json:"share_text"`
-	ShareSEO     bool `json:"share_seo"`
-	ShareMedia   bool `json:"share_media"`
-	ShareArtwork bool `json:"share_artwork"`
+	ShareText     bool `json:"share_text"`
+	ShareSEO      bool `json:"share_seo"`
+	ShareMedia    bool `json:"share_media"`
+	ShareArtwork  bool `json:"share_artwork"`
+	ShareFullRead bool `json:"share_full_read,omitempty"`
+	ShareSave     bool `json:"share_save,omitempty"`
 }
 
 type EditorialMCPBinding struct {
@@ -90,7 +92,7 @@ func (b EditorialMCPBinding) valid() bool {
 // IssueEditorialMCP replaces any existing connection after checking the acting
 // session, its live grant and the exact saved draft. The bearer is returned once.
 func (s *Store) IssueEditorialMCP(ctx context.Context, b EditorialMCPBinding, scope EditorialMCPScope) (EditorialMCPConnection, string, error) {
-	if !b.valid() || b.Version < 1 || b.DraftRevision < 1 || scope == (EditorialMCPScope{}) {
+	if !b.valid() || b.Version < 1 || b.DraftRevision < 1 || scope == (EditorialMCPScope{}) || scope.ShareFullRead || scope.ShareSave {
 		return EditorialMCPConnection{}, "", ErrInvalid
 	}
 	var secret [32]byte

@@ -20,57 +20,47 @@ type RemoteMCPAuthority struct {
 	Generation    int64
 	Resource      string
 }
+
+func (a RemoteMCPAuthority) valid() bool {
+	return a.SiteID != uuid.Nil && a.TokenDigest != [32]byte{} && a.Configuration != [32]byte{} && a.Generation > 0 && len(a.Resource) > 0 && len(a.Resource) <= 1024
+}
+
 type remoteMCPGrant struct {
-	id, actor, content uuid.UUID
-	session            [32]byte
-	version, revision  int64
-	text, seo, media   bool
-	expires            time.Time
-	resource           string
-	revoked            bool
+	id, actor, content          uuid.UUID
+	session                     [32]byte
+	version, revision           int64
+	text, seo, media            bool
+	full, save                  bool
+	format                      int
+	client, redirect, challenge string
+	expires                     time.Time
+	resource                    string
+	revoked                     bool
 }
 
 func (s *Store) withRemoteMCP(ctx context.Context, a RemoteMCPAuthority, use func(*sql.Tx, remoteMCPGrant, editorialMCPArticle) error) error {
-	if a.SiteID == uuid.Nil || a.TokenDigest == ([32]byte{}) || a.Configuration == ([32]byte{}) || a.Generation < 1 || len(a.Resource) == 0 || len(a.Resource) > 1024 {
-		return ErrNotFound
-	}
 	return s.runWrite(ctx, func(tx *sql.Tx) error {
-		if err := s.requireRemoteMCPConfig(ctx, tx, a.SiteID, a.Generation, a.Configuration); err != nil {
+		grant, sessionExpiry, g, err := s.lockRemoteMCPState(ctx, tx, a)
+		if err != nil {
 			return err
 		}
-		var g remoteMCPGrant
-		var session []byte
-		err := tx.QueryRowContext(ctx, s.bind(`SELECT grant_id,actor_id,content_id,session_digest FROM remote_mcp_grants WHERE site_id=? AND token_digest=?`), s.id(a.SiteID), a.TokenDigest[:]).Scan(&g.id, &g.actor, &g.content, &session)
-		if errors.Is(err, sql.ErrNoRows) {
+		item, err := s.lockEditorialMCPArticle(ctx, tx, EditorialMCPBinding{SiteID: a.SiteID, ActorID: g.actor, ContentID: g.content, SessionDigest: g.session})
+		if err != nil {
+			return err
+		}
+		if !remoteScopeAllowsArticle(g.scope(), grant, item, g.content) || item.version != g.version || item.revision != g.revision {
 			return ErrNotFound
 		}
-		if err != nil {
+		if err := use(tx, g, item); err != nil {
 			return err
 		}
-		if len(session) != len(g.session) {
-			return ErrInvalid
-		}
-		copy(g.session[:], session)
-		grant, sessionExpiry, err := s.lockSessionGrant(ctx, tx, a.SiteID, g.actor, g.session)
-		if err != nil {
+		if err := s.provisionPoint("remote-mcp:before-authority-commit"); err != nil {
 			return err
 		}
-		article, err := s.lockEditorialMCPArticle(ctx, tx, EditorialMCPBinding{SiteID: a.SiteID, ActorID: g.actor, ContentID: g.content, SessionDigest: g.session})
-		if err != nil {
-			return err
-		}
-		err = tx.QueryRowContext(ctx, s.bind(`SELECT content_version,draft_revision,share_text,share_seo,share_media,expires_at,resource_uri,revoked FROM remote_mcp_grants WHERE site_id=? AND grant_id=? AND actor_id=? AND content_id=? AND session_digest=? AND token_digest=? AND config_digest=? AND config_generation=? AND code_consumed=TRUE FOR UPDATE`), s.id(a.SiteID), s.id(g.id), s.id(g.actor), s.id(g.content), g.session[:], a.TokenDigest[:], a.Configuration[:], a.Generation).Scan(&g.version, &g.revision, &g.text, &g.seo, &g.media, &g.expires, &g.resource, &g.revoked)
-		if errors.Is(err, sql.ErrNoRows) {
+		if !remoteMCPCurrentTime(s.now(), g.expires, sessionExpiry) {
 			return ErrNotFound
 		}
-		if err != nil {
-			return err
-		}
-		now := s.now()
-		if g.revoked || g.resource != a.Resource || !now.Before(g.expires) || !now.Before(sessionExpiry) || !article.allowed(grant, g.content) || article.version != g.version || article.revision != g.revision {
-			return ErrNotFound
-		}
-		return use(tx, g, article)
+		return nil
 	})
 }
 
@@ -78,17 +68,20 @@ func (s *Store) withRemoteMCP(ctx context.Context, a RemoteMCPAuthority, use fun
 func (s *Store) RemoteMCPPermissions(ctx context.Context, a RemoteMCPAuthority) (EditorialMCPScope, error) {
 	var scope EditorialMCPScope
 	err := s.withRemoteMCP(ctx, a, func(_ *sql.Tx, g remoteMCPGrant, _ editorialMCPArticle) error {
-		scope = EditorialMCPScope{ShareText: g.text, ShareSEO: g.seo, ShareMedia: g.media}
+		scope = g.scope()
 		return nil
 	})
-	return scope, err
+	if err != nil {
+		return EditorialMCPScope{}, err
+	}
+	return scope, nil
 }
 
 // ReadRemoteMCP returns only the saved fields selected by the approving editor.
 func (s *Store) ReadRemoteMCP(ctx context.Context, a RemoteMCPAuthority) (EditorialMCPDraft, error) {
 	var out EditorialMCPDraft
 	err := s.withRemoteMCP(ctx, a, func(tx *sql.Tx, g remoteMCPGrant, item editorialMCPArticle) error {
-		out = EditorialMCPDraft{EditorialMCPConnection: EditorialMCPConnection{ID: g.id, ContentID: g.content, Version: g.version, DraftRevision: g.revision, Scope: EditorialMCPScope{ShareText: g.text, ShareSEO: g.seo, ShareMedia: g.media}, ExpiresAt: g.expires, Active: true}, Locale: item.locale}
+		out = EditorialMCPDraft{EditorialMCPConnection: EditorialMCPConnection{ID: g.id, ContentID: g.content, Version: g.version, DraftRevision: g.revision, Scope: g.scope(), ExpiresAt: g.expires, Active: true}, Locale: item.locale}
 		if !g.text && !g.seo {
 			return nil
 		}
@@ -132,5 +125,8 @@ func (s *Store) ListRemoteMCPImages(ctx context.Context, a RemoteMCPAuthority, p
 		images, err = s.assistantMediaCandidates(ctx, tx, a.SiteID, prefix, "featured", false, limit)
 		return err
 	})
-	return images, err
+	if err != nil {
+		return nil, err
+	}
+	return images, nil
 }

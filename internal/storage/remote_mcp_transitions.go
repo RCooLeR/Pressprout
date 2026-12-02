@@ -70,10 +70,13 @@ func validRemotePending(p RemoteMCPPending) bool {
 	}
 	scopes := map[string]bool{}
 	for _, scope := range strings.Split(p.RequestedScopes, " ") {
-		if (scope != "article:text" && scope != "article:seo" && scope != "article:media") || scopes[scope] {
+		if (scope != "article:text" && scope != "article:seo" && scope != "article:media" && scope != "article:full-read" && scope != "article:save") || scopes[scope] {
 			return false
 		}
 		scopes[scope] = true
+	}
+	if scopes["article:save"] && !scopes["article:full-read"] {
+		return false
 	}
 	return p.SiteID != uuid.Nil && p.ID != uuid.Nil && p.Configuration != ([32]byte{}) && p.Generation > 0 && p.BrowserDigest != ([32]byte{}) && len(p.ClientID) > 0 && len(p.ClientID) <= 128 && len(p.RedirectURI) > 0 && len(p.RedirectURI) <= 1024 && len(p.Resource) > 0 && len(p.Resource) <= 1024 && len(p.Challenge) == 43 && len(p.RequestedScopes) > 0 && len(p.RequestedScopes) <= 512 && (p.State == nil || len(*p.State) <= 512)
 }
@@ -210,14 +213,14 @@ func (s *Store) DenyRemoteMCPPending(ctx context.Context, site, id uuid.UUID, br
 	})
 }
 func remoteScopeAllowed(scope EditorialMCPScope, requested string) bool {
-	if scope.ShareArtwork || (!scope.ShareText && !scope.ShareSEO && !scope.ShareMedia) {
+	if scope.ShareArtwork || scope.ShareSave && !scope.ShareFullRead || (!scope.ShareText && !scope.ShareSEO && !scope.ShareMedia && !scope.ShareFullRead) {
 		return false
 	}
 	fields := map[string]bool{}
 	for _, field := range strings.Split(requested, " ") {
 		fields[field] = true
 	}
-	return (!scope.ShareText || fields["article:text"]) && (!scope.ShareSEO || fields["article:seo"]) && (!scope.ShareMedia || fields["article:media"])
+	return (!scope.ShareText || fields["article:text"]) && (!scope.ShareSEO || fields["article:seo"]) && (!scope.ShareMedia || fields["article:media"]) && (!scope.ShareFullRead || fields["article:full-read"]) && (!scope.ShareSave || fields["article:save"])
 }
 
 // ApproveRemoteMCP atomically consumes a browser-bound request and pins one saved article.
@@ -227,18 +230,18 @@ func (s *Store) ApproveRemoteMCP(ctx context.Context, a RemoteMCPApproval) (uuid
 	}
 	id := uuid.New()
 	err := s.runWrite(ctx, func(tx *sql.Tx) error {
-		if err := s.requireRemoteMCPConfig(ctx, tx, a.SiteID, a.Generation, a.Configuration); err != nil {
-			return err
-		}
 		current, sessionExpiry, err := s.lockSessionGrant(ctx, tx, a.SiteID, a.ActorID, a.SessionDigest)
 		if err != nil {
+			return err
+		}
+		if err := s.requireRemoteMCPConfig(ctx, tx, a.SiteID, a.Generation, a.Configuration); err != nil {
 			return err
 		}
 		article, err := s.lockEditorialMCPArticle(ctx, tx, EditorialMCPBinding{SiteID: a.SiteID, ActorID: a.ActorID, ContentID: a.ContentID, SessionDigest: a.SessionDigest})
 		if err != nil {
 			return err
 		}
-		if !article.allowed(current, a.ContentID) || article.version != a.ContentVersion || article.revision != a.DraftRevision {
+		if !remoteScopeAllowsArticle(a.Scope, current, article, a.ContentID) || article.version != a.ContentVersion || article.revision != a.DraftRevision {
 			return ErrNotFound
 		}
 		p, err := scanRemotePending(tx.QueryRowContext(ctx, s.bind("SELECT "+remotePendingColumns+" FROM remote_mcp_pending WHERE site_id=? AND pending_id=? FOR UPDATE"), s.id(a.SiteID), s.id(a.PendingID)))
@@ -295,7 +298,7 @@ func (s *Store) ApproveRemoteMCP(ctx context.Context, a RemoteMCPApproval) (uuid
 		if !now.Before(codeExpiry) {
 			return ErrNotFound
 		}
-		_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO remote_mcp_grants(site_id,config_digest,config_generation,grant_id,actor_id,session_digest,client_id,redirect_uri,resource_uri,challenge,content_id,content_version,draft_revision,share_text,share_seo,share_media,code_digest,code_expires_at,code_consumed,token_digest,approved_at,expires_at,revoked) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,FALSE,NULL,?,?,FALSE)`), s.id(a.SiteID), a.Configuration[:], a.Generation, s.id(id), s.id(a.ActorID), a.SessionDigest[:], p.ClientID, p.RedirectURI, p.Resource, p.Challenge, s.id(a.ContentID), a.ContentVersion, a.DraftRevision, a.Scope.ShareText, a.Scope.ShareSEO, a.Scope.ShareMedia, a.CodeDigest[:], codeExpiry, now, expiry)
+		_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO remote_mcp_grants(site_id,config_digest,config_generation,grant_id,actor_id,session_digest,client_id,redirect_uri,resource_uri,challenge,content_id,content_version,draft_revision,share_text,share_seo,share_media,full_read,save_draft,grant_format,code_digest,code_expires_at,code_consumed,token_digest,approved_at,expires_at,revoked) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,FALSE,NULL,?,?,FALSE)`), s.id(a.SiteID), a.Configuration[:], a.Generation, s.id(id), s.id(a.ActorID), a.SessionDigest[:], p.ClientID, p.RedirectURI, p.Resource, p.Challenge, s.id(a.ContentID), a.ContentVersion, a.DraftRevision, a.Scope.ShareText, a.Scope.ShareSEO, a.Scope.ShareMedia, a.Scope.ShareFullRead, a.Scope.ShareSave, remoteGrantFormat(a.Scope), a.CodeDigest[:], codeExpiry, now, expiry)
 		if err != nil {
 			return err
 		}
@@ -309,6 +312,12 @@ func (s *Store) ApproveRemoteMCP(ctx context.Context, a RemoteMCPApproval) (uuid
 		}
 		if n != 1 {
 			return ErrConflict
+		}
+		if err := s.provisionPoint("remote-mcp:approve-before-commit"); err != nil {
+			return err
+		}
+		if !remoteMCPCurrentTime(s.now(), expiry, sessionExpiry) {
+			return ErrNotFound
 		}
 		return nil
 	})
@@ -331,9 +340,6 @@ func (s *Store) ExchangeRemoteMCP(ctx context.Context, in RemoteMCPExchange) (Re
 	}
 	var result RemoteMCPExchangeResult
 	err := s.runWrite(ctx, func(tx *sql.Tx) error {
-		if err := s.requireRemoteMCPConfig(ctx, tx, in.SiteID, in.Generation, in.Configuration); err != nil {
-			return err
-		}
 		var id, actor, articleID uuid.UUID
 		var session []byte
 		err := tx.QueryRowContext(ctx, s.bind("SELECT grant_id,actor_id,content_id,session_digest FROM remote_mcp_grants WHERE site_id=? AND code_digest=?"), s.id(in.SiteID), in.CodeDigest[:]).Scan(&id, &actor, &articleID, &session)
@@ -352,17 +358,21 @@ func (s *Store) ExchangeRemoteMCP(ctx context.Context, in RemoteMCPExchange) (Re
 		if err != nil {
 			return err
 		}
+		if err := s.requireRemoteMCPConfig(ctx, tx, in.SiteID, in.Generation, in.Configuration); err != nil {
+			return err
+		}
 		article, err := s.lockEditorialMCPArticle(ctx, tx, EditorialMCPBinding{SiteID: in.SiteID, ActorID: actor, ContentID: articleID, SessionDigest: sessionDigest})
 		if err != nil {
 			return err
 		}
 		var version, revision int64
+		var format int
 		var client, redirect, resource, challenge string
 		var config []byte
 		var codeExpiry time.Time
 		var used, revoked bool
 		var expires time.Time
-		err = tx.QueryRowContext(ctx, s.bind(`SELECT content_version,draft_revision,client_id,redirect_uri,resource_uri,challenge,config_digest,code_expires_at,expires_at,code_consumed,revoked,share_text,share_seo,share_media FROM remote_mcp_grants WHERE site_id=? AND grant_id=? AND actor_id=? AND content_id=? AND session_digest=? AND code_digest=? AND config_generation=? FOR UPDATE`), s.id(in.SiteID), s.id(id), s.id(actor), s.id(articleID), sessionDigest[:], in.CodeDigest[:], in.Generation).Scan(&version, &revision, &client, &redirect, &resource, &challenge, &config, &codeExpiry, &expires, &used, &revoked, &result.Scope.ShareText, &result.Scope.ShareSEO, &result.Scope.ShareMedia)
+		err = tx.QueryRowContext(ctx, s.bind(`SELECT content_version,draft_revision,client_id,redirect_uri,resource_uri,challenge,config_digest,code_expires_at,expires_at,code_consumed,revoked,share_text,share_seo,share_media,full_read,save_draft,grant_format FROM remote_mcp_grants WHERE site_id=? AND grant_id=? AND actor_id=? AND content_id=? AND session_digest=? AND code_digest=? AND config_generation=? FOR UPDATE`), s.id(in.SiteID), s.id(id), s.id(actor), s.id(articleID), sessionDigest[:], in.CodeDigest[:], in.Generation).Scan(&version, &revision, &client, &redirect, &resource, &challenge, &config, &codeExpiry, &expires, &used, &revoked, &result.Scope.ShareText, &result.Scope.ShareSEO, &result.Scope.ShareMedia, &result.Scope.ShareFullRead, &result.Scope.ShareSave, &format)
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrNotFound
 		}
@@ -370,7 +380,7 @@ func (s *Store) ExchangeRemoteMCP(ctx context.Context, in RemoteMCPExchange) (Re
 			return err
 		}
 		now := s.now()
-		if used || revoked || len(config) != 32 || subtle.ConstantTimeCompare(config, in.Configuration[:]) != 1 || client != in.ClientID || redirect != in.RedirectURI || resource != in.Resource || subtle.ConstantTimeCompare([]byte(challenge), []byte(in.Challenge)) != 1 || !now.Before(codeExpiry) || !now.Add(time.Second).Before(expires) || !now.Before(sessionExpiry) || !article.allowed(grant, articleID) || article.version != version || article.revision != revision {
+		if used || revoked || len(config) != 32 || subtle.ConstantTimeCompare(config, in.Configuration[:]) != 1 || client != in.ClientID || redirect != in.RedirectURI || resource != in.Resource || subtle.ConstantTimeCompare([]byte(challenge), []byte(in.Challenge)) != 1 || !now.Before(codeExpiry) || !now.Add(time.Second).Before(expires) || !now.Before(sessionExpiry) || !validRemoteGrantScope(format, result.Scope) || !remoteScopeAllowsArticle(result.Scope, grant, article, articleID) || article.version != version || article.revision != revision {
 			return ErrNotFound
 		}
 		result.ExpiresAt = expires
@@ -384,6 +394,12 @@ func (s *Store) ExchangeRemoteMCP(ctx context.Context, in RemoteMCPExchange) (Re
 		}
 		if n != 1 {
 			return ErrConflict
+		}
+		if err := s.provisionPoint("remote-mcp:exchange-before-commit"); err != nil {
+			return err
+		}
+		if !s.now().Before(codeExpiry) || !remoteMCPCurrentTime(s.now(), expires, sessionExpiry) {
+			return ErrNotFound
 		}
 		return nil
 	})
@@ -409,14 +425,14 @@ func (s *Store) RevokeRemoteMCP(ctx context.Context, site, actor, id uuid.UUID, 
 		return ErrInvalid
 	}
 	return s.runWrite(ctx, func(tx *sql.Tx) error {
+		_, expiry, err := s.lockSessionGrant(ctx, tx, site, actor, session)
+		if err != nil {
+			return err
+		}
 		if err := s.readyForRemoteMCPTx(ctx, tx); err != nil {
 			return err
 		}
 		if _, err := scanRemoteMCPConfig(tx.QueryRowContext(ctx, s.bind("SELECT generation,enabled,config_digest FROM remote_mcp_admission WHERE site_id=? FOR UPDATE"), s.id(site))); err != nil {
-			return err
-		}
-		_, expiry, err := s.lockSessionGrant(ctx, tx, site, actor, session)
-		if err != nil {
 			return err
 		}
 		if !s.now().Before(expiry) {
@@ -433,6 +449,9 @@ func (s *Store) RevokeRemoteMCP(ctx context.Context, site, actor, id uuid.UUID, 
 		if n != 1 {
 			return ErrNotFound
 		}
+		if !s.now().Before(expiry) {
+			return ErrNotFound
+		}
 		return nil
 	})
 }
@@ -443,20 +462,20 @@ func (s *Store) ListRemoteMCPConnections(ctx context.Context, site, actor uuid.U
 	items := []RemoteMCPConnection{}
 	more := false
 	err := s.runWrite(ctx, func(tx *sql.Tx) error {
+		_, expiry, err := s.lockSessionGrant(ctx, tx, site, actor, session)
+		if err != nil {
+			return err
+		}
 		if err := s.readyForRemoteMCPTx(ctx, tx); err != nil {
 			return err
 		}
 		if _, err := scanRemoteMCPConfig(tx.QueryRowContext(ctx, s.bind("SELECT generation,enabled,config_digest FROM remote_mcp_admission WHERE site_id=? FOR UPDATE"), s.id(site))); err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return err
 		}
-		_, expiry, err := s.lockSessionGrant(ctx, tx, site, actor, session)
-		if err != nil {
-			return err
-		}
 		if !s.now().Before(expiry) {
 			return ErrNotFound
 		}
-		q := "SELECT grant_id,content_id,client_id,share_text,share_seo,share_media,approved_at,expires_at,revoked FROM remote_mcp_grants WHERE site_id=? AND actor_id=?"
+		q := "SELECT grant_id,content_id,client_id,share_text,share_seo,share_media,full_read,save_draft,approved_at,expires_at,revoked FROM remote_mcp_grants WHERE site_id=? AND actor_id=?"
 		args := []any{s.id(site), s.id(actor)}
 		if after != uuid.Nil {
 			q += " AND grant_id>?"
@@ -471,7 +490,7 @@ func (s *Store) ListRemoteMCPConnections(ctx context.Context, site, actor uuid.U
 		defer rows.Close()
 		for rows.Next() {
 			var row RemoteMCPConnection
-			if err := rows.Scan(&row.ID, &row.ContentID, &row.ClientID, &row.Scope.ShareText, &row.Scope.ShareSEO, &row.Scope.ShareMedia, &row.ApprovedAt, &row.ExpiresAt, &row.Revoked); err != nil {
+			if err := rows.Scan(&row.ID, &row.ContentID, &row.ClientID, &row.Scope.ShareText, &row.Scope.ShareSEO, &row.Scope.ShareMedia, &row.Scope.ShareFullRead, &row.Scope.ShareSave, &row.ApprovedAt, &row.ExpiresAt, &row.Revoked); err != nil {
 				return err
 			}
 			if len(items) == limit {
@@ -480,9 +499,18 @@ func (s *Store) ListRemoteMCPConnections(ctx context.Context, site, actor uuid.U
 			}
 			items = append(items, row)
 		}
-		return rows.Err()
+		if err := rows.Err(); err != nil {
+			return err
+		}
+		if !s.now().Before(expiry) {
+			return ErrNotFound
+		}
+		return nil
 	})
-	return items, more, err
+	if err != nil {
+		return nil, false, err
+	}
+	return items, more, nil
 }
 
 // CleanupRemoteMCP removes a bounded batch; validity is checked independently of cleanup.

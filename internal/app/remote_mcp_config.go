@@ -13,9 +13,10 @@ import (
 )
 
 type remoteMCPFile struct {
-	Issuer   string `json:"issuer"`
-	Resource string `json:"resource"`
-	Clients  []struct {
+	SharedArticleOperations bool   `json:"shared_article_operations"`
+	Issuer                  string `json:"issuer"`
+	Resource                string `json:"resource"`
+	Clients                 []struct {
 		ID           string   `json:"id"`
 		Name         string   `json:"name"`
 		RedirectURIs []string `json:"redirect_uris"`
@@ -37,6 +38,9 @@ func loadRemoteMCPFile(path string, loopback bool) (*oauthserver.Server, error) 
 		return nil, errors.New("invalid remote MCP configuration")
 	}
 	cfg := oauthserver.Config{Issuer: file.Issuer, Resource: file.Resource, Scopes: []string{"article:text", "article:seo", "article:media"}, AllowLoopbackHTTP: loopback}
+	if file.SharedArticleOperations {
+		cfg.Scopes = append(cfg.Scopes, "article:full-read", "article:save")
+	}
 	for _, c := range file.Clients {
 		cfg.Clients = append(cfg.Clients, oauthserver.Client{ID: c.ID, Name: c.Name, RedirectURIs: c.RedirectURIs})
 	}

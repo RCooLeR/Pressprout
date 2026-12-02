@@ -5971,7 +5971,14 @@
     "Revoke": "เพิกถอน",
     "No connections found.": "ไม่พบการเชื่อมต่อ",
     "Page": "หน้า",
-    "The request could not be completed.": "ดำเนินการตามคำขอไม่สำเร็จ"
+    "The request could not be completed.": "ดำเนินการตามคำขอไม่สำเร็จ",
+    "Read saved article and fields": "อ่านบทความและฟิลด์ที่บันทึกไว้",
+    "Save changes to this article": "บันทึกการเปลี่ยนแปลงบทความนี้",
+    "Full read includes the saved body and custom fields you can access.": "การอ่านแบบเต็มจะรวมเนื้อหาที่บันทึกไว้และฟิลด์กำหนดเองที่คุณเข้าถึงได้",
+    "Saving requires full read. This permission does not allow publishing.": "การบันทึกต้องใช้สิทธิ์อ่านแบบเต็ม สิทธิ์นี้ไม่อนุญาตให้เผยแพร่",
+    "Only this article is shared. Changes made outside this connection require new consent.": "แชร์เฉพาะบทความนี้ การเปลี่ยนแปลงนอกการเชื่อมต่อนี้ต้องขอความยินยอมใหม่",
+    "Your current permissions do not allow this access.": "สิทธิ์ปัจจุบันของคุณไม่อนุญาตให้เข้าถึงนี้",
+    "Granted access": "ให้สิทธิ์เข้าถึงแล้ว"
   },
   "product-reference-picker": {
     "Product reference": "การอ้างอิงสินค้า",

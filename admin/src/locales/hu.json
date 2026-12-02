@@ -5987,7 +5987,14 @@
     "Revoke": "Visszavonás",
     "No connections found.": "Nem található kapcsolat.",
     "Page": "Oldal",
-    "The request could not be completed.": "A kérést nem sikerült végrehajtani."
+    "The request could not be completed.": "A kérést nem sikerült végrehajtani.",
+    "Read saved article and fields": "Mentett cikk és mezők olvasása",
+    "Save changes to this article": "A cikk módosításainak mentése",
+    "Full read includes the saved body and custom fields you can access.": "A teljes olvasási hozzáférés a mentett tartalmat és az elérhető egyéni mezőket is tartalmazza.",
+    "Saving requires full read. This permission does not allow publishing.": "A mentéshez teljes olvasási hozzáférés kell. Ez a jogosultság nem engedélyezi a közzétételt.",
+    "Only this article is shared. Changes made outside this connection require new consent.": "Csak ez a cikk van megosztva. A kapcsolaton kívüli módosításokhoz új hozzájárulás kell.",
+    "Your current permissions do not allow this access.": "A jelenlegi jogosultságaid nem engedélyezik ezt a hozzáférést.",
+    "Granted access": "Hozzáférés megadva"
   },
   "product-reference-picker": {
     "Product reference": "Termékhivatkozás",

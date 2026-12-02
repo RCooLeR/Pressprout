@@ -1,56 +1,21 @@
 package httpapi
 
 import (
-	"encoding/json"
 	"errors"
 	"net/http"
 
 	"github.com/google/uuid"
 	"pressprout/internal/access"
-	"pressprout/internal/content"
+	"pressprout/internal/editorialservice"
 	"pressprout/internal/storage"
 )
 
-type article struct {
-	storage.ContentStatus
-	PublicationEventID     uuid.UUID                    `json:"publication_event_id,omitzero"`
-	WordPressAttribution   storage.WordPressAttribution `json:"wordpress_attribution,omitzero"`
-	Title                  string                       `json:"title"`
-	Slug                   string                       `json:"slug"`
-	Body                   json.RawMessage              `json:"body"`
-	Values                 []storage.FieldValue         `json:"values"`
-	SchemaVersion          int64                        `json:"schema_version"`
-	SharedEditionID        *uuid.UUID                   `json:"shared_edition_id,omitempty"`
-	TermIDs                []uuid.UUID                  `json:"term_ids"`
-	LayoutKey              string                       `json:"layout_key"`
-	FeaturedImageVersionID *uuid.UUID                   `json:"featured_image_version_id,omitempty"`
-	ModuleOverrides        map[string]int64             `json:"module_overrides,omitempty"`
-	DroppedTermIDs         []uuid.UUID                  `json:"dropped_term_ids,omitempty"`
-}
-
-type draft struct {
-	draftFields
-	LayoutKey *string `json:"layout_key"`
-}
-
-type draftFields struct {
-	Title           string                     `json:"title"`
-	Slug            string                     `json:"slug"`
-	Body            json.RawMessage            `json:"body"`
-	Values          []storage.FieldValue       `json:"values"`
-	TermIDs         []uuid.UUID                `json:"term_ids,omitempty"`
-	FeaturedImage   content.FeaturedImageInput `json:"featured_image_version_id"`
-	ModuleOverrides map[string]*int64          `json:"module_overrides"`
-}
+type article = editorialservice.Article
+type draft = editorialservice.Draft
+type draftFields = editorialservice.DraftFields
 
 func view(status storage.ContentStatus, snap storage.Snapshot) article {
-	result := article{ContentStatus: status, Title: snap.Title, Slug: snap.Slug, Body: snap.Body,
-		Values: snap.Values, SchemaVersion: snap.SchemaVersion, TermIDs: snap.TermIDs, LayoutKey: snap.LayoutKey,
-		FeaturedImageVersionID: snap.FeaturedImageVersionID, WordPressAttribution: snap.Attribution, ModuleOverrides: snap.ModuleOverrides, DroppedTermIDs: snap.DroppedTermIDs}
-	if snap.SharedEditionID != uuid.Nil {
-		result.SharedEditionID = &snap.SharedEditionID
-	}
-	return result
+	return editorialservice.View(status, snap)
 }
 
 func sendArticle(w http.ResponseWriter, code int, data article) {

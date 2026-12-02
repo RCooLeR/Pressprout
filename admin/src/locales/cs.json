@@ -6019,7 +6019,14 @@
     "Revoke": "Odvolat",
     "No connections found.": "Nenašla se žádná připojení.",
     "Page": "Stránka",
-    "The request could not be completed.": "Požadavek se nepodařilo dokončit."
+    "The request could not be completed.": "Požadavek se nepodařilo dokončit.",
+    "Read saved article and fields": "Číst uložený článek a pole",
+    "Save changes to this article": "Uložit změny tohoto článku",
+    "Full read includes the saved body and custom fields you can access.": "Úplné čtení zahrnuje uložený obsah a vlastní pole, ke kterým máte přístup.",
+    "Saving requires full read. This permission does not allow publishing.": "Uložení vyžaduje úplné čtení. Toto oprávnění neumožňuje publikování.",
+    "Only this article is shared. Changes made outside this connection require new consent.": "Sdílí se pouze tento článek. Změny mimo toto připojení vyžadují nový souhlas.",
+    "Your current permissions do not allow this access.": "Vaše aktuální oprávnění tento přístup neumožňují.",
+    "Granted access": "Přístup udělen"
   },
   "product-reference-picker": {
     "Product reference": "Odkaz na produkt",

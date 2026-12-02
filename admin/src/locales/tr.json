@@ -5987,7 +5987,14 @@
     "Revoke": "Bağlantıyı iptal et",
     "No connections found.": "Bağlantı bulunamadı.",
     "Page": "Sayfa",
-    "The request could not be completed.": "İstek tamamlanamadı."
+    "The request could not be completed.": "İstek tamamlanamadı.",
+    "Read saved article and fields": "Kaydedilmiş makaleyi ve alanları oku",
+    "Save changes to this article": "Bu makaledeki değişiklikleri kaydet",
+    "Full read includes the saved body and custom fields you can access.": "Tam okuma, kaydedilmiş içeriği ve erişebildiğiniz özel alanları kapsar.",
+    "Saving requires full read. This permission does not allow publishing.": "Kaydetmek için tam okuma gerekir. Bu izin yayımlamaya izin vermez.",
+    "Only this article is shared. Changes made outside this connection require new consent.": "Yalnızca bu makale paylaşılır. Bu bağlantı dışındaki değişiklikler için yeniden onay gerekir.",
+    "Your current permissions do not allow this access.": "Mevcut izinleriniz bu erişime izin vermiyor.",
+    "Granted access": "Erişim verildi"
   },
   "product-reference-picker": {
     "Product reference": "Ürün başvurusu",

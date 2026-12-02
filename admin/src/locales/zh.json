@@ -5971,7 +5971,14 @@
     "Revoke": "撤销",
     "No connections found.": "未找到连接。",
     "Page": "页",
-    "The request could not be completed.": "无法完成请求。"
+    "The request could not be completed.": "无法完成请求。",
+    "Read saved article and fields": "读取已保存的文章和字段",
+    "Save changes to this article": "保存对这篇文章的更改",
+    "Full read includes the saved body and custom fields you can access.": "完整读取包括已保存的正文，以及你有权访问的自定义字段。",
+    "Saving requires full read. This permission does not allow publishing.": "保存需要完整读取权限。此权限不允许发布。",
+    "Only this article is shared. Changes made outside this connection require new consent.": "仅共享这篇文章。在此连接之外进行的更改需要重新征得同意。",
+    "Your current permissions do not allow this access.": "你当前的权限不允许此访问。",
+    "Granted access": "已授予访问权限"
   },
   "product-reference-picker": {
     "Product reference": "商品引用",

@@ -407,6 +407,16 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		if err != nil {
 			return nil, err
 		}
+		remote.Layouts = func(ctx context.Context) ([]rendering.Layout, error) {
+			theme, err := currentTheme(ctx)
+			if err != nil {
+				return nil, err
+			}
+			if theme == nil {
+				return nil, nil
+			}
+			return theme.Layouts(), nil
+		}
 	}
 	api, err := httpapi.New(httpapi.Config{CrawlerReadiness: &httpapi.CrawlerReadinessConfig{PublicContentAPI: c.publicContentAPI, LLMSTXT: c.llmsTXT, SelectedPaths: c.llmsPaths}, SiteID: siteID, HostID: hostID, Store: store, AdminOrigin: adminOrigin, PublicOrigin: publicOrigin, Previews: previews, Traces: traces, TraceEvery: c.traceEvery, Themes: managedThemes,
 		Modules: modules.NewService(registry, store), PrivateFilesDir: c.privateFiles, CurrentTheme: currentTheme,

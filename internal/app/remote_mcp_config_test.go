@@ -17,8 +17,19 @@ func TestRemoteMCPConfigurationFile(t *testing.T) {
 	}
 	value := `{"issuer":"https://desk.example.test/oauth","resource":"https://desk.example.test/mcp","clients":[{"id":"desk","name":"Client","redirect_uris":["https://client.example.test/callback"]}]}`
 	save(value)
-	if _, err := loadRemoteMCPFile(path, false); err != nil {
+	legacy, err := loadRemoteMCPFile(path, false)
+	if err != nil {
 		t.Fatal(err)
+	}
+	save(strings.Replace(value, `"clients"`, `"shared_article_operations":false,"clients"`, 1))
+	unchanged, err := loadRemoteMCPFile(path, false)
+	if err != nil || unchanged.Fingerprint() != legacy.Fingerprint() {
+		t.Fatal("disabled flag changed legacy fingerprint")
+	}
+	save(strings.Replace(value, `"clients"`, `"shared_article_operations":true,"clients"`, 1))
+	enabled, err := loadRemoteMCPFile(path, false)
+	if err != nil || enabled.Fingerprint() == legacy.Fingerprint() {
+		t.Fatal("opt-in did not change fingerprint")
 	}
 	for _, bad := range []string{strings.Replace(value, `"issuer"`, `"unknown"`, 1), strings.Replace(value, `"name":"Client"`, `"name":"Client","name":"Duplicate"`, 1), strings.Repeat("x", (64<<10)+1)} {
 		save(bad)

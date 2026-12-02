@@ -6019,7 +6019,14 @@
     "Revoke": "Відкликати",
     "No connections found.": "Підключень не знайдено.",
     "Page": "Сторінка",
-    "The request could not be completed.": "Не вдалося виконати запит."
+    "The request could not be completed.": "Не вдалося виконати запит.",
+    "Read saved article and fields": "Читати збережену статтю й поля",
+    "Save changes to this article": "Зберегти зміни цієї статті",
+    "Full read includes the saved body and custom fields you can access.": "Повне читання містить збережений текст і власні поля, до яких вам надано доступ.",
+    "Saving requires full read. This permission does not allow publishing.": "Для збереження потрібне повне читання. Цей дозвіл не дає права публікувати.",
+    "Only this article is shared. Changes made outside this connection require new consent.": "Надається доступ лише до цієї статті. Зміни поза цим підключенням потребують нової згоди.",
+    "Your current permissions do not allow this access.": "Ваших поточних прав недостатньо для цього доступу.",
+    "Granted access": "Доступ надано"
   },
   "product-reference-picker": {
     "Product reference": "Посилання на товар",

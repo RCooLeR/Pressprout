@@ -5987,7 +5987,14 @@
     "Revoke": "Отмяна",
     "No connections found.": "Няма намерени връзки.",
     "Page": "Страница",
-    "The request could not be completed.": "Заявката не можа да бъде изпълнена."
+    "The request could not be completed.": "Заявката не можа да бъде изпълнена.",
+    "Read saved article and fields": "Прочитане на запазена статия и полетата",
+    "Save changes to this article": "Запазване на промените в тази статия",
+    "Full read includes the saved body and custom fields you can access.": "Пълният прочит включва запазения текст и персонализираните полета, до които имате достъп.",
+    "Saving requires full read. This permission does not allow publishing.": "За запис е нужен пълен прочит. Това разрешение не позволява публикуване.",
+    "Only this article is shared. Changes made outside this connection require new consent.": "Споделя се само тази статия. Промените извън тази връзка изискват ново съгласие.",
+    "Your current permissions do not allow this access.": "Текущите ви права не позволяват този достъп.",
+    "Granted access": "Даден достъп"
   },
   "product-reference-picker": {
     "Product reference": "Препратка към продукт",
