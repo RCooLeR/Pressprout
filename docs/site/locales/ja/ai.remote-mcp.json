@@ -2,7 +2,7 @@
   "status": "draft",
   "locale": "ja",
   "title": "保存済み記事をリモート MCP クライアントと共有する",
-  "facts_sha256": "c9a13893c45dc9129ebc5c6fdda66059a34b22ca6faa0e69fd8e2d560409c8cf",
+  "facts_sha256": "070c45641bffefa2d197c69ba552d4f55053bdfb9b95e29ff4abe36250b3c007",
   "body": {
     "format": "pressprout.blocks",
     "version": 1,
@@ -188,6 +188,15 @@
                     "text": " なら従来の権限 fingerprint を保ちます。新しい機能を有効にするには、運用担当者が期待する世代番号を compare-and-swap で指定し、同じ設定ファイルで全サーバープロセスを再起動します。インストールや通常の起動だけでは有効になりません。設定変更は古い世代の保留中リクエストと許可を無効にします。"
                   }
                 ]
+              },
+              {
+                "content": [
+                  {
+                    "text": "shared_article_historyを有効にするにはshared_article_operations=trueが必要です。期待する設定世代を指定して明示的に変更し、MCPを提供するすべてのプロセスを再起動してください。クライアントはarticle:historyとarticle:full-readの両方を要求し、編集者も両方を承認する必要があります。既定では両方とも無効です。既存のlegacy、full-read、saveの許可から履歴権限は得られません。",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
               }
             ]
           }
@@ -477,6 +486,15 @@
                     "text": " にそのまま渡します。Desk と同じ native 検証と compare-and-swap が適用され、公開は行われません。自分の保存内容は同じ接続で読み直せます。外部編集や別接続からの保存があれば、再承認が必要です。結果が不明なら再接続して読み直してから再実行を判断してください。自動再試行はしません。"
                   }
                 ]
+              },
+              {
+                "content": [
+                  {
+                    "text": "list_article_revisionsとget_article_revisionは選択済みの記事だけを対象とし、記事IDは受け取りません。一覧は任意の正のbeforeとlimit 1〜100（既定20）を受け付け、新しい順の要約と排他的な次カーソルを返します。詳細のrevisionは正の値が必要です。サーバーは保存時のスキーマと、承認したユーザーに現在適用されるフィールド表示権限に従って保持済みの版を返します。最新の版には現在の草稿が含まれる場合があります。これらのツールは現在の草稿のETagを返さず、版の復元や公開、非公開メディアの提供、参照先記事の読み取りを行いません。同じ接続でsave_draftが成功すると選択中の版が進み、明示的に付与されたhistory権限は維持されます。所有者によるDeskでの編集も、別の接続からの保存も、この権限にとっては外部の変更なので再承認が必要です。",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
               }
             ]
           }

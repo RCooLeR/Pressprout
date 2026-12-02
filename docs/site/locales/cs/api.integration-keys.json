@@ -26,21 +26,8 @@
                 "type": "paragraph",
                 "content": [
                   {
-                    "type": "text",
-                    "text": "Osobní integrační klíč je bearer přihlašovací údaj pro dvě existující operace s uloženými články: čtení metodou GET nebo HEAD na "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/content/{id}",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " a uložení konceptu metodou PUT na stejné cestě. Uložení článek nepublikuje; klíč publikovat neumí. Klíč také nezakládá koncepty, neprochází registr obsahu, nečte ani nevybírá soukromá média, nespravuje klíče přes API a neopravňuje k MCP. Nejde o obecné přístupové údaje správce."
+                    "text": "Osobní integrační klíč Bearer umožňuje číst uložené články a jejich uchované verze, pokud má výslovně povoleno history. Koncept může uložit jen při povoleních article i save; uložením se článek nepublikuje. Klíč nezakládá koncepty, neprochází registr obsahu, nečte ani nevybírá soukromá média, nespravuje klíče přes API a neopravňuje k MCP. Nejde o obecné přístupové údaje správce.",
+                    "type": "text"
                   }
                 ]
               }
@@ -70,33 +57,25 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Povolení klíče obsahují "
-                  },
+                    "text": "Operace čtení klíče mohou zahrnovat article, history nebo obojí. save lze přidat pouze k article, protože ukládání vyžaduje přístup k článku. Alespoň jedna operace musí zůstat zapnutá. Omezení klíče může operace odebrat, nikdy přidat; pro širší přístup vydejte samostatný klíč. Každý požadavek se kontroluje podle aktuální role vlastníka a jeho práv k prostředkům; nadále platí aktivní schéma, viditelnost polí, pravidla úprav i nativní validace. Změny oprávnění vlastníka nebo generace přihlašovacích údajů mohou zneplatnit stávající klíče."
+                  }
+                ]
+              },
+              {
+                "content": [
+                  {
+                    "text": "Oprávnění history je nezávislé na article i save. Zúžením práv starého klíče article nebo save nelze přidat history; vydejte nový klíč s history. Klíč pouze s history nemůže přes GET číst aktuální článek ani přes PUT ukládat koncept. Nejnovější uchovaná verze může obsahovat aktuální koncept, takže historie zpřístupňuje soukromý obsah.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
+              },
+              {
+                "type": "paragraph",
+                "content": [
                   {
                     "type": "text",
-                    "text": "article",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " a případně "
-                  },
-                  {
-                    "type": "text",
-                    "text": "save",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ". Ukládání vyžaduje i oprávnění článek číst. Každý požadavek se posuzuje podle aktuální role a oprávnění vlastníka k prostředkům, nikoli jen podle stavu při vytvoření klíče. Nadále platí aktuální schéma, skrytá pole, pravidla úprav i běžná validace. Změna příslušných práv nebo generace přihlašovacích údajů vlastníka může stávající klíče zneplatnit."
+                    "text": "Seznam načtete metodou GET nebo HEAD na /api/v1/content/{id}/revisions, detail také metodou GET nebo HEAD na /api/v1/content/{id}/revisions/{revision}. before je nepovinné, ale musí být kladné; limit je 1–100 (výchozí 20). Souhrny jsou od nejnovějších a další kurzor je výlučný; revision pro detail musí být kladné. Server vrací uchovanou verzi podle její uložené struktury a aktuálních práv žadatele k zobrazení polí. Odpovědi jsou soukromé a bez mezipaměti, neobsahují ETag aktuálního konceptu a HEAD nemá tělo. Klíč nemůže verzi obnovit ani zveřejnit, číst soukromá média nebo odkazované články."
                   }
                 ]
               }
@@ -541,7 +520,7 @@
       }
     ]
   },
-  "facts_sha256": "15da79314e54f173bd048106f8d870242b448665e1dd9603786338def7355f82",
+  "facts_sha256": "a0e51b83430eea6ffc3d1e51a523c0fd3e9f1ceea34a881f6912f38a27bcd5f9",
   "title": "Osobní integrační klíče pro uložené články",
   "topic_id": "api.integration-keys"
 }

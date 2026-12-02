@@ -2,7 +2,7 @@
   "status": "draft",
   "locale": "ro",
   "title": "Partajarea unui articol salvat cu un client MCP la distanță",
-  "facts_sha256": "c9a13893c45dc9129ebc5c6fdda66059a34b22ca6faa0e69fd8e2d560409c8cf",
+  "facts_sha256": "070c45641bffefa2d197c69ba552d4f55053bdfb9b95e29ff4abe36250b3c007",
   "body": {
     "format": "pressprout.blocks",
     "version": 1,
@@ -196,6 +196,15 @@
                     "text": ", păstrând amprenta veche a permisiunilor. Operatorul trebuie să o activeze explicit folosind generația așteptată prin compare-and-swap și să repornească fiecare proces de servire cu același fișier. Instalarea sau pornirea nu o activează automat. Modificarea invalidează cererile în așteptare și acordurile generației anterioare."
                   }
                 ]
+              },
+              {
+                "content": [
+                  {
+                    "text": "shared_article_history necesită shared_article_operations=true. Schimbați setarea explicit, cu generația așteptată, și reporniți toate procesele care servesc MCP. Clientul trebuie să solicite article:history și article:full-read, iar un editor trebuie să le aprobe pe ambele; sunt dezactivate implicit. Permisiunile legacy, full-read și save nu oferă acces la istoric.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
               }
             ]
           }
@@ -485,6 +494,15 @@
                     "text": ". Se aplică validarea native și compare-and-swap din Desk; nu se publică niciodată. Conexiunea poate citi propria versiune salvată. O modificare externă ori salvarea altei conexiuni necesită o nouă aprobare. Dacă rezultatul este incert, reconectați și citiți articolul înainte de a decide o nouă încercare; nu repetați automat."
                   }
                 ]
+              },
+              {
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "list_article_revisions și get_article_revision operează numai asupra articolului selectat și nu primesc un ID de articol. Lista acceptă before pozitiv opțional și limit 1–100 (implicit 20), returnează întâi rezumatele recente și un cursor următor exclusiv; detaliul cere revision pozitiv. Serverul returnează versiunea păstrată conform schemei salvate și drepturilor actuale de vizualizare a câmpurilor ale utilizatorului care a aprobat; ultima versiune poate conține schița curentă. Instrumentele nu returnează ETag-ul schiței curente, nu restaurează sau publică versiuni, nu oferă media private și nu citesc articole referite. Un save_draft reușit de pe această conexiune avansează versiunea selectată și păstrează permisiunea history acordată explicit. O editare în Desk, inclusiv cea făcută de proprietar, sau o salvare de pe altă conexiune este externă acestei permisiuni și necesită un nou acord."
+                  }
+                ],
+                "type": "paragraph"
               }
             ]
           }

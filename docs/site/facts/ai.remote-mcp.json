@@ -19,7 +19,7 @@
     },
     {
       "id": "legacy-permissions",
-      "statement": "The existing read_draft and list_cover_images tools and their explicit text, SEO, and media choices remain available under the legacy contract. Their projections and media eligibility do not change. New full-read or save authority is never inferred from a legacy choice.",
+      "statement": "The existing read_draft and list_cover_images tools and their explicit text, SEO, and media choices remain available under the legacy contract. Their projections and media eligibility do not change. Full-read, save or history authority is never inferred from a legacy choice; existing full-read/save grants also gain no history access.",
       "evidence": [
         {
           "path": "docs/remote-mcp.md",
@@ -33,7 +33,7 @@
     },
     {
       "id": "native-scopes",
-      "statement": "The deployment opt-in adds article:full-read and article:save choices; save requires full-read. get_saved_article and save_draft use the native private-article read and save validation, projection, field rules, and version compare-and-swap. Saving changes a draft and never publishes it. The MCP service does not provide general administration parity, and personal API keys are not accepted at /mcp.",
+      "statement": "The shared_article_operations deployment opt-in adds article:full-read and article:save choices; save requires full-read. get_saved_article and save_draft use native private-article validation, projection, field rules, and version compare-and-swap. Saving changes a draft and never publishes it. A separate shared_article_history opt-in enables explicitly requested article:history with full-read and history consent. The MCP service does not provide general administration parity, and personal API keys are not accepted at /mcp.",
       "evidence": [
         {
           "path": "docs/remote-mcp.md",
@@ -51,7 +51,7 @@
     },
     {
       "id": "deployment-opt-in",
-      "statement": "Remote JSON configuration uses shared_article_operations. When absent or false, the legacy scope fingerprint is preserved. Enabling it requires an explicit configuration update using the expected generation and a restart of serving processes. Configuration changes invalidate prior pending requests and grants; startup does not automatically activate or rewrite configuration.",
+      "statement": "Remote JSON configuration uses shared_article_operations and optional shared_article_history. History requires shared_article_operations to be true. An absent or false history option preserves the previous configuration fingerprint; absent or false shared_article_operations preserves legacy operation scope behavior. Enabling either expansion requires an explicit configuration update using the expected generation and a restart of serving processes. Configuration changes invalidate prior pending requests and grants; startup does not automatically activate or rewrite configuration.",
       "evidence": [
         {
           "path": "docs/remote-mcp.md",
@@ -83,7 +83,7 @@
     },
     {
       "id": "consent-and-owner",
-      "statement": "Each new full-read and save consent choice defaults off and applies to the article and current revision selected by an explicitly approving user whose live permissions allow the choice. A read-only user may approve full read, but cannot approve saving or legacy edit choices. Scopes cannot widen the approving user's authority.",
+      "statement": "Full-read, save and history consent choices default off and apply to the selected article and current revision. The client must explicitly request each scope, and the approving user's live permissions must allow it. A read-only user may approve full read and history, but not saving or legacy edit choices. History requires explicit full-read plus history consent. Scopes cannot widen the approving user's authority.",
       "evidence": [
         {
           "path": "internal/storage/remote_mcp_transitions.go",
@@ -105,7 +105,7 @@
     },
     {
       "id": "tool-shape-and-save",
-      "statement": "get_saved_article returns one TextContent containing JSON with etag and article. save_draft accepts the exact quoted strong ETag as if_match and native editable draft fields. After its own successful save, a grant can read that revision; an external edit or another grant's save requires fresh consent. If the outcome is uncertain, reconnect and read before deciding whether to retry; the grant may already have advanced or become invalid, so clients must not retry automatically.",
+      "statement": "get_saved_article returns one TextContent containing JSON with etag and article. save_draft accepts the exact quoted strong ETag as if_match and native editable draft fields. After its own successful save, a grant can read that revision and keeps any explicit history permission; an external edit or another grant's save requires fresh consent. If the outcome is uncertain, reconnect and read before deciding whether to retry; the grant may already have advanced or become invalid, so clients must not retry automatically.",
       "evidence": [
         {
           "path": "internal/remotemcp/native_drafts.go",
@@ -186,6 +186,24 @@
         {
           "path": "internal/app/remote_mcp_native_protocol_test.go",
           "locator": "Version and discovery behavior"
+        }
+      ]
+    },
+    {
+      "id": "retained-history-tools",
+      "statement": "list_article_revisions accepts optional positive before and limit from 1 to 100, default 20, and returns native summaries newest first with an exclusive next cursor. get_article_revision requires a positive revision and returns the retained native snapshot with today's private field projection. Neither accepts an article ID: both use the selected article. History has no current-draft etag and does not restore or publish revisions, deliver private media or grant referenced-article reads. The latest retained revision may contain the current body. Reads, missing revisions and buffered results are checked against current authority and restore state before release.",
+      "evidence": [
+        {
+          "path": "internal/remotemcp/native_history.go",
+          "locator": "History tool inputs and results"
+        },
+        {
+          "path": "internal/editorialservice/history.go",
+          "locator": "ReadRevisions; ReadRevision; EncodeRevisionAndFence"
+        },
+        {
+          "path": "docs/remote-mcp.md",
+          "locator": "Native saved-article tools"
         }
       ]
     }

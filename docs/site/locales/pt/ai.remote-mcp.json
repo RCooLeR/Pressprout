@@ -2,7 +2,7 @@
   "status": "draft",
   "locale": "pt",
   "title": "Compartilhar um artigo salvo com um cliente MCP remoto",
-  "facts_sha256": "c9a13893c45dc9129ebc5c6fdda66059a34b22ca6faa0e69fd8e2d560409c8cf",
+  "facts_sha256": "070c45641bffefa2d197c69ba552d4f55053bdfb9b95e29ff4abe36250b3c007",
   "body": {
     "format": "pressprout.blocks",
     "version": 1,
@@ -196,6 +196,15 @@
                     "text": ", preservando a impressão digital antiga das permissões. Para ativá-la, o operador precisa definir explicitamente a geração esperada por compare-and-swap e reiniciar todos os processos de serviço com o mesmo arquivo. Instalar ou iniciar não ativa a função automaticamente. A mudança invalida solicitações pendentes e concessões da geração anterior."
                   }
                 ]
+              },
+              {
+                "content": [
+                  {
+                    "text": "shared_article_history requer shared_article_operations=true. Altere a configuração explicitamente com a geração esperada e reinicie todos os processos que servem MCP. O cliente deve pedir article:history e article:full-read, e um editor tem de aprovar ambos; estão desligados por predefinição. As permissões legacy, full-read e save não concedem histórico.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
               }
             ]
           }
@@ -485,6 +494,15 @@
                     "text": ". Valem as mesmas regras native de validação e compare-and-swap do Desk; nunca há publicação. A conexão pode ler o que ela própria salvou. Uma edição externa ou salvamento por outra conexão exige nova aprovação. Se o resultado for incerto, reconecte e leia o artigo antes de decidir por uma nova tentativa; não repita automaticamente."
                   }
                 ]
+              },
+              {
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "list_article_revisions e get_article_revision atuam apenas sobre o artigo selecionado e não recebem um ID de artigo. A lista aceita before positivo opcional e limit de 1 a 100 (predefinição 20), devolve primeiro os resumos mais recentes e um cursor seguinte exclusivo; os detalhes exigem revision positivo. O servidor devolve a revisão retida segundo o esquema guardado e as permissões atuais do utilizador que aprovou para ver campos; a revisão mais recente pode conter o rascunho atual. Estas ferramentas não devolvem o ETag do rascunho atual, não restauram nem publicam revisões, não disponibilizam multimédia privada nem leem artigos referenciados. Um save_draft bem-sucedido nesta mesma ligação avança a revisão selecionada e mantém a permissão history explicitamente concedida. Uma edição no Desk, mesmo feita pelo proprietário, ou uma gravação de outra ligação é externa a esta autorização e exige novo consentimento."
+                  }
+                ],
+                "type": "paragraph"
               }
             ]
           }

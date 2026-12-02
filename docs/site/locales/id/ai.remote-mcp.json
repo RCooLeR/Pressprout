@@ -2,7 +2,7 @@
   "status": "draft",
   "locale": "id",
   "title": "Bagikan satu artikel tersimpan kepada klien MCP jarak jauh",
-  "facts_sha256": "c9a13893c45dc9129ebc5c6fdda66059a34b22ca6faa0e69fd8e2d560409c8cf",
+  "facts_sha256": "070c45641bffefa2d197c69ba552d4f55053bdfb9b95e29ff4abe36250b3c007",
   "body": {
     "format": "pressprout.blocks",
     "version": 1,
@@ -196,6 +196,15 @@
                     "text": " sehingga sidik izin lama tetap terjaga. Operator harus mengaktifkannya dengan generasi yang diharapkan melalui compare-and-swap, lalu memulai ulang setiap proses layanan menggunakan berkas yang sama. Instalasi atau startup tidak mengaktifkan fitur ini otomatis. Perubahan generasi membatalkan permintaan tertunda dan pemberian akses dari generasi sebelumnya."
                   }
                 ]
+              },
+              {
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Pengaturan terpisah shared_article_history hanya berfungsi jika shared_article_operations=true. Operator harus mengubahnya secara eksplisit dengan generasi konfigurasi yang diharapkan, lalu memulai ulang semua proses yang melayani MCP."
+                  }
+                ],
+                "type": "paragraph"
               }
             ]
           }
@@ -347,6 +356,15 @@
                     "text": "; penyimpanan memerlukan baca penuh. Pengguna dengan izin baca saja dapat menyetujui baca penuh, tetapi tidak dapat menyetujui penyimpanan atau izin penyuntingan lama. Koneksi tidak memperluas wewenangnya saat ini."
                   }
                 ]
+              },
+              {
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Klien harus meminta article:history dan article:full-read secara eksplisit, dan editor harus menyetujui keduanya. Keduanya nonaktif secara bawaan. Izin legacy, full-read, atau save yang sudah ada tidak mencakup history."
+                  }
+                ],
+                "type": "paragraph"
               }
             ]
           }
@@ -485,6 +503,15 @@
                     "text": ". Validasi native dan compare-and-swap Desk tetap berlaku; ini tidak menerbitkan artikel. Koneksi dapat membaca versinya sendiri setelah berhasil menyimpan. Perubahan dari luar atau simpanan koneksi lain memerlukan persetujuan baru. Jika hasilnya tidak pasti, sambungkan kembali dan baca artikel sebelum memutuskan percobaan berikutnya; jangan mencoba ulang secara otomatis."
                   }
                 ]
+              },
+              {
+                "content": [
+                  {
+                    "text": "list_article_revisions dan get_article_revision hanya bekerja pada artikel yang dipilih dan tidak menerima ID artikel. Daftar menerima before positif opsional dan limit 1–100 (bawaan 20), menampilkan ringkasan terbaru lebih dulu dengan kursor berikutnya yang eksklusif; detail memerlukan revision positif. Server mengembalikan revisi tersimpan dengan skema tersimpannya serta izin pengguna pemberi persetujuan saat ini untuk melihat bidang; revisi terbaru mungkin memuat draf saat ini. Alat ini tidak mengembalikan ETag draf saat ini, memulihkan atau menerbitkan revisi, menyediakan media privat, atau membaca artikel rujukan. save_draft yang berhasil dari koneksi ini memajukan revisi terpilih dan mempertahankan izin history yang diberikan secara eksplisit. Perubahan di Desk, termasuk oleh pemilik, atau penyimpanan dari koneksi lain berada di luar izin ini dan memerlukan persetujuan baru.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
               }
             ]
           }

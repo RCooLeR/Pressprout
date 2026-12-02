@@ -2,7 +2,7 @@
   "status": "draft",
   "locale": "fr",
   "title": "Partager un article enregistré avec un client MCP distant",
-  "facts_sha256": "c9a13893c45dc9129ebc5c6fdda66059a34b22ca6faa0e69fd8e2d560409c8cf",
+  "facts_sha256": "070c45641bffefa2d197c69ba552d4f55053bdfb9b95e29ff4abe36250b3c007",
   "body": {
     "format": "pressprout.blocks",
     "version": 1,
@@ -226,6 +226,15 @@
                   {
                     "type": "text",
                     "text": " par défaut, ce qui préserve l’empreinte historique des autorisations. Pour l’activer, l’opérateur doit modifier la configuration avec la génération attendue par compare-and-swap, puis redémarrer chaque processus avec le même fichier. L’installation et le démarrage ne l’activent pas seuls. Une modification invalide les demandes en attente et les autorisations de l’ancienne génération."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "text": "shared_article_history exige shared_article_operations=true. Modifiez ce réglage explicitement avec la génération attendue et redémarrez tous les processus qui servent MCP. Le client doit demander article:history et article:full-read, et un éditeur doit approuver les deux ; ils sont désactivés par défaut. Les autorisations legacy, full-read et save ne donnent pas accès à l’historique.",
+                    "type": "text"
                   }
                 ]
               }
@@ -531,6 +540,15 @@
                   {
                     "type": "text",
                     "text": " avant de décider d’un nouvel essai ; aucune répétition automatique."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "text": "list_article_revisions et get_article_revision ne concernent que l’article sélectionné et n’acceptent aucun identifiant d’article. La liste accepte before positif facultatif et limit de 1 à 100 (20 par défaut), renvoie les résumés du plus récent au plus ancien avec un curseur suivant exclusif ; le détail exige revision positif. Le serveur renvoie la révision conservée selon son schéma enregistré et les droits actuels de l’utilisateur ayant approuvé concernant la visibilité des champs ; la dernière révision peut contenir le brouillon courant. Ces outils ne renvoient pas l’ETag du brouillon courant, ne restaurent ni ne publient de révision, ne livrent pas de média privé et ne lisent pas d’article référencé. Un save_draft réussi sur cette même connexion fait avancer la révision sélectionnée et conserve toute autorisation history explicite. Une modification dans Desk, y compris par le propriétaire, ou un enregistrement depuis une autre connexion est externe à cette autorisation et exige un nouveau consentement.",
+                    "type": "text"
                   }
                 ]
               }

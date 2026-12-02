@@ -11,7 +11,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Solo due operazioni sugli articoli"
+          "text": "Accesso limitato agli articoli"
         }
       },
       {
@@ -26,23 +26,19 @@
                 "type": "paragraph",
                 "content": [
                   {
-                    "type": "text",
-                    "text": "Una chiave personale Bearer consente due operazioni esistenti: leggere un articolo salvato con GET o HEAD su "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/content/{id}",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " e salvarne la bozza con PUT sullo stesso percorso. Il salvataggio non pubblica. La chiave non crea bozze, non consulta il registro dei contenuti, non legge né seleziona media privati, non gestisce chiavi via API e non autorizza MCP."
+                    "text": "Una chiave Bearer personale può leggere gli articoli salvati e le relative revisioni conservate, se l’autorizzazione history è stata concessa esplicitamente. Può salvare una bozza solo se sono consentiti sia article sia save; il salvataggio non pubblica mai l’articolo. La chiave non crea bozze, non esplora il registro dei contenuti, non legge né seleziona media private, non gestisce chiavi via API e non autorizza MCP. Non è una credenziale di amministrazione generale.",
+                    "type": "text"
                   }
                 ]
+              },
+              {
+                "content": [
+                  {
+                    "text": "I permessi per l’articolo e per la cronologia sono distinti. Ridurre i permessi non aggiunge history a una vecchia chiave article o save: occorre emettere una nuova chiave con history. Una chiave limitata a history non può leggere l’articolo corrente con GET né salvare una bozza con PUT; l’ultima revisione conservata può contenere la bozza corrente e resta quindi riservata.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
               }
             ]
           }
@@ -70,35 +66,18 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Le operazioni consentite sono "
-                  },
-                  {
-                    "type": "text",
-                    "text": "article",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " e, facoltativamente, "
-                  },
-                  {
-                    "type": "text",
-                    "text": "save",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "; per salvare serve anche il permesso di lettura. Ogni richiesta viene verificata rispetto al ruolo e ai diritti sulle risorse attuali del proprietario. Schema attivo, campi nascosti, regole di modifica e convalida ordinaria continuano ad applicarsi. Una modifica ai permessi o alla generazione delle credenziali può invalidare le chiavi esistenti."
+                    "text": "Le operazioni di lettura della chiave possono essere article, history o entrambe. save si aggiunge solo insieme ad article, perché salvare richiede accesso all’articolo. Deve restare attiva almeno un’operazione. La riduzione può rimuovere operazioni, non aggiungerle; per ampliare l’accesso emetti una chiave separata. Ogni richiesta viene verificata rispetto al ruolo e ai permessi attuali del proprietario; restano applicabili lo schema attivo, la visibilità dei campi, le regole di modifica e la convalida nativa. Le modifiche ai permessi del proprietario o alla generazione delle credenziali possono invalidare le chiavi esistenti."
                   }
                 ]
+              },
+              {
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Richiedi l’elenco con GET o HEAD su /api/v1/content/{id}/revisions e il dettaglio con GET o HEAD su /api/v1/content/{id}/revisions/{revision}. before è facoltativo ma deve essere positivo; limit va da 1 a 100 (predefinito 20). I riepiloghi partono dal più recente con cursore successivo esclusivo; revision deve essere positivo. Il server restituisce la revisione conservata secondo lo schema memorizzato e i permessi attuali del richiedente per la visibilità dei campi. Le risposte sono private e non memorizzabili, non includono l’ETag della bozza corrente e HEAD non ha corpo. La chiave non può ripristinare o pubblicare revisioni, leggere media private o articoli referenziati."
+                  }
+                ],
+                "type": "paragraph"
               }
             ]
           }
@@ -511,7 +490,7 @@
       }
     ]
   },
-  "facts_sha256": "15da79314e54f173bd048106f8d870242b448665e1dd9603786338def7355f82",
+  "facts_sha256": "a0e51b83430eea6ffc3d1e51a523c0fd3e9f1ceea34a881f6912f38a27bcd5f9",
   "title": "Chiavi personali per gli articoli salvati",
   "topic_id": "api.integration-keys"
 }

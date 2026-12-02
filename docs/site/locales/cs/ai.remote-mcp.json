@@ -2,7 +2,7 @@
   "status": "draft",
   "locale": "cs",
   "title": "Sdílení jednoho uloženého článku přes vzdáleného klienta MCP",
-  "facts_sha256": "c9a13893c45dc9129ebc5c6fdda66059a34b22ca6faa0e69fd8e2d560409c8cf",
+  "facts_sha256": "070c45641bffefa2d197c69ba552d4f55053bdfb9b95e29ff4abe36250b3c007",
   "body": {
     "format": "pressprout.blocks",
     "version": 1,
@@ -190,6 +190,15 @@
                   {
                     "type": "text",
                     "text": ", zachová se dosavadní otisk oprávnění. Správce ji musí zapnout výslovně pomocí očekávané generace compare-and-swap a poté restartovat každý obslužný proces se shodným souborem. Instalace ani start funkci samy neaktivují. Změna generace zneplatní čekající žádosti i oprávnění z předchozí konfigurace."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Samostatné nastavení shared_article_history zapne nástroje historie jen při shared_article_operations=true. Provozovatel je musí výslovně nastavit s očekávanou generací konfigurace a restartovat všechny obslužné procesy. Klient žádá article:history a article:full-read a editor musí obě oprávnění výslovně schválit; ve výchozím stavu jsou vypnutá. Existující oprávnění legacy, full-read a save historii nezískají automaticky."
                   }
                 ]
               }
@@ -466,6 +475,15 @@
                   {
                     "type": "text",
                     "text": ". Platí stejné nativní ověření a compare-and-swap jako v Desk; nástroj nikdy nepublikuje. Po vlastním úspěšném uložení může klient číst novou verzi. Vnější úprava nebo uložení z jiného spojení vyžaduje nové schválení. Při nejistém výsledku se znovu připojte, koncept znovu přečtěte a teprve potom rozhodněte o dalším pokusu; automaticky jej neopakujte."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "list_article_revisions a get_article_revision pracují pouze s vybraným článkem a nepřijímají jeho ID. Seznam přijímá nepovinné kladné before a limit 1–100 (výchozí 20), vrací nejnovější souhrny jako první a výlučný další kurzor; detail vyžaduje kladné revision. Server vrací uchovanou verzi podle její uložené struktury a aktuálních práv schvalujícího uživatele k zobrazení polí; nejnovější verze může obsahovat aktuální koncept. Nástroje nevracejí ETag konceptu, neobnovují ani nezveřejňují verze, neposkytují soukromá média a nečtou odkazované články. Úspěšné save_draft z tohoto spojení posune vybranou verzi a zachová výslovné oprávnění history. Změna v Desk, včetně té od vlastníka, nebo uložení z jiného spojení je vnější změna a vyžaduje nový souhlas."
                   }
                 ]
               }

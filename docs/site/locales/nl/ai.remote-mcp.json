@@ -2,7 +2,7 @@
   "status": "draft",
   "locale": "nl",
   "title": "Eén opgeslagen artikel delen met een externe MCP-client",
-  "facts_sha256": "c9a13893c45dc9129ebc5c6fdda66059a34b22ca6faa0e69fd8e2d560409c8cf",
+  "facts_sha256": "070c45641bffefa2d197c69ba552d4f55053bdfb9b95e29ff4abe36250b3c007",
   "body": {
     "format": "pressprout.blocks",
     "version": 1,
@@ -157,6 +157,15 @@
                     "text": ", zodat de oude rechtenfingerprint behouden blijft. De operator moet de instelling expliciet wijzigen met de verwachte generatie via compare-and-swap en elke serverprocedure opnieuw starten met hetzelfde bestand. Installatie of opstarten schakelt niets automatisch in. Een wijziging maakt openstaande verzoeken en eerder verleende rechten ongeldig."
                   }
                 ]
+              },
+              {
+                "content": [
+                  {
+                    "text": "shared_article_history vereist shared_article_operations=true. Stel dit expliciet in met de verwachte generatie en herstart alle processen die MCP aanbieden. De client vraagt article:history en article:full-read aan; een editor moet beide goedkeuren. Beide staan standaard uit. Bestaande legacy-, full-read- en save-toestemmingen geven geen geschiedenisrechten.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
               }
             ]
           }
@@ -420,6 +429,15 @@
                     "text": ". Dezelfde native controles en compare-and-swap als in Desk gelden; er wordt nooit gepubliceerd. De verbinding kan de eigen opgeslagen versie lezen. Een externe wijziging of een opslag via een andere verbinding vereist nieuwe toestemming. Is de uitkomst onzeker, verbind dan opnieuw en lees eerst het artikel voordat je bewust beslist over een nieuwe poging; nooit automatisch herhalen."
                   }
                 ]
+              },
+              {
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "list_article_revisions en get_article_revision werken alleen op het geselecteerde artikel en nemen geen artikel-ID aan. De lijst accepteert optioneel een positieve before en limit 1–100 (standaard 20), toont nieuwste samenvattingen eerst en geeft een exclusieve volgende cursor; voor details moet revision positief zijn. De server retourneert de bewaarde revisie volgens het opgeslagen schema en de actuele veldzichtbaarheidsrechten van de goedkeurende gebruiker; de nieuwste revisie kan het huidige concept bevatten. Deze tools geven geen ETag van het huidige concept terug, herstellen of publiceren geen revisies, leveren geen privémedia en lezen geen verwezen artikelen. Een geslaagde save_draft vanaf deze verbinding schuift de geselecteerde revisie op en behoudt de uitdrukkelijke history-toestemming. Een Desk-bewerking, ook door de eigenaar, of een opslag vanaf een andere verbinding valt buiten deze toestemming en vereist nieuwe instemming."
+                  }
+                ],
+                "type": "paragraph"
               }
             ]
           }

@@ -11,7 +11,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Två artikelåtgärder"
+          "text": "Begränsad åtkomst till artiklar"
         }
       },
       {
@@ -26,23 +26,19 @@
                 "type": "paragraph",
                 "content": [
                   {
-                    "type": "text",
-                    "text": "En personlig Bearer-nyckel gäller två befintliga åtgärder: läsa en sparad artikel med GET eller HEAD på "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/content/{id}",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " och spara dess utkast med PUT på samma adress. Att spara publicerar inte. Nyckeln skapar inte utkast, bläddrar inte i innehållsregistret, läser eller väljer inte privat media, hanterar inte nycklar via API och ger inte MCP-behörighet."
+                    "text": "En personlig Bearer-integrationsnyckel kan läsa sparade artiklar och deras bevarade revisioner när history har beviljats uttryckligen. Den kan spara ett utkast endast när både article och save är tillåtna; sparandet publicerar aldrig artikeln. Nyckeln skapar inte utkast, bläddrar inte i innehållsregistret, läser eller väljer inte privat media, hanterar inte nycklar via API och ger inte MCP-behörighet. Den är ingen allmän administratörsbehörighet.",
+                    "type": "text"
                   }
                 ]
+              },
+              {
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Behörighet att läsa artiklar och att läsa revisionshistorik är skilda. En begränsning av rättigheter ger inte en äldre article- eller save-nyckel history; skapa en ny nyckel med history. En nyckel med bara history kan varken hämta den aktuella artikeln med GET eller spara ett utkast med PUT. Den senaste sparade revisionen kan innehålla det aktuella utkastet och är därför privat."
+                  }
+                ],
+                "type": "paragraph"
               }
             ]
           }
@@ -69,36 +65,19 @@
                 "type": "paragraph",
                 "content": [
                   {
-                    "type": "text",
-                    "text": "Tillåtna åtgärder är "
-                  },
-                  {
-                    "type": "text",
-                    "text": "article",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " och eventuellt "
-                  },
-                  {
-                    "type": "text",
-                    "text": "save",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "; sparande kräver även läsrätt. Varje begäran kontrolleras mot ägarens aktuella roll och resursbehörighet. Aktuellt schema, dolda fält, redigeringsregler och normal validering gäller fortfarande. Ändrade behörigheter eller en ny autentiseringsgeneration kan göra befintliga nycklar ogiltiga."
+                    "text": "Nyckelns läsbehörighet kan omfatta article, history eller båda. save får bara läggas till tillsammans med article, eftersom sparande kräver artikelåtkomst. Minst en åtgärd måste vara aktiv. En begränsning kan ta bort åtgärder, men inte lägga till dem; skapa en separat nyckel för utökad åtkomst. Varje begäran kontrolleras mot ägarens aktuella roll och resursbehörigheter, och gällande schema, fältsynlighet, redigeringsregler och inbyggd validering gäller fortsatt. Ändringar i ägarens behörigheter eller autentiseringsgeneration kan ogiltigförklara befintliga nycklar.",
+                    "type": "text"
                   }
                 ]
+              },
+              {
+                "content": [
+                  {
+                    "text": "Hämta listan med GET eller HEAD på /api/v1/content/{id}/revisions och en revision med GET eller HEAD på /api/v1/content/{id}/revisions/{revision}. before är valfri men måste vara positiv; limit är 1–100, standard 20. Sammanfattningar visas nyast först med en exklusiv nästa markör; revision måste vara positiv. Servern returnerar den bevarade revisionen enligt dess lagrade schema och anroparens aktuella rätt att se fält. Svaren är privata och cachelagras inte, innehåller ingen ETag för det aktuella utkastet och HEAD saknar svarskropp. Nyckeln kan inte återställa eller publicera revisioner, läsa privat media eller läsa hänvisade artiklar.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
               }
             ]
           }
@@ -511,7 +490,7 @@
       }
     ]
   },
-  "facts_sha256": "15da79314e54f173bd048106f8d870242b448665e1dd9603786338def7355f82",
+  "facts_sha256": "a0e51b83430eea6ffc3d1e51a523c0fd3e9f1ceea34a881f6912f38a27bcd5f9",
   "title": "Personliga integrationsnycklar för sparade artiklar",
   "topic_id": "api.integration-keys"
 }

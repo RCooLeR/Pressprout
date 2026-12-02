@@ -2,7 +2,7 @@
   "status": "draft",
   "locale": "da",
   "title": "Del én gemt artikel med en ekstern MCP-klient",
-  "facts_sha256": "c9a13893c45dc9129ebc5c6fdda66059a34b22ca6faa0e69fd8e2d560409c8cf",
+  "facts_sha256": "070c45641bffefa2d197c69ba552d4f55053bdfb9b95e29ff4abe36250b3c007",
   "body": {
     "format": "pressprout.blocks",
     "version": 1,
@@ -157,6 +157,15 @@
                     "text": ", bevares det gamle tilladelsesfingeraftryk. Operatøren skal aktivere den udtrykkeligt med den forventede generation via compare-and-swap og genstarte hver serverproces med samme konfigurationsfil. Installation eller opstart aktiverer ikke funktionen automatisk. En ændring ugyldiggør ventende anmodninger og tilladelser fra den tidligere generation."
                   }
                 ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Den separate indstilling shared_article_history kræver, at shared_article_operations=true. Operatøren skal slå den til udtrykkeligt med den forventede konfigurationsgeneration og genstarte alle serverprocesser, som leverer MCP."
+                  }
+                ]
               }
             ]
           }
@@ -295,6 +304,15 @@
                     "text": "; lagring kræver fuld læsning. En bruger med kun læseret kan godkende fuld læsning, men ikke lagring eller de ældre redigeringstilladelser. Forbindelsen udvider ikke brugerens aktuelle rettigheder."
                   }
                 ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Klienten skal anmode særskilt om article:history og article:full-read, og en redaktør skal godkende begge. Begge tilladelser er som standard slået fra. Eksisterende legacy-, full-read- og save-tilladelser giver ikke adgang til historik."
+                  }
+                ]
               }
             ]
           }
@@ -418,6 +436,15 @@
                   {
                     "type": "text",
                     "text": ". Desk's native validering og compare-and-swap gælder, og handlingen udgiver aldrig. Klienten kan læse sin egen gemte version; en ekstern ændring eller en anden forbindelses lagring kræver ny godkendelse. Hvis resultatet er usikkert, skal klienten forbinde igen og læse artiklen, før en bevidst gentagelse overvejes. Gentag ikke automatisk."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "list_article_revisions og get_article_revision virker kun på den valgte artikel og tager ikke artikel-ID. Listen tager valgfri positiv before og limit 1–100 (standard 20), viser nyeste resuméer først og en eksklusiv næste markør; revision skal være positiv. Serveren returnerer den gemte revision efter dens lagrede skema og den godkendende brugers aktuelle rettigheder til at se felter; den seneste revision kan indeholde den aktuelle kladde. Værktøjerne returnerer ikke den aktuelle kladdes ETag, gendanner eller udgiver ikke revisioner, leverer ikke private medier og læser ikke refererede artikler. En vellykket save_draft fra denne forbindelse flytter den valgte revision frem og bevarer en udtrykkelig history-tilladelse. En Desk-redigering, også foretaget af ejeren, eller en gemning fra en anden forbindelse er ekstern og kræver nyt samtykke."
                   }
                 ]
               }

@@ -11,7 +11,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Yalnızca iki makale işlemi"
+          "text": "Sınırlı makale erişimi"
         }
       },
       {
@@ -26,23 +26,19 @@
                 "type": "paragraph",
                 "content": [
                   {
-                    "type": "text",
-                    "text": "Kişisel Bearer anahtarı mevcut iki işlem içindir: kaydedilmiş makaleyi "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/content/{id}",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " adresinde GET veya HEAD ile okumak ve taslağı aynı yola PUT ile kaydetmek. Kaydetmek yayımlamak değildir. Anahtar taslak oluşturmaz, içerik kayıtlarını taramaz, özel medyayı okuyup seçmez, API üzerinden anahtar yönetmez ve MCP yetkisi vermez."
+                    "text": "Kişisel Bearer entegrasyon anahtarı, history izni açıkça verildiğinde kaydedilmiş makaleleri ve saklanan sürümlerini okuyabilir. Taslak kaydetmesi için hem article hem de save izni gerekir; kaydetme makaleyi hiçbir zaman yayımlamaz. Anahtar taslak oluşturmaz, içerik kayıt defterini taramaz, özel medyayı okumaz veya seçmez, API üzerinden anahtar yönetmez ve MCP yetkisi vermez. Genel yönetici erişimi değildir.",
+                    "type": "text"
                   }
                 ]
+              },
+              {
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Makale erişimi ile sürüm geçmişi ayrı izinlere bağlıdır. İzinleri daraltmak eski bir article veya save anahtarına history eklemez; history içeren yeni bir anahtar oluşturun. Yalnızca history izni olan bir anahtar güncel makaleyi GET ile okuyamaz veya taslağı PUT ile kaydedemez. Saklanan en yeni sürüm güncel taslağı içerebilir ve bu nedenle özel içerik sayılır."
+                  }
+                ],
+                "type": "paragraph"
               }
             ]
           }
@@ -69,36 +65,19 @@
                 "type": "paragraph",
                 "content": [
                   {
-                    "type": "text",
-                    "text": "İzin listesinde "
-                  },
-                  {
-                    "type": "text",
-                    "text": "article",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " ve isteğe bağlı "
-                  },
-                  {
-                    "type": "text",
-                    "text": "save",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " bulunur; kaydetmek ayrıca okuma izni gerektirir. Her istek, sahibin anahtar oluşturulduğu zamanki değil güncel rolü ve kaynak izinleriyle denetlenir. Etkin şema, gizli alanlar, düzenleme kuralları ve olağan doğrulamalar geçerliliğini korur. İzin veya kimlik bilgisi nesli değişikliği mevcut anahtarları geçersiz kılabilir."
+                    "text": "Anahtarın okuma işlemleri article, history veya ikisini birden içerebilir. save yalnızca article ile birlikte eklenebilir; kaydetmek için makaleye erişim gerekir. En az bir işlemin etkin kalması gerekir. İzinleri daraltmak işlemleri kaldırabilir, ancak ekleyemez; daha geniş erişim için ayrı bir anahtar oluşturun. Her istek sahibin güncel rolü ve kaynak izinleriyle denetlenir; etkin şema, alan görünürlüğü, düzenleme kuralları ve yerel doğrulama geçerliliğini korur. Sahibin izinlerindeki veya kimlik bilgisi neslindeki değişiklikler mevcut anahtarları geçersiz kılabilir.",
+                    "type": "text"
                   }
                 ]
+              },
+              {
+                "content": [
+                  {
+                    "text": "Liste için /api/v1/content/{id}/revisions yoluna GET veya HEAD, ayrıntı için /api/v1/content/{id}/revisions/{revision} yoluna GET veya HEAD gönderin. before isteğe bağlıdır ancak pozitif olmalıdır; limit 1–100, varsayılan 20’dir. Özetler en yeniden eskiye sıralanır ve sonraki imleç dışlayıcıdır; ayrıntıda revision pozitif olmalıdır. Sunucu saklanan sürümü, kaydedilmiş şemasına ve istekte bulunanın alanları görmeye ilişkin güncel izinlerine göre döndürür. Yanıtlar private/no-store niteliğindedir, güncel taslağın ETag değerini içermez ve HEAD gövde döndürmez. Anahtar sürümü geri yükleyemez veya yayımlayamaz, özel medyayı ya da atıf yapılan makaleleri okuyamaz.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
               }
             ]
           }
@@ -498,7 +477,7 @@
       }
     ]
   },
-  "facts_sha256": "15da79314e54f173bd048106f8d870242b448665e1dd9603786338def7355f82",
+  "facts_sha256": "a0e51b83430eea6ffc3d1e51a523c0fd3e9f1ceea34a881f6912f38a27bcd5f9",
   "title": "Kaydedilmiş makaleler için kişisel entegrasyon anahtarları",
   "topic_id": "api.integration-keys"
 }

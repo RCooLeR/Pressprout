@@ -2,7 +2,7 @@
   "status": "draft",
   "locale": "vi",
   "title": "Chia sẻ một bài viết đã lưu với ứng dụng khách MCP từ xa",
-  "facts_sha256": "c9a13893c45dc9129ebc5c6fdda66059a34b22ca6faa0e69fd8e2d560409c8cf",
+  "facts_sha256": "070c45641bffefa2d197c69ba552d4f55053bdfb9b95e29ff4abe36250b3c007",
   "body": {
     "format": "pressprout.blocks",
     "version": 1,
@@ -194,6 +194,15 @@
                   {
                     "type": "text",
                     "text": " để giữ nguyên dấu vân tay quyền cũ. Người vận hành phải chủ động bật bằng generation dự kiến qua compare-and-swap rồi khởi động lại từng tiến trình phục vụ với cùng tệp cấu hình. Cài đặt hay khởi động không tự bật tính năng. Mọi thay đổi đều vô hiệu hóa yêu cầu đang chờ và quyền cấp từ generation trước."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "shared_article_history yêu cầu shared_article_operations=true. Hãy thay đổi rõ ràng cài đặt với generation dự kiến rồi khởi động lại mọi tiến trình phục vụ MCP. Máy khách phải yêu cầu cả article:history và article:full-read, và biên tập viên phải duyệt cả hai; mặc định đều tắt. Quyền legacy, full-read và save hiện có không bao gồm lịch sử."
                   }
                 ]
               }
@@ -483,6 +492,15 @@
                   {
                     "type": "text",
                     "text": ". Quy tắc xác thực native và compare-and-swap của Desk vẫn áp dụng; thao tác không xuất bản. Kết nối có thể đọc phiên bản do chính nó lưu. Sửa đổi bên ngoài hoặc lần lưu từ kết nối khác cần được phê duyệt lại. Nếu kết quả không rõ, hãy kết nối lại và đọc bài viết trước khi quyết định thử lại; không tự động gửi lại."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "list_article_revisions và get_article_revision chỉ hoạt động trên bài viết đã chọn và không nhận article ID. Danh sách nhận before dương tùy chọn và limit 1–100 (mặc định 20), trả tóm tắt mới nhất trước cùng con trỏ tiếp theo loại trừ mục hiện tại; chi tiết cần revision dương. Máy chủ trả phiên bản được lưu theo lược đồ gắn với chính phiên bản đó và quyền xem trường hiện tại của người phê duyệt; phiên bản mới nhất có thể chứa bản nháp hiện tại. Các công cụ không trả ETag của bản nháp hiện tại, không khôi phục hay xuất bản phiên bản, không cung cấp media riêng tư và không đọc bài viết được tham chiếu. save_draft thành công từ chính kết nối này sẽ cập nhật phiên bản đã chọn và giữ nguyên quyền history được cấp rõ ràng. Chỉnh sửa trong Desk, kể cả do chủ sở hữu thực hiện, hoặc lưu từ kết nối khác là thay đổi bên ngoài và cần được đồng ý lại."
                   }
                 ]
               }

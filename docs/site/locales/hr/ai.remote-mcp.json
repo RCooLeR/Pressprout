@@ -2,7 +2,7 @@
   "status": "draft",
   "locale": "hr",
   "title": "Dijeljenje jednog spremljenog članka s udaljenim MCP klijentom",
-  "facts_sha256": "c9a13893c45dc9129ebc5c6fdda66059a34b22ca6faa0e69fd8e2d560409c8cf",
+  "facts_sha256": "070c45641bffefa2d197c69ba552d4f55053bdfb9b95e29ff4abe36250b3c007",
   "body": {
     "format": "pressprout.blocks",
     "version": 1,
@@ -192,6 +192,15 @@
                     "text": " pa ostaje nepromijenjen stari otisak dozvola. Operator je mora izričito uključiti uz očekivanu generaciju putem compare-and-swap postupka, a zatim ponovno pokrenuti svaki poslužiteljski proces s istom datotekom. Instalacija ili pokretanje ne uključuju je automatski. Promjena generacije poništava zahtjeve na čekanju i dozvole iz prethodne generacije."
                   }
                 ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Zasebna postavka shared_article_history radi samo ako je shared_article_operations=true. Operator je mora izričito promijeniti uz očekivanu generaciju konfiguracije i ponovno pokrenuti sve procese koji poslužuju MCP."
+                  }
+                ]
               }
             ]
           }
@@ -343,6 +352,15 @@
                     "text": "; spremanje zahtijeva puni pregled. Korisnik s pravom samo čitanja može odobriti puni pregled, ali ne i spremanje ili stare ovlasti za uređivanje. Veza ne proširuje njegova trenutačna prava."
                   }
                 ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Klijent mora izričito zatražiti article:history i article:full-read, a urednik mora odobriti oba prava. Oba su zadano isključena. Postojeća prava legacy, full-read ili save ne uključuju history."
+                  }
+                ]
               }
             ]
           }
@@ -479,6 +497,15 @@
                   {
                     "type": "text",
                     "text": ". Primjenjuju se native validacija i compare-and-swap kao u Desk-u; objavljivanja nema. Veza može pročitati vlastitu spremljenu verziju. Vanjska izmjena ili spremanje preko druge veze zahtijeva novu suglasnost. Ako ishod nije jasan, ponovno se povežite i pročitajte članak prije odluke o novom pokušaju; nemojte automatski ponoviti spremanje."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "text": "list_article_revisions i get_article_revision rade samo na odabranom članku i ne primaju njegov ID. Popis prihvaća neobavezan pozitivan before i limit 1–100 (zadano 20), prikazuje najnovije sažetke prve i isključivi sljedeći pokazivač; za pojedinosti revision mora biti pozitivan. Poslužitelj vraća sačuvanu verziju prema spremljenoj shemi i trenutačnim ovlastima korisnika koji je odobrio pristup za pregled polja; najnovija verzija može sadržavati trenutačni nacrt. Alati ne vraćaju ETag nacrta, ne vraćaju niti objavljuju verzije, ne isporučuju privatne medije i ne čitaju povezane članke. Uspješan save_draft na ovoj vezi pomiče odabranu verziju i zadržava izričitu dozvolu history. Promjena u Desk, uključujući onu koju napravi vlasnik, ili spremanje s druge veze vanjska je promjena i traži novu suglasnost.",
+                    "type": "text"
                   }
                 ]
               }

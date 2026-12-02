@@ -26,21 +26,17 @@
                 "type": "paragraph",
                 "content": [
                   {
-                    "type": "text",
-                    "text": "La clave personal es una credencial bearer para leer artículos guardados con GET o HEAD en "
-                  },
+                    "text": "La clave personal bearer permite leer artículos guardados y sus revisiones conservadas cuando se concede explícitamente history. Puede guardar un borrador solo si tiene article y save; guardar nunca publica el artículo. La clave no crea borradores, consulta el registro de contenido, lee ni selecciona medios privados, administra claves por API ni autoriza MCP. No es una credencial general de administración.",
+                    "type": "text"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
                   {
-                    "type": "text",
-                    "text": "/api/v1/content/{id}",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " y guardar su borrador con PUT en la misma ruta. Guardar no publica. La clave tampoco crea borradores, consulta el registro de contenido, lee o selecciona medios privados, administra claves por API ni autoriza MCP. No es acceso general de administración."
+                    "text": "El acceso a artículos y el historial de revisiones son permisos independientes. Reducir la política no añade history a una clave antigua de article o save; emita una nueva clave con history. Una clave con solo history no puede leer el artículo actual con GET ni guardar un borrador con PUT, y la última revisión conservada puede contener el borrador actual, que sigue siendo privado.",
+                    "type": "text"
                   }
                 ]
               }
@@ -69,34 +65,17 @@
                 "type": "paragraph",
                 "content": [
                   {
-                    "type": "text",
-                    "text": "Las operaciones permitidas son "
-                  },
+                    "text": "Elija article, history o ambos como operaciones de lectura de la clave. Puede añadir save solo junto con article, porque guardar requiere acceso al artículo. Debe quedar al menos una operación habilitada. Reducir una clave puede quitar operaciones, pero nunca añadirlas; para ampliar el acceso, emita otra clave. Cada solicitud se comprueba con el rol y los permisos de recursos actuales del propietario, y siguen aplicándose el esquema, la visibilidad de campos, las reglas de edición y la validación nativa actuales. Los cambios relevantes en los permisos o la generación de credenciales del propietario invalidan las claves existentes.",
+                    "type": "text"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
                   {
-                    "type": "text",
-                    "text": "article",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " y, opcionalmente, "
-                  },
-                  {
-                    "type": "text",
-                    "text": "save",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "; guardar también requiere lectura. Cada solicitud se comprueba con el rol y los permisos de recursos actuales del propietario. Siguen aplicándose el esquema, los campos ocultos, las reglas de edición y la validación habituales. Cambios relevantes de permisos o credenciales pueden invalidar claves existentes."
+                    "text": "Solicite la lista con GET o HEAD en /api/v1/content/{id}/revisions y el detalle con GET o HEAD en /api/v1/content/{id}/revisions/{revision}. before es opcional, pero debe ser positivo; limit va de 1 a 100 y vale 20 por defecto. Los resúmenes aparecen primero los más recientes, con un cursor siguiente exclusivo; revision debe ser positivo. El servidor devuelve la revisión conservada con su esquema almacenado y los permisos actuales del solicitante para ver campos. Las respuestas son privadas y no almacenables, omiten el ETag del borrador actual y HEAD no devuelve cuerpo. Estas claves no pueden restaurar ni publicar revisiones, leer medios privados ni artículos referenciados.",
+                    "type": "text"
                   }
                 ]
               }
@@ -511,7 +490,7 @@
       }
     ]
   },
-  "facts_sha256": "15da79314e54f173bd048106f8d870242b448665e1dd9603786338def7355f82",
+  "facts_sha256": "a0e51b83430eea6ffc3d1e51a523c0fd3e9f1ceea34a881f6912f38a27bcd5f9",
   "title": "Claves personales para artículos guardados",
   "topic_id": "api.integration-keys"
 }

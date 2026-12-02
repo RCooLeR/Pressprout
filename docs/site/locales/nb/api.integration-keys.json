@@ -11,7 +11,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Bare to artikkeloperasjoner"
+          "text": "Avgrenset tilgang til artikler"
         }
       },
       {
@@ -26,23 +26,19 @@
                 "type": "paragraph",
                 "content": [
                   {
-                    "type": "text",
-                    "text": "En personlig Bearer-nøkkel gir tilgang til to eksisterende operasjoner: lese en lagret artikkel med GET eller HEAD på "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/content/{id}",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " og lagre utkastet med PUT på samme adresse. Lagring publiserer ikke. Nøkkelen oppretter ikke utkast, søker ikke i innholdsregisteret, leser eller velger ikke private medier, administrerer ikke nøkler via API og gir ikke MCP-tilgang."
+                    "text": "En personlig Bearer-integrasjonsnøkkel kan lese lagrede artikler og bevarte revisjoner når history er uttrykkelig gitt. Den kan bare lagre et utkast når både article og save er tillatt; lagringen publiserer aldri artikkelen. Nøkkelen oppretter ikke utkast, blar ikke i innholdsregisteret, leser eller velger ikke private medier, administrerer ikke nøkler via API og gir ikke MCP-tilgang. Den er ikke en generell administratortilgang.",
+                    "type": "text"
                   }
                 ]
+              },
+              {
+                "content": [
+                  {
+                    "text": "Tilgang til artikler og revisjonshistorikk krever separate rettigheter. En innstramming gir ikke en eldre article- eller save-nøkkel history; opprett en ny nøkkel med history. En nøkkel med bare history kan ikke hente den gjeldende artikkelen med GET eller lagre et utkast med PUT. Den nyeste bevarte revisjonen kan inneholde det gjeldende utkastet og må derfor behandles som privat.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
               }
             ]
           }
@@ -69,36 +65,19 @@
                 "type": "paragraph",
                 "content": [
                   {
-                    "type": "text",
-                    "text": "Tillatte operasjoner er "
-                  },
-                  {
-                    "type": "text",
-                    "text": "article",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " og eventuelt "
-                  },
-                  {
-                    "type": "text",
-                    "text": "save",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "; lagring krever også lesetilgang. Hver forespørsel sjekkes mot eierens nåværende rolle og ressurstilganger. Aktivt skjema, skjulte felt, redigeringsregler og vanlig validering gjelder fortsatt. Endringer i rettigheter eller eierens legitimasjonsgenerasjon kan ugyldiggjøre eksisterende nøkler."
+                    "text": "Nøkkelens leseoperasjoner kan være article, history eller begge. save kan bare legges til sammen med article fordi lagring krever artikkeltilgang. Minst én operasjon må være aktiv. En innstramming kan fjerne operasjoner, men ikke legge til nye; utsted en egen nøkkel for mer tilgang. Hver forespørsel kontrolleres mot eierens nåværende rolle og ressurstilganger, og gjeldende skjema, feltsynlighet, redigeringsregler og native validering gjelder fortsatt. Endringer i eierens rettigheter eller legitimasjonsgenerasjon kan ugyldiggjøre eksisterende nøkler.",
+                    "type": "text"
                   }
                 ]
+              },
+              {
+                "content": [
+                  {
+                    "text": "Bruk GET eller HEAD på /api/v1/content/{id}/revisions for listen og GET eller HEAD på /api/v1/content/{id}/revisions/{revision} for detaljer. before er valgfri, men må være positiv; limit er 1–100, standard 20. Sammendrag vises nyeste først med en eksklusiv neste markør; revision må være positiv. Serveren returnerer den bevarte revisjonen med det lagrede skjemaet og forespørrerens gjeldende rettigheter for feltsynlighet. Svarene er private og skal ikke mellomlagres, inkluderer ikke ETag for det gjeldende utkastet, og HEAD har ingen kropp. Nøkkelen kan ikke gjenopprette eller publisere revisjoner, lese private medier eller lese refererte artikler.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
               }
             ]
           }
@@ -511,7 +490,7 @@
       }
     ]
   },
-  "facts_sha256": "15da79314e54f173bd048106f8d870242b448665e1dd9603786338def7355f82",
+  "facts_sha256": "a0e51b83430eea6ffc3d1e51a523c0fd3e9f1ceea34a881f6912f38a27bcd5f9",
   "title": "Personlige integrasjonsnøkler for lagrede artikler",
   "topic_id": "api.integration-keys"
 }

@@ -2,7 +2,7 @@
   "status": "draft",
   "locale": "fi",
   "title": "Jaa yksi tallennettu artikkeli etä-MCP-asiakkaalle",
-  "facts_sha256": "c9a13893c45dc9129ebc5c6fdda66059a34b22ca6faa0e69fd8e2d560409c8cf",
+  "facts_sha256": "070c45641bffefa2d197c69ba552d4f55053bdfb9b95e29ff4abe36250b3c007",
   "body": {
     "format": "pressprout.blocks",
     "version": 1,
@@ -144,6 +144,15 @@
                     "text": ", jolloin vanha lupafingerprint säilyy. Operaattorin on otettava se käyttöön nimenomaisesti odotetun version compare-and-swap-muutoksella ja käynnistettävä jokainen palveleva prosessi uudelleen samalla tiedostolla. Asennus tai käynnistys ei aktivoi toimintoa automaattisesti. Muutos mitätöi vanhan version odottavat pyynnöt ja myönnetyt luvat."
                   }
                 ]
+              },
+              {
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Erillinen shared_article_history-asetus edellyttää, että shared_article_operations=true. Ylläpitäjän on muutettava asetusta erikseen odotettua määritysversiota vasten ja käynnistettävä uudelleen kaikki MCP-pyyntöjä palvelevat prosessit."
+                  }
+                ],
+                "type": "paragraph"
               }
             ]
           }
@@ -269,6 +278,15 @@
                     "text": "; tallennus edellyttää koko artikkelin lukemista. Pelkän lukuoikeuden käyttäjä voi sallia täyden lukemisen, mutta ei tallennusta tai vanhoja muokkausoikeuksia. Yhteys ei laajenna hänen nykyisiä oikeuksiaan."
                   }
                 ]
+              },
+              {
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Asiakkaan on pyydettävä erikseen article:history- ja article:full-read-oikeudet, ja muokkaajan on hyväksyttävä molemmat. Oletuksena molemmat ovat poissa käytöstä. Aiemmat legacy-, full-read- tai save-oikeudet eivät sisällä history-oikeutta."
+                  }
+                ],
+                "type": "paragraph"
               }
             ]
           }
@@ -381,6 +399,15 @@
                     "text": "-kentässä. Desk käyttää samaa natiivia validointia ja compare-and-swap-tarkistusta; tallennus ei koskaan julkaise. Asiakas voi lukea oman tallennuksensa. Ulkopuolinen muutos tai toisen yhteyden tallennus edellyttää uutta hyväksyntää. Jos tulos on epäselvä, yhdistä uudelleen ja lue artikkeli ennen kuin päätät yrittää uudestaan; kirjoitusta ei saa uusia automaattisesti."
                   }
                 ]
+              },
+              {
+                "content": [
+                  {
+                    "text": "list_article_revisions ja get_article_revision toimivat vain valitussa artikkelissa eivätkä ota vastaan artikkelin tunnistetta. Luettelo hyväksyy valinnaisen positiivisen before-arvon ja limit-arvon 1–100 (oletus 20), palauttaa yhteenvedot uusimmasta alkaen ja poissulkevan seuraavan kohdistimen; tietoja haettaessa revision on oltava positiivinen. Palvelin palauttaa säilytetyn version tallennetun rakenteen ja hyväksyjän nykyisten kenttien katseluoikeuksien mukaisesti; uusin versio voi sisältää nykyisen luonnoksen. Työkalut eivät palauta nykyisen luonnoksen ETag-arvoa, palauta tai julkaise versioita, toimita yksityistä mediaa eivätkä lue viitattuja artikkeleita. Tämän saman yhteyden onnistunut save_draft siirtää valittua versiota eteenpäin ja säilyttää nimenomaisen history-oikeuden. Desk-muutos, myös omistajan tekemä, tai toisen yhteyden tallennus on tämän valtuutuksen ulkopuolinen muutos ja edellyttää uutta suostumusta.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
               }
             ]
           }

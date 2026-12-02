@@ -11,7 +11,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Doar două operații asupra articolelor"
+          "text": "Acces limitat la articole"
         }
       },
       {
@@ -26,23 +26,19 @@
                 "type": "paragraph",
                 "content": [
                   {
-                    "type": "text",
-                    "text": "O cheie personală Bearer permite două operații existente: citirea unui articol salvat cu GET sau HEAD la "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/content/{id}",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " și salvarea ciornei prin PUT pe aceeași rută. Salvarea nu publică. Cheia nu creează ciorne, nu răsfoiește registrul de conținut, nu citește și nu selectează fișiere media private, nu gestionează chei prin API și nu autorizează MCP."
+                    "text": "O cheie personală Bearer poate citi articolele salvate și versiunile lor păstrate, dacă permisiunea history este acordată explicit. Poate salva o schiță numai dacă sunt permise atât article, cât și save; salvarea nu publică niciodată articolul. Cheia nu creează schițe, nu navighează în registrul de conținut, nu citește și nu selectează media private, nu gestionează chei prin API și nu autorizează MCP. Nu este un acces general de administrator.",
+                    "type": "text"
                   }
                 ]
+              },
+              {
+                "content": [
+                  {
+                    "text": "Accesul la articol și istoricul versiunilor au permisiuni separate. Restrângerea drepturilor nu adaugă history unei chei vechi article sau save; emiteți o cheie nouă cu history. O cheie doar cu history nu poate citi articolul curent prin GET și nici salva o schiță prin PUT. Cea mai recentă versiune păstrată poate conține schița curentă, deci conținutul ei rămâne privat.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
               }
             ]
           }
@@ -70,35 +66,18 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Operațiile permise sunt "
-                  },
-                  {
-                    "type": "text",
-                    "text": "article",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " și, opțional, "
-                  },
-                  {
-                    "type": "text",
-                    "text": "save",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "; salvarea necesită și drept de citire. Fiecare cerere este verificată cu rolul și permisiunile curente ale proprietarului asupra resurselor. Schema activă, câmpurile ascunse, regulile de editare și validarea normală rămân valabile. Schimbarea drepturilor sau a generației de acreditări poate invalida cheile existente."
+                    "text": "Operațiile de citire ale cheii pot fi article, history sau ambele. save poate fi adăugat numai împreună cu article, deoarece salvarea necesită acces la articol. Cel puțin o operație trebuie să rămână activă. Restrângerea poate elimina operații, dar nu le poate adăuga; pentru acces extins emiteți o cheie separată. Fiecare cerere este verificată față de rolul și drepturile curente ale proprietarului asupra resurselor; schema activă, vizibilitatea câmpurilor, regulile de editare și validarea nativă rămân aplicabile. Modificarea drepturilor proprietarului sau a generației acreditărilor poate invalida cheile existente."
                   }
                 ]
+              },
+              {
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Cereți lista prin GET sau HEAD la /api/v1/content/{id}/revisions și detaliile prin GET sau HEAD la /api/v1/content/{id}/revisions/{revision}. before este opțional, dar trebuie să fie pozitiv; limit este 1–100, implicit 20. Rezumatele sunt afișate de la cel mai nou, cu un cursor următor exclusiv; revision trebuie să fie pozitiv. Serverul returnează versiunea păstrată conform schemei ei salvate și drepturilor actuale ale solicitantului de a vedea câmpurile. Răspunsurile sunt private și nu se stochează în cache, nu includ ETag-ul schiței curente, iar HEAD nu are corp. Cheia nu poate restaura sau publica versiuni, citi media private ori articole referite."
+                  }
+                ],
+                "type": "paragraph"
               }
             ]
           }
@@ -524,7 +503,7 @@
       }
     ]
   },
-  "facts_sha256": "15da79314e54f173bd048106f8d870242b448665e1dd9603786338def7355f82",
+  "facts_sha256": "a0e51b83430eea6ffc3d1e51a523c0fd3e9f1ceea34a881f6912f38a27bcd5f9",
   "title": "Chei personale pentru articole salvate",
   "topic_id": "api.integration-keys"
 }

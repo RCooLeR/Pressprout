@@ -11,7 +11,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Nur zwei Artikeloperationen"
+          "text": "Begrenzte Artikelrechte"
         }
       },
       {
@@ -26,21 +26,17 @@
                 "type": "paragraph",
                 "content": [
                   {
-                    "type": "text",
-                    "text": "Ein persönlicher Integrationsschlüssel erlaubt zwei vorhandene Vorgänge: gespeicherte Artikel mit GET oder HEAD unter "
-                  },
+                    "text": "Ein persönlicher Bearer-Integrationsschlüssel kann gespeicherte Artikel und bei ausdrücklich erteiltem history-Recht auch ihre aufbewahrten Revisionen lesen. Einen Entwurf kann er nur speichern, wenn article und save erlaubt sind; dadurch wird nichts veröffentlicht. Der Schlüssel legt keine Entwürfe an, durchsucht nicht das Inhaltsregister, liest oder wählt keine privaten Medien aus, verwaltet keine Schlüssel per API und autorisiert kein MCP. Er ist kein allgemeiner Admin-Zugang.",
+                    "type": "text"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
                   {
-                    "type": "text",
-                    "text": "/api/v1/content/{id}",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " lesen und einen Entwurf mit PUT unter demselben Pfad speichern. Das Speichern veröffentlicht nicht. Der Schlüssel kann weder publizieren noch Entwürfe anlegen, das Inhaltsregister durchsuchen, private Medien lesen oder auswählen, Schlüssel per API verwalten oder MCP autorisieren. Er ist kein allgemeiner Admin-Zugang."
+                    "text": "history ist ein eigenes Recht neben article und save. Ein bestehender article- oder save-Schlüssel erhält durch eine Einschränkung kein history; stellen Sie dafür einen neuen Schlüssel mit history aus. Ein Schlüssel nur mit history kann den aktuellen Artikel nicht per GET lesen und keinen Entwurf per PUT speichern. Die jüngste aufbewahrte Revision kann den aktuellen Entwurf enthalten; der Verlauf umfasst daher private Inhalte.",
+                    "type": "text"
                   }
                 ]
               }
@@ -70,33 +66,16 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Erlaubt sind "
-                  },
+                    "text": "Als Leseoperationen kann der Schlüssel article, history oder beides enthalten. save darf nur zusammen mit article freigeschaltet werden, da das Speichern Artikelzugriff voraussetzt. Mindestens eine Operation muss aktiv bleiben. Beim Einschränken dürfen Operationen entfernt, aber nie hinzugefügt werden; für zusätzliche Rechte ist ein weiterer Schlüssel auszustellen. Jede Anfrage wird anhand der aktuellen Rolle und Ressourcenrechte des Eigentümers geprüft; aktuelles Schema, Feldsichtbarkeit, Bearbeitungsregeln und native Validierung gelten weiterhin. Änderungen an Eigentümerrechten oder Anmeldegeneration können bestehende Schlüssel ungültig machen."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
                   {
                     "type": "text",
-                    "text": "article",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " und optional "
-                  },
-                  {
-                    "type": "text",
-                    "text": "save",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "; zum Speichern ist auch Leserecht nötig. Jede Anfrage wird anhand der aktuellen Rolle und Ressourcenrechte des Eigentümers geprüft. Schema, ausgeblendete Felder, Bearbeitungsregeln und Validierung bleiben wirksam. Änderungen relevanter Rechte oder der Zugangsgeneration können Schlüssel ungültig machen."
+                    "text": "Rufen Sie die Liste mit GET oder HEAD auf /api/v1/content/{id}/revisions und eine Revision mit GET oder HEAD auf /api/v1/content/{id}/revisions/{revision} ab. before ist optional, muss aber positiv sein; limit beträgt 1–100, standardmäßig 20. Zusammenfassungen erscheinen neueste zuerst mit exklusivem Folgemarker; revision muss positiv sein. Der Server liefert die gespeicherte Revision gemäß ihrem gespeicherten Schema und den aktuellen Feldsichtbarkeitsrechten des Anfragenden. Antworten sind privat und nicht cachebar, enthalten kein ETag des aktuellen Entwurfs, und HEAD liefert keinen Body. Der Schlüssel kann keine Revision wiederherstellen oder veröffentlichen, keine privaten Medien lesen und keine referenzierten Artikel lesen."
                   }
                 ]
               }
@@ -524,7 +503,7 @@
       }
     ]
   },
-  "facts_sha256": "15da79314e54f173bd048106f8d870242b448665e1dd9603786338def7355f82",
+  "facts_sha256": "a0e51b83430eea6ffc3d1e51a523c0fd3e9f1ceea34a881f6912f38a27bcd5f9",
   "title": "Persönliche Integrationsschlüssel für gespeicherte Artikel",
   "topic_id": "api.integration-keys"
 }

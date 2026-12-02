@@ -11,7 +11,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Tylko dwa działania na artykułach"
+          "text": "Ograniczony dostęp do artykułów"
         }
       },
       {
@@ -26,23 +26,19 @@
                 "type": "paragraph",
                 "content": [
                   {
-                    "type": "text",
-                    "text": "Osobisty klucz Bearer służy do dwóch istniejących działań: odczytu zapisanego artykułu metodą GET lub HEAD pod "
-                  },
-                  {
-                    "type": "text",
-                    "text": "/api/v1/content/{id}",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " oraz zapisania jego szkicu metodą PUT pod tym samym adresem. Zapis nie publikuje. Klucz nie tworzy szkiców, nie przegląda rejestru treści, nie czyta ani nie wybiera prywatnych mediów, nie zarządza kluczami przez API i nie autoryzuje MCP."
+                    "text": "Osobisty klucz Bearer może odczytywać zapisane artykuły oraz zachowane wersje, jeśli jawnie przyznano mu history. Szkic może zapisać tylko wtedy, gdy ma uprawnienia article i save; zapis nigdy nie publikuje artykułu. Klucz nie tworzy szkiców, nie przegląda rejestru treści, nie odczytuje ani nie wybiera prywatnych mediów, nie zarządza kluczami przez API i nie daje uprawnień MCP. Nie jest ogólnym dostępem administratora.",
+                    "type": "text"
                   }
                 ]
+              },
+              {
+                "content": [
+                  {
+                    "text": "Uprawnienia do artykułu i historii wersji są odrębne. Ograniczenie uprawnień nie nadaje history staremu kluczowi article ani save; trzeba wystawić nowy klucz z history. Klucz z samym history nie może odczytać bieżącego artykułu przez GET ani zapisać szkicu przez PUT. Najnowsza zachowana wersja może zawierać bieżący szkic, więc jej treść pozostaje prywatna.",
+                    "type": "text"
+                  }
+                ],
+                "type": "paragraph"
               }
             ]
           }
@@ -70,35 +66,18 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "Dozwolone operacje to "
-                  },
-                  {
-                    "type": "text",
-                    "text": "article",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " i opcjonalnie "
-                  },
-                  {
-                    "type": "text",
-                    "text": "save",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": "; zapis wymaga także odczytu. Każde żądanie jest sprawdzane według aktualnej roli właściciela i jego uprawnień do zasobów. Nadal obowiązują bieżący schemat, ukrywanie pól, reguły edycji i standardowa walidacja. Zmiana uprawnień lub generacji danych uwierzytelniających może unieważnić istniejące klucze."
+                    "text": "Operacje odczytu klucza mogą obejmować article, history albo oba zakresy. save można dodać wyłącznie razem z article, ponieważ zapis wymaga dostępu do artykułu. Co najmniej jedna operacja musi pozostać aktywna. Ograniczenie może usuwać operacje, ale nie może ich dodawać; szerszy dostęp wymaga osobnego klucza. Każde żądanie jest sprawdzane według aktualnej roli właściciela i jego uprawnień do zasobów; nadal obowiązują aktywny schemat, widoczność pól, reguły edycji i natywna walidacja. Zmiany uprawnień właściciela lub generacji poświadczeń mogą unieważnić istniejące klucze."
                   }
                 ]
+              },
+              {
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Listę pobierzesz metodą GET lub HEAD pod adresem /api/v1/content/{id}/revisions, a szczegóły metodą GET lub HEAD pod /api/v1/content/{id}/revisions/{revision}. before jest opcjonalne, ale musi być dodatnie; limit wynosi 1–100, domyślnie 20. Podsumowania są od najnowszych, a kolejny kursor jest wyłączny; revision musi być dodatnie. Serwer zwraca zachowaną wersję według zapisanej z nią struktury i aktualnych uprawnień zgłaszającego do wyświetlania pól. Odpowiedzi są prywatne i bez cache, nie zawierają ETag bieżącego szkicu, a HEAD nie zwraca treści. Klucz nie może przywracać ani publikować wersji, odczytywać prywatnych mediów ani artykułów wskazanych jako odnośniki."
+                  }
+                ],
+                "type": "paragraph"
               }
             ]
           }
@@ -511,7 +490,7 @@
       }
     ]
   },
-  "facts_sha256": "15da79314e54f173bd048106f8d870242b448665e1dd9603786338def7355f82",
+  "facts_sha256": "a0e51b83430eea6ffc3d1e51a523c0fd3e9f1ceea34a881f6912f38a27bcd5f9",
   "title": "Osobiste klucze integracyjne do zapisanych artykułów",
   "topic_id": "api.integration-keys"
 }

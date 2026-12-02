@@ -11,7 +11,7 @@
         "version": 1,
         "attrs": {
           "level": 2,
-          "text": "Deux opérations de lecture et de brouillon"
+          "text": "Droits limités pour les articles"
         }
       },
       {
@@ -26,21 +26,17 @@
                 "type": "paragraph",
                 "content": [
                   {
-                    "type": "text",
-                    "text": "Une clé personnelle est un justificatif Bearer réservé à deux opérations existantes : lire un article enregistré avec GET ou HEAD sur "
-                  },
+                    "text": "Une clé Bearer personnelle peut lire les articles enregistrés et, si le droit history lui est explicitement accordé, leurs révisions conservées. Elle ne peut enregistrer un brouillon que si article et save sont autorisés ; cet enregistrement ne publie jamais l’article. Elle ne crée pas de brouillons, ne parcourt pas le registre de contenu, ne lit ni ne sélectionne de médias privés, ne gère pas les clés par API et n’autorise pas MCP. Ce n’est pas un accès administrateur général.",
+                    "type": "text"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
                   {
-                    "type": "text",
-                    "text": "/api/v1/content/{id}",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": ", puis enregistrer son brouillon avec PUT sur la même route. L’enregistrement ne publie pas l’article. La clé ne crée pas de brouillons, ne parcourt pas le registre de contenu, ne lit ni ne sélectionne de médias privés, ne gère pas les clés par API et n’autorise pas MCP."
+                    "text": "L’accès aux articles et à leur historique est régi par des autorisations distinctes. Réduire la politique n’ajoute pas history à une ancienne clé article ou save ; créez une nouvelle clé avec history. Une clé limitée à history ne peut ni lire l’article courant par GET ni enregistrer un brouillon par PUT. La dernière révision conservée peut contenir le brouillon courant et reste donc privée.",
+                    "type": "text"
                   }
                 ]
               }
@@ -69,34 +65,17 @@
                 "type": "paragraph",
                 "content": [
                   {
-                    "type": "text",
-                    "text": "La liste autorisée est "
-                  },
+                    "text": "Choisissez article, history ou les deux comme opérations de lecture de la clé. Ajoutez save uniquement avec article, car l’enregistrement exige l’accès à l’article. Au moins une opération doit rester activée. Réduire une clé peut retirer des opérations, jamais en ajouter ; créez une autre clé pour élargir l’accès. Chaque requête est vérifiée selon le rôle et les droits actuels du propriétaire ; le schéma, la visibilité des champs, les règles d’édition et la validation native en vigueur continuent de s’appliquer. Les changements pertinents des droits du propriétaire ou de la génération d’identifiants invalident les clés existantes.",
+                    "type": "text"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
                   {
-                    "type": "text",
-                    "text": "article",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " et, au besoin, "
-                  },
-                  {
-                    "type": "text",
-                    "text": "save",
-                    "marks": [
-                      {
-                        "type": "code"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "text",
-                    "text": " ; l’enregistrement exige aussi la lecture. Chaque requête est vérifiée selon le rôle et les droits actuels du propriétaire. Le schéma actif, les champs masqués, les règles d’édition et la validation normale restent en vigueur. Une évolution des droits ou de la génération d’identifiants peut invalider des clés."
+                    "text": "Demandez la liste par GET ou HEAD sur /api/v1/content/{id}/revisions et un détail par GET ou HEAD sur /api/v1/content/{id}/revisions/{revision}. before est facultatif mais doit être positif ; limit va de 1 à 100 (20 par défaut). Les résumés sont du plus récent au plus ancien, avec un curseur suivant exclusif ; revision doit être positif. Le serveur renvoie la révision conservée selon son schéma enregistré et les droits actuels du demandeur concernant la visibilité des champs. Les réponses sont privées et sans mise en cache, omettent l’ETag du brouillon courant, et HEAD ne renvoie pas de corps. Ces clés ne peuvent ni restaurer ni publier une révision, ni lire un média privé ou un article référencé.",
+                    "type": "text"
                   }
                 ]
               }
@@ -511,7 +490,7 @@
       }
     ]
   },
-  "facts_sha256": "15da79314e54f173bd048106f8d870242b448665e1dd9603786338def7355f82",
+  "facts_sha256": "a0e51b83430eea6ffc3d1e51a523c0fd3e9f1ceea34a881f6912f38a27bcd5f9",
   "title": "Clés personnelles pour articles enregistrés",
   "topic_id": "api.integration-keys"
 }
