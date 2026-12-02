@@ -12,6 +12,258 @@
   ],
   "security": [],
   "paths": {
+    "/search": {
+      "get": {
+        "operationId": "searchPublicContent",
+        "summary": "Search current public articles",
+        "description": "Keyword search supports exact type and a scoped continuation. Hybrid is a bounded first page only and rejects type, filters and after; mode and fallback report the actual behavior. All responses use no-store.",
+        "parameters": [
+          {
+            "name": "locale",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 256
+            },
+            "description": "At most 256 UTF-8 bytes and eight native terms."
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact type selector; keyword mode only."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 1024
+            },
+            "description": "Scoped keyword next_cursor; unavailable for hybrid requests."
+          },
+          {
+            "name": "mode",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "keyword",
+                "hybrid"
+              ],
+              "default": "keyword"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current public summaries and actual search mode.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items",
+                    "mode",
+                    "fallback"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Item"
+                      }
+                    },
+                    "mode": {
+                      "type": "string",
+                      "enum": [
+                        "keyword",
+                        "hybrid"
+                      ]
+                    },
+                    "fallback": {
+                      "type": "boolean"
+                    },
+                    "next_cursor": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              },
+              "Content-Language": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid search, cursor or unsupported combination."
+          },
+          "404": {
+            "description": "Locale or selected public type unavailable."
+          },
+          "503": {
+            "description": "Current search projection unavailable."
+          },
+          "403": {
+            "$ref": "#/components/responses/PublicCORSRefused"
+          },
+          "405": {
+            "description": "Only GET, HEAD and configured OPTIONS are supported."
+          }
+        }
+      },
+      "head": {
+        "operationId": "headPublicContentSearch",
+        "summary": "Read search response headers",
+        "parameters": [
+          {
+            "name": "locale",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 256
+            },
+            "description": "At most 256 UTF-8 bytes and eight native terms."
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact type selector; keyword mode only."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 1024
+            },
+            "description": "Scoped keyword next_cursor; unavailable for hybrid requests."
+          },
+          {
+            "name": "mode",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "keyword",
+                "hybrid"
+              ],
+              "default": "keyword"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current search headers.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              },
+              "Content-Language": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/PublicCORSOrigin"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/PublicCORSVary"
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid search."
+          },
+          "404": {
+            "description": "Locale or type unavailable."
+          },
+          "503": {
+            "description": "Search unavailable."
+          },
+          "403": {
+            "$ref": "#/components/responses/PublicCORSRefused"
+          },
+          "405": {
+            "description": "Only GET, HEAD and configured OPTIONS are supported."
+          }
+        }
+      },
+      "options": {
+        "operationId": "optionsPublicContentSearch",
+        "summary": "Validate anonymous CORS preflight",
+        "responses": {
+          "204": {
+            "description": "Allowed preflight."
+          },
+          "403": {
+            "$ref": "#/components/responses/PublicCORSRefused"
+          }
+        }
+      }
+    },
     "/navigation": {
       "get": {
         "operationId": "getPublicNavigation",

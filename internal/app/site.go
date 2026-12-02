@@ -248,6 +248,9 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 			}
 			return false, "", nil
 		})
+		if c.hybridSearch != nil {
+			api.SetPublicSearchHybrid(c.hybridSearch)
+		}
 		publicContent = api
 		if c.llmsTXT {
 			agentDiscovery, err = api.AgentDiscovery(c.llmsPaths)

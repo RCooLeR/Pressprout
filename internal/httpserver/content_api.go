@@ -45,6 +45,7 @@ type ContentAPI struct {
 	epoch              string
 	allowedOrigins     map[string]struct{}
 	navigationLocation func(context.Context, *storage.ThemeReference, string) (bool, string, error)
+	hybridSearch       HybridSearch
 }
 
 func NewContentAPI(site, host uuid.UUID, origin string, reader ContentAPIReader, images bool, epoch string, allowedOrigins ...string) (*ContentAPI, error) {
@@ -135,7 +136,7 @@ func (a *ContentAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	kind := strings.TrimPrefix(path, ContentAPIPath+"/")
-	if kind != "site" && kind != "navigation" && kind != "locales" && kind != "types" && kind != "content" && kind != "content/resolve" && kind != "openapi.json" && kind != "documentation/releases" && kind != "documentation/resolve" {
+	if kind != "site" && kind != "search" && kind != "navigation" && kind != "locales" && kind != "types" && kind != "content" && kind != "content/resolve" && kind != "openapi.json" && kind != "documentation/releases" && kind != "documentation/resolve" {
 		a.problem(w, r, 404)
 		return
 	}
@@ -150,6 +151,7 @@ func (a *ContentAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	for key, v := range values {
 		allowed := (kind == "site" || kind == "navigation") && key == "locale" || kind == "navigation" && key == "location" || kind == "content/resolve" && key == "path" || (kind == "types" || kind == "content" || kind == "documentation/releases") && (key == "locale" || key == "limit" || key == "after" || kind == "content" && (key == "type" || key == "software_release" || key == "topic_id")) || kind == "documentation/resolve" && (key == "locale" || key == "software_release" || key == "topic_id")
 		allowed = allowed || (kind == "content/resolve" || kind == "documentation/resolve") && key == "format"
+		allowed = allowed || kind == "search" && (key == "locale" || key == "q" || key == "type" || key == "limit" || key == "after" || key == "mode")
 		allowed = allowed || kind == "content" && (key == "sort" || strings.HasPrefix(key, "filter."))
 		if !allowed || len(v) != 1 || v[0] == "" {
 			a.problem(w, r, 400)
@@ -174,6 +176,10 @@ func (a *ContentAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if kind == "openapi.json" {
 		a.write(w, r, contentAPIOpenAPI, "", epoch)
+		return
+	}
+	if kind == "search" {
+		a.servePublicSearch(ctx, w, r, values, epoch)
 		return
 	}
 	if kind == "navigation" {

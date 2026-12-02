@@ -12,6 +12,7 @@ All endpoints accept GET and HEAD. An article's `canonical_url` opens its public
 
 | Endpoint | Result |
 | --- | --- |
+| `/_pressprout/api/v1/search?locale=en&q=reading` | Search current public articles in the requested locale. |
 | `/_pressprout/api/v1/navigation?locale=en&location=primary` | Eligible links at a declared active-theme location. |
 | `/_pressprout/api/v1/site?locale=en` | Public site branding and date conventions for that exact configured locale. |
 | `/_pressprout/api/v1/locales` | `default_locale` and the host's configured reader `locales`. |
@@ -28,6 +29,14 @@ List requests require an exact canonical locale configured in **Reading settings
 The resolve endpoint takes a site path, not a URL. Encode the path as a query value; a Unicode canonical path uses its escaped URL spelling inside that value. Generated `detail_url` links already apply both encoding layers. Former paths and normalized spellings redirect to the current **API resolve address**. Literal percent characters are invalid under the existing publication route contract, including an escaped `%25`. There is no automatic language fallback. A current canonical route remains authoritative after the site's default language changes. Translation links include only currently configured host locales from the same publication snapshot.
 
 Unknown or repeated query parameters, invalid cursors and unsupported selectors return 400. An unconfigured locale, missing article, withdrawn article or private publication returns 404. `release=latest` remains unsupported: release relationships and preferences are never inferred from titles, paths or version ordering.
+
+## Search published articles
+
+`GET /_pressprout/api/v1/search?locale=en&q=reading` searches the same public keyword index as the site's native search. The locale must be exact and configured on this host. The query is required, limited to 256 UTF-8 bytes and eight distinct native search terms, and must contain searchable text. Keyword results are current public summaries, newest publication first. An optional exact `type` selector from `/types` is applied before selecting the keyword page. The default `limit` is 20, with a range of 1–50. Continue with `next_cursor` in `after` while keeping the exact query, locale and type. The cursor binds the site, host, restore epoch, selected type policy and native search stream. A type policy change requires a fresh search. Pages are current snapshots, not a historical export; a concurrent change may shorten a page.
+
+`mode=hybrid` requests the site's existing configured hybrid service. It returns only a bounded first page and accepts neither `type` nor `after`. `mode` in the response identifies the actual result mode; `fallback: true` means the service was unavailable or disabled and the result used native keyword search. Hybrid and fallback responses do not advertise a continuation. Generic `filter.<field>` predicates are not supported by search: the existing keyword compiler alone does not enforce the retained-and-current public-field policy required for anonymous filtering, and the native hybrid ranker does not accept those filters or a type before ranking. Use the separate `/content` field query for filtering.
+
+The public API does not record search text as analytics. A deployment's proxies and access logs can have their own logging policies. Results are rechecked against current publication, canonical route, revision, generation and search-field policy before release; private, password-protected, withdrawn and stale field-policy hits are excluded. Responses use `Cache-Control: no-store`, do not issue validators or return 304, and use the normal anonymous CORS, HEAD and OPTIONS contracts.
 
 ## Filter ordinary content types
 
