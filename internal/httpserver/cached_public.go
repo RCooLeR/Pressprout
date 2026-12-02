@@ -152,7 +152,7 @@ func (p *cachedPublic) serve(h *publicHandler, w http.ResponseWriter, r *http.Re
 			if gate != actual {
 				return representation{}, errGateChanged
 			}
-			return p.render(loadCtx, h, gate, page, canonical, true, capture)
+			return p.render(loadCtx, h, gate, page, canonical, true, true, capture)
 		})
 		switch {
 		case errors.Is(err, errGateChanged), errors.Is(err, storage.ErrNotFound):
@@ -222,10 +222,10 @@ func (p *cachedPublic) uncached(ctx context.Context, h *publicHandler, w http.Re
 		h.servePostsPage(w, r, path, gate.Item.ContentID)
 		return
 	}
-	value, err := p.render(ctx, h, gate, page, canonical, anonymous, capture)
+	value, err := p.render(ctx, h, gate, page, canonical, anonymous, measurementEligibleRequest(r), capture)
 	if errors.Is(err, errUnknownDependencies) {
 		anonymous = false
-		value, err = p.render(ctx, h, gate, page, canonical, false, capture)
+		value, err = p.render(ctx, h, gate, page, canonical, false, measurementEligibleRequest(r), capture)
 	}
 	p.cache.release()
 	if err != nil {
@@ -277,7 +277,7 @@ func (p *cachedPublic) menu(ctx context.Context, gate storage.PublicRenderGate) 
 	return theme.NavigationMenu(theme.ArticleTemplateName(gate.Item.ContentID, gate.TypeKey, gate.LayoutKey)), nil
 }
 
-func (p *cachedPublic) render(ctx context.Context, h *publicHandler, gate storage.PublicRenderGate, page storage.PublicPage, canonical string, requireDeclared bool, capture *diagnostics.Capture) (representation, error) {
+func (p *cachedPublic) render(ctx context.Context, h *publicHandler, gate storage.PublicRenderGate, page storage.PublicPage, canonical string, requireDeclared, measurementEligible bool, capture *diagnostics.Capture) (representation, error) {
 	theme, err := p.renderer(ctx, gate.Theme)
 	if err != nil {
 		return representation{}, err
@@ -286,7 +286,7 @@ func (p *cachedPublic) render(ctx context.Context, h *publicHandler, gate storag
 		return representation{}, errUnknownDependencies
 	}
 	started := time.Now()
-	value, err := h.renderPage(ctx, page, canonical, theme, p.opts.Epoch, requireDeclared)
+	value, err := h.renderPage(ctx, page, canonical, theme, p.opts.Epoch, requireDeclared, measurementEligible)
 	if errors.Is(err, errUnknownDependencies) || errors.Is(err, errModuleBlockRead) {
 		return representation{}, err
 	}

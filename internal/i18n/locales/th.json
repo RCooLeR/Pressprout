@@ -132,5 +132,11 @@
     "Unlock download": "ปลดล็อกการดาวน์โหลด",
     "The package password did not match.": "รหัสผ่านแพ็กเกจไม่ตรงกัน",
     "What is new in this version": "มีอะไรใหม่ในเวอร์ชันนี้"
+  },
+  "measurement": {
+    "Analytics preferences": "การตั้งค่าการวิเคราะห์",
+    "Allow this site to use Google Analytics to measure public page visits?": "อนุญาตให้เว็บไซต์ใช้ Google Analytics เพื่อวัดการเข้าชมหน้าสาธารณะหรือไม่",
+    "Allow analytics": "อนุญาตการวิเคราะห์",
+    "Decline analytics": "ปฏิเสธการวิเคราะห์"
   }
 }

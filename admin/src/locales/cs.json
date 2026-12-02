@@ -1310,6 +1310,16 @@
     "The proposed image is unavailable as a cover.": "Navrhovaný obrázek není k dispozici jako obal.",
     "The request could not be completed.": "Žádost nelze dokončit."
   },
+  "features/analytics/measurement-messages": {
+    "Google Analytics": "Google Analytics",
+    "Enable Google Analytics": "Zapnout Google Analytics",
+    "Measurement ID": "ID měření",
+    "Visitors choose whether to allow analytics. Advertising remains denied.": "Návštěvníci rozhodují o analytice. Reklama zůstává zakázaná.",
+    "Only published articles without a query or fragment are eligible.": "Způsobilé jsou jen zveřejněné články bez dotazu a fragmentu v adrese.",
+    "The sample default article includes the measurement slot. Other templates may differ.": "Ukázkový výchozí článek obsahuje místo pro měření. Jiné šablony se mohou lišit.",
+    "The sample default article has no measurement slot. Add .Measurement to your theme.": "Ukázkový článek místo pro měření nemá. Přidejte do motivu .Measurement.",
+    "Could not check the default article template.": "Výchozí šablonu článku se nepodařilo ověřit."
+  },
   "features/analytics/analytics-messages": {
     "Analytics": "analytické",
     "Article views": "Článek názory",

@@ -1295,6 +1295,16 @@
     "The proposed image is unavailable as a cover.": "Hình ảnh được đề xuất không có sẵn dưới dạng bìa.",
     "The request could not be completed.": "Yêu cầu không thể hoàn thành."
   },
+  "features/analytics/measurement-messages": {
+    "Google Analytics": "Google Analytics",
+    "Enable Google Analytics": "Bật Google Analytics",
+    "Measurement ID": "Mã đo lường",
+    "Visitors choose whether to allow analytics. Advertising remains denied.": "Khách truy cập chọn có cho phép phân tích hay không. Quảng cáo vẫn bị từ chối.",
+    "Only published articles without a query or fragment are eligible.": "Chỉ bài viết đã xuất bản không có truy vấn hoặc phân đoạn trong địa chỉ mới đủ điều kiện.",
+    "The sample default article includes the measurement slot. Other templates may differ.": "Bài viết mặc định mẫu có vị trí đo lường. Các mẫu khác có thể khác.",
+    "The sample default article has no measurement slot. Add .Measurement to your theme.": "Bài viết mẫu không có vị trí đo lường. Hãy thêm .Measurement vào giao diện.",
+    "Could not check the default article template.": "Không thể kiểm tra mẫu bài viết mặc định."
+  },
   "features/analytics/analytics-messages": {
     "Analytics": "phân tích",
     "Article views": "Bài viết view",

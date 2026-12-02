@@ -132,5 +132,11 @@
     "Unlock download": "다운로드 잠금 해제",
     "The package password did not match.": "패키지 비밀번호가 일치하지 않습니다.",
     "What is new in this version": "이 버전의 새로운 기능"
+  },
+  "measurement": {
+    "Analytics preferences": "분석 설정",
+    "Allow this site to use Google Analytics to measure public page visits?": "공개 페이지 방문을 측정하도록 이 사이트의 Google Analytics 사용을 허용하시겠습니까?",
+    "Allow analytics": "분석 허용",
+    "Decline analytics": "분석 거부"
   }
 }

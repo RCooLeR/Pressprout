@@ -132,5 +132,11 @@
     "Unlock download": "ダウンロードのロックを解除",
     "The package password did not match.": "パッケージのパスワードが一致しません。",
     "What is new in this version": "このバージョンの新機能"
+  },
+  "measurement": {
+    "Analytics preferences": "アクセス解析の設定",
+    "Allow this site to use Google Analytics to measure public page visits?": "公開ページへの訪問を計測するため、このサイトで Google Analytics を使用しますか？",
+    "Allow analytics": "解析を許可",
+    "Decline analytics": "解析を拒否"
   }
 }

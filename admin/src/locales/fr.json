@@ -1305,6 +1305,16 @@
     "The proposed image is unavailable as a cover.": "L'image proposée n'est pas disponible en couverture.",
     "The request could not be completed.": "La demande ne peut pas être complétée."
   },
+  "features/analytics/measurement-messages": {
+    "Google Analytics": "Google Analytics",
+    "Enable Google Analytics": "Activer Google Analytics",
+    "Measurement ID": "Identifiant de mesure",
+    "Visitors choose whether to allow analytics. Advertising remains denied.": "Les visiteurs choisissent d’autoriser ou non la mesure. La publicité reste refusée.",
+    "Only published articles without a query or fragment are eligible.": "Seuls les articles publiés sans requête ni fragment dans l’adresse sont éligibles.",
+    "The sample default article includes the measurement slot. Other templates may differ.": "L’article par défaut de l’exemple contient l’emplacement de mesure. Les autres modèles peuvent différer.",
+    "The sample default article has no measurement slot. Add .Measurement to your theme.": "L’article de l’exemple ne contient pas l’emplacement de mesure. Ajoutez .Measurement au thème.",
+    "Could not check the default article template.": "Impossible de vérifier le modèle d’article par défaut."
+  },
   "features/analytics/analytics-messages": {
     "Analytics": "Analyse",
     "Article views": "Article Opinions",

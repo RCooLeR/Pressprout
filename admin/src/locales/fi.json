@@ -1300,6 +1300,16 @@
     "The proposed image is unavailable as a cover.": "Esitetty kuva ei ole saatavilla kannen muodossa.",
     "The request could not be completed.": "Pyyntöä ei voitu täydentää."
   },
+  "features/analytics/measurement-messages": {
+    "Google Analytics": "Google Analytics",
+    "Enable Google Analytics": "Ota Google Analytics käyttöön",
+    "Measurement ID": "Mittaustunnus",
+    "Visitors choose whether to allow analytics. Advertising remains denied.": "Kävijät päättävät analytiikasta. Mainonta pysyy estettynä.",
+    "Only published articles without a query or fragment are eligible.": "Vain julkaistut artikkelit ilman kyselyä tai katkelmaa osoitteessa ovat mukana.",
+    "The sample default article includes the measurement slot. Other templates may differ.": "Esimerkin oletusartikkelissa on mittauspaikka. Muut pohjat voivat poiketa.",
+    "The sample default article has no measurement slot. Add .Measurement to your theme.": "Esimerkkiartikkelista puuttuu mittauspaikka. Lisää .Measurement teemaan.",
+    "Could not check the default article template.": "Artikkelin oletuspohjaa ei voitu tarkistaa."
+  },
   "features/analytics/analytics-messages": {
     "Analytics": "analyyttinen",
     "Article views": "Artikkelin näkemykset",

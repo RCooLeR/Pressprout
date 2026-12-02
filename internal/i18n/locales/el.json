@@ -132,5 +132,11 @@
     "Unlock download": "Ξεκλείδωμα λήψης",
     "The package password did not match.": "Ο κωδικός του πακέτου δεν ταιριάζει.",
     "What is new in this version": "Τι νέο υπάρχει σε αυτή την έκδοση"
+  },
+  "measurement": {
+    "Analytics preferences": "Προτιμήσεις αναλύσεων",
+    "Allow this site to use Google Analytics to measure public page visits?": "Επιτρέπετε σε αυτόν τον ιστότοπο να χρησιμοποιεί το Google Analytics για τη μέτρηση επισκέψεων στις δημόσιες σελίδες;",
+    "Allow analytics": "Επιτρέπω",
+    "Decline analytics": "Απορρίπτω"
   }
 }

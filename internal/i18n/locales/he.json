@@ -132,5 +132,11 @@
     "Unlock download": "פתיחת ההורדה",
     "The package password did not match.": "סיסמת החבילה אינה תואמת.",
     "What is new in this version": "מה חדש בגרסה זו"
+  },
+  "measurement": {
+    "Analytics preferences": "העדפות ניתוח",
+    "Allow this site to use Google Analytics to measure public page visits?": "האם לאפשר לאתר להשתמש ב-Google Analytics למדידת ביקורים בדפים ציבוריים?",
+    "Allow analytics": "לאפשר ניתוח",
+    "Decline analytics": "לדחות ניתוח"
   }
 }

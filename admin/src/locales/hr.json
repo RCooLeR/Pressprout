@@ -1305,6 +1305,16 @@
     "The proposed image is unavailable as a cover.": "Predložena slika nije dostupna kao poklopac.",
     "The request could not be completed.": "Zahtjev nije mogao biti dovršen."
   },
+  "features/analytics/measurement-messages": {
+    "Google Analytics": "Google Analytics",
+    "Enable Google Analytics": "Uključi Google Analytics",
+    "Measurement ID": "ID mjerenja",
+    "Visitors choose whether to allow analytics. Advertising remains denied.": "Posjetitelji biraju dopuštaju li analitiku. Oglašavanje ostaje odbijeno.",
+    "Only published articles without a query or fragment are eligible.": "Obuhvaćeni su samo objavljeni članci bez upita ili fragmenta u adresi.",
+    "The sample default article includes the measurement slot. Other templates may differ.": "Primjer zadanog članka sadrži mjesto za mjerenje. Drugi se predlošci mogu razlikovati.",
+    "The sample default article has no measurement slot. Add .Measurement to your theme.": "Primjer članka nema mjesto za mjerenje. Dodajte .Measurement u temu.",
+    "Could not check the default article template.": "Zadani predložak članka nije bilo moguće provjeriti."
+  },
   "features/analytics/analytics-messages": {
     "Analytics": "Analitičari",
     "Article views": "Članak pogleda",

@@ -1295,6 +1295,16 @@
     "The proposed image is unavailable as a cover.": "Gambar yang diusulkan tidak tersedia sebagai cover.",
     "The request could not be completed.": "Permohonan tidak dapat diselesaikan."
   },
+  "features/analytics/measurement-messages": {
+    "Google Analytics": "Google Analytics",
+    "Enable Google Analytics": "Aktifkan Google Analytics",
+    "Measurement ID": "ID pengukuran",
+    "Visitors choose whether to allow analytics. Advertising remains denied.": "Pengunjung memilih apakah analitik diizinkan. Iklan tetap ditolak.",
+    "Only published articles without a query or fragment are eligible.": "Hanya artikel terbit tanpa kueri atau fragmen pada alamat yang memenuhi syarat.",
+    "The sample default article includes the measurement slot. Other templates may differ.": "Contoh artikel bawaan memiliki slot pengukuran. Templat lain dapat berbeda.",
+    "The sample default article has no measurement slot. Add .Measurement to your theme.": "Contoh artikel tidak memiliki slot pengukuran. Tambahkan .Measurement ke tema.",
+    "Could not check the default article template.": "Templat artikel bawaan tidak dapat diperiksa."
+  },
   "features/analytics/analytics-messages": {
     "Analytics": "Analisis",
     "Article views": "Artikel Pandangan",

@@ -1300,6 +1300,16 @@
     "The proposed image is unavailable as a cover.": "Η προτεινόμενη εικόνα δεν είναι διαθέσιμη ως εξώφυλλο.",
     "The request could not be completed.": "Το αίτημα δεν μπορούσε να ολοκληρωθεί."
   },
+  "features/analytics/measurement-messages": {
+    "Google Analytics": "Google Analytics",
+    "Enable Google Analytics": "Ενεργοποίηση Google Analytics",
+    "Measurement ID": "Αναγνωριστικό μέτρησης",
+    "Visitors choose whether to allow analytics. Advertising remains denied.": "Οι επισκέπτες επιλέγουν αν επιτρέπουν την ανάλυση. Η διαφήμιση παραμένει απενεργοποιημένη.",
+    "Only published articles without a query or fragment are eligible.": "Επιλέξιμα είναι μόνο δημοσιευμένα άρθρα χωρίς ερώτημα ή τμήμα στη διεύθυνση.",
+    "The sample default article includes the measurement slot. Other templates may differ.": "Το δείγμα άρθρου περιλαμβάνει τη θέση μέτρησης. Άλλα πρότυπα μπορεί να διαφέρουν.",
+    "The sample default article has no measurement slot. Add .Measurement to your theme.": "Το δείγμα άρθρου δεν έχει θέση μέτρησης. Προσθέστε .Measurement στο θέμα.",
+    "Could not check the default article template.": "Δεν ήταν δυνατός ο έλεγχος του προεπιλεγμένου προτύπου άρθρου."
+  },
   "features/analytics/analytics-messages": {
     "Analytics": "Αναλυτικά",
     "Article views": "Άρθρο απόψεις",

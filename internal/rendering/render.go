@@ -2,6 +2,7 @@
 package rendering
 
 import (
+	"bytes"
 	"context"
 	_ "embed"
 	"encoding/json"
@@ -82,6 +83,7 @@ type Page struct {
 	SiteTitle, Tagline                      string
 	CanonicalURL                            string
 	Head                                    template.HTML
+	Measurement                             template.HTML
 	TypeKey                                 string
 	Revision                                int64
 	Body                                    json.RawMessage
@@ -106,6 +108,7 @@ type presentation struct {
 	Tagline      string
 	CanonicalURL string
 	Head         template.HTML
+	Measurement  template.HTML
 	Content      content
 	Archive      *ArchivePage
 	Search       *SearchPage
@@ -187,6 +190,18 @@ func (r *Renderer) TemplateSource(name string) string {
 	return r.sources[name]
 }
 
+// DefaultMeasurementSlot reports whether a sample default article emits the host slot.
+// Conditional or content-specific templates can differ from this diagnostic.
+func (r *Renderer) DefaultMeasurementSlot() (bool, error) {
+	const marker = "<!-- pressprout-measurement-slot -->"
+	var out bytes.Buffer
+	err := r.Render(&out, Page{Locale: "en", Title: "Sample", Body: json.RawMessage("[]"), Measurement: template.HTML(marker)})
+	if err != nil {
+		return false, err
+	}
+	return bytes.Contains(out.Bytes(), []byte(marker)), nil
+}
+
 // Cacheable reports whether all inputs are covered by the public cache gate.
 func (r *Renderer) Cacheable() bool { return r.cacheable }
 
@@ -206,6 +221,7 @@ func (r *Renderer) Render(w io.Writer, page Page) error {
 		Tagline:      page.Tagline,
 		CanonicalURL: page.CanonicalURL,
 		Head:         page.Head,
+		Measurement:  page.Measurement,
 		Navigation:   page.Navigation,
 		Breadcrumbs:  page.Breadcrumbs,
 		Dates:        page.Dates.ForLocale(page.Locale),

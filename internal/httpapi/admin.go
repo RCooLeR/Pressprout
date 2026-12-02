@@ -449,6 +449,7 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.mux.HandleFunc("GET /api/v1/reports/not-found", api.auth(api.notFoundReport))
 	api.mux.HandleFunc("GET /api/v1/reports/not-found.csv", api.auth(api.notFoundReportCSV))
 	api.registerAnalytics()
+	api.registerMeasurement()
 	api.registerDownloadEdits()
 	api.mux.HandleFunc("GET /api/v1/redirects", api.auth(api.siteRedirects))
 	api.mux.HandleFunc("GET /api/v1/redirects/patterns", api.auth(api.patternRedirects))

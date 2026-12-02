@@ -1320,6 +1320,16 @@
     "The proposed image is unavailable as a cover.": "الصورة المُقدمة غير متوفرة كملف.",
     "The request could not be completed.": "لا يمكن إكمال الطلب."
   },
+  "features/analytics/measurement-messages": {
+    "Google Analytics": "Google Analytics",
+    "Enable Google Analytics": "تفعيل Google Analytics",
+    "Measurement ID": "معرّف القياس",
+    "Visitors choose whether to allow analytics. Advertising remains denied.": "يختار الزوار السماح بالتحليلات. تظل الإعلانات مرفوضة.",
+    "Only published articles without a query or fragment are eligible.": "تؤهل المقالات المنشورة فقط دون استعلام أو جزء في العنوان.",
+    "The sample default article includes the measurement slot. Other templates may differ.": "تتضمن عينة المقال الافتراضي موضع القياس. قد تختلف القوالب الأخرى.",
+    "The sample default article has no measurement slot. Add .Measurement to your theme.": "لا تتضمن عينة المقال الافتراضي موضع القياس. أضف .Measurement إلى القالب.",
+    "Could not check the default article template.": "تعذر فحص قالب المقال الافتراضي."
+  },
   "features/analytics/analytics-messages": {
     "Analytics": "تحليلات",
     "Article views": "مقالات نظر",

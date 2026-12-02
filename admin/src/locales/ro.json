@@ -1305,6 +1305,16 @@
     "The proposed image is unavailable as a cover.": "Imaginea propusă nu este disponibilă ca copertă.",
     "The request could not be completed.": "Cererea nu a putut fi completată."
   },
+  "features/analytics/measurement-messages": {
+    "Google Analytics": "Google Analytics",
+    "Enable Google Analytics": "Activează Google Analytics",
+    "Measurement ID": "ID de măsurare",
+    "Visitors choose whether to allow analytics. Advertising remains denied.": "Vizitatorii aleg dacă permit analiza. Publicitatea rămâne refuzată.",
+    "Only published articles without a query or fragment are eligible.": "Sunt eligibile doar articolele publicate fără interogare sau fragment în adresă.",
+    "The sample default article includes the measurement slot. Other templates may differ.": "Articolul implicit de exemplu include locul pentru măsurare. Alte șabloane pot diferi.",
+    "The sample default article has no measurement slot. Add .Measurement to your theme.": "Articolul de exemplu nu are locul pentru măsurare. Adăugați .Measurement în temă.",
+    "Could not check the default article template.": "Șablonul implicit de articol nu a putut fi verificat."
+  },
   "features/analytics/analytics-messages": {
     "Analytics": "Analiza",
     "Article views": "Articolul Opinii",

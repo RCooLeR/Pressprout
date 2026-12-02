@@ -132,5 +132,11 @@
     "Unlock download": "Отключване на изтеглянето",
     "The package password did not match.": "Паролата на пакета не съвпада.",
     "What is new in this version": "Какво е новото в тази версия"
+  },
+  "measurement": {
+    "Analytics preferences": "Настройки за анализ",
+    "Allow this site to use Google Analytics to measure public page visits?": "Разрешавате ли на сайта да използва Google Analytics за измерване на посещенията на публични страници?",
+    "Allow analytics": "Разрешаване",
+    "Decline analytics": "Отказ"
   }
 }

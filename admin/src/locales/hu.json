@@ -1300,6 +1300,16 @@
     "The proposed image is unavailable as a cover.": "A javasolt kép nem elérhető borítékként.",
     "The request could not be completed.": "A kérelmet nem lehetett teljesíteni."
   },
+  "features/analytics/measurement-messages": {
+    "Google Analytics": "Google Analytics",
+    "Enable Google Analytics": "Google Analytics engedélyezése",
+    "Measurement ID": "Mérési azonosító",
+    "Visitors choose whether to allow analytics. Advertising remains denied.": "A látogatók döntenek az analitikáról. A hirdetések tiltva maradnak.",
+    "Only published articles without a query or fragment are eligible.": "Csak a lekérdezés és töredék nélküli című közzétett cikkek vehetők figyelembe.",
+    "The sample default article includes the measurement slot. Other templates may differ.": "Az alapértelmezett mintacikk tartalmazza a mérési helyet. Más sablonok eltérhetnek.",
+    "The sample default article has no measurement slot. Add .Measurement to your theme.": "A mintacikkből hiányzik a mérési hely. Adja hozzá a .Measurement elemet a témához.",
+    "Could not check the default article template.": "Az alapértelmezett cikksablon nem ellenőrizhető."
+  },
   "features/analytics/analytics-messages": {
     "Analytics": "elemző",
     "Article views": "Cikk vélemények",

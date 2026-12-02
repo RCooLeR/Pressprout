@@ -132,5 +132,11 @@
     "Unlock download": "Odblokuj pobieranie",
     "The package password did not match.": "Hasło pakietu jest nieprawidłowe.",
     "What is new in this version": "Co nowego w tej wersji"
+  },
+  "measurement": {
+    "Analytics preferences": "Ustawienia analityki",
+    "Allow this site to use Google Analytics to measure public page visits?": "Czy zezwalasz witrynie na używanie Google Analytics do mierzenia wizyt na stronach publicznych?",
+    "Allow analytics": "Zezwól na analitykę",
+    "Decline analytics": "Odrzuć analitykę"
   }
 }

@@ -23,6 +23,9 @@ func TestThemeRequiredCapabilities(t *testing.T) {
 	}
 	capabilities := Capabilities()
 	capabilities[0].ID = "modified"
+	if err := validateRequirements([]string{"measurement.ga4-consent"}); err != nil {
+		t.Fatal(err)
+	}
 	if err := validateRequirements([]string{"content.fields"}); err != nil {
 		t.Fatal("caller modified host capabilities")
 	}

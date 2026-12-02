@@ -1300,6 +1300,16 @@
     "The proposed image is unavailable as a cover.": "Billedet er ikke tilgængeligt som cover.",
     "The request could not be completed.": "Anmodningen kunne ikke fuldføres."
   },
+  "features/analytics/measurement-messages": {
+    "Google Analytics": "Google Analytics",
+    "Enable Google Analytics": "Aktivér Google Analytics",
+    "Measurement ID": "Målings-id",
+    "Visitors choose whether to allow analytics. Advertising remains denied.": "Besøgende vælger, om analyse tillades. Annoncering er fortsat afvist.",
+    "Only published articles without a query or fragment are eligible.": "Kun udgivne artikler uden forespørgsel eller fragment i adressen er med.",
+    "The sample default article includes the measurement slot. Other templates may differ.": "Standardartiklen i eksemplet har målefeltet. Andre skabeloner kan være anderledes.",
+    "The sample default article has no measurement slot. Add .Measurement to your theme.": "Standardartiklen mangler målefeltet. Tilføj .Measurement til temaet.",
+    "Could not check the default article template.": "Standardskabelonen for artikler kunne ikke kontrolleres."
+  },
   "features/analytics/analytics-messages": {
     "Analytics": "Analyse af",
     "Article views": "Artikel synspunkter",

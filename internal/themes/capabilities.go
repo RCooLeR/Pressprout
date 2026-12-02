@@ -22,6 +22,7 @@ func Capabilities() []Capability {
 		{ID: "content.translations", Description: "Native published language links in .Content.Translations."},
 		{ID: "design.tokens", Description: "Typed manifest tokens and their generated stylesheet."},
 		{ID: "images.responsive", Description: "Approved native image variants and responsive srcset presentation."},
+		{ID: "measurement.ga4-consent", Description: "Host-owned consent-gated GA4 slot for eligible public articles."},
 		{ID: "navigation.locations", Description: "Managed navigation declarations and named locations."},
 		{ID: "navigation.render", Description: "Escaped nested menu HTML through the renderNavigation helper."},
 		{ID: "template.layouts", Description: "Named article layouts with author-facing labels."},

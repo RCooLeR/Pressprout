@@ -1300,6 +1300,16 @@
     "The proposed image is unavailable as a cover.": "تصویر پیشنهاد شده به عنوان پوشش قابل دسترسی نیست.",
     "The request could not be completed.": "درخواست را نمی توان به پایان رسانید."
   },
+  "features/analytics/measurement-messages": {
+    "Google Analytics": "Google Analytics",
+    "Enable Google Analytics": "فعال‌سازی Google Analytics",
+    "Measurement ID": "شناسهٔ سنجش",
+    "Visitors choose whether to allow analytics. Advertising remains denied.": "بازدیدکنندگان دربارهٔ تحلیل تصمیم می‌گیرند. تبلیغات همچنان رد می‌شود.",
+    "Only published articles without a query or fragment are eligible.": "فقط مقاله‌های منتشرشده بدون پرس‌وجو یا بخش در نشانی واجد شرایط‌اند.",
+    "The sample default article includes the measurement slot. Other templates may differ.": "نمونهٔ مقالهٔ پیش‌فرض جایگاه سنجش دارد. قالب‌های دیگر ممکن است متفاوت باشند.",
+    "The sample default article has no measurement slot. Add .Measurement to your theme.": "نمونهٔ مقاله جایگاه سنجش ندارد. .Measurement را به پوسته اضافه کنید.",
+    "Could not check the default article template.": "بررسی قالب پیش‌فرض مقاله ممکن نبود."
+  },
   "features/analytics/analytics-messages": {
     "Analytics": "تحلیل",
     "Article views": "مقالات دیدگاه",

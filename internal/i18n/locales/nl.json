@@ -132,5 +132,11 @@
     "Unlock download": "Download ontgrendelen",
     "The package password did not match.": "Het pakketwachtwoord komt niet overeen.",
     "What is new in this version": "Nieuw in deze versie"
+  },
+  "measurement": {
+    "Analytics preferences": "Analysevoorkeuren",
+    "Allow this site to use Google Analytics to measure public page visits?": "Mag deze site Google Analytics gebruiken om bezoeken aan openbare pagina’s te meten?",
+    "Allow analytics": "Analyse toestaan",
+    "Decline analytics": "Analyse weigeren"
   }
 }

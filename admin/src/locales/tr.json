@@ -1300,6 +1300,16 @@
     "The proposed image is unavailable as a cover.": "Önerilen resim kapağı olarak kullanılamaz.",
     "The request could not be completed.": "Talep tamamlanamadı."
   },
+  "features/analytics/measurement-messages": {
+    "Google Analytics": "Google Analytics",
+    "Enable Google Analytics": "Google Analytics’i etkinleştir",
+    "Measurement ID": "Ölçüm kimliği",
+    "Visitors choose whether to allow analytics. Advertising remains denied.": "Ziyaretçiler analize izin verip vermemeyi seçer. Reklamlar reddedilmiş kalır.",
+    "Only published articles without a query or fragment are eligible.": "Yalnızca adresinde sorgu veya parça bulunmayan yayımlanmış yazılar uygundur.",
+    "The sample default article includes the measurement slot. Other templates may differ.": "Varsayılan örnek yazı ölçüm alanını içerir. Diğer şablonlar farklı olabilir.",
+    "The sample default article has no measurement slot. Add .Measurement to your theme.": "Örnek yazıda ölçüm alanı yok. Temaya .Measurement ekleyin.",
+    "Could not check the default article template.": "Varsayılan yazı şablonu kontrol edilemedi."
+  },
   "features/analytics/analytics-messages": {
     "Analytics": "Analizi",
     "Article views": "Makale Görüşleri",

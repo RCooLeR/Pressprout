@@ -132,5 +132,11 @@
     "Thu": "чт",
     "Fri": "пт",
     "Sat": "сб"
+  },
+  "measurement": {
+    "Analytics preferences": "Налаштування аналітики",
+    "Allow this site to use Google Analytics to measure public page visits?": "Дозволити сайту використовувати Google Analytics для вимірювання відвідувань публічних сторінок?",
+    "Allow analytics": "Дозволити аналітику",
+    "Decline analytics": "Відхилити аналітику"
   }
 }

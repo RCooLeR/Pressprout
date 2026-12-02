@@ -1300,6 +1300,16 @@
     "The proposed image is unavailable as a cover.": "De voorgestelde afbeelding is niet beschikbaar als een dekking.",
     "The request could not be completed.": "Het verzoek kon niet worden voltooid."
   },
+  "features/analytics/measurement-messages": {
+    "Google Analytics": "Google Analytics",
+    "Enable Google Analytics": "Google Analytics inschakelen",
+    "Measurement ID": "Meet-ID",
+    "Visitors choose whether to allow analytics. Advertising remains denied.": "Bezoekers kiezen of ze analyse toestaan. Advertenties blijven geweigerd.",
+    "Only published articles without a query or fragment are eligible.": "Alleen gepubliceerde artikelen zonder query of fragment in het adres komen in aanmerking.",
+    "The sample default article includes the measurement slot. Other templates may differ.": "Het standaardvoorbeeld bevat de meetplaats. Andere sjablonen kunnen afwijken.",
+    "The sample default article has no measurement slot. Add .Measurement to your theme.": "Het voorbeeldartikel mist de meetplaats. Voeg .Measurement toe aan het thema.",
+    "Could not check the default article template.": "Het standaardartikelsjabloon kon niet worden gecontroleerd."
+  },
   "features/analytics/analytics-messages": {
     "Analytics": "Analyseer",
     "Article views": "Artikel van mening",

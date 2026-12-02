@@ -349,6 +349,8 @@ func (d mysqlMigrationDriver) Run(reader io.Reader) error {
 		return d.dropEmptyManagedTable("site_user_preferences", "retained user editor preferences require a verified pre-update backup")
 	case "-- require_empty_site_general_settings":
 		return d.dropEmptyManagedTable("site_general_settings", "retained general settings require a verified pre-update backup")
+	case "-- require_empty_measurement_settings":
+		return d.dropEmptyManagedTable("measurement_settings", "retained measurement settings require a verified pre-update backup")
 	case "-- require_empty_search_settings":
 		return d.dropEmptyManagedTable("search_settings", "retained search settings require a verified pre-update backup")
 	case "-- require_empty_import_jobs":
