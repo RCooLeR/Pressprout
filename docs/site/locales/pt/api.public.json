@@ -1501,16 +1501,56 @@
       },
       {
         "id": "1789b0c2-daf6-4327-adef-41b7e8e6bb59",
-        "type": "core.paragraph",
+        "type": "core.rich-text",
         "version": 1,
         "attrs": {
-          "text": "GET /_pressprout/api/v1/search?locale=en&q=reading pesquisa artigos públicos. locale tem de ser exato e estar configurado; q tem de conter texto pesquisável, ocupar no máximo 256 bytes UTF-8 e conter até oito termos nativos distintos. O modo de palavras-chave devolve resumos públicos atuais do mais recente para o mais antigo e pode limitar-se a um tipo exato antes da paginação. O tamanho predefinido é 20 e o máximo é 50. O cursor seguinte vincula consulta, idioma, tipo, host, site, política e época de restauro. O modo híbrido devolve apenas a primeira página, não aceita type nem after e informa o modo efetivo e qualquer alternativa. A pesquisa não aceita filtros genéricos de campos; as respostas usam no-store sem validadores nem 304. Para usar o modo híbrido, por exemplo, chame GET /_pressprout/api/v1/search?locale=en&q=reading&mode=hybrid. O tamanho da página pode variar de 1 a 50."
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Adicione uma caixa de pesquisa chamando GET /search?locale=en&q=reading na mesma base da API. Use o locale configurado exatamente; q é obrigatório, tem até 256 bytes UTF-8 e oito termos distintos. O modo keyword devolve resumos públicos atuais de artigos, do mais recente para o mais antigo. A página predefinida tem 20 resultados; limit aceita de 1 a 50."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Para pesquisar numa versão da documentação, use o selector exato de /types e acrescente filter.software_release=v1.0.0 a q. Por exemplo, se o esquema estiver instalado e publicado: GET /search?locale=en&q=reading&type=site%2Fdocumentation&filter.software_release=v1.0.0. Pode usar até quatro filtros AND sobre campos públicos e filtráveis de nível superior, de texto ou inteiro. Tanto o esquema ativo como o retido têm de expor o campo como público e filtrável. Os inteiros usam notação decimal com sinal canónica. Um filtro inválido ou não suportado devolve 400. Trata-se de uma consulta normal a um campo da documentação, independente das associações da importação antiga."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Os filtros aplicam-se antes da escolha da página e antes da consulta de fallback native definition query. Para continuar, envie next_cursor como after, mantendo os mesmos q, locale, type e filtros. O cursor também fica associado à política de campos atual e a restore epoch; após uma alteração da política, comece uma nova pesquisa. Antes de devolver a página, o servidor volta a verificar a publicação e a elegibilidade do campo, por isso alterações simultâneas podem encurtá-la. limit restringe os itens devolvidos, não todo o trabalho da base de dados. A pesquisa não suporta ordenação. Continue sempre que next_cursor estiver presente, mesmo que items esteja vazio."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "O modo híbrido só devolve a primeira página e rejeita type, after e filter.*. A resposta indica o mode e fallback efetivos; o fallback keyword não pode continuar neste modo. Exemplo: GET /_pressprout/api/v1/search?locale=en&q=reading&mode=hybrid. As respostas usam Cache-Control: no-store, sem validators nem respostas 304."
+                  }
+                ]
+              }
+            ]
+          }
         }
       }
     ],
     "format": "pressprout.blocks"
   },
-  "facts_sha256": "8b9ce6da13bf9e5496b86c1d43a784acfb905f246e26bf9e854402a89656c0ff",
+  "facts_sha256": "fd77559cac2e62ef8e221d8a5c6913d09182abe7747718795e6ac9233bda24c1",
   "title": "Ler conteúdo público",
   "topic_id": "api.public"
 }

@@ -282,10 +282,50 @@
       },
       {
         "id": "79080d08-1c8b-42d4-8f1c-cb7bff128118",
-        "type": "core.paragraph",
+        "type": "core.rich-text",
         "version": 1,
         "attrs": {
-          "text": "หากต้องการเพิ่มช่องค้นหา ให้ส่ง GET /search?locale=en&q=reading ไปยังฐาน API เดียวกัน q ต้องมีข้อความที่ค้นหาได้และมีขนาดไม่เกิน 256 ไบต์ UTF-8 และแปดคำเฉพาะภาษา โหมดคำหลักคืนสรุปสาธารณะเรียงใหม่ไปเก่า และรับค่า selector type ที่ค้นพบแบบตรงตัวก่อนแบ่งหน้า เมื่อต่อด้วย after ให้คง query, locale และ type เดิม หากต้องการหน้าแรกแบบจำกัดจากบริการ hybrid ที่กำหนดค่าไว้ ให้เพิ่ม mode=hybrid และอ่านฟิลด์ mode กับ fallback เพื่อทราบวิธีสร้างผลลัพธ์ โหมดนี้ไม่รับตัวกรอง type หรือการต่อหน้า ให้ใช้รายการเนื้อหาสำหรับกรองฟิลด์ คำตอบการค้นหาใช้ Cache-Control: no-store และไม่มี validator"
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "หากต้องการเพิ่มช่องค้นหา ให้ส่ง GET /search?locale=en&q=reading ไปยัง API base เดียวกัน ต้องใช้ locale ที่ตั้งค่าไว้ตรงกันทุกประการ และข้อความค้นหาต้องมีขนาดไม่เกิน 256 ไบต์ UTF-8 กับคำค้น native ที่ไม่ซ้ำกันไม่เกินแปดคำ ผลการค้นหาคำหลักเป็นสรุปบทความสาธารณะปัจจุบัน เรียงจากรายการที่เผยแพร่ใหม่ที่สุด ค่า limit เริ่มต้นคือ 20 และเลือกได้ตั้งแต่ 1 ถึง 50 รายการต่อหน้า"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "หากต้องการค้นหาในรุ่นเอกสาร ให้ใช้ type selector แบบตรงตัวที่ได้จาก /types และส่ง filter.software_release=v1.0.0 พร้อมกับ q ตัวอย่างเมื่อ schema ตัวอย่างติดตั้งและเผยแพร่แล้ว: GET /search?locale=en&q=reading&type=site%2Fdocumentation&filter.software_release=v1.0.0 นี่เป็นการค้นหาด้วย custom field ทั่วไป ซึ่งไม่ขึ้นกับ binding สำหรับนำเข้าเอกสารแบบเก่า ใช้ตัวกรองได้สูงสุดสี่รายการและรวมเงื่อนไขด้วย AND แต่ละตัวกรองต้องเป็น field ระดับบนสุดชนิด text หรือ integer ที่เป็น public และ filterable ทั้งใน schema ที่ใช้งานอยู่และ schema ของ publication ที่เก็บไว้ จำนวนเต็มต้องเขียนเป็นเลขฐานสิบแบบมีเครื่องหมายตามรูปแบบ canonical ตัวกรองที่ผิดรูปแบบหรือไม่รองรับจะตอบกลับ 400"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "ระบบใช้เงื่อนไข field ก่อนเลือกหน้าและก่อน fallback ไปจับคู่คำค้นกับ content definition ให้ส่ง next_cursor ใน after โดยใช้ query, locale, type และตัวกรองชุดเดิม เมื่อมี next_cursor ให้ดึงหน้าถัดไปเสมอ แม้ items จะว่าง เพราะอาจยังมีผลลัพธ์ในหน้าต่อไป cursor ยังผูกกับ field policy ปัจจุบันและ restore epoch; หาก policy เปลี่ยนให้เริ่มใหม่ เซิร์ฟเวอร์ตรวจสถานะการเผยแพร่และสิทธิ์ของ field อีกครั้งก่อนส่งหน้า ดังนั้นการแก้ไขที่เกิดขึ้นพร้อมกันอาจทำให้หน้าได้ผลลัพธ์น้อยลง limit จำกัดจำนวนรายการที่ส่งกลับ ไม่ได้จำกัดงานทั้งหมดของฐานข้อมูล Search ไม่รองรับ sort; ใช้ content list หากต้องการเรียงตาม field"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "สำหรับหน้าแรกจากบริการ hybrid ที่ตั้งค่าไว้ ให้เพิ่ม mode=hybrid โดยไม่ส่ง type, after หรือพารามิเตอร์ filter.* ดู mode และ fallback เพื่อทราบว่าผลลัพธ์มาจากวิธีใด แม้ fallback ไปใช้การค้นหาคำหลัก โหมดนี้ก็ไม่มีการดึงหน้าต่อ คำตอบ search ใช้ Cache-Control: no-store และไม่ส่ง validator หรือคำตอบ 304"
+                  }
+                ]
+              }
+            ]
+          }
         }
       },
       {
@@ -1504,7 +1544,7 @@
     ],
     "format": "pressprout.blocks"
   },
-  "facts_sha256": "8b9ce6da13bf9e5496b86c1d43a784acfb905f246e26bf9e854402a89656c0ff",
+  "facts_sha256": "fd77559cac2e62ef8e221d8a5c6913d09182abe7747718795e6ac9233bda24c1",
   "title": "อ่านเนื้อหาสาธารณะ",
   "topic_id": "api.public"
 }

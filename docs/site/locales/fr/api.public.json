@@ -1514,16 +1514,56 @@
       },
       {
         "id": "02781ad6-d470-4fca-b257-17573360f462",
-        "type": "core.paragraph",
+        "type": "core.rich-text",
         "version": 1,
         "attrs": {
-          "text": "GET /_pressprout/api/v1/search?locale=en&q=reading lance une recherche par mots-clés. La langue configurée doit correspondre exactement ; q contient du texte recherchable, mesure au plus 256 octets UTF-8 et compte jusqu’à huit termes natifs distincts. La recherche renvoie les résumés publics actuels, du plus récent au plus ancien, et peut filtrer sur un type exact avant pagination. La page contient 20 résultats par défaut et 50 au maximum. Le curseur lie requête, langue, type, hôte, site, politique et époque de restauration. Le mode hybride ne renvoie que la première page, refuse type et after, et indique le mode effectif et son éventuel repli. Aucune recherche n’accepte les filtres génériques de champs ; les réponses sont no-store, sans validateurs ni 304. Pour le mode hybride, appelez par exemple GET /_pressprout/api/v1/search?locale=en&q=reading&mode=hybrid. La taille d’une page peut aller de 1 à 50."
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Ajoutez un champ de recherche en appelant GET /search?locale=en&q=reading sur la même base d’API. Utilisez le locale configuré exact ; q est obligatoire, limité à 256 octets UTF-8 et à huit termes distincts. Le mode keyword renvoie les résumés publics actuels des articles, du plus récent au plus ancien. La limite par défaut est 20 ; limit accepte de 1 à 50."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Pour chercher dans une édition de documentation, utilisez le selector exact renvoyé par /types et ajoutez filter.software_release=v1.0.0 à q. Par exemple, si le schéma est installé et publié : GET /search?locale=en&q=reading&type=site%2Fdocumentation&filter.software_release=v1.0.0. Vous pouvez appliquer jusqu’à quatre filtres AND sur des champs de premier niveau publics et filtrables, de type texte ou entier. Les schémas actif et conservé doivent tous deux exposer ce champ comme public et filtrable. Les entiers suivent une écriture décimale signée canonique. Un filtre invalide ou non pris en charge renvoie 400. Cette requête de champ documentaire ordinaire est indépendante des anciennes associations d’import."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Les filtres s’appliquent avant la sélection de page et avant la requête de secours native definition query. Pour continuer, transmettez next_cursor dans after en gardant les mêmes q, locale, type et filtres. Le curseur lie aussi la politique de champs actuelle et le restore epoch ; après un changement de politique, recommencez. Avant de renvoyer la page, le serveur vérifie à nouveau la publication et l’éligibilité des champs ; des modifications concurrentes peuvent donc raccourcir la page. limit borne les résultats renvoyés, pas tout le travail de base de données. La recherche ne prend pas en charge le tri. Continuez dès que next_cursor est présent, même si items est vide."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Le mode hybride ne sert qu’à la première page et refuse type, after et filter.*. La réponse indique le mode et le fallback effectivement utilisés ; un repli keyword ne peut pas être poursuivi dans ce mode. Exemple : GET /_pressprout/api/v1/search?locale=en&q=reading&mode=hybrid. Les réponses utilisent Cache-Control: no-store, sans validateurs ni réponses 304."
+                  }
+                ]
+              }
+            ]
+          }
         }
       }
     ],
     "format": "pressprout.blocks"
   },
-  "facts_sha256": "8b9ce6da13bf9e5496b86c1d43a784acfb905f246e26bf9e854402a89656c0ff",
+  "facts_sha256": "fd77559cac2e62ef8e221d8a5c6913d09182abe7747718795e6ac9233bda24c1",
   "title": "Lire le contenu public",
   "topic_id": "api.public"
 }

@@ -282,10 +282,50 @@
       },
       {
         "id": "9935632a-e49a-449d-9583-c4da57956bf2",
-        "type": "core.paragraph",
+        "type": "core.rich-text",
         "version": 1,
         "attrs": {
-          "text": "Bir arama kutusu eklemek için aynı API tabanında GET /search?locale=en&q=reading isteği gönderin. q, aranabilir metin içermeli; 256 UTF-8 baytını ve sekiz farklı doğal terimi aşmamalıdır. Anahtar sözcük modu kamuya açık özetleri en yeniden eskiye döndürür ve sayfalama öncesinde keşfedilen tam type selector değerini kabul eder. after ile devam ederken sorguyu, dili ve türü aynı tutun. Yapılandırılmış hibrit hizmetten sınırlı ilk sayfayı almak için mode=hybrid ekleyin; sonucun nasıl üretildiğini mode ve fallback alanlarından anlayın. Hibrit mod tür seçicisi veya devam parametresi almaz; alan filtreleri için içerik listesini kullanın. Arama yanıtları Cache-Control: no-store kullanır ve validator göndermez."
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Arama kutusu eklemek için aynı API tabanına GET /search?locale=en&q=reading gönderin. Tam olarak yapılandırılmış bir locale kullanın; aranabilir metin UTF-8 olarak en fazla 256 bayt ve sekiz farklı yerel arama terimi içerebilir. Anahtar sözcük sonuçları, en yeni yayın başta olmak üzere güncel herkese açık makale özetlerini verir. Varsayılan limit 20’dir; sayfa başına 1–50 öğe seçebilirsiniz."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Bir dokümantasyon sürümünde arama yapmak için /types tarafından döndürülen tam type selector değerini kullanıp q ile birlikte filter.software_release=v1.0.0 ekleyin. Örnek şema kurulu ve yayımlanmışsa: GET /search?locale=en&q=reading&type=site%2Fdocumentation&filter.software_release=v1.0.0. Bu, eski dokümantasyon içe aktarma bağlantılarından bağımsız, sıradan bir özel alan sorgusudur. En fazla dört filtre AND ile birleştirilir. Her filtre, hem etkin hem de saklanan yayın şemasında public ve filterable olan üst düzey bir text veya integer alanına uygulanmalıdır. Integer değerleri işaretli canonical ondalık gösterim kullanır. Hatalı veya desteklenmeyen filtre 400 döndürür."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Alan koşulları sayfa seçilmeden ve yerel tanım sorgusu fallback’i uygulanmadan önce değerlendirilir. next_cursor değerini after ile sürdürürken query, locale, type ve filtreleri aynı tutun. next_cursor varsa items boş olsa bile devam edin; sonraki sayfada eşleşmeler bulunabilir. Cursor ayrıca geçerli alan politikasına ve restore epoch’a bağlıdır; politika değiştiğinde baştan başlayın. Sunucu yanıtlamadan önce yayın durumunu ve alan uygunluğunu yeniden denetler, bu nedenle eşzamanlı düzenlemeler sayfayı kısaltabilir. limit döndürülen öğe sayısını sınırlar, tüm veritabanı işini değil. Arama sort kabul etmez; alanlara göre sıralama için content list kullanın."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Yapılandırılmış hybrid hizmetinden ilk sayfayı almak için type, after veya filter.* parametreleri olmadan mode=hybrid ekleyin. Sonucun nasıl üretildiğini mode ve fallback alanlarından görebilirsiniz. Anahtar sözcük aramasına fallback olsa bile bu modda devam sayfası yoktur. Arama yanıtları Cache-Control: no-store kullanır; validator veya 304 yanıtı göndermez."
+                  }
+                ]
+              }
+            ]
+          }
         }
       },
       {
@@ -1491,7 +1531,7 @@
     ],
     "format": "pressprout.blocks"
   },
-  "facts_sha256": "8b9ce6da13bf9e5496b86c1d43a784acfb905f246e26bf9e854402a89656c0ff",
+  "facts_sha256": "fd77559cac2e62ef8e221d8a5c6913d09182abe7747718795e6ac9233bda24c1",
   "title": "Herkese açık içeriği okuma",
   "topic_id": "api.public"
 }

@@ -290,7 +290,34 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "GET /_pressprout/api/v1/search?locale=en&q=reading prehľadáva rovnaký verejný index kľúčových slov ako bežné vyhľadávanie webu. Jazyk musí presne zodpovedať nastaveniu čítania na tomto hoste; dotaz je povinný, má najviac 256 bajtov UTF-8 a osem rôznych hľadaných výrazov. Režim keywords vracia aktuálne verejné súhrny od najnovšieho zverejnenia. Presný selector z /types možno použiť pred výberom stránky a pokračovať cez after a next_cursor pri rovnakom dotaze, jazyku a type. mode=hybrid žiada nakonfigurovanú hybridnú službu, ale vracia iba prvú stránku a neprijíma type ani after. Odpoveď uvádza skutočný mode; fallback=true znamená, že služba nebola dostupná alebo bola vypnutá a použilo sa vyhľadávanie kľúčových slov. Vyhľadávanie nepodporuje filter.<field>; na filtrovanie polí použite /content."
+                    "text": "Ak chcete pridať vyhľadávacie pole, pošlite na rovnakú základňu API GET /search?locale=en&q=reading. Použite presne nakonfigurovaný jazyk a hľadaný text s najviac 256 bajtmi UTF-8 a ôsmimi rôznymi natívnymi výrazmi. Výsledky kľúčových slov obsahujú aktuálne verejné súhrny článkov zoradené od najnovšieho zverejnenia. Predvolený limit je 20; na stránku možno zvoliť 1 až 50 položiek."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Ak chcete hľadať v konkrétnom vydaní dokumentácie, použite presný selektor typu vrátený z /types a spolu s q pridajte filter.software_release=v1.0.0. Ak je príkladová schéma nainštalovaná a zverejnená, napríklad: GET /search?locale=en&q=reading&type=site%2Fdocumentation&filter.software_release=v1.0.0. Ide o bežný dotaz na vlastné pole, nezávislý od starších väzieb importu dokumentácie. Možno použiť najviac štyri filtre, ktoré sa kombinujú pomocou AND. Každý musí označovať najvyššie textové alebo integer pole, ktoré je public a filterable v aktívnej aj zachovanej publikačnej schéme. Integer sa zapisuje v canonical desiatkovom tvare so znamienkom. Neplatný alebo nepodporovaný filter vráti 400."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Podmienky polí sa uplatnia pred výberom stránky aj pred natívnym fallbackom na definíciu obsahu. Pokračujte cez next_cursor v parametri after a zachovajte rovnaký dotaz, jazyk, typ aj filtre. Kurzor je viazaný aj na aktuálnu politiku polí a restore epoch; po zmene politiky začnite odznova. Server pred odoslaním stránky znovu overí zverejnenie a oprávnenosť polí, takže súbežné úpravy môžu stránku skrátiť. limit obmedzuje počet vrátených položiek, nie celú prácu databázy. Vyhľadávanie nepodporuje sort; na zoradenie podľa polí použite zoznam obsahu. Ak je next_cursor prítomný, pokračujte aj vtedy, keď je items prázdne; zhody môžu byť na ďalšej stránke."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Pre prvú stránku nakonfigurovanej služby hybrid pridajte mode=hybrid bez type, after a parametrov filter.*. Polia mode a fallback vysvetlia, ako výsledok vznikol; ani pri fallbacku na vyhľadávanie kľúčových slov tento režim nepodporuje pokračovanie. Odpovede vyhľadávania používajú Cache-Control: no-store a neposielajú validátory ani odpovede 304."
                   }
                 ]
               }
@@ -1508,7 +1535,7 @@
     ],
     "format": "pressprout.blocks"
   },
-  "facts_sha256": "8b9ce6da13bf9e5496b86c1d43a784acfb905f246e26bf9e854402a89656c0ff",
+  "facts_sha256": "fd77559cac2e62ef8e221d8a5c6913d09182abe7747718795e6ac9233bda24c1",
   "title": "Čítanie verejného obsahu",
   "topic_id": "api.public"
 }

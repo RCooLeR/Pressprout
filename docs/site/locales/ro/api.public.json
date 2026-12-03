@@ -290,7 +290,34 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "GET /_pressprout/api/v1/search?locale=en&q=reading caută în același index public de cuvinte-cheie folosit de căutarea site-ului. Locale trebuie să fie configurată exact, iar interogarea poate avea cel mult 256 de octeți UTF-8 și opt termeni diferiți. Căutarea keyword întoarce rezumate publice curente în ordinea publicării, iar selectorul type opțional se aplică înaintea primei pagini; after și next_cursor continuă căutarea cu aceleași criterii. mode=hybrid cere serviciul hibrid configurat, dar oferă numai prima pagină și nu acceptă type sau after. Răspunsul mode arată modul efectiv; fallback=true indică rezultate keyword dacă serviciul lipsește ori este dezactivat. Pentru filtre de câmp folosiți /content, deoarece search nu acceptă filter.<field>."
+                    "text": "Pentru o casetă de căutare, trimiteți GET /search?locale=en&q=reading la aceeași bază API. Folosiți o limbă configurată exact și un text de căutare de cel mult 256 de octeți UTF-8, cu maximum opt termeni nativi diferiți. Rezultatele keyword sunt rezumate ale articolelor publice curente, în ordinea publicării, de la cel mai nou. Valoarea implicită pentru limit este 20; puteți cere 1–50 de rezultate pe pagină."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Pentru a căuta într-o ediție de documentație, folosiți selectorul exact de tip returnat de /types și adăugați filter.software_release=v1.0.0 lângă q. De exemplu, dacă schema exemplului este instalată și publicată: GET /search?locale=en&q=reading&type=site%2Fdocumentation&filter.software_release=v1.0.0. Aceasta este o interogare obișnuită după un câmp personalizat, independentă de legăturile vechi de import al documentației. Se acceptă cel mult patru filtre, combinate prin AND. Fiecare trebuie să indice un câmp text sau integer de nivel superior, public și filterable atât în schema activă, cât și în cea de publicare păstrată. Integerii folosesc forma zecimală cu semn canonical. Un filtru incorect sau nesuportat returnează 400."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Predicatesle de câmp se aplică înainte de selectarea paginii și înaintea fallbackului nativ de potrivire cu definiția. Continuați next_cursor în after păstrând aceeași interogare, limbă, tip și aceleași filtre. Cursorul este legat și de politica actuală a câmpurilor și de restore epoch; după o schimbare de politică, reluați de la început. Serverul verifică din nou publicarea și eligibilitatea câmpurilor înainte să trimită pagina, așa că editările concurente o pot scurta. limit plafonează rezultatele returnate, nu toată munca bazei de date. Căutarea nu acceptă sort; folosiți lista de conținut pentru ordonare după câmp. Dacă next_cursor este prezent, continuați chiar dacă items este gol; potrivirile pot apărea pe pagina următoare."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Pentru prima pagină a serviciului hybrid configurat, adăugați mode=hybrid fără type, after sau parametri filter.*. Câmpurile mode și fallback arată cum a fost produs rezultatul; chiar și când fallbackul folosește căutarea keyword, acest mod nu oferă continuare. Răspunsurile de căutare au Cache-Control: no-store și nu emit validatoare sau răspunsuri 304."
                   }
                 ]
               }
@@ -1499,7 +1526,7 @@
     ],
     "format": "pressprout.blocks"
   },
-  "facts_sha256": "8b9ce6da13bf9e5496b86c1d43a784acfb905f246e26bf9e854402a89656c0ff",
+  "facts_sha256": "fd77559cac2e62ef8e221d8a5c6913d09182abe7747718795e6ac9233bda24c1",
   "title": "Citirea conținutului public",
   "topic_id": "api.public"
 }

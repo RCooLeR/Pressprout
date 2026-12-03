@@ -282,10 +282,50 @@
       },
       {
         "id": "8176a32b-fc30-4d0b-b7b4-32119c21882c",
-        "type": "core.paragraph",
+        "type": "core.rich-text",
         "version": 1,
         "attrs": {
-          "text": "검색 상자를 추가하려면 같은 API 기반으로 GET /search?locale=en&q=reading을 요청하세요. q에는 검색 가능한 텍스트가 있어야 하며 UTF-8 256바이트와 서로 다른 네이티브 용어 8개를 넘으면 안 됩니다. 키워드 모드는 공개 요약을 최신순으로 반환하고 페이지를 나누기 전에 발견된 정확한 type selector를 받습니다. after로 이어갈 때 query, locale, type을 그대로 유지하세요. 설정된 hybrid 서비스의 제한된 첫 페이지를 원하면 mode=hybrid를 추가하고 mode와 fallback 필드에서 결과 생성 방식을 확인하세요. hybrid는 type selector나 이어보기 값을 받지 않습니다. 필드 필터에는 콘텐츠 목록을 사용하세요. 검색 응답은 Cache-Control: no-store이며 validator를 보내지 않습니다."
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "검색 상자를 추가하려면 같은 API base에 GET /search?locale=en&q=reading을 요청하세요. 설정된 locale을 정확히 사용하고, 검색 텍스트는 UTF-8 기준 256바이트와 서로 다른 native 검색어 8개 이하여야 합니다. 키워드 결과는 현재 공개된 기사 요약을 최신 공개 순으로 반환합니다. limit 기본값은 20이며 페이지당 1~50개를 지정할 수 있습니다."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "문서 릴리스 안에서 검색하려면 /types가 반환한 정확한 type selector를 사용하고 q와 함께 filter.software_release=v1.0.0을 전달하세요. 예제 schema가 설치되어 공개된 경우: GET /search?locale=en&q=reading&type=site%2Fdocumentation&filter.software_release=v1.0.0. 이는 기존 문서 가져오기 binding과 별개인 일반 custom-field 쿼리입니다. 필터는 최대 4개이며 AND로 결합됩니다. 각 필드는 최상위 text 또는 integer여야 하며, 활성 schema와 보존된 publication schema 모두에서 public 및 filterable이어야 합니다. 정수는 canonical signed decimal 표기여야 합니다. 잘못되었거나 지원되지 않는 필터는 400을 반환합니다."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "필드 조건은 페이지를 고르기 전과 native definition-query fallback 전에 적용됩니다. next_cursor를 after로 이어서 요청할 때 query, locale, type, filters를 그대로 유지하세요. cursor는 현재 field policy와 restore epoch에도 묶입니다. policy가 바뀌면 처음부터 다시 시작하세요. 서버는 반환 전에 publication과 field eligibility를 다시 확인하므로 동시에 편집이 일어나면 페이지가 짧아질 수 있습니다. limit은 반환 항목 수만 제한하며 전체 데이터베이스 작업량을 제한하지 않습니다. 검색에는 sort가 없습니다. 필드 순으로 정렬하려면 content list를 사용하세요. next_cursor가 있으면 items가 비어 있어도 계속 요청하세요. 다음 페이지에 일치 항목이 남아 있을 수 있습니다."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "설정된 hybrid 서비스의 첫 페이지를 요청하려면 type, after, filter.* 매개변수 없이 mode=hybrid를 추가하세요. mode와 fallback에서 결과가 만들어진 방식을 확인할 수 있습니다. 키워드 검색으로 fallback해도 이 모드에서는 다음 페이지를 이어받을 수 없습니다. 검색 응답은 Cache-Control: no-store를 사용하며 validator나 304 응답을 보내지 않습니다."
+                  }
+                ]
+              }
+            ]
+          }
         }
       },
       {
@@ -1491,7 +1531,7 @@
     ],
     "format": "pressprout.blocks"
   },
-  "facts_sha256": "8b9ce6da13bf9e5496b86c1d43a784acfb905f246e26bf9e854402a89656c0ff",
+  "facts_sha256": "fd77559cac2e62ef8e221d8a5c6913d09182abe7747718795e6ac9233bda24c1",
   "title": "공개 콘텐츠 읽기",
   "topic_id": "api.public"
 }

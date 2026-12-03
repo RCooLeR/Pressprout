@@ -290,7 +290,34 @@
                 "content": [
                   {
                     "type": "text",
-                    "text": "GET /_pressprout/api/v1/search?locale=en&q=reading hakee samasta julkisesta avainsanaindeksistä kuin sivuston tavallinen haku. Locale-arvon on vastattava hostin lukukieliasetusta; kysely on enintään 256 UTF-8-tavua ja kahdeksan eri termiä. keyword-tila palauttaa nykyiset julkiset yhteenvedot uusimmasta julkaisusta alkaen; tarkka type-valitsin rajaa ennen ensimmäistä sivua. after ja next_cursor jatkavat samoilla ehdoilla. mode=hybrid pyytää määritettyä hybridipalvelua mutta palauttaa vain ensimmäisen sivun eikä hyväksy type- tai after-parametreja. mode näyttää todellisen tilan; fallback=true tarkoittaa avainsanatuloksia, kun palvelu on poissa käytöstä. Search ei tue filter.<field>-suodattimia; käytä kenttähakuun /content-reittiä."
+                    "text": "Lisää hakukenttä kutsumalla GET /search?locale=en&q=reading samalla API-perusosoitteella. Käytä täsmälleen määritettyä locale-arvoa; q on pakollinen, enintään 256 UTF-8-tavua ja kahdeksan eri termiä. keyword-tila palauttaa ajantasaiset julkiset artikkeliyhteenvedot uusimmasta alkaen. Oletusraja on 20; limit voi olla 1–50."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Hae dokumentaatiojulkaisusta käyttämällä /types-reitiltä saatua täsmällistä selector-arvoa ja lisää q-parametriin filter.software_release=v1.0.0. Esimerkiksi, jos skeema on asennettu ja julkaistu: GET /search?locale=en&q=reading&type=site%2Fdocumentation&filter.software_release=v1.0.0. Käytä enintään neljää julkiseen, suodatettavaan ylimmän tason teksti- tai kokonaislukukenttään kohdistuvaa suodatinta; ne yhdistyvät AND-ehdolla. Sekä aktiivisen että säilytetyn skeeman on määritettävä kenttä julkiseksi ja suodatettavaksi. Kokonaisluvut kirjoitetaan kanonisessa etumerkillisessä desimaalimuodossa. Virheellinen tai tukematon suodatin antaa 400. Tämä on tavallinen dokumentaatiokentän kysely, riippumaton vanhan tuonnin sidoksista."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Suodattimet vaikuttavat ennen sivun valintaa ja ennen native definition query -varahakua. Jatka lähettämällä next_cursor after-parametrina ja säilyttämällä sama q, locale, type ja suodattimet. Kursori sidotaan myös nykyiseen kenttäkäytäntöön ja restore epoch -arvoon; käytä uutta hakua käytännön muuttuessa. Palautusta ennen palvelin tarkistaa julkaisun ja kentän kelpoisuuden uudelleen, joten rinnakkaiset muutokset voivat lyhentää sivua. limit rajoittaa palautettujen tulosten määrää, ei koko tietokantatyötä. Haku ei tue lajittelua. Jatka aina, kun next_cursor on mukana, vaikka items olisi tyhjä."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Hybrid-tila on vain ensimmäiselle sivulle: mode=hybrid hylkää parametrit type, after ja filter.*. Vastauksen mode ja fallback kertovat todellisen toimintatavan; keyword-varahaulla ei ole jatkosivua tässä tilassa. Esimerkki: GET /_pressprout/api/v1/search?locale=en&q=reading&mode=hybrid. Vastaukset käyttävät Cache-Control: no-store -asetusta, eivät sisällä validaattoreita eivätkä palauta 304-vastauksia."
                   }
                 ]
               }
@@ -1508,7 +1535,7 @@
     ],
     "format": "pressprout.blocks"
   },
-  "facts_sha256": "8b9ce6da13bf9e5496b86c1d43a784acfb905f246e26bf9e854402a89656c0ff",
+  "facts_sha256": "fd77559cac2e62ef8e221d8a5c6913d09182abe7747718795e6ac9233bda24c1",
   "title": "Julkisen sisällön lukeminen",
   "topic_id": "api.public"
 }

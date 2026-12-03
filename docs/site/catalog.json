@@ -2,7 +2,7 @@
   "format": "pressprout.documentation-source",
   "version": 1,
   "software_release": "next",
-  "docs_revision": 15,
+  "docs_revision": 16,
   "required_locales": [
     "ar",
     "bg",
