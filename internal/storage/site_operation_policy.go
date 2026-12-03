@@ -23,7 +23,7 @@ func AllowsSiteOperation(grant UserGrant, id string) bool {
 		return false
 	}
 	switch id {
-	case "getNavigationLocations", "assignNavigationLocations", "deleteNavigationMenu", "listNavigationMenus", "getNavigationMenu", "saveNavigationMenu", "listMedia", "listMediaVersions", "getAnalyticsSettings", "setAnalyticsSettings", "getDiscussionSettings", "setDiscussionSettings", "getGeneralSettings", "setGeneralSettings", "getReadingSettings", "setReadingSettings", "listReadingTargets", "getSearchSettings", "setSearchSettings":
+	case "getSiteSEOSettings", "getNavigationLocations", "assignNavigationLocations", "deleteNavigationMenu", "listNavigationMenus", "getNavigationMenu", "saveNavigationMenu", "listMedia", "listMediaVersions", "getAnalyticsSettings", "setAnalyticsSettings", "getDiscussionSettings", "setDiscussionSettings", "getGeneralSettings", "setGeneralSettings", "getReadingSettings", "setReadingSettings", "listReadingTargets", "getSearchSettings", "setSearchSettings":
 		return grant.Allows("site.operate", "", uuid.Nil)
 	default:
 		return definition.Domain == "analytics" && CanReadSiteAnalytics(grant)
@@ -42,6 +42,9 @@ func AllowsPerCallOperation(grant UserGrant, id string) bool {
 	}
 	if id == "createDraft" {
 		return grant.ObjectID == uuid.Nil && grant.Allows("content.edit", grant.Locale, uuid.Nil) && grant.Allows("content.read_draft", grant.Locale, uuid.Nil)
+	}
+	if definition.Domain == "seo" && definition.ScopeKind != "site" {
+		return grant.Allows("content.read_draft", grant.Locale, grant.ObjectID) && (id == "getArticleSEOFocus" || grant.Allows("content.edit", grant.Locale, grant.ObjectID))
 	}
 	if id == "listTranslations" {
 		return grant.Allows("content.read_draft", grant.Locale, grant.ObjectID)

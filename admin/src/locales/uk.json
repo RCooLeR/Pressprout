@@ -6183,6 +6183,10 @@
     "Cancel publication schedules": "Скасувати розклади публікації",
     "Read navigation locations": "Перегляд позицій навігації",
     "Assign navigation locations": "Призначення позицій навігації",
-    "Delete navigation menus": "Видалення меню навігації"
+    "Delete navigation menus": "Видалення меню навігації",
+    "Read draft SEO": "Перегляд SEO-даних чернеток",
+    "Read SEO overview": "Перегляд огляду SEO",
+    "Read article focus phrases": "Перегляд ключових SEO-фраз статті",
+    "Read site SEO settings": "Перегляд налаштувань SEO сайту"
   }
 }

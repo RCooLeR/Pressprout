@@ -19,6 +19,10 @@ const siteSEOBodyLimit = 512 << 10
 // resource as `pressprout seo show` and `seo set`. A PUT sends the complete
 // settings object; If-Match carries the version (0 before the first save).
 func (a *API) siteSEO(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	if r.Method != http.MethodPut {
+		a.sessionSEORead(w, r, p, "getSiteSEOSettings")
+		return
+	}
 	if !p.Allows(access.Operate, "", uuid.Nil) {
 		problem(w, http.StatusForbidden, "forbidden", "SEO settings require a site-wide operator grant.")
 		return
@@ -66,18 +70,5 @@ func (a *API) siteSEO(w http.ResponseWriter, r *http.Request, p access.Principal
 // seoOverview counts the SEO state of the drafts the reader may edit, for the
 // desk's SEO dashboard. It has the scope and capability check of /seo/drafts.
 func (a *API) seoOverview(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.ReadDraft, p.Locale, p.ContentID) || !p.Allows(access.Edit, p.Locale, p.ContentID) {
-		problem(w, http.StatusForbidden, "forbidden", "This account cannot edit draft SEO.")
-		return
-	}
-	if r.URL.RawQuery != "" || r.URL.ForceQuery {
-		problem(w, http.StatusBadRequest, "query", "The SEO overview takes no query.")
-		return
-	}
-	overview, err := a.store.SEOOverview(r.Context(), scope(p), p.UserID)
-	if err != nil {
-		failure(w, err)
-		return
-	}
-	writeJSON(w, http.StatusOK, overview)
+	a.sessionSEORead(w, r, p, "getSEOOverview")
 }

@@ -107,3 +107,16 @@ test("scheduling consent preserves separate current read and write article permi
     assert.equal(selectableAdminOperations(requested,requested,{...catalog,operations:catalog.operations.map(operation=>({...operation,...change}))}).size,0);
   }
 });
+
+test("SEO read consent keeps editorial, article and site authority distinct",()=>{
+  const requested=[ref("listEditorialSEODrafts"),ref("getSEOOverview"),ref("getArticleSEOFocus"),ref("getSiteSEOSettings")];
+  const catalog={presets:[],operations:requested.map(operation=>({...operation,eligible:true,domain:"seo",effect:"read",scope_kind:operation.id==="getSiteSEOSettings"?"site":operation.id==="getArticleSEOFocus"?"article":"editorial",binding_kind:"per_call"}))};
+  assert.deepEqual([...selectableAdminOperations(requested,requested,catalog)],requested.map(operation=>operation.id));
+  for(const operation of catalog.operations) {
+    assert.deepEqual([...selectableAdminOperations([ref(operation.id)],requested,catalog)],[operation.id]);
+    const changes=[... ["site","article","editorial"].filter(scope=>scope!==operation.scope_kind).map(scope_kind=>({scope_kind})),{binding_kind:"selected_article"},{domain:"content"},{semantic_version:2},{eligible:false}];
+    for(const change of changes) {
+      assert.equal(selectableAdminOperations([ref(operation.id)],requested,{presets:[],operations:[{...operation,...change}]}).size,0);
+    }
+  }
+});

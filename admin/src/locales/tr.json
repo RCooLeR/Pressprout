@@ -6151,6 +6151,10 @@
     "Cancel publication schedules": "Yayın planlarını iptal et",
     "Read navigation locations": "Gezinme konumlarını görüntüle",
     "Assign navigation locations": "Gezinme konumlarını ata",
-    "Delete navigation menus": "Gezinme menülerini sil"
+    "Delete navigation menus": "Gezinme menülerini sil",
+    "Read draft SEO": "Taslak SEO verilerini görüntüle",
+    "Read SEO overview": "SEO özetini görüntüle",
+    "Read article focus phrases": "Makalenin odak SEO ifadelerini görüntüle",
+    "Read site SEO settings": "Site SEO ayarlarını görüntüle"
   }
 }

@@ -6135,6 +6135,10 @@
     "Cancel publication schedules": "게시 일정 취소",
     "Read navigation locations": "탐색 위치 읽기",
     "Assign navigation locations": "탐색 위치 할당",
-    "Delete navigation menus": "탐색 메뉴 삭제"
+    "Delete navigation menus": "탐색 메뉴 삭제",
+    "Read draft SEO": "초안 SEO 정보 조회",
+    "Read SEO overview": "SEO 개요 조회",
+    "Read article focus phrases": "문서의 SEO 핵심 문구 조회",
+    "Read site SEO settings": "사이트 SEO 설정 조회"
   }
 }

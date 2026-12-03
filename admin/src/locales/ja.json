@@ -6135,6 +6135,10 @@
     "Cancel publication schedules": "公開予約を取り消す",
     "Read navigation locations": "ナビゲーション位置を読み取る",
     "Assign navigation locations": "ナビゲーション位置を割り当てる",
-    "Delete navigation menus": "ナビゲーションメニューを削除"
+    "Delete navigation menus": "ナビゲーションメニューを削除",
+    "Read draft SEO": "下書きのSEO情報を確認",
+    "Read SEO overview": "SEO概要を確認",
+    "Read article focus phrases": "記事のフォーカスキーフレーズを確認",
+    "Read site SEO settings": "サイトのSEO設定を確認"
   }
 }
