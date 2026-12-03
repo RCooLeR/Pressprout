@@ -142,6 +142,17 @@ func SchemaDiscoveryOperation(method, pattern string) string {
 	}
 	return ""
 }
+func TranslationRoutes() []Route {
+	return []Route{{"listTranslations", "GET", "GET /api/v1/content/{id}/translations", "listTranslations"}}
+}
+func TranslationOperation(method, pattern string) string {
+	for _, route := range TranslationRoutes() {
+		if pattern == route.Pattern && (method == route.Method || method == "HEAD" && route.Method == "GET") {
+			return route.ID
+		}
+	}
+	return ""
+}
 func PerCallRoutes() []Route {
 	result := append(AnalyticsRoutes(), DiscussionRoutes()...)
 	result = append(result, GeneralSettingsRoutes()...)
@@ -151,7 +162,8 @@ func PerCallRoutes() []Route {
 	result = append(result, ContentCollectionRoutes()...)
 	result = append(result, NavigationRoutes()...)
 	result = append(result, DraftCreationRoutes()...)
-	return append(result, SchemaDiscoveryRoutes()...)
+	result = append(result, SchemaDiscoveryRoutes()...)
+	return append(result, TranslationRoutes()...)
 }
 
 func SearchSettingsRoutes() []Route {

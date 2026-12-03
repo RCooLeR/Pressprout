@@ -6142,6 +6142,7 @@
     "Create article drafts": "Artikelentwürfe erstellen",
     "Read content types": "Inhaltstypen lesen",
     "Read a content type schema": "Das Schema eines Inhaltstyps lesen",
-    "Read module field definitions": "Felddefinitionen eines Moduls lesen"
+    "Read module field definitions": "Felddefinitionen eines Moduls lesen",
+    "Read article translations": "Artikelübersetzungen lesen"
   }
 }
