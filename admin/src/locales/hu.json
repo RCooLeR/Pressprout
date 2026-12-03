@@ -6146,6 +6146,9 @@
     "Publish articles": "Cikkek közzététele",
     "Unpublish articles": "Cikkek közzétételének visszavonása",
     "Read article translations": "Cikkfordítások megtekintése",
+    "Read publication schedules": "Közzétételi ütemezések megtekintése",
+    "Schedule article publication": "Cikkek közzétételének ütemezése",
+    "Cancel publication schedules": "Közzétételi ütemezések lemondása",
     "Read navigation locations": "Navigációs helyek megtekintése",
     "Assign navigation locations": "Navigációs helyek hozzárendelése",
     "Delete navigation menus": "Navigációs menük törlése"

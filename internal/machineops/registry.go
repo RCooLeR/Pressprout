@@ -29,6 +29,10 @@ var definitions = []Definition{
 	{"getNavigationLocations", 1, "navigation", "read", "site", "per_call"},
 	{"assignNavigationLocations", 1, "navigation", "write", "site", "per_call"},
 	{"deleteNavigationMenu", 1, "navigation", "write", "site", "per_call"},
+
+	{"getSchedule", 1, "content", "read", "article", "per_call"},
+	{"schedule", 1, "content", "write", "article", "per_call"},
+	{"cancelSchedule", 1, "content", "write", "article", "per_call"},
 	{"listTranslations", 1, "content", "read", "article", "per_call"},
 	{"listTypes", 1, "schemas", "read", "editorial", "per_call"},
 	{"typeSchema", 1, "schemas", "read", "editorial", "per_call"},

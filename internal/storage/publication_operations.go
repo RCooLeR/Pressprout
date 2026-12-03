@@ -30,7 +30,7 @@ type PublicationOperationInput struct {
 }
 
 func (s *Store) lockPublicationAccess(ctx context.Context, tx *sql.Tx, a OperationAuthority, op string, id uuid.UUID, lockItem bool) (PublicationAccess, time.Time, error) {
-	if op != "publish" && op != "unpublish" || id == uuid.Nil {
+	if op != "publish" && op != "unpublish" && op != "getSchedule" && op != "schedule" && op != "cancelSchedule" || id == uuid.Nil {
 		return PublicationAccess{}, time.Time{}, ErrEditorialCredentials
 	}
 	grant, expiry, key, oauth, err := s.lockOperationCredential(ctx, tx, a, op)
