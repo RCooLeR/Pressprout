@@ -42,6 +42,9 @@ export const operationLabels = {
   listMediaVersions: "Read media version history",
   listArticles: "Find articles",
   listArticleFilters: "Read article filters and counts",
+  listNavigationMenus: "Read navigation menus",
+  getNavigationMenu: "Read a navigation menu",
+  saveNavigationMenu: "Change a navigation menu",
 } as const;
 
 export function operationLabel(id: string): typeof operationLabels[keyof typeof operationLabels] | undefined {

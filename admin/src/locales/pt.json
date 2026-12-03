@@ -6151,6 +6151,9 @@
     "Read media library": "Consultar a biblioteca de multimédia",
     "Read media version history": "Consultar o histórico de versões do conteúdo multimédia",
     "Find articles": "Encontrar artigos",
-    "Read article filters and counts": "Consultar filtros e contagens de artigos"
+    "Read article filters and counts": "Consultar filtros e contagens de artigos",
+    "Read navigation menus": "Consultar menus de navegação",
+    "Read a navigation menu": "Consultar um menu de navegação",
+    "Change a navigation menu": "Alterar um menu de navegação"
   }
 }

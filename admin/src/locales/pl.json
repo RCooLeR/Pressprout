@@ -6167,6 +6167,9 @@
     "Read media library": "Odczytaj bibliotekę multimediów",
     "Read media version history": "Odczytaj historię wersji materiału",
     "Find articles": "Znajdź artykuły",
-    "Read article filters and counts": "Odczytaj filtry i liczbę artykułów"
+    "Read article filters and counts": "Odczytaj filtry i liczbę artykułów",
+    "Read navigation menus": "Odczytaj menu nawigacyjne",
+    "Read a navigation menu": "Odczytaj jedno menu nawigacyjne",
+    "Change a navigation menu": "Zmień jedno menu nawigacyjne"
   }
 }

@@ -1,0 +1,79 @@
+package storage
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"math"
+
+	"github.com/google/uuid"
+)
+
+type OperationNavigationResult struct {
+	Menu     NavigationMenu
+	Release  OperationRelease
+	Conflict bool
+}
+
+// WriteOperationNavigationMenu applies the native menu transaction under the
+// issuing credential lock. Targets are locked before the menu as in Desk.
+func (s *Store) WriteOperationNavigationMenu(ctx context.Context, a OperationAuthority, locale, key string, expected int64, entries []NavigationEntry, name *string) (OperationNavigationResult, error) {
+	locale, err := navigationIdentity(a.SiteID, locale, key)
+	if err != nil || expected < 0 || expected == math.MaxInt64 || entries == nil || (name != nil && !ValidNavigationMenuName(*name)) {
+		return OperationNavigationResult{}, ErrInvalid
+	}
+	targets, err := navigationTargets(entries)
+	if err != nil {
+		return OperationNavigationResult{}, err
+	}
+	raw, err := json.Marshal(entries)
+	if err != nil || len(raw) > maxNavigationBytes {
+		return OperationNavigationResult{}, ErrInvalid
+	}
+	var result OperationNavigationResult
+	err = s.runWriteWithoutCommitRetry(ctx, func(tx *sql.Tx) error {
+		result = OperationNavigationResult{}
+		grant, expiry, keyProof, oauth, err := s.lockSiteOperation(ctx, tx, a, "saveNavigationMenu")
+		if err != nil {
+			return err
+		}
+		result.Release = OperationRelease{store: s, authority: a, operation: "saveNavigationMenu", grant: grant, key: keyProof, oauth: oauth, correlation: uuid.New()}
+		if err = s.lockNavigationTargets(ctx, tx, a.SiteID, locale, targets.articles, "content_id", "FROM content_items WHERE site_id=? AND locale=?"); err != nil {
+			return err
+		}
+		if err = s.lockNavigationTargets(ctx, tx, a.SiteID, locale, targets.terms, "t.term_id", `FROM taxonomy_terms t WHERE t.site_id=? AND EXISTS (SELECT 1 FROM taxonomy_localizations l WHERE l.site_id=t.site_id AND l.term_id=t.term_id AND l.locale=?)`); err != nil {
+			return err
+		}
+		result.Menu = NavigationMenu{Locale: locale, Key: key, Entries: entries}
+		actor := a.ActorID
+		if a.Kind == EditorialOAuth {
+			actor = oauth.grant.actor
+		}
+		err = s.replaceNavigationMenu(ctx, tx, a.SiteID, actor, expected, name, &result.Menu, raw, targets)
+		if errors.Is(err, ErrConflict) {
+			result.Menu, err = s.readNavigationMenu(ctx, tx, a.SiteID, locale, key)
+			result.Conflict = true
+		}
+		if err != nil {
+			return err
+		}
+		if !result.Conflict {
+			result.Release.committed = true
+			if err = s.siteOperationEvent(ctx, tx, result.Release, "operation_committed", "committed"); err != nil {
+				return err
+			}
+		}
+		if err = s.provisionPoint("navigation-operation:before-commit"); err != nil {
+			return err
+		}
+		if !s.now().Before(expiry) {
+			return ErrEditorialCredentials
+		}
+		return nil
+	})
+	if err != nil {
+		return OperationNavigationResult{}, err
+	}
+	return result, nil
+}

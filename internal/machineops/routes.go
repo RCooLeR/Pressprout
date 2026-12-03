@@ -103,13 +103,29 @@ func ContentCollectionOperation(method, pattern string) string {
 	}
 	return ""
 }
+func NavigationRoutes() []Route {
+	return []Route{
+		{"listNavigationMenus", "GET", "GET /api/v1/navigation/{locale}", "listNavigationMenus"},
+		{"getNavigationMenu", "GET", "GET /api/v1/navigation/{locale}/{key}", "getNavigationMenu"},
+		{"saveNavigationMenu", "PUT", "PUT /api/v1/navigation/{locale}/{key}", "saveNavigationMenu"},
+	}
+}
+func NavigationOperation(method, pattern string) string {
+	for _, route := range NavigationRoutes() {
+		if route.Pattern == pattern && (method == route.Method || method == "HEAD" && route.Method == "GET") {
+			return route.ID
+		}
+	}
+	return ""
+}
 func PerCallRoutes() []Route {
 	result := append(AnalyticsRoutes(), DiscussionRoutes()...)
 	result = append(result, GeneralSettingsRoutes()...)
 	result = append(result, ReadingSettingsRoutes()...)
 	result = append(result, SearchSettingsRoutes()...)
 	result = append(result, MediaRoutes()...)
-	return append(result, ContentCollectionRoutes()...)
+	result = append(result, ContentCollectionRoutes()...)
+	return append(result, NavigationRoutes()...)
 }
 
 func SearchSettingsRoutes() []Route {

@@ -6119,6 +6119,9 @@
     "Read media library": "미디어 라이브러리 확인",
     "Read media version history": "미디어 버전 기록 확인",
     "Find articles": "문서 찾기",
-    "Read article filters and counts": "문서 필터 및 개수 확인"
+    "Read article filters and counts": "문서 필터 및 개수 확인",
+    "Read navigation menus": "탐색 메뉴 확인",
+    "Read a navigation menu": "탐색 메뉴 하나 확인",
+    "Change a navigation menu": "탐색 메뉴 하나 변경"
   }
 }

@@ -6135,6 +6135,9 @@
     "Read media library": "Médiatár megtekintése",
     "Read media version history": "Média verzióelőzményeinek megtekintése",
     "Find articles": "Cikkek keresése",
-    "Read article filters and counts": "Cikk-szűrők és darabszámok megtekintése"
+    "Read article filters and counts": "Cikk-szűrők és darabszámok megtekintése",
+    "Read navigation menus": "Navigációs menük megtekintése",
+    "Read a navigation menu": "Egy navigációs menü megtekintése",
+    "Change a navigation menu": "Egy navigációs menü módosítása"
   }
 }
