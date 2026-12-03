@@ -42,6 +42,28 @@ try {
   );
   await page.getByRole("button", { name: "A quieter kind of attention" })
     .waitFor();
+
+  await page.getByLabel("Search stories").fill("attention");
+  await page.getByLabel("Story type").selectOption("reader/story");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await page.waitForFunction(() => document.querySelectorAll(".card").length === 1);
+  await page.getByRole("button", { name: "A quieter kind of attention" }).click();
+  await page.getByRole("heading", { name: "A quieter kind of attention" }).waitFor();
+  await page.getByRole("button", { name: /Back to search results/ }).click();
+  await page.getByRole("button", { name: "A quieter kind of attention" }).waitFor();
+  assert.equal(new URL(page.url()).searchParams.get("q"), "attention");
+  assert.equal(new URL(page.url()).searchParams.get("type"), "reader/story");
+  assert.equal(await page.getByLabel("Search stories").inputValue(), "attention");
+  assert.equal(await page.getByLabel("Story type").inputValue(), "reader/story");
+
+  await page.getByLabel("Search stories").fill("no-such-reading-room-result-93457");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await page.getByText("No stories match your search.").waitFor();
+  await page.getByRole("button", { name: "Clear search" }).click();
+  await page.getByRole("button", { name: "A quieter kind of attention" }).waitFor();
+  assert.equal(new URL(page.url()).searchParams.has("q"), false);
+  assert.equal(new URL(page.url()).searchParams.has("type"), false);
+
   await page.getByRole("link", { name: "Featured story" }).waitFor();
   await page.evaluate(() => document.activeElement?.blur());
   await page.screenshot({
@@ -133,6 +155,12 @@ try {
     assert.equal(headers.cookie, undefined);
     assert.equal(headers.authorization, undefined);
   }
+  assert.ok(requests.some((r) => {
+    const url = new URL(r.url());
+    return url.pathname.endsWith("/search") &&
+      url.searchParams.get("q") === "attention" &&
+      url.searchParams.get("type") === "reader/story";
+  }));
   assert.ok(requests.some((r) => r.url().includes("/navigation?")));
   assert.ok(requests.some((r) => r.url().includes("/content/resolve?")));
   assert.deepEqual(errors, []);

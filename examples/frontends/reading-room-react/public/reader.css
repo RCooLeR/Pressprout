@@ -383,3 +383,10 @@ footer span:first-child {
     flex-direction: column;
   }
 }
+
+.search-form { display: flex; flex-wrap: wrap; align-items: end; gap: 1rem; padding: 1.5rem 0; border-bottom: 1px solid currentColor; }
+.search-field { display: grid; gap: .4rem; flex: 1 1 12rem; min-width: 0; }
+.search-field label { font-weight: 700; }
+.search-field input, .search-field select { width: 100%; min-width: 0; padding: .7rem; border: 1px solid currentColor; background: white; color: #18201b; font: inherit; }
+.search-form button { padding: .7rem 1rem; border: 1px solid currentColor; background: #18201b; color: white; cursor: pointer; font: inherit; }
+.search-form :focus-visible { outline: 3px solid #d37d35; outline-offset: 3px; }

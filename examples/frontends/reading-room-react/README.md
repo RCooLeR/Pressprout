@@ -33,7 +33,7 @@ HTTP(S), and the UI does not render raw HTML.
 ## Behavior and limits
 
 The reader fetches configured locales, exact-locale site presentation and
-`primary` navigation, then pages the public content list. It resolves article
+`primary` navigation, then pages the public content list. Keyword search uses the public search endpoint, with an optional exact public type; query and type are retained in the URL and across story navigation. Switching languages retains the query and retains the type only when it is available in the selected locale. It resolves article
 paths using the current public API and uses only native `translations` supplied
 by the article when switching editions. It does not synthesize translation
 paths. Content locales are all selectable; interface text is supplied for
