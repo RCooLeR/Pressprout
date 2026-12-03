@@ -6177,6 +6177,9 @@
     "Read module field definitions": "Zobrazit definice polí modulu",
     "Publish articles": "Publikovat články",
     "Unpublish articles": "Zrušit publikování článků",
-    "Read article translations": "Zobrazit překlady článku"
+    "Read article translations": "Zobrazit překlady článku",
+    "Read navigation locations": "Zobrazit umístění navigace",
+    "Assign navigation locations": "Přiřadit umístění navigace",
+    "Delete navigation menus": "Smazat navigační nabídky"
   }
 }

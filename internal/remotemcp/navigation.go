@@ -1,6 +1,7 @@
 package remotemcp
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	jsonv2 "encoding/json/v2"
@@ -14,13 +15,14 @@ import (
 )
 
 type navigationInput struct {
-	Locale  string                    `json:"locale"`
-	Key     string                    `json:"key"`
-	After   *string                   `json:"after"`
-	Limit   *int                      `json:"limit"`
-	IfMatch string                    `json:"if_match"`
-	Entries []storage.NavigationEntry `json:"entries"`
-	Name    *string                   `json:"name"`
+	Locale      string                       `json:"locale"`
+	Key         string                       `json:"key"`
+	After       *string                      `json:"after"`
+	Limit       *int                         `json:"limit"`
+	IfMatch     string                       `json:"if_match"`
+	Entries     []storage.NavigationEntry    `json:"entries"`
+	Name        *string                      `json:"name"`
+	Assignments []storage.NavigationLocation `json:"assignments"`
 }
 type navigationEnvelope struct {
 	Data storage.NavigationMenu `json:"data"`
@@ -30,18 +32,26 @@ type navigationEnvelope struct {
 func navigationInputFields(op string) (map[string]any, []string) {
 	fields := map[string]any{"locale": map[string]any{"type": "string", "maxLength": 35}}
 	required := []string{"locale"}
-	if op == "listNavigationMenus" {
+	switch op {
+	case "listNavigationMenus":
 		fields["after"] = map[string]any{"type": "string", "maxLength": 48}
 		fields["limit"] = map[string]any{"type": "integer", "minimum": 1, "maximum": 100}
-		return fields, required
-	}
-	fields["key"] = map[string]any{"type": "string", "maxLength": 48}
-	required = append(required, "key")
-	if op == "saveNavigationMenu" {
-		fields["if_match"] = map[string]any{"type": "string"}
-		fields["name"] = map[string]any{"anyOf": []any{map[string]any{"type": "string", "maxLength": 160}, map[string]any{"type": "null"}}}
-		fields["entries"] = map[string]any{"type": "array", "maxItems": 100, "items": map[string]any{"type": "object"}, "description": "Native navigation entry trees; at most 100 entries in total and four levels."}
-		required = append(required, "if_match", "entries")
+	case "getNavigationLocations":
+	case "assignNavigationLocations":
+		fields["assignments"] = map[string]any{"type": "array", "maxItems": storage.MaxNavigationLocations, "items": map[string]any{"type": "object", "additionalProperties": false, "required": []string{"location", "menu_key"}, "properties": map[string]any{"location": map[string]any{"type": "string", "maxLength": 48}, "menu_key": map[string]any{"type": "string", "maxLength": 48}}}}
+		required = append(required, "assignments")
+	default:
+		fields["key"] = map[string]any{"type": "string", "maxLength": 48}
+		required = append(required, "key")
+		if op == "saveNavigationMenu" || op == "deleteNavigationMenu" {
+			fields["if_match"] = map[string]any{"type": "string"}
+			required = append(required, "if_match")
+		}
+		if op == "saveNavigationMenu" {
+			fields["name"] = map[string]any{"anyOf": []any{map[string]any{"type": "string", "maxLength": 160}, map[string]any{"type": "null"}}}
+			fields["entries"] = map[string]any{"type": "array", "maxItems": 100, "items": map[string]any{"type": "object"}, "description": "Native navigation entry trees; at most 100 entries in total and four levels."}
+			required = append(required, "entries")
+		}
 	}
 	return fields, required
 }
@@ -55,6 +65,9 @@ func parseNavigationInput(op string, raw []byte) (navigationInput, error) {
 	if op == "saveNavigationMenu" {
 		limit = navigationservice.InputLimit
 	}
+	if op == "assignNavigationLocations" {
+		limit = navigationservice.LocationsInputLimit
+	}
 	if len(raw) > limit || jsonv2.Unmarshal(raw, &input, jsonv2.RejectUnknownMembers(true)) != nil || input == nil || json.Unmarshal(raw, &fields) != nil {
 		return navigationInput{}, storage.ErrInvalid
 	}
@@ -62,10 +75,16 @@ func parseNavigationInput(op string, raw []byte) (navigationInput, error) {
 	if op == "listNavigationMenus" {
 		allowed["after"] = true
 		allowed["limit"] = true
-	} else if op == "getNavigationMenu" || op == "saveNavigationMenu" {
+	} else if op == "getNavigationMenu" || op == "saveNavigationMenu" || op == "deleteNavigationMenu" {
 		allowed["key"] = true
+	} else if op == "getNavigationLocations" {
+	} else if op == "assignNavigationLocations" {
+		allowed["assignments"] = true
 	} else {
 		return navigationInput{}, storage.ErrInvalid
+	}
+	if op == "deleteNavigationMenu" {
+		allowed["if_match"] = true
 	}
 	if op == "saveNavigationMenu" {
 		allowed["if_match"] = true
@@ -77,7 +96,26 @@ func parseNavigationInput(op string, raw []byte) (navigationInput, error) {
 			return navigationInput{}, storage.ErrInvalid
 		}
 	}
-	if input.Locale == "" || (op != "listNavigationMenus" && input.Key == "") || (op == "saveNavigationMenu" && (input.IfMatch == "" || input.Entries == nil)) {
+	if op == "assignNavigationLocations" {
+		var rows []json.RawMessage
+		if json.Unmarshal(fields["assignments"], &rows) != nil {
+			return navigationInput{}, storage.ErrInvalid
+		}
+		for _, raw := range rows {
+			var row map[string]json.RawMessage
+			if json.Unmarshal(raw, &row) != nil || row == nil {
+				return navigationInput{}, storage.ErrInvalid
+			}
+			for _, name := range []string{"location", "menu_key"} {
+				value, present := row[name]
+				if !present || bytes.Equal(bytes.TrimSpace(value), []byte("null")) {
+					return navigationInput{}, storage.ErrInvalid
+				}
+			}
+		}
+	}
+	needsKey := op == "getNavigationMenu" || op == "saveNavigationMenu" || op == "deleteNavigationMenu"
+	if input.Locale == "" || needsKey && input.Key == "" || op == "assignNavigationLocations" && input.Assignments == nil || op == "deleteNavigationMenu" && input.IfMatch == "" || (op == "saveNavigationMenu" && (input.IfMatch == "" || input.Entries == nil)) {
 		return navigationInput{}, storage.ErrInvalid
 	}
 	return *input, nil
@@ -90,6 +128,12 @@ func (s *Server) navigationTool(ctx context.Context, remote storage.RemoteMCPAut
 	input, err := parseNavigationInput(op, req.Params.Arguments)
 	if err != nil {
 		return toolFailure("Invalid navigation arguments."), nil
+	}
+	if op == "getNavigationLocations" || op == "assignNavigationLocations" {
+		return s.navigationLocationsTool(ctx, authority, op, input)
+	}
+	if op == "deleteNavigationMenu" {
+		return s.deleteNavigationTool(ctx, authority, input)
 	}
 	encode := func(data any, release storage.OperationRelease) (*mcp.CallToolResult, error) {
 		body, err := navigationservice.EncodeAndFence(ctx, s.Store, navigationservice.Result[any]{Data: data, Release: release})

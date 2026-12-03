@@ -6145,6 +6145,9 @@
     "Read module field definitions": "مشاهدهٔ تعریف فیلدهای ماژول",
     "Publish articles": "انتشار مقاله‌ها",
     "Unpublish articles": "لغو انتشار مقاله‌ها",
-    "Read article translations": "مشاهدهٔ ترجمه‌های مقاله"
+    "Read article translations": "مشاهدهٔ ترجمه‌های مقاله",
+    "Read navigation locations": "مشاهده جایگاه‌های پیمایش",
+    "Assign navigation locations": "اختصاص جایگاه‌های پیمایش",
+    "Delete navigation menus": "حذف فهرست‌های پیمایش"
   }
 }
