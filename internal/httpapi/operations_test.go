@@ -40,6 +40,8 @@ func TestOperationCatalogCurrentContracts(t *testing.T) {
 		{"listEligibleEditorialReviewers", operationcatalog.CookieOrPersonalKey, "article", "read_again", ""},
 		{"requestEditorialReview", operationcatalog.CookieOrPersonalKey, "article", "conditional_version", "if_match"},
 		{"decideEditorialReview", operationcatalog.CookieOrPersonalKey, "article", "conditional_version", "if_match"},
+		{"trashArticle", operationcatalog.CookieOrPersonalKey, "article", "conditional_version", "if_match"},
+		{"restoreTrashedArticle", operationcatalog.CookieOrPersonalKey, "article", "conditional_version", "if_match"},
 		{"publish", operationcatalog.CookieOrPersonalKey, "article", "conditional_version", "if_match"},
 		{"unpublish", operationcatalog.CookieOrPersonalKey, "article", "conditional_version", "if_match"},
 		{"getNavigationLocations", operationcatalog.CookieOrPersonalKey, "site", "read_again", ""},

@@ -199,6 +199,7 @@ func PerCallRoutes() []Route {
 	result = append(result, SchemaDiscoveryRoutes()...)
 	result = append(result, TranslationRoutes()...)
 	result = append(result, PublicationRoutes()...)
+	result = append(result, LifecycleRoutes()...)
 	result = append(result, ScheduleRoutes()...)
 	return append(result, EditorialReviewRoutes()...)
 }
@@ -261,6 +262,21 @@ func SEOWriteRoutes() []Route {
 }
 func SEOWriteOperation(method, pattern string) string {
 	for _, route := range SEOWriteRoutes() {
+		if method == route.Method && pattern == route.Pattern {
+			return route.ID
+		}
+	}
+	return ""
+}
+
+func LifecycleRoutes() []Route {
+	return []Route{
+		{"trashArticle", "PUT", "PUT /api/v1/content/{id}/trash", "trashArticle"},
+		{"restoreTrashedArticle", "DELETE", "DELETE /api/v1/content/{id}/trash", "restoreTrashedArticle"},
+	}
+}
+func LifecycleOperation(method, pattern string) string {
+	for _, route := range LifecycleRoutes() {
 		if method == route.Method && pattern == route.Pattern {
 			return route.ID
 		}

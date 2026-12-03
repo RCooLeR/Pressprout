@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {build} from "esbuild";
 import {fileURLToPath} from "node:url";
+import {operationCatalog} from "./operation-fixture.mjs";
 
 const {outputFiles}=await build({entryPoints:[fileURLToPath(new URL("../src/features/admin-operations/model.ts",import.meta.url))],bundle:true,format:"esm",write:false});
 const {selectableAdminOperations,adminOperationSelectionValid}=await import("data:text/javascript;base64,"+Buffer.from(outputFiles[0].text).toString("base64"));
@@ -145,4 +146,17 @@ test("SEO writes require exact independent consent and preserve native scope",()
     const changes=[... ["site","article","editorial"].filter(scope=>scope!==operation.scope_kind).map(scope_kind=>({scope_kind})),{binding_kind:"selected_article"},{domain:"content"},{semantic_version:2},{eligible:false}];
     for(const change of changes) assert.equal(selectableAdminOperations([ref(operation.id)],requested,{presets:[],operations:[{...operation,...change}]}).size,0);
   }
+});
+
+test("trash and restore keep independent exact article consent without purge or publish grants",()=>{
+ const requested=[ref("trashArticle"),ref("restoreTrashedArticle"),ref("publish"),ref("article")];
+ const catalog=operationCatalog(requested.map(x=>x.id));
+ assert.deepEqual([...selectableAdminOperations(requested,requested,catalog)],["trashArticle","restoreTrashedArticle","publish"]);
+ assert.deepEqual([...selectableAdminOperations([ref("trashArticle")],requested,catalog)],["trashArticle"]);
+ for(const id of ["trashArticle","restoreTrashedArticle"]){
+ const malformed=structuredClone(catalog);malformed.operations.find(x=>x.id===id).domain="settings";
+ assert.equal(selectableAdminOperations([ref(id)],requested,malformed).size,0);
+ const wrongScope=structuredClone(catalog);wrongScope.operations.find(x=>x.id===id).scope_kind="site";
+ assert.equal(selectableAdminOperations([ref(id)],requested,wrongScope).size,0);
+ }
 });

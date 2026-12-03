@@ -6162,6 +6162,8 @@
     "Read site SEO settings": "SEO-Einstellungen der Website lesen",
     "Save draft SEO": "SEO-Daten des Entwurfs speichern",
     "Change article focus phrases": "Fokusbegriffe des Artikels ändern",
-    "Change site SEO settings": "SEO-Einstellungen der Website ändern"
+    "Change site SEO settings": "SEO-Einstellungen der Website ändern",
+    "Move articles to Trash": "Artikel in den Papierkorb verschieben",
+    "Restore articles from Trash": "Artikel aus dem Papierkorb wiederherstellen"
   }
 }

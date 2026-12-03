@@ -6162,6 +6162,8 @@
     "Read site SEO settings": "Ανάγνωση ρυθμίσεων SEO ιστότοπου",
     "Save draft SEO": "Αποθήκευση SEO στοιχείων προσχεδίου",
     "Change article focus phrases": "Αλλαγή φράσεων-στόχων SEO άρθρου",
-    "Change site SEO settings": "Αλλαγή ρυθμίσεων SEO ιστότοπου"
+    "Change site SEO settings": "Αλλαγή ρυθμίσεων SEO ιστότοπου",
+    "Move articles to Trash": "Μεταφορά άρθρων στον Κάδο",
+    "Restore articles from Trash": "Επαναφορά άρθρων από τον Κάδο"
   }
 }

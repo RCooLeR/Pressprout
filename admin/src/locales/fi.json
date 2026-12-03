@@ -6162,6 +6162,8 @@
     "Read site SEO settings": "Lue sivuston SEO-asetukset",
     "Save draft SEO": "Tallenna luonnoksen SEO-tiedot",
     "Change article focus phrases": "Muuta artikkelin kohdehakusanoja",
-    "Change site SEO settings": "Muuta sivuston SEO-asetuksia"
+    "Change site SEO settings": "Muuta sivuston SEO-asetuksia",
+    "Move articles to Trash": "Siirrä artikkelit roskakoriin",
+    "Restore articles from Trash": "Palauta artikkelit roskakorista"
   }
 }

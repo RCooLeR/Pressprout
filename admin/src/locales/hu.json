@@ -6162,6 +6162,8 @@
     "Read site SEO settings": "Webhely SEO-beállításainak megtekintése",
     "Save draft SEO": "Piszkozat SEO-adatainak mentése",
     "Change article focus phrases": "Cikk célzott SEO-kifejezéseinek módosítása",
-    "Change site SEO settings": "Webhely SEO-beállításainak módosítása"
+    "Change site SEO settings": "Webhely SEO-beállításainak módosítása",
+    "Move articles to Trash": "Cikkek áthelyezése a Lomtárba",
+    "Restore articles from Trash": "Cikkek visszaállítása a Lomtárból"
   }
 }

@@ -6162,6 +6162,8 @@
     "Read site SEO settings": "خواندن تنظیمات SEO سایت",
     "Save draft SEO": "ذخیره داده‌های SEO پیش‌نویس",
     "Change article focus phrases": "تغییر عبارت‌های کلیدی مقاله",
-    "Change site SEO settings": "تغییر تنظیمات SEO سایت"
+    "Change site SEO settings": "تغییر تنظیمات SEO سایت",
+    "Move articles to Trash": "انتقال مقاله‌ها به زباله‌دان",
+    "Restore articles from Trash": "بازیابی مقاله‌ها از زباله‌دان"
   }
 }

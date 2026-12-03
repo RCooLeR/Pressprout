@@ -6178,6 +6178,8 @@
     "Read site SEO settings": "קריאת הגדרות SEO של האתר",
     "Save draft SEO": "שמירת נתוני SEO של טיוטה",
     "Change article focus phrases": "שינוי ביטויי המיקוד של מאמר",
-    "Change site SEO settings": "שינוי הגדרות SEO של האתר"
+    "Change site SEO settings": "שינוי הגדרות SEO של האתר",
+    "Move articles to Trash": "העברת מאמרים לאשפה",
+    "Restore articles from Trash": "שחזור מאמרים מהאשפה"
   }
 }

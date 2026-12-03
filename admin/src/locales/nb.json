@@ -6162,6 +6162,8 @@
     "Read site SEO settings": "Les nettstedets SEO-innstillinger",
     "Save draft SEO": "Lagre SEO-data for utkast",
     "Change article focus phrases": "Endre artikkelens fokusfraser",
-    "Change site SEO settings": "Endre nettstedets SEO-innstillinger"
+    "Change site SEO settings": "Endre nettstedets SEO-innstillinger",
+    "Move articles to Trash": "Flytt artikler til papirkurven",
+    "Restore articles from Trash": "Gjenopprett artikler fra papirkurven"
   }
 }

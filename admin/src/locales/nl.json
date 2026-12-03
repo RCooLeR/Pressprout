@@ -6162,6 +6162,8 @@
     "Read site SEO settings": "SEO-instellingen van de site lezen",
     "Save draft SEO": "SEO-gegevens van concept opslaan",
     "Change article focus phrases": "Focuszinnen van artikel wijzigen",
-    "Change site SEO settings": "SEO-instellingen van de site wijzigen"
+    "Change site SEO settings": "SEO-instellingen van de site wijzigen",
+    "Move articles to Trash": "Artikelen naar de prullenbak verplaatsen",
+    "Restore articles from Trash": "Artikelen uit de prullenbak herstellen"
   }
 }

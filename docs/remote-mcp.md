@@ -354,3 +354,12 @@ Site settings PUT replaces the complete native object within 512 KiB, starting a
 Successful responses retain native JSON and ETags; MCP returns `{data, etag}`. Article conflicts also return current `data` with `conflict: true`; site conflicts return only `conflict` and `etag`. Encoded receipts are bounded to 32 KiB for draft SEO, 320 KiB for private focus and 2 MiB for site settings. Current credential, operation, owner, schema, target, expiry and restore authority fence both results and data-derived errors. Key last-use recording is best effort only after HTTP success.
 
 Mutation transactions retain native revision, audit, quality queue, search projection and settings-dependency work. COMMIT acknowledgement failures and uncertain rollbacks are never replayed internally. A 503 or MCP outcome `unknown` can follow a committed write or a failed final receipt authorization; it returns no current data or ETag. Reload the appropriate resource successfully before deciding whether to retry with its current ETag.
+
+
+## Reversible article Trash tools
+
+`trashArticle` and `restoreTrashedArticle` require independent exact consent and the current consenting user's native draft-read plus publication rights. Each takes only `content_id` and the strong article `if_match`, within a 64 KiB argument bound. Unknown, duplicate, null, actor, site, state, purge and private settings inputs are rejected. Account and credential selectors still restrict the real target; neither permission implies publishing, scheduling or permanent deletion.
+
+Each tool returns the native role-projected Article receipt with its new `version`; use its quoted version as the next ETag. Stale calls return only `{conflict:true,etag}` after live authority checks, and a same-state command conflicts. Trash withdraws publication, cancels pending schedules and revokes previews. Restore reopens only the retained draft and native quality work. It does not republish, reschedule or restore old preview links.
+
+Schedule-before-credential/schema/item locking, actual OAuth actor audits, current field policy and expiry/restore/revocation fences remain shared with HTTP. Replies retain the native article bound and are fenced before metadata, encoding or size failures. Only a confirmed-rollback first-schedule race can retry once internally. An unacknowledged commit/rollback or withheld committed receipt returns `{outcome:"unknown"}`. Reload current state before another command; there is no idempotent replay receipt. The shared MCP admission gate is unchanged.

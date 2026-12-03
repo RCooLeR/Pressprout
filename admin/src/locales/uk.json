@@ -6194,6 +6194,8 @@
     "Read site SEO settings": "Перегляд налаштувань SEO сайту",
     "Save draft SEO": "Збереження SEO-даних чернетки",
     "Change article focus phrases": "Зміна ключових SEO-фраз статті",
-    "Change site SEO settings": "Зміна налаштувань SEO сайту"
+    "Change site SEO settings": "Зміна налаштувань SEO сайту",
+    "Move articles to Trash": "Перемістити статті до кошика",
+    "Restore articles from Trash": "Відновити статті з кошика"
   }
 }
