@@ -2,7 +2,7 @@
   "format": "pressprout.documentation-source",
   "version": 1,
   "software_release": "next",
-  "docs_revision": 17,
+  "docs_revision": 18,
   "required_locales": [
     "ar",
     "bg",
@@ -1301,8 +1301,124 @@
       "facts": "facts/extensions.development.json",
       "editions": [
         {
+          "locale": "ar",
+          "file": "locales/ar/extensions.development.json"
+        },
+        {
+          "locale": "bg",
+          "file": "locales/bg/extensions.development.json"
+        },
+        {
+          "locale": "cs",
+          "file": "locales/cs/extensions.development.json"
+        },
+        {
+          "locale": "da",
+          "file": "locales/da/extensions.development.json"
+        },
+        {
+          "locale": "de",
+          "file": "locales/de/extensions.development.json"
+        },
+        {
+          "locale": "el",
+          "file": "locales/el/extensions.development.json"
+        },
+        {
           "locale": "en",
           "file": "locales/en/extensions.development.json"
+        },
+        {
+          "locale": "es",
+          "file": "locales/es/extensions.development.json"
+        },
+        {
+          "locale": "fa",
+          "file": "locales/fa/extensions.development.json"
+        },
+        {
+          "locale": "fi",
+          "file": "locales/fi/extensions.development.json"
+        },
+        {
+          "locale": "fr",
+          "file": "locales/fr/extensions.development.json"
+        },
+        {
+          "locale": "he",
+          "file": "locales/he/extensions.development.json"
+        },
+        {
+          "locale": "hr",
+          "file": "locales/hr/extensions.development.json"
+        },
+        {
+          "locale": "hu",
+          "file": "locales/hu/extensions.development.json"
+        },
+        {
+          "locale": "id",
+          "file": "locales/id/extensions.development.json"
+        },
+        {
+          "locale": "it",
+          "file": "locales/it/extensions.development.json"
+        },
+        {
+          "locale": "ja",
+          "file": "locales/ja/extensions.development.json"
+        },
+        {
+          "locale": "ko",
+          "file": "locales/ko/extensions.development.json"
+        },
+        {
+          "locale": "nb",
+          "file": "locales/nb/extensions.development.json"
+        },
+        {
+          "locale": "nl",
+          "file": "locales/nl/extensions.development.json"
+        },
+        {
+          "locale": "pl",
+          "file": "locales/pl/extensions.development.json"
+        },
+        {
+          "locale": "pt",
+          "file": "locales/pt/extensions.development.json"
+        },
+        {
+          "locale": "ro",
+          "file": "locales/ro/extensions.development.json"
+        },
+        {
+          "locale": "sk",
+          "file": "locales/sk/extensions.development.json"
+        },
+        {
+          "locale": "sv",
+          "file": "locales/sv/extensions.development.json"
+        },
+        {
+          "locale": "th",
+          "file": "locales/th/extensions.development.json"
+        },
+        {
+          "locale": "tr",
+          "file": "locales/tr/extensions.development.json"
+        },
+        {
+          "locale": "uk",
+          "file": "locales/uk/extensions.development.json"
+        },
+        {
+          "locale": "vi",
+          "file": "locales/vi/extensions.development.json"
+        },
+        {
+          "locale": "zh",
+          "file": "locales/zh/extensions.development.json"
         }
       ]
     }

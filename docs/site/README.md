@@ -4,9 +4,7 @@ This directory is the core-owned source for release documentation. `catalog.json
 lists the topics, facts packets and independently authored language editions.
 A website consumes a checked bundle; these files do not seed a running site.
 
-The authoring corpus covers ten topics in all 30 shipped interface languages.
-The module-development chapter is also available as an English draft; its
-other editions are not yet in the catalog.
+The authoring corpus covers eleven topics in all 30 shipped interface languages.
 English guides are written and checked against implementation first. The other
 editions are independently rewritten from the same facts and reviewed English,
 with phrasing and organization suited to each language. Their status remains
@@ -31,7 +29,7 @@ For the additional scoped comment-administration operations, see the
 | Upgrade and recover | [Upgrade workflow](locales/en/operations.upgrades.json) | [Upgrade rehearsal](examples/operations.md#rehearse-an-upgrade) |
 | Configure local vector search | [Local search](locales/en/search.local.json) | [Indexing and reader judgments](examples/operations.md#index-and-evaluate-local-reader-search) |
 | Enable consent-gated GA4 | [Measurement](locales/en/measurement.ga4.json) | [Theme slot and browser checks](examples/operations.md#place-and-check-the-ga4-slot) |
-| Connect a server job | [Personal integration keys](locales/en/api.integration-keys.json) | [Article saves](examples/operations.md#fetch-a-private-draft-then-save-one-change) and [analytics requests](examples/integrations.md#read-a-report-from-a-server-process) |
+| Connect a server job | [Personal integration keys](locales/en/api.integration-keys.json) | [Editorial API workflows](examples/editorial-api.md), [article saves](examples/operations.md#fetch-a-private-draft-then-save-one-change) and [analytics requests](examples/integrations.md#read-a-report-from-a-server-process) |
 | Connect an AI client | [Remote MCP](locales/en/ai.remote-mcp.json) | [Registration](examples/operations.md#register-a-remote-mcp-client-and-inspect-its-tools) and [illustrated analytics consent](examples/integrations.md#review-the-clients-exact-mcp-request) |
 | Author release documentation | [Documentation workflow](locales/en/documentation.authoring.json) | [Ordinary content-package import](examples/documentation.md) |
 

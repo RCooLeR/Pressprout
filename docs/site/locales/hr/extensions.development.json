@@ -1,0 +1,283 @@
+{
+  "topic_id": "extensions.development",
+  "locale": "hr",
+  "title": "Razvoj vlastitog modula i administratorskog postupka",
+  "facts_sha256": "35ef0f485c85e64a28df4fbfb47403dcd8dcbe1dad67781e4976607fa577dc13",
+  "status": "draft",
+  "body": {
+    "format": "pressprout.blocks",
+    "version": 1,
+    "blocks": [
+      {
+        "id": "0000000c-0000-4000-8000-000000000001",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Najprije provjerite ugrađene mogućnosti",
+          "level": 2
+        }
+      },
+      {
+        "id": "0000000c-0000-4000-8000-000000000002",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Modul dodaje pouzdan kod u izvršni program koji pripada web-mjestu. Najprije provjerite nudi li obična vrsta sadržaja već potrebna polja, prijevode i tijek objave. Biblioteka dokumentacije može se osloniti na uobičajeni sadržaj i neobavezni uvoz. Javne ulazne točke su pressprout/pkg/host i pressprout/pkg/extension; internal/ sadrži pojedinosti implementacije. Izvorni Go kod radi s ovlastima host procesa; mehanizmi ovlasti ih ne ograničavaju."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0000000c-0000-4000-8000-000000000003",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Odvojite web-mjesto od modula",
+          "level": 2
+        }
+      },
+      {
+        "id": "0000000c-0000-4000-8000-000000000004",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Na web-mjestu koje raste smjestite izvršni program u cmd/site, opis modula, rukovatelje i testove u modules/<name>, uređivi izvor teme u themes, a po potrebi zasebno Desk sučelje u frontend/desk. To je preporuka za organizaciju, a ne zahtjev okruženja za izvođenje. Počnite s examples/site/cmd/site. Kad se značajka proširi, premjestite registraciju i prikaz u zaseban Go paket te izvezite funkciju za registraciju."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0000000c-0000-4000-8000-000000000005",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Povežite opis i obrađivače",
+          "level": 2
+        }
+      },
+      {
+        "id": "0000000c-0000-4000-8000-000000000006",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Postavite module.json uz implementaciju. Odredite trajan ID s prostorom naziva, stabilnu verziju paketa, zahtjev extension_api i vrijednost kind trusted-go. Navedite samo ostvarene ovisnosti i točke proširenja. ModuleWithHandlers povezuje opis s Go rukovateljima. Registar provjerava identitete, kompatibilnost verzija, redoslijed ovisnosti i povezivanja; pogreška zaustavlja naredbu. Registracija ne aktivira modul. example.callout deklarira blok sadržaja verzije 1. Funkcija za prikaz provjerava otkazivanje, dekodira tekst, uklanja razmake na početku i kraju, odbacuje praznu vrijednost i vraća BlockOutput.Text kako bi ga host sigurno kodirao za prikaz. Nema pristup bazi podataka i ne stvara gumb za umetanje ni članak. BlockInput sadrži pripremljene vrijednosti i ciljeve koje je host odobrio."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0000000c-0000-4000-8000-000000000007",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Zabilježite podrijetlo izgradnje",
+          "level": 2
+        }
+      },
+      {
+        "id": "0000000c-0000-4000-8000-000000000008",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Slijedite examples/site/README.md alatima iz odabrane radne kopije corea. pressprout nije javna adresa za preuzimanje; lokalni replace upućuje na tu radnu kopiju, a v0.0.0 je samo privremena oznaka. Zabilježite reviziju, nespremljene promjene i lock datoteke ovisnosti. Nakon kompilacije provjerite sadržaj naredbama ./site module check i ./site module list te sačuvajte kontrolni zbroj iz ./site version --sha256. Otisak paketa obuhvaća opis modula i migracije, ali ne svaki Go obrađivač. Promjena ponašanja zahtijeva novu verziju modula."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0000000c-0000-4000-8000-000000000009",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Pažljivo aktivirajte i ažurirajte",
+          "level": 2
+        }
+      },
+      {
+        "id": "0000000c-0000-4000-8000-00000000000a",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Prvi ciklus provjerite na lokalnoj instalaciji koju možete izbrisati. Uz njezinu konfiguraciju baze pokrenite ./site migrate, zatim ./site module enable --module example.callout. Poslužitelj i radni procesi moraju rabiti kompatibilne programe. Pri ažuriranju zadržite ID, povećajte verziju, dodajte migracije i uvježbajte postupak na vraćenoj sigurnosnoj kopiji. Kompatibilna nadogradnja čuva aktivaciju; zamjena mijenja njezinu generaciju. Isključite modul prije uklanjanja iz izgradnje: podaci, projekcije i povijest isporuke ostaju, shema se ne vraća. Nova ovisnost može zahtijevati isključivanje ovisnog modula, migraciju i uključivanje pravim redom. Go kod ne može se zamijeniti dok program radi."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0000000c-0000-4000-8000-00000000000b",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Koristite postojeća sučelja",
+          "level": 2
+        }
+      },
+      {
+        "id": "0000000c-0000-4000-8000-00000000000c",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Handlers navodi Actions, Consumers, Renderers, Management, Aggregates, PublicAggregates i ManagementReferences. Odaberite najmanje odgovarajuće sučelje; ne postoji opći filter za svaku izvornu operaciju. Deklaracije ovlasti navode potrebna prava, ali ih ne dodjeljuju korisniku. Događaji objave prolaze kroz ugrađeni red događaja, isporučuju se barem jednom i nemaju globalni redoslijed. Očuvajte identitet primatelja, uklanjajte duplikate i uvažite generacije objava i oznake povlačenja. Ponovljivi izračuni ne smiju imati nepovratne posljedice; lokalni zapis ne jamči točno jednu vanjsku isporuku."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0000000c-0000-4000-8000-00000000000d",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Dodajte migracije, ne mijenjajte primijenjene",
+          "level": 2
+        }
+      },
+      {
+        "id": "0000000c-0000-4000-8000-00000000000e",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Modul s vlastitom pohranom deklarira module.storage i uzastopne migration ID-jeve od 001-. Svaki korak uključuje postgres.sql i mysql.sql; MySQL i MariaDB koriste drugi. Vlastite tablice označite s {{prefix}}. Alat podržava samo određene oblike: stvaranje vlastite tablice, dodavanje stupca koji dopušta NULL i uvoz stare projekcije. Po obitelji baze dopuštena je jedna SQL naredba po koraku. Primijenjeni bajtovi su zaključani; dodajte novi korak umjesto izmjene već korištenoga."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0000000c-0000-4000-8000-00000000000f",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Izgradite administratorski prikaz Desk",
+          "level": 2
+        }
+      },
+      {
+        "id": "0000000c-0000-4000-8000-000000000010",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Potpun postupak nalazi se u docs/admin-extensions.md. Lokalno izradite privatnu arhivu pressprout-admin, instalirajte točne React ovisnosti i koristite samo jednu instancu Reacta. Izradite opisni podaci pomoću host.DescribeAdminModules prije nego što postoje datoteke sučelja. Gradite u prazan direktorij, učitajte ugrađeni rezultat s host.LoadAdminBundle i pokrenite host.RunWithOptions s istim registracijama. Provjera potvrđuje deklaracije i cjelovitost datoteka, ali ne čini proizvoljan JavaScript sigurnim. Prikaz modula dostupan je samo prijavljenim operatorima bez ograničenja i točno uključenom paketu. Trenutačni widgeti podržavaju kontrolirani tekst i logičke vrijednosti u prikazima modula, ne vlastita polja u izvornom modelu sadržaja."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0000000c-0000-4000-8000-000000000011",
+        "type": "core.heading",
+        "version": 1,
+        "attrs": {
+          "text": "Provjerite cijeli tijek",
+          "level": 2
+        }
+      },
+      {
+        "id": "0000000c-0000-4000-8000-000000000012",
+        "type": "core.rich-text",
+        "version": 1,
+        "attrs": {
+          "document": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Poštujte pristupačne ID-jeve, jezik, RTL te stanja pristupa i samo za čitanje. Koristite klijenta ograničenog na modul i točne ID-jeve operacija. Host pri svakom pozivu provjerava trenutačnog korisnika, web-mjesto, paket i generaciju aktivacije. U sukobu nemojte tiho ponovno slati promjenu. Skice se ograničeno čuvaju u memoriji kartice i nestaju nakon ponovnog učitavanja ili zatvaranja. Provjerite valjan i nevaljan unos, otkazivanje, podržane verzije, tipkovnicu, RTL, samo za čitanje i gubitak sesije. Promjena sheme zahtijeva provjeru migracije i oporavka za bazu; test renderera ne dokazuje pristupačnost ni mogućnost oporavka."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}
