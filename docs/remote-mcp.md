@@ -285,3 +285,12 @@ Module-field receipts recheck the exact compiled declarations and every relevant
 ## Translation discovery tool
 
 `listTranslations` is a separate exact per-call read; it takes `content_id` and optional `after` and `limit`, returning the native `{items,next?}` page. The current owner must be able to read the source, and the owner and credential selectors restrict the source and siblings. An article-scoped grant returns no sibling identities. This permission does not create or publish translations, and legacy selected-article permissions do not imply it. Responses are bounded and fenced against credential, owner and source changes before release.
+
+
+## Navigation location and deletion tools
+
+`getNavigationLocations` takes `locale` and returns the native typed location/theme view. `assignNavigationLocations` takes `locale` and a required `assignments` array, with the same partial native last-write-wins rules and no `if_match`. Arguments are limited to 32 KiB; named locations are unique, menu keys resolve inside the fixed site and locale, and an empty menu key clears one assignment. The current theme's declarations are metadata, not a restriction on retained or new location keys. The serving Desk binds the repository; callers cannot supply theme, host, site or filesystem selectors.
+
+`deleteNavigationMenu` takes `locale`, `key` and the exact strong `if_match` ETag. A stale result exposes only `{conflict:true,etag}` after authority fencing. Success returns `{deleted:true}` and performs the same native cascade, public invalidation and real-owner audit tombstone as HTTP 204. There is no implicit read, save, assignment or theme-management permission. Read/delete arguments retain 64 KiB; the existing shared native-document admission gate is unchanged.
+
+All three permissions require the current unrestricted operator grant and independent exact consent. Location metadata is bounded to 4 MiB and checks the resolved immutable theme reference/generation, including missing/fallback availability transitions, with live credential authority before output or size/encoding errors. Writes retain credential/restore/expiry locks through commit; OAuth uses the earlier grant/session deadline and its actual consenting actor. An unacknowledged commit or rollback, or an unreleasable committed receipt, returns an explicit unknown outcome. Read state before retrying; uncertain commits never replay.

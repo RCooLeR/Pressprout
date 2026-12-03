@@ -6127,6 +6127,9 @@
     "Read content types": "Xem các loại nội dung",
     "Read a content type schema": "Xem lược đồ của một loại nội dung",
     "Read module field definitions": "Xem định nghĩa trường của mô-đun",
-    "Read article translations": "Xem bản dịch bài viết"
+    "Read article translations": "Xem bản dịch bài viết",
+    "Read navigation locations": "Đọc vị trí điều hướng",
+    "Assign navigation locations": "Gán vị trí điều hướng",
+    "Delete navigation menus": "Xóa menu điều hướng"
   }
 }

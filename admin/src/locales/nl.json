@@ -6143,6 +6143,9 @@
     "Read content types": "Contenttypen bekijken",
     "Read a content type schema": "Het schema van een contenttype bekijken",
     "Read module field definitions": "Velddefinities van een module bekijken",
-    "Read article translations": "Artikelvertalingen bekijken"
+    "Read article translations": "Artikelvertalingen bekijken",
+    "Read navigation locations": "Navigatieposities lezen",
+    "Assign navigation locations": "Navigatieposities toewijzen",
+    "Delete navigation menus": "Navigatiemenu’s verwijderen"
   }
 }

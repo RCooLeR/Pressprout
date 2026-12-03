@@ -6127,6 +6127,9 @@
     "Read content types": "コンテンツタイプを確認",
     "Read a content type schema": "コンテンツタイプのスキーマを確認",
     "Read module field definitions": "モジュールのフィールド定義を確認",
-    "Read article translations": "記事の翻訳を確認"
+    "Read article translations": "記事の翻訳を確認",
+    "Read navigation locations": "ナビゲーション位置を読み取る",
+    "Assign navigation locations": "ナビゲーション位置を割り当てる",
+    "Delete navigation menus": "ナビゲーションメニューを削除"
   }
 }

@@ -6143,6 +6143,9 @@
     "Read content types": "مشاهدهٔ انواع محتوا",
     "Read a content type schema": "مشاهدهٔ ساختار یک نوع محتوا",
     "Read module field definitions": "مشاهدهٔ تعریف فیلدهای ماژول",
-    "Read article translations": "مشاهدهٔ ترجمه‌های مقاله"
+    "Read article translations": "مشاهدهٔ ترجمه‌های مقاله",
+    "Read navigation locations": "مشاهده جایگاه‌های پیمایش",
+    "Assign navigation locations": "اختصاص جایگاه‌های پیمایش",
+    "Delete navigation menus": "حذف فهرست‌های پیمایش"
   }
 }

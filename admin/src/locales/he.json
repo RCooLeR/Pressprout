@@ -6159,6 +6159,9 @@
     "Read content types": "קריאת סוגי תוכן",
     "Read a content type schema": "קריאת הסכמה של סוג תוכן",
     "Read module field definitions": "קריאת הגדרות השדות של מודול",
-    "Read article translations": "קריאת תרגומי מאמר"
+    "Read article translations": "קריאת תרגומי מאמר",
+    "Read navigation locations": "קריאת מיקומי ניווט",
+    "Assign navigation locations": "שיוך מיקומי ניווט",
+    "Delete navigation menus": "מחיקת תפריטי ניווט"
   }
 }

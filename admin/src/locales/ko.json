@@ -6127,6 +6127,9 @@
     "Read content types": "콘텐츠 유형 확인",
     "Read a content type schema": "콘텐츠 유형 스키마 확인",
     "Read module field definitions": "모듈 필드 정의 확인",
-    "Read article translations": "문서 번역 확인"
+    "Read article translations": "문서 번역 확인",
+    "Read navigation locations": "탐색 위치 읽기",
+    "Assign navigation locations": "탐색 위치 할당",
+    "Delete navigation menus": "탐색 메뉴 삭제"
   }
 }

@@ -187,7 +187,11 @@ func (a *API) handlePersonalKeyRequest(w http.ResponseWriter, r *http.Request) b
 		a.authorityCreateDraft(tracked, r, storage.OperationAuthority(authority))
 	} else if isNavigation {
 		target = uuid.Nil
-		navigationParts := strings.Split(strings.TrimPrefix(r.URL.Path, "/api/v1/navigation/"), "/")
+		prefix := "/api/v1/navigation/"
+		if operation == "getNavigationLocations" || operation == "assignNavigationLocations" {
+			prefix = "/api/v1/navigation-locations/"
+		}
+		navigationParts := strings.Split(strings.TrimPrefix(r.URL.Path, prefix), "/")
 		r.SetPathValue("locale", navigationParts[0])
 		if len(navigationParts) == 2 {
 			r.SetPathValue("key", navigationParts[1])

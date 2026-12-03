@@ -6127,6 +6127,9 @@
     "Read content types": "查看内容类型",
     "Read a content type schema": "查看内容类型架构",
     "Read module field definitions": "查看模块字段定义",
-    "Read article translations": "查看文章翻译"
+    "Read article translations": "查看文章翻译",
+    "Read navigation locations": "读取导航位置",
+    "Assign navigation locations": "分配导航位置",
+    "Delete navigation menus": "删除导航菜单"
   }
 }
