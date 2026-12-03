@@ -236,6 +236,9 @@ func SEOReadOperation(method, pattern string) string {
 
 func EditorialReviewRoutes() []Route {
 	return []Route{
+		{"listEditorialReviews", "GET", "GET /api/v1/reviews", "listEditorialReviews"},
+		{"listEditorialReviewComments", "GET", "GET /api/v1/content/{id}/reviews/{revision}/comments", "listEditorialReviewComments"},
+		{"appendEditorialReviewComment", "POST", "POST /api/v1/content/{id}/reviews/{revision}/comments", "appendEditorialReviewComment"},
 		{"listArticleEditorialReviews", "GET", "GET /api/v1/content/{id}/reviews", "listArticleEditorialReviews"},
 		{"listEligibleEditorialReviewers", "GET", "GET /api/v1/content/{id}/reviewers", "listEligibleEditorialReviewers"},
 		{"requestEditorialReview", "POST", "POST /api/v1/content/{id}/reviews", "requestEditorialReview"},

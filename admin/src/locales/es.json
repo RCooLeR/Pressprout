@@ -6175,6 +6175,9 @@
     "Read draft SEO": "Consultar el SEO de los borradores",
     "Read SEO overview": "Consultar el resumen de SEO",
     "Read article focus phrases": "Consultar las frases clave de un artículo",
-    "Read site SEO settings": "Consultar la configuración SEO del sitio"
+    "Read site SEO settings": "Consultar la configuración SEO del sitio",
+    "Read editorial review queue": "Consultar la cola de revisión editorial",
+    "Read review comments": "Consultar comentarios de revisión",
+    "Add review comments": "Añadir comentarios de revisión"
   }
 }

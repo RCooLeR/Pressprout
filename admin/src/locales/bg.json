@@ -6159,6 +6159,9 @@
     "Read draft SEO": "Преглед на SEO данните за чернови",
     "Read SEO overview": "Преглед на SEO обобщението",
     "Read article focus phrases": "Преглед на основните SEO фрази на статия",
-    "Read site SEO settings": "Преглед на SEO настройките на сайта"
+    "Read site SEO settings": "Преглед на SEO настройките на сайта",
+    "Read editorial review queue": "Преглед на опашката за редакционен преглед",
+    "Read review comments": "Преглед на коментарите по редакцията",
+    "Add review comments": "Добавяне на коментар към редакцията"
   }
 }

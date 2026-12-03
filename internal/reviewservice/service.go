@@ -46,30 +46,50 @@ type PageError struct{ Category, Detail string }
 
 func (e *PageError) Error() string { return e.Detail }
 func ParsePage(raw string) (uuid.UUID, int, error) {
+	in, err := ParseQuery(raw, false)
+	return in.After, in.Limit, err
+}
+func ParseQuery(raw string, queue bool) (storage.EditorialReviewQuery, error) {
+	var in storage.EditorialReviewQuery
 	q, err := url.ParseQuery(raw)
 	if err != nil {
-		return uuid.Nil, 0, &PageError{"query", "Invalid query encoding."}
+		return in, &PageError{"query", "Invalid query encoding."}
 	}
 	for name, values := range q {
-		if len(values) != 1 || values[0] == "" || name != "after" && name != "limit" {
-			return uuid.Nil, 0, &PageError{"query", "Invalid review filter."}
+		if len(values) != 1 || values[0] == "" || name != "after" && name != "limit" && (!queue || name != "locale" && name != "pending" && name != "assigned_to_me") {
+			return in, &PageError{"query", "Invalid review filter."}
 		}
 	}
-	after := uuid.Nil
-	limit := 50
+	in.Limit = 50
 	if value := q.Get("after"); value != "" {
-		after, err = uuid.Parse(value)
-		if err != nil || after == uuid.Nil {
-			return uuid.Nil, 0, &PageError{"cursor", "Invalid page cursor."}
+		in.After, err = uuid.Parse(value)
+		if err != nil || in.After == uuid.Nil {
+			return in, &PageError{"cursor", "Invalid page cursor."}
 		}
 	}
 	if value := q.Get("limit"); value != "" {
-		limit, err = strconv.Atoi(value)
-		if err != nil || limit < 1 {
-			return uuid.Nil, 0, &PageError{"limit", "Invalid page size."}
+		in.Limit, err = strconv.Atoi(value)
+		if err != nil || in.Limit < 1 {
+			return in, &PageError{"limit", "Invalid page size."}
 		}
 	}
-	return after, min(limit, 100), nil
+	in.Limit = min(in.Limit, 100)
+	if value := q.Get("locale"); value != "" {
+		in.Locale, err = storage.CanonicalLocale(value)
+		if err != nil {
+			return in, &PageError{"locale", "Invalid review locale."}
+		}
+	}
+	for name, flag := range map[string]*bool{"pending": &in.PendingOnly, "assigned_to_me": &in.AssignedToMe} {
+		switch q.Get(name) {
+		case "", "false":
+		case "true":
+			*flag = true
+		default:
+			return in, &PageError{"query", "Review flags must be true or false."}
+		}
+	}
+	return in, nil
 }
 
 type CommandError struct {
