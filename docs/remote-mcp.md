@@ -262,3 +262,14 @@ retrying. No schema migration is required.
 Navigation list/detail arguments retain the 64 KiB parser limit. Only `saveNavigationMenu` accepts a native menu body up to 2 MiB plus 64 KiB of JSON-RPC framing, behind the authenticated native-document slot and bounded envelope check. Other tool parsers keep their own limits. Menu output is limited to 4 MiB and rechecks authority before reporting an encoding or size error.
 
 MCP menu audits attribute the native save to the real locked consenting account. Only transaction-body conflicts with acknowledged rollback can retry; an unacknowledged COMMIT or rollback returns an explicit unknown outcome and never causes an automatic menu save replay. Native validation, authorization and confirmed rollback refusals retain their existing results.
+
+
+## Explicit draft creation tool
+
+A format-4 operation grant can independently approve `createDraft` under `admin:write`. Existing selected-article grants and `save_draft` never gain creation. The tool accepts the same typed `CreateDraft` object as `POST /api/v1/content`, including explicit `type_id` and `locale`, and returns one JSON text representation of the native, field-projected Article receipt. It does not publish, translate, grant access to other articles or add a caller-selected identity/actor/site.
+
+The owner's current edit and field permissions, actual site type/schema, locale, reference scope and active-theme layout rules govern creation. Existing-article-scoped owners cannot create. New private-media selection is not inherited from an operator owner. Credential/grant/session expiry, revocation and restore are checked while the new identity is committed, then again against its real target and current schema before the receipt is released.
+
+Authenticated grants containing `createDraft` or `saveNavigationMenu` enter one shared native-document slot and native JSON-RPC envelope validation before the SDK reads the body. Mixed grants use the largest required request ceiling and acquire that slot only once. Its argument ceiling matches native draft creation (the field document plus native editor document and 1 MiB framing allowance); the common envelope adds at most 64 KiB. Other tools retain their own smaller argument parsers. Native response bounds remain the same as article read/save.
+
+This tool is non-idempotent. It has no replay token; an uncertain commit or lost/rejected receipt may still have created a draft. Check the article list before another creation call. Legacy selected-article tools retain their original body admission and authority paths. Exact-operation storage supports this permission without a migration.

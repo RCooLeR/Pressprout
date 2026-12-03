@@ -49,49 +49,11 @@ func pathID(w http.ResponseWriter, r *http.Request) (uuid.UUID, bool) {
 }
 
 func (a *API) create(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	var in struct {
-		draft
-		TypeID uuid.UUID `json:"type_id"`
-		Locale string    `json:"locale"`
-	}
-	if !decode(w, r, &in, storage.MaxFieldsDocumentBytes+storage.MaxJSONBytes+(1<<20)) {
+	authority, ok := a.draftAuthority(w, r, p)
+	if !ok {
 		return
 	}
-	locale, err := storage.CanonicalLocale(in.Locale)
-	if err != nil {
-		failure(w, err)
-		return
-	}
-	if !p.Allows(access.Edit, locale, uuid.Nil) {
-		problem(w, 403, "forbidden", "This account cannot create an item in the requested locale.")
-		return
-	}
-	// Resolve the type within the authenticated site before submitting a draft.
-	if _, err := a.store.TypeSchemaStatus(r.Context(), a.siteID, in.TypeID); err != nil {
-		failure(w, err)
-		return
-	}
-	var layoutKey string
-	if in.LayoutKey != nil {
-		if !a.allowLayout(w, r, *in.LayoutKey, nil) {
-			return
-		}
-		layoutKey = *in.LayoutKey
-	}
-	referenceScope := scope(p)
-	snap, err := a.store.CreateDraft(r.Context(), storage.CreateDraftInput{SiteID: a.siteID, TypeID: in.TypeID,
-		OwnerID: p.UserID, EditorID: p.UserID, Locale: locale, Title: in.Title, Slug: in.Slug, Body: in.Body, Values: in.Values, FieldEditRole: string(p.Role),
-		TermIDs: in.TermIDs, LayoutKey: layoutKey, FeaturedImageVersionID: in.FeaturedImage.VersionID, ModuleOverrides: in.ModuleOverrides,
-		ReferenceScope: &referenceScope, CanSelectPrivateMedia: p.Allows(access.Operate, "", uuid.Nil)})
-	if err != nil {
-		failure(w, err)
-		return
-	}
-	// A later write may already have advanced the live pointer. This receipt
-	// describes precisely the version that this request committed.
-	status := storage.ContentStatus{ContentID: snap.ContentID, TypeID: snap.TypeID, Locale: locale, Version: snap.Version, DraftRevision: snap.Revision}
-	w.Header().Set("Location", "/api/v1/content/"+snap.ContentID.String())
-	a.sendEditorialArticle(w, r, p, 201, status, snap)
+	a.authorityCreateDraft(w, r, storage.OperationAuthority(authority))
 }
 
 func (a *API) target(w http.ResponseWriter, r *http.Request, p access.Principal) (storage.ContentStatus, bool) {
