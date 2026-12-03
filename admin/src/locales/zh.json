@@ -6129,6 +6129,9 @@
     "Read module field definitions": "查看模块字段定义",
     "Publish articles": "发布文章",
     "Unpublish articles": "撤下文章",
-    "Read article translations": "查看文章翻译"
+    "Read article translations": "查看文章翻译",
+    "Read navigation locations": "读取导航位置",
+    "Assign navigation locations": "分配导航位置",
+    "Delete navigation menus": "删除导航菜单"
   }
 }

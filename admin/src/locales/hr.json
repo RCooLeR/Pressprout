@@ -6161,6 +6161,9 @@
     "Read module field definitions": "Pregled definicija polja modula",
     "Publish articles": "Objaviti članke",
     "Unpublish articles": "Povući članke iz objave",
-    "Read article translations": "Pregled prijevoda članka"
+    "Read article translations": "Pregled prijevoda članka",
+    "Read navigation locations": "Pregled lokacija navigacije",
+    "Assign navigation locations": "Dodjela lokacija navigacije",
+    "Delete navigation menus": "Brisanje navigacijskih izbornika"
   }
 }

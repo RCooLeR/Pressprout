@@ -6145,6 +6145,9 @@
     "Read module field definitions": "Läs modulens fältdefinitioner",
     "Publish articles": "Publicera artiklar",
     "Unpublish articles": "Dra tillbaka artiklar från publicering",
-    "Read article translations": "Läs artikelöversättningar"
+    "Read article translations": "Läs artikelöversättningar",
+    "Read navigation locations": "Läs navigeringsplatser",
+    "Assign navigation locations": "Tilldela navigeringsplatser",
+    "Delete navigation menus": "Ta bort navigeringsmenyer"
   }
 }

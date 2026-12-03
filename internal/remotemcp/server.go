@@ -22,6 +22,7 @@ import (
 	"pressprout/internal/rendering"
 	"pressprout/internal/semantic"
 	"pressprout/internal/storage"
+	"pressprout/internal/themes"
 )
 
 type Server struct {
@@ -36,6 +37,7 @@ type Server struct {
 	host          string
 	slots         chan struct{}
 	nativeSlots   chan struct{}
+	Themes        *themes.Repository
 	Layouts       func(context.Context) ([]rendering.Layout, error)
 	admissionMu   sync.Mutex
 	nextAdmission time.Time

@@ -201,6 +201,9 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.mux.HandleFunc("POST /api/v1/federation/start", api.startFederation)
 	api.mux.HandleFunc("GET /api/v1/federation/callback", api.finishFederation)
 	api.themes = c.Themes
+	if api.remoteMCP != nil {
+		api.remoteMCP.Themes = c.Themes
+	}
 	api.registerFormSubmissions()
 	api.registerOverview()
 	api.registerBlockPatterns()
