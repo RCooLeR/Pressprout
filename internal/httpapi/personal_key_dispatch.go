@@ -25,6 +25,9 @@ func newPersonalKeyRequests() *personalKeyRequests {
 
 // This is an exact adapter allowlist, independent of descriptive catalog labels.
 func personalKeyOperation(method, pattern string) string {
+	if op := machineops.EditorialReviewOperation(method, pattern); op != "" {
+		return op
+	}
 	if op := machineops.SEOReadOperation(method, pattern); op != "" {
 		return op
 	}
@@ -183,7 +186,12 @@ func (a *API) handlePersonalKeyRequest(w http.ResponseWriter, r *http.Request) b
 	authority := storage.EditorialAuthority{Kind: storage.EditorialPersonalKey, SiteID: a.siteID, ActorID: identity.OwnerID, ExpectedEpoch: epoch, KeyID: id, KeyDigest: digest, KeyVersion: identity.Version, Operation: operation}
 	tracked := &personalKeyResponse{ResponseWriter: w}
 	r = r.WithContext(context.WithValue(ctx, personalKeyRequestContext{}, true))
-	if isSEO {
+	if machineops.EditorialReviewOperation(r.Method, pattern) != "" {
+		if operation == "decideEditorialReview" && len(parts) == 4 {
+			r.SetPathValue("revision", parts[2])
+		}
+		a.authorityReviewOperation(tracked, r, storage.OperationAuthority(authority), target, operation)
+	} else if isSEO {
 		target = uuid.Nil
 		if operation == "getArticleSEOFocus" {
 			target, err = uuid.Parse(pathID)
